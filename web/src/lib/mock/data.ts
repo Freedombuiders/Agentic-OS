@@ -140,10 +140,10 @@ export const brainTree: Record<string, BrainTreeNode[]> = {
   'luu-tru': [],
 };
 export const brainFiles: Record<string, string> = {
-  'tri-thuc:Thuong-hieu/giong-van.md': '# Giọng văn\n\n- Gần gũi, rõ ràng\n- Không phóng đại\n- Xưng “mình” với khách\n',
-  'tri-thuc:Nghien-cuu/doi-thu.md': '# Đối thủ\n\n| Tên | Giá khởi điểm | Điểm mạnh |\n|---|---|---|\n| A | 290k | Giao diện đẹp |\n| B | 250k | Hỗ trợ nhanh |\n',
+  'tri-thuc:Thuong-hieu/giong-van.md': '# Giọng văn\n\n- Gần gũi, rõ ràng\n- Không phóng đại\n- Xưng “mình” với khách\n\nXem thêm [[logo]] và [[caption-thang-11]].\n',
+  'tri-thuc:Nghien-cuu/doi-thu.md': '# Đối thủ\n\n| Tên | Giá khởi điểm | Điểm mạnh |\n|---|---|---|\n| A | 290k | Giao diện đẹp |\n| B | 250k | Hỗ trợ nhanh |\n\nGiọng của mình: [[giong-van]].\n',
   'ban-hang:bang-gia.md': '# Bảng giá\n\n- Starter: 199k/tháng\n- Pro: 490k/tháng\n- Doanh nghiệp: liên hệ\n',
-  'ban-hang:hoi-dap.md': '# Hỏi đáp\n\n**Có dùng thử không?** Có, 14 ngày.\n',
+  'ban-hang:hoi-dap.md': '# Hỏi đáp\n\n**Có dùng thử không?** Có, 14 ngày. Giá ở [[bang-gia]].\n',
 };
 
 export const skills: SkillView[] = [

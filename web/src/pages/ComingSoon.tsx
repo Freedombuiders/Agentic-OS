@@ -28,7 +28,3 @@ export function ComingSoon({ title, about, alt }: ComingSoonProps) {
 export function VoicePlaceholder() {
   return <ComingSoon title="Gọi trợ lý" about="Nói chuyện trực tiếp với trợ lý bằng giọng nói. Tính năng này chưa có; hiện bạn nhắn chữ ở trang Trò chuyện hoặc ở thanh ra lệnh phía dưới." alt={{ label: 'Mở Trò chuyện', href: '/chat' }} />;
 }
-
-export function GraphPlaceholder() {
-  return <ComingSoon title="Đồ thị" about="Bản đồ các ghi chú trong brain và liên kết giữa chúng. Màn này chưa có; hiện bạn xem và tìm ghi chú ở trang Second Brain." alt={{ label: 'Mở Second Brain', href: '/brain' }} />;
-}

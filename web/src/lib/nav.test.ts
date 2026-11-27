@@ -43,7 +43,7 @@ describe('core menu', () => {
   });
 
   it('marks the pages that are not built yet', () => {
-    expect(PLACEHOLDER_PATHS).toEqual(['/voice', '/brain/graph']);
+    expect(PLACEHOLDER_PATHS).toEqual(['/voice']);
     const all = CORE_NAV.map((i) => i.path);
     for (const p of PLACEHOLDER_PATHS) expect(all).toContain(p);
   });
