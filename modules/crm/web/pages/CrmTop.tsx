@@ -78,7 +78,7 @@ function NoOrders() {
       <p class="m-0 text-[var(--color-control-text)]">
         Xếp hạng tính từ đơn hàng bạn ghi nhận: doanh thu, trả đúng hạn, khách do họ giới thiệu, và điểm dễ phục vụ do bạn chấm. Chưa có đơn thì chưa có gì để xếp, nên màn này chưa hiện con số nào.
       </p>
-      <ol class="m-0 flex flex-col gap-1.5 pl-5 text-[14px]">
+      <ol class="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[14px]">
         <li>Mở hồ sơ một khách đã mua (trong Tất cả khách hoặc Giai đoạn).</li>
         <li>Bấm <strong>Ghi nhận đơn</strong>, điền số tiền, ngày đặt, hạn trả và ngày trả nếu có.</li>
         <li>Chấm <strong>Dễ phục vụ</strong> từ 0 đến 10 trên hồ sơ đó.</li>
@@ -100,7 +100,7 @@ function Ranking({ top }: { top: TopDto }) {
         </span>
       </div>
       <div class="overflow-x-auto">
-        <div role="table" aria-label="Xếp hạng khách đã mua" class="flex min-w-[720px] flex-col">
+        <div role="table" aria-label="Xếp hạng khách đã mua" class="flex min-w-[640px] flex-col">
           <div role="row" class="grid items-end gap-x-3 border-b border-[var(--color-border)] px-5 py-2.5 text-[12px] font-semibold text-[var(--color-text-muted)]" style={GRID}>
             <span role="columnheader">Hạng</span>
             <span role="columnheader">Khách</span>

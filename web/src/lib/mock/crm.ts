@@ -21,7 +21,7 @@ const FOLDER = 'ban-hang';
 type Stage = 'new' | 'consulting' | 'quoted' | 'deposit' | 'won' | 'lost';
 const SLUG: Record<Stage, string> = { new: 'moi', consulting: 'dang-tu-van', quoted: 'da-bao-gia', deposit: 'dat-coc', won: 'da-chot', lost: 'mat' };
 const STAGE_VI: Record<Stage, string> = { new: 'Mới', consulting: 'Đang tư vấn', quoted: 'Đã báo giá', deposit: 'Đặt cọc', won: 'Đã chốt', lost: 'Mất' };
-const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const mode = () => {
   try { return sessionStorage.getItem('aios.mock.crm'); } catch { return null; }
 };
@@ -70,7 +70,7 @@ const customers: MockCustomer[] = [
   mk('Anh Dũng', 'deposit', { sdt: '0977222333', the: ['hỏi sỉ', 'ô long sen'], due: ['Xác nhận ngày giao 80 hộp', DAY], referredBy: 'c-tra-quan-moc' }),
   mk('Trà quán Mộc', 'won', { sdt: '0922888777', the: ['đại lý', 'ô long sen'], due: ['Chăm định kỳ', 9 * DAY], orders: ords([12, 'paid'], [14, 'paid'], [16, 'paid']), ease: 9 }),
   mk('Đại lý Hương Sen', 'won', { the: ['đại lý', 'ô long sen'], orders: ords([10, 'paid'], [12, 'paid']), ease: 7, referredBy: 'c-tra-quan-moc' }),
-  mk('Chị Mai', 'won', { the: ['cửa hàng đặc sản'], orders: ords([8, 'paid'], [6, 'paid']), ease: 8, referredBy: 'c-tra-quan-moc' }),
+  mk('Chị Mai', 'won', { the: ['đại lý', 'cửa hàng đặc sản'], orders: ords([8, 'paid'], [6, 'paid']), ease: 8, referredBy: 'c-tra-quan-moc' }),
   mk('Anh Khôi', 'won', { the: ['quán cà phê'], orders: ords([9, 'paid'], [7, 'late']), ease: 8, referredBy: 'c-dai-ly-huong-sen' }),
   mk('Chị Ngân', 'won', { sdt: '0955333444', the: ['mua lẻ'], orders: ords([1, 'paid']), ease: 9, referredBy: 'c-chi-mai' }),
   mk('Công ty Việt An', 'won', { the: ['quà tặng công ty'], orders: ords([12, 'late'], [10, 'late'], [9, 'late']), ease: 4 }),
