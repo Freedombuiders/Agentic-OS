@@ -48,6 +48,8 @@ export function NoteInfoPanel({ folder, path, version = 0, onNavigate, onReverte
       pushToast({ tone: 'success', title: 'Đã hoàn tác', description: `Ghi chú đã về như trước lần “${undo.message}”.` });
       setUndo(null);
       q.refresh();
+      // the undo is committed to git a moment later (writes are grouped for ~2 s): show it once it lands
+      setTimeout(q.refresh, 2500);
       onReverted();
     } catch (e) {
       pushToast({ tone: 'error', title: 'Không hoàn tác được', description: errorText(e) });

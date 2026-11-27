@@ -62,8 +62,8 @@ export class ForceLayout {
   private fixed = new Map<number, { x: number; y: number }>();
   alpha = 1;
   private alphaTarget = 0;
-  /** radius of the orphan ring */
-  readonly ring: number;
+  /** radius of the orphan ring: just outside the linked notes, updated as they spread */
+  ring: number;
 
   constructor(private input: LayoutInput) {
     const { n, edges, groups, groupCount } = input;
@@ -81,7 +81,8 @@ export class ForceLayout {
       const a = edges[2 * e]!;
       const b = edges[2 * e + 1]!;
       this.bias[e] = this.degree[a]! / (this.degree[a]! + this.degree[b]!);
-      this.strength[e] = 1 / Math.min(this.degree[a]!, this.degree[b]!);
+      // links across folders pull less, so each folder keeps its own cluster
+      this.strength[e] = (groups[a] === groups[b] ? 1 : 0.3) / Math.min(this.degree[a]!, this.degree[b]!);
     }
 
     // cluster anchors on a circle, sized by how many notes each holds
@@ -96,11 +97,11 @@ export class ForceLayout {
     for (const { g, s } of around) {
       const angle = ((acc + s / 2) / total) * Math.PI * 2 - Math.PI / 2;
       acc += s;
-      const r = around.length > 1 ? scale * 0.62 : 0;
+      const r = around.length > 1 ? scale * 0.8 : 0;
       gx[g] = Math.cos(angle) * r;
-      gy[g] = Math.sin(angle) * r * 0.78;
+      gy[g] = Math.sin(angle) * r * 0.72;
     }
-    this.ring = scale * 1.25;
+    this.ring = scale * 1.3;
     this.ax = new Float32Array(n);
     this.ay = new Float32Array(n);
     const rand = rng(input.seed ?? 7);
@@ -147,11 +148,14 @@ export class ForceLayout {
     const alpha = (this.alpha += (this.alphaTarget - this.alpha) * ALPHA_DECAY);
     this.links(alpha);
     this.charge(alpha);
-    // pull to the folder anchor; orphans to their ring
+    // pull to the folder anchor; orphans to a ring just outside the linked notes
+    let outer = 0;
+    for (let i = 0; i < n; i++) if (this.degree[i]) outer = Math.max(outer, Math.hypot(x[i]!, y[i]! / 0.78));
+    if (outer) this.ring = outer * 1.12 + 30;
     for (let i = 0; i < n; i++) {
       if (this.degree[i]) {
-        vx[i]! += (this.ax[i]! - x[i]!) * 0.035 * alpha;
-        vy[i]! += (this.ay[i]! - y[i]!) * 0.035 * alpha;
+        vx[i]! += (this.ax[i]! - x[i]!) * 0.07 * alpha;
+        vy[i]! += (this.ay[i]! - y[i]!) * 0.07 * alpha;
       } else {
         const r = Math.hypot(x[i]!, y[i]! / 0.78) || 1;
         const k = ((this.ring - r) / r) * 0.12 * alpha;
@@ -185,7 +189,7 @@ export class ForceLayout {
       let dx = x[b]! + vx[b]! - x[a]! - vx[a]!;
       let dy = y[b]! + vy[b]! - y[a]! - vy[a]!;
       let l = Math.hypot(dx, dy) || 1e-6;
-      const dist = this.input.groups[a] === this.input.groups[b] ? 26 : 60;
+      const dist = this.input.groups[a] === this.input.groups[b] ? 26 : 90;
       l = ((l - dist) / l) * alpha * this.strength[e]!;
       dx *= l;
       dy *= l;
@@ -206,6 +210,8 @@ export class ForceLayout {
     for (let i = 0; i < n; i++) {
       const xi = x[i]!;
       const yi = y[i]!;
+      // unlinked notes only feel their neighbours on the ring, not the mass of the clusters
+      const reach2 = this.degree[i] ? maxD2 : 90 * 90;
       // iterative walk
       const stack: Quad[] = [root];
       let fx = 0;
@@ -222,7 +228,7 @@ export class ForceLayout {
           continue;
         }
         if (isLeaf && q.leaf === i && !q.more) continue;
-        if (l > maxD2) continue;
+        if (l > reach2) continue;
         if (l === 0) {
           dx = (i % 7) - 3 || 1;
           dy = (i % 5) - 2 || 1;

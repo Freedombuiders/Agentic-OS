@@ -25,6 +25,8 @@ export interface GraphCanvasProps {
 type View = { k: number; x: number; y: number };
 const MIN_K = 0.05;
 const MAX_K = 8;
+/** edges per stroked path (x2: pairs) */
+const EDGE_CHUNK = 2 * 32;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const short = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -114,21 +116,32 @@ export function GraphCanvas({ graph, dirs, degree, lit, gap, selected, onSelect,
     ctx.lineWidth = 1 / k;
     ctx.strokeStyle = muted;
     ctx.globalAlpha = litSet ? 0.07 : n > 800 ? 0.13 : 0.2;
+    // short paths: a software rasteriser (no GPU canvas) handles many small paths much faster than one huge one
     ctx.beginPath();
     for (let e = 0; e < pairs.length; e += 2) {
       const a = pairs[e]!, b = pairs[e + 1]!;
       ctx.moveTo(p[2 * a]!, p[2 * a + 1]!);
       ctx.lineTo(p[2 * b]!, p[2 * b + 1]!);
+      if (e % EDGE_CHUNK === EDGE_CHUNK - 2) {
+        ctx.stroke();
+        ctx.beginPath();
+      }
     }
     ctx.stroke();
     if (litSet && litSet.size) {
       ctx.globalAlpha = 0.3;
       ctx.beginPath();
+      let inPath = 0;
       for (let e = 0; e < pairs.length; e += 2) {
         const a = pairs[e]!, b = pairs[e + 1]!;
         if (!isLit(a) || !isLit(b)) continue;
         ctx.moveTo(p[2 * a]!, p[2 * a + 1]!);
         ctx.lineTo(p[2 * b]!, p[2 * b + 1]!);
+        if (++inPath * 2 >= EDGE_CHUNK) {
+          ctx.stroke();
+          ctx.beginPath();
+          inPath = 0;
+        }
       }
       ctx.stroke();
     }
@@ -177,8 +190,12 @@ export function GraphCanvas({ graph, dirs, degree, lit, gap, selected, onSelect,
       ctx.beginPath();
       for (const i of list) {
         const r = Math.max(radius[i]!, minR);
-        ctx.moveTo(p[2 * i]! + r, p[2 * i + 1]!);
-        ctx.arc(p[2 * i]!, p[2 * i + 1]!, r, 0, Math.PI * 2);
+        // a dot under ~1.5 px looks the same as a square, which is cheaper to fill without a GPU
+        if (r * k < 1.5) ctx.rect(p[2 * i]! - r, p[2 * i + 1]! - r, 2 * r, 2 * r);
+        else {
+          ctx.moveTo(p[2 * i]! + r, p[2 * i + 1]!);
+          ctx.arc(p[2 * i]!, p[2 * i + 1]!, r, 0, Math.PI * 2);
+        }
       }
       ctx.fill();
     }
