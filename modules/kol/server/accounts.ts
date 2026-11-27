@@ -25,6 +25,12 @@ import {
   listToolkitConnections,
   type ExecTarget,
 } from './composio-exec.js';
+import {
+  SocialStatsError,
+  instagramIdentity as readInstagramIdentity,
+  requireActiveConnection,
+  youtubeIdentity as readYoutubeIdentity,
+} from '../../_lib/social-stats/index.js';
 import { KolError, kolDb, nowSec } from './core.js';
 import { requirePersona } from './personas.js';
 import { PLATFORM_LABEL } from './schedule-rules.js';
@@ -193,18 +199,17 @@ export async function listKolConnections(): Promise<{ composio: boolean; connect
 
 async function requireConnection(platform: Platform, connectionId: string): Promise<{ connectionId: string; entityId: string }> {
   if (!hasComposioKey()) throw new KolError(412, 'Chưa có khóa Composio. Thêm ở Kết nối → Composio.');
-  let conns;
+  return asKol(() => requireActiveConnection(listToolkitConnections, platform, connectionId, PLATFORM_LABEL[platform]));
+}
+
+/** Runs a shared social-stats call; its SocialStatsError becomes a KolError with the same status and message. */
+async function asKol<T>(fn: () => Promise<T>): Promise<T> {
   try {
-    conns = await listToolkitConnections(platform);
+    return await fn();
   } catch (err) {
-    throw new KolError(502, `Không đọc được danh sách kết nối Composio: ${String((err as Error)?.message ?? err).slice(0, 160)}`);
+    if (err instanceof SocialStatsError) throw new KolError(err.status, err.message);
+    throw err;
   }
-  const conn = conns.find((c) => c.id === connectionId);
-  if (!conn) throw new KolError(404, `Không tìm thấy kết nối ${PLATFORM_LABEL[platform]} này trong Composio.`);
-  if (conn.status !== 'ACTIVE') {
-    throw new KolError(409, `Kết nối ${PLATFORM_LABEL[platform]} đang ở trạng thái ${conn.status}. Hãy kết nối lại trong Composio rồi thử lại.`);
-  }
-  return { connectionId: conn.id, entityId: conn.entityId };
 }
 
 // ── Identity per platform ────────────────────────────────────────────
@@ -245,51 +250,14 @@ function facebookIdentity(pageId: string): AccountIdentity & { connectionId: str
   };
 }
 
-const IG_FIELDS = 'id,user_id,username,name,account_type,profile_picture_url,followers_count,media_count';
-
+/** Identity and followers of an Instagram professional account (shared reader, modules/_lib/social-stats). */
 export async function instagramIdentity(target: ExecTarget, igUserId?: string): Promise<AccountIdentity> {
-  const data = await executeTool('INSTAGRAM_GET_USER_INFO', { ig_user_id: igUserId || 'me', fields: IG_FIELDS }, target);
-  const info = findRecord(data, ['username', 'id', 'user_id']) ?? {};
-  // Instagram Login: `user_id` is the professional account id the publishing endpoints want; `id` is app-scoped.
-  const id = asStr(info.user_id) ?? asStr(info.id);
-  if (!id) throw new KolError(502, 'Instagram không trả về tài khoản nào cho kết nối này.');
-  const username = asStr(info.username) ?? '';
-  const type = asStr(info.account_type);
-  if (type && !/business|creator/i.test(type)) {
-    throw new KolError(
-      409,
-      `Tài khoản Instagram ${username ? `@${username} ` : ''}là tài khoản cá nhân. Instagram chỉ cho đăng bài qua API với tài khoản Business hoặc Creator: `
-        + 'trong ứng dụng Instagram vào Cài đặt › Loại tài khoản và công cụ › Chuyển sang tài khoản chuyên nghiệp, rồi kết nối lại.',
-    );
-  }
-  return {
-    externalId: id,
-    handle: username ? `@${username}` : '',
-    displayName: asStr(info.name) ?? username,
-    pictureUrl: asStr(info.profile_picture_url) ?? '',
-    followers: asNum(info.followers_count),
-  };
+  return asKol(() => readInstagramIdentity((slug, args) => executeTool(slug, args, target), igUserId));
 }
 
+/** Identity and subscribers of the YouTube channel the connection owns (shared reader, modules/_lib/social-stats). */
 export async function youtubeIdentity(target: ExecTarget, channelId?: string): Promise<AccountIdentity> {
-  const data = asObj(await executeTool('YOUTUBE_GET_CHANNEL_STATISTICS', { mine: true, part: 'snippet,statistics' }, target));
-  const holder = findRecord(data, ['items', 'channels']) ?? {};
-  const channels = asArr(holder.items ?? holder.channels).map(asObj);
-  const ch = (channelId ? channels.find((c) => asStr(c.id) === channelId) : channels[0]) ?? null;
-  if (!ch || !asStr(ch.id)) {
-    throw new KolError(channelId ? 409 : 502, channelId ? 'Kết nối YouTube này không sở hữu kênh đã chọn.' : 'YouTube không trả về kênh nào cho kết nối này.');
-  }
-  const snippet = asObj(ch.snippet);
-  const stats = asObj(ch.statistics);
-  const thumbs = asObj(snippet.thumbnails);
-  const custom = asStr(snippet.customUrl);
-  return {
-    externalId: asStr(ch.id)!,
-    handle: custom ? (custom.startsWith('@') ? custom : `@${custom}`) : asStr(snippet.title) ?? '',
-    displayName: asStr(snippet.title) ?? '',
-    pictureUrl: asStr(asObj(thumbs.medium).url) ?? asStr(asObj(thumbs.default).url) ?? '',
-    followers: stats.hiddenSubscriberCount === true ? null : asNum(stats.subscriberCount),
-  };
+  return asKol(() => readYoutubeIdentity((slug, args) => executeTool(slug, args, target), channelId));
 }
 
 export async function tiktokIdentity(target: ExecTarget): Promise<AccountIdentity> {

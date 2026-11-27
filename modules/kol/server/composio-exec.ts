@@ -15,12 +15,12 @@ import {
   ComposioAuthError,
   ComposioConnectionExpiredError,
   ComposioRateLimitError,
-  classifyComposioError,
   getComposio,
   hasComposioKey,
   listConnections,
   type ComposioConnection,
 } from '../../_lib/composio.js';
+import { asArr, asNum, asObj, asStr, classifyExecError, findRecord, findString } from '../../_lib/social-stats/index.js';
 import { logger } from './compat.js';
 
 export { ComposioAuthError, ComposioConnectionExpiredError, ComposioRateLimitError, hasComposioKey };
@@ -48,25 +48,8 @@ export class UncertainOutcomeError extends Error {
   }
 }
 
-/** Error texts that mean the connection's token is no longer usable (Composio's classifier misses some). */
-const EXPIRED_HINTS = /access_token_invalid|invalid_grant|token (?:has been )?(?:revoked|invalidated)|NoActiveConnection|connected account (?:is )?(?:not active|inactive|disabled)|"code"\s*:\s*190\b/i;
-
-/**
- * Content Studio's classifier treats any "expired" as an expired connection;
- * platforms also say "expired" about media (an Instagram container, a TikTok
- * upload URL). Only messages about the login itself mark an account EXPIRED.
- */
-const AUTH_WORDS = /token|oauth|session|auth|credential|reauthori|connect|log ?in|"code"\s*:\s*190\b/i;
-
-/** Maps any failure to ComposioAuthError / ComposioConnectionExpiredError / ComposioRateLimitError or a plain Error. */
-export function classifyExecError(err: unknown): Error {
-  const typed = classifyComposioError(err);
-  if (typed instanceof ComposioConnectionExpiredError && !AUTH_WORDS.test(typed.message)) return new Error(typed.message);
-  if (typed instanceof ComposioAuthError || typed instanceof ComposioConnectionExpiredError || typed instanceof ComposioRateLimitError) return typed;
-  const message = typed.message;
-  if (EXPIRED_HINTS.test(message)) return new ComposioConnectionExpiredError(message);
-  return typed;
-}
+/** Maps any failure to ComposioAuthError / ComposioConnectionExpiredError / ComposioRateLimitError or a plain Error (shared with the social module). */
+export { classifyExecError };
 
 const defaultExecutor: ToolExecutor = async (slug, args, target) => {
   const start = Date.now();
@@ -119,52 +102,5 @@ export function _setConnectionLister(fn: ConnectionLister | null): void {
 }
 
 // ── Response helpers ─────────────────────────────────────────────────
-// Composio wraps tool results inconsistently (`data`, `data.data`,
-// `response_data`…). These helpers dig for a field without assuming a shape.
-
-export const asObj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-export const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
-export function asStr(v: unknown): string | null {
-  if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
-  return null;
-}
-
-/** Counters arrive as numbers or numeric strings; anything else is unknown (null), never 0. */
-export function asNum(v: unknown): number | null {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
-  return null;
-}
-
-const WRAPPERS = ['data', 'response_data', 'response', 'result', 'body', 'user'];
-
-/**
- * The innermost object that has at least one of `keys`, searching the value
- * itself and then the usual wrappers (breadth first, depth ≤ 4).
- */
-export function findRecord(value: unknown, keys: string[]): Record<string, unknown> | null {
-  let level: unknown[] = [value];
-  for (let depth = 0; depth < 5 && level.length; depth++) {
-    const next: unknown[] = [];
-    for (const v of level) {
-      const o = asObj(v);
-      if (keys.some((k) => o[k] !== undefined && o[k] !== null)) return o;
-      for (const w of WRAPPERS) if (o[w] && typeof o[w] === 'object') next.push(Array.isArray(o[w]) ? (o[w] as unknown[])[0] : o[w]);
-    }
-    level = next;
-  }
-  return null;
-}
-
-/** First string value of one of `keys` found by findRecord, or null. */
-export function findString(value: unknown, keys: string[]): string | null {
-  const rec = findRecord(value, keys);
-  if (!rec) return null;
-  for (const k of keys) {
-    const s = asStr(rec[k]);
-    if (s) return s;
-  }
-  return null;
-}
+// Composio wraps tool results inconsistently; the tolerant readers live in the shared social-stats library.
+export { asArr, asNum, asObj, asStr, findRecord, findString };
