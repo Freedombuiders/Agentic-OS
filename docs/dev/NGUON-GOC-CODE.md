@@ -154,7 +154,7 @@ Tìm trong mọi file được git theo dõi (`git grep`), sau khi gộp `main`:
 | Đường dẫn máy có tên người dùng (`/Users/<tên>/…`, thư mục tạm của phiên có tên người dùng) | 4 chỗ trong tài liệu (`docs/dev/OPEN-AGENTICOS-PLAN.PHAN-BIEN.md`, `modules/video/docs/dung-nhanh-gd1-plan.md` hai chỗ, `docs/dev/runtime-verification.md`) | Thay bằng đường dẫn tương đối hoặc chỗ giữ chỗ |
 | Đường dẫn `~/Developer/GitHub/…` tới repo riêng | 12 chỗ trong `docs/dev/*`, `docs/dev/prompts/*`, `modules/kol/PORTING.md` | Thay bằng `../claudeclaw-os` (đúng mặc định của `scripts/check-provenance.mjs`) |
 | `/Users/a`, `/Users/me`, `/Users/demo`, `/Users/x` | Dữ liệu giả trong test và chế độ xem thử | Giữ |
-| Email thật | `tony@tranvanhoang.com` trong `README.md` và `docs/HUONG-DAN-SU-DUNG.md` (3 chỗ) | Bỏ; thay bằng "mở issue trong repo" |
+| Email thật | email cá nhân của chủ dự án trong `README.md` và `docs/HUONG-DAN-SU-DUNG.md` (3 chỗ) | Bỏ; thay bằng "mở issue trong repo" |
 | Email khác | Khoảng 90 địa chỉ, đều là dữ liệu giả trong test (`*@example.com`, `*.test`, `shop@gmail.com`…) và vài địa chỉ công khai của ngân hàng hay dịch vụ dùng làm mẫu | Giữ |
 | Tên miền riêng | `genbot.shop.vn` trong 3 file test | Đổi thành `genbot.example.com` |
 | Tên tài khoản GitHub `hoanghd218` | `THIRD_PARTY_NOTICES.md`, `README.md`, `docs/dev/G3-REPORT.md` | Bỏ khỏi README và THIRD_PARTY_NOTICES; còn trong báo cáo nội bộ `docs/dev` |
