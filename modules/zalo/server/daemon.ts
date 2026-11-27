@@ -155,14 +155,33 @@ function send(res: http.ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+const TOO_LARGE = Symbol('too-large');
+/** A care send may carry the owner's files as base64 (25 MB of files -> ~34 MB of JSON). */
+const CARE_SEND_MAX_BODY = 40 * 1024 * 1024;
+
+function readBody(req: http.IncomingMessage, max = 1e6): Promise<Record<string, unknown> | typeof TOO_LARGE> {
   return new Promise((resolve) => {
-    let raw = '';
-    req.on('data', (chunk: Buffer) => { raw += chunk.toString('utf-8'); if (raw.length > 1e6) req.destroy(); });
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let over = false;
+    req.on('data', (chunk: Buffer) => {
+      if (over) return;
+      size += chunk.length;
+      if (size > max) { over = true; chunks.length = 0; return; } // keep draining so a definite 413 can be answered
+      chunks.push(chunk);
+    });
     req.on('end', () => {
+      if (over) { resolve(TOO_LARGE); return; }
+      const raw = Buffer.concat(chunks).toString('utf-8');
       try { resolve(raw ? JSON.parse(raw) as Record<string, unknown> : {}); } catch { resolve({}); }
     });
   });
+}
+
+/** Small control bodies: an oversized one is treated as empty (as before). */
+async function readSmallBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  const body = await readBody(req);
+  return body === TOO_LARGE ? {} : body;
 }
 
 function accountState(accountId: string) {
@@ -195,11 +214,15 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (parts[0] === 'care' && careControl) {
+      const isSend = method === 'POST' && parts[parts.length - 1] === 'send';
+      const body = method === 'POST' ? await readBody(req, isSend ? CARE_SEND_MAX_BODY : 1e6) : {};
+      // refused before anything is looked at: definitely not sent
+      if (body === TOO_LARGE) { send(res, 413, { ok: false, kind: 'rejected', message: 'request body too large' }); return; }
       const care = await careControl.handle({
         method,
         parts,
         query: url.searchParams,
-        body: method === 'POST' ? await readBody(req) : {},
+        body,
         token: typeof token === 'string' ? token : undefined,
       });
       if (care) { send(res, care.status, care.data); return; }
@@ -210,7 +233,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (method === 'POST' && url.pathname === '/config') {
-      const body = await readBody(req);
+      const body = await readSmallBody(req);
       if (typeof body.marketingEnabled === 'boolean') setMarketing(body.marketingEnabled);
       if (typeof body.careLinked === 'boolean') {
         const was = careLink.linked;
@@ -249,7 +272,7 @@ const server = http.createServer((req, res) => {
       const action = parts[2] ?? '';
       if (method === 'GET' && action === 'state') { send(res, 200, accountState(accountId)); return; }
       if (method === 'POST') {
-        await readBody(req);
+        await readSmallBody(req);
         switch (action) {
           case 'login-qr':
             pool.startQrLogin(accountId);

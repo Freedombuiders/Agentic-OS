@@ -12,12 +12,12 @@ export const CONTROL_TOKEN = 'test-control-token';
 
 export class FakeApi implements ZcaApiLike {
   listener = new EventEmitter() as unknown as ZcaApiLike['listener'] & EventEmitter;
-  sent: Array<{ msg: string; threadId: string; type: number; quote?: Record<string, unknown> }> = [];
+  sent: Array<{ msg: string; threadId: string; type: number; quote?: Record<string, unknown>; files?: Array<{ filename: string; bytes: Buffer; metadata: Record<string, unknown> }> }> = [];
   seen: Array<{ params: Record<string, unknown> | Array<Record<string, unknown>>; type?: number }> = [];
   oldRequests: Array<[number, string | null]> = [];
   groupHistory: unknown[] = [];
   nextId = 7_400_000_000_000_000_000n;
-  sendImpl: (() => Promise<{ message?: { msgId?: number | string } | null }>) | null = null;
+  sendImpl: (() => Promise<{ message?: { msgId?: number | string } | null; attachment?: Array<{ msgId?: number | string } | null> }>) | null = null;
   constructor() {
     (this.listener as unknown as { requestOldMessages: unknown }).requestOldMessages = (type: number, cursor: string | null) => {
       this.oldRequests.push([type, cursor]);
@@ -27,11 +27,16 @@ export class FakeApi implements ZcaApiLike {
     this.seen.push({ params, type });
     return { status: 0 };
   }
-  async sendMessage(content: { msg: string; quote?: Record<string, unknown> }, threadId: string, type: number) {
-    this.sent.push({ msg: content.msg, threadId, type, ...(content.quote ? { quote: content.quote } : {}) });
+  async sendMessage(content: Parameters<ZcaApiLike['sendMessage']>[0], threadId: string, type: number) {
+    const files = content.attachments?.map((a) => ({ filename: a.filename, bytes: a.data, metadata: a.metadata }));
+    this.sent.push({ msg: content.msg, threadId, type, ...(content.quote ? { quote: content.quote } : {}), ...(files ? { files } : {}) });
     if (this.sendImpl) return this.sendImpl();
-    this.nextId += 1n;
-    return { message: { msgId: this.nextId.toString() } };
+    const id = () => (this.nextId += 1n).toString();
+    if (!files?.length) return { message: { msgId: id() }, attachment: [] };
+    // like zca-js: one jpg/png/webp takes the text as its caption; otherwise the text is its own message first
+    const caption = files.length === 1 && /\.(jpe?g|png|webp)$/i.test(files[0].filename);
+    const message = content.msg && !caption ? { msgId: id() } : null;
+    return { message, attachment: files.map(() => ({ msgId: id() })) };
   }
   async getGroupChatHistory() {
     return { groupMsgs: this.groupHistory };

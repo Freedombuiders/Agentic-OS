@@ -120,6 +120,8 @@ interface LedgerEntry {
   state: AttemptState;
   startedAtMs: number;
   nativeMessageId?: string;
+  /** With files: the ids of the other parts (text and each file are separate Zalo messages). */
+  partIds?: string[];
   acceptedAtMs?: number;
 }
 
@@ -450,6 +452,13 @@ export class ZaloCareConnector implements CareConnector {
       }
     }
 
+    // The echo of a further part (a file, or the text sent apart from its files) of a delivery Care already booked as ONE
+    // canonical message: remembered as our own, not shown a second time.
+    if (m.direction === 'out' && this.findAcceptedByPart(accountId, m.nativeMessageId)) {
+      this.rememberEcho(accountId, { id: m.nativeMessageId, threadId: m.externalConversationKey, text: m.text, tsMs: m.sentAtMs });
+      return out;
+    }
+
     // Origin is part of the event identity: a message first read as history and later seen live must
     // still reach Care as a live observation (Care promotes it), not be swallowed by the event ledger.
     const eventId = `zalo:${accountId}:${origin}:msg:${m.nativeMessageId}`;
@@ -510,7 +519,8 @@ export class ZaloCareConnector implements CareConnector {
     }
 
     // 2. text and capability checks: nothing here has touched the provider
-    if (command.text.trim() === '') throw new CareError('INVALID_COMMAND', 'Zalo message text is empty', 400);
+    const files = command.attachments ?? [];
+    if (command.text.trim() === '' && files.length === 0) throw new CareError('INVALID_COMMAND', 'Zalo message text is empty', 400);
     if (command.text.length > this.maxText) {
       throw new CareError('INVALID_COMMAND', `Zalo text is limited to ${this.maxText} characters`, 400);
     }
@@ -518,6 +528,15 @@ export class ZaloCareConnector implements CareConnector {
     if (!features.text) throw new CareError('UNSUPPORTED_CAPABILITY', 'Sending is disabled or unsupported for this Zalo nick', 409);
     if (command.target.replyToMessageId && !features.quote) {
       throw new CareError('UNSUPPORTED_CAPABILITY', 'Quoted replies are not supported by the Zalo transport', 409);
+    }
+    if (files.length > 0) {
+      // Owner files only (the contract already refused any other actor); each with its checked bytes, of a sendable type.
+      if (command.actor !== 'manual') throw new CareError('INVALID_COMMAND', 'Only the owner can send files', 400);
+      if (command.target.replyToMessageId) throw new CareError('UNSUPPORTED_CAPABILITY', 'A quoted reply cannot carry files', 409);
+      if (files.some((f) => !features.sendMedia.includes(f.mimeType))) {
+        throw new CareError('UNSUPPORTED_CAPABILITY', 'This file type cannot be sent through the Zalo transport', 409);
+      }
+      if (files.some((f) => !f.data)) throw new CareError('INVALID_COMMAND', 'Attachment bytes are missing', 400);
     }
     const key = command.target.externalConversationKey;
     const threadKind = this.threadKinds.get(keyOf(accountId, key)) ?? this.opts.resolveThreadKind?.(accountId, key) ?? null;
@@ -539,7 +558,9 @@ export class ZaloCareConnector implements CareConnector {
     }
 
     // 3. request + token ledger (in-process safety belt; the durable record is the Care outbox attempt)
-    const payloadHash = sha(JSON.stringify([key, command.text, command.target.replyToMessageId ?? '', command.adapterRetryToken ?? '']));
+    const payloadHash = sha(
+      JSON.stringify([key, command.text, command.target.replyToMessageId ?? '', command.adapterRetryToken ?? '', ...files.map((f) => f.sha256)]),
+    );
     const ledgerKey = keyOf(accountId, command.clientRequestId);
     const token = command.adapterRetryToken ?? null;
     if (token) {
@@ -593,6 +614,18 @@ export class ZaloCareConnector implements CareConnector {
         text: command.text,
         ...(command.target.replyToMessageId ? { replyToMessageId: command.target.replyToMessageId } : {}),
         ...(quote ? { quote } : {}),
+        ...(files.length
+          ? {
+              files: files.map((f) => ({
+                fileName: f.fileName,
+                mimeType: f.mimeType,
+                sizeBytes: f.sizeBytes,
+                sha256: f.sha256,
+                ...(f.width && f.height ? { width: f.width, height: f.height } : {}),
+                data: f.data!,
+              })),
+            }
+          : {}),
         requestId: command.clientRequestId,
         ...(token ? { attemptToken: token } : {}),
         ownerEpoch: command.ownerEpoch,
@@ -605,6 +638,7 @@ export class ZaloCareConnector implements CareConnector {
       }
       entry.state = 'accepted';
       entry.nativeMessageId = ack.msgId;
+      if (ack.partIds?.length) entry.partIds = ack.partIds.filter((id) => id !== ack.msgId);
       entry.acceptedAtMs = ack.tsMs ?? this.nowFn();
       return this.acceptedResult(entry);
     } catch (e) {
@@ -773,6 +807,13 @@ export class ZaloCareConnector implements CareConnector {
   private findAcceptedByNative(accountId: string, nativeMessageId: string): LedgerEntry | undefined {
     for (const [k, v] of this.ledger) {
       if (v.state === 'accepted' && v.nativeMessageId === nativeMessageId && (JSON.parse(k) as string[])[0] === accountId) return v;
+    }
+    return undefined;
+  }
+
+  private findAcceptedByPart(accountId: string, nativeMessageId: string): LedgerEntry | undefined {
+    for (const [k, v] of this.ledger) {
+      if (v.state === 'accepted' && v.partIds?.includes(nativeMessageId) && (JSON.parse(k) as string[])[0] === accountId) return v;
     }
     return undefined;
   }

@@ -73,19 +73,20 @@ function setup(over: { locked?: boolean } = {}) {
 }
 
 describe('honest features', () => {
-  it('cannot quote, mark read or send media today; a locked nick cannot send text', () => {
+  it('cannot quote or mark read by default; sends owner files (JPEG/PNG/WebP/PDF); a locked nick cannot send text or files', () => {
     const { transport, state } = setup();
     expect(transport.features('a')).toEqual({
       text: true,
       quote: false,
       typing: true,
       markRead: false,
-      sendMedia: [],
+      sendMedia: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
       fetchMedia: true,
       history: { group: true, directPush: true },
     });
     state.locked = true;
     expect(transport.features('a').text).toBe(false);
+    expect(transport.features('a').sendMedia).toEqual([]);
     expect(transport.rateStatus('a')).toEqual({ ok: false, reason: 'locked' });
   });
 });
