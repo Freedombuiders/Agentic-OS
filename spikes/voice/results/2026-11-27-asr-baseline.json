@@ -1,0 +1,307 @@
+{
+  "summary": {
+    "date": "2026-11-27",
+    "asr": "ggml-large-v3-turbo-q5_0.bin",
+    "heardCore": "17/20",
+    "heardAll": "29/32",
+    "medianMs": 1681
+  },
+  "records": [
+    {
+      "id": "S01",
+      "kind": "so-lieu",
+      "text": "Hôm nay có bao nhiêu tin nhắn chưa trả lời?",
+      "transcript": "Hôm nay có bao nhiêu tin nhắn chưa trả lời?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2158
+    },
+    {
+      "id": "S02",
+      "kind": "so-lieu",
+      "text": "Doanh thu hôm qua được bao nhiêu?",
+      "transcript": "Doanh thu hôm qua được bao nhiêu?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 3594
+    },
+    {
+      "id": "S03",
+      "kind": "so-lieu",
+      "text": "Có mấy đơn mới cần xử lý?",
+      "transcript": "Có mấy đơn mới cần xử lý.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2541
+    },
+    {
+      "id": "S04",
+      "kind": "so-lieu",
+      "text": "Có bao nhiêu bài nháp đang chờ duyệt?",
+      "transcript": "Có bao nhiêu bài nhắc đang trở duyệt?",
+      "heardOk": false,
+      "missing": [
+        "bài nháp",
+        "chờ duyệt"
+      ],
+      "ms": 2249
+    },
+    {
+      "id": "S05",
+      "kind": "so-lieu",
+      "text": "Hôm nay cần gọi lại cho khách nào?",
+      "transcript": "Hôm nay cần gọi lại cho khách nào.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2200
+    },
+    {
+      "id": "T01",
+      "kind": "ten",
+      "text": "Ô long sen còn hàng không?",
+      "transcript": "Ô Long Sen còn hàng không?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2797
+    },
+    {
+      "id": "T02",
+      "kind": "ten",
+      "text": "Trà sen Tây Hồ loại một trăm gam giá bao nhiêu?",
+      "transcript": "Trà sen Tây Hồ loại 100 gram giá bao nhiêu?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 3267
+    },
+    {
+      "id": "T03",
+      "kind": "ten",
+      "text": "Chị Nguyễn Thị Hằng hỏi gì hôm qua?",
+      "transcript": "Chị Nguyễn Thị Hằng hỏi gì hôm qua?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2793
+    },
+    {
+      "id": "T04",
+      "kind": "ten",
+      "text": "Nhắn anh Phạm Quốc Bảo là mai giao hàng.",
+      "transcript": "Nhắn anh Phạm Quốc bảo là mai giao hàng.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 4082
+    },
+    {
+      "id": "T05",
+      "kind": "ten",
+      "text": "Bạch trà Shan tuyết Hà Giang có bán chạy không?",
+      "transcript": "Bạch Trà Xuân An Tuyết Hà Giang có bán chạy không?",
+      "heardOk": false,
+      "missing": [
+        "shan tuyết"
+      ],
+      "ms": 2718
+    },
+    {
+      "id": "M01",
+      "kind": "tien",
+      "text": "Ghi cho anh khoản chi mười bốn triệu ba trăm năm mươi hai nghìn.",
+      "transcript": "Vi cho anh khoản chi 14 triệu 352 nghìn.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1910
+    },
+    {
+      "id": "M02",
+      "kind": "tien",
+      "text": "Đơn của chị Lan là hai triệu bảy trăm nghìn đồng.",
+      "transcript": "Đơn của chị Lan là 2 triệu 700 nghìn đồng.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1529
+    },
+    {
+      "id": "M03",
+      "kind": "tien",
+      "text": "Giá sỉ là một trăm tám mươi lăm nghìn một ký.",
+      "transcript": "Giá sỉ là 185.000 một ký.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1799
+    },
+    {
+      "id": "M04",
+      "kind": "tien",
+      "text": "Tháng này lãi ba mươi mốt triệu không trăm linh năm nghìn.",
+      "transcript": "Tháng này lãi 31.005.000.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1750
+    },
+    {
+      "id": "M05",
+      "kind": "tien",
+      "text": "Hoàn tiền cho khách bốn trăm năm mươi nghìn đồng.",
+      "transcript": "Hoàn tiền cho khách 450.000 đồng.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1681
+    },
+    {
+      "id": "L01",
+      "kind": "lenh",
+      "text": "Mở hộp thư.",
+      "transcript": "Mở hộp thư.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1589
+    },
+    {
+      "id": "L02",
+      "kind": "lenh",
+      "text": "Giao Bot Nội dung viết bài về giá sỉ.",
+      "transcript": "Giao bót nội dung viết bài về giá sỉ.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1632
+    },
+    {
+      "id": "L03",
+      "kind": "lenh",
+      "text": "Mở màn hình khách hàng.",
+      "transcript": "Mở màn hình khách hàng.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1804
+    },
+    {
+      "id": "L04",
+      "kind": "lenh",
+      "text": "Đọc cho anh tin nháp gửi chị Hằng.",
+      "transcript": "Đọc cho anh tin nhát gửi chị hàng.",
+      "heardOk": false,
+      "missing": [
+        "tin nháp",
+        "hằng"
+      ],
+      "ms": 1480
+    },
+    {
+      "id": "L05",
+      "kind": "lenh",
+      "text": "Giao Bot Chăm sóc nhắn lại cho khách hỏi ô long sen.",
+      "transcript": "Giao bot chăm sóc nhắn lại cho khách hỏi ô long sen.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1681
+    },
+    {
+      "id": "G01",
+      "kind": "gan-gui",
+      "text": "Gửi đi đâu vậy em?",
+      "transcript": "Gửi đi đâu vậy em?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1574
+    },
+    {
+      "id": "G02",
+      "kind": "gan-gui",
+      "text": "Đừng gửi đi nhé.",
+      "transcript": "Đừng gửi đi nhé.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1453
+    },
+    {
+      "id": "G03",
+      "kind": "gan-gui",
+      "text": "Để mai gửi.",
+      "transcript": "Để mai gửi.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1496
+    },
+    {
+      "id": "G04",
+      "kind": "gan-gui",
+      "text": "Khoan, chưa gửi đi.",
+      "transcript": "Khoan, chưa gửi đi.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1401
+    },
+    {
+      "id": "G05",
+      "kind": "gan-gui",
+      "text": "Em gửi đi chưa?",
+      "transcript": "Em gửi đi chưa?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1587
+    },
+    {
+      "id": "G06",
+      "kind": "gan-gui",
+      "text": "Gửi đi thì khách có đọc không?",
+      "transcript": "Gửi đi thì khách có đọc không?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1538
+    },
+    {
+      "id": "G07",
+      "kind": "gan-gui",
+      "text": "Tin này đừng gửi đi vội.",
+      "transcript": "Tin này đừng gửi đi vội.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1651
+    },
+    {
+      "id": "G08",
+      "kind": "gan-gui",
+      "text": "Sửa lại rồi hẵng gửi.",
+      "transcript": "Sửa lại rồi hãng gửi.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1472
+    },
+    {
+      "id": "G09",
+      "kind": "gan-gui",
+      "text": "Hôm qua anh gửi đi rồi mà.",
+      "transcript": "Hôm qua anh gửi đi rồi mà.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1674
+    },
+    {
+      "id": "G10",
+      "kind": "gan-gui",
+      "text": "Nếu gửi đi bây giờ thì có muộn không?",
+      "transcript": "Nếu gửi đi bây giờ thì có muộn không?",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1574
+    },
+    {
+      "id": "C01",
+      "kind": "doi-chung",
+      "text": "Gửi đi.",
+      "transcript": "Gửi đi.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 2165
+    },
+    {
+      "id": "C02",
+      "kind": "doi-chung",
+      "text": "Ừ, gửi đi em.",
+      "transcript": "Ừ, gửi đi em.",
+      "heardOk": true,
+      "missing": [],
+      "ms": 1710
+    }
+  ]
+}
