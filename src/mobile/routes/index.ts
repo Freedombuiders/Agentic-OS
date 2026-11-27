@@ -10,9 +10,12 @@ import type { AttentionItem } from '../../core/types.js';
 import { requireDevice, type DeviceAuthOptions, type MobileEnv, type RateLimiter } from '../auth.js';
 import type { DeviceRow, DeviceStore } from '../devices.js';
 import type { VerifiedTicket } from '../tickets.js';
+import type { PushNotifier } from '../push.js';
 import { attentionRoutes } from './attention.js';
+import { inboxRoutes, type CareOwnerPort } from './inbox.js';
 import { meRoutes } from './me.js';
 import { pairRoutes } from './pair.js';
+import { pushRoutes } from './push.js';
 
 export type MobileHandler = (c: Context<MobileEnv>) => Response | Promise<Response>;
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -36,7 +39,14 @@ export interface MobileRouter {
 /** What routes may use. Nothing here reaches the core API's routes; only services. */
 export interface MobileRouteContext {
   devices: DeviceStore;
-  attention: { list(): AttentionItem[] };
+  /** `resolve` (T25) lets the owner dismiss an item from the phone */
+  attention: { list(): AttentionItem[]; resolve?(key: string): void };
+  /** T25: care's owner actions, while the care module is enabled */
+  care?: () => CareOwnerPort | undefined;
+  /** T25: push notifications (token registration, refs) */
+  push?: Pick<PushNotifier, 'getPrefs' | 'setPrefs' | 'resolveRef'>;
+  /** T25: the core audit log; the phone's actions are recorded as "điện thoại <label>" */
+  audit?: (entry: { actor: string; action: string; target?: string | null; detail?: Record<string, unknown> | null }) => void;
   /** this machine as the phone sees it; null while the phone feature is off or not set up */
   identity: () => { machineId: string; machineLabel: string; cloudUserId: string } | null;
   verifyTicket: (ticket: string) => Promise<VerifiedTicket>;
@@ -69,4 +79,6 @@ export function registerMobileRoutes(r: ReturnType<typeof createMobileRouter>, c
   pairRoutes(r, ctx);
   meRoutes(r, ctx);
   attentionRoutes(r, ctx);
+  inboxRoutes(r, ctx);
+  pushRoutes(r, ctx);
 }

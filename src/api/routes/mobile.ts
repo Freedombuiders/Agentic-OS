@@ -19,6 +19,7 @@ import { DEVICE_SCOPES } from '../../mobile/devices.js';
 import { mobilePortFrom } from '../../mobile/server.js';
 import { createMobileService, MobileSetupError, type MobileService, type MobileServiceOptions } from '../../mobile/service.js';
 import type { SpawnImpl } from '../../mobile/tunnel.js';
+import type { CareOwnerPort } from '../../mobile/routes/inbox.js';
 import { badRequest, errorBody } from '../errors.js';
 import { body } from '../util.js';
 
@@ -29,6 +30,8 @@ export interface MobileRouteOptions {
   port?: number;
   cloudflaredPath?: string;
   limits?: MobileServiceOptions['limits'];
+  /** tests: fake Expo push service */
+  pushFetchImpl?: FetchImpl;
 }
 
 const services = new WeakMap<object, MobileService>();
@@ -58,8 +61,17 @@ export function mobileServiceFor(deps: AppDeps, opts: MobileRouteOptions = {}): 
       fetchImpl: opts.fetchImpl,
       spawnImpl: opts.spawnImpl,
       limits: opts.limits,
+      // T25: the phone's inbox goes through care's own owner routes, in process (modules/care/server/api/owner-api.ts)
+      care: () => (typeof deps.modules?.provides === 'function' ? deps.modules.provides<{ ownerApi?: CareOwnerPort }>('care')?.ownerApi : undefined),
+      pushFetchImpl: opts.pushFetchImpl,
+      expoAccessToken: () => process.env.AIOS_EXPO_ACCESS_TOKEN?.trim() || undefined,
     });
     services.set(deps, s);
+    const svc = s;
+    // T25: a new "Cần bạn" item may wake the owner's phone (push.ts decides whether and when)
+    deps.bus.on('attention', (e) => {
+      if (!e.resolved) svc.push.notify(e.item.key);
+    });
   }
   return s;
 }

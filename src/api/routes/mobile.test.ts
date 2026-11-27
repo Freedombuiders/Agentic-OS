@@ -13,7 +13,7 @@ afterEach(async () => {
   await Promise.all(started.splice(0).map((d) => mobileServiceFor(d).stop()));
 });
 
-function setup(opts: { signedIn?: boolean } = {}) {
+function setup(opts: { signedIn?: boolean; pushFetchImpl?: (url: string, init?: RequestInit) => Promise<Response> } = {}) {
   const th = createTestHarness({ modulesDir: '/nonexistent', env: { AIOS_TOKEN: TOKEN } });
   const deps = { ...th.deps, modules: { mount() {} } } as unknown as AppDeps;
   const signer = ticketSigner();
@@ -22,7 +22,7 @@ function setup(opts: { signedIn?: boolean } = {}) {
   if (opts.signedIn !== false) {
     integrationServiceFor(deps).oauthStore.save('agenticos-cloud', { cloud_url: cloud.base, session_token: 'machine-session' }, { ok: true, detail: 'ok', accountLabel: 'lan@example.com' });
   }
-  mobileServiceFor(deps, { fetchImpl: cloud.fetchImpl, port: 0, cloudflaredPath: fake.bin });
+  mobileServiceFor(deps, { fetchImpl: cloud.fetchImpl, port: 0, cloudflaredPath: fake.bin, pushFetchImpl: opts.pushFetchImpl });
   started.push(deps);
   const app = createApiServer(deps).app;
   const req = async (method: string, url: string, body?: unknown, auth = true) => {
@@ -84,5 +84,35 @@ describe('/api/mobile', () => {
     expect((await req('DELETE', `/api/mobile/devices/${id}`)).status).toBe(404);
     expect((await req('GET', '/api/mobile/devices')).json.items[0].revokedAt).toBeTruthy();
     expect((await fetch(`http://127.0.0.1:${on.json.gateway.port}/mobile/me`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
+  });
+
+  it('T25: a new "Cần bạn" item on the bus wakes a paired phone through the (fake) Expo push service, with no item text', async () => {
+    const sent: string[] = [];
+    const pushFetchImpl = async (url: string, init: RequestInit = {}) => {
+      sent.push(`${url} ${String(init.body)}`);
+      return new Response(JSON.stringify({ data: [{ status: 'ok', id: 't' }] }), { status: 200 });
+    };
+    const { req, signer, deps } = setup({ pushFetchImpl });
+    const raise = () => deps.bus.emit({ type: 'attention', item: { key: 'module:care:care:draft:c9', kind: 'module', title: 'Chị Hoa: nháp chờ duyệt', severity: 'info', createdAt: new Date().toISOString() } });
+
+    raise(); // feature off, nobody paired: nothing
+    const on = await req('POST', '/api/mobile/enable', { confirm: true });
+    const gw = `http://127.0.0.1:${on.json.gateway.port}`;
+    const paired = await fetch(`${gw}/mobile/pair`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket: signer.sign({}, { now: Date.now() }), label: 'iPhone' }),
+    });
+    const { token } = (await paired.json()) as { token: string };
+    raise(); // paired, but no push token yet: nothing
+    const reg = await fetch(`${gw}/mobile/push-token`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ token: 'ExponentPushToken[abcdefghijklmnop]' }),
+    });
+    expect(reg.status).toBe(200);
+    raise();
+    await mobileServiceFor(deps).push.flush();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('https://exp.host/--/api/v2/push/send');
+    expect(sent[0]).toContain('Có việc cần bạn');
+    expect(sent[0]).not.toContain('Hoa');
+    expect(sent[0]).not.toContain('care:draft');
   });
 });

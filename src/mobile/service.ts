@@ -11,6 +11,8 @@ import type { Cipher } from '../core/crypto.js';
 import type { DB } from '../core/db.js';
 import type { Logger } from '../core/log.js';
 import type { AttentionItem } from '../core/types.js';
+import { createPushNotifier, type PushNotifier, type PushTimers } from './push.js';
+import type { CareOwnerPort } from './routes/inbox.js';
 import { createJwksCache, createMobileCloud, MobileCloudError, type CloudCredentials } from './cloud.js';
 import { createDeviceStore, deviceJson, type DeviceRow, type DeviceStore } from './devices.js';
 import { generateMachineKey } from './keys.js';
@@ -54,7 +56,7 @@ export interface MobileServiceOptions {
   db: DB;
   cipher: Cipher;
   log: Logger;
-  attention: { list(): AttentionItem[]; raise?(item: Omit<AttentionItem, 'createdAt'> & { createdAt?: string }): unknown };
+  attention: { list(): AttentionItem[]; raise?(item: Omit<AttentionItem, 'createdAt'> & { createdAt?: string }): unknown; resolve?(key: string): void };
   audit?: { log(entry: { actor: string; action: string; target?: string | null; detail?: Record<string, unknown> | null }): unknown };
   /** the agenticos-cloud integration's stored address and machine session token */
   cloudCredentials: () => CloudCredentials | null;
@@ -65,6 +67,13 @@ export interface MobileServiceOptions {
   limits?: MobileLimits;
   now?: () => number;
   extraRoutes?: (r: MobileRouter) => void;
+  /** T25: care's owner actions (the care module's `provides().ownerApi`), undefined while care is off */
+  care?: () => CareOwnerPort | undefined;
+  /** T25: Expo push service calls (tests: a fake); defaults to fetchImpl, then global fetch */
+  pushFetchImpl?: FetchImpl;
+  /** T25: Expo access token, only when the Expo project requires one for push */
+  expoAccessToken?: () => string | undefined;
+  pushTimers?: PushTimers;
 }
 
 export function createMobileService(opts: MobileServiceOptions) {
@@ -116,9 +125,24 @@ export function createMobileService(opts: MobileServiceOptions) {
     });
   };
 
+  // T25: notifications go from this machine to Expo directly, only while the phone feature is on (push.ts)
+  const push: PushNotifier = createPushNotifier({
+    db,
+    devices,
+    enabled: () => identity() !== null,
+    fetchImpl: opts.pushFetchImpl ?? opts.fetchImpl,
+    accessToken: opts.expoAccessToken,
+    now,
+    timers: opts.pushTimers,
+    log,
+  });
+
   const mobile = createMobileApp({
     devices,
     attention: opts.attention,
+    care: opts.care,
+    push,
+    audit: opts.audit ? (e) => void opts.audit!.log(e) : undefined,
     identity,
     verifyTicket: async (ticket) => {
       const me = identity();
@@ -213,6 +237,7 @@ export function createMobileService(opts: MobileServiceOptions) {
     app: mobile.app,
     routes: mobile.routes,
     devices,
+    push,
 
     status,
 
@@ -294,7 +319,10 @@ export function createMobileService(opts: MobileServiceOptions) {
     },
 
     /** At app shutdown: stop the tunnel and the gateway; the feature stays on for the next start. */
-    stop: (): Promise<void> => serial(() => stopRunning()),
+    stop: (): Promise<void> => {
+      push.stop();
+      return serial(() => stopRunning());
+    },
   };
 }
 

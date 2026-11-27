@@ -130,16 +130,31 @@ export function createDeviceStore(opts: { db: DB; now?: () => number }) {
     },
 
     revoke(id: string): boolean {
-      return db.prepare('UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(now(), id).changes > 0;
+      return db.prepare('UPDATE devices SET revoked_at = ?, push_token = NULL WHERE id = ? AND revoked_at IS NULL').run(now(), id).changes > 0;
     },
 
     revokeAll(): number {
-      return db.prepare('UPDATE devices SET revoked_at = ? WHERE revoked_at IS NULL').run(now()).changes;
+      return db.prepare('UPDATE devices SET revoked_at = ?, push_token = NULL WHERE revoked_at IS NULL').run(now()).changes;
     },
 
     setScopes(id: string, scopes: DeviceScope[]): boolean {
       const clean = DEVICE_SCOPES.filter((s) => scopes.includes(s));
       return db.prepare('UPDATE devices SET scopes = ? WHERE id = ? AND revoked_at IS NULL').run(JSON.stringify(clean), id).changes > 0;
+    },
+
+    /** T25: the Expo push token the phone registered (null = no notifications). Only for a live device. */
+    setPushToken(id: string, pushToken: string | null): boolean {
+      return db.prepare('UPDATE devices SET push_token = ? WHERE id = ? AND revoked_at IS NULL').run(pushToken, id).changes > 0;
+    },
+
+    /** The push service said this token is no longer valid: forget it wherever it is stored. */
+    clearPushToken(pushToken: string): number {
+      return db.prepare('UPDATE devices SET push_token = NULL WHERE push_token = ?').run(pushToken).changes;
+    },
+
+    /** Live devices that registered for notifications. */
+    listPushTargets(): DeviceRow[] {
+      return (db.prepare('SELECT * FROM devices WHERE revoked_at IS NULL AND push_token IS NOT NULL ORDER BY created_at').all() as RawRow[]).map(toRow);
     },
 
     countActive(): number {
