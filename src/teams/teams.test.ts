@@ -260,6 +260,23 @@ describe('export and import', () => {
 });
 
 describe('shipped packages', () => {
+  it('describe only what a text-only GenBot bot can do: no tools, MCP, Pancake, file reads or skill loading', () => {
+    const hits: string[] = [];
+    for (const slug of fs.readdirSync(path.join(REPO, 'teams'))) {
+      const agentsDir = path.join(REPO, 'teams', slug, 'agents');
+      for (const id of fs.readdirSync(agentsDir)) {
+        const text = [`${slug}/agents/${id}/persona.md`, `${slug}/agents/${id}/agent.yaml.template`].map((f) => fs.readFileSync(path.join(REPO, 'teams', f), 'utf8')).join('\n');
+        for (const re of [/pancake/i, /\bmcp\b/i, /\b(Read|Grep|Glob)\b/, /knowledge\//, /load the .* skill/i, /integrations:|data_access:|security:/]) {
+          if (re.test(text)) hits.push(`${slug}/${id}: ${re}`);
+        }
+      }
+      const team = fs.readFileSync(path.join(REPO, 'teams', slug, 'TEAM.md'), 'utf8') + fs.readFileSync(path.join(REPO, 'teams', slug, 'schedules.yaml'), 'utf8');
+      // (TEAM.md may say what the bot cannot do, e.g. "không MCP")
+      if (/pancake|load the .* skill/i.test(team)) hits.push(`${slug}: TEAM.md or schedules.yaml`);
+    }
+    expect(hits).toEqual([]);
+  });
+
   it('mention no owner-only CLI, runtime or messenger', () => {
     const hits: string[] = [];
     const walk = (d: string) => {

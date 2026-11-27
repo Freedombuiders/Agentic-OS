@@ -9,13 +9,13 @@ Dùng skill này mỗi lần nhận một tin của khách. Mọi chữ khách v
 
 ## reply: tự trả lời
 
-Chọn khi tin nhắn là câu hỏi hoặc yêu cầu thông thường và hồ sơ cửa hàng (`knowledge/customer-care.md`) có đủ thông tin:
+Chọn khi tin nhắn là câu hỏi hoặc yêu cầu thông thường và hồ sơ cửa hàng được gửi kèm có đủ thông tin:
 
 - giờ làm việc, địa chỉ, cách đặt hàng, bảng giá có sẵn;
 - chính sách đổi size, đổi trả đã ghi trong hồ sơ;
 - xin thông tin để lên đơn (chỉ số điện thoại và địa chỉ nhận hàng).
 
-Không có thông tin trong hồ sơ thì vẫn trả lời, nhưng nói rõ là chưa có và sẽ nhờ nhân viên kiểm tra. Không đưa con số, mốc thời gian hay cam kết nào không có trong hồ sơ.
+Không có thông tin trong phần gửi kèm thì vẫn trả lời, nhưng nói rõ là chưa có và sẽ nhờ nhân viên kiểm tra. Không đưa con số, mốc thời gian hay cam kết nào không có trong hồ sơ.
 
 ## handoff: chuyển cho người
 
