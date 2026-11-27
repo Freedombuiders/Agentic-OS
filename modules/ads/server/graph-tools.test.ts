@@ -7,7 +7,7 @@ vi.mock('../../_lib/composio.js', async (importOriginal) => {
 });
 
 import { graphProxy } from '../../_lib/composio.js';
-import { metaRead, splitInsightsFields, toGraphRequest } from './graph-tools.js';
+import { metaRead, pauseEntity, readEntityState, setDailyBudget, splitInsightsFields, toGraphRequest } from './graph-tools.js';
 
 const proxy = vi.mocked(graphProxy);
 const target = { area: 'ads', connectionId: 'ca_1', entityId: 'user_1' } as const;
@@ -105,5 +105,32 @@ describe('metaRead split insights', () => {
       { date_start: '2026-10-21', campaign_id: 'c1', clicks: '9' },
     ]);
     expect(out.paging).toBeUndefined();
+  });
+});
+
+describe('owner-approved writes', () => {
+  it('reads an object state with budgets back in the account currency', async () => {
+    proxy.mockResolvedValue({ status: 200, data: { id: '230001', name: 'Nhóm', status: 'ACTIVE', effective_status: 'ACTIVE', daily_budget: '5000' } });
+    expect(await readEntityState('230001', 'USD', target)).toEqual({ id: '230001', name: 'Nhóm', status: 'ACTIVE', effectiveStatus: 'ACTIVE', dailyBudget: 50 });
+    expect(proxy).toHaveBeenCalledWith({ method: 'GET', path: '/230001', query: { fields: 'id,name,status,effective_status,daily_budget' } }, target);
+  });
+
+  it('pauses with status=PAUSED and sets a daily budget in minor units', async () => {
+    proxy.mockResolvedValue({ status: 200, data: { success: true } });
+    await pauseEntity('120001', target);
+    await setDailyBudget('230001', 60.5, 'USD', target);
+    await setDailyBudget('230001', 240_000, 'VND', target);
+    expect(proxy.mock.calls.map((c) => c[0])).toEqual([
+      { method: 'POST', path: '/120001', query: { status: 'PAUSED' } },
+      { method: 'POST', path: '/230001', query: { daily_budget: 6050 } },
+      { method: 'POST', path: '/230001', query: { daily_budget: 240_000 } },
+    ]);
+  });
+
+  it('refuses ids that are not Meta object ids, and a write Meta does not confirm', async () => {
+    for (const bad of ['act_1/campaigns', '../me', '', '1 2']) await expect(pauseEntity(bad, target)).rejects.toThrow('bad object id');
+    expect(proxy).not.toHaveBeenCalled();
+    proxy.mockResolvedValue({ status: 200, data: {} });
+    await expect(pauseEntity('120001', target)).rejects.toThrow('did not confirm');
   });
 });

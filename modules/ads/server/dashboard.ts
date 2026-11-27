@@ -52,7 +52,9 @@ import {
 } from './metrics.js';
 import {
   ACTION_ORDER,
+  applyKindOf,
   estimateImpact,
+  THRESHOLDS,
   type Evaluation,
   type EvalMetrics,
   type RuleObject,
@@ -102,6 +104,10 @@ function safeJson<T>(raw: string, fallback: T): T {
 const storyPart = (id: string): string => id.slice(id.lastIndexOf('_') + 1);
 
 function recDto(r: FbAdsRecommendationRow): AdsRecommendationDto {
+  const m = safeJson<Partial<EvalMetrics>>(r.metrics_json, {});
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const apply = applyKindOf(r);
+  const budget = num(m.dailyBudget);
   return {
     id: r.id,
     level: r.level as AdsRecommendationDto['level'],
@@ -111,6 +117,11 @@ function recDto(r: FbAdsRecommendationRow): AdsRecommendationDto {
     rule: r.rule,
     reason: r.reason,
     state: r.state as AdsRecommendationDto['state'],
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    metrics: { spend7: num(m.spend7), results7: num(m.results7), cpa7: num(m.cpa7), dailyBudget: budget, spendPerDay: num(m.spendPerDay) },
+    apply,
+    proposedBudget: apply === 'budget' && budget !== null ? budget * (1 + THRESHOLDS.upStep) : null,
   };
 }
 
@@ -180,6 +191,7 @@ export function buildAdsDashboard(input: DashboardInput): AdsDashboardDto {
     ctrPrev: prev ? ctrOf(prev) : null,
     cpm: cpmOf(cur),
     cpmPrev: prev ? cpmOf(prev) : null,
+    frequency: weightedFrequency(inRange(accountDays, curFrom, today)),
     pacing,
     spendToday: totalsFor(accountDays, today, today).spend,
     spendMonth: monthSpend,

@@ -1,7 +1,10 @@
 /**
  * The recommendation engine: pure functions from daily numbers to advice.
- * The app never changes anything in Meta, so every result is a sentence for
- * the owner ("Tắt ...", "Tăng 20% ...") with the numbers that justify it.
+ * The engine itself never changes anything in Meta: every result is a
+ * sentence for the owner ("Tắt ...", "Tăng 20% ...") with the numbers that
+ * justify it.
+ *
+ * Writes to Meta only ever happen from apply.ts, behind an owner click.
  *
  * Rules (target = the account's target CPA, windows end today, account tz):
  *   R1  spend7 >= 2x target and no result at all           -> off_now
@@ -9,7 +12,8 @@
  *   R3  frequency > 3 and CTR down > 30% vs first 3 days   -> refresh
  *       (never "off" while the CPA is fine)
  *   R4  CPA < 0.8x target for the last 3 days and
- *       >= 50 results/week, out of learning, budget known  -> up (+20%,
+ *       >= minResultsPerWeek results (setting, default 10),
+ *       out of learning, budget known                      -> up (+20%,
  *       at most every 3 days)
  *   R5  in learning -> keep (only R1 can still fire)
  *   CLONE  the ad with the lowest CPA and enough results   -> clone
@@ -46,7 +50,8 @@ export const THRESHOLDS = {
   refreshCtrDropPct: -30,
   /** R4 */
   upCpaX: 0.8,
-  upMinResults7d: 50,
+  /** Default only; the owner's `minResultsPerWeek` setting wins (RuleContext.minResultsPerWeek). */
+  upMinResults7d: 10,
   upStep: 0.2,
   upCooldownSec: 3 * 86400,
   /** R5: Meta's own rule of thumb for leaving the learning phase. */
@@ -86,6 +91,10 @@ export interface RuleContext {
   /** When the owner last marked an 'up' for this object as done (unix seconds). */
   lastUpAt?: (level: RuleLevel, objectId: string) => number | null;
   nowSec: number;
+  /** R4: results per week needed before a budget increase (owner setting); THRESHOLDS.upMinResults7d when absent. */
+  minResultsPerWeek?: number;
+  /** Rules the owner switched off ('R1'..'R4', 'CLONE'); R5 cannot be switched off. */
+  disabledRules?: ReadonlySet<string>;
 }
 
 export interface EvalMetrics {
@@ -185,6 +194,8 @@ export function evaluateObject(obj: RuleObject, ctx: RuleContext): Evaluation {
   const label = RESULT_LABELS[ctx.resultType];
   const money = (n: number) => fmtMoney(n, ctx.currency);
   const advice = (action: AdsAction, rule: string, reason: string, actionable = false): Evaluation => ({ ...b, action, rule, reason, actionable });
+  const on = (rule: string) => !ctx.disabledRules?.has(rule);
+  const minResults = ctx.minResultsPerWeek ?? THRESHOLDS.upMinResults7d;
 
   if (!isActive(obj, ctx)) return advice('keep', 'OFF', 'Đang tạm dừng: không cần xử lý.');
   if (!target || target <= 0) {
@@ -192,7 +203,7 @@ export function evaluateObject(obj: RuleObject, ctx: RuleContext): Evaluation {
   }
 
   // R1 — money gone, nothing back. Applies even in learning.
-  if (m.results7 === 0 && m.spend7 >= THRESHOLDS.offNowSpendX * target) {
+  if (on('R1') && m.results7 === 0 && m.spend7 >= THRESHOLDS.offNowSpendX * target) {
     return advice('off_now', 'R1',
       `Chi ${money(m.spend7)} (${fmtRatio(m.spend7 / target)} ${label.cpa} mục tiêu) trong 7 ngày mà chưa có ${label.unit} nào.`
       + (m.hookRate !== null && m.hookRate < 20 ? ` Hook ${fmtPct(m.hookRate, 0)}: người xem bỏ đi trong 3 giây đầu.` : ''),
@@ -206,7 +217,7 @@ export function evaluateObject(obj: RuleObject, ctx: RuleContext): Evaluation {
   }
 
   // R2 — spent enough to judge, and too expensive.
-  if (m.cpa7 !== null && m.spend7 >= THRESHOLDS.offSpendX * target && m.cpa7 > THRESHOLDS.offCpaX * target) {
+  if (on('R2') && m.cpa7 !== null && m.spend7 >= THRESHOLDS.offSpendX * target && m.cpa7 > THRESHOLDS.offCpaX * target) {
     const tail: string[] = [];
     if (m.ctr7 !== null && m.ctr7 < 1) tail.push(`CTR ${fmtPct(m.ctr7)} thấp`);
     if (m.frequency !== null && m.frequency >= 2.5) tail.push(`tần suất ${fmtNum(m.frequency)}`);
@@ -217,7 +228,7 @@ export function evaluateObject(obj: RuleObject, ctx: RuleContext): Evaluation {
   }
 
   // R3 — tired audience or creative. Refresh, do not cut while the CPA is fine.
-  if (m.frequency !== null && m.frequency > THRESHOLDS.refreshFrequency
+  if (on('R3') && m.frequency !== null && m.frequency > THRESHOLDS.refreshFrequency
     && m.ctrChangePct !== null && m.ctrChangePct < THRESHOLDS.refreshCtrDropPct) {
     const fine = m.cpa7 !== null && m.cpa7 <= target;
     return advice('refresh', 'R3',
@@ -229,7 +240,7 @@ export function evaluateObject(obj: RuleObject, ctx: RuleContext): Evaluation {
   }
 
   // R4 — cheap, proven and has room to grow. Budget lives on this object.
-  if (obj.level !== 'ad' && obj.dailyBudget !== null && m.results7 >= THRESHOLDS.upMinResults7d) {
+  if (on('R4') && obj.level !== 'ad' && obj.dailyBudget !== null && m.results7 >= minResults) {
     const lastUp = ctx.lastUpAt?.(obj.level, obj.id) ?? null;
     const cooled = lastUp === null || ctx.nowSec - lastUp >= THRESHOLDS.upCooldownSec;
     const days3 = lastThreeFullDays(obj, ctx.today);
@@ -291,7 +302,7 @@ export function evaluateAccount(objects: RuleObject[], ctx: RuleContext): Evalua
     }
   }
 
-  const clone = pickClone(objects, evals, ctx);
+  const clone = ctx.disabledRules?.has('CLONE') ? null : pickClone(objects, evals, ctx);
   if (clone) {
     clone.action = 'clone';
     clone.rule = 'CLONE';
@@ -326,6 +337,21 @@ function cloneReason(e: Evaluation, ctx: RuleContext): string {
   return `${label.cpa} ${fmtMoney(cpa, ctx.currency)}${vsTarget}, thấp nhất tài khoản với ${m.results7} ${label.unit}/7 ngày.`
     + (m.hookRate !== null ? ` Hook ${fmtPct(m.hookRate, 0)}.` : '')
     + ' Nhân bản sang nhóm đối tượng khác.';
+}
+
+// ── What a click can do ───────────────────────────────────────────────
+
+export type ApplyKind = 'pause' | 'budget';
+
+/**
+ * What the owner's apply button does for a recommendation (apply.ts), or null
+ * when only Ads Manager can do it: pause a campaign / ad set (R1, R2) or raise
+ * an ad set's daily budget (R4). Never creation, targeting or creatives.
+ */
+export function applyKindOf(rec: { action: string; level: string }): ApplyKind | null {
+  if ((rec.action === 'off' || rec.action === 'off_now') && (rec.level === 'campaign' || rec.level === 'adset')) return 'pause';
+  if (rec.action === 'up' && rec.level === 'adset') return 'budget';
+  return null;
 }
 
 // ── Queue reconciliation ──────────────────────────────────────────────

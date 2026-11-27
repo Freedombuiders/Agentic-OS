@@ -9,10 +9,14 @@
  * Graph API with the connection's own token, keeping the old slug names as the
  * vocabulary so the callers and their argument shapes stay as they were.
  *
- * Only these five GET reads are reachable; any other slug is refused.
+ * Only these five GET reads are reachable through metaRead; any other slug is
+ * refused. The two writes at the end of this file (pause, daily budget) are
+ * separate functions that only apply.ts imports, behind the owner's click and
+ * the guards there; they are never ModuleActions or integration commands.
  */
 
 import { graphProxy, type FbCallTarget } from '../../_lib/composio.js';
+import { budgetFromMinorUnits, budgetToMinorUnits } from './metrics.js';
 
 export const READ_SLUGS = [
   'METAADS_GET_AD_ACCOUNTS',
@@ -145,4 +149,60 @@ export async function metaRead<T = unknown>(slug: string, args: Record<string, u
   });
   data.push(...extra.values());
   return { data } as T;
+}
+
+// ── Owner-approved writes ─────────────────────────────────────────────
+// Reached only from apply.ts (POST /recommendations/:id/apply, owner principal,
+// writeEnabled on). No campaign creation, targeting or creative edits: just
+// pausing a campaign / ad set and changing an ad set's daily budget.
+
+/** Meta object ids are numeric; anything else never reaches the Graph API. */
+const ENTITY_ID = /^\d{1,30}$/;
+
+function entityPath(id: string): string {
+  if (!ENTITY_ID.test(id)) throw new Error('graph write: bad object id');
+  return `/${id}`;
+}
+
+export interface EntityState {
+  id: string;
+  name: string;
+  /** The status the owner sets (ACTIVE / PAUSED / ...). */
+  status: string;
+  effectiveStatus: string;
+  /** Daily budget in the account currency (null when the object has none, e.g. a lifetime budget). */
+  dailyBudget: number | null;
+}
+
+/** Reads the live state of a campaign or ad set (one GET). */
+export async function readEntityState(id: string, currency: string, target: FbCallTarget): Promise<EntityState> {
+  const res = await graphProxy<Record<string, unknown>>({
+    method: 'GET', path: entityPath(id), query: { fields: 'id,name,status,effective_status,daily_budget' },
+  }, target);
+  const d = res.data ?? {};
+  const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+  return {
+    id: str(d.id) || id,
+    name: str(d.name),
+    status: str(d.status).toUpperCase(),
+    effectiveStatus: str(d.effective_status).toUpperCase(),
+    dailyBudget: budgetFromMinorUnits(d.daily_budget as string | number | undefined, currency),
+  };
+}
+
+function assertSuccess(data: unknown, what: string): void {
+  if ((data as { success?: unknown } | null)?.success !== true) throw new Error(`graph write: Meta did not confirm ${what}`);
+}
+
+/** Sets a campaign or an ad set to PAUSED. */
+export async function pauseEntity(id: string, target: FbCallTarget): Promise<void> {
+  const res = await graphProxy({ method: 'POST', path: entityPath(id), query: { status: 'PAUSED' } }, target);
+  assertSuccess(res.data, 'the pause');
+}
+
+/** Sets an ad set's daily budget; `amount` is in the account currency and is sent in its minor units. */
+export async function setDailyBudget(adsetId: string, amount: number, currency: string, target: FbCallTarget): Promise<void> {
+  const minor = budgetToMinorUnits(amount, currency);
+  const res = await graphProxy({ method: 'POST', path: entityPath(adsetId), query: { daily_budget: minor } }, target);
+  assertSuccess(res.data, 'the budget change');
 }

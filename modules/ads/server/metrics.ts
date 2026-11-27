@@ -260,6 +260,12 @@ export function budgetFromMinorUnits(value: string | number | null | undefined, 
   return ZERO_DECIMAL.has(currency.toUpperCase()) ? n : n / 100;
 }
 
+/** The inverse of budgetFromMinorUnits: a budget in the account currency → the whole minor units Meta expects. */
+export function budgetToMinorUnits(amount: number, currency: string): number {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('budget must be a positive number');
+  return Math.round(ZERO_DECIMAL.has(currency.toUpperCase()) ? amount : amount * 100);
+}
+
 // ── Dates ─────────────────────────────────────────────────────────────
 
 /** YYYY-MM-DD of `epochSec` in `timeZone` (UTC when the zone is unknown). */

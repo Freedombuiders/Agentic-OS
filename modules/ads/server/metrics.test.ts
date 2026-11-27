@@ -5,6 +5,7 @@ import { fmtMoney, fmtPct, fmtRatio } from './format.js';
 import {
   addDays,
   budgetFromMinorUnits,
+  budgetToMinorUnits,
   cpaOf,
   ctrChangePct,
   dayIn,
@@ -164,6 +165,10 @@ describe('placements and currency', () => {
     expect(budgetFromMinorUnits('1800', 'USD')).toBe(18);
     expect(budgetFromMinorUnits(undefined, 'VND')).toBeNull();
     expect(budgetFromMinorUnits('0', 'VND')).toBeNull();
+    expect(budgetToMinorUnits(1_800_000, 'VND')).toBe(1_800_000);
+    expect(budgetToMinorUnits(18.25, 'USD')).toBe(1825);
+    expect(budgetToMinorUnits(budgetFromMinorUnits('2160', 'EUR') as number, 'EUR')).toBe(2160);
+    expect(() => budgetToMinorUnits(0, 'VND')).toThrow();
   });
 });
 
