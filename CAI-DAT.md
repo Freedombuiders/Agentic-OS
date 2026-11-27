@@ -32,8 +32,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 |---|---|---|
 | 1. Kiểm tra máy | Node (bản trong `engines` của `package.json`, hiện là 22 trở lên), git, còn trống khoảng 3 GB | Kiểm lại |
 | 2. Thư viện | `npm ci` cho app. Không cài gì cho `cloud/` hay `mobile/` | Bỏ qua khi `package-lock.json` và bản Node không đổi |
-| 3. `.env` | Chép `.env.example` thành `.env` | Không bao giờ ghi đè `.env` đã có |
-| 4. GenBot | Tải bản mới nhất từ GitHub, kiểm sha512, rồi cài | Đã có GenBot thì chỉ báo bản đang dùng, không cài lại |
+| 3. `.env` | Chép `.env.example` thành `.env`, ghi một khoá mã hoá ngẫu nhiên (`AIOS_ENCRYPTION_KEY`) | Không bao giờ ghi đè `.env` hay khoá đã có |
+| 4. GenBot | Tải bản mới nhất từ GitHub, kiểm sha512, **hỏi bạn**, rồi cài vào thư mục Ứng dụng | Đã có GenBot thì chỉ báo bản đang dùng, không cài lại |
 | 5. Khởi động GenBot | Mở GenBot, chờ tối đa 60 giây cho cổng 8799 (phần chạy nền) và 8800 (Bot API) | Đang chạy thì bỏ qua |
 | 6. Nối bot | In từng bước cần bấm trong GenBot và Open AgenticOS (xem dưới) | Đã nối đủ thì báo đã nối |
 | 7. Chạy app | `npm run dev`, mở liên kết đăng nhập chủ một lần, rồi mở màn **Đội AI · Bot** | App đã chạy thì không chạy bản thứ hai |
@@ -42,6 +42,8 @@ Thiếu Node hay git, trình cài in đúng lệnh cài rồi dừng. Nó không
 
 - macOS: `brew install node` (chưa có Homebrew thì tải bản LTS ở https://nodejs.org), `xcode-select --install` cho git.
 - Windows: `winget install --id OpenJS.NodeJS.LTS -e`, `winget install --id Git.Git -e`.
+
+Trình cài chỉ ghi vào thư mục dự án (`node_modules`, `.env`, `data/`). Thứ duy nhất nằm ngoài là app GenBot: trình cài hỏi "Cài GenBot … vào thư mục Ứng dụng, tức là ngoài thư mục dự án? [C/k]" trước khi cài. Chạy không có terminal để hỏi (ví dụ trong script) thì nó bỏ qua bước này, trừ khi bạn thêm `--yes`.
 
 Chạy lại trình cài bao nhiêu lần cũng được. Nó bỏ qua việc đã xong, làm nốt việc còn thiếu, và **không xoá** dữ liệu của bạn: thư mục brain, `data/`, `.env`, dữ liệu của GenBot.
 
@@ -55,6 +57,8 @@ Chạy lại trình cài bao nhiêu lần cũng được. Nó bỏ qua việc đ
 | `--system` | (macOS) Cho phép dùng `sudo` để chép GenBot vào `/Applications` khi tài khoản của bạn không ghi được ở đó. Không có tuỳ chọn này thì GenBot vào `~/Applications` |
 | `--no-open` | Không tự mở trình duyệt, chỉ in liên kết |
 | `--no-start` | Cài xong thì dừng, không chạy app |
+| `--yes` | Đồng ý trước việc cài GenBot vào thư mục Ứng dụng, không hỏi (dùng khi chạy không có người) |
+| `--no-genbot` | Không cài, không mở GenBot (bước 4 và 5). Làm sau bằng `npm run setup` |
 
 Truyền qua npm: `npm run setup -- --update-genbot`.
 
@@ -91,6 +95,10 @@ Trình cài **không** tạo bot hay cấp khoá Bot API thay bạn được. B�
 
 Khoá chỉ dán vào Open AgenticOS. App lưu khoá mã hoá trong `data/aios.db` và chỉ hiện 4 ký tự cuối. Đừng dán khoá vào `.env` hay `agent.yaml`. Chi tiết và bảng lỗi: [docs/huong-dan-noi-genbot.md](docs/huong-dan-noi-genbot.md).
 
+## Sau khi cài: thiết lập lần đầu
+
+Lần mở đầu, trang **Hôm nay** có thẻ **Thiết lập lần đầu** (`/setup`), năm bước: brain cho công ty đầu tiên (năm câu hỏi), nối GenBot và kiểm bằng doctor, cài đội ba bot, tuỳ chọn cài Zalo (đọc và đồng ý giấy phép AGPL-3.0-only, rủi ro khoá nick), tuỳ chọn nối Composio. Bước nào cũng bỏ qua được và làm lại được ở **Cài đặt › Thiết lập lần đầu**. Cài mới tự thêm các module `care`, `crm`, `dream`, và thêm `marketing`, `social`, `ads`, `learn` khi có khoá Composio (xem `AIOS_DEFAULT_MODULES` trong `.env.example`).
+
 ## Đăng nhập chủ
 
 Khi app chạy, terminal in một liên kết dùng một lần (`http://127.0.0.1:4380/api/owner/pair?code=…`). Trình cài mở liên kết đó qua cổng giao diện, nên bạn vào thẳng app với quyền chủ. Dùng `127.0.0.1`, không dùng `localhost`: cookie của chủ gắn với `127.0.0.1`. Mở bằng `localhost` thì nhập mã ở màn **Đăng nhập chủ**. Xem [docs/dev/OWNER-AUTH.md](docs/dev/OWNER-AUTH.md).
@@ -102,7 +110,7 @@ npm run doctor            # hoặc: npm run aios -- doctor
 npm run doctor -- --probe # gửi "ping" thật tới từng bot (cần AIOS_TOKEN trong .env)
 ```
 
-Mỗi mục một dòng, kèm cách sửa: Node, các cổng 4380, 5173, 8799, 8800, GenBot đã cài (bản nào) và đang chạy, Bot API trả lời, từng bot GenBot có mã bot và khoá (và trả lời "ping" khi thêm `--probe`), yt-dlp và ffmpeg (chỉ cần cho Dream 100), git trong từng thư mục brain. Doctor chỉ đọc. `--probe` tính vào 10 lượt mỗi phút của mỗi bot.
+Mỗi mục một dòng, kèm cách sửa: Node, các cổng 4380, 5173, 8799, 8800, GenBot đã cài (bản nào) và đang chạy, Bot API trả lời, từng bot GenBot có mã bot và khoá (và trả lời "ping" khi thêm `--probe`), yt-dlp và ffmpeg (chỉ cần cho Dream 100), cloudflared (chỉ cần khi nối điện thoại từ xa), git trong từng thư mục brain. Doctor chỉ đọc. `--probe` tính vào 10 lượt mỗi phút của mỗi bot.
 
 ## Cập nhật
 
