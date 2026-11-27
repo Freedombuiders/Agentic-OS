@@ -77,13 +77,13 @@ describe('genbot capabilities, config and message', () => {
     ['http://127.0.0.1:8800', true],
     ['http://localhost:8800', true],
     ['http://[::1]:8800', true],
-    ['https://genbot.shop.vn', true],
-    ['https://genbot.shop.vn/base', true],
-    ['http://genbot.shop.vn', false],
+    ['https://genbot.example.com', true],
+    ['https://genbot.example.com/base', true],
+    ['http://genbot.example.com', false],
     ['http://192.168.1.10:8800', false],
     ['ftp://127.0.0.1', false],
-    ['https://user:pw@genbot.shop.vn', false],
-    ['https://genbot.shop.vn/?x=1', false],
+    ['https://user:pw@genbot.example.com', false],
+    ['https://genbot.example.com/?x=1', false],
   ])('transport: %s allowed=%s', (url, allowed) => {
     expect(readGenbotConfig({ base_url: url, bot_id: 'b', key_env: 'GENBOT_KEY_A' }).ok).toBe(allowed);
   });

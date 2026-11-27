@@ -1208,7 +1208,7 @@
       },
       "unavailable": {
         "title": "Telegram is not available on this server",
-        "CARE_RUNTIME_NOT_RUNNING": "The Care runtime is not running. Start the app with CLAUDECLAW_CARE_RUNTIME=1 and turn the Care module switch on, then reload.",
+        "CARE_RUNTIME_NOT_RUNNING": "The Care runtime is not running. Open Modules, add (or re-enable) the Customer care module, then reload.",
         "TELEGRAM_API_CREDENTIALS_MISSING": "Telegram is not configured. Set TELEGRAM_API_ID and TELEGRAM_API_HASH (from my.telegram.org) in the server environment and restart. Never enter these values in the UI.",
         "TELEGRAM_ADAPTER_MISSING": "This build has no Telegram protocol adapter, so no account can log in yet.",
         "TELEGRAM_ADAPTER_FAILED": "The Telegram adapter could not start. Check the server log.",

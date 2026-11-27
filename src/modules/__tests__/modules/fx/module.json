@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "category": "other",
   "scopes": { "read": "Đọc", "write": "Ghi" },
+  "integrations": ["treg"],
   "tables": ["fx_items", "fx_search"],
   "agentTemplates": ["fx-helper"],
   "settings": {

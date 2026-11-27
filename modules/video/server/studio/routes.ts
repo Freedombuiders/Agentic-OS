@@ -8,7 +8,7 @@ export function registerVideoStudioRoutes(app: Hono, options: { root?: string; c
   const service = options.root || options.call ? new RocketFlowService(options.root, options.call) : rocketFlowService;
   app.use('/studio/*', bodyLimit({ maxSize: 1_000_000 }));
   app.get('/studio/jobs', c => c.json({ jobs: service.list() }));
-  app.get('/studio/connection', c => { c.header('Cache-Control', 'no-store'); return c.json({ mode: 'local-auto', grants: service.grants() }); });
+  app.get('/studio/connection', c => { c.header('Cache-Control', 'no-store'); return c.json({ mode: 'local-auto', available: service.bridge.available(), grants: service.grants() }); });
   app.post('/studio/grants', async c => {
     const parsed = z.object({ agentId: z.string(), access: z.enum(['off', 'read', 'write']) }).strict().safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'Invalid grant' }, 400);

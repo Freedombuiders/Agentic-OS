@@ -63,7 +63,7 @@ export interface ParsedArgs {
 }
 
 export interface IntegrationCommandContext {
-  /** The calling agent (CLAUDECLAW_AGENT_ID). */
+  /** The calling agent (from the run token or the module call). */
   agentId: string;
   /** Decrypted stored values for this integration. */
   values: IntegrationValues;
@@ -103,6 +103,7 @@ export interface IntegrationDefinition {
   /**
    * Reached only by module code (e.g. Treg, which spends prepaid money): no agent or bot can be granted it,
    * `commands` stays empty, and ctx.integrations.values() returns null for it so the credential never leaves core.
+   * A module must still declare it in module.json `integrations` (src/integrations/module-access.ts).
    */
   moduleOnly?: boolean;
   /** Vietnamese steps telling the owner where to get the credentials. */

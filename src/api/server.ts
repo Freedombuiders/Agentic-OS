@@ -22,6 +22,7 @@ import { CLOUD_CALLBACK_PATH, packsRoutes } from './routes/packs.js';
 import { runsRoutes } from './routes/runs.js';
 import { skillsAdminRoutes } from './routes/skills-admin.js';
 import { schedulesRoutes } from './routes/schedules.js';
+import { setupRoutes } from './routes/setup.js';
 import { systemRoutes } from './routes/system.js';
 import { teamsRoutes } from './routes/teams.js';
 import { tasksRoutes } from './routes/tasks.js';
@@ -97,6 +98,7 @@ export function createApiServer(deps: AppDeps, opts: ApiServerOptions = {}): Api
   miscRoutes(app, deps);
   modulesRoutes(app, deps);
   teamsRoutes(app, deps);
+  setupRoutes(app, deps);
   deps.modules.mount(app);
 
   // built web app with SPA fallback (only when it exists)

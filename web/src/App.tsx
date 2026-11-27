@@ -39,6 +39,7 @@ import BudgetsPage from '@/pages/Budgets';
 import TeamsPage from '@/pages/Teams';
 import RecosPage from '@/pages/Recos';
 import PacksPage from '@/pages/packs/PacksPage';
+import SetupWizard from '@/pages/setup/SetupWizard';
 
 function NotFound() {
   return (
@@ -121,6 +122,7 @@ const CORE_ROUTES: AppRoute[] = [
   { path: '/teams', component: TeamsPage },
   { path: '/agent-market', component: ToBots },
   { path: '/recos', component: RecosPage },
+  { path: '/setup', component: SetupWizard },
 ];
 
 export function App() {

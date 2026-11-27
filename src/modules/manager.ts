@@ -151,6 +151,7 @@ export function createModuleManager(deps: AppDeps, opts: ModuleManagerOptions = 
         settings,
         isEnabled,
         provides: (other) => manager.provides(other),
+        ownIntegrations: () => (def.integrations ?? []).map((d) => d.id),
       });
       a = { def, ctx, res, running: false };
       active.set(id, a);

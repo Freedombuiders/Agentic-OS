@@ -15,7 +15,7 @@ for arg in "$@"; do
     --dry-run) DRY_RUN=1 ;;
     --resume) RESUME=1 ;;
     --help|-h)
-      echo "Cách dùng: ./install.sh [--update-genbot] [--resume] [--dry-run] [--system] [--no-open] [--no-start]"
+      echo "Cách dùng: ./install.sh [--update-genbot] [--resume] [--dry-run] [--system] [--no-open] [--no-start] [--yes] [--no-genbot]"
       echo "Chi tiết: CAI-DAT.md"
       exit 0 ;;
   esac

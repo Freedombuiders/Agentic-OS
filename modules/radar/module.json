@@ -8,6 +8,7 @@
   "scopes": {
     "radar.read": "Đọc báo cáo Radar thị trường"
   },
+  "integrations": ["apify", "rsshub"],
   "tables": [
     "radar_runs",
     "radar_items",

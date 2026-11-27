@@ -57,7 +57,7 @@ AI edit dựng thẳng tới editor: không dừng chờ duyệt kế hoạch, k
 - **HeyGen** là integration của module, hiện ở Kết nối › Integrations khi module được Add. Dán API key rồi chọn giọng cho từng KOL trong Video Studio › Kết nối.
 - **Pexels** (video và ảnh stock miễn phí, cho Studio và cảnh trám của Dựng nhanh) dùng integration Pexels của hệ thống: lấy API key miễn phí ở pexels.com/api rồi dán vào Kết nối › Integrations › Pexels.
 - **KOL**: nhân vật, tạo video AI (Veo/fal), chi phí và đăng bài đến từ module `kol`. Chưa Add `kol` thì các bước đó báo "Cần bật module KOL"; dựng video quay sẵn vẫn chạy bình thường.
-- **RocketFlow** (Google Flow qua tiện ích Chrome) là tuỳ chọn: đặt `ROCKETFLOW_MCP_SERVER` tới `rocketflow/mcp-server/index.mjs`.
+- **RocketFlow (tuỳ chọn)**: Google Flow qua tiện ích Chrome RocketFlow. RocketFlow là phần mềm riêng, cài riêng, không nằm trong repo này. App tìm máy chủ MCP của nó ở `ROCKETFLOW_MCP_SERVER` (đường dẫn tới `rocketflow/mcp-server/index.mjs`), hoặc ở thư mục `rocketflow-extension/` nằm cạnh thư mục app nếu bạn để nó ở đó. Không thấy file đó thì tính năng RocketFlow tắt êm: app không chạy gì thêm, không ghi lỗi lúc khởi động, `GET /api/m/video/studio/connection` trả `available: false`, và các nút RocketFlow báo "RocketFlow chưa được cài trên máy này" (HTTP 503). Mọi phần khác của module video chạy bình thường.
 
 ## Agent và quyền
 

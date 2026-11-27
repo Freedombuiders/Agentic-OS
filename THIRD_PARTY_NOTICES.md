@@ -2,13 +2,15 @@
 
 AIOS-Lite có dùng mã của một số dự án khác và nhiều thư viện mã nguồn mở. File này ghi rõ phần nào đến từ đâu và theo giấy phép nào, để bạn tuân thủ khi dùng hoặc phân phối lại.
 
-Giấy phép của chính AIOS-Lite là **MIT**, © 2026 Tony Hoang (file [LICENSE](LICENSE)); repo hiện ở GitHub riêng tư `hoanghd218/AIOS-Lite`, dự kiến mở mã nguồn sau. Riêng thư mục `modules/zalo/` theo **AGPL-3.0** (xem mục 3).
+Giấy phép của chính AIOS-Lite là **MIT**, © 2026 Tony Hoang (file [LICENSE](LICENSE)); repo hiện riêng tư, dự kiến mở mã nguồn sau. Riêng thư mục `modules/zalo/` theo **AGPL-3.0-only** (xem mục 3).
+
+File này phải đi kèm mọi bản đóng gói hoặc phát hành của AIOS-Lite. Bảng nguồn gốc từng thư mục, chờ chủ dự án ký: [docs/dev/NGUON-GOC-CODE.md](docs/dev/NGUON-GOC-CODE.md).
 
 ## Mục lục
 
 1. [Paperclip (MIT)](#1-paperclip-mit)
 2. [Mã do chủ dự án tự viết ở bản FreedomOS riêng](#2-mã-do-chủ-dự-án-tự-viết-ở-bản-freedomos-riêng)
-3. [ZaloCRM (AGPL-3.0): module `zalo`](#3-zalocrm-agpl-30-module-zalo)
+3. [ZaloCRM (AGPL-3.0-only): module `zalo`](#3-zalocrm-agpl-30-only-module-zalo)
 4. [Thư viện npm chính](#4-thư-viện-npm-chính)
 5. [Công cụ dòng lệnh bên ngoài](#5-công-cụ-dòng-lệnh-bên-ngoài)
 6. [OpenFilm (MIT): module `video`, Dựng nhanh](#6-openfilm-mit-module-video-dựng-nhanh)
@@ -22,14 +24,13 @@ Phụ lục: [toàn văn Apache License 2.0](#phụ-lục-toàn-văn-apache-lice
 
 ## 1. Paperclip (MIT)
 
-Một phần của lớp runtime (`src/runtimes/`) được viết lại dựa trên [Paperclip](https://github.com/paperclipai/paperclip), một dự án mã nguồn mở giấy phép MIT.
+Một số file được viết lại dựa trên [Paperclip](https://github.com/paperclipai/paperclip), một dự án mã nguồn mở giấy phép MIT.
 
 | File nguồn của Paperclip | File trong AIOS-Lite | Mức độ lấy |
 |---|---|---|
-| `packages/adapters/grok-local/src/shared/turn-boundary.ts` | `src/runtimes/grok.ts` (hàm `applyTurnBoundary`) | Viết lại, giữ gần nguyên logic |
-| `packages/adapter-utils/src/server-utils.ts` (`runChildProcess`) | `src/runtimes/process.ts` | Chỉ lấy ý tưởng, không chép mã |
-| `packages/adapters/{claude,codex,grok}-local/src/server/parse.ts` | `src/runtimes/{claude,codex,grok}.ts` | Chỉ lấy ý tưởng: cách đọc sự kiện, cách nhận ra lỗi khi nối phiên |
-| `packages/adapter-utils/src/command-redaction.ts` | `src/runtimes/jsonl.ts` (`describeCommand`) | Chỉ lấy ý tưởng, không chép mã |
+| `server/src/services/company-portability.ts` (commit `1b4c803`, `isSensitiveEnvKey` và phần tách biến môi trường thành đầu vào, khoảng dòng 555–670) | `src/teams/secrets.ts` | Chép rồi sửa (ghi nguồn ở đầu file): thêm phần lọc khoá, đường dẫn, email trong văn bản tự do |
+
+Trước đây lớp runtime (`src/runtimes/{grok,process,claude,codex,jsonl}.ts`) cũng có phần viết lại hoặc lấy ý tưởng từ Paperclip (`turn-boundary.ts`, `server-utils.ts`, `parse.ts`, `command-redaction.ts`). Các file đó đã bị xoá khi bỏ các động cơ cũ (G3, 27/11/2026), nhưng vẫn còn trong lịch sử git: nếu phát hành kèm lịch sử, thông báo MIT dưới đây vẫn áp dụng cho chúng.
 
 Giấy phép MIT của Paperclip yêu cầu giữ nguyên thông báo bản quyền và nội dung giấy phép khi chép hoặc dùng phần đáng kể của mã. Thông báo đó như sau:
 
@@ -61,17 +62,18 @@ Ngoài các file trên, thiết kế tổng thể của AIOS-Lite (giao việc n
 
 ## 2. Mã do chủ dự án tự viết ở bản FreedomOS riêng
 
-Một số file được sao chép từ bản FreedomOS riêng (private) của chủ dự án, rồi chỉnh để chạy trên Module SDK của AIOS-Lite. **Đây là mã do chính chủ dự án viết**, không phải mã của bên thứ ba, và được đưa vào AIOS-Lite với quyền của tác giả. Ghi ở đây để rõ nguồn gốc.
+Một số file được sao chép từ bản FreedomOS riêng (private) của chủ dự án, rồi chỉnh để chạy trên Module SDK của AIOS-Lite. Theo hồ sơ trong repo, **phần được mang sang là mã chủ dự án tự viết trong bản riêng đó**, không phải mã của dự án ClaudeClaw bên trên, và được đưa vào AIOS-Lite với quyền của tác giả. Đây là lời tự khai của repo; xác nhận của chủ dự án cho từng thư mục nằm ở [docs/dev/NGUON-GOC-CODE.md](docs/dev/NGUON-GOC-CODE.md).
 
 | File trong AIOS-Lite | Nguồn trong bản FreedomOS | Chỉnh sửa |
 |---|---|---|
 | `modules/_lib/composio.ts` | `src/fbstudio/composio.ts` | Import đổi sang `configureComposio` |
 | `modules/_lib/care-kit/{types,errors,checkpoint,validation,contract}.ts` | `src/customer-care/{domain/*,connectors/contract}.ts` | Dùng nguyên, thêm `index.ts` |
-| Phần lớn mã trong `modules/care/`, `modules/gmail/`, `modules/marketing/`, `modules/ads/` và phần không thuộc ZaloCRM của `modules/zalo/` | Các thư mục nghiệp vụ tương ứng của FreedomOS | Viết lại trên Module SDK, bỏ phần thừa; chi tiết từng module nằm ở `PORTING.md` trong thư mục module |
+| Phần lớn mã trong `modules/care/`, `modules/gmail/`, `modules/marketing/`, `modules/ads/`, `modules/kol/`, `modules/video/`, `modules/radar/`, `modules/finance/` và phần không thuộc ZaloCRM của `modules/zalo/` | Các thư mục nghiệp vụ tương ứng của FreedomOS | Viết lại trên Module SDK, bỏ phần thừa; chi tiết từng module nằm ở `PORTING.md` trong thư mục module |
+| Một phần `src/integrations/`, `teams/` và giao diện `web/src/` | Phần tương ứng của FreedomOS | Hồ sơ ở `docs/dev/port/*.PORTING.md` và `docs/dev/port/*.json` |
 
 Mã gốc từ dự án ClaudeClaw (upstream) **không** được đưa vào AIOS-Lite. Lệnh `npm run provenance` quét toàn bộ repo để chắc chắn không có đoạn dài nào trùng với mã upstream đó.
 
-## 3. ZaloCRM (AGPL-3.0): module `zalo`
+## 3. ZaloCRM (AGPL-3.0-only): module `zalo`
 
 12 file trong `modules/zalo/server/` có nguồn gốc từ **ZaloCRM** (`full_crm/ZaloCRM`), giấy phép **GNU Affero General Public License phiên bản 3** (AGPL-3.0). Các file đó được chỉnh để chạy trong AIOS-Lite (đổi import, đổi cách đọc cài đặt, bỏ đường trả lời bằng AI cũ) nhưng cấu trúc, các giới hạn chống khoá nick và hành vi vẫn đến từ ZaloCRM:
 
@@ -84,13 +86,14 @@ modules/zalo/server/history.ts             modules/zalo/server/template.ts
 modules/zalo/server/ingest.ts              modules/zalo/server/limits.ts
 ```
 
-Vì vậy **toàn bộ thư mục `modules/zalo/` được phân phối theo AGPL-3.0**:
+Vì vậy **toàn bộ thư mục `modules/zalo/` được phân phối theo AGPL-3.0-only** (`"license": "AGPL-3.0-only"` trong `modules/zalo/module.json`):
 
 - Toàn văn giấy phép: [`modules/zalo/LICENSE`](modules/zalo/LICENSE).
 - Danh sách file và thông báo: [`modules/zalo/NOTICE`](modules/zalo/NOTICE) (đây là nguồn chính xác nhất; nếu danh sách trên đây lệch với NOTICE thì NOTICE đúng).
 - Nếu bạn chạy một bản đã sửa của module này như một dịch vụ mạng, mục 13 của AGPL yêu cầu bạn cung cấp mã nguồn tương ứng cho người dùng dịch vụ đó. Ai phát hành bản có kèm module `zalo` cũng phải kèm mã nguồn của module này.
 - Các phần còn lại của AIOS-Lite chỉ giao tiếp với module `zalo` qua Module SDK (`src/modules/sdk.ts`) và `provides`, nên giữ giấy phép riêng của chúng.
-- Muốn phát hành AIOS-Lite mà không phải kèm mã nguồn của `zalo`, hãy loại thư mục `modules/zalo/` khỏi bản phát hành. Các module khác không phụ thuộc vào nó.
+- Muốn phát hành AIOS-Lite mà không phải kèm mã nguồn của `zalo`, hãy loại thư mục `modules/zalo/` khỏi bản phát hành. Các module khác không phụ thuộc vào nó: test `src/modules/architecture.test.ts` báo lỗi nếu có file nào ngoài `modules/zalo` import mã của nó.
+- Module `zalo` **không được cài sẵn**. Trước khi thêm (trình thiết lập lần đầu hoặc trang Module), người dùng đọc thông báo về AGPL-3.0-only và về rủi ro bị khoá nick của thư viện Zalo không chính thức, rồi bấm đồng ý; sự đồng ý được ghi lại.
 
 Thư viện `zca-js` mà module `zalo` dùng là MIT (xem mục 4).
 
@@ -130,6 +133,21 @@ Bảng dưới liệt kê các thư viện được khai báo trong `package.jso
 | [dompurify](https://github.com/cure53/DOMPurify) | 3.4.17 | MPL-2.0 hoặc Apache-2.0 (chọn một) | Làm sạch HTML trước khi hiển thị |
 | [tailwindcss](https://github.com/tailwindlabs/tailwindcss) | 4.3.3 | MIT | CSS (chỉ dùng lúc build) |
 | [@hyperframes/player](https://www.npmjs.com/package/@hyperframes/player) | 0.8.156 | Apache-2.0 | Trình xem trước video trong module `video` |
+
+### Cloud của dự án (`cloud/`) và app điện thoại (`mobile/`)
+
+Hai thư mục này có `package.json` riêng. Thư viện chính khi chạy:
+
+| Thư viện | Phiên bản | Giấy phép | Dùng ở |
+|---|---|---|---|
+| [hono](https://github.com/honojs/hono), [zod](https://github.com/colinhacks/zod) | xem `cloud/package.json` | MIT | `cloud/` |
+| [jose](https://github.com/panva/jose) | 6.2.18 | MIT | `cloud/`: kiểm ID token Google |
+| [fflate](https://github.com/101arrowz/fflate) | 0.8.3 | MIT | `cloud/`: đọc gói zip |
+| [expo](https://github.com/expo/expo) và các gói `expo-*` | 58.x | MIT | `mobile/` |
+| [react](https://github.com/facebook/react), [react-native](https://github.com/facebook/react-native) | 19.3.0, 0.88.1 | MIT | `mobile/` |
+| [@expo-google-fonts/be-vietnam-pro](https://github.com/expo/google-fonts) | 0.4.1 | MIT (mã) và SIL OFL 1.1 (phông Be Vietnam Pro) | `mobile/` |
+
+Danh sách đầy đủ: `npm ls --all` trong từng thư mục. Ba ảnh biểu tượng trong `mobile/assets/images/` chưa ghi nguồn: chủ dự án cần xác nhận.
 
 Ghi chú:
 

@@ -1,7 +1,7 @@
 # AIOS-Lite — Kế hoạch build chi tiết
 
 > 24/10/2026. Đi kèm [../ARCHITECTURE.md](../ARCHITECTURE.md) và [../MODULES.md](../MODULES.md).
-> Bản gốc: `~/Developer/GitHub/claudeclaw-os`, gọi tắt là **GỐC**. Upstream ClaudeClaw: remote `upstream/main` (de190cf).
+> Bản gốc: `../claudeclaw-os`, gọi tắt là **GỐC**. Upstream ClaudeClaw: remote `upstream/main` (de190cf).
 
 ---
 

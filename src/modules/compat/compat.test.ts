@@ -39,7 +39,9 @@ describe('binding, db, logger, config', () => {
     expect(compat.STORE_DIR).toBe(path.join(h.deps.config.dataDir, 'store'));
     expect(compat.AGENT_ID).toBe('bot-tro-ly');
     expect(compat.ZALO_CONTROL_PORT).toBe(h.deps.config.port + 1);
-    expect(compat.CLAUDECLAW_CONFIG).toMatchObject({ timezone: h.deps.config.timezone });
+    expect(compat.AIOS_CONFIG).toMatchObject({ timezone: h.deps.config.timezone });
+    // deprecated alias: same object until it is removed
+    expect(compat.CLAUDECLAW_CONFIG).toBe(compat.AIOS_CONFIG);
     expect(compat.DB_ENCRYPTION_KEY).toBe('');
   });
 

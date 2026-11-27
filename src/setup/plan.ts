@@ -10,6 +10,10 @@ export interface SetupFlags {
   open: boolean;
   start: boolean;
   help: boolean;
+  /** --yes: agree in advance to installing GenBot outside the project folder (for unattended runs) */
+  yes: boolean;
+  /** --no-genbot: skip installing and starting GenBot (steps 4 and 5) */
+  genbot: boolean;
 }
 
 export const SETUP_HELP = `npm run setup -- [tuỳ chọn]
@@ -20,10 +24,15 @@ export const SETUP_HELP = `npm run setup -- [tuỳ chọn]
   --system          (macOS) Cho phép dùng sudo để chép GenBot vào /Applications khi tài khoản này không ghi được ở đó
   --no-open         Không tự mở trình duyệt (vẫn in liên kết)
   --no-start        Cài xong thì dừng, không chạy Open AgenticOS
-  --help            Hiện trợ giúp này`;
+  --yes             Đồng ý trước việc cài GenBot vào thư mục Ứng dụng (ngoài thư mục dự án), không hỏi lại
+  --no-genbot       Không cài, không mở GenBot (bước 4 và 5); làm sau bằng npm run setup
+  --help            Hiện trợ giúp này
+
+Trình cài chỉ ghi vào thư mục dự án (node_modules, .env, data). Thứ duy nhất nằm ngoài là app GenBot: trình cài hỏi
+trước khi cài nó; chạy không có người (không có terminal để hỏi) thì bỏ qua, trừ khi có --yes.`;
 
 export function parseFlags(argv: string[]): { flags: SetupFlags; unknown: string[] } {
-  const flags: SetupFlags = { dryRun: false, resume: false, updateGenbot: false, system: false, open: true, start: true, help: false };
+  const flags: SetupFlags = { dryRun: false, resume: false, updateGenbot: false, system: false, open: true, start: true, help: false, yes: false, genbot: true };
   const unknown: string[] = [];
   for (const a of argv) {
     if (a === '--dry-run') flags.dryRun = true;
@@ -33,6 +42,8 @@ export function parseFlags(argv: string[]): { flags: SetupFlags; unknown: string
     else if (a === '--no-open') flags.open = false;
     else if (a === '--no-start') flags.start = false;
     else if (a === '--help' || a === '-h') flags.help = true;
+    else if (a === '--yes' || a === '-y') flags.yes = true;
+    else if (a === '--no-genbot') flags.genbot = false;
     else if (a === '--skip-npm') continue; // handled by install.sh / install.ps1
     else unknown.push(a);
   }
@@ -45,6 +56,21 @@ export type EnvDecision = 'keep' | 'create' | 'no-example';
 export function decideEnv(envExists: boolean, exampleExists: boolean): EnvDecision {
   if (envExists) return 'keep';
   return exampleExists ? 'create' : 'no-example';
+}
+
+/**
+ * Installing GenBot writes outside the project (the Applications folder). Ask first; with no terminal to ask, only
+ * --yes allows it.
+ */
+export type OutsideConsent = 'yes' | 'ask' | 'no';
+export function outsideInstallConsent(flags: Pick<SetupFlags, 'yes'>, interactive: boolean): OutsideConsent {
+  if (flags.yes) return 'yes';
+  return interactive ? 'ask' : 'no';
+}
+
+/** "c", "có", "y", "yes" or an empty answer (Enter) mean yes. */
+export function isYes(answer: string): boolean {
+  return /^(|c|có|co|y|yes|ừ|u)$/i.test(answer.trim());
 }
 
 export type GenbotDecision =

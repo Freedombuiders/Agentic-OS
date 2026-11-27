@@ -1,18 +1,32 @@
-# AIOS-Lite — Danh mục module (bản chốt)
+# AIOS-Lite — Danh mục module
 
-> **Bản 1, 24/10/2026.** Cách một module hoạt động (cấu trúc thư mục, SDK, vòng đời Add/Remove) nằm ở [ARCHITECTURE.md](ARCHITECTURE.md) §9.
-> Năm module dưới đây mang nghiệp vụ đã chạy thật ở bản gốc (FreedomOS) sang, **viết lại trên Module SDK** theo quy tắc ở ARCHITECTURE §14.
+> **Cập nhật 27/11/2026 (T27).** Cách một module hoạt động (cấu trúc thư mục, SDK, vòng đời Add/Remove) nằm ở [ARCHITECTURE.md](ARCHITECTURE.md) §9.
+> Phần lớn nghiệp vụ được mang sang là code chủ dự án tự viết trong bản FreedomOS riêng của mình (không phải code của dự án ClaudeClaw bên trên), rồi **viết lại trên Module SDK** theo quy tắc ở ARCHITECTURE §14. Hồ sơ từng module: `modules/<id>/PORTING.md`; bảng nguồn gốc chờ chủ dự án ký: [dev/NGUON-GOC-CODE.md](dev/NGUON-GOC-CODE.md).
 
-| Module | Nhóm menu | Cần có | Làm việc cùng | Kích thước thực (server + web, không kể test) |
-|---|---|---|---|---|
-| `care`: Chăm sóc khách hàng | Sales | — | `zalo`, `gmail` cung cấp kênh | ~33k dòng (24k + 9k) |
-| `zalo`: Zalo | Sales | — | cấp kênh cho `care` | ~18k dòng (14k + 4,6k) |
-| `gmail`: Gmail | Sales | module `care` + khoá Composio | — | ~5k dòng (4,8k + 0,4k) |
-| `marketing`: Facebook Content Studio | Marketing | khoá Composio (Facebook) | `ads` dùng số liệu bài đăng | ~14k dòng (9k + 5,4k) |
-| `ads`: Quảng cáo Meta (chỉ đọc) | Marketing | khoá Composio (Meta Ads) | `marketing` | ~6k dòng (3,9k + 2,5k) |
-| `_template` | — | — | khuôn để học viên tạo module mới | ~140 dòng |
+## Tất cả module trong kho
 
-Để dành cho sau (bản gốc có, lần này chưa mang): KOL Studio, Video Studio, Radar thị trường, Thu chi/P&L, ERP.
+"Cài sẵn" là bản gọn: lần chạy đầu của một cài đặt mới, AIOS tự thêm các module này (module nào cần khoá Composio thì chờ tới khi bạn nối Composio ở bước 5 của trình thiết lập, rồi tự thêm). Các module khác vẫn ở trang **Module** để bạn tự thêm. Đổi danh sách bằng biến `AIOS_DEFAULT_MODULES` trong `.env` (ví dụ `care,crm`; `off` để không cài sẵn gì).
+
+| Module | Nhóm menu | Cần có | Cài sẵn | Làm gì | Chi tiết |
+|---|---|---|---|---|---|
+| `care`: Chăm sóc khách hàng | Sales | — | có | Hộp thư chung cho mọi kênh, agent soạn nháp hoặc tự trả lời, hồ sơ khách 360 | mục 1, [README](../modules/care/README.md) |
+| `crm`: Khách hàng (ghi chú) | Sales | `care` | có | Mỗi khách một ghi chú trong Second Brain, ghi nhận đơn, xếp hạng khách | [README](../modules/crm/README.md) |
+| `marketing`: Facebook Content Studio | Marketing | khoá Composio | có (sau khi nối Composio) | Soạn, lên lịch, đăng bài Facebook Page; bình luận AI | mục 4, [README](../modules/marketing/README.md) |
+| `social`: Mạng xã hội | Marketing | `marketing` + khoá Composio | có (sau khi nối Composio) | Số liệu kênh YouTube, Instagram của shop (chỉ đọc) | [README](../modules/social/README.md) |
+| `ads`: Quảng cáo Meta | Marketing | khoá Composio | có (sau khi nối Composio) | Theo dõi quảng cáo, chấm điểm bằng quy tắc | mục 5, [README](../modules/ads/README.md) |
+| `learn`: Học từ bài đăng | Marketing | `marketing` | có (sau `marketing`) | Mỗi bài đã đăng thành một ghi chú có số đo; sổ bài học, tổng kết tuần | [README](../modules/learn/README.md) |
+| `dream`: Dream 100 | Marketing | Apify hoặc Treg (tuỳ chọn), `yt-dlp`, `ffmpeg` | có | Theo dõi kênh mẫu, tìm video vượt trội, mổ xẻ nhịp cắt | [README](../modules/dream/README.md) |
+| `zalo`: Zalo | Sales | — | **không** | Nick Zalo cá nhân qua QR, chống khoá nick, cấp kênh Zalo cho `care`. Giấy phép **AGPL-3.0-only**, dùng thư viện không chính thức: chỉ cài sau khi bạn đọc và đồng ý (bước 4 của trình thiết lập, hoặc trang Module) | mục 2, [README](../modules/zalo/README.md) |
+| `gmail`: Gmail | Sales | `care` + khoá Composio | không | Đưa thư Gmail vào hộp thư của `care` | mục 3, [README](../modules/gmail/README.md) |
+| `kol`: KOL Studio | AI Studio | khoá Composio; fal, Higgsfield, Gemini tuỳ chọn | không | KOL ảo giữ khuôn mặt: hồ sơ, tạo ảnh/video, thư viện, bài đăng | [README](../modules/kol/README.md) |
+| `video`: AI Video Studio | AI Studio | `ffmpeg`; HeyGen, Veo, fal, RocketFlow tuỳ chọn | không | Dựng video quay sẵn, viết kịch bản và sản xuất video cùng KOL | [README](../modules/video/README.md) |
+| `radar`: Radar thị trường | Marketing | Apify, RSSHub tuỳ chọn | không | Nghiên cứu thị trường hằng ngày, báo cáo nỗi đau và xu hướng | [README](../modules/radar/README.md) |
+| `finance`: Tài chính | Finance | Pancake, ERP tuỳ chọn | không | P&L và dòng tiền, mô hình kinh doanh, sổ thu chi (chỉ đọc ERP) | [README](../modules/finance/README.md) |
+| `_template` | — | — | không | Khuôn để học viên tạo module mới | mục 6 |
+
+**Khoá của dịch vụ ngoài.** Module chỉ đọc được khoá của những integration nó khai báo trong `module.json` (mục `integrations`). Đọc khoá chưa khai báo thì nhận về rỗng và bị ghi vào Nhật ký (`integration.module.denied`). Treg không bao giờ trao khoá cho module: module khai báo `treg` và dùng `ctx.integrations.treg()`, chủ còn phải cho phép module đó ở Kết nối › Treg.
+
+Các mục 1 đến 6 bên dưới là bản chốt nghiệp vụ của sáu module đầu tiên (24/10/2026). Module thêm sau có tài liệu trong README của chính nó.
 
 > **Tên bảng:** các danh sách bảng bên dưới chỉ là nhóm chức năng. Khi copy, module **giữ nguyên tên bảng của bản gốc** (ví dụ `fb_*` cho `marketing` và `ads`, `email_*` cho `gmail`). Danh sách chính xác được khai báo trong `module.json` (`tables`).
 > **Kế hoạch build và danh sách task:** [dev/BUILD-PLAN.md](dev/BUILD-PLAN.md), [dev/TASKS.md](dev/TASKS.md).
@@ -77,7 +91,7 @@ Ba module `care`, `marketing` (bình luận) và `zalo` (khi đi qua `care`) dù
   - Giờ nghỉ (mặc định 22:00–07:00).
   - Độ trễ khi tự gửi; từ khoá cần duyệt; trần số câu trả lời; thời gian nhường người thật.
 - **Nhật ký CSKH:** mọi lượt agent và lý do (đã trả lời, bỏ qua vì `noise`, vượt hạn mức, giờ nghỉ…).
-- **Báo chủ:** việc cần duyệt hiện ở **Cần bạn** trên trang Tổng quan; có thể gửi thêm qua webhook.
+- **Báo chủ:** việc cần duyệt hiện ở **Cần bạn** trên trang Hôm nay; có thể gửi thêm qua webhook.
 
 **Điểm mở rộng mà `care` cung cấp cho module kênh:**
 ```ts
@@ -97,7 +111,7 @@ interface CareChannel {
 | Skill mẫu | `tra-loi-khach` (giọng điệu, không bịa giá, khi nào chuyển người thật) |
 | Bảng | `care_threads`, `care_messages`, `care_customers`, `care_customer_links`, `care_assignments`, `care_drafts`, `care_followups`, `care_rules`, `care_activity` |
 | Màn hình | Hộp thư · Nháp chờ duyệt · Khách hàng · Việc chăm sóc · Kênh & agent · Quy tắc · Nhật ký CSKH |
-| Widget Tổng quan | "Khách đang chờ", "Nháp chờ duyệt" |
+| Widget trang Hôm nay | "Khách đang chờ", "Nháp chờ duyệt" |
 | Cố ý bỏ so với bản gốc | Bộ máy rehearsal, cầu nối legacy và cutover, thẻ cảnh báo Telegram, Telegram MTProto. Lưu ý: `projector`, các test `causal` và hộp thư gửi bền vững vẫn còn trong code; kiểu `telegram` còn trong `care-kit` nhưng AI bị chặn cứng cho kênh đó |
 
 ## 2. `zalo`: Zalo
@@ -246,7 +260,7 @@ Tạo bằng `npm run aios -- module new <id>`. Khuôn gồm:
 - một migration mẫu
 - một worker chạy theo lịch
 - một trang có mục menu
-- một widget Tổng quan
+- một widget trên trang Hôm nay
 - một scope
 - cách tạo Task cho agent và nhận kết quả trong `onTaskFinished`
 

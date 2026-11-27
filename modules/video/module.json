@@ -10,6 +10,7 @@
     "studio.read": "Xem việc dựng và tiến độ video",
     "studio.write": "Tạo video và điều khiển đạo diễn AI (chi phí vẫn chờ chủ duyệt)"
   },
+  "integrations": ["heygen", "pexels"],
   "tables": [],
   "agentTemplates": ["video-editor"],
   "skills": ["video-create", "video-edit", "video-learn", "video-produce"],

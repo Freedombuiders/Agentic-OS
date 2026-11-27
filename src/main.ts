@@ -14,6 +14,7 @@ import type { AppDeps } from './core/deps.js';
 import { createEventBus } from './core/events.js';
 import { createLogger } from './core/log.js';
 import { createModuleManager } from './modules/manager.js';
+import { seedDefaultModules } from './setup/default-modules.js';
 import { botHasKey, pickDefaultAgent } from './agents/default-agent.js';
 import { createRuntimeRegistry } from './runtimes/index.js';
 import { adminServices } from './shared/admin-services.js';
@@ -161,6 +162,8 @@ export async function startApp(opts: BootstrapOptions = {}): Promise<RunningApp>
   const deps = bootstrap(opts);
   recoverOnBoot(deps);
   await deps.modules.start();
+  // slim edition: the default modules on a fresh install, then retry the ones still waiting (src/setup/default-modules.ts)
+  await seedDefaultModules({ db: deps.db, modules: deps.modules, log: deps.log, env: process.env.AIOS_DEFAULT_MODULES });
   deps.dispatcher.start();
   deps.scheduler.start();
   const api = createApiServer(deps);

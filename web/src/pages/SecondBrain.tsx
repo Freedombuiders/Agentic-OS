@@ -12,7 +12,7 @@ import { NoteInfoPanel } from '@/components/brain/NoteInfoPanel';
 import type { GraphData } from '@/lib/brain-graph';
 import '@/styles/second-brain.css';
 
-const READER_KEY = 'claudeclaw.brain.readerWidth';
+const READER_KEY = 'aios.brain.readerWidth';
 const READER_DEFAULT = 440;
 const READER_MIN = 320;
 const GRAPH_MIN = 260;

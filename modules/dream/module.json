@@ -5,6 +5,7 @@
   "version": "0.3.0",
   "icon": "telescope",
   "category": "marketing",
+  "integrations": ["apify", "treg"],
   "tables": [
     "dream_channels",
     "dream_videos",

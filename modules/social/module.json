@@ -10,6 +10,7 @@
   "scopes": {
     "stats.read": "Đọc số liệu kênh YouTube, Instagram của shop"
   },
+  "integrations": ["treg"],
   "tables": ["social_accounts", "social_account_daily", "social_posts", "social_video_stats", "social_feed", "social_state"],
   "settings": {
     "enabled": {

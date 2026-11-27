@@ -131,6 +131,8 @@ export const OWNER_ROUTES: ReadonlyArray<readonly [Method, string, string]> = [
   ['*', '/api/m/video/studio/grants', 'quyền studio video'],
   // data packs, teams, templates
   ['*', '/api/teams/install', 'cài gói team'],
+  ['*', '/api/setup', 'trình thiết lập lần đầu (ẩn, hiện lại)'],
+  ['*', '/api/setup/*', 'trình thiết lập lần đầu: tạo brain công ty, đánh dấu bước, thêm module mặc định'],
   ['*', '/api/teams/import', 'nhập gói team'],
   ['*', '/api/teams/import/*', 'nhập gói team'],
   ['*', '/api/m/video/edit/templates/:id/install', 'cài mẫu video'],

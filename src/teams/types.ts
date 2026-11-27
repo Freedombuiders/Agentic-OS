@@ -2,6 +2,8 @@
 import type { AgentRuntime } from '../core/types.js';
 
 export const TEAM_SCHEMAS = ['aios-team/v1', 'claudeclaw-team/v1'] as const;
+/** Old schema name, still accepted on import with a warning; export always writes TEAM_SCHEMA. */
+export const LEGACY_TEAM_SCHEMA = 'claudeclaw-team/v1';
 export const TEAM_SCHEMA = 'aios-team/v1';
 export const TEAM_ENTRYPOINT = 'TEAM.md';
 export const TEAM_SCHEDULES_FILE = 'schedules.yaml';

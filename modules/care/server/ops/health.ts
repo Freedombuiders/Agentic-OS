@@ -18,7 +18,7 @@ export type HealthLevel = 'ok' | 'warn' | 'error';
 
 export interface CareHealthOptions {
   nowMs?: number;
-  /** Build identifier to report. Default: CLAUDECLAW_BUILD_VERSION / npm_package_version / 'unknown'. */
+  /** Build identifier to report. Default: AIOS_BUILD_VERSION (old name CLAUDECLAW_BUILD_VERSION, deprecated) / npm_package_version / 'unknown'. */
   buildVersion?: string;
   /** Sync older than this is stale for an account that should be syncing. Default 10 minutes. */
   staleSyncMs?: number;
@@ -104,7 +104,7 @@ const JOB_TYPES = ['inbound_turn', 'outbox_dispatch', 'sync_poll', 'cleanup'] as
 const CHANNELS = ['zalo', 'telegram', 'email'] as const;
 
 export function resolveBuildVersion(): string {
-  const raw = process.env.CLAUDECLAW_BUILD_VERSION || process.env.npm_package_version || 'unknown';
+  const raw = process.env.AIOS_BUILD_VERSION || process.env.CLAUDECLAW_BUILD_VERSION || process.env.npm_package_version || 'unknown';
   return /^[A-Za-z0-9._+-]{1,64}$/.test(raw) ? raw : 'unknown';
 }
 

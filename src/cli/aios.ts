@@ -31,6 +31,7 @@ Dùng:
   aios brain search <từ khoá>                  Tìm trong Second Brain
   aios module list                             Liệt kê module
   aios module add <id> [--agents]              Thêm module (--agents: cài agent mẫu)
+                     [--accept-license]       Đồng ý giấy phép riêng của module (zalo: AGPL-3.0-only, rủi ro khoá nick)
   aios module remove <id>                      Gỡ module (giữ dữ liệu)
   aios module new <id>                         Tạo module mới từ khuôn modules/_template
   aios doctor [--probe]                        Kiểm tra máy: Node, cổng, GenBot, bot, yt-dlp/ffmpeg, git của brain
@@ -85,6 +86,7 @@ export async function runCli(argv: string[], opts: CliOptions = {}): Promise<num
           limit: { type: 'string' },
           pin: { type: 'boolean' },
           agents: { type: 'boolean' },
+          'accept-license': { type: 'boolean' },
           probe: { type: 'boolean' },
           help: { type: 'boolean', short: 'h' },
         },
@@ -184,7 +186,7 @@ export async function runCli(argv: string[], opts: CliOptions = {}): Promise<num
       }
       if (sub === 'add') {
         const id = need(rest[0], 'id module');
-        const r = await api<{ migrationsApplied: string[]; agentsInstalled: string[]; module: { error?: string } }>('POST', `/api/modules/${encodeURIComponent(id)}/add`, { installAgents: values.agents ?? false });
+        const r = await api<{ migrationsApplied: string[]; agentsInstalled: string[]; module: { error?: string } }>('POST', `/api/modules/${encodeURIComponent(id)}/add`, { installAgents: values.agents ?? false, ...(values['accept-license'] ? { acceptLicense: true } : {}) });
         io.out(`Đã thêm module ${id} (migration: ${r.migrationsApplied.length}, agent mẫu: ${r.agentsInstalled.length})`);
         if (r.module.error) io.err(`Cảnh báo: module khởi động lỗi: ${r.module.error}`);
         return 0;

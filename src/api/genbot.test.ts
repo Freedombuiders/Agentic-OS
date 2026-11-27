@@ -212,9 +212,9 @@ describe('Đội AI · Bot API', () => {
 
   it('the connection setting can be applied to every bot', async () => {
     await call('POST', '/api/genbot/bots', { name: 'Bot CSKH', template: 'cskh' });
-    const r = await call('PUT', '/api/genbot/connection', { baseUrl: 'https://genbot.shop.vn/', applyToAll: true });
-    expect(r.body).toMatchObject({ baseUrl: 'https://genbot.shop.vn', updated: 1 });
-    expect(deps.agents.require('bot-cskh').runtimeOptions.base_url).toBe('https://genbot.shop.vn');
+    const r = await call('PUT', '/api/genbot/connection', { baseUrl: 'https://genbot.example.com/', applyToAll: true });
+    expect(r.body).toMatchObject({ baseUrl: 'https://genbot.example.com', updated: 1 });
+    expect(deps.agents.require('bot-cskh').runtimeOptions.base_url).toBe('https://genbot.example.com');
     expect((await call('PUT', '/api/genbot/connection', { baseUrl: 'http://10.0.0.2:8800' })).status).toBe(400);
   });
 

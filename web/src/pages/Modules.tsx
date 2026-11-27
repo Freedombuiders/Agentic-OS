@@ -14,6 +14,7 @@ import { refreshModules } from '@/module-host/host';
 import { useEvents } from '@/lib/sse';
 import { useCallback } from 'preact/hooks';
 import { editableSettings, ModuleSettingsModal } from './modules/ModuleSettingsModal';
+import { ZALO_NOTICE } from '@/lib/setup';
 
 function Requirement({ r }: { r: ModuleInfo['requirements'][number] }) {
   return (
@@ -63,6 +64,7 @@ export default function ModulesPage() {
   useEvents(['module'], useCallback(() => refresh(), [refresh]));
   const [adding, setAdding] = useState<ModuleInfo | null>(null);
   const [installAgents, setInstallAgents] = useState(true);
+  const [acceptLicense, setAcceptLicense] = useState(false);
   const [removing, setRemoving] = useState<ModuleInfo | null>(null);
   const [purging, setPurging] = useState<ModuleInfo | null>(null);
   const [confirmText, setConfirmText] = useState('');
@@ -82,7 +84,7 @@ export default function ModulesPage() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await apiPost<{ agentsInstalled: string[]; migrationsApplied: string[] }>(`/modules/${adding.manifest.id}/add`, { installAgents: adding.agentTemplates.length > 0 && installAgents });
+      const r = await apiPost<{ agentsInstalled: string[]; migrationsApplied: string[] }>(`/modules/${adding.manifest.id}/add`, { installAgents: adding.agentTemplates.length > 0 && installAgents, ...(adding.manifest.license ? { acceptLicense } : {}) });
       await done(`Đã thêm module ${adding.manifest.name}${r.agentsInstalled.length ? ` · tạo agent: ${r.agentsInstalled.join(', ')}` : ''}`);
       setAdding(null);
     } catch (e) {
@@ -127,14 +129,20 @@ export default function ModulesPage() {
       <p class="hint mt-0 mb-3 max-w-2xl">Module là tính năng thêm vào lõi: có menu, màn hình và API riêng. Thêm module khi cần, gỡ bất kỳ lúc nào. Gỡ chỉ tắt, dữ liệu vẫn còn cho đến khi bạn chọn “Xoá dữ liệu”.</p>
       <PageState loading={f.loading && !f.data} error={f.error} empty={!!f.data && items.length === 0} emptyTitle="Chưa có module nào" emptyDescription="Module nằm trong thư mục modules/<mã>. Sao chép modules/_template để viết module đầu tiên." />
       <div class="grid gap-3 lg:grid-cols-2">
-        {items.map((m) => <ModuleCard key={m.manifest.id} m={m} onAdd={() => { setErr(null); setInstallAgents(true); setAdding(m); }} onRemove={() => setRemoving(m)} onPurge={() => { setErr(null); setConfirmText(''); setPurging(m); }} onSettings={() => setEditing(m)} />)}
+        {items.map((m) => <ModuleCard key={m.manifest.id} m={m} onAdd={() => { setErr(null); setInstallAgents(true); setAcceptLicense(false); setAdding(m); }} onRemove={() => setRemoving(m)} onPurge={() => { setErr(null); setConfirmText(''); setPurging(m); }} onSettings={() => setEditing(m)} />)}
       </div>
 
-      <Modal open={adding !== null} onClose={() => setAdding(null)} title={`Thêm module ${adding?.manifest.name ?? ''}`} width={460} closeDisabled={busy} footer={<>{err && <span class="mr-auto text-[12px] text-[var(--color-status-failed)]">{err}</span>}<button type="button" class="control-button" disabled={busy} onClick={() => setAdding(null)}>Huỷ</button><button type="button" class="control-button control-accent" disabled={busy} onClick={() => void add()}>{busy ? 'Đang thêm…' : 'Thêm module'}</button></>}>
+      <Modal open={adding !== null} onClose={() => setAdding(null)} title={`Thêm module ${adding?.manifest.name ?? ''}`} width={460} closeDisabled={busy} footer={<>{err && <span class="mr-auto text-[12px] text-[var(--color-status-failed)]">{err}</span>}<button type="button" class="control-button" disabled={busy} onClick={() => setAdding(null)}>Huỷ</button><button type="button" class="control-button control-accent" disabled={busy || (!!adding?.manifest.license && !acceptLicense)} onClick={() => void add()}>{busy ? 'Đang thêm…' : 'Thêm module'}</button></>}>
         {adding && (
           <div class="flex flex-col gap-3 text-[12.5px]">
             <p class="m-0">{adding.manifest.description}</p>
             <p class="hint m-0">Thêm sẽ tạo các bảng dữ liệu riêng của module ({adding.manifest.tables.join(', ')}) và bật menu của nó.</p>
+            {adding.manifest.license && (
+              <div class="rounded-md border border-[var(--color-status-review)] p-2.5" role="note">
+                <ul class="m-0 grid gap-1 pl-4">{(adding.manifest.id === 'zalo' ? ZALO_NOTICE : [`Module này theo giấy phép ${adding.manifest.license}, khác giấy phép MIT của phần lõi.`]).map((t) => <li key={t}>{t}</li>)}</ul>
+                <label class="mt-2 flex items-start gap-2"><input type="checkbox" class="mt-0.5" checked={acceptLicense} onChange={(e) => setAcceptLicense((e.target as HTMLInputElement).checked)} /><span>Tôi đã đọc và đồng ý{adding.manifest.id === 'zalo' ? ', chấp nhận rủi ro nick Zalo bị hạn chế hoặc bị khoá' : ''}.</span></label>
+              </div>
+            )}
             {adding.agentTemplates.length > 0 && (
               <label class="flex items-start gap-2"><input type="checkbox" class="mt-0.5" checked={installAgents} onChange={(e) => setInstallAgents((e.target as HTMLInputElement).checked)} /><span>Tạo agent mẫu <span class="hint">({adding.agentTemplates.join(', ')}) — bỏ qua nếu mã đã tồn tại</span></span></label>
             )}
