@@ -42,6 +42,8 @@ export interface AccountPost {
   thumbUrl: string;
   /** unix seconds */
   publishedAt: number;
+  /** publishedAt was worked out from a relative time ("10 days ago"): an earlier stored value is kept */
+  publishedApprox?: boolean;
   /** YouTube: 'video' | 'short' (unknown → 'video'); Instagram: 'reel' | 'image' | 'carousel' | 'video' */
   format: string;
   /** seconds, when the platform returned it */

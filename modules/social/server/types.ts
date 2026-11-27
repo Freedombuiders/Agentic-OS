@@ -28,6 +28,18 @@ export interface SocialAccountDto {
   lastSyncAt: number | null;
 }
 
+/** Where a platform's numbers come from (owner setting), and what blocks it. */
+export interface ChannelSourceDto {
+  id: 'composio' | 'treg';
+  label: string;
+  /** what this source gives and costs ('' for Composio) */
+  note: string;
+  /** why the channel is not being read right now (Treg not allowed, no Treg budget), or null */
+  problem: string | null;
+  /** where the owner fixes it */
+  link: string | null;
+}
+
 export interface ChannelStatusDto {
   platform: SocialPlatform;
   label: string;
@@ -37,6 +49,7 @@ export interface ChannelStatusDto {
   /** what the owner should do, per state */
   help: string;
   account: SocialAccountDto | null;
+  source: ChannelSourceDto;
 }
 
 export interface ChannelCardDto extends ChannelStatusDto {

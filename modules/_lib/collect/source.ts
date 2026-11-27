@@ -5,6 +5,7 @@
 // Built in:
 //   rss    YouTube channels through the public RSS feed: free, views (and likes) only, last 15 videos.
 //   apify  TikTok, Instagram, Facebook through Apify actors: paid, reserved before each run, capped at the reservation.
+//   treg   TikTok, Instagram, YouTube through pinned Treg endpoints (treg-source.ts): paid per call, same ledger.
 //   none   anything else: says plainly that there is no source yet.
 import type { DB } from '../../../src/core/db.js';
 import type { RotationStore } from './apify.js';
@@ -29,6 +30,8 @@ export interface ChannelVideo {
   url: string;
   title: string | null;
   postedAt: number | null;
+  /** postedAt was worked out from a relative time ("10 days ago"): keep an earlier reading of it */
+  postedApprox?: boolean;
   durationS: number | null;
   views: number | null;
   likes: number | null;
@@ -44,7 +47,7 @@ export interface ListResult {
 }
 
 export interface ChannelSource {
-  /** 'rss' | 'apify' | 'none' | … (stored on the channel as `lay_bang`) */
+  /** 'rss' | 'apify' | 'treg' | 'none' (stored on the channel as `lay_bang`) */
   id: string;
   /** Vietnamese name for the screens */
   label: string;

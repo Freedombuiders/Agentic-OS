@@ -41,7 +41,7 @@ export interface Channel {
 export interface ScanRun {
   day: string;
   trigger: 'schedule' | 'manual';
-  status: 'running' | 'ok' | 'budget' | 'failed' | 'interrupted';
+  status: 'running' | 'ok' | 'partial' | 'budget' | 'failed' | 'interrupted';
   channels: number;
   scanned: number;
   failed: number;
@@ -55,15 +55,23 @@ export interface ScanRun {
   finished_at: number | null;
 }
 
+export interface ScanSources {
+  tiktok: 'apify' | 'treg';
+  instagram: 'apify' | 'treg';
+  youtube: 'rss' | 'treg';
+}
+
 export interface ScanDto {
-  settings: { enabled: boolean; budgetUsd: number; reserveUsd: number; threshold: number; hour: number; timezone: string };
+  settings: { enabled: boolean; budgetUsd: number; reserveUsd: number; tregBudgetUsd: number; sources: ScanSources; threshold: number; hour: number; timezone: string };
   today: string;
   running: boolean;
   run: ScanRun | null;
   runs: ScanRun[];
   apify: { tokens: number; spentUsd: number };
+  /** Treg for the platforms the owner set to Treg; `reason` is set when Dream 100 may not use it (Kết nối › Treg) */
+  treg: { chosen: (keyof ScanSources)[]; ok: boolean; reason: string | null; link: string; spentUsd: number; endpoints: Record<string, string> };
   spend: { month: string; totalUsd: number; lines: { provider: string; module: string; usd: number; runs: number }[]; unknown: number; open: number; runs: number };
-  channels: { active: number; paused: number; error: number; needApify: number };
+  channels: { active: number; paused: number; error: number; needApify: number; needTreg: number };
 }
 
 export interface Outlier {
