@@ -194,6 +194,23 @@ describe('POST /machines/:id/pair-ticket', () => {
   });
 });
 
+describe('contract with packages/api-types', () => {
+  it('machine responses carry exactly the declared keys', async () => {
+    const keys = <T extends object>(spec: Record<keyof T, true>) => Object.keys(spec).sort();
+    const MACHINE = keys<ApiMachine>({ id: true, label: true, tunnelUrl: true, online: true, lastSeenAt: true, createdAt: true });
+    const TICKET = keys<PairTicketResponse>({ ticket: true, expiresAt: true, machine: true });
+    const { h, machineToken, phoneToken, mk, machine } = await setup();
+    expect(Object.keys(machine).sort()).toEqual(MACHINE);
+    await report(h, machineToken, mk, machine.id, 'https://abc.trycloudflare.com');
+    const list = await (await h.call('GET', '/machines', { token: phoneToken })).json() as MachineListResponse;
+    expect(Object.keys(list)).toEqual(['items']);
+    expect(Object.keys(list.items[0]!).sort()).toEqual(MACHINE);
+    const t = await (await h.call('POST', `/machines/${machine.id}/pair-ticket`, { token: phoneToken })).json() as PairTicketResponse;
+    expect(Object.keys(t).sort()).toEqual(TICKET);
+    expect(Object.keys(t.machine).sort()).toEqual(MACHINE);
+  });
+});
+
 describe('forgetting a machine', () => {
   it('DELETE /machines/:id and DELETE /me remove it', async () => {
     const { h, machineToken, phoneToken, machine } = await setup();

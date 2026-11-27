@@ -126,6 +126,7 @@ export function createMobileService(opts: MobileServiceOptions) {
       return verifyPairTicket(ticket, { machineId: me.machineId, cloudUserId: me.cloudUserId, keyFor: (kid) => jwks.keyFor(kid), now });
     },
     onPaired,
+    onUnpaired: (d) => opts.audit?.log({ actor: 'mobile', action: 'mobile.device_unpaired', target: d.id }),
     limits: opts.limits,
     now,
     extraRoutes: opts.extraRoutes,
@@ -153,6 +154,12 @@ export function createMobileService(opts: MobileServiceOptions) {
         throw new MobileSetupError(code === 'EADDRINUSE' ? `Cổng ${opts.port} đang bị chương trình khác dùng. Đặt AIOS_MOBILE_PORT khác rồi thử lại.` : 'Không mở được cổng cho điện thoại.', 409);
       }
       log.info({ host: listener.host, port: listener.port }, 'Cổng di động đang nghe');
+    }
+    // switched on again after installing cloudflared: start a fresh runner instead of keeping the "missing" one
+    const st = tunnel?.status().state;
+    if (tunnel && (st === 'missing' || st === 'error')) {
+      await tunnel.stop().catch(() => undefined);
+      tunnel = null;
     }
     if (!tunnel) {
       tunnel = createTunnelRunner({

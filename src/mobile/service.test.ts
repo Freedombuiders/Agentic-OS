@@ -1,5 +1,6 @@
 // Switching the phone feature on and off against a fake cloud and a fake cloudflared, then pairing a phone the way the
 // owner's manual end-to-end test does (ticket → /mobile/pair → /mobile/attention), over real HTTP on 127.0.0.1.
+import fs from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { testLog } from '../shared/test-kit.js';
 import { createMobileService, MobileSetupError, type MobileService } from './service.js';
@@ -114,6 +115,20 @@ describe('phone feature', () => {
     cloud.state.userId = 'usr_other';
     await svc.enable();
     expect(svc.devices.countActive()).toBe(0);
+  });
+
+  it('without cloudflared: the port opens, the tunnel says how to install it; switching on again after installing starts it', async () => {
+    const { svc, cloud, fake } = setup();
+    fs.renameSync(fake.bin, `${fake.bin}.off`);
+    await svc.enable();
+    await until(() => svc.status().tunnel.state === 'missing');
+    expect(svc.status().tunnel.error).toMatch(/cloudflared/);
+    expect(svc.status().gateway.listening).toBe(true);
+    expect(cloud.state.tunnelUrl).toBeNull();
+    fs.renameSync(`${fake.bin}.off`, fake.bin);
+    await svc.enable();
+    await until(() => cloud.state.tunnelUrl === 'https://home-shop-42.trycloudflare.com');
+    expect(svc.status().tunnel.state).toBe('running');
   });
 
   it('a cloud refusing /me leaves the feature off with a clear message', async () => {

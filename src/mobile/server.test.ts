@@ -144,6 +144,15 @@ describe('device token, scopes and limits', () => {
     expect((await s.call('GET', '/mobile/attention', { token: json.token })).status).toBe(401);
   });
 
+  it('DELETE /mobile/me: a phone unpairs itself and its token stops working', async () => {
+    const s = setup();
+    const a = (await s.pair()).json;
+    const b = (await s.pair()).json;
+    expect((await s.call('DELETE', '/mobile/me', { token: a.token })).status).toBe(200);
+    expect((await s.call('GET', '/mobile/me', { token: a.token })).status).toBe(401);
+    expect((await s.call('GET', '/mobile/me', { token: b.token })).status).toBe(200);
+  });
+
   it('a device with only `read` gets 403 on a route that needs `approve`', async () => {
     const s = setup();
     const reader = (await s.pair({ scopes: ['read'] })).json;
@@ -242,6 +251,7 @@ describe('only /mobile/* is reachable through the gateway', () => {
     expect(s.routes.map((r) => `${r.method} ${r.path} ${r.scope}`)).toEqual([
       'POST /mobile/pair pairing',
       'GET /mobile/me read',
+      'DELETE /mobile/me read',
       'GET /mobile/attention read',
       'POST /mobile/test/approve approve',
     ]);

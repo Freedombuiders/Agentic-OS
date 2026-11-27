@@ -11,6 +11,7 @@ import { Button } from '@/components/Button';
 import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { I18nProvider, useT } from '@/i18n';
+import { PairingProvider } from '@/pairing/context';
 import { colors, fontFamily, fontFiles } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -34,10 +35,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
-          <QueryClientProvider client={queryClient}>
-            <StatusBar style="light" />
-            <Gate fontsReady={fontsLoaded || !!fontError} queryClient={queryClient} />
-          </QueryClientProvider>
+          <PairingProvider>
+            <QueryClientProvider client={queryClient}>
+              <StatusBar style="light" />
+              <Gate fontsReady={fontsLoaded || !!fontError} queryClient={queryClient} />
+            </QueryClientProvider>
+          </PairingProvider>
         </AuthProvider>
       </I18nProvider>
     </SafeAreaProvider>
@@ -105,6 +108,7 @@ function Gate({ fontsReady, queryClient }: { fontsReady: boolean; queryClient: Q
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="store/[id]" options={{ title: t('pack.title') }} />
+        <Stack.Screen name="pair" options={{ title: t('pair.title') }} />
       </Stack.Protected>
     </Stack>
   );

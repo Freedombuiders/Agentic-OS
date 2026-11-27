@@ -4,6 +4,7 @@
  * kind (see errorMessageKey) and keeps the server's message for debugging.
  * A CloudError never carries a token, a header or a request body.
  */
+import { isMachineError, type MachineError } from './machine';
 export type CloudErrorKind =
   /** 401 on a call made with a session token: expired, revoked, or the user was disabled. */
   | 'unauthorized'
@@ -47,10 +48,33 @@ export class CloudError extends Error {
 
 export const isCloudError = (e: unknown): e is CloudError => e instanceof CloudError;
 
+export type MachineMessageKey =
+  | 'machineErrors.offline' | 'machineErrors.unauthorized' | 'machineErrors.forbidden' | 'machineErrors.invalidTicket'
+  | 'machineErrors.notEnabled' | 'machineErrors.tooMany' | 'machineErrors.rateLimited' | 'machineErrors.generic'
+  | 'machineErrors.machineOffline' | 'machineErrors.pairingNotConfigured';
+
+/** Messages for calls to the computer at home (MachineError, see machine.ts). */
+function machineMessageKey(error: MachineError): MachineMessageKey {
+  switch (error.kind) {
+    case 'offline': return 'machineErrors.offline';
+    case 'unauthorized': case 'not_paired': return 'machineErrors.unauthorized';
+    case 'forbidden': return 'machineErrors.forbidden';
+    case 'invalid_ticket': return 'machineErrors.invalidTicket';
+    case 'not_enabled': return 'machineErrors.notEnabled';
+    case 'too_many_devices': return 'machineErrors.tooMany';
+    case 'rate_limited': return 'machineErrors.rateLimited';
+    default: return 'machineErrors.generic';
+  }
+}
+
 export function errorMessageKey(error: unknown):
   | 'errors.network' | 'errors.timeout' | 'errors.server' | 'errors.rateLimited' | 'errors.notFound'
-  | 'errors.forbidden' | 'errors.invalidResponse' | 'errors.notConfigured' | 'errors.generic' {
+  | 'errors.forbidden' | 'errors.invalidResponse' | 'errors.notConfigured' | 'errors.generic' | MachineMessageKey {
+  if (isMachineError(error)) return machineMessageKey(error);
   if (!isCloudError(error)) return 'errors.generic';
+  // pairing answers from the cloud (POST /machines/:id/pair-ticket)
+  if (error.code === 'machine_offline') return 'machineErrors.machineOffline';
+  if (error.status === 503 && error.code === 'not_configured') return 'machineErrors.pairingNotConfigured';
   switch (error.kind) {
     case 'network': return 'errors.network';
     case 'timeout': return 'errors.timeout';

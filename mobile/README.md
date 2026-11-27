@@ -1,6 +1,6 @@
 # Open AgenticOS: app điện thoại
 
-App Expo (React Native) đi kèm bản máy tính (giả định G4). Bản này **chỉ nói chuyện với cloud** (`../cloud`): đăng nhập Google, xem kho dữ liệu, cài đặt tài khoản. Ghép điện thoại với máy ở nhà, tab "Cần bạn" và "Hộp thư", thông báo đẩy, giọng nói **chưa có** (hai tab đầu hiện trạng thái "Sắp có"). Nút "Cài xuống máy tính" ở chi tiết gói bị khoá và ghi rõ "sắp có". Điện thoại **không bao giờ tải file gói**.
+App Expo (React Native) đi kèm bản máy tính (giả định G4). Nó nói chuyện với cloud (`../cloud`): đăng nhập Google, xem kho dữ liệu, cài đặt tài khoản, danh sách máy và vé ghép; và, sau khi ghép, **nói thẳng với máy ở nhà** qua đường hầm của máy (cổng `/mobile/*`, xem `docs/dev/MOBILE-GATEWAY.md`). Tab "Cần bạn" hiện danh sách việc chờ chủ trên máy, chỉ đọc. Duyệt, trả lời, "Hộp thư", thông báo đẩy (T25) và giọng nói **chưa có**. Nút "Cài xuống máy tính" ở chi tiết gói vẫn khoá, ghi rõ "sắp có". Điện thoại **không bao giờ tải file gói**.
 
 | | |
 |---|---|
@@ -78,6 +78,10 @@ npx expo run:ios       # hoặc run:android, build cục bộ, cần Xcode / And
 - **Mạng**: mọi lệnh có thời hạn 15 giây; mất mạng hoặc quá hạn hiện câu rõ ràng kèm nút "Thử lại", không quay vòng mãi. Mọi màn có trạng thái đang tải, rỗng và lỗi.
 - **Cài đặt**: thông tin tài khoản, đổi ngôn ngữ, danh sách phiên (`GET /me`) và thu hồi phiên khác (`DELETE /me/sessions/:id`), đăng xuất (`POST /auth/logout`), xoá tài khoản (`DELETE /me`) sau một hộp thoại xác nhận.
 - **Kho dữ liệu**: `GET /packs?module=&q=`, `GET /packs/:id`. Không gọi `…/download`.
+- **Ghép máy** (Cài đặt › Máy ở nhà › Ghép máy, `app/pair.tsx`): danh sách máy từ `GET /machines`; chọn một máy đang bật kết nối điện thoại → `POST /machines/:id/pair-ticket` lấy vé (5 phút, dùng một lần) → `POST <tunnelUrl>/mobile/pair` với vé và tên điện thoại (`Constants.deviceName`) → máy trả mã thiết bị. Mã thiết bị nằm trong `expo-secure-store` (`agenticos.device.token`), cạnh đó là máy đã chọn và địa chỉ (`agenticos.device.machine`); không nằm trong state React, query key, URL hay log. Ghép máy khác thay máy cũ.
+- **Gọi máy** (`src/api/machine.ts`, `src/pairing/store.ts`): mỗi lệnh có mã thiết bị và thời hạn 15 giây. Không tới được máy (mất mạng, quá hạn, Cloudflare trả 530 vì đường hầm đã đổi) → hỏi cloud địa chỉ mới **đúng một lần** (`GET /machines/:id`), địa chỉ đổi thì thử lại một lần ở đó, vẫn không được thì hiện "Máy ở nhà đang không trực tuyến" kèm nút thử lại, không quay vòng. Máy trả 401 (chủ đã thu hồi điện thoại này) → xoá mã, về lời nhắc ghép lại kèm thông báo. Chỉ địa chỉ `https://` được dùng (bản dev nhận thêm `http://` loopback).
+- **Bỏ ghép**: Cài đặt › Máy ở nhà › Bỏ ghép (có xác nhận) gọi `DELETE /mobile/me` để máy quên điện thoại này, rồi xoá mã; máy tắt thì vẫn bỏ ghép phía điện thoại (chủ thu hồi trên máy sau). Đăng xuất hay xoá tài khoản cũng bỏ ghép. Phiên cloud hết hạn thì không: máy, không phải cloud, quyết điện thoại còn được gọi hay không.
+- **Cho T25**: thêm lệnh tới máy bằng `pairing.api.request<T>('/mobile/…', { method, body })` (hoặc thêm hàm vào `MachineApi`); lỗi, thời hạn và việc hỏi lại địa chỉ đã có sẵn. Lỗi `forbidden` = điện thoại thiếu phạm vi (`approve`, `reply`).
 - **Thêm nhà cung cấp đăng nhập thứ hai** (ví dụ Apple): xem đầu `src/auth/providers/types.ts`. Thêm một loại credential, một file provider cạnh `google.ts`, một nhánh trong `AuthStore.exchange` (và đường tương ứng ở cloud), rồi liệt kê trong `providers/index.ts`; màn đăng nhập tự vẽ nút.
 
 ## Quy định của Apple: chủ dự án phải kiểm
@@ -88,15 +92,18 @@ Apple có điều kiện riêng cho app chỉ cung cấp đăng nhập bên th�
 
 ```
 app/                        route (expo-router)
-  _layout.tsx               cổng đăng nhập, tải phông, bộ nhớ đệm
+  _layout.tsx               cổng đăng nhập, tải phông, bộ nhớ đệm, PairingProvider
   (auth)/sign-in.tsx
-  (tabs)/{index,inbox}.tsx  "Cần bạn", "Hộp thư": trạng thái "Sắp có"
+  (tabs)/index.tsx          "Cần bạn": danh sách việc chờ trên máy đã ghép (chỉ đọc)
+  (tabs)/inbox.tsx          "Hộp thư": trạng thái "Sắp có"
   (tabs)/store.tsx          kho dữ liệu
-  (tabs)/settings.tsx
+  (tabs)/settings.tsx       tài khoản, máy ở nhà (ghép, kiểm tra, bỏ ghép), phiên
   store/[id].tsx            chi tiết gói
-  __tests__/                test thành phần (API giả)
-src/api/                    cloud.ts (client có kiểu), errors.ts
+  pair.tsx                  chọn máy và ghép
+  __tests__/                test thành phần (API giả, máy giả)
+src/api/                    cloud.ts, machine.ts (client có kiểu tới cloud và tới máy), errors.ts
 src/auth/                   AuthStore, providers/, kho mã an toàn
+src/pairing/                PairingStore (máy đã chọn, mã thiết bị), context
 src/components, src/theme, src/i18n, src/lib, src/test
 ```
 
@@ -108,8 +115,19 @@ src/components, src/theme, src/i18n, src/lib, src/test
 - `src/auth/store.test.ts`: luồng đăng nhập, 401 xoá mã, quay lại màn cũ, đăng xuất, xoá tài khoản.
 - `app/__tests__/{store,pack,settings}.test.tsx`: màn kho, chi tiết gói, cài đặt, với API giả: đang tải, rỗng, lỗi mạng, thử lại, tiếng Anh, cỡ vùng chạm, nhãn nút chỉ có biểu tượng.
 - `src/theme/theme.test.ts`: độ tương phản của các cặp màu dùng trong màn hình.
+- `src/api/machine.test.ts`: gọi máy có mã thiết bị; lỗi mạng → hỏi lại địa chỉ **đúng một lần** và thử lại ở địa chỉ mới; vẫn lỗi → `offline`; 530 của Cloudflare; quá hạn; 401 → hook bỏ ghép (không hỏi lại địa chỉ); 403, 429, 503; vé bị từ chối kèm lý do.
+- `src/pairing/store.test.ts`: ghép (vé → `/mobile/pair` → mã vào kho an toàn, không vào state), máy tắt kết nối (409 `machine_offline`), địa chỉ không phải https, vé bị từ chối giữ ghép cũ, bỏ ghép (kể cả khi máy tắt), 401 → "đã thu hồi", địa chỉ đổi được nhớ.
+- `app/__tests__/{pair,attention}.test.tsx`, phần "computer at home" của `settings.test.tsx`: màn ghép, tab Cần bạn (chưa ghép, có việc, rỗng, máy không trực tuyến rồi thử lại, bị thu hồi), kiểm tra kết nối, bỏ ghép, đăng xuất thì bỏ ghép.
 
 Chưa có luồng Maestro (`.maestro/`) và chưa có test chạy trên máy/giả lập thật.
+
+### Thử ghép thật với máy ở nhà
+
+1. Làm các bước "Chuẩn bị" và "Máy" ở `docs/dev/MOBILE-GATEWAY.md` (khoá ký vé ở cloud, `cloudflared` trên máy, bật Cài đặt › Điện thoại).
+2. Điện thoại đăng nhập **cùng tài khoản** với máy. Cloud cục bộ: điện thoại thật cần tới được cloud (IP LAN của máy tính); đường hầm thì là `https://….trycloudflare.com`, điện thoại tới được từ bất cứ đâu.
+3. Cài đặt › Máy ở nhà › Ghép máy, chọn máy ("Đang bật kết nối điện thoại"), bấm Ghép. Trên máy tính, Cài đặt › Điện thoại hiện điện thoại mới, và "Cần bạn" trên máy có mục "Điện thoại mới đã ghép".
+4. Tab Cần bạn hiện danh sách của máy. Tắt kết nối trên máy → kéo để tải lại → "Máy ở nhà đang không trực tuyến". Bật lại (địa chỉ đổi) → Thử lại → app tự hỏi cloud địa chỉ mới.
+5. Thu hồi điện thoại trên máy tính → lần gọi sau app báo đã bị thu hồi và mời ghép lại.
 
 ## Việc người phải làm trước khi chạy trên điện thoại thật
 

@@ -5,6 +5,7 @@ Dịch vụ nhỏ chạy trên Cloudflare Workers, D1 và R2. Nó chỉ làm ba 
 1. Biết bạn là ai: đăng nhập Google, phiên đăng nhập, quản lý người dùng.
 2. Cho bạn tải gì: kho gói dữ liệu có chữ ký.
 3. Giữ tạm ảnh, video đăng bài để các nền tảng mạng xã hội lấy được.
+4. Máy của bạn ở đâu: địa chỉ đường hầm của máy và vé ghép, để điện thoại tìm tới máy (dữ liệu không đi qua cloud).
 
 Cloud không chạy AI và không giữ dữ liệu khách của shop. Mọi thứ nặng vẫn chạy trên máy của chủ shop.
 
@@ -124,6 +125,8 @@ npx wrangler deploy
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | Khoá API R2 |
 | `PACK_SIGNING_KEYS` | var | Khoá công khai kiểm chữ ký gói, xem phần Kho dữ liệu |
 | `UPLOAD_QUOTA_BYTES` | var | Hạn mức lưu tệp mỗi người, mặc định 2 GB |
+| `PAIR_SIGNING_KEY` | secret | Khoá riêng ES256 (JWK có `kid`) ký vé ghép máy, tạo bằng `npm run pair-key`. Thiếu thì `pair-ticket` trả 503 |
+| `PAIR_PUBLIC_KEYS` | var | Khoá công khai cũ (mảng JWK) còn công bố trong JWKS khi đổi khoá |
 | `DEV_MODE` | var | Chỉ dùng cục bộ, xem trên |
 
 ## API
@@ -215,6 +218,35 @@ Nên đặt thêm một luật vòng đời trên thùng chứa làm lớp bảo
 2. Đổi khoá ảnh đăng bài thành `post-media/<userId>/<id>.<đuôi>` rồi đặt luật xoá tiền tố `post-media/` sau 14 ngày. Khi đó `DELETE /me` phải xoá thêm tiền tố này.
 
 Chủ dự án chọn một trong hai trước khi chạy thật.
+
+### Máy và ghép điện thoại (T23)
+
+| Method | Path | Ai | Trả về |
+|---|---|---|---|
+| POST | `/machines` | phiên `machine` | `{ label, publicKey }` (Ed25519 thô, base64) → máy. Cùng khoá đăng ký lại thì giữ mã máy |
+| PUT | `/machines/:id/tunnel` | phiên `machine` + chữ ký của khoá máy | `{ tunnelUrl \| null, ts, signature }` → máy |
+| GET | `/machines` | mọi phiên | `{ items }`: máy của người gọi, có `tunnelUrl`, `online` |
+| GET | `/machines/:id` | mọi phiên | Một máy (điện thoại hỏi lại địa chỉ khi gọi máy lỗi mạng) |
+| DELETE | `/machines/:id` | mọi phiên | `{ ok: true }` |
+| POST | `/machines/:id/pair-ticket` | phiên `mobile` | `{ ticket, expiresAt, machine }`. 409 `machine_offline` khi máy chưa bật kết nối điện thoại |
+| GET | `/.well-known/jwks.json` | công khai | Khoá công khai ký vé |
+
+- Chữ ký báo địa chỉ: Ed25519 trên `agenticos-tunnel-v1\n<machineId>\n<tunnelUrl hoặc rỗng>\n<ts>`. `ts` lệch đồng hồ cloud tối đa 5 phút và phải mới hơn lần báo trước, nên không phát lại được. Phiên máy bị lộ một mình không đổi được địa chỉ.
+- Địa chỉ đường hầm chỉ nhận `https://tên-miền` (không đường dẫn, tham số). `DEV_MODE` nhận thêm `http://` trên loopback.
+- Vé ghép: JWT ES256, `typ: agenticos-pair+jwt`, `iss: agenticos-cloud`, `sub` = người dùng, `aud` = mã máy, hạn 5 phút, `jti` ngẫu nhiên (máy đốt khi dùng). Mỗi người xin tối đa 30 vé mỗi giờ.
+- Máy `online` khi có địa chỉ và báo trong 25 phút gần nhất (máy báo lại mỗi 10 phút).
+- `DELETE /me` xoá cả máy của người đó.
+
+Đặt khoá ký vé:
+
+```sh
+npm run pair-key -- --out ~/.agenticos-keys/pair.jwk.json     # không để tệp này trong repo
+npx wrangler secret put PAIR_SIGNING_KEY < ~/.agenticos-keys/pair.jwk.json
+```
+
+Đổi khoá: tạo khoá mới (kid khác), đưa phần công khai của khoá cũ vào `PAIR_PUBLIC_KEYS`, đặt khoá mới vào `PAIR_SIGNING_KEY`; sau 10 phút gỡ khoá cũ khỏi `PAIR_PUBLIC_KEYS`.
+
+Phía máy và các bước thử thật: `docs/dev/MOBILE-GATEWAY.md`.
 
 #### Phía máy
 

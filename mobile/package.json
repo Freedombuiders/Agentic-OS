@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
-  "description": "Open AgenticOS: app điện thoại. Đăng nhập Google, kho dữ liệu, cài đặt tài khoản. Chỉ nói chuyện với cloud.",
+  "description": "Open AgenticOS: app điện thoại. Đăng nhập Google, kho dữ liệu, cài đặt tài khoản, ghép với máy ở nhà.",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",

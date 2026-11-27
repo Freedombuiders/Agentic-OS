@@ -42,6 +42,7 @@ export interface MobileRouteContext {
   verifyTicket: (ticket: string) => Promise<VerifiedTicket>;
   pairLimiter: RateLimiter;
   onPaired?: (device: DeviceRow) => void;
+  onUnpaired?: (device: DeviceRow) => void;
 }
 
 export function createMobileRouter(app: Hono<MobileEnv>, auth: DeviceAuthOptions, specs: MobileRouteSpec[] = []): MobileRouter & { pairing(path: string, handler: MobileHandler): void } {

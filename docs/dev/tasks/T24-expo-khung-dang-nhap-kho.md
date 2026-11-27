@@ -42,8 +42,8 @@ mobile/
 - [ ] Đăng nhập: lấy ID token từ Google, gửi `POST /auth/google` với `kind: 'mobile'`, lưu phiên vào kho an toàn.
 - [ ] Phiên hết hạn hoặc bị thu hồi (401): xoá mã, về màn đăng nhập, giữ lại màn đang xem để quay lại.
 - [ ] Màn Kho dữ liệu: danh sách theo module, tìm, chi tiết gói (mô tả, danh sách file, giấy phép, kích thước).
-- [ ] Ghép máy: chọn máy từ `GET /machines`, xin vé ghép, gọi `POST /mobile/pair` tới địa chỉ đường hầm, lưu mã thiết bị và địa chỉ. Một người có thể có nhiều máy; app nhớ máy đang chọn.
-- [ ] Địa chỉ đường hầm đổi: khi gọi máy thất bại vì mạng, hỏi lại cloud địa chỉ mới một lần rồi thử lại.
+- [x] Ghép máy: chọn máy từ `GET /machines`, xin vé ghép, gọi `POST /mobile/pair` tới địa chỉ đường hầm, lưu mã thiết bị và địa chỉ. Một người có thể có nhiều máy; app nhớ máy đang chọn.
+- [x] Địa chỉ đường hầm đổi: khi gọi máy thất bại vì mạng, hỏi lại cloud địa chỉ mới một lần rồi thử lại.
 - [ ] Nút "Cài xuống máy" ở chi tiết gói: gọi `POST /mobile/packs/install` trên máy với `{ packId, version }`. Máy tự tải từ cloud và nhập (T22). Điện thoại không tải gói. Thêm đường này vào cổng di động, phạm vi `approve`.
 - [ ] Chưa ghép máy: nút cài hiện lời nhắc ghép máy trước.
 - [ ] Màn Cài đặt: tài khoản, máy đã ghép, đăng xuất, xoá tài khoản (`DELETE /me`, có bước xác nhận).

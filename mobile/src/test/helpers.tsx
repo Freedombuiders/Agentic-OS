@@ -8,6 +8,8 @@ import { AuthStore } from '@/auth/store';
 import type { TokenStorage } from '@/auth/token-storage';
 import type { SignInProvider } from '@/auth/providers/types';
 import { I18nProvider, type Lang } from '@/i18n';
+import { PairingProvider } from '@/pairing/context';
+import { PairingStore, type SecretStorage } from '@/pairing/store';
 import { me } from './fixtures';
 
 export function memoryStorage(initial: string | null = null): TokenStorage & { value: string | null } {
@@ -33,6 +35,9 @@ export function fakeApi(over: Partial<CloudApi> = {}): CloudApi {
     deleteAccount: unexpected('deleteAccount'),
     listPacks: unexpected('listPacks'),
     getPack: unexpected('getPack'),
+    listMachines: unexpected('listMachines'),
+    getMachine: unexpected('getMachine'),
+    requestPairTicket: unexpected('requestPairTicket'),
     ...over,
   };
 }
@@ -43,7 +48,25 @@ export function makeStore(api: CloudApi, opts: { token?: string | null; provider
   return { store, storage };
 }
 
-export interface RenderOptions { api?: CloudApi; lang?: Lang; signedIn?: boolean; store?: AuthStore }
+/** Secure storage for the pairing store, in memory. */
+export function memorySecrets(initial: Record<string, string> = {}): SecretStorage & { values: Map<string, string> } {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    get: async (k) => values.get(k) ?? null,
+    set: async (k, v) => { values.set(k, v); },
+    delete: async (k) => { values.delete(k); },
+  };
+}
+
+/** A fetch that fails the test: screens get a fake machine client, nothing reaches the network. */
+export const noFetch = (() => { throw new Error('unexpected fetch in a test'); }) as unknown as typeof fetch;
+
+export function makePairing(api: CloudApi, opts: { secrets?: SecretStorage; fetch?: typeof fetch } = {}) {
+  return new PairingStore({ storage: opts.secrets ?? memorySecrets(), cloud: api, fetch: opts.fetch ?? noFetch, now: () => Date.parse('2026-11-27T09:00:00.000Z') });
+}
+
+export interface RenderOptions { api?: CloudApi; lang?: Lang; signedIn?: boolean; store?: AuthStore; pairing?: PairingStore }
 
 /** Renders a screen the way the app does (i18n, auth, query cache), signed in against the fake API unless told otherwise. */
 export async function renderScreen(ui: ReactElement, opts: RenderOptions = {}) {
@@ -51,15 +74,18 @@ export async function renderScreen(ui: ReactElement, opts: RenderOptions = {}) {
   const { store, storage } = makeStore(api, { token: opts.signedIn === false ? null : 'tok_test' });
   const useStore = opts.store ?? store;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always', gcTime: Infinity }, mutations: { networkMode: 'always', gcTime: Infinity } } });
-  await act(async () => { await useStore.bootstrap(); });
+  const pairing = opts.pairing ?? makePairing(api);
+  await act(async () => { await useStore.bootstrap(); await pairing.bootstrap(); });
   const utils = await render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <I18nProvider initialLang={opts.lang ?? 'vi'}>
         <AuthProvider store={useStore}>
-          <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+          <PairingProvider store={pairing}>
+            <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+          </PairingProvider>
         </AuthProvider>
       </I18nProvider>
     </SafeAreaProvider>,
   );
-  return { ...utils, api, store: useStore, storage, queryClient };
+  return { ...utils, api, store: useStore, storage, queryClient, pairing };
 }
