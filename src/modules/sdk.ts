@@ -51,6 +51,11 @@ export interface ModuleManifest {
   settings?: Record<string, ModuleSettingSpec>;
   /** SPDX id when different from the core license (e.g. "AGPL-3.0-only") */
   license?: string;
+  /**
+   * Integration ids this module reads through ctx.integrations.values / read (e.g. ["pancake"]). Any other id gets
+   * null / is refused. Integrations the module brings itself (ModuleDefinition.integrations) are allowed too.
+   */
+  integrations?: string[];
 }
 
 export interface LeanRunInput {
@@ -179,13 +184,15 @@ export interface ModuleContext {
   };
   integrations: {
     /**
-     * Values the owner saved in Kết nối › Integrations (e.g. values('fal').api_key), or null when not connected.
+     * Values the owner saved in Kết nối › Integrations (e.g. values('fal').api_key), or null when not connected
+     * or when this module did not declare the integration in module.json `integrations` (see ModuleManifest).
      * Secrets come back in the clear: use them server-side only, never put them in prompts, logs or responses.
      */
     values(id: string): Record<string, string> | null;
     /**
      * Run a READ command of a connected integration from module code, e.g. read('pancake', 'orders list --page-size 100').
-     * Write commands are refused. Throws when the integration is not connected. Logged as actor 'module:<id>'.
+     * Write commands are refused. Throws when the integration is not connected or not declared by this module.
+     * Logged as actor 'module:<id>'.
      */
     read(id: string, commandLine: string): Promise<unknown>;
   };

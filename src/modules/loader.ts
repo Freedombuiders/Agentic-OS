@@ -32,6 +32,7 @@ export const ModuleManifestSchema = z.object({
   skills: z.array(z.string()).optional(),
   settings: z.record(z.string(), settingSpec).optional(),
   license: z.string().optional(),
+  integrations: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/)).optional(),
 }) satisfies z.ZodType<ModuleManifest>;
 
 export interface DiscoveredModule {

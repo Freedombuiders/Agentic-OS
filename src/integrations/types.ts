@@ -108,6 +108,11 @@ export interface IntegrationDefinition {
   commands: IntegrationCommand[];
   /** English, one or two sentences for the agent: what the service holds and when to use it. */
   agentGuide: string;
+  /**
+   * Never granted to agents; modules reach it only when they declare it in module.json `integrations` AND the owner
+   * allowed that module for it (src/integrations/module-access.ts).
+   */
+  moduleOnly?: boolean;
 }
 
 // ── Errors ──────────────────────────────────────────────────────────────

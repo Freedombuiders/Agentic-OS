@@ -12,6 +12,7 @@
     "finance.read": "Đọc tóm tắt P&L và sổ thu chi",
     "finance.write": "Ghi khoản thu chi vào sổ"
   },
+  "integrations": ["pancake"],
   "tables": [
     "erp_snapshots",
     "erp_daily",

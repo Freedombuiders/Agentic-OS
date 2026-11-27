@@ -6,6 +6,8 @@ import type { AppDeps } from '../core/deps.js';
 import { redactString } from '../core/redact.js';
 import type { ErrorFamily, Run, Task } from '../core/types.js';
 import { integrationServiceFor } from '../integrations/mount.js';
+import { moduleMayUseIntegration, ownerModuleGrants } from '../integrations/module-access.js';
+import { IntegrationAccessDeniedError } from '../integrations/types.js';
 import { sanitizeOutbound } from './outbound.js';
 import type { LeanRunInput, LeanRunResult, ModuleContext, ModuleManifest } from './sdk.js';
 import type { SettingsStore } from './settings.js';
@@ -20,6 +22,8 @@ export interface ContextHelpers {
   settings: SettingsStore;
   provides<T>(id: string): T | undefined;
   isEnabled(id: string): boolean;
+  /** ids of the integrations the module's definition brings (ModuleDefinition.integrations) */
+  ownIntegrations?(): string[];
 }
 
 const latest = (runs: Run[]): Run | null => runs.reduce<Run | null>((a, r) => (!a || r.id > a.id ? r : a), null);
@@ -44,6 +48,22 @@ export function createModuleContext(
   const dataDir = path.join(deps.config.dataDir, 'modules', id);
   const attnKey = (key: string) => (key.startsWith(`module:${id}:`) ? key : `module:${id}:${key}`);
   const eventName = (e: string) => (e.includes(':') ? e : `${id}:${e}`);
+
+  // Integration keys: only what module.json declares (and, for moduleOnly ones, what the owner allowed).
+  const deniedOnce = new Set<string>();
+  const integrationAllowed = (integrationId: string): boolean => {
+    const d = moduleMayUseIntegration(
+      { moduleId: id, declared: manifest.integrations ?? [], own: helpers.ownIntegrations?.() ?? [], integrationId },
+      (i) => ownerModuleGrants(deps.db, i),
+    );
+    if (d.ok) return true;
+    if (!deniedOnce.has(integrationId)) {
+      deniedOnce.add(integrationId);
+      log.warn({ integration: integrationId, reason: d.reason }, 'module read of an integration it may not use was refused');
+      deps.audit.log({ actor: source, action: 'integration.module.denied', target: integrationId, detail: { reason: d.reason } });
+    }
+    return false;
+  };
 
   async function runLean(input: LeanRunInput): Promise<LeanRunResult> {
     const task = deps.tasks.create({
@@ -224,8 +244,11 @@ export function createModuleContext(
     },
     outbound: { sanitize: sanitizeOutbound },
     integrations: {
-      values: (integrationId) => integrationServiceFor(deps).credentials.loadValues(integrationId),
-      read: (integrationId, commandLine) => integrationServiceFor(deps).runner.runRead({ integrationId, commandLine, actor: source }),
+      values: (integrationId) => (integrationAllowed(integrationId) ? integrationServiceFor(deps).credentials.loadValues(integrationId) : null),
+      read: async (integrationId, commandLine) => {
+        if (!integrationAllowed(integrationId)) throw new IntegrationAccessDeniedError(source, integrationId, 'read');
+        return integrationServiceFor(deps).runner.runRead({ integrationId, commandLine, actor: source });
+      },
     },
     crypto: { encrypt: (p) => deps.cipher.encrypt(p), decrypt: (v) => deps.cipher.decrypt(v) },
   };
