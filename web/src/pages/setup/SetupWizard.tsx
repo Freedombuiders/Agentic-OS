@@ -238,7 +238,8 @@ function ComposioStep({ view, onSave }: { view: SetupView; onSave: Save }) {
     setBusy(true);
     setErr(null);
     try {
-      await apiPut('/integrations/composio', { values: { api_key: key.trim() } });
+      // same place as Kết nối › MCP › khoá Composio: COMPOSIO_API_KEY in .env, read by marketing, ads, social, gmail, kol
+      await apiPut('/connections/composio-key', { apiKey: key.trim() });
       setKey('');
       const r = await apiPost<{ setup: SetupView }>('/setup/default-modules');
       onSave(r.setup);
@@ -253,7 +254,7 @@ function ComposioStep({ view, onSave }: { view: SetupView; onSave: Save }) {
   }
   return (
     <div>
-      <p class="m-0 text-[12.5px]">Composio là dịch vụ bên ngoài nối AIOS với Facebook, Meta Ads và Gmail. Lấy Project API key ở <a href="https://app.composio.dev" target="_blank" rel="noreferrer">app.composio.dev <ExternalLink size={11} /></a>. AIOS lưu khoá đã mã hoá trên máy này.</p>
+      <p class="m-0 text-[12.5px]">Composio là dịch vụ bên ngoài nối AIOS với Facebook, Meta Ads và Gmail. Lấy Project API key ở <a href="https://app.composio.dev" target="_blank" rel="noreferrer">app.composio.dev <ExternalLink size={11} /></a>. AIOS ghi khoá vào file <span class="mono">.env</span> trên máy này, không gửi đi đâu khác ngoài Composio.</p>
       {pending.length > 0 && (
         <p class="hint mt-2">Đang chờ Composio để cài sẵn: {pending.map((p) => MODULE_NAMES[p.id] ?? p.id).join(', ')}.</p>
       )}
