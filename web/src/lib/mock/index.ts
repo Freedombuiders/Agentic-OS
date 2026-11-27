@@ -14,6 +14,7 @@ import * as ig from './integrations';
 import { packsMockRoutes } from './packs';
 import { mobileMockRoutes } from './mobile';
 import { brainGraphMockRoutes } from './brain-graph';
+import { setupMockRoutes } from './setup';
 
 export function mockEnabled(): boolean {
   try {
@@ -511,6 +512,8 @@ on('POST', '/modules/:id/add', ([id], _q, b) => {
   if (!m) throw new MockError(404, 'not_found', 'Không tìm thấy module');
   const missing = m.requirements.filter((r) => !r.ok);
   if (missing.length) throw new MockError(412, 'requirements_missing', `Còn thiếu điều kiện: ${missing.map((r) => r.message).join('; ')}`);
+  const license = (m.manifest as { license?: string }).license;
+  if (license && b?.acceptLicense !== true) throw new MockError(409, 'conflict', `Cần đồng ý trước khi thêm: module theo giấy phép ${license}.`);
   m.state.enabled = true;
   m.state.installedAt = d.NOW();
   m.error = undefined;
@@ -584,6 +587,15 @@ for (const [m, p, fn] of brainGraphMockRoutes(d as unknown as Parameters<typeof 
 for (const [m, p, fn] of marketingMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof MarketingMockError ? new MockError(e.status, e.code, e.message) : e; } });
 for (const [m, p, fn] of crmMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof CrmMockError ? new MockError(e.status, e.code, e.message) : e; } });
 for (const [m, p, fn] of dreamMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { const s = (e as { status?: number }).status; throw s ? new MockError(s, 'conflict', (e as Error).message) : e; } });
+for (const [m, p, fn] of setupMockRoutes({
+  addBrainFolder(name, path, description) {
+    const base = foldAscii(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brain';
+    let id = base;
+    for (let i = 2; d.brainFolders.some((f) => f.id === id); i++) id = `${base}-${i}`;
+    d.brainFolders.push({ id, name, path, description, docs: 4, exists: true, isVault: false, mdCount: 4 });
+    return { id, name };
+  },
+})) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof MockError ? e : new MockError(400, 'bad_request', (e as Error).message); } });
 for (const [m, p, fn] of teamsMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof TeamsMockError ? new MockError(e.status, e.code, e.message) : e; } });
 
 export async function mockRequest<T>(method: string, rawPath: string, body?: unknown): Promise<T> {

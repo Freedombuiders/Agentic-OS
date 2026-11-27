@@ -22,6 +22,7 @@ import { OVERVIEW_DAYS, OVERVIEW_DAYS_KEY, overviewRange, parseOverviewDays, typ
 import { useEvents } from '@/lib/sse';
 import { pushToast } from '@/lib/toasts';
 import { slotWidgets, WidgetSlot } from '@/module-host/WidgetSlot';
+import { SetupBanner } from '@/components/SetupBanner';
 
 function useNow(everyMs: number): number {
   const [now, setNow] = useState(Date.now());
@@ -219,6 +220,8 @@ export default function HomeDashboard() {
             <Link href="/chat" class="hd-btn hd-btn-primary"><Bot size={15} /> Trò chuyện với agent</Link>
           </nav>
         </header>
+
+        <SetupBanner />
 
         <div class="hd-split">
           <div class="hd-col">

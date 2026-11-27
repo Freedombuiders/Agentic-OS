@@ -15,6 +15,7 @@ import type { Appearance } from '@/lib/personalization';
 import { pushToast } from '@/lib/toasts';
 import { useFetch } from '@/lib/useFetch';
 import { PhoneSettings } from './settings/PhoneSettings';
+import { SetupSettings } from './settings/SetupSettings';
 
 const STATUS_TONE = { pass: 'success', warn: 'warn', fail: 'error' } as const;
 const STATUS_LABEL = { pass: 'Dùng được', warn: 'Cần chú ý', fail: 'Chưa dùng được' } as const;
@@ -98,6 +99,8 @@ export default function SettingsPage() {
           </div>
         )}
       </Card>
+
+      <SetupSettings />
 
       <PhoneSettings />
 

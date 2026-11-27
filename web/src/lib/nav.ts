@@ -35,13 +35,15 @@ const MODULES: CoreNavItem = { label: 'Module', path: '/modules', icon: Puzzle }
 const CONNECTIONS: CoreNavItem = { label: 'Kết nối', path: '/connections', icon: Cable };
 const AUDIT: CoreNavItem = { label: 'Nhật ký', path: '/audit', icon: ScrollText };
 const SETTINGS: CoreNavItem = { label: 'Cài đặt', path: '/settings', icon: Settings };
+/** First-run wizard: opened from Hôm nay and Cài đặt, not shown in the sidebar (only breadcrumb and palette). */
+const SETUP: CoreNavItem = { label: 'Thiết lập lần đầu', path: '/setup', icon: Wand2 };
 
 /** The rarely used core pages. Folded into "Nâng cao" (closed until opened); no route is removed. */
 export const ADVANCED_NAV: CoreNavItem[] = [TEAMS, SKILLS, MEMORY, RECOS, USAGE, BUDGETS, AUDIT, MODULES];
 
 /** Every core page that has a route, for the breadcrumb and the quick-search palette. */
 export const CORE_NAV: CoreNavItem[] = [
-  HOME, VOICE, CHAT, GRAPH, BRAIN, PACKS, BOTS, TASKS, SCHEDULES, CONNECTIONS, SETTINGS, ...ADVANCED_NAV.filter((i) => i !== AUDIT && i !== MODULES),
+  HOME, VOICE, CHAT, GRAPH, BRAIN, PACKS, BOTS, TASKS, SCHEDULES, CONNECTIONS, SETTINGS, SETUP, ...ADVANCED_NAV.filter((i) => i !== AUDIT && i !== MODULES),
 ];
 
 /** Kept for the palette, which lists these under "Hệ thống". */

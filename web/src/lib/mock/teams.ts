@@ -24,6 +24,12 @@ const catalog: TeamSummary[] = [
   team('fb-content-studio', 'FB Content Studio', 'Đội nội dung Facebook: trưởng nhóm content và agent trực Fanpage.', 'fb-content-lead',
     [['fb-content-lead', 'Trưởng nhóm Content FB'], ['fb-comment-agent', 'Trực Fanpage']],
     [{ key: 'BRAND_NAME', label: 'Tên thương hiệu', description: 'Tên thương hiệu hoặc Fanpage.', kind: 'plain', required: true, defaultValue: '' }]),
+  team('agenticos-doi-mac-dinh', 'Đội AgenticOS mặc định', 'Ba bot GenBot: CSKH, Nội dung, Trợ lý, cùng đọc brain của cửa hàng.', 'bot-tro-ly',
+    [['bot-cskh', 'Bot CSKH'], ['bot-noi-dung', 'Bot Nội dung'], ['bot-tro-ly', 'Bot Trợ lý']],
+    [
+      { key: 'SHOP_NAME', label: 'Tên cửa hàng', description: 'Tên cửa hàng hoặc thương hiệu.', kind: 'plain', required: true, defaultValue: '' },
+      { key: 'BRAIN_FOLDER', label: 'Mã brain của cửa hàng', description: 'Mã thư mục brain của cửa hàng.', kind: 'plain', required: true, defaultValue: '' },
+    ]),
 ];
 let imported: TeamSummary[] = [];
 const history: TeamsList['history'] = [];

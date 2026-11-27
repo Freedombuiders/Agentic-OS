@@ -198,7 +198,7 @@ export const modules: ModuleInfo[] = [
     state: { id: '_template', enabled: false, version: '0.1.0', installedAt: null, settings: {} }, requirements: [], ready: true, hasServer: true, hasWeb: true, agentTemplates: [],
   },
   {
-    manifest: { id: 'zalo', name: 'Zalo', description: 'Kênh Zalo cho module care.', version: '0.1.0', category: 'sales', requires: { modules: ['care'] }, tables: ['zalo_threads'] },
+    manifest: { id: 'zalo', name: 'Zalo', description: 'Kênh Zalo cho module care.', version: '0.1.0', category: 'sales', license: 'AGPL-3.0-only', requires: { modules: ['care'] }, tables: ['zalo_threads'] },
     state: { id: 'zalo', enabled: false, version: '0.1.0', installedAt: mins(5000), settings: {} }, requirements: [{ kind: 'module', id: 'care', ok: true, message: 'Module care đã bật' }], ready: true, hasServer: true, hasWeb: false, agentTemplates: [], error: 'Không khởi động được daemon: cổng 3999 đang bận.',
   },
   {
