@@ -3,6 +3,7 @@ import type { AuditService } from '../access/contracts.js';
 import type { AgentRegistry } from '../agents/contracts.js';
 import { nowIso, type DB } from '../core/db.js';
 import type { ModuleManager } from '../modules/contracts.js';
+import { hasConsent, needsConsent } from '../modules/license-consent.js';
 import type { BrainService, SkillLibrary } from '../shared/contracts.js';
 import type { TaskService } from '../work/contracts.js';
 import { computeRecos, type RecoAction, type RecoCandidate } from './rules.js';
@@ -95,6 +96,10 @@ export function createRecosService(deps: RecosDeps) {
       if (!deps.brain.folders().some((f) => f.id === a.folderId)) throw new RecoError('Thư mục Second Brain không còn.', 422);
       deps.agents.update(a.agentId, { access: { ...ag.access, brain: { ...ag.access.brain, [a.folderId]: { read: ['**'], write: [] } } } });
       return `Đã cấp quyền đọc "${a.folderId}" cho ${a.agentId}.`;
+    }
+    const target = deps.modules.discover().find((m) => m.manifest.id === a.moduleId);
+    if (target && needsConsent(target.manifest) && !hasConsent(deps.db, target.manifest)) {
+      throw new RecoError(`Module "${target.manifest.name}" theo giấy phép ${target.manifest.license}: thêm ở trang Module, nơi bạn đọc và đồng ý điều kiện trước.`, 422);
     }
     const res = await deps.modules.add(a.moduleId);
     return `Đã thêm module "${res.module.manifest.name}".`;

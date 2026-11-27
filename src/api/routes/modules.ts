@@ -2,7 +2,8 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../../core/deps.js';
 import { body, found, readJson, parse } from '../util.js';
-import { badRequest } from '../errors.js';
+import { ApiError, badRequest } from '../errors.js';
+import { consentNotice, hasConsent, needsConsent, recordConsent } from '../../modules/license-consent.js';
 
 export function modulesRoutes(app: Hono, deps: AppDeps): void {
   const mod = (id: string) => found(deps.modules.get(id), 'module');
@@ -10,8 +11,16 @@ export function modulesRoutes(app: Hono, deps: AppDeps): void {
   app.get('/api/modules', (c) => c.json({ items: deps.modules.list() }));
   app.get('/api/modules/:id', (c) => c.json(mod(c.req.param('id'))));
   app.post('/api/modules/:id/add', async (c) => {
-    mod(c.req.param('id'));
-    const opts = await body(c, z.object({ installAgents: z.boolean().optional() }), { optional: true });
+    const m = mod(c.req.param('id'));
+    const { acceptLicense, ...opts } = await body(c, z.object({ installAgents: z.boolean().optional(), acceptLicense: z.boolean().optional() }), { optional: true });
+    // a module under another license (zalo: AGPL-3.0-only, unofficial Zalo library) needs the owner's agreement first
+    if (needsConsent(m.manifest) && !hasConsent(deps.db, m.manifest)) {
+      if (acceptLicense !== true) {
+        throw new ApiError('conflict', `Cần đồng ý trước khi thêm: ${consentNotice(m.manifest).join(' ')} Gửi lại với acceptLicense: true.`);
+      }
+      recordConsent(deps.db, m.manifest);
+      deps.audit.log({ actor: 'user', action: 'module.license.accept', target: m.manifest.id, detail: { license: m.manifest.license } });
+    }
     return c.json(await deps.modules.add(c.req.param('id'), opts));
   });
   app.post('/api/modules/:id/remove', async (c) => {
