@@ -1,5 +1,5 @@
-// Shared pieces of the two "Mạng xã hội" screens (Tổng quan, Facebook). They read
-// marketing's own analytics API; nothing here computes a metric.
+// Shared pieces of the "Mạng xã hội" screens (Tổng quan, Facebook here; YouTube, Instagram in module social).
+// They read the modules' APIs; nothing here computes a metric.
 
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -10,20 +10,30 @@ import { deltaLabel, finite, toneColor, type Tone } from '@/components/fb/charts
 import { fmtCompact, fmtDec, fmtInt, fmtPct, type ChannelKpi } from '@modules/marketing/web/lib/fbstudio';
 import { KpiTile, PageTabs } from '@modules/marketing/web/components/fb/common';
 import { BTN, SELECT, type DashGate } from '@modules/marketing/web/components/fb/DashStates';
+import { useProvides } from '@/module-host';
 
 export const RANGES = [7, 28, 90] as const;
 export const SOCIAL_PATH = '/m/marketing/social';
 export const SOCIAL_FB_PATH = '/m/marketing/social/facebook';
 
-const TABS = [
+/** A channel tab of the "Mạng xã hội" header. Other modules (social) add theirs under 'social.tabs'. */
+export interface SocialTabDef { id: string; label: string; path: string }
+
+const BASE_TABS: SocialTabDef[] = [
   { id: 'overview', label: 'Tổng quan', path: SOCIAL_PATH },
   { id: 'facebook', label: 'Facebook', path: SOCIAL_FB_PATH },
-] as const;
-export type SocialTab = (typeof TABS)[number]['id'];
+];
+export type SocialTab = string;
+
+/** Tổng quan, Facebook, then every tab an enabled module provides (YouTube, Instagram from module social). */
+export function useSocialTabs(): SocialTabDef[] {
+  const extra = useProvides<SocialTabDef[]>('social.tabs').flat();
+  return [...BASE_TABS, ...extra.filter((t) => !BASE_TABS.some((b) => b.id === t.id))];
+}
 
 const DAYS_KEY = 'aios.social.days';
 
-/** The chosen range is shared by both screens for the length of the browser session. */
+/** The chosen range is shared by every "Mạng xã hội" screen for the length of the browser session. */
 export function useSocialDays(): [number, (d: number) => void] {
   const [days, setDays] = useState<number>(() => {
     try {
@@ -38,52 +48,82 @@ export function useSocialDays(): [number, (d: number) => void] {
   return [days, set];
 }
 
-/** Header (title, channel tabs, range, refresh) + Page picker + the gate's notice when Facebook is not ready. */
-export function SocialShell({ active, gate, days, onDays, onRefresh, refreshing, children }: {
+/** Range picker + "Lấy số liệu mới", the actions every channel screen shows. */
+export function SocialActions({ days, onDays, onRefresh, refreshing, refreshDisabled, refreshTitle }: {
+  days: number;
+  onDays: (d: number) => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  refreshDisabled?: boolean;
+  refreshTitle?: string;
+}) {
+  return (
+    <>
+      <label class="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)]">
+        Khoảng
+        <select class={SELECT} value={days} aria-label="Khoảng thời gian" onChange={(e) => onDays(Number((e.target as HTMLSelectElement).value))}>
+          {RANGES.map((d) => <option key={d} value={d}>{d} ngày qua</option>)}
+        </select>
+      </label>
+      <button type="button" class={`${BTN} inline-flex items-center gap-1.5`} onClick={onRefresh} disabled={refreshing || refreshDisabled} title={refreshTitle}>
+        <RefreshCw size={13} class={refreshing ? 'animate-spin' : ''} /> Lấy số liệu mới
+      </button>
+    </>
+  );
+}
+
+/**
+ * Header of every "Mạng xã hội" screen (title, channel tabs, actions) and its scrolling body, with no Facebook
+ * gate: the YouTube and Instagram screens of module social use it too, so all tabs share one header.
+ */
+export function SocialFrame({ active, actions, children }: { active: SocialTab; actions?: ComponentChildren; children: ComponentChildren }) {
+  const [, navigate] = useLocation();
+  const tabs = useSocialTabs();
+  return (
+    <div class="flex flex-col h-full">
+      <PageHeader
+        breadcrumb="Marketing"
+        title="Mạng xã hội"
+        tabs={(
+          <nav aria-label="Kênh" class="flex flex-wrap gap-1">
+            {tabs.map((t) => <Tab key={t.id} label={t.label} active={active === t.id} onClick={() => navigate(t.path)} />)}
+          </nav>
+        )}
+        actions={actions}
+      />
+      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 flex flex-col gap-4">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Facebook screens: the frame + Page picker + the gate's notice when Facebook is not ready. `beforeGate` renders
+ * even when the gate blocks (Tổng quan keeps the other channels' cards visible without a Facebook Page).
+ */
+export function SocialShell({ active, gate, days, onDays, onRefresh, refreshing, beforeGate, children }: {
   active: SocialTab;
   gate: DashGate;
   days: number;
   onDays: (d: number) => void;
   onRefresh: () => void;
   refreshing: boolean;
+  beforeGate?: ComponentChildren;
   children: ComponentChildren;
 }) {
-  const [, navigate] = useLocation();
-  const tabs = (
-    <nav aria-label="Kênh" class="flex flex-wrap gap-1">
-      {TABS.map((t) => <Tab key={t.id} label={t.label} active={active === t.id} onClick={() => navigate(t.path)} />)}
-    </nav>
-  );
   return (
-    <div class="flex flex-col h-full">
-      <PageHeader
-        breadcrumb="Marketing"
-        title="Mạng xã hội"
-        tabs={tabs}
-        actions={!gate.blocker && (
-          <>
-            <label class="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)]">
-              Khoảng
-              <select class={SELECT} value={days} aria-label="Khoảng thời gian" onChange={(e) => onDays(Number((e.target as HTMLSelectElement).value))}>
-                {RANGES.map((d) => <option key={d} value={d}>{d} ngày qua</option>)}
-              </select>
-            </label>
-            <button type="button" class={`${BTN} inline-flex items-center gap-1.5`} onClick={onRefresh} disabled={refreshing || !gate.pageId}>
-              <RefreshCw size={13} class={refreshing ? 'animate-spin' : ''} /> Lấy số liệu mới
-            </button>
-          </>
-        )}
-      />
-      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
-        {gate.blocker}
-        {!gate.blocker && (
-          <>
-            {gate.pages.length > 1 && <PageTabs pages={gate.pages} value={gate.pageId} onChange={gate.setPageId} />}
-            {children}
-          </>
-        )}
-      </div>
-    </div>
+    <SocialFrame
+      active={active}
+      actions={!gate.blocker && <SocialActions days={days} onDays={onDays} onRefresh={onRefresh} refreshing={refreshing} refreshDisabled={!gate.pageId} />}
+    >
+      {gate.blocker && beforeGate}
+      {gate.blocker}
+      {!gate.blocker && (
+        <>
+          {gate.pages.length > 1 && <PageTabs pages={gate.pages} value={gate.pageId} onChange={gate.setPageId} />}
+          {children}
+        </>
+      )}
+    </SocialFrame>
   );
 }
 
