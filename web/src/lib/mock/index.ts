@@ -538,6 +538,7 @@ const findIntegration = (id: string) => {
   return i;
 };
 on('GET', '/integrations', () => ({ items: ig.integrations }));
+on('GET', '/integrations/treg/overview', () => ig.tregOverview);
 on('GET', '/integrations/approvals', (_p, q) => ({ items: ig.approvals.filter((a) => !q.get('status') || a.status === q.get('status')) }));
 const decide = (status: 'approved' | 'rejected'): Route => ([id], _q, b) => {
   const a = ig.approvals.find((x) => String(x.id) === id);
