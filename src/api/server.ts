@@ -16,6 +16,7 @@ import { costsRoutes } from './routes/costs.js';
 import { mountIntegrationRoutes, RUN_TOKEN_PATHS } from './routes/integrations.js';
 import { memoryRoutes } from './routes/memory.js';
 import { miscRoutes } from './routes/misc.js';
+import { mobileRoutes } from './routes/mobile.js';
 import { modulesRoutes } from './routes/modules.js';
 import { CLOUD_CALLBACK_PATH, packsRoutes } from './routes/packs.js';
 import { runsRoutes } from './routes/runs.js';
@@ -90,6 +91,7 @@ export function createApiServer(deps: AppDeps, opts: ApiServerOptions = {}): Api
   chatRoutes(app, deps);
   brainRoutes(app, deps);
   packsRoutes(app, deps);
+  mobileRoutes(app, deps);
   memoryRoutes(app, deps);
   skillsAdminRoutes(app, deps);
   miscRoutes(app, deps);

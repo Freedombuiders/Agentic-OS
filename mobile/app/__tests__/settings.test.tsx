@@ -1,8 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { CloudError } from '@/api/errors';
+import { fakeMachine, pairedSecrets } from '@/test/fake-machine';
 import { me, session, user } from '@/test/fixtures';
-import { fakeApi, renderScreen } from '@/test/helpers';
+import { fakeApi, makePairing, memorySecrets, renderScreen } from '@/test/helpers';
 import SettingsScreen from '../(tabs)/settings';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), Stack: { Screen: () => null } }));
 
 describe('Settings screen', () => {
   it('shows the account, and the sessions with the current one marked and not revocable', async () => {
@@ -105,5 +109,43 @@ describe('Settings screen', () => {
     expect(screen.getByTestId('delete-account')).toHaveTextContent('Delete account');
     expect((await screen.findByTestId('revoke-ses_2')).props.accessibilityLabel).toMatch(/Revoke/);
   });
-});
 
+  describe('computer at home', () => {
+    it('not paired: offers to pair', async () => {
+      await renderScreen(<SettingsScreen />, { api: fakeApi({ me: async () => me() }) });
+      expect(await screen.findByText('Chưa ghép với máy nào.')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('machine-pair'));
+      expect(mockPush).toHaveBeenCalledWith('/pair');
+    });
+
+    it('paired: names the computer, checks the link with GET /mobile/me, and unpairs after a confirmation', async () => {
+      const m = fakeMachine();
+      const api = fakeApi({ me: async () => me() });
+      const secrets = memorySecrets(pairedSecrets());
+      const pairing = makePairing(api, { secrets, fetch: m.fetchImpl });
+      await renderScreen(<SettingsScreen />, { api, pairing });
+      expect(await screen.findByText('Đã ghép với Máy ở tiệm')).toBeTruthy();
+      expect(screen.getByText('Quyền: xem, duyệt, trả lời')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('machine-check'));
+      expect(await screen.findByTestId('machine-ok')).toHaveTextContent('Máy ở nhà đang trực tuyến.');
+
+      await fireEvent.press(screen.getByTestId('machine-unpair'));
+      expect(await screen.findByText('Bỏ ghép với máy này?')).toBeTruthy();
+      const confirms = screen.getAllByTestId('confirm-ok');
+      await fireEvent.press(confirms[0]!);
+      await waitFor(() => expect(pairing.getState().status).toBe('unpaired'));
+      expect(m.state.revoked).toBe(true);
+      expect(secrets.values.size).toBe(0);
+    });
+
+    it('signing out also forgets the computer on this phone', async () => {
+      const m = fakeMachine();
+      const api = fakeApi({ me: async () => me() });
+      const pairing = makePairing(api, { secrets: memorySecrets(pairedSecrets()), fetch: m.fetchImpl });
+      await renderScreen(<SettingsScreen />, { api, pairing });
+      await fireEvent.press(await screen.findByTestId('sign-out'));
+      await waitFor(() => expect(pairing.getState().status).toBe('unpaired'));
+      expect(m.state.revoked).toBe(true);
+    });
+  });
+});

@@ -123,3 +123,106 @@ export interface PackDetail extends ApiPack {
   /** Files of the latest release. */
   files: PackFile[];
 }
+
+// ---------------------------------------------------------------- machines and pairing (T23)
+
+/** A computer running AIOS-Lite, as its owner sees it in GET /machines. */
+export interface ApiMachine {
+  id: string;
+  label: string;
+  /** Current address of the machine's tunnel (https://….trycloudflare.com), null when the phone gateway is off. */
+  tunnelUrl: string | null;
+  /** True when the machine reported in recently (see `lastSeenAt`). */
+  online: boolean;
+  lastSeenAt: string | null;
+  createdAt: string;
+}
+
+/** GET /machines */
+export interface MachineListResponse {
+  items: ApiMachine[];
+}
+
+/** POST /machines (machine session). `publicKey` is the base64 raw Ed25519 public key of the machine. */
+export interface RegisterMachineRequest {
+  label: string;
+  publicKey: string;
+}
+
+/**
+ * PUT /machines/:id/tunnel (machine session). `signature` is base64 Ed25519, made with the machine's
+ * private key, over the UTF-8 text `agenticos-tunnel-v1\n<machineId>\n<tunnelUrl or empty>\n<ts>`.
+ */
+export interface TunnelReportRequest {
+  tunnelUrl: string | null;
+  /** Milliseconds since epoch when the machine signed. Must be close to the cloud's clock and newer than the last report. */
+  ts: number;
+  signature: string;
+}
+
+/** POST /machines/:id/pair-ticket (mobile session). The ticket is a one-time ES256 JWT, valid 5 minutes. */
+export interface PairTicketResponse {
+  ticket: string;
+  expiresAt: string;
+  machine: ApiMachine;
+}
+
+// ---------------------------------------------------------------- the machine's phone gateway (/mobile/*, T23)
+
+/** What a paired phone may do. Each /mobile route needs one. */
+export type DeviceScope = 'read' | 'approve' | 'reply';
+
+/** POST /mobile/pair on the machine, through its tunnel. */
+export interface MobilePairRequest {
+  ticket: string;
+  /** Shown in the machine's device list, e.g. "iPhone của Lan". */
+  label: string;
+  /** Defaults to every scope. */
+  scopes?: DeviceScope[];
+}
+
+export interface MobileDevice {
+  id: string;
+  label: string;
+  scopes: DeviceScope[];
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+/** The machine a phone is paired with. */
+export interface MobileMachine {
+  id: string;
+  label: string;
+}
+
+/** Response of POST /mobile/pair. `token` is shown once; the machine keeps only its hash. */
+export interface MobilePairResponse {
+  token: string;
+  device: MobileDevice;
+  machine: MobileMachine;
+}
+
+/** GET /mobile/me */
+export interface MobileMeResponse {
+  device: MobileDevice;
+  machine: MobileMachine;
+}
+
+export type AttentionSeverity = 'info' | 'warn' | 'error';
+
+/** One "Cần bạn" item on the machine. `kind` is e.g. review, failed, budget, blocked, question. */
+export interface MobileAttentionItem {
+  key: string;
+  kind: string;
+  title: string;
+  detail: string | null;
+  severity: AttentionSeverity;
+  taskId: number | null;
+  moduleId: string | null;
+  createdAt: string;
+}
+
+/** GET /mobile/attention */
+export interface MobileAttentionResponse {
+  items: MobileAttentionItem[];
+}

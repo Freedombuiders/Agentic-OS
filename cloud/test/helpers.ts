@@ -65,7 +65,7 @@ async function wipe(): Promise<void> {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'd1_%' AND name NOT LIKE '_cf_%'",
   ).all<{ name: string }>();
   // Children before parents for foreign keys.
-  const order = ['downloads', 'pack_releases', 'packs', 'uploads', 'sessions'];
+  const order = ['downloads', 'pack_releases', 'packs', 'uploads', 'machines', 'sessions'];
   const names = results.map((r) => r.name);
   for (const name of [...order.filter((n) => names.includes(n)), ...names.filter((n) => !order.includes(n))]) {
     await bindings.DB.prepare(`DELETE FROM ${name}`).run();

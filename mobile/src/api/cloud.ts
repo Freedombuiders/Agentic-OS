@@ -12,7 +12,8 @@
  * Nothing here logs. The token never appears in an error.
  */
 import type {
-  AuthResponse, MeResponse, OkResponse, PackDetail, PackListResponse, PackModule, SessionKind,
+  ApiMachine, AuthResponse, MachineListResponse, MeResponse, OkResponse, PackDetail, PackListResponse, PackModule,
+  PairTicketResponse, SessionKind,
 } from '../../../packages/api-types/src/index';
 import { CloudError } from './errors';
 
@@ -32,6 +33,12 @@ export interface CloudApi {
   deleteAccount(): Promise<OkResponse>;
   listPacks(query?: PackQuery, signal?: AbortSignal): Promise<PackListResponse>;
   getPack(id: string, signal?: AbortSignal): Promise<PackDetail>;
+  /** The computers signed in to this account (T23). */
+  listMachines(signal?: AbortSignal): Promise<MachineListResponse>;
+  /** One computer, with its current tunnel address: asked again when the address may have changed. */
+  getMachine(id: string, signal?: AbortSignal): Promise<ApiMachine>;
+  /** A one-time, 5-minute ticket the computer trades for a device token. 409 `machine_offline` when its phone link is off. */
+  requestPairTicket(machineId: string): Promise<PairTicketResponse>;
 }
 
 export interface CloudClientOptions {
@@ -146,5 +153,8 @@ export function createCloudClient(opts: CloudClientOptions): CloudApi {
     listPacks: (query = {}, signal) =>
       request<PackListResponse>('/packs', { auth: true, query: { module: query.module, q: query.q?.trim() || undefined }, signal }),
     getPack: (id, signal) => request<PackDetail>(`/packs/${encodeURIComponent(id)}`, { auth: true, signal }),
+    listMachines: (signal) => request<MachineListResponse>('/machines', { auth: true, signal }),
+    getMachine: (id, signal) => request<ApiMachine>(`/machines/${encodeURIComponent(id)}`, { auth: true, signal }),
+    requestPairTicket: (machineId) => request<PairTicketResponse>(`/machines/${encodeURIComponent(machineId)}/pair-ticket`, { method: 'POST', auth: true }),
   };
 }

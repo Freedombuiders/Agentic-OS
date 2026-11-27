@@ -30,6 +30,7 @@ export async function deleteAccount(env: Env, user: UserRow): Promise<void> {
     db.prepare('UPDATE packs SET cover_key = NULL WHERE cover_key LIKE ?').bind(`${userPrefix(user.id)}%`),
     db.prepare('DELETE FROM uploads WHERE user_id = ?').bind(user.id),
     db.prepare('DELETE FROM downloads WHERE user_id = ?').bind(user.id),
+    db.prepare('DELETE FROM machines WHERE user_id = ?').bind(user.id),
     db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
     db.prepare('DELETE FROM login_codes WHERE user_id = ?').bind(user.id),
     db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
