@@ -36,12 +36,12 @@ CREATE TABLE uploads (
 ## Các bước
 
 - [ ] `POST /uploads`: kiểm loại file trong danh sách cho phép (`image/jpeg`, `image/png`, `image/webp`, `video/mp4`), kích thước tối đa (ảnh 10 MB, video 200 MB), và hạn mức của người dùng (mặc định 2 GB đang lưu). Trả đường dẫn PUT ký sẵn, sống 10 phút, ràng đúng `content-type` và `content-length`.
-- [ ] Khoá R2 có dạng `u/<userId>/<purpose>/<id>.<đuôi>`. Tên file gốc của người dùng không vào khoá.
+- [ ] Khoá R2 có dạng `u/<userId>/<purpose>/<id>.<đuôi>`. Tên file gốc của người dùng không vào khoá. *(Sửa 27/11: ảnh đăng bài dùng `post-media/<userId>/<id>.<đuôi>` để luật vòng đời lọc được theo tiền tố; xem `cloud/README.md`.)*
 - [ ] `complete`: đọc đầu đối tượng trên R2 để lấy kích thước thật; lệch với khai báo thì xoá và trả lỗi. Kiểm vài byte đầu khớp loại file.
 - [ ] Đường dẫn đọc cho `post-media`: đường dẫn GET ký sẵn, sống 24 giờ. Không mở công khai cả thùng chứa.
 - [ ] `post-media` có `expires_at` = 7 ngày sau khi tạo. Một việc định kỳ của Workers (cron) mỗi ngày xoá đối tượng hết hạn và các bản `pending` quá 1 giờ.
 - [ ] `avatar` và `pack-cover` không hết hạn; thay ảnh mới thì xoá ảnh cũ.
-- [ ] Xoá tài khoản (`DELETE /me`, T19) xoá mọi đối tượng dưới `u/<userId>/`.
+- [ ] Xoá tài khoản (`DELETE /me`, T19) xoá mọi đối tượng dưới `u/<userId>/` *(và `post-media/<userId>/`, từ 27/11)*.
 - [ ] Phía máy: thêm integration `agenticos-cloud` trong lõi (`src/integrations/`), có lệnh `upload` nhận đường dẫn file trong máy và trả đường dẫn đọc. Phiên cloud của máy lưu trong `integration_credentials` (đã mã hoá).
 
 ## Test

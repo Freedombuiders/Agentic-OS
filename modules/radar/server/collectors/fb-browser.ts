@@ -5,15 +5,19 @@
  */
 
 import { existsSync, mkdirSync } from 'fs';
+import { tmpdir } from 'os';
 import path from 'path';
+import { currentContext } from '../context.js';
 import { logger } from '../log.js';
 import type { FbGroupSource, RawComment, RawItem } from '../types.js';
 import { canonicalUrl } from '../util.js';
 import { makeItem } from './parse.js';
-import { radarHome } from './x-grok.js';
 
 export const LOGIN_ERROR = 'Chrome của Radar chưa đăng nhập Facebook.';
 const MAX_GROUPS = 15;
+
+/** Working folder of the module (browser profile, caches). */
+export function radarHome(): string { return path.join(currentContext()?.dataDir ?? path.join(tmpdir(), 'aios-radar'), 'radar'); }
 
 export function profileDir(): string { return path.join(radarHome(), 'chrome-profile'); }
 export function profileExists(): boolean { return existsSync(profileDir()); }

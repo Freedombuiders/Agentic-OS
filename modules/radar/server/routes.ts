@@ -119,7 +119,6 @@ export function registerRadarRoutes(app: Hono): void {
     } catch {
       tools = {
         apify: { configured: false },
-        grok: { installed: false, path: null, loggedIn: null, detail: 'Chưa kiểm tra được' },
         browser: { available: false, profileDir: '', detail: 'Chưa kiểm tra được' },
       };
     }

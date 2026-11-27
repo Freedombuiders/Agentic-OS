@@ -20,7 +20,6 @@ export interface RadarStatus {
   schedule: { layer: LayerKey; label: string; time: string; enabled: boolean; lastDay: string | null; nextRunAt: string | null }[];
   tools: {
     apify: { configured: boolean; keys?: number };
-    grok: { installed: boolean; path: string | null; loggedIn: boolean | null; detail: string };
     browser: { available: boolean; profileDir: string; detail: string };
     /** Local RSSHub (free Facebook, Threads, TikTok, Instagram feeds); absent on older servers. */
     rsshub?: { url: string; reachable: boolean; detail: string };

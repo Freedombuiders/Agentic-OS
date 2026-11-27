@@ -6,10 +6,3 @@ runtime_options:
   base_url: "http://127.0.0.1:8800"
   bot_id: ""
   max_runs_day: 500
-integrations:
-  pancake: ask
-data_access:
-  zalo: true
-  email: true
-security:
-  preset: low_trust

@@ -5,13 +5,12 @@
 
 import { existsSync } from 'fs';
 import { logger } from '../log.js';
-import type { CollectResult, FbGroupSource, LayerConfig, LayerKey, RadarConfig, RawComment, SourceStat, VnChatter } from '../types.js';
+import type { CollectResult, FbGroupSource, LayerConfig, LayerKey, RadarConfig, RawComment, SourceStat } from '../types.js';
 import { canonicalUrl } from '../util.js';
 import { apifyComments, collectAds, collectFbGroup, collectFbPages, collectGithub, collectHn, collectInstagram, collectNews, collectReddit, collectThreads, collectTiktok, collectYoutube, safeError, type Outcome } from './sources.js';
 import { browserAvailable, openBrowserSession, profileDir, profileExists, type BrowserSession } from './fb-browser.js';
 import { getApifyToken, getApifyTokens, type RotationStore } from './apify.js';
 import { collectRsshubGroup, collectRsshubInstagram, collectRsshubPages, collectRsshubThreadsAccounts, collectRsshubThreadsQueries, collectRsshubTiktokAccounts, resolveRsshub, rsshubGroupPath, rsshubReachable, type RsshubOutcome, type RsshubTarget } from './rsshub.js';
-import { X_OFF_NOTE, collectVnChatter as grokVnChatter, collectX, xReaderAvailable } from './x-grok.js';
 
 export { openBrowserLogin } from './fb-browser.js';
 
@@ -31,8 +30,6 @@ export interface CollectContext {
 
 export interface CollectDeps {
   fetchImpl?: typeof fetch;
-  /** Runs the X reader (analyst agent); resolves with its text. */
-  execGrok?: (args: string[], opts: { timeoutMs: number; signal?: AbortSignal }) => Promise<string>;
   /** RSSHub base url for tests; null = RSSHub off. Unset: integration, then localhost. */
   rsshubBase?: string | null;
   apifyToken?: string | null;
@@ -182,13 +179,6 @@ export async function collectLayer(ctx: CollectContext): Promise<CollectResult> 
   if (lc.youtube.enabled && lc.youtube.channels.length) add('YouTube', () => collectYoutube(ctx, lc.youtube.channels));
   if (lc.github.enabled && lc.github.queries.length) add('GitHub', () => collectGithub(ctx, lc.github.queries));
   if (lc.news.enabled && lc.news.rss.length) add('Báo chí', () => collectNews(ctx, lc.news.rss));
-  if (lc.x.enabled && (lc.x.accounts.length || lc.x.queries.length) && !xReaderAvailable(ctx)) result.notes.push(X_OFF_NOTE);
-  else if (lc.x.enabled && (lc.x.accounts.length || lc.x.queries.length)) {
-    add('X', async () => {
-      const r = await collectX(ctx, lc.x.accounts, lc.x.queries);
-      return { ...r, costUsd: 0 };
-    });
-  }
 
   try {
     const outcomes = await Promise.all(tasks);
@@ -264,23 +254,15 @@ export async function fetchFacebookComments(ctx: CollectContext, postUrls: strin
   return result;
 }
 
-/** world layer: what Vietnamese X discussed about AI in the last N days (agent radar-analyst). */
-export async function collectVnChatter(ctx: CollectContext, days: number): Promise<VnChatter | null> {
-  return grokVnChatter(ctx, days);
-}
-
 /** Readiness of the external tools, for the settings screen. Cheap; never throws. */
 export async function toolStatus(deps?: CollectDeps): Promise<{
   apify: { configured: boolean; keys: number };
-  grok: { installed: boolean; path: string | null; loggedIn: boolean | null; detail: string };
   browser: { available: boolean; profileDir: string; detail: string };
   rsshub: { url: string; reachable: boolean; detail: string };
 }> {
   let keys = 0;
   try { keys = getApifyTokens(deps).length; } catch { /* not configured */ }
   const configured = keys > 0;
-  // X needed Grok's live search; agents run on GenBot only, so the X reader is off (x-grok.ts X_OFF_NOTE)
-  const grokDetail = X_OFF_NOTE;
   const available = await browserAvailable();
   const dir = profileDir();
   const hasProfile = existsSync(dir);
@@ -290,7 +272,7 @@ export async function toolStatus(deps?: CollectDeps): Promise<{
   const rsUrl = rsTarget?.base ?? '';
   const rsReachable = rsTarget ? await rsshubReachable(rsTarget.base, deps?.fetchImpl) : false;
   const rsDetail = !rsTarget ? 'RSSHub đang tắt.' : rsReachable ? `RSSHub đang chạy ở ${rsUrl}.` : `Không thấy RSSHub ở ${rsUrl} — chạy \`docker start rsshub\`.`;
-  return { apify: { configured, keys }, grok: { installed: false, path: null, loggedIn: null, detail: grokDetail }, browser: { available, profileDir: dir, detail: browserDetail }, rsshub: { url: rsUrl, reachable: rsReachable, detail: rsDetail } };
+  return { apify: { configured, keys }, browser: { available, profileDir: dir, detail: browserDetail }, rsshub: { url: rsUrl, reachable: rsReachable, detail: rsDetail } };
 }
 
 const KIND_LABEL: Record<string, string> = {

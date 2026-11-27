@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleContext } from '../../../src/modules/sdk.js';
 import { runRadarAgent } from './agent-turn.js';
-import { X_OFF_NOTE, collectVnChatter, collectX, defaultExecGrok, xReaderAvailable } from './collectors/x-grok.js';
 import { bindTestContext } from './context.js';
 import { saveReport } from './store.js';
 import { summaryForAgent, latestSummary } from './summary.js';
@@ -46,23 +45,6 @@ describe('radar agent turns go through runLean', () => {
     const res = await runRadarAgent({ agentId: 'radar-analyst', usageKey: 'k', system: 's', prompt: 'p' });
     expect(res.text).toBe('');
     expect(res.error).toContain('hết hạn mức');
-  });
-
-  it('GenBot only: the default X reader is switched off with a clear message and never calls an agent', async () => {
-    const runLean = vi.fn(async () => ({ ok: true, output: '{"posts":[]}', taskId: 1, runId: 1 }));
-    bindTestContext(ctxWith({ runLean, get: () => ({ id: 'radar-analyst' }) as never }));
-    await expect(defaultExecGrok(['-p', 'tìm bài', '--json-schema', '{"type":"object"}'], { timeoutMs: 1000 })).rejects.toThrow(X_OFF_NOTE);
-    expect(runLean).not.toHaveBeenCalled();
-    expect(xReaderAvailable({ deps: {} } as never)).toBe(false);
-    expect(await collectVnChatter({ layer: 'world', sinceIso: '2026-10-01T00:00:00Z', log: () => {}, deps: {} } as never, 7)).toBeNull();
-  });
-
-  it('collectX still maps posts from an injected reader', async () => {
-    const posts = { posts: [{ author: 'abc', text: 'AI mới', url: 'https://x.com/abc/status/123', posted_at: '2026-10-17T10:00:00Z', likes: 3 }] };
-    const execGrok = vi.fn(async () => JSON.stringify(posts));
-    const r = await collectX({ layer: 'world', sinceIso: '2026-10-01T00:00:00Z', log: () => {}, deps: { execGrok } } as never, ['abc'], []);
-    expect(r.items).toHaveLength(1);
-    expect(r.items[0]).toMatchObject({ kind: 'x', via: 'grok' });
   });
 });
 

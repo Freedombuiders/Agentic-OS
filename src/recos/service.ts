@@ -39,6 +39,8 @@ export interface RecosDeps {
   brain: Pick<BrainService, 'folders'>;
   modules: Pick<ModuleManager, 'discover' | 'add'>;
   audit?: AuditService;
+  /** Clock for the time-based rules (failed tasks of the last 7 days). Defaults to the real time. */
+  now?: () => Date;
 }
 
 const KEY = 'recos:decisions';
@@ -64,6 +66,7 @@ export function createRecosService(deps: RecosDeps) {
       skills: deps.skills.list(),
       brainFolders: deps.brain.folders(),
       modules: deps.modules.discover(),
+      now: deps.now?.() ?? new Date(),
     });
   }
 

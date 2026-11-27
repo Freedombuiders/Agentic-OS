@@ -62,7 +62,6 @@ function emptyLayer(): Omit<LayerConfig, 'key' | 'label' | 'time' | 'description
     fbPages: [],
     instagram: [],
     adLibrary: { enabled: false, country: 'VN', queries: [], pageUrls: [] },
-    x: { enabled: false, accounts: [], queries: [], vnCheck: false },
     reddit: { enabled: false, subreddits: [] },
     hackerNews: { enabled: false, minPoints: 100 },
     youtube: { enabled: false, channels: [] },
@@ -110,13 +109,7 @@ export function defaultRadarConfig(): RadarConfig {
     key: 'world',
     label: 'Thế giới',
     time: '12:00',
-    description: 'X, Reddit, Hacker News, YouTube, GitHub, TikTok, Threads: chỉ giữ những chủ đề AI đang lớn ở nước ngoài mà Việt Nam chưa bàn nhiều.',
-    x: {
-      enabled: true,
-      accounts: ['bcherny', 'claudeai', 'AnthropicAI', 'OpenAI', 'OpenAIDevs', 'GoogleAI', 'antigravity', 'NousResearch', 'Teknium', 'openclaw', 'testingcatalog', 'karpathy', 'steipete'],
-      queries: ['Claude Code', 'Codex', 'AI agent', 'Gemini'],
-      vnCheck: true,
-    },
+    description: 'Reddit, Hacker News, YouTube, GitHub, TikTok, Threads: chỉ giữ những chủ đề AI đang lớn ở nước ngoài mà Việt Nam chưa bàn nhiều.',
     fbPages: [
       { name: 'OpenAI', url: 'https://www.facebook.com/openai' },
       { name: 'Meta AI', url: 'https://www.facebook.com/AIatMeta' },

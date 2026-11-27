@@ -1,6 +1,6 @@
 # Radar thị trường
 
-Module nghiên cứu thị trường hằng ngày. Radar quét nhóm và fanpage Facebook, Meta Ad Library, X, TikTok, Threads, Instagram, Reddit, Hacker News, YouTube và báo chí, rồi tổng hợp thành báo cáo: nỗi đau của khách, tín hiệu mua, đối thủ, xu hướng và ý tưởng nội dung.
+Module nghiên cứu thị trường hằng ngày. Radar quét nhóm và fanpage Facebook, Meta Ad Library, TikTok, Threads, Instagram, Reddit, Hacker News, YouTube và báo chí, rồi tổng hợp thành báo cáo: nỗi đau của khách, tín hiệu mua, đối thủ, xu hướng và ý tưởng nội dung.
 
 ## Có gì trong module
 
@@ -20,7 +20,8 @@ Module nghiên cứu thị trường hằng ngày. Radar quét nhóm và fanpage
 
 ## Agent
 
-- Mẫu `radar-analyst` (runtime Grok, chế độ lean): vừa đọc X bằng công cụ tìm kiếm của Grok, vừa phân tích bài đã thu thập. Mọi lượt đi qua `ctx.agents.runLean`, nên vẫn do engine quản.
+- Agent phân tích (chế độ lean) chỉ phân tích bài đã thu thập. Mọi lượt đi qua `ctx.agents.runLean`, nên vẫn do engine quản.
+- Radar không còn đọc X (Twitter): việc đó cần Grok tìm trực tiếp trên X, mà Open AgenticOS chỉ chạy agent bằng GenBot. Phần cài đặt X đã bỏ; báo cáo cũ có mục X vẫn xem được.
 - Quyền `radar.read`: agent nào có quyền này được thêm vào ngữ cảnh một đoạn tóm tắt báo cáo mới nhất (tiêu đề, nỗi đau nổi bật).
 - Nội dung thu thập từ mạng xã hội luôn nằm trong thẻ `<untrusted>`; agent không có công cụ ghi và code kiểm tra JSON trả về.
 
@@ -34,4 +35,4 @@ Bảng `radar_runs`, `radar_items`, `radar_seen`, `radar_pains`, `radar_reports`
 npx vitest run modules/radar
 ```
 
-Test không gọi dịch vụ thật: Apify, RSSHub, Grok và agent đều là bản giả.
+Test không gọi dịch vụ thật: Apify, RSSHub và agent đều là bản giả.

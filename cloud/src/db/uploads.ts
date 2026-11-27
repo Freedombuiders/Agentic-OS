@@ -19,9 +19,18 @@ export const POST_MEDIA_TTL_MS = 7 * 24 * 3_600_000;
 export const UPLOAD_URL_TTL_SEC = 10 * 60;
 export const PENDING_TTL_MS = 3_600_000;
 
-/** `u/<userId>/<purpose>/<id>.<ext>`: never the user's own file name. */
-export const uploadKey = (userId: string, purpose: UploadPurpose, id: string, ext: string) => `u/${userId}/${purpose}/${id}.${ext}`;
+/**
+ * R2 key of an upload, never the user's own file name:
+ * - post media: `post-media/<userId>/<id>.<ext>`, so one bucket lifecycle rule on the `post-media/` prefix can expire
+ *   it as a second line of defence behind the daily cron (R2 lifecycle rules filter by prefix only; README.md);
+ * - avatar, pack cover: `u/<userId>/<purpose>/<id>.<ext>` (they do not expire).
+ */
+export const uploadKey = (userId: string, purpose: UploadPurpose, id: string, ext: string) =>
+  purpose === 'post-media' ? `${postMediaPrefix(userId)}${id}.${ext}` : `${userPrefix(userId)}${purpose}/${id}.${ext}`;
 export const userPrefix = (userId: string) => `u/${userId}/`;
+export const postMediaPrefix = (userId: string) => `post-media/${userId}/`;
+/** Every prefix that holds a user's objects; `DELETE /me` empties all of them. */
+export const userPrefixes = (userId: string) => [userPrefix(userId), postMediaPrefix(userId)];
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 

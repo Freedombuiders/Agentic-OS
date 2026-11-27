@@ -57,7 +57,7 @@ describe('uploads', () => {
     expect(started.headers).toEqual({ 'content-type': 'image/jpeg', 'content-length': '2048' });
     expect(new Date(started.expiresAt).getTime() - h.clock.now).toBe(10 * 60_000);
     const key = keyOf(started.uploadUrl);
-    expect(key).toBe(`u/${a.userId}/post-media/${started.id}.jpg`);
+    expect(key).toBe(`post-media/${a.userId}/${started.id}.jpg`);
     expect(done.status).toBe(200);
     const body = await done.json() as { id: string; url: string; expiresAt: string };
     expect(keyOf(body.url)).toBe(key);
@@ -169,17 +169,28 @@ describe('uploads', () => {
     expect((await h.call('PATCH', '/admin/packs/goi-mau', { token: admin.token, json: { coverUploadId: 'upl_nope' } })).status).toBe(400);
   });
 
-  it('DELETE /me removes every object under u/<userId>/ and nobody else\'s', async () => {
+  it('keeps avatars and pack covers under u/<userId>/<purpose>/, outside the post-media/ prefix the lifecycle rule expires', async () => {
+    const { h, a } = await setup();
+    const avatar = await upload(h, a.token, PNG(100), 'image/png', 'avatar');
+    expect(keyOf(avatar.started.uploadUrl)).toBe(`u/${a.userId}/avatar/${avatar.started.id}.png`);
+  });
+
+  it('DELETE /me removes every object under u/<userId>/ and post-media/<userId>/, and nobody else\'s', async () => {
     const { h, a, b } = await setup();
     const mine = await upload(h, a.token, JPEG(100));
     const avatar = await upload(h, a.token, PNG(100), 'image/png', 'avatar');
     const theirs = await upload(h, b.token, JPEG(100));
-    await h.env.blobs.put(`u/${a.userId}/post-media/stray.jpg`, JPEG(10));
+    expect(keyOf(mine.started.uploadUrl).startsWith(`post-media/${a.userId}/`)).toBe(true);
+    // strays the database does not know about (a crash between PUT and the row, say)
+    await h.env.blobs.put(`post-media/${a.userId}/stray.jpg`, JPEG(10));
+    await h.env.blobs.put(`u/${a.userId}/avatar/stray.png`, PNG(10));
     expect((await h.call('DELETE', '/me', { token: a.token })).status).toBe(200);
     expect((await h.env.blobs.list(`u/${a.userId}/`)).keys).toEqual([]);
+    expect((await h.env.blobs.list(`post-media/${a.userId}/`)).keys).toEqual([]);
     expect(await h.env.blobs.head(keyOf(mine.started.uploadUrl))).toBeNull();
     expect(await h.env.blobs.head(keyOf(avatar.started.uploadUrl))).toBeNull();
     expect(await h.env.blobs.head(keyOf(theirs.started.uploadUrl))).not.toBeNull();
+    expect((await h.env.blobs.list(`post-media/${b.userId}/`)).keys).toHaveLength(1);
     expect((await h.env.db.prepare('SELECT COUNT(*) AS n FROM uploads WHERE user_id = ?').bind(a.userId).first<{ n: number }>())!.n).toBe(0);
   });
 

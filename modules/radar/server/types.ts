@@ -1,6 +1,6 @@
 /**
  * Radar — daily market-research scans of communities (Facebook groups and
- * pages, Meta Ad Library, X (reader switched off: it needed Grok's live X search, and agents run on GenBot only), Reddit, Hacker News, YouTube,
+ * pages, Meta Ad Library, Reddit, Hacker News, YouTube,
  * TikTok, Threads, news) turned into "only what is new" reports.
  *
  * Shared contract between the four parts of the module:
@@ -18,11 +18,15 @@
 export type LayerKey = 'vn' | 'world' | 'nganh';
 export const LAYER_KEYS: readonly LayerKey[] = ['vn', 'world', 'nganh'];
 
+/**
+ * 'x' is no longer collected (the X reader was removed: it needed Grok's live X search, and agents run on GenBot
+ * only). It stays a kind so reports saved before that still render their X items.
+ */
 export type SourceKind =
   | 'fb_group' | 'fb_page' | 'ad' | 'instagram'
   | 'x' | 'reddit' | 'hn' | 'youtube' | 'tiktok' | 'threads' | 'github' | 'news';
 
-/** How a source was read; shown in data notes and the settings screen. */
+/** How a source was read; shown in data notes and the settings screen. 'grok': X items of reports saved before the X reader was removed. */
 export type SourceVia = 'apify' | 'grok' | 'browser' | 'rss' | 'api' | 'rsshub';
 
 // ── Config (stored as JSON in dashboard_settings 'radar.config') ────────
@@ -63,8 +67,6 @@ export interface LayerConfig {
   instagram: string[];
   /** Meta Ad Library: active ads in `country` for each query and each page URL. */
   adLibrary: { enabled: boolean; country: string; queries: string[]; pageUrls: string[] };
-  /** X: recent posts of these accounts and searches. The reader is off (it needed Grok's live X search; collectors/x-grok.ts). */
-  x: { enabled: boolean; accounts: string[]; queries: string[]; /** world: also ask what Vietnamese X already discusses. */ vnCheck: boolean };
   reddit: { enabled: boolean; subreddits: string[] };
   hackerNews: { enabled: boolean; minPoints: number };
   youtube: { enabled: boolean; channels: { name: string; channelId: string }[] };
@@ -204,12 +206,6 @@ export interface CollectResult {
   notes: string[];
   /** Apify cost reported by the runs, when known. */
   costUsd: number;
-}
-
-/** What Vietnamese X already talks about (world layer; off with the X reader). */
-export interface VnChatter {
-  topics: { topic: string; posts: number; examples: string[] }[];
-  note?: string;
 }
 
 // ── Report payload (pipeline → renderer) ────────────────────────────────

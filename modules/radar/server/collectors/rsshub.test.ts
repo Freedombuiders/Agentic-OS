@@ -9,7 +9,7 @@ const BASE = 'http://rs.test';
 function layerConfig(over: Partial<LayerConfig> = {}): LayerConfig {
   return {
     key: 'world', label: 'Thế giới', time: '12:00', enabled: true, description: '', fbGroups: [], fbPages: [], instagram: [],
-    adLibrary: { enabled: false, country: 'VN', queries: [], pageUrls: [] }, x: { enabled: false, accounts: [], queries: [], vnCheck: false },
+    adLibrary: { enabled: false, country: 'VN', queries: [], pageUrls: [] },
     reddit: { enabled: false, subreddits: [] }, hackerNews: { enabled: false, minPoints: 50 }, youtube: { enabled: false, channels: [] },
     tiktok: { enabled: false, queries: [], accounts: [] }, threads: { enabled: false, queries: [], accounts: [] }, github: { enabled: false, queries: [] },
     news: { enabled: false, rss: [] }, professions: [], aiOnly: false, topics: [], windowHours: 24, firstWindowHours: 168, maxPerSource: 10, commentPosts: 5, ...over,

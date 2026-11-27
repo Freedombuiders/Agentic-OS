@@ -11,7 +11,7 @@ import type { AgentRunner } from './agent-turn.js';
 import type { BuyCandidate } from './tagging.js';
 import type { LedgerPain } from './ledger.js';
 import type {
-  AdDetails, AdView, BuyType, LayerConfig, LayerKey, RadarConfig, RawItem, ToolRank, VnChatter,
+  AdDetails, AdView, BuyType, LayerConfig, LayerKey, RadarConfig, RawItem, ToolRank,
 } from './types.js';
 import { clip, escapeUntrusted, extractJsonObjects, foldVi } from './util.js';
 
@@ -233,7 +233,6 @@ export interface SynthInput {
   items: AnalysisItem[];
   candidates: BuyCandidate[];
   existingPains: LedgerPain[];
-  vnChatter: VnChatter | null;
   collectorNotes: string[];
 }
 
@@ -382,8 +381,8 @@ function synthSystem(ctx: AnalyzeContext): string {
 - "pains": 4 đến 8 nỗi đau xếp hạng.
 - "ideas": 4 đến 8 ý tưởng nội dung/sản phẩm cho ${owner.name || 'chủ kênh'}.
 - "trends": tối đa 6 xu hướng nước ngoài đáng chú ý đang xuất hiện trong dữ liệu (nếu có mục nước ngoài), còn không thì để mảng rỗng.`,
-    world: `Lớp "Thế giới" (12h): X, Reddit, Hacker News, YouTube, GitHub, TikTok, Threads.
-- "trends": tối đa 8 xu hướng, rank 1 là mạnh nhất. CHỈ giữ chủ đề mà người Việt CHƯA bàn nhiều: dùng mục "Việt Nam đã bàn gì (X tiếng Việt)" để loại những chủ đề đã phổ biến ở Việt Nam. Mỗi xu hướng: metricLabel ("14.556 lượt thích" hoặc "250 điểm"), sourceLine ("@antigravity, khoảng 1,29 triệu lượt xem"), title, subtitle (một dòng tím dưới tiêu đề), description, vnAngle (vì sao quan trọng ở Việt Nam / khoảng trống nội dung), itemIds.
+    world: `Lớp "Thế giới" (12h): Reddit, Hacker News, YouTube, GitHub, TikTok, Threads.
+- "trends": tối đa 8 xu hướng, rank 1 là mạnh nhất. Ưu tiên chủ đề mà người Việt có vẻ chưa bàn nhiều. Mỗi xu hướng: metricLabel ("14.556 lượt thích" hoặc "250 điểm"), sourceLine ("r/LocalLLaMA, 1.200 điểm"), title, subtitle (một dòng tím dưới tiêu đề), description, vnAngle (vì sao quan trọng ở Việt Nam / khoảng trống nội dung), itemIds.
 - "pains": 3 đến 6 nhu cầu/nỗi đau lớn của người dùng nước ngoài (có thể ngắn).
 - "ideas": 3 đến 6 ý tưởng nội dung đón đầu xu hướng.`,
   };
@@ -420,9 +419,6 @@ export function buildSynthPrompt(ctx: AnalyzeContext, input: SynthInput): string
   parts.push(`Lớp: ${ctx.layerConfig.label}. Mã chủ đề (dùng MÃ trong mọi trường "topics"): ${ctx.layerConfig.topics.map((t) => `${t.key} = ${t.label}`).join(' | ')}`);
   parts.push(`Nỗi đau đã ghi trong sổ (30 ngày gần đây):\n${pains.join('\n') || '(chưa có)'}`);
   if (input.collectorNotes.length) parts.push(`Ghi chú thu thập:\n${input.collectorNotes.map((n) => `- ${n}`).join('\n')}`);
-  if (input.vnChatter) {
-    parts.push(`Việt Nam đã bàn gì (X tiếng Việt):\n${input.vnChatter.topics.map((t) => `- ${t.topic} (${t.posts} bài)`).join('\n') || '(không có)'}${input.vnChatter.note ? `\n${input.vnChatter.note}` : ''}`);
-  }
   parts.push(`Ứng viên tín hiệu mua (bình luận khớp từ khóa):\n${untrusted(cands.join('\n') || '(không có)')}`);
   parts.push(`Các mục thu được (${items.length}/${input.items.length}), tiêu đề đã được biên tập:\n${untrusted(blocks.join('\n\n'))}`);
   parts.push('Hãy trả về JSON như định dạng đã nêu.');

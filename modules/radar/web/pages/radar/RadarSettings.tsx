@@ -137,11 +137,6 @@ function ToolsPanel({ status }: { status: RadarStatus | null }) {
             <span class="text-[12px] text-[var(--color-text-muted)]">{t.rsshub && !t.rsshub.reachable ? 'Chạy “docker start rsshub” trong Terminal.' : 'Đọc Facebook, Threads, TikTok miễn phí.'}</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <b class="w-36">Đọc X</b>
-            <span>Đang tắt</span>
-            <span class="text-[12px] text-[var(--color-text-muted)]">{t.grok.detail}</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
             <b class="w-36">Chrome của Radar</b>
             <span>{t.browser.available ? 'Sẵn sàng' : 'Không có'}</span>
             <button type="button" class={BTN} disabled={busy || !t.browser.available} onClick={login}>Đăng nhập Facebook</button>
@@ -213,15 +208,6 @@ function LayerEditor({ layer: l, open, onToggle, onChange: set }: {
             </div>
             <Chips label="Từ khóa quảng cáo" placeholder="Từ khóa, Enter" value={l.adLibrary.queries} onChange={(queries) => set({ adLibrary: { ...l.adLibrary, queries } })} />
             <Chips label="URL trang quảng cáo" placeholder="URL trang, Enter" value={l.adLibrary.pageUrls} onChange={(pageUrls) => set({ adLibrary: { ...l.adLibrary, pageUrls } })} />
-          </div></Row>
-
-          <Row label="X (qua Grok)"><div class="flex flex-col gap-2">
-            <div class="flex flex-wrap gap-4">
-              <Check label="Bật" checked={l.x.enabled} onChange={(enabled) => set({ x: { ...l.x, enabled } })} />
-              <Check label="Kiểm tra X tiếng Việt đã nói gì" checked={l.x.vnCheck} onChange={(vnCheck) => set({ x: { ...l.x, vnCheck } })} />
-            </div>
-            <Chips label="Tài khoản X" placeholder="Tài khoản, Enter" value={l.x.accounts} onChange={(accounts) => set({ x: { ...l.x, accounts } })} />
-            <Chips label="Từ khóa X" placeholder="Từ khóa, Enter" value={l.x.queries} onChange={(queries) => set({ x: { ...l.x, queries } })} />
           </div></Row>
 
           <Row label="Reddit"><div class="flex flex-col gap-2">
