@@ -14,6 +14,7 @@ import { loadCareKey } from '../../care/server/module-runtime.js';
 import { createCareStores, type CareStores } from '../../care/server/persistence/index.js';
 import { BATCH_SIZE, createExporter, type ExporterDeps } from './exporter.js';
 import { BLOCK_LOG, BLOCK_NEED } from './note.js';
+import { createFieldSync } from './sync.js';
 
 const MODULES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -69,6 +70,7 @@ function exporter(extra: Partial<ExporterDeps> = {}) {
       resolve: (k) => void attention.delete(k),
     },
     log: { warn() {}, info() {} },
+    sync: createFieldSync(h.deps.db),
     ...extra,
   });
 }
@@ -148,11 +150,12 @@ describe('crm: one-way export of care customers to notes', () => {
     expect(humanPart(after)).toBe(before);
     expect(readBlock(after, BLOCK_LOG)).toContain('Đổi giai đoạn: Mới → Đã báo giá');
 
-    // the person changed a machine-owned key by hand: overwritten on the next export of that customer, nothing raised
-    fs.writeFileSync(file(rel), after.replace('giai_doan: da-bao-gia', 'giai_doan: da-chot'));
-    stores.customers.updateCustomer(c.id, { phone: '0999' }, updated.revision);
+    // the person changed another machine-owned key by hand: overwritten on the next export of that customer, nothing raised
+    // (giai_doan is the one key that flows back into the app: sync.test.ts)
+    fs.writeFileSync(file(rel), after.replace('sdt: "0912"', 'sdt: "0000"'));
+    stores.customers.updateCustomer(c.id, { company: 'Quán Nam' }, updated.revision);
     await ex.run();
-    expect(parseFrontmatter(read(rel)).data).toMatchObject({ giai_doan: 'da-bao-gia', sdt: '0999', nguon: 'Bài đăng "Trà sen Tây Hồ"' });
+    expect(parseFrontmatter(read(rel)).data).toMatchObject({ giai_doan: 'da-bao-gia', sdt: '0912', nguon: 'Bài đăng "Trà sen Tây Hồ"' });
     expect(raised).toEqual([]);
   });
 
@@ -165,7 +168,7 @@ describe('crm: one-way export of care customers to notes', () => {
     const text = read('khach-hang/chi-mai.md');
     const events = changedEvents.length;
 
-    expect(await ex.run()).toEqual({ written: 0, seen: 0 });
+    expect(await ex.run()).toEqual({ written: 0, seen: 0, imported: [], conflicts: [] });
     // replay every change from the start and redo the full export: still nothing written
     h.deps.db.prepare('UPDATE crm_sync_state SET feed_cursor = 0, bootstrap_done = 0, bootstrap_after = NULL').run();
     const again = await exporter().run();
@@ -173,7 +176,7 @@ describe('crm: one-way export of care customers to notes', () => {
     expect(again.seen).toBeGreaterThan(0);
     // a no-op write in care: no feed row, nothing to do
     stores.customers.updateCustomer(c.id, { displayName: 'Chị Mai', tags: 'vip' }, c.revision);
-    expect(await exporter().run()).toEqual({ written: 0, seen: 0 });
+    expect(await exporter().run()).toEqual({ written: 0, seen: 0, imported: [], conflicts: [] });
 
     expect(read('khach-hang/chi-mai.md')).toBe(text);
     expect(fs.statSync(file('khach-hang/chi-mai.md')).mtimeMs).toBe(st.mtimeMs);
@@ -294,7 +297,7 @@ describe('crm: one-way export of care customers to notes', () => {
   it('does nothing while no folder is chosen, and says so', async () => {
     folder = undefined;
     stores.customers.createCustomer({ displayName: 'Chị Lan' });
-    expect(await exporter().run()).toEqual({ written: 0, seen: 0 });
+    expect(await exporter().run()).toEqual({ written: 0, seen: 0, imported: [], conflicts: [] });
     expect(exporter().status()).toMatchObject({ state: 'chua-cau-hinh' });
     expect(notesIn()).toEqual([]);
   });
@@ -315,7 +318,7 @@ describe('crm: one-way export of care customers to notes', () => {
 
 describe('crm module wiring', () => {
   it('declares its tables, needs care, and serves a read-only status and customer list', async () => {
-    expect(mgr.get('crm')!.manifest).toMatchObject({ category: 'sales', requires: { modules: ['care'] }, tables: ['crm_note_index', 'crm_sync_state'] });
+    expect(mgr.get('crm')!.manifest).toMatchObject({ category: 'sales', requires: { modules: ['care'] }, tables: expect.arrayContaining(['crm_note_index', 'crm_sync_state', 'crm_orders', 'crm_scores', 'crm_sync_conflicts']) });
     const app = new Hono();
     mgr.mount(app);
     const unset = await (await app.request('/api/m/crm/status')).json();

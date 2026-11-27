@@ -1,21 +1,26 @@
 // What the machine writes into a customer note (OPEN-AGENTICOS-PLAN.md §4.2, `loai: khach-hang`).
 //
-// Machine-owned: the frontmatter keys in MANAGED_KEYS and the two managed blocks. Everything else in the file
-// (other frontmatter keys, every line of the body outside the two blocks) belongs to the person.
+// Machine-owned: the frontmatter keys in MANAGED_KEYS and the managed blocks. Everything else in the file (other
+// frontmatter keys, every line of the body outside the blocks) belongs to the person.
 //
-// Only fields care really holds are written. care_customers has no nguon, gia_tri, da_mua, hang or zalo status:
-// those keys are never written (a person may add them by hand; the machine leaves them alone).
+// Only fields the app really holds are written. care_customers has no nguon, gia_tri or zalo status: those keys are
+// never written (a person may add them by hand; the machine leaves them alone). `da_mua` (total of the orders the owner
+// recorded) and `hang` (A/B/C) come from crm's own tables and are absent while there is no order / no rank.
+// `giai_doan` is the one key that also flows back from the note into the app (sync.ts).
 import crypto from 'node:crypto';
 import type { CareCustomerHistoryEntry, CareCustomerView, CareNeedField } from '../../care/server/customers-service.js';
+import type { Order } from './orders.js';
+import type { Rank } from './score.js';
 import { slugify } from './slug.js';
 
 export const NOTE_DIR = 'khach-hang';
 export const BLOCK_NEED = 'khach-can-gi';
 export const BLOCK_LOG = 'nhat-ky';
+export const BLOCK_ORDERS = 'don-hang';
 export const LOG_MAX = 20;
 
 /** Written by the exporter on every export; a value the person typed there is overwritten. */
-export const MANAGED_KEYS = ['loai', 'id', 'ten', 'sdt', 'giai_doan', 'the', 'viec_tiep', 'han', 'cap_nhat'] as const;
+export const MANAGED_KEYS = ['loai', 'id', 'ten', 'sdt', 'giai_doan', 'the', 'viec_tiep', 'han', 'cap_nhat', 'da_mua', 'hang'] as const;
 export type ManagedKey = (typeof MANAGED_KEYS)[number];
 
 export const STAGE_SLUG = { new: 'moi', consulting: 'dang-tu-van', quoted: 'da-bao-gia', deposit: 'dat-coc', won: 'da-chot', lost: 'mat' } as const;
@@ -49,8 +54,22 @@ const oneLine = (s: string, max = 120) => {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
 
+/** What crm itself knows about a customer: the orders the owner recorded and the computed rank. */
+export interface NoteExtras {
+  orders: Order[];
+  rank: Rank | null;
+}
+const NO_EXTRAS: NoteExtras = { orders: [], rank: null };
+
+/** 14352000 -> "14.352.000đ" (fixed format, no locale data, so every export is byte-identical) */
+export const vnd = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
+const vnDay = (ms: number) => {
+  const p = vnParts(ms);
+  return `${p.d}/${p.mo}/${p.y}`;
+};
+
 /** The managed keys; `undefined` = the key must not be in the file (patch removes it). */
-export function managedFrontmatter(v: CareCustomerView): Record<ManagedKey, unknown> {
+export function managedFrontmatter(v: CareCustomerView, extras: NoteExtras = NO_EXTRAS): Record<ManagedKey, unknown> {
   const next = v.openTasks[0];
   const tags = [...new Set(v.tags.map((t) => slugify(t)))];
   return {
@@ -63,7 +82,25 @@ export function managedFrontmatter(v: CareCustomerView): Record<ManagedKey, unkn
     viec_tiep: next ? oneLine(next.title, 200) : undefined,
     han: next ? vnDate(next.dueAtMs) : undefined,
     cap_nhat: vnIso(v.lastChangeAtMs),
+    da_mua: extras.orders.length ? extras.orders.reduce((sum, o) => sum + o.amount, 0) : undefined,
+    hang: extras.rank ?? undefined,
   };
+}
+
+/** One line per order, newest first; amounts and dates only, plus the owner's short note. Does not depend on the clock. */
+export function ordersBlock(orders: Order[]): string {
+  const lines = ['## Đơn hàng', ''];
+  if (!orders.length) lines.push('Chưa có đơn nào.');
+  for (const o of orders) {
+    const parts = [vnDay(o.orderedAtMs), vnd(o.amount)];
+    if (o.paidAtMs !== null) parts.push(`đã trả ${vnDay(o.paidAtMs)}${o.dueAtMs !== null && o.paidAtMs > o.dueAtMs ? ' (trễ hạn)' : ''}`);
+    else if (o.dueAtMs !== null) parts.push(`chưa trả, hạn ${vnDay(o.dueAtMs)}`);
+    else parts.push('chưa trả');
+    if (o.note) parts.push(oneLine(o.note, 120));
+    lines.push(`- ${parts.join(' · ')}`);
+  }
+  if (orders.length) lines.push('', `Tổng: ${orders.length} đơn, ${vnd(orders.reduce((s, o) => s + o.amount, 0))}`);
+  return lines.join('\n') + '\n';
 }
 
 export function needBlock(v: CareCustomerView): string {
@@ -123,19 +160,21 @@ export interface RenderedNote {
   frontmatter: Record<ManagedKey, unknown>;
   need: string;
   log: string;
+  orders: string;
   /** sha256 of the machine-owned content */
   contentHash: string;
 }
 
-export function renderNote(v: CareCustomerView, history: CareCustomerHistoryEntry[]): RenderedNote {
-  const frontmatter = managedFrontmatter(v);
+export function renderNote(v: CareCustomerView, history: CareCustomerHistoryEntry[], extras: NoteExtras = NO_EXTRAS): RenderedNote {
+  const frontmatter = managedFrontmatter(v, extras);
   const need = needBlock(v);
   const log = logBlock(history);
+  const orders = ordersBlock(extras.orders);
   const contentHash = crypto
     .createHash('sha256')
-    .update(JSON.stringify([MANAGED_KEYS.map((k) => frontmatter[k] ?? null), need, log]))
+    .update(JSON.stringify([MANAGED_KEYS.map((k) => frontmatter[k] ?? null), need, log, extras.orders.length ? orders : null]))
     .digest('hex');
-  return { frontmatter, need, log, contentHash };
+  return { frontmatter, need, log, orders, contentHash };
 }
 
 /** Body of a brand-new note: a title; the two blocks are appended by setBlock, the rest is the person's. */

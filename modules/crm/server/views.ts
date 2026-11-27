@@ -2,6 +2,9 @@
 // screens work from the database even when no notes folder is set.
 import type { CareCustomerHistoryEntry, CareCustomerView } from '../../care/server/customers-service.js';
 import { logWhat, NEED_LABEL, STAGE_SLUG } from './note.js';
+import type { Order } from './orders.js';
+import type { Rank, ScoreRow } from './score.js';
+import type { ConflictRow } from './sync.js';
 
 export interface NoteIndexRow {
   folder_id: string;
@@ -33,9 +36,18 @@ export interface CustomerRowDto {
   exportedAt: number | null;
   /** da-xuat: the note was written after the customer's last change; cho-xuat: a change is not exported yet */
   trangThai: NoteState;
+  /** A/B/C when ranked (has orders and every criterion) */
+  hang: Rank | null;
+  /** giai_doan differs between the app and the note and the owner has not picked a side yet */
+  xungDot: boolean;
 }
 
-export function customerRow(v: CareCustomerView, row: NoteIndexRow | undefined, folderId: string | null): CustomerRowDto {
+export interface RowExtras {
+  hang?: Rank | null;
+  xungDot?: boolean;
+}
+
+export function customerRow(v: CareCustomerView, row: NoteIndexRow | undefined, folderId: string | null, extra: RowExtras = {}): CustomerRowDto {
   const inFolder = !!row && !!folderId && row.folder_id === folderId;
   const next = v.openTasks[0];
   return {
@@ -55,19 +67,106 @@ export function customerRow(v: CareCustomerView, row: NoteIndexRow | undefined, 
     notePath: inFolder ? row!.rel_path : null,
     exportedAt: inFolder ? row!.exported_at : null,
     trangThai: !inFolder ? 'chua-xuat' : row!.exported_at >= v.lastChangeAtMs ? 'da-xuat' : 'cho-xuat',
+    hang: extra.hang ?? null,
+    xungDot: extra.xungDot ?? false,
   };
 }
+
+export interface OrderDto {
+  id: string;
+  amount: number;
+  orderedAtMs: number;
+  dueAtMs: number | null;
+  paidAtMs: number | null;
+  note: string | null;
+  revision: number;
+  /** paid after the due date, or unpaid and past it */
+  late: boolean;
+}
+
+export const orderDto = (o: Order, nowMs: number): OrderDto => ({
+  id: o.id,
+  amount: o.amount,
+  orderedAtMs: o.orderedAtMs,
+  dueAtMs: o.dueAtMs,
+  paidAtMs: o.paidAtMs,
+  note: o.note,
+  revision: o.revision,
+  late: o.dueAtMs !== null && (o.paidAtMs !== null ? o.paidAtMs > o.dueAtMs : nowMs > o.dueAtMs),
+});
+
+export interface ConflictDto {
+  id: number;
+  field: string;
+  /** values as written in the note (slugs) */
+  noteValue: string | null;
+  appValue: string | null;
+  baseValue: string | null;
+  notePath: string;
+  atMs: number;
+}
+
+export const conflictDto = (c: ConflictRow): ConflictDto => ({
+  id: c.id,
+  field: c.field,
+  noteValue: c.note_value,
+  appValue: c.db_value,
+  baseValue: c.base_value,
+  notePath: c.rel_path,
+  atMs: c.at,
+});
+
+export interface ScoreDto {
+  /** the owner's rating, null when not rated */
+  ease: number | null;
+  /** null when the customer has no order */
+  revenue: number | null;
+  onTime: number | null;
+  referral: number | null;
+  total: number | null;
+  rank: Rank | null;
+  missing: string[];
+}
+
+export const scoreDto = (r: ScoreRow | undefined, ease: number | null): ScoreDto =>
+  r
+    ? { ease: r.ease, revenue: r.revenue, onTime: r.onTime, referral: r.referral, total: r.total, rank: r.rank, missing: r.missing }
+    : { ease, revenue: null, onTime: null, referral: null, total: null, rank: null, missing: [] };
 
 export interface CustomerDetailDto extends CustomerRowDto {
   nhuCau: Array<{ field: string; label: string; value: string }>;
   ghiChuChamSoc: string | null;
   viecMo: Array<{ id: string; title: string; dueAtMs: number }>;
   nhatKy: Array<{ atMs: number; text: string }>;
+  /** orders the owner recorded, newest first */
+  donHang: OrderDto[];
+  diem: ScoreDto;
+  /** open giai_doan conflicts of this customer's note */
+  xungDotGiaiDoan: ConflictDto[];
+  /** how many of group A's code-counted traits this customer shares; null when there is nothing to compare */
+  giongNhomA: { matched: number; of: number } | null;
 }
 
-export function customerDetail(v: CareCustomerView, history: CareCustomerHistoryEntry[], row: NoteIndexRow | undefined, folderId: string | null): CustomerDetailDto {
+export interface DetailExtras extends RowExtras {
+  donHang?: OrderDto[];
+  diem?: ScoreDto;
+  xungDotGiaiDoan?: ConflictDto[];
+  giongNhomA?: { matched: number; of: number } | null;
+}
+
+export function customerDetail(
+  v: CareCustomerView,
+  history: CareCustomerHistoryEntry[],
+  row: NoteIndexRow | undefined,
+  folderId: string | null,
+  extra: DetailExtras = {},
+): CustomerDetailDto {
   return {
-    ...customerRow(v, row, folderId),
+    ...customerRow(v, row, folderId, extra),
+    donHang: extra.donHang ?? [],
+    diem: extra.diem ?? scoreDto(undefined, null),
+    xungDotGiaiDoan: extra.xungDotGiaiDoan ?? [],
+    giongNhomA: extra.giongNhomA ?? null,
     nhuCau: v.need.map((n) => ({ field: n.field, label: NEED_LABEL[n.field], value: n.value })),
     ghiChuChamSoc: v.careNote,
     viecMo: v.openTasks,

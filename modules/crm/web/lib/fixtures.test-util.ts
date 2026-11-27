@@ -7,7 +7,7 @@ const D = 24 * H;
 
 export const row = (o: Partial<CustomerRowDto> & Pick<CustomerRowDto, 'id' | 'ten'>): CustomerRowDto => ({
   sdt: null, email: null, congTy: null, giaiDoan: 'new', giaiDoanGhiChu: 'moi', the: [], viecTiep: null, soViec: 0, revision: 2, capNhatMs: NOW - D,
-  folderId: 'ban-hang', notePath: `khach-hang/${o.id}.md`, exportedAt: NOW, trangThai: 'da-xuat', ...o,
+  folderId: 'ban-hang', notePath: `khach-hang/${o.id}.md`, exportedAt: NOW, trangThai: 'da-xuat', hang: null, xungDot: false, ...o,
 });
 
 export const ROWS: CustomerRowDto[] = [
@@ -23,6 +23,10 @@ export const DETAIL_LAN: CustomerDetailDto = {
   ghiChuChamSoc: 'Hay nhắn buổi tối',
   viecMo: [{ id: 't-lan', title: 'Gửi báo giá', dueAtMs: NOW + 2 * D }],
   nhatKy: [{ atMs: NOW - H, text: 'Đổi giai đoạn: Mới → Đang tư vấn' }, { atMs: NOW - 5 * H, text: 'Tạo khách' }],
+  donHang: [],
+  diem: { ease: null, revenue: null, onTime: null, referral: null, total: null, rank: null, missing: [] },
+  xungDotGiaiDoan: [],
+  giongNhomA: null,
 };
 
 export const CARE_LAN: CareCustomerLite = {
