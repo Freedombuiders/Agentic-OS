@@ -91,7 +91,7 @@ Ba module `care`, `marketing` (bình luận) và `zalo` (khi đi qua `care`) dù
   - Giờ nghỉ (mặc định 22:00–07:00).
   - Độ trễ khi tự gửi; từ khoá cần duyệt; trần số câu trả lời; thời gian nhường người thật.
 - **Nhật ký CSKH:** mọi lượt agent và lý do (đã trả lời, bỏ qua vì `noise`, vượt hạn mức, giờ nghỉ…).
-- **Báo chủ:** việc cần duyệt hiện ở **Cần bạn** trên trang Tổng quan; có thể gửi thêm qua webhook.
+- **Báo chủ:** việc cần duyệt hiện ở **Cần bạn** trên trang Hôm nay; có thể gửi thêm qua webhook.
 
 **Điểm mở rộng mà `care` cung cấp cho module kênh:**
 ```ts
@@ -111,7 +111,7 @@ interface CareChannel {
 | Skill mẫu | `tra-loi-khach` (giọng điệu, không bịa giá, khi nào chuyển người thật) |
 | Bảng | `care_threads`, `care_messages`, `care_customers`, `care_customer_links`, `care_assignments`, `care_drafts`, `care_followups`, `care_rules`, `care_activity` |
 | Màn hình | Hộp thư · Nháp chờ duyệt · Khách hàng · Việc chăm sóc · Kênh & agent · Quy tắc · Nhật ký CSKH |
-| Widget Tổng quan | "Khách đang chờ", "Nháp chờ duyệt" |
+| Widget trang Hôm nay | "Khách đang chờ", "Nháp chờ duyệt" |
 | Cố ý bỏ so với bản gốc | Bộ máy rehearsal, cầu nối legacy và cutover, thẻ cảnh báo Telegram, Telegram MTProto. Lưu ý: `projector`, các test `causal` và hộp thư gửi bền vững vẫn còn trong code; kiểu `telegram` còn trong `care-kit` nhưng AI bị chặn cứng cho kênh đó |
 
 ## 2. `zalo`: Zalo
@@ -260,7 +260,7 @@ Tạo bằng `npm run aios -- module new <id>`. Khuôn gồm:
 - một migration mẫu
 - một worker chạy theo lịch
 - một trang có mục menu
-- một widget Tổng quan
+- một widget trên trang Hôm nay
 - một scope
 - cách tạo Task cho agent và nhận kết quả trong `onTaskFinished`
 

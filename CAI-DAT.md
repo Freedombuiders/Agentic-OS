@@ -34,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 | 2. Thư viện | `npm ci` cho app. Không cài gì cho `cloud/` hay `mobile/` | Bỏ qua khi `package-lock.json` và bản Node không đổi |
 | 3. `.env` | Chép `.env.example` thành `.env`, ghi một khoá mã hoá ngẫu nhiên (`AIOS_ENCRYPTION_KEY`) | Không bao giờ ghi đè `.env` hay khoá đã có |
 | 4. GenBot | Tải bản mới nhất từ GitHub, kiểm sha512, **hỏi bạn**, rồi cài vào thư mục Ứng dụng | Đã có GenBot thì chỉ báo bản đang dùng, không cài lại |
-| 5. Khởi động GenBot | Mở GenBot, chờ tối đa 60 giây cho cổng 8799 (phần chạy nền) và 8800 (Bot API) | Đang chạy thì bỏ qua |
+| 5. Khởi động GenBot | Mở GenBot, chờ tối đa 60 giây cho cổng 8799 (phần chạy nền) và 8800 (Bot API), hoặc cặp dự phòng 18799 và 18800, 28799 và 28800 | Đang chạy thì bỏ qua |
 | 6. Nối bot | In từng bước cần bấm trong GenBot và Open AgenticOS (xem dưới) | Đã nối đủ thì báo đã nối |
 | 7. Chạy app | `npm run dev`, mở liên kết đăng nhập chủ một lần, rồi mở màn **Đội AI · Bot** | App đã chạy thì không chạy bản thứ hai |
 
@@ -71,7 +71,7 @@ Truyền qua npm: `npm run setup -- --update-genbot`.
 | GenBot | `/Applications/GenBot.app` (hoặc `~/Applications/GenBot.app`) | `%LOCALAPPDATA%\Programs\GenBot\GenBot.exe` |
 | Dữ liệu của GenBot | `~/Library/Application Support/GenBot`, nhật ký ở `~/Library/Logs/GenBot` | `%APPDATA%\GenBot` |
 
-Khi chạy, app nghe ở `127.0.0.1:4380` (API) và `127.0.0.1:5173` (giao diện; cổng này bận thì Vite dùng cổng kế tiếp, xem dòng `Local:` mà `npm run dev` in ra). GenBot nghe ở `127.0.0.1:8799` và `127.0.0.1:8800`. Mọi cổng chỉ mở trên máy này.
+Khi chạy, app nghe ở `127.0.0.1:4380` (API) và `127.0.0.1:5173` (giao diện; cổng này bận thì Vite dùng cổng kế tiếp, xem dòng `Local:` mà `npm run dev` in ra). GenBot nghe ở `127.0.0.1:8799` (phần chạy nền) và `127.0.0.1:8800` (Bot API); khi cổng 8799 đã bị chương trình khác giữ, GenBot dùng cặp kế tiếp (`18799` và `18800`, rồi `28799` và `28800`); trình cài và doctor tự dò các cặp này. Mọi cổng chỉ mở trên máy này.
 
 ## Cách tải GenBot an toàn
 

@@ -59,7 +59,7 @@ describe('pages with the mock api', () => {
     ['/connections', 'connections', () => <ConnectionsPage />, /composio|Composio/],
     ['/audit', 'audit', () => <AuditPage />, /task\.create/],
     ['/modules', 'modules', () => <ModulesPage />, /Chăm sóc khách hàng/],
-    ['/settings', 'settings', () => <SettingsPage />, /Runtime/],
+    ['/settings', 'settings', () => <SettingsPage />, /Dừng khẩn cấp/],
     ['/packs', 'kho dữ liệu', () => <PacksPage />, /Trà và quà tặng/],
     ['/packs/tra-va-qua-tang-co-ban', 'pack detail', () => <PacksPage id="tra-va-qua-tang-co-ban" />, /CC-BY-4\.0/],
     ['/', 'sidebar', () => <Sidebar />, /Hôm nay/],
