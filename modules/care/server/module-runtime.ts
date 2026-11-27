@@ -17,6 +17,7 @@ import { createTurnMediaSource, sweepTurnMedia, TURN_MEDIA_STALE_MS } from './ap
 import { createConnectorRegistry, type CareConnectorExt, type MutableConnectorRegistry } from './connectors/registry.js';
 import { createCareStores, type CareStores } from './persistence/index.js';
 import { createCareSchema } from './persistence/schema.js';
+import { CareOutboundMediaStore } from './persistence/outbound-media-store.js';
 import { quietHoursAt } from './policy/quiet-hours.js';
 import { createCareRuntime, startCareRuntime, type CareRuntime } from './runtime/care-runtime.js';
 
@@ -52,6 +53,8 @@ export interface CareModuleState {
   channels: CareChannelsApi;
   /** Local copies of chat images (Zalo CDN links expire). */
   media: CareMediaCache;
+  /** Files the owner uploads to send in a chat (sealed, hashed; the outbox carries their descriptors). */
+  outboundMedia: CareOutboundMediaStore;
   /** Conversations we raised "needs you" attention for, so they can be resolved when nothing is open any more. */
   raised: Set<string>;
   started: boolean;
@@ -130,12 +133,19 @@ export function careState(ctx: ModuleContext): CareModuleState {
   const stores = createCareStores(ctx.db, key);
   const registry = createConnectorRegistry();
   const raised = new Set<string>();
+  const outboundMedia = new CareOutboundMediaStore(ctx.db, path.join(ctx.dataDir, 'outbound-media'), key);
   const media = new CareMediaCache({
     dir: path.join(ctx.dataDir, 'media-cache'),
     key,
     db: ctx.db,
     stores,
     connectors: registry,
+    // a photo the owner sent from the inbox: read back from the upload store (same conversation only)
+    localSource: (msg, a) => {
+      const record = outboundMedia.get(a.id);
+      if (!record || record.conversationId !== msg.conversationId) return null;
+      return outboundMedia.read({ mediaId: record.id, sha256: record.sha256, sizeBytes: record.sizeBytes });
+    },
     onError: (err, messageId, index) =>
       ctx.log.warn({ messageId, index, reason: err instanceof Error ? err.message.slice(0, 200) : 'unknown' }, 'care media: could not copy image'),
   });
@@ -167,6 +177,7 @@ export function careState(ctx: ModuleContext): CareModuleState {
     runner: createLeanAgentRunner(ctx),
     workerId: `care:${ctx.id}`,
     key,
+    outboundMedia,
     killSwitches: () => ({
       moduleEnabled: true,
       aiEnabled: ctx.settings.get<boolean>('aiEnabled', true),
@@ -251,7 +262,7 @@ export function careState(ctx: ModuleContext): CareModuleState {
     listAccounts: (channel) => stores.accounts.listAccounts(channel),
   };
 
-  const state: CareModuleState = { key, stores, registry, runtime, channels, media, raised, started: false };
+  const state: CareModuleState = { key, stores, registry, runtime, channels, media, outboundMedia, raised, started: false };
   states.set(ctx, state);
   return state;
 }
@@ -295,13 +306,33 @@ export function syncHandoffAttention(ctx: ModuleContext, state: CareModuleState)
   }
 }
 
+/** Owner uploads that no open delivery refers to are removed after the grace period (the sent copy lives in the media cache). */
+export function pruneOutboundMedia(ctx: ModuleContext, state: CareModuleState, nowMs = Date.now()): number {
+  try {
+    const open = state.stores.outbox.listIntents({ statuses: ['draft', 'pending', 'sending', 'retry_wait', 'uncertain', 'needs_review'], limit: 500 });
+    const inUse = new Set<string>();
+    for (const intent of open) {
+      if (intent.payload.kind === 'chat') for (const a of intent.payload.attachments ?? []) inUse.add(a.mediaId);
+    }
+    // More open intents than one page: keep everything rather than guess.
+    if (open.length >= 500) return 0;
+    return state.outboundMedia.prune(inUse, nowMs);
+  } catch (err) {
+    ctx.log.warn({ reason: err instanceof Error ? err.message.slice(0, 200) : 'unknown' }, 'care media: could not prune uploads');
+    return 0;
+  }
+}
+
 export function startCare(ctx: ModuleContext): void {
   const state = careState(ctx);
   if (state.started) return;
   state.started = true;
   startCareRuntime(state.runtime);
   ctx.schedule.every('care-attention', 5_000, () => syncDraftAttention(ctx, state));
-  ctx.schedule.every('care-media-prune', 60 * 60_000, () => void state.media.prune());
+  ctx.schedule.every('care-media-prune', 60 * 60_000, () => {
+    void state.media.prune();
+    pruneOutboundMedia(ctx, state);
+  });
   // Customer files of a turn cut short by a crash or restart must not stay in the temp dir.
   sweepTurnMedia();
   ctx.schedule.every('care-turn-media-sweep', TURN_MEDIA_STALE_MS, () => void sweepTurnMedia());

@@ -1822,7 +1822,14 @@
         "remove": "Remove {name}",
         "uploading": "Uploading {name}…",
         "failed": "Could not upload {name}: {why}",
-        "tooMany": "At most {n} files per message."
+        "tooMany": "At most {n} files per message.",
+        "why": {
+          "FILE_TYPE": "only JPG, PNG, WebP images or PDF files can be sent",
+          "FILE_TOO_LARGE": "the file is too large (images up to 10 MB, PDF up to 20 MB)",
+          "FILE_EMPTY": "the file is empty",
+          "NETWORK": "cannot reach the machine",
+          "OTHER": "the machine did not accept this file"
+        }
       },
       "note": {
         "label": "Note text",

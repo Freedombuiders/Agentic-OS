@@ -4,7 +4,7 @@
  * routes are the MINIMAL surface Care needs, all under `/care/accounts/:zaloAccountId/...`:
  *
  *   GET  status            connected / own uid / honest features / send budget status
- *   POST send              ONE text message for a Care delivery attempt
+ *   POST send              ONE Care delivery attempt: text, and for an owner-typed (manual) delivery also files (base64)
  *   GET  send-status       what this daemon remembers about a request id (hard evidence for reconcile)
  *   GET  feed              live slice (peek, never consumes)       POST feed/ack   acknowledge up to a seq
  *   POST history/direct    ask Zalo to push older 1-1 messages      POST history/group   recent group messages
@@ -20,11 +20,12 @@
 
 import crypto from 'crypto';
 
-import type { CareActorType } from '../../_lib/care-kit/index.js';
+import { MAX_DELIVERY_ATTACHMENT_BYTES, MAX_DELIVERY_ATTACHMENTS, SENDABLE_ATTACHMENT_TYPES, type CareActorType } from '../../_lib/care-kit/index.js';
 import { addZaloUsage, getZaloAccount, getZaloUsage } from './store.js';
 import {
   ZaloTransportError,
   type ZaloLivePage,
+  type ZaloOutgoingFile,
   type ZaloQuoteTarget,
   type ZaloSeenTarget,
   type ZaloThreadKind,
@@ -70,6 +71,7 @@ interface LedgerEntry {
   state: 'started' | 'accepted' | 'failed_definite' | 'uncertain';
   hash: string;
   msgId?: string;
+  partIds?: string[];
   tsMs?: number;
 }
 
@@ -105,6 +107,49 @@ function parseQuote(v: unknown): ZaloQuoteTarget | null {
     content: q.content,
     ...(q.propertyExt !== undefined ? { propertyExt: q.propertyExt } : {}),
   };
+}
+
+/** Magic bytes of the sendable types; the declared type must match what the bytes are. */
+function sniff(b: Buffer): string | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (b.length >= 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (b.length >= 5 && b.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  return null;
+}
+
+const EXT: Record<string, string[]> = { 'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/webp': ['webp'], 'application/pdf': ['pdf'] };
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/**
+ * Files of a send request, re-checked on this side of the channel: known type that matches the bytes, size within the
+ * per-type cap and the per-message total, bytes that hash to the declared SHA-256, a file name whose extension matches
+ * the type (zca-js picks the upload kind from it). null = malformed (the send is refused, nothing goes out).
+ */
+function parseFiles(v: unknown): ZaloOutgoingFile[] | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_DELIVERY_ATTACHMENTS) return null;
+  const out: ZaloOutgoingFile[] = [];
+  let total = 0;
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') return null;
+    const f = raw as Record<string, unknown>;
+    const mimeType = typeof f.mimeType === 'string' ? f.mimeType : '';
+    const cap = Object.prototype.hasOwnProperty.call(SENDABLE_ATTACHMENT_TYPES, mimeType) ? SENDABLE_ATTACHMENT_TYPES[mimeType] : 0;
+    const fileName = str(f.fileName, 255);
+    if (!cap || !fileName || /[\u0000-\u001f\u007f/\\]/.test(fileName)) return null;
+    const ext = fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase();
+    if (!EXT[mimeType].includes(ext)) return null;
+    if (typeof f.sha256 !== 'string' || !HEX64.test(f.sha256) || typeof f.data !== 'string') return null;
+    const data = Buffer.from(f.data, 'base64');
+    if (data.length === 0 || data.length > cap || data.length !== f.sizeBytes || sniff(data) !== mimeType) return null;
+    if (crypto.createHash('sha256').update(data).digest('hex') !== f.sha256) return null;
+    const dim = (x: unknown) => (typeof x === 'number' && Number.isSafeInteger(x) && x >= 1 && x <= 100_000 ? x : undefined);
+    const width = dim(f.width);
+    const height = dim(f.height);
+    total += data.length;
+    out.push({ fileName, mimeType, sizeBytes: data.length, sha256: f.sha256, ...(width && height ? { width, height } : {}), data });
+  }
+  return total <= MAX_DELIVERY_ATTACHMENT_BYTES ? out : null;
 }
 
 function parseSeen(v: unknown): ZaloSeenTarget | null {
@@ -151,8 +196,18 @@ export function createCareControl(deps: CareControlDeps): CareControl {
     const kind = body.threadKind;
     const epoch = typeof body.ownerEpoch === 'number' && Number.isSafeInteger(body.ownerEpoch) ? body.ownerEpoch : null;
     const actor = typeof body.actor === 'string' && ACTORS.includes(body.actor) ? (body.actor as CareActorType) : 'manual';
-    if (!threadId || !requestId || (kind !== 'user' && kind !== 'group') || text.trim() === '' || text.length > MAX_TEXT) {
+    const hasFiles = body.files !== undefined && body.files !== null;
+    if (!threadId || !requestId || (kind !== 'user' && kind !== 'group') || (text.trim() === '' && !hasFiles) || text.length > MAX_TEXT) {
       return { status: 400, data: { ok: false, kind: 'rejected', message: 'invalid send request' } };
+    }
+    // Files: an owner-typed delivery only (a bot never attaches files), and only bytes that check out.
+    let files: ZaloOutgoingFile[] | undefined;
+    if (hasFiles) {
+      if (body.actor !== 'manual') return { status: 400, data: { ok: false, kind: 'rejected', message: 'only the owner can send files' } };
+      const parsed = parseFiles(body.files);
+      if (!parsed) return { status: 400, data: { ok: false, kind: 'rejected', message: 'invalid files' } };
+      if (body.quote !== undefined && body.quote !== null) return { status: 400, data: { ok: false, kind: 'rejected', message: 'a quoted reply cannot carry files' } };
+      files = parsed;
     }
 
     // Ownership first: nothing below runs for an account Care does not own.
@@ -171,11 +226,14 @@ export function createCareControl(deps: CareControlDeps): CareControl {
     }
 
     const key = `${zid}|${requestId}`;
-    const hash = crypto.createHash('sha256').update(JSON.stringify(quote ? [threadId, kind, text, quote.msgId] : [threadId, kind, text])).digest('hex');
+    const hash = crypto
+      .createHash('sha256')
+      .update(JSON.stringify([threadId, kind, text, quote?.msgId ?? '', ...(files ?? []).map((f) => f.sha256)]))
+      .digest('hex');
     const known = ledger.get(key);
     if (known) {
       if (known.hash !== hash) return { status: 409, data: { ok: false, kind: 'rejected', message: 'requestId was used with a different payload' } };
-      if (known.state === 'accepted') return { status: 200, data: { ok: true, msgId: known.msgId, tsMs: known.tsMs, repeated: true } };
+      if (known.state === 'accepted') return { status: 200, data: { ok: true, msgId: known.msgId, partIds: known.partIds, tsMs: known.tsMs, repeated: true } };
       if (known.state === 'started' || known.state === 'uncertain') {
         return { status: 200, data: { ok: false, kind: 'unresolved', message: 'An earlier attempt of this request is unresolved; not sending again' } };
       }
@@ -185,7 +243,15 @@ export function createCareControl(deps: CareControlDeps): CareControl {
     const entry: LedgerEntry = { state: 'started', hash };
     remember(key, entry); // persisted-before-RPC equivalent for the daemon's lifetime
     try {
-      const ack = await deps.transport.send(zid, { threadId, threadKind: kind as ZaloThreadKind, text, requestId, ...(quote ? { quote } : {}) });
+      const ack = await deps.transport.send(zid, {
+        threadId,
+        threadKind: kind as ZaloThreadKind,
+        text,
+        requestId,
+        actor,
+        ...(quote ? { quote } : {}),
+        ...(files ? { files } : {}),
+      });
       if (!ack.msgId) {
         entry.state = 'uncertain';
         deps.onAccepted?.(zid, (deps.now ?? Date.now)());
@@ -193,9 +259,10 @@ export function createCareControl(deps: CareControlDeps): CareControl {
       }
       entry.state = 'accepted';
       entry.msgId = ack.msgId;
+      if (ack.partIds?.length) entry.partIds = ack.partIds;
       entry.tsMs = ack.tsMs ?? (deps.now ?? Date.now)();
       deps.onAccepted?.(zid, entry.tsMs);
-      return { status: 200, data: { ok: true, msgId: ack.msgId, tsMs: entry.tsMs } };
+      return { status: 200, data: { ok: true, msgId: ack.msgId, ...(ack.partIds?.length ? { partIds: ack.partIds } : {}), tsMs: entry.tsMs } };
     } catch (e) {
       const f = failure(e);
       const definite = ['not_connected', 'session_expired', 'send_locked', 'fenced', 'rate_limited', 'rejected'].includes(f.kind);

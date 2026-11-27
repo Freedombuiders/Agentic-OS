@@ -37,6 +37,8 @@ export interface CareReplyRequest {
   target: CareChatReplyTarget | CareEmailReplyTarget;
   /** Private delivery envelope; only ever present for email. The port enforces the `bcc` capability. */
   bcc?: string[];
+  /** Owner uploads to send with a chat reply (outbound-media-store ids); chat only. */
+  attachments?: Array<{ mediaId: string }>;
   /** Conversation revision the operator saw; the port may use it for stale-context checks. */
   expectedConversationRevision?: number;
 }

@@ -72,7 +72,7 @@ export type OutboxAttemptOutcome = 'accepted' | 'uncertain' | 'retryable' | 'ter
 
 /** The immutable part of a delivery: what a DeliveryCommand carries besides runtime fields. */
 export type OutboxPayload =
-  | Pick<ChatDeliveryCommand, 'kind' | 'channel' | 'text' | 'target'>
+  | Pick<ChatDeliveryCommand, 'kind' | 'channel' | 'text' | 'target' | 'attachments'>
   | Pick<EmailDeliveryCommand, 'kind' | 'channel' | 'text' | 'target' | 'bcc'>;
 
 export interface OutboxIntentRecord {
@@ -332,6 +332,14 @@ function err(code: ConstructorParameters<typeof CareError>[0], message: string, 
   throw new CareError(code, message, status, details);
 }
 
+/** A bot never attaches files: only an owner-typed (`manual`) intent may carry attachments. Checked in SQL's caller, here. */
+function refuseNonOwnerFiles(payload: OutboxPayload, actor: string): void {
+  const files = payload.kind === 'chat' ? payload.attachments : (payload as { attachments?: unknown }).attachments;
+  if (Array.isArray(files) && files.length > 0 && (payload.kind !== 'chat' || actor !== 'manual')) {
+    err('INVALID_COMMAND', 'Only a message the owner sends can carry files', 400);
+  }
+}
+
 // ── Store ────────────────────────────────────────────────────────────────────────────────────
 
 export class CareOutboxStore {
@@ -425,6 +433,7 @@ export class CareOutboxStore {
         err('INVALID_TARGET', `Payload channel '${input.payload.channel}' does not match account channel '${account.channel}'`, 400);
       }
       requireNonEmptyString(input.adapterRetryToken, 'adapterRetryToken', 128);
+      refuseNonOwnerFiles(input.payload, input.actor);
 
       const existing = this.db
         .prepare('SELECT * FROM care_delivery_intents WHERE account_id = ? AND client_request_id = ?')
@@ -510,6 +519,7 @@ export class CareOutboxStore {
       const editable = row.status === 'draft' || ((row.status === 'pending' || row.status === 'needs_review') && row.attempt_count === 0);
       if (!editable) err('CONFIGURATION_CONFLICT', `Intent in status '${row.status}' can no longer be edited`, 409);
       if (row.channel !== input.payload.channel) err('INVALID_TARGET', 'Channel of an intent is immutable', 400);
+      refuseNonOwnerFiles(input.payload, row.actor);
 
       const now = input.nowMs ?? Date.now();
       this.db

@@ -16,8 +16,11 @@
  *    may have left the process can double-send. Here a network failure is reported as such and the
  *    Care outbox decides (uncertain -> reconcile / manual review).
  *
- * Gaps versus what Care would like (reported, not papered over): no quoted replies, no seen marker, no
- * attachment sending through DeliveryCommand, the daily message count in `ZaloLimiter` is read from
+ * Owner files (DeliveryCommand.attachments, actor 'manual' only) go through the same `api.sendMessage` call with in-memory
+ * `attachments`; text and each file are separate Zalo messages (except a single photo's caption), so a failure part-way is
+ * uncertain, never "not sent".
+ *
+ * Gaps versus what Care would like (reported, not papered over): no quoted replies, no seen marker, the daily message count in `ZaloLimiter` is read from
  * `zalo_messages` (messages sent by Care are not in it, hence `coreSentToday`), the restriction
  * auto-lock lives inside `ZaloSender` and is therefore not applied to Care sends (the adapter only
  * HONOURS an existing lock via `sendState`).
@@ -50,8 +53,19 @@ export interface ZcaListenerLike {
   requestOldMessages(type: number, cursor: string | null): unknown;
 }
 
+/** zca-js `AttachmentSource` for in-memory bytes (the extension of `filename` decides how Zalo treats the file). */
+export interface ZcaAttachmentLike {
+  data: Buffer;
+  filename: `${string}.${string}`;
+  metadata: { totalSize: number; width?: number; height?: number };
+}
+
 export interface ZcaApiLike {
-  sendMessage(content: { msg: string; quote?: Record<string, unknown> }, threadId: string, type: number): Promise<{ message?: { msgId?: number | string } | null }>;
+  sendMessage(
+    content: { msg: string; quote?: Record<string, unknown>; attachments?: ZcaAttachmentLike[] },
+    threadId: string,
+    type: number,
+  ): Promise<{ message?: { msgId?: number | string } | null; attachment?: Array<{ msgId?: number | string } | null> }>;
   /** zca-js `sendSeenEvent`; present on the real API object, optional here so older fakes keep compiling. */
   sendSeenEvent?(messages: Record<string, unknown> | Array<Record<string, unknown>>, type?: number): Promise<{ status?: number }>;
   getGroupChatHistory(groupId: string, count: number): Promise<{ groupMsgs?: unknown[] }>;
@@ -105,6 +119,19 @@ export interface ZcaTransportDeps {
   quoteReplies?: boolean;
   /** OPT-IN, default OFF, NOT verified natively: the seen marker (`sendSeenEvent`). When off, `features().markRead` is false. */
   seenMarker?: boolean;
+  /**
+   * Owner files (JPEG/PNG/WebP/PDF) through zca-js `sendMessage({ attachments })`. Default ON; NOT verified against the
+   * native service by tests (only a fake API). `false` advertises no media at all.
+   */
+  sendFiles?: boolean;
+}
+
+/** What this adapter can send as files when `sendFiles` is on (GIF needs zca-js's thumbnail path: left out). */
+export const ZCA_SEND_MEDIA: readonly string[] = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+/** zca-js folds the text into the photo as its caption only for ONE jpg/png/webp; otherwise the text is its own message. */
+function captionFits(files: readonly { mimeType: string }[]): boolean {
+  return files.length === 1 && files[0].mimeType.startsWith('image/');
 }
 
 /** Read-only view of the operator switches on the legacy account row (the nick's lock is honoured, never set). */
@@ -188,7 +215,7 @@ export class ZcaZaloTransport implements ZaloTransport {
       quote: this.deps.quoteReplies === true,
       typing: true,
       markRead: this.deps.seenMarker === true,
-      sendMedia: [],
+      sendMedia: this.deps.sendFiles === false || this.locked(accountId) ? [] : [...ZCA_SEND_MEDIA],
       fetchMedia: true,
       history: { group: true, directPush: true },
     };
@@ -233,23 +260,58 @@ export class ZcaZaloTransport implements ZaloTransport {
     if (this.locked(accountId)) throw new ZaloTransportError('send_locked', 'Nick đang bị khoá gửi hoặc đã tắt gửi tin');
     // never downgrade a quoted reply to a plain message: with quoting off the request is refused before anything is spent or sent
     if (request.quote && this.deps.quoteReplies !== true) throw new ZaloTransportError('rejected', 'Quoted replies are not enabled for this transport');
+    const files = request.files ?? [];
+    if (files.length > 0) {
+      if (request.actor !== 'manual') throw new ZaloTransportError('rejected', 'Only the owner can send files');
+      if (request.quote) throw new ZaloTransportError('rejected', 'A quoted reply cannot carry files');
+      if (this.deps.sendFiles === false || files.some((f) => !ZCA_SEND_MEDIA.includes(f.mimeType))) {
+        throw new ZaloTransportError('rejected', 'This file type cannot be sent');
+      }
+    }
+    if (request.text.trim() === '' && files.length === 0) throw new ZaloTransportError('rejected', 'Nothing to send');
+    // Text and files are separate Zalo messages unless the text rides as the caption of a single photo.
+    const parts = files.length + (request.text.trim() !== '' && !captionFits(files) ? 1 : 0);
     const status = this.rateStatus(accountId);
     if (!status.ok) {
       throw new ZaloTransportError(status.reason === 'locked' ? 'send_locked' : 'rate_limited', `Zalo budget: ${status.reason ?? 'limit'}`, status.retryAfterMs);
     }
     const now = this.now();
     // Counted before the call, like the legacy sender: a lost ack still spent the budget.
-    this.deps.limiter.record(accountId, 'message', 1);
+    this.deps.limiter.record(accountId, 'message', Math.max(1, parts));
     this.noteCoreSend(accountId, now);
     try {
       const res = await api.sendMessage(
-        { msg: request.text, ...(request.quote ? { quote: { ...request.quote } } : {}) },
+        {
+          msg: request.text,
+          ...(request.quote ? { quote: { ...request.quote } } : {}),
+          ...(files.length
+            ? {
+                attachments: files.map((f) => ({
+                  data: f.data,
+                  filename: f.fileName as `${string}.${string}`,
+                  metadata: { totalSize: f.sizeBytes, ...(f.width && f.height ? { width: f.width, height: f.height } : {}) },
+                })),
+              }
+            : {}),
+        },
         request.threadId,
         request.threadKind === 'group' ? ThreadType.Group : ThreadType.User,
       );
-      const msgId = res?.message?.msgId;
-      return { ...(msgId !== undefined && msgId !== null && String(msgId) !== '' ? { msgId: String(msgId) } : {}), tsMs: this.now() };
+      if (files.length === 0) {
+        const msgId = res?.message?.msgId;
+        return { ...(msgId !== undefined && msgId !== null && String(msgId) !== '' ? { msgId: String(msgId) } : {}), tsMs: this.now() };
+      }
+      // Every part must be named, or the delivery cannot be proven (uncertain -> reconcile / review, never a resend).
+      const results = [res?.message ?? null, ...(res?.attachment ?? [])].filter((r) => r !== null && r !== undefined);
+      const ids = results.map((r) => (r?.msgId === undefined || r?.msgId === null ? '' : String(r.msgId)));
+      if (ids.length < parts || ids.some((id) => id === '')) return { tsMs: this.now() };
+      return { msgId: ids[0], partIds: ids, tsMs: this.now() };
     } catch (err) {
+      // With several parts an error may come after some of them went out (zca-js sends the text, then uploads and
+      // sends each file): nothing proves "not sent", so it is uncertain whatever Zalo said.
+      if (parts > 1 && !(err instanceof ZaloTransportError)) {
+        return Promise.reject(new ZaloTransportError('unknown', `Zalo send of several parts failed part-way: ${String((err as Error)?.message ?? err).slice(0, 200)}`));
+      }
       throw this.classify(err);
     }
   }

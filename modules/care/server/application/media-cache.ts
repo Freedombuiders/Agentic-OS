@@ -42,6 +42,11 @@ export interface CareMediaCacheDeps {
   stores: Pick<CareStores, 'messages' | 'accounts'>;
   connectors: ConnectorRegistry;
   now?: () => number;
+  /**
+   * Bytes of a file the owner sent from the inbox (outbound-media-store), for an attachment without a URL on one of
+   * our own outgoing messages. Null when it is not such a file. The bytes are sniffed like any fetched image.
+   */
+  localSource?: (msg: CareMessageRecord, attachment: CareAttachmentDescriptor) => Buffer | null;
   /** A copy that could not be made (logging hook; the error never carries the media URL). */
   onError?: (err: unknown, messageId: string, index: number) => void;
 }
@@ -133,14 +138,24 @@ export class CareMediaCache {
     const k = `${msg.id}:${index}`;
     const failed = this.failedAt.get(k);
     if (failed !== undefined && this.now() - failed < MEDIA_RETRY_MS) return null;
-    if (!a.url) return null;
+    let local: Buffer | null = null;
+    if (!a.url && msg.direction === 'out' && this.deps.localSource) {
+      try {
+        local = this.deps.localSource(msg, a);
+      } catch {
+        local = null;
+      }
+    }
+    if (!a.url && !local) return null;
     const account = this.deps.stores.accounts.getAccount(msg.accountId);
     const connector = account ? this.deps.connectors.forAccount(account) : null;
     // The channel module is off: nothing to fetch with right now, and not a failure of this link.
-    if (!connector) return null;
+    if (!connector && !local) return null;
 
     try {
-      const res = await connector.fetchAttachment({ accountId: msg.accountId, attachmentId: a.id, mediaUrl: a.url });
+      const res = local
+        ? { buffer: local }
+        : await connector!.fetchAttachment({ accountId: msg.accountId, attachmentId: a.id, mediaUrl: a.url! });
       if (res.buffer.length > MEDIA_MAX_BYTES) throw new Error('media is larger than the cache limit');
       const mimeType = sniffImage(res.buffer);
       if (!mimeType) throw new Error('media is not an image');

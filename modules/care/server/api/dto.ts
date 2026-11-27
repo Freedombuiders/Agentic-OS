@@ -53,6 +53,17 @@ export interface CareApiPage<T> {
 }
 
 // ── lifecycle / accounts ──────────────────────────────────────────────────────────────────────
+/** `POST /outbox/media`: one owner upload, ready to go in `attachments` of a reply. */
+export interface CareOutboundMediaDto {
+  mediaId: string;
+  /** Display name; its extension matches the sniffed type. */
+  name: string;
+  kind: 'image' | 'file';
+  mime: string;
+  size: number;
+  sha256: string;
+}
+
 export interface CareAccountDto {
   id: string;
   channel: CareApiChannel;

@@ -9,7 +9,7 @@
  */
 
 import { callZaloDaemon, ZaloDaemonUnavailableError, type ControlResponse } from '../../control.js';
-import { fetchMediaBytes } from './zca-transport.js';
+import { fetchMediaBytes, ZCA_SEND_MEDIA } from './zca-transport.js';
 import {
   ZaloTransportError,
   type ZaloAuthStart,
@@ -51,7 +51,8 @@ const UNREACHABLE_FEATURES: ZaloFeatures = {
   quote: false,
   typing: false,
   markRead: false,
-  sendMedia: [],
+  // like text: still "possible", a send fails definitely (not connected) and is retried, rather than parked for review
+  sendMedia: [...ZCA_SEND_MEDIA],
   fetchMedia: true,
   history: { group: true, directPush: true },
 };
@@ -146,13 +147,17 @@ export class DaemonZaloTransport implements ZaloTransport {
     let res: ControlResponse<{
       ok?: boolean;
       msgId?: string;
+      partIds?: unknown;
       tsMs?: number;
       kind?: string;
       message?: string;
       retryAfterMs?: number;
     }>;
     try {
-      res = await this.call('POST', this.route(careAccountId, 'send'), { body: request, timeoutMs: 30_000 });
+      // Files travel as base64 over the loopback channel (never as a plaintext temp file); an upload to Zalo takes longer.
+      const files = request.files?.map(({ data, ...meta }) => ({ ...meta, data: data.toString('base64') }));
+      const body = files?.length ? { ...request, files } : request;
+      res = await this.call('POST', this.route(careAccountId, 'send'), { body, timeoutMs: files?.length ? 120_000 : 30_000 });
     } catch (e) {
       if (e instanceof ZaloTransportError) throw e;
       if (neverReached(e)) throw new ZaloTransportError('not_connected', 'Zalo daemon is not running');
@@ -162,9 +167,15 @@ export class DaemonZaloTransport implements ZaloTransport {
     this.snapshots.delete(careAccountId);
     if (res.status === 401 || res.status === 404) throw new ZaloTransportError('not_connected', `Zalo daemon refused the send (${res.status})`);
     const data = res.data ?? {};
-    if (res.status === 400) throw new ZaloTransportError('rejected', data.message ?? 'Zalo daemon refused the request');
+    // 400 = refused on validation, 413 = body over the daemon's cap: both before anything was sent.
+    if (res.status === 400 || res.status === 413) throw new ZaloTransportError('rejected', data.message ?? 'Zalo daemon refused the request');
     if (data.ok === true) {
-      return { ...(typeof data.msgId === 'string' && data.msgId ? { msgId: data.msgId } : {}), ...(typeof data.tsMs === 'number' ? { tsMs: data.tsMs } : {}) };
+      const partIds = Array.isArray(data.partIds) ? data.partIds.filter((p): p is string => typeof p === 'string' && p.length > 0) : [];
+      return {
+        ...(typeof data.msgId === 'string' && data.msgId ? { msgId: data.msgId } : {}),
+        ...(partIds.length ? { partIds } : {}),
+        ...(typeof data.tsMs === 'number' ? { tsMs: data.tsMs } : {}),
+      };
     }
     if (res.status >= 500) throw new ZaloTransportError('timeout', `Zalo daemon error (${res.status}) during send`);
     const kind = (typeof data.kind === 'string' && ALL_KINDS.has(data.kind) ? data.kind : 'unknown') as ZaloTransportErrorKind;

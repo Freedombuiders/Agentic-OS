@@ -11,7 +11,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { validateDeliveryCommand, type DeliveryCommand } from '../../../_lib/care-kit/contract.js';
-import type { CareReplyAcceptedDto } from './dto.js';
+import type { CareOutboundMediaDto, CareReplyAcceptedDto } from './dto.js';
 import { ApiError, capability, invalid, notFound } from './errors.js';
 import { withSignatureOnce } from '../application/agent-output.js';
 import { requireDispatch } from './gate.js';
@@ -21,6 +21,8 @@ import { idParam } from './util.js';
 
 const address = z.string().min(3).max(320);
 const MAX_ATTACHMENTS = 10;
+/** One upload: the largest per-type cap (PDF) plus multipart overhead. */
+const MAX_UPLOAD_BODY = 21 * 1024 * 1024;
 const MAX_STYLES = 200;
 const MAX_MENTIONS = 50;
 const replySchema = z
@@ -30,7 +32,7 @@ const replySchema = z
     channel: z.string().min(1).max(32).optional(),
     // Empty text is re-checked below.
     text: z.string().max(100_000),
-    /** Not supported yet: rejected with a capability error. */
+    /** Owner uploads (`POST /outbox/media`) of THIS conversation; chat accounts with `delivery.attachments` only. */
     attachments: z.array(z.object({ mediaId: z.string().min(1).max(128) }).strict()).max(MAX_ATTACHMENTS).optional(),
     /** Not supported yet: rejected with a capability error. */
     styles: z
@@ -90,8 +92,10 @@ export function registerReplyRoutes(sub: Hono, ctx: CareApiContext): void {
     const port = requirePort(ctx);
     const m = ctx.model();
     const body = await parseBody(c, replySchema);
-    if (body.text.length === 0) throw invalid();
-    if (body.attachments?.length) throw capability('Attachments are not supported for this account.');
+    const files = body.attachments ?? [];
+    // A caption-less photo is a message: empty text is fine only when files go with it.
+    if (body.text.length === 0 && files.length === 0) throw invalid();
+    if (files.length > 0 && !ctx.outboundMedia) throw capability('Attachments are not supported for this account.');
     if (body.styles?.length || body.mentions?.length) throw capability('Text formatting and mentions are not supported for this account.');
 
     const conv = m.stores.conversations.getConversation(id);
@@ -125,6 +129,7 @@ export function registerReplyRoutes(sub: Hono, ctx: CareApiContext): void {
       ownerEpoch: account.ownerEpoch,
       text,
     };
+    if (files.length > 0 && account.channel !== 'zalo') throw capability('Attachments are not supported for this account.');
     if (account.channel === 'email') {
       if (body.target?.topicId !== undefined) throw new ApiError('INVALID_TARGET', 400, 'topicId is not valid for email.');
       const to = body.target?.to ?? [];
@@ -150,6 +155,8 @@ export function registerReplyRoutes(sub: Hono, ctx: CareApiContext): void {
         ...(body.target?.topicId ? { topicId: body.target.topicId } : {}),
       };
       probe = { ...common, kind: 'chat', channel: account.channel, target };
+      // The descriptors are filled in by the outbox from the stored uploads; here only the text rule needs the count.
+      if (files.length > 0 && text.length === 0) probe = { ...probe, text: ' ' };
     }
     // Reuse the connector contract's structural validation (addresses, header safety, topic id).
     validateDeliveryCommand(probe);
@@ -164,6 +171,7 @@ export function registerReplyRoutes(sub: Hono, ctx: CareApiContext): void {
       text,
       target,
       ...(body.bcc ? { bcc: body.bcc } : {}),
+      ...(files.length ? { attachments: files.map((f) => ({ mediaId: f.mediaId })) } : {}),
       ...(body.expectedConversationRevision !== undefined ? { expectedConversationRevision: body.expectedConversationRevision } : {}),
     };
     // expectedConversationRevision is NOT compared here: a retry of an accepted request must still
@@ -177,6 +185,52 @@ export function registerReplyRoutes(sub: Hono, ctx: CareApiContext): void {
     const dto: CareReplyAcceptedDto = { intentId: accepted.intent.id, duplicate: accepted.duplicate, intent: accepted.intent };
     c.header('Location', `/api/m/care/outbox/${encodeURIComponent(accepted.intent.id)}`);
     return c.json(dto, 202);
+  });
+
+  /**
+   * `POST /outbox/media` (multipart: `conversationId`, `file`): the owner uploads ONE image or PDF to send in that
+   * conversation. The server sniffs the type, checks the size, hashes and seals the bytes; the answer is the id to pass
+   * in `attachments` of the reply. Owner route (S1: `/api/m/care/outbox/*`); sending itself still goes through the outbox.
+   */
+  sub.post('/outbox/media', async (c) => {
+    const store = ctx.outboundMedia;
+    if (!store) throw capability('Attachments are not supported for this account.');
+    const declared = Number(c.req.header('content-length') ?? 0);
+    if (declared > MAX_UPLOAD_BODY) throw new ApiError('INVALID_COMMAND', 413, 'The file is too large.', { details: { reason: 'FILE_TOO_LARGE' } });
+    let form: Record<string, string | File | (string | File)[]>;
+    try {
+      form = await c.req.parseBody();
+    } catch {
+      throw invalid();
+    }
+    const conversationId = typeof form.conversationId === 'string' ? form.conversationId : '';
+    const file = form.file;
+    if (!conversationId || !file || typeof file === 'string' || Array.isArray(file) || typeof file.arrayBuffer !== 'function') throw invalid();
+    if (file.size > MAX_UPLOAD_BODY) throw new ApiError('INVALID_COMMAND', 413, 'The file is too large.', { details: { reason: 'FILE_TOO_LARGE' } });
+
+    const m = ctx.model();
+    const conv = m.stores.conversations.getConversation(idParam(conversationId));
+    if (!conv || !ctx.canReadSource(conv.accountId)) throw notFound();
+    const account = m.stores.accounts.getAccount(conv.accountId);
+    if (!account) throw notFound();
+    if (account.channel !== 'zalo' || account.writeOwner !== 'core') throw capability('Attachments are not supported for this account.');
+
+    const { record, created } = store.save({
+      accountId: account.id,
+      conversationId: conv.id,
+      bytes: Buffer.from(await file.arrayBuffer()),
+      fileName: file.name,
+      nowMs: ctx.now(),
+    });
+    const dto: CareOutboundMediaDto = {
+      mediaId: record.id,
+      name: record.fileName,
+      kind: record.mimeType.startsWith('image/') ? 'image' : 'file',
+      mime: record.mimeType,
+      size: record.sizeBytes,
+      sha256: record.sha256,
+    };
+    return c.json(dto, created ? 201 : 200);
   });
 
   sub.get('/outbox/:id', async (c) => {

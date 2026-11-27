@@ -10,6 +10,7 @@ import type { CareAccountRecord } from '../../../_lib/care-kit/types.js';
 import type { CareCustomerOps } from '../application/customer-ops.js';
 import type { CareMediaCache } from '../application/media-cache.js';
 import type { CareOutboxService } from '../application/outbox-service.js';
+import type { CareOutboundMediaStore } from '../persistence/outbound-media-store.js';
 import type { ConnectorRegistry } from '../connectors/registry.js';
 import type { BacklogSource } from '../runtime/backlog.js';
 import type { CareWorkflowService } from '../workflow/contract.js';
@@ -34,6 +35,8 @@ export interface CareApiContext {
   actor: string;
   /** Inbox v2: workflow state, notes, canned replies. Throws a typed 503 like model() when the store is unavailable. */
   workflow(): CareWorkflowService;
+  /** The owner's uploads (files to send in a chat); absent: uploads answer 422 and accounts say `attachments: false`. */
+  outboundMedia: Pick<CareOutboundMediaStore, 'save'> | undefined;
   /** Stored copies of chat images; absent: the media route answers 404. */
   media: Pick<CareMediaCache, 'get'> | undefined;
   /** Channel connectors (names and avatars); absent: the profiles route answers 404 and rows carry no picture. */
