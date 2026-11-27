@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useApi, useAuthState, useAuthStore } from '@/auth/context';
 import { usePairingState, usePairingStore } from '@/pairing/context';
+import { NotificationSettings } from '@/push/NotificationSettings';
 import { errorMessageKey } from '@/api/errors';
 import { LANGS, useI18n, type Lang } from '@/i18n';
 import { formatDate } from '@/lib/format';
@@ -64,6 +65,10 @@ export default function SettingsScreen() {
 
         <Section title={t('settings.machine')}>
           <MachineSection />
+        </Section>
+
+        <Section title={t('notify.title')}>
+          <NotificationSettings />
         </Section>
 
         <Section title={t('settings.language')}>

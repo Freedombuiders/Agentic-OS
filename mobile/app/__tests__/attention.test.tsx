@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fakeInbox } from '@/test/fake-inbox';
 import { attentionItem, fakeMachine, machine, pairedSecrets } from '@/test/fake-machine';
 import { fakeApi, makePairing, memorySecrets, renderScreen } from '@/test/helpers';
 import AttentionScreen from '../(tabs)/index';
@@ -47,6 +48,26 @@ describe('Cần bạn tab', () => {
     const pairing = makePairing(api, { secrets: memorySecrets(pairedSecrets()), fetch: m.fetchImpl });
     await renderScreen(<AttentionScreen />, { api, pairing });
     expect(await screen.findByText('Máy ở nhà đã thu hồi điện thoại này. Ghép lại nếu cần.')).toBeTruthy();
+  });
+
+  it('a draft item opens its chat; another item can be marked as seen', async () => {
+    const inbox = fakeInbox();
+    const m = fakeMachine({
+      handle: inbox.handle,
+      items: [
+        attentionItem({ key: 'module:care:care:draft:c1', kind: 'module', title: 'Có nháp trả lời khách đang chờ duyệt', target: { type: 'conversation', conversationId: 'c1' } }),
+        attentionItem({ key: 'module:learn:weekly', kind: 'module', title: 'Tổng kết tuần đã sẵn sàng', taskId: null }),
+      ],
+    });
+    const api = fakeApi();
+    const pairing = makePairing(api, { secrets: memorySecrets(pairedSecrets()), fetch: m.fetchImpl });
+    await renderScreen(<AttentionScreen />, { api, pairing });
+    await fireEvent.press(await screen.findByTestId('attention-module:care:care:draft:c1'));
+    expect(mockPush).toHaveBeenCalledWith('/inbox/c1');
+    expect(screen.queryByTestId('resolve-module:care:care:draft:c1')).toBeNull(); // a draft is approved in its chat
+    await fireEvent.press(screen.getByTestId('resolve-module:learn:weekly'));
+    await waitFor(() => expect(screen.queryByText('Tổng kết tuần đã sẵn sàng')).toBeNull());
+    expect(inbox.state.resolved).toEqual(['module:learn:weekly']);
   });
 
   it('nothing waiting: an empty state', async () => {

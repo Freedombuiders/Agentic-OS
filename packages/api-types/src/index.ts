@@ -220,9 +220,143 @@ export interface MobileAttentionItem {
   taskId: number | null;
   moduleId: string | null;
   createdAt: string;
+  /** T25: where tapping the item leads on the phone. */
+  target: MobileTarget;
 }
+
+/** T25: a screen on the phone. `conversation` opens that chat; `attention` stays on Cần bạn. */
+export type MobileTarget = { type: 'conversation'; conversationId: string } | { type: 'attention' };
 
 /** GET /mobile/attention */
 export interface MobileAttentionResponse {
   items: MobileAttentionItem[];
+}
+
+// ---------------------------------------------------------------- T25: inbox, drafts, replies, push on the phone
+
+/** The three inbox filters: everything, unread, the customer waits for an answer. */
+export type MobileInboxFilter = 'all' | 'unread' | 'unanswered';
+/** Per-conversation bot mode (care `PUT /conversations/:id/ai`). */
+export type MobileBotMode = 'auto' | 'draft' | 'off';
+/**
+ * The state label the machine computes for a conversation (T07):
+ * review = Chờ bạn duyệt, active = Bot đang chăm, yielded = Bot nhường bạn, handoff = Chuyển cho bạn, none = Chưa gán bot.
+ */
+export type MobileBotLabel = 'review' | 'active' | 'yielded' | 'handoff' | 'none';
+
+export interface MobileConversation {
+  id: string;
+  title: string;
+  channel: string;
+  isGroup: boolean;
+  /** one-line preview of the newest message, or null */
+  preview: string | null;
+  previewFromCustomer: boolean;
+  lastActivityAt: string;
+  unread: boolean;
+  /** the customer wrote last and waits for an answer */
+  waiting: boolean;
+  label: MobileBotLabel;
+  pendingDrafts: number;
+  paused: boolean;
+  /** care's conversation revision; the phone passes it back when it sends */
+  revision: number;
+}
+
+/** GET /mobile/inbox?filter=&cursor= */
+export interface MobileInboxResponse {
+  items: MobileConversation[];
+  nextCursor: string | null;
+}
+
+/** GET /mobile/inbox/:id, and the answer of PUT /mobile/inbox/:id/mode */
+export interface MobileConversationResponse {
+  conversation: MobileConversation;
+  /** what the bot does here: auto = replies by itself, draft = writes drafts for you, off = stays out */
+  mode: MobileBotMode;
+}
+
+export type MobileSenderRole = 'customer' | 'self' | 'operator' | 'agent' | 'system';
+
+export interface MobileMessage {
+  id: string;
+  direction: 'in' | 'out';
+  /** customer, self (sent from the Zalo app outside AgenticOS), operator (the owner from AgenticOS), agent (the bot) */
+  senderRole: MobileSenderRole;
+  senderName: string | null;
+  text: string;
+  /** the message has pictures or files; the phone shows a placeholder in this version */
+  hasAttachments: boolean;
+  deleted: boolean;
+  sentAt: string;
+}
+
+/** GET /mobile/inbox/:id/messages?before=|after= (40 at a time). Oldest first. */
+export interface MobileMessagesResponse {
+  items: MobileMessage[];
+  /** pass as `before` to load older messages; null at the start of the conversation */
+  olderCursor: string | null;
+  /** pass as `after` to poll for newer messages */
+  newerCursor: string | null;
+}
+
+export interface MobileDraft {
+  id: string;
+  conversationId: string;
+  text: string;
+  /** the revision the owner is looking at; approving another one is refused */
+  revision: number;
+  status: 'draft' | 'needs_review';
+  /** why the bot stopped and asks the owner (free text from the machine), or null */
+  reason: string | null;
+  createdAt: string;
+}
+
+/** GET /mobile/inbox/:id/draft */
+export interface MobileDraftResponse {
+  draft: MobileDraft | null;
+}
+
+/** POST /mobile/drafts/:id/approve. With `text`, the edit becomes a new revision and that revision is approved ("Sửa rồi gửi"). */
+export interface MobileApproveRequest {
+  expectedRevision: number;
+  text?: string;
+}
+
+/** Answer of approve / discard. */
+export interface MobileDraftActionResponse {
+  id: string;
+  status: string;
+  revision: number;
+}
+
+/** POST /mobile/inbox/:id/send. `clientRequestId` is made on the phone: a retry or double tap sends one message. */
+export interface MobileSendRequest {
+  clientRequestId: string;
+  text: string;
+}
+
+export interface MobileSendResponse {
+  intentId: string;
+  status: string;
+  duplicate: boolean;
+}
+
+/** PUT /mobile/inbox/:id/mode */
+export interface MobileModeRequest {
+  mode: MobileBotMode;
+}
+
+/** PUT /mobile/push-token. `token: null` turns notifications off for this phone. */
+export interface MobilePushTokenRequest {
+  token: string | null;
+  /** "HH:MM" in the phone's own time; null = no quiet hours */
+  quietHours?: { start: string; end: string } | null;
+  utcOffsetMinutes?: number;
+}
+
+/** GET /mobile/push/:ref: what a notification was about. */
+export interface MobilePushRefResponse {
+  target: MobileTarget;
+  count: number;
 }

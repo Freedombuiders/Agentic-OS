@@ -1,6 +1,6 @@
 # Open AgenticOS: app điện thoại
 
-App Expo (React Native) đi kèm bản máy tính (giả định G4). Nó nói chuyện với cloud (`../cloud`): đăng nhập Google, xem kho dữ liệu, cài đặt tài khoản, danh sách máy và vé ghép; và, sau khi ghép, **nói thẳng với máy ở nhà** qua đường hầm của máy (cổng `/mobile/*`, xem `docs/dev/MOBILE-GATEWAY.md`). Tab "Cần bạn" hiện danh sách việc chờ chủ trên máy, chỉ đọc. Duyệt, trả lời, "Hộp thư", thông báo đẩy (T25) và giọng nói **chưa có**. Nút "Cài xuống máy tính" ở chi tiết gói vẫn khoá, ghi rõ "sắp có". Điện thoại **không bao giờ tải file gói**.
+App Expo (React Native) đi kèm bản máy tính (giả định G4). Nó nói chuyện với cloud (`../cloud`): đăng nhập Google, xem kho dữ liệu, cài đặt tài khoản, danh sách máy và vé ghép; và, sau khi ghép, **nói thẳng với máy ở nhà** qua đường hầm của máy (cổng `/mobile/*`, xem `docs/dev/MOBILE-GATEWAY.md`). Tab "Cần bạn" hiện danh sách việc chờ chủ trên máy; tab "Hộp thư" đọc và trả lời khách Zalo, duyệt, sửa hoặc bỏ nháp của bot, đổi chế độ bot; máy ở nhà gửi thông báo đẩy khi có việc mới (T25). Giọng nói **chưa có**. Nút "Cài xuống máy tính" ở chi tiết gói vẫn khoá, ghi rõ "sắp có". Điện thoại **không bao giờ tải file gói**.
 
 | | |
 |---|---|
@@ -81,7 +81,10 @@ npx expo run:ios       # hoặc run:android, build cục bộ, cần Xcode / And
 - **Ghép máy** (Cài đặt › Máy ở nhà › Ghép máy, `app/pair.tsx`): danh sách máy từ `GET /machines`; chọn một máy đang bật kết nối điện thoại → `POST /machines/:id/pair-ticket` lấy vé (5 phút, dùng một lần) → `POST <tunnelUrl>/mobile/pair` với vé và tên điện thoại (`Constants.deviceName`) → máy trả mã thiết bị. Mã thiết bị nằm trong `expo-secure-store` (`agenticos.device.token`), cạnh đó là máy đã chọn và địa chỉ (`agenticos.device.machine`); không nằm trong state React, query key, URL hay log. Ghép máy khác thay máy cũ.
 - **Gọi máy** (`src/api/machine.ts`, `src/pairing/store.ts`): mỗi lệnh có mã thiết bị và thời hạn 15 giây. Không tới được máy (mất mạng, quá hạn, Cloudflare trả 530 vì đường hầm đã đổi) → hỏi cloud địa chỉ mới **đúng một lần** (`GET /machines/:id`), địa chỉ đổi thì thử lại một lần ở đó, vẫn không được thì hiện "Máy ở nhà đang không trực tuyến" kèm nút thử lại, không quay vòng. Máy trả 401 (chủ đã thu hồi điện thoại này) → xoá mã, về lời nhắc ghép lại kèm thông báo. Chỉ địa chỉ `https://` được dùng (bản dev nhận thêm `http://` loopback).
 - **Bỏ ghép**: Cài đặt › Máy ở nhà › Bỏ ghép (có xác nhận) gọi `DELETE /mobile/me` để máy quên điện thoại này, rồi xoá mã; máy tắt thì vẫn bỏ ghép phía điện thoại (chủ thu hồi trên máy sau). Đăng xuất hay xoá tài khoản cũng bỏ ghép. Phiên cloud hết hạn thì không: máy, không phải cloud, quyết điện thoại còn được gọi hay không.
-- **Cho T25**: thêm lệnh tới máy bằng `pairing.api.request<T>('/mobile/…', { method, body })` (hoặc thêm hàm vào `MachineApi`); lỗi, thời hạn và việc hỏi lại địa chỉ đã có sẵn. Lỗi `forbidden` = điện thoại thiếu phạm vi (`approve`, `reply`).
+- **Thêm lệnh tới máy**: thêm hàm vào `MachineApi` (hoặc `pairing.api.request<T>('/mobile/…', { method, body })`); lỗi, thời hạn và việc hỏi lại địa chỉ đã có sẵn. Lỗi `forbidden` = điện thoại thiếu phạm vi (`approve`, `reply`); `conflict` = trạng thái trên máy đã đổi (`code: stale_revision` khi nháp đã bị sửa).
+- **Cần bạn** (T25): chạm một mục về cuộc chat (nháp của bot, khách đòi gặp người) mở thẳng cuộc chat đó; mục khác có nút "Đã xem" (`POST /mobile/attention/:key/resolve`, cần phạm vi `approve`). Duyệt bài đăng từ điện thoại chưa có.
+- **Hộp thư** (T25, `app/(tabs)/inbox.tsx`, `app/inbox/[id].tsx`): ba bộ lọc (Tất cả, Chưa đọc, Chưa trả lời), mỗi dòng có nhãn máy tính sẵn (Chờ bạn duyệt, Bot đang chăm, Bot nhường bạn, Chuyển cho bạn, Chưa gán bot). Mở một cuộc chat: chế độ bot ở đầu màn (Tự trả lời, Soạn nháp, Tắt bot), lịch sử (cuộn lên để xem tin cũ), nháp của bot ngay trên ô nhắn với Gửi, Sửa rồi gửi, Bỏ. Gửi duyệt **đúng bản đang xem**: nháp đã bị sửa ở máy tính thì máy từ chối, app báo và tải bản mới. Tin mới: hỏi lại mỗi 5 giây chỉ các tin mới hơn tin cuối (`src/features/inbox/chat-feed.ts`), không dùng SSE. Ô nhắn chỉ gửi chữ; mỗi tin có một `clientRequestId` do điện thoại sinh, giữ nguyên khi bấm lại sau lỗi, nên khách không nhận hai lần. Điện thoại thiếu phạm vi thì nút ẩn và có câu giải thích.
+- **Thông báo đẩy** (T25, `src/push/`): Cài đặt › Thông báo › Bật. App xin quyền của hệ điều hành, lấy mã Expo push token và gửi cho máy (`PUT /mobile/push-token`), cùng giờ yên lặng và múi giờ. **Máy ở nhà tự gọi dịch vụ push của Expo**, cloud không tham gia. Thông báo chỉ ghi "Có việc cần bạn" và số việc, kèm một mã ngẫu nhiên; bấm vào thì app hỏi máy mã đó là gì (`GET /mobile/push/:ref`) rồi mở đúng cuộc chat hoặc Cần bạn. Không có tên, số điện thoại hay nội dung tin nào đi qua Expo, Apple hay Google. Mã push token không lưu trên điện thoại (hỏi hệ điều hành mỗi lần).
 - **Thêm nhà cung cấp đăng nhập thứ hai** (ví dụ Apple): xem đầu `src/auth/providers/types.ts`. Thêm một loại credential, một file provider cạnh `google.ts`, một nhánh trong `AuthStore.exchange` (và đường tương ứng ở cloud), rồi liệt kê trong `providers/index.ts`; màn đăng nhập tự vẽ nút.
 
 ## Quy định của Apple: chủ dự án phải kiểm
@@ -94,8 +97,9 @@ Apple có điều kiện riêng cho app chỉ cung cấp đăng nhập bên th�
 app/                        route (expo-router)
   _layout.tsx               cổng đăng nhập, tải phông, bộ nhớ đệm, PairingProvider
   (auth)/sign-in.tsx
-  (tabs)/index.tsx          "Cần bạn": danh sách việc chờ trên máy đã ghép (chỉ đọc)
-  (tabs)/inbox.tsx          "Hộp thư": trạng thái "Sắp có"
+  (tabs)/index.tsx          "Cần bạn": việc chờ trên máy đã ghép; mở cuộc chat, đánh dấu đã xem
+  (tabs)/inbox.tsx          "Hộp thư": danh sách cuộc chat, ba bộ lọc
+  inbox/[id].tsx            một cuộc chat: chế độ bot, lịch sử, nháp, ô nhắn
   (tabs)/store.tsx          kho dữ liệu
   (tabs)/settings.tsx       tài khoản, máy ở nhà (ghép, kiểm tra, bỏ ghép), phiên
   store/[id].tsx            chi tiết gói
@@ -104,6 +108,8 @@ app/                        route (expo-router)
 src/api/                    cloud.ts, machine.ts (client có kiểu tới cloud và tới máy), errors.ts
 src/auth/                   AuthStore, providers/, kho mã an toàn
 src/pairing/                PairingStore (máy đã chọn, mã thiết bị), context
+src/features/inbox/         ChatFeed (tải, cuộn lên, hỏi lại 5 giây), DraftCard, Composer
+src/push/                   thông báo: bật/tắt, giờ yên lặng, bấm thông báo; expo.ts là phần gọi expo-notifications
 src/components, src/theme, src/i18n, src/lib, src/test
 ```
 
@@ -119,7 +125,17 @@ src/components, src/theme, src/i18n, src/lib, src/test
 - `src/pairing/store.test.ts`: ghép (vé → `/mobile/pair` → mã vào kho an toàn, không vào state), máy tắt kết nối (409 `machine_offline`), địa chỉ không phải https, vé bị từ chối giữ ghép cũ, bỏ ghép (kể cả khi máy tắt), 401 → "đã thu hồi", địa chỉ đổi được nhớ.
 - `app/__tests__/{pair,attention}.test.tsx`, phần "computer at home" của `settings.test.tsx`: màn ghép, tab Cần bạn (chưa ghép, có việc, rỗng, máy không trực tuyến rồi thử lại, bị thu hồi), kiểm tra kết nối, bỏ ghép, đăng xuất thì bỏ ghép.
 
-Chưa có luồng Maestro (`.maestro/`) và chưa có test chạy trên máy/giả lập thật.
+- T25: `app/__tests__/inbox.test.tsx` (hộp thư, bộ lọc, nhãn; cuộc chat: Gửi duyệt đúng bản, nháp bị thay thì báo và tải bản mới, Sửa rồi gửi, Bỏ, gửi lại sau lỗi dùng cùng mã yêu cầu, điện thoại chỉ được xem, đổi chế độ), `attention.test.tsx` (mở cuộc chat, đánh dấu đã xem), `settings.test.tsx` (thông báo), `src/features/inbox/chat-feed.test.ts`, `src/push/push.test.ts`, phần T25 của `src/api/machine.test.ts`.
+
+Luồng Maestro `.maestro/approve-draft.yaml` (mở Cần bạn, mở tin nháp, bấm Gửi) đã viết nhưng **chưa chạy**: cần development build trên máy hoặc giả lập. Chưa có test chạy trên máy thật.
+
+### Thử thật T25 (chủ dự án làm)
+
+1. Làm "Thử ghép thật" ở dưới. Đặt `EXPO_PUBLIC_EAS_PROJECT_ID` (mã dự án EAS, công khai) rồi dựng development build: Expo chỉ cấp push token cho app có dự án EAS, và thông báo không chạy trên giả lập iOS.
+2. iOS: cần khoá APNs trong tài khoản Apple Developer, EAS tự tạo khi `eas credentials`. Android: cần tệp FCM (`google-services.json`) gắn vào dự án EAS. Nếu bật "Enhanced Security for Push Notifications" trong dự án Expo, đặt `AIOS_EXPO_ACCESS_TOKEN` trong `.env` của **máy ở nhà** (bí mật, không commit).
+3. Máy ở nhà: Zalo đã quét QR, module Chăm khách bật, một agent được gán cho nick ở chế độ Soạn nháp.
+4. Điện thoại: Cài đặt › Thông báo › Bật, cho phép. Khoá màn hình.
+5. Từ một số Zalo khác, nhắn cho nick shop. Trong khoảng 1 phút (việc đồng bộ Zalo chạy mỗi 60 giây) điện thoại rung với "Có việc cần bạn". Bấm vào: mở đúng cuộc chat, thấy nháp. Bấm Gửi: khách nhận được tin. Trên máy tính, Nhật ký có dòng `mobile.draft_approved` của "điện thoại <tên>".
 
 ### Thử ghép thật với máy ở nhà
 

@@ -17,7 +17,9 @@
  * appears in an error.
  */
 import type {
-  MobileAttentionResponse, MobileMeResponse, MobilePairRequest, MobilePairResponse, OkResponse,
+  MobileApproveRequest, MobileAttentionResponse, MobileBotMode, MobileConversationResponse, MobileDraftActionResponse,
+  MobileDraftResponse, MobileInboxFilter, MobileInboxResponse, MobileMeResponse, MobileMessagesResponse, MobilePairRequest,
+  MobilePairResponse, MobilePushRefResponse, MobilePushTokenRequest, MobileSendResponse, OkResponse,
 } from '../../../packages/api-types/src/index';
 
 export type MachineErrorKind =
@@ -36,6 +38,8 @@ export type MachineErrorKind =
   | 'too_many_devices'
   | 'rate_limited'
   | 'not_found'
+  /** 409: the computer's state moved on (a draft was edited or already sent); `code` says which, e.g. stale_revision. */
+  | 'conflict'
   | 'bad_request'
   | 'server'
   /** A 2xx whose body is not what the types promise. */
@@ -146,6 +150,7 @@ async function rawCall<T>(doFetch: typeof fetch, timeoutMs: number, base: string
   if (res.status === 403) return make('forbidden');
   if (res.status === 404) return make('not_found');
   if (res.status === 409 && code === 'too_many_devices') return make('too_many_devices');
+  if (res.status === 409) return make('conflict');
   if (res.status === 429) return make('rate_limited');
   if (res.status === 503 && code === 'not_enabled') return make('not_enabled');
   if (res.status >= 400 && res.status < 500) return make('bad_request');
@@ -177,8 +182,23 @@ export interface MachineApi {
   attention(signal?: AbortSignal): Promise<MobileAttentionResponse>;
   /** DELETE /mobile/me: the computer forgets this phone. */
   unpair(): Promise<OkResponse>;
-  /** Any /mobile route, for later screens (T25). */
+  /** Any /mobile route. */
   request<T>(path: string, o?: { method?: RawOptions['method']; body?: unknown; signal?: AbortSignal }): Promise<T>;
+
+  // T25
+  resolveAttention(key: string): Promise<OkResponse>;
+  inbox(filter: MobileInboxFilter, cursor?: string | null, signal?: AbortSignal): Promise<MobileInboxResponse>;
+  conversation(id: string, signal?: AbortSignal): Promise<MobileConversationResponse>;
+  /** 40 at a time, oldest first. `before` loads older ones, `after` polls for newer ones. */
+  messages(id: string, page?: { before?: string; after?: string }, signal?: AbortSignal): Promise<MobileMessagesResponse>;
+  draft(conversationId: string, signal?: AbortSignal): Promise<MobileDraftResponse>;
+  approveDraft(draftId: string, body: MobileApproveRequest): Promise<MobileDraftActionResponse>;
+  discardDraft(draftId: string): Promise<MobileDraftActionResponse>;
+  /** `clientRequestId` comes from the caller and stays the same across retries of one message. */
+  send(conversationId: string, clientRequestId: string, text: string): Promise<MobileSendResponse>;
+  setMode(conversationId: string, mode: MobileBotMode): Promise<MobileConversationResponse>;
+  registerPush(body: MobilePushTokenRequest): Promise<OkResponse>;
+  pushRef(ref: string): Promise<MobilePushRefResponse>;
 }
 
 export interface MachineClientOptions {
@@ -190,6 +210,10 @@ export interface MachineClientOptions {
   fetch?: typeof fetch;
   timeoutMs?: number;
 }
+
+const enc = encodeURIComponent;
+const query = (q: Record<string, string | undefined>): string =>
+  Object.entries(q).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${enc(v!)}`).join('&');
 
 export function createMachineClient(opts: MachineClientOptions): MachineApi {
   const doFetch = opts.fetch ?? ((input, init) => fetch(input, init));
@@ -218,5 +242,19 @@ export function createMachineClient(opts: MachineClientOptions): MachineApi {
     attention: (signal) => request<MobileAttentionResponse>('/mobile/attention', { signal }),
     unpair: () => request<OkResponse>('/mobile/me', { method: 'DELETE' }),
     request,
+    resolveAttention: (key) => request<OkResponse>(`/mobile/attention/${enc(key)}/resolve`, { method: 'POST', body: {} }),
+    inbox: (filter, cursor, signal) => request<MobileInboxResponse>(`/mobile/inbox?${query({ filter, cursor: cursor ?? undefined })}`, { signal }),
+    conversation: (id, signal) => request<MobileConversationResponse>(`/mobile/inbox/${enc(id)}`, { signal }),
+    messages: (id, page = {}, signal) => {
+      const q = query({ before: page.before, after: page.after });
+      return request<MobileMessagesResponse>(`/mobile/inbox/${enc(id)}/messages${q ? `?${q}` : ''}`, { signal });
+    },
+    draft: (id, signal) => request<MobileDraftResponse>(`/mobile/inbox/${enc(id)}/draft`, { signal }),
+    approveDraft: (id, body) => request<MobileDraftActionResponse>(`/mobile/drafts/${enc(id)}/approve`, { method: 'POST', body }),
+    discardDraft: (id) => request<MobileDraftActionResponse>(`/mobile/drafts/${enc(id)}/discard`, { method: 'POST', body: {} }),
+    send: (id, clientRequestId, text) => request<MobileSendResponse>(`/mobile/inbox/${enc(id)}/send`, { method: 'POST', body: { clientRequestId, text } }),
+    setMode: (id, mode) => request<MobileConversationResponse>(`/mobile/inbox/${enc(id)}/mode`, { method: 'PUT', body: { mode } }),
+    registerPush: (body) => request<OkResponse>('/mobile/push-token', { method: 'PUT', body }),
+    pushRef: (ref) => request<MobilePushRefResponse>(`/mobile/push/${enc(ref)}`),
   };
 }

@@ -130,7 +130,7 @@ describe('device token, scopes and limits', () => {
     expect(att.headers.get('cache-control')).toBe('no-store');
     const body = (await att.json()) as any;
     expect(body.items).toHaveLength(2);
-    expect(body.items[0]).toEqual({ key: 'task:12', kind: 'review', title: 'Cần duyệt: bài đăng thứ Sáu', detail: null, severity: 'info', taskId: 12, moduleId: null, createdAt: '2026-11-27T08:00:00.000Z' });
+    expect(body.items[0]).toEqual({ key: 'task:12', kind: 'review', title: 'Cần duyệt: bài đăng thứ Sáu', detail: null, severity: 'info', taskId: 12, moduleId: null, createdAt: '2026-11-27T08:00:00.000Z', target: { type: 'attention' } });
   });
 
   it('no token, a wrong token, or a revoked token: 401 at once', async () => {
@@ -253,6 +253,18 @@ describe('only /mobile/* is reachable through the gateway', () => {
       'GET /mobile/me read',
       'DELETE /mobile/me read',
       'GET /mobile/attention read',
+      // T25: each phone action names the scope it needs (read for lists, approve for drafts and settings, reply for typing)
+      'POST /mobile/attention/:key/resolve approve',
+      'GET /mobile/inbox read',
+      'GET /mobile/inbox/:id read',
+      'GET /mobile/inbox/:id/messages read',
+      'GET /mobile/inbox/:id/draft read',
+      'POST /mobile/drafts/:id/approve approve',
+      'POST /mobile/drafts/:id/discard approve',
+      'POST /mobile/inbox/:id/send reply',
+      'PUT /mobile/inbox/:id/mode approve',
+      'PUT /mobile/push-token read',
+      'GET /mobile/push/:ref read',
       'POST /mobile/test/approve approve',
     ]);
   });

@@ -10,6 +10,8 @@ import type { SignInProvider } from '@/auth/providers/types';
 import { I18nProvider, type Lang } from '@/i18n';
 import { PairingProvider } from '@/pairing/context';
 import { PairingStore, type SecretStorage } from '@/pairing/store';
+import { PushProvider } from '@/push/context';
+import type { NotificationsAdapter, PermissionStatus, PrefsStorage } from '@/push/push';
 import { me } from './fixtures';
 
 export function memoryStorage(initial: string | null = null): TokenStorage & { value: string | null } {
@@ -66,7 +68,26 @@ export function makePairing(api: CloudApi, opts: { secrets?: SecretStorage; fetc
   return new PairingStore({ storage: opts.secrets ?? memorySecrets(), cloud: api, fetch: opts.fetch ?? noFetch, now: () => Date.parse('2026-11-27T09:00:00.000Z') });
 }
 
-export interface RenderOptions { api?: CloudApi; lang?: Lang; signedIn?: boolean; store?: AuthStore; pairing?: PairingStore }
+/** expo-notifications stand-in: permission, token and taps are set by the test. */
+export function fakeNotifications(over: { supported?: boolean; permission?: PermissionStatus; grant?: PermissionStatus; token?: string } = {}) {
+  const state = { permission: over.permission ?? 'undetermined' as PermissionStatus, requested: 0, tapHandlers: new Set<(d: Record<string, unknown>) => void>(), last: null as Record<string, unknown> | null };
+  const adapter: NotificationsAdapter = {
+    supported: over.supported ?? true,
+    getPermission: async () => state.permission,
+    requestPermission: async () => { state.requested += 1; state.permission = over.grant ?? 'granted'; return state.permission; },
+    getToken: async () => over.token ?? 'ExponentPushToken[test-token-123456]',
+    onTap: (h) => { state.tapHandlers.add(h); return () => { state.tapHandlers.delete(h); }; },
+    lastTap: async () => state.last,
+  };
+  return { adapter, state, tap: (data: Record<string, unknown>) => { for (const h of state.tapHandlers) h(data); } };
+}
+
+export function memoryPrefs(initial: Record<string, string> = {}): PrefsStorage & { values: Map<string, string> } {
+  const values = new Map(Object.entries(initial));
+  return { values, get: async (k) => values.get(k) ?? null, set: async (k, v) => { values.set(k, v); } };
+}
+
+export interface RenderOptions { api?: CloudApi; lang?: Lang; signedIn?: boolean; store?: AuthStore; pairing?: PairingStore; push?: NotificationsAdapter; pushStorage?: PrefsStorage }
 
 /** Renders a screen the way the app does (i18n, auth, query cache), signed in against the fake API unless told otherwise. */
 export async function renderScreen(ui: ReactElement, opts: RenderOptions = {}) {
@@ -81,7 +102,9 @@ export async function renderScreen(ui: ReactElement, opts: RenderOptions = {}) {
       <I18nProvider initialLang={opts.lang ?? 'vi'}>
         <AuthProvider store={useStore}>
           <PairingProvider store={pairing}>
-            <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+            <PushProvider adapter={opts.push ?? fakeNotifications().adapter} storage={opts.pushStorage ?? memoryPrefs()}>
+              <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+            </PushProvider>
           </PairingProvider>
         </AuthProvider>
       </I18nProvider>

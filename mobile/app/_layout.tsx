@@ -3,7 +3,7 @@ import { useFonts } from 'expo-font';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuthState, useAuthStore } from '@/auth/context';
@@ -12,6 +12,7 @@ import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { I18nProvider, useT } from '@/i18n';
 import { PairingProvider } from '@/pairing/context';
+import { PushProvider, usePushBridge } from '@/push/context';
 import { colors, fontFamily, fontFiles } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -36,10 +37,12 @@ export default function RootLayout() {
       <I18nProvider>
         <AuthProvider>
           <PairingProvider>
-            <QueryClientProvider client={queryClient}>
-              <StatusBar style="light" />
-              <Gate fontsReady={fontsLoaded || !!fontError} queryClient={queryClient} />
-            </QueryClientProvider>
+            <PushProvider>
+              <QueryClientProvider client={queryClient}>
+                <StatusBar style="light" />
+                <Gate fontsReady={fontsLoaded || !!fontError} queryClient={queryClient} />
+              </QueryClientProvider>
+            </PushProvider>
           </PairingProvider>
         </AuthProvider>
       </I18nProvider>
@@ -56,6 +59,12 @@ function Gate({ fontsReady, queryClient }: { fontsReady: boolean; queryClient: Q
   const router = useRouter();
 
   useEffect(() => { void store.bootstrap(); }, [store]);
+
+  // a tapped notification opens its chat (or Cần bạn) once signed in and paired
+  const openFromPush = useCallback((route: string) => {
+    if (store.getState().status === 'signedIn') router.push(route as never);
+  }, [router, store]);
+  usePushBridge(openFromPush);
 
   useEffect(() => {
     if (fontsReady && auth.status !== 'loading') void SplashScreen.hideAsync();
@@ -109,6 +118,7 @@ function Gate({ fontsReady, queryClient }: { fontsReady: boolean; queryClient: Q
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="store/[id]" options={{ title: t('pack.title') }} />
         <Stack.Screen name="pair" options={{ title: t('pair.title') }} />
+        <Stack.Screen name="inbox/[id]" options={{ title: t('chat.title') }} />
       </Stack.Protected>
     </Stack>
   );
