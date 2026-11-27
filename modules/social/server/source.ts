@@ -1,6 +1,6 @@
-// Where account numbers and the account's own posts come from. The sync only talks to a SocialSource, so another
-// data source (for example a pay-per-call gateway such as Treg) can be added next to the Composio one: implement
-// SocialSource and return it from pickSource(). Account linking (which Composio connection) stays Composio's.
+// Where account numbers and the account's own posts come from. The sync only talks to a SocialSource: Composio (the
+// default: the shop's own connection, with Instagram insights) or Treg (treg-source.ts: public numbers, paid per call),
+// chosen per platform by the owner in the module settings. Account linking (which Composio connection) stays Composio's.
 import { execute as composioExecute, listConnections, type ComposioConnection } from '../../_lib/composio.js';
 import {
   classifyExecError,
@@ -21,12 +21,14 @@ import {
 export interface SourceAccount {
   platform: SocialPlatform;
   externalId: string;
+  /** @handle (YouTube) or username (Instagram) as Composio returned it at linking; what Treg is asked about */
+  handle?: string;
   connectionId: string;
   entityId: string;
 }
 
 export interface SocialSource {
-  /** 'composio' today */
+  /** 'composio' | 'treg' */
   id: string;
   /** account identity and account-level numbers (followers, posts, YouTube total views) */
   identity(account: SourceAccount): Promise<ChannelIdentity>;
@@ -79,7 +81,16 @@ export const composioSource: SocialSource = {
   postInsights: (a, id) => (a.platform === 'instagram' ? instagramMediaInsights(bound(a), id) : Promise.resolve({})),
 };
 
-/** The source for an account. One today; a second source would be chosen here (per platform or per setting). */
-export function pickSource(_account: SourceAccount): SocialSource {
-  return composioSource;
+export type SocialSourceId = 'composio' | 'treg';
+
+export interface SourceChoice {
+  /** the owner's setting for the platform (source_youtube / source_instagram); default Composio */
+  choice?: (platform: SocialPlatform) => SocialSourceId;
+  /** the Treg source; without it Treg cannot be chosen */
+  treg?: SocialSource | null;
+}
+
+/** The source for an account: Treg when the owner set the platform to Treg, else Composio. Never falls back. */
+export function pickSource(account: SourceAccount, opts: SourceChoice = {}): SocialSource {
+  return opts.treg && opts.choice?.(account.platform) === 'treg' ? opts.treg : composioSource;
 }

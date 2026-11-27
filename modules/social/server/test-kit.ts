@@ -10,7 +10,7 @@ import { createLogger } from '../../../src/core/log.js';
 import { erOf, median } from '../../marketing/server/analytics/metrics.js';
 import { dueMilestone } from '../../marketing/server/analytics/schedule.js';
 import { _setSocialExecutor, _setSocialLister } from './source.js';
-import { createSocial, type MetricKit, type Social } from './service.js';
+import { createSocial, type MetricKit, type Social, type SocialDeps } from './service.js';
 
 const MIGRATIONS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -23,7 +23,7 @@ export interface SocialKit {
   db: ReturnType<typeof openDb>;
   clock: { t: number };
   calls: { slug: string; args: Record<string, unknown>; connectionId: string }[];
-  attention: { raised: { key: string; title: string }[]; resolved: string[] };
+  attention: { raised: { key: string; title: string; link?: string }[]; resolved: string[] };
   hasKey: { v: boolean };
   script(map: Script): void;
   connections(list: ComposioConnection[]): void;
@@ -32,7 +32,8 @@ export interface SocialKit {
 
 export const conn = (id: string, toolkit: string, status = 'ACTIVE'): ComposioConnection => ({ id, toolkit, status, alias: null, entityId: `u-${id}`, authConfigId: 'ac' });
 
-export function makeSocialKit(t0: number): SocialKit {
+/** `over` adds or replaces deps (the Treg source in treg.test.ts). */
+export function makeSocialKit(t0: number, over: (kit: { db: ReturnType<typeof openDb>; clock: { t: number } }) => Partial<SocialDeps> = () => ({})): SocialKit {
   const db = openDb(':memory:');
   for (const f of fs.readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql')).sort()) db.exec(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'));
   const clock = { t: t0 };
@@ -55,9 +56,10 @@ export function makeSocialKit(t0: number): SocialKit {
     hasKey: () => hasKey.v,
     now: () => clock.t,
     attention: {
-      raise: (i) => void attention.raised.push({ key: i.key, title: i.title }),
+      raise: (i) => void attention.raised.push({ key: i.key, title: i.title, link: i.link }),
       resolve: (k) => void attention.resolved.push(k),
     },
+    ...over({ db, clock }),
   });
   return {
     social, db, clock, calls, attention, hasKey,

@@ -51,6 +51,8 @@ const account = (platform: 'youtube' | 'instagram', over = {}) => ({
   status: 'ACTIVE' as const, lastError: '', followers: 1120, posts: 24, views: platform === 'youtube' ? 86300 : null, statsAt: 1, lastSyncAt: 1790000000, ...over,
 });
 
+const COMPOSIO = { id: 'composio' as const, label: 'Composio', note: '', problem: null, link: null };
+
 const row = (over: Partial<PostRowDto> = {}): PostRowDto => ({
   id: 1, externalId: 'v1', title: 'Cách ướp trà sen Tây Hồ', permalink: 'https://www.youtube.com/watch?v=v1', thumbUrl: '', format: 'video', durationS: 65,
   publishedAt: 1789000000, capturedAt: 1789100000, views: 9800, likes: 402, comments: 57, shares: null, saves: null, reach: null, er: null, viewRate: 4.7, vsMedian: null, ...over,
@@ -58,7 +60,7 @@ const row = (over: Partial<PostRowDto> = {}): PostRowDto => ({
 
 function youtube(milestone: string, over: Partial<ChannelPageDto> = {}): ChannelPageDto {
   return {
-    platform: 'youtube', label: 'YouTube', state: 'connected', stateText: 'Đã kết nối', help: '', account: account('youtube'),
+    platform: 'youtube', label: 'YouTube', state: 'connected', stateText: 'Đã kết nối', help: '', account: account('youtube'), source: COMPOSIO,
     days: 28, milestone: milestone as ChannelPageDto['milestone'], mainMetric: 'views', median: milestone === 'latest' ? null : 3100, medianPosts: milestone === 'latest' ? 0 : 5,
     kpis: [
       { key: 'followers', label: 'Người đăng ký', value: 1120, unit: 'count', note: 'Số công khai của kênh', delta: 12 },
@@ -175,6 +177,28 @@ describe('Mạng xã hội › YouTube', () => {
   });
 });
 
+describe('Mạng xã hội › YouTube read through Treg', () => {
+  const treg = { id: 'treg' as const, label: 'Treg', note: 'Số công khai đọc qua Treg, tính tiền theo lượt. YouTube không có reach nên không có ER.' };
+
+  it('says where the numbers come from and what they cost', async () => {
+    install({ channel: (_p, m) => youtube(m, { source: { ...treg, problem: null, link: null } }) });
+    const el = await mount(<YoutubePage />, /Video gần đây/);
+    expect(el.querySelector('[aria-label="Nguồn số liệu"]')!.textContent).toContain('Số công khai đọc qua Treg');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.textContent).toMatch(/đọc qua Treg tối đa mỗi giờ một lần/);
+  });
+
+  it('the module is not allowed in Kết nối › Treg: says so with the link, and that it does not fall back to Composio', async () => {
+    const problem = 'Module "social" chưa được chủ cho dùng Treg. Kênh này sẽ không được cập nhật (không chuyển sang Composio) cho tới khi bạn cho phép hoặc chọn lại Composio.';
+    install({ channel: (_p, m) => youtube(m, { source: { ...treg, problem, link: '/connections?service=treg' } }) });
+    const el = await mount(<YoutubePage />, /Video gần đây/);
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('chưa được chủ cho dùng Treg');
+    expect(alert.querySelector('a')!.getAttribute('href')).toBe('/connections?service=treg');
+    expect(alert.textContent).toContain('Mở Kết nối › Treg');
+  });
+});
+
 describe('Mạng xã hội › Instagram', () => {
   it('reach and ER per post; no reach → ER "không biết"; expired asks for a new connection', async () => {
     install({
@@ -203,8 +227,8 @@ describe('Mạng xã hội › Tổng quan with module social on', () => {
   const overviewDto: OverviewDto = {
     days: 28, composio: true, budgetStoppedUntil: null,
     channels: [
-      { platform: 'youtube', label: 'YouTube', state: 'connected', stateText: 'Đã kết nối', help: '', account: account('youtube'), erMedian: null, postsInRange: 4 },
-      { platform: 'instagram', label: 'Instagram', state: 'not-linked', stateText: 'Chưa kết nối', help: 'Nối tài khoản Instagram trong Composio.', account: null, erMedian: null, postsInRange: 0 },
+      { platform: 'youtube', label: 'YouTube', state: 'connected', stateText: 'Đã kết nối', help: '', account: account('youtube'), source: COMPOSIO, erMedian: null, postsInRange: 4 },
+      { platform: 'instagram', label: 'Instagram', state: 'not-linked', stateText: 'Chưa kết nối', help: 'Nối tài khoản Instagram trong Composio.', account: null, source: COMPOSIO, erMedian: null, postsInRange: 0 },
     ],
   };
 

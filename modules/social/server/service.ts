@@ -3,20 +3,23 @@
 import { randomUUID } from 'node:crypto';
 
 import { hasComposioKey } from '../../_lib/composio.js';
+import { BudgetError } from '../../_lib/collect/spend.js';
+import { TREG_CONNECT_LINK, TregCallError, TregUnavailableError } from '../../_lib/collect/treg.js';
 import {
   ComposioConnectionExpiredError,
   FbBudgetExceeded,
   SOCIAL_PLATFORMS,
   SOCIAL_PLATFORM_LABEL,
   SocialStatsError,
+  instagramShortcodeOf,
   requireActiveConnection,
   type AccountPost,
   type MetricValues,
   type SocialPlatform,
 } from '../../_lib/social-stats/index.js';
 import type { ModuleContext } from '../../../src/modules/sdk.js';
-import { listToolkitConnections, pickSource, type SocialSource, type SourceAccount } from './source.js';
-import type { ChannelState, ChannelStatusDto, ConnectionsDto, SocialAccountDto, SyncSummary } from './types.js';
+import { composioSource, listToolkitConnections, pickSource, type SocialSource, type SocialSourceId, type SourceAccount } from './source.js';
+import type { ChannelSourceDto, ChannelState, ChannelStatusDto, ConnectionsDto, SocialAccountDto, SyncSummary } from './types.js';
 
 type Db = ModuleContext['db'];
 type Log = Pick<ModuleContext['log'], 'info' | 'warn' | 'error'>;
@@ -35,7 +38,16 @@ export interface SocialDeps {
   kit(): MetricKit | undefined;
   maxPosts?(): number;
   hasKey?(): boolean;
+  /** test hook: the source for every account (also used to link) */
   source?(account: SourceAccount): SocialSource;
+  /** the owner's source per platform (settings source_youtube / source_instagram); default Composio */
+  sourceChoice?(platform: SocialPlatform): SocialSourceId;
+  /** the Treg source (treg-source.ts); without it every platform reads through Composio */
+  tregSource?: SocialSource | null;
+  /** whether this module may call Treg now (Kết nối › Treg) and its monthly Treg budget, for the screens */
+  tregState?(): { ok: boolean; reason: string | null; budgetUsd: number };
+  /** minutes between two Treg reads of one channel (each read is two paid calls); default 60 */
+  tregEveryMin?(): number;
   attention?: Pick<ModuleContext['attention'], 'raise' | 'resolve'>;
   now?(): number;
 }
@@ -156,11 +168,20 @@ function helpFor(state: ChannelState, platform: SocialPlatform, row: AccountRow 
   }
 }
 
+/** Treg answers that stop every Treg read of this pass (the next ones would be refused the same way). */
+const tregStops = (e: unknown): e is TregUnavailableError | BudgetError | TregCallError =>
+  e instanceof TregUnavailableError || e instanceof BudgetError || (e instanceof TregCallError && e.stop);
+
 export function createSocial(deps: SocialDeps) {
   const { db, log } = deps;
   const now = () => deps.now?.() ?? Math.floor(Date.now() / 1000);
   const hasKey = () => (deps.hasKey ?? hasComposioKey)();
-  const sourceOf = (a: SourceAccount) => (deps.source ?? pickSource)(a);
+  /** where a platform is read from; Treg only when the owner chose it and the source is wired */
+  const via = (platform: SocialPlatform): SocialSourceId => (deps.tregSource && deps.sourceChoice?.(platform) === 'treg' ? 'treg' : 'composio');
+  const sourceOf = (a: SourceAccount) => (deps.source ? deps.source(a) : pickSource(a, { choice: via, treg: deps.tregSource }));
+  /** linking always goes through Composio: it is what proves the channel is the shop's */
+  const linkSourceOf = (a: SourceAccount) => (deps.source ? deps.source(a) : composioSource);
+  const tregEverySec = () => Math.max(10, Math.min(24 * 60, Math.round(Number(deps.tregEveryMin?.() ?? 60)) || 60)) * 60;
   const maxPosts = () => Math.max(5, Math.min(50, Math.round(Number(deps.maxPosts?.() ?? 30)) || 30));
   let running: Promise<SyncSummary> | null = null;
 
@@ -177,17 +198,38 @@ export function createSocial(deps: SocialDeps) {
   /** The channel shown for a platform: the first linked one (one channel per platform in this release). */
   const accountFor = (platform: SocialPlatform): AccountRow | null =>
     (db.prepare('SELECT * FROM social_accounts WHERE platform = ? ORDER BY created_at LIMIT 1').get(platform) as AccountRow | undefined) ?? null;
-  const toSource = (r: AccountRow): SourceAccount => ({ platform: r.platform, externalId: r.external_id, connectionId: r.connection_id, entityId: r.entity_id });
+  const toSource = (r: AccountRow): SourceAccount => ({ platform: r.platform, externalId: r.external_id, handle: r.handle, connectionId: r.connection_id, entityId: r.entity_id });
+
+  /** Where the platform's numbers come from, and what blocks it (Treg not allowed, no budget), for the screens. */
+  function sourceInfo(platform: SocialPlatform): ChannelSourceDto {
+    if (via(platform) === 'composio') return { id: 'composio', label: 'Composio', note: '', problem: null, link: null };
+    const t = deps.tregState?.() ?? { ok: false, reason: 'Treg chưa được nối vào module này.', budgetUsd: 0 };
+    const problem = !t.ok
+      ? `${t.reason ?? 'Mạng xã hội chưa dùng được Treg.'} Kênh này sẽ không được cập nhật (không chuyển sang Composio) cho tới khi bạn cho phép hoặc chọn lại Composio.`
+      : t.budgetUsd <= 0
+        ? 'Chưa đặt ngân sách Treg mỗi tháng cho Mạng xã hội (Module › Mạng xã hội › Cài đặt), nên chưa đọc qua Treg.'
+        : null;
+    return {
+      id: 'treg',
+      label: 'Treg',
+      note: platform === 'youtube'
+        ? 'Số công khai đọc qua Treg, tính tiền theo lượt (khoảng 0,002 USD mỗi lần lấy, tối đa mỗi giờ một lần). Chỉ có lượt xem, ngày đăng gần đúng. YouTube không có reach nên không có ER.'
+        : 'Số công khai đọc qua Treg, tính tiền theo lượt (khoảng 0,002 USD mỗi lần lấy, tối đa mỗi giờ một lần). Có lượt thích, bình luận; không có reach nên không có ER.',
+      problem,
+      link: problem ? (!t.ok ? TREG_CONNECT_LINK : '/modules') : null,
+    };
+  }
 
   function channelStatus(platform: SocialPlatform): ChannelStatusDto {
     const row = accountFor(platform);
     let state: ChannelState;
-    if (!hasKey()) state = 'no-key';
+    // a channel read through Treg needs no Composio key once it is linked
+    if (!hasKey() && !(row && via(platform) === 'treg')) state = 'no-key';
     else if (!row) state = 'not-linked';
     else if (row.status === 'EXPIRED') state = 'expired';
     else if (row.status === 'ERROR') state = 'error';
     else state = 'connected';
-    return { platform, label: SOCIAL_PLATFORM_LABEL[platform], state, stateText: STATE_TEXT[state], help: helpFor(state, platform, row), account: row ? accountToDto(row) : null };
+    return { platform, label: SOCIAL_PLATFORM_LABEL[platform], state, stateText: STATE_TEXT[state], help: helpFor(state, platform, row), account: row ? accountToDto(row) : null, source: sourceInfo(platform) };
   }
 
   async function connections(): Promise<ConnectionsDto> {
@@ -220,7 +262,7 @@ export function createSocial(deps: SocialDeps) {
     if (!hasKey()) throw new SocialError(412, 'Chưa có khoá Composio. Thêm ở Kết nối › Composio.');
     try {
       const target = await requireActiveConnection(listToolkitConnections, platform, String(connectionId ?? ''), SOCIAL_PLATFORM_LABEL[platform]);
-      const identity = await sourceOf({ platform, externalId: '', ...target }).identity({ platform, externalId: '', ...target });
+      const identity = await linkSourceOf({ platform, externalId: '', ...target }).identity({ platform, externalId: '', ...target });
       const t = now();
       const existing = db.prepare('SELECT * FROM social_accounts WHERE platform = ? AND external_id = ?').get(platform, identity.externalId) as AccountRow | undefined;
       const id = existing?.id ?? randomUUID();
@@ -258,12 +300,23 @@ export function createSocial(deps: SocialDeps) {
   }
 
   // ── posts and snapshots ────────────────────────────────────────────
+  function findPost(r: AccountRow, p: AccountPost): { id: number } | undefined {
+    const byId = db.prepare('SELECT id FROM social_posts WHERE platform = ? AND external_id = ?').get(r.platform, p.externalId) as { id: number } | undefined;
+    if (byId || r.platform !== 'instagram') return byId;
+    // Composio keys Instagram posts by Graph media id, Treg by shortcode: the same post has the same link
+    const code = instagramShortcodeOf(p.permalink);
+    return code
+      ? (db.prepare("SELECT id FROM social_posts WHERE account_id = ? AND platform = 'instagram' AND (external_id = ? OR instr(permalink, '/' || ? || '/') > 0)").get(r.id, code, code) as { id: number } | undefined)
+      : undefined;
+  }
+
   function upsertPost(r: AccountRow, p: AccountPost, t: number): { id: number; created: boolean } {
-    const existing = db.prepare('SELECT id FROM social_posts WHERE platform = ? AND external_id = ?').get(r.platform, p.externalId) as { id: number } | undefined;
+    const existing = findPost(r, p);
     if (existing) {
+      // an approximate time ("10 days ago") never replaces a stored one
       db.prepare(`UPDATE social_posts SET account_id = ?, title = ?, caption = ?, permalink = ?, thumb_url = ?, format = ?, duration_s = COALESCE(?, duration_s),
-        published_at = ?, updated_at = ? WHERE id = ?`)
-        .run(r.id, p.title, p.caption, p.permalink, p.thumbUrl, p.format, p.durationS, p.publishedAt, t, existing.id);
+        published_at = CASE WHEN ? = 1 THEN published_at ELSE ? END, updated_at = ? WHERE id = ?`)
+        .run(r.id, p.title, p.caption, p.permalink, p.thumbUrl, p.format, p.durationS, p.publishedApprox ? 1 : 0, p.publishedAt, t, existing.id);
       return { id: existing.id, created: false };
     }
     const info = db.prepare(`INSERT INTO social_posts (account_id, platform, external_id, title, caption, permalink, thumb_url, format, duration_s, published_at, first_seen_at, updated_at)
@@ -328,24 +381,53 @@ export function createSocial(deps: SocialDeps) {
     db.prepare(`UPDATE social_accounts SET status = 'ACTIVE', last_error = '', last_sync_at = ?, updated_at = ? WHERE id = ?`).run(t, t, r.id);
   }
 
-  async function runOnce(): Promise<SyncSummary> {
+  async function runOnce(force: boolean): Promise<SyncSummary> {
     const out: SyncSummary = { accounts: 0, posts: 0, snapshots: 0, expired: [], failed: [], budgetStopped: false };
-    if (!hasKey()) return { ...out, skipped: 'no-key' };
+    const rows = listAccountRows();
+    const anyTreg = rows.some((r) => via(r.platform) === 'treg');
+    if (!hasKey() && !anyTreg) return { ...out, skipped: 'no-key' };
     const t = now();
     const until = Number(getState('budget_stopped_until') ?? 0);
-    if (until > t) return { ...out, budgetStopped: true, skipped: 'budget' };
-    for (const r of listAccountRows()) {
-      if (r.status === 'EXPIRED') continue;
+    if (until > t && !anyTreg) return { ...out, budgetStopped: true, skipped: 'budget' };
+    let composioStopped = until > t;
+    if (composioStopped) out.budgetStopped = true;
+    let tregStopped = false;
+    for (const r of rows) {
+      const source = via(r.platform);
+      if (source === 'composio') {
+        if (!hasKey() || r.status === 'EXPIRED' || composioStopped) continue;
+      } else {
+        if (tregStopped) continue;
+        // each Treg read is two paid calls: at most once per interval, unless the owner asked ("Lấy số liệu mới")
+        if (!force && r.last_sync_at !== null && t - r.last_sync_at < tregEverySec()) continue;
+      }
       out.accounts++;
       try {
         await syncAccount(r, out);
+        if (source === 'treg') deps.attention?.resolve('social:treg');
       } catch (err) {
         if (err instanceof FbBudgetExceeded) {
-          // stop this pass; the budget is hourly, the next pass after the hour turns picks up where this one stopped
+          // stop Composio for this pass; the budget is hourly, the next pass after the hour turns picks up where this one stopped
           setState('budget_stopped_until', String(t - (t % 3600) + 3600));
           out.budgetStopped = true;
+          composioStopped = true;
           log.warn({ account: r.id }, 'social: hết ngân sách gọi Composio của giờ này, dừng lượt lấy số liệu');
-          break;
+          continue;
+        }
+        if (source === 'treg' && tregStops(err)) {
+          // not allowed, no budget, cap reached, no balance, token refused: every other Treg read would fail the same way
+          tregStopped = true;
+          const message = err.message.slice(0, 300);
+          db.prepare(`UPDATE social_accounts SET status = 'ERROR', last_error = ?, updated_at = ? WHERE id = ?`).run(message, now(), r.id);
+          out.failed.push(r.id);
+          deps.attention?.raise({
+            key: 'social:treg',
+            title: 'Mạng xã hội chưa đọc được số liệu qua Treg',
+            detail: message,
+            link: err instanceof BudgetError ? '/modules' : TREG_CONNECT_LINK,
+            severity: 'warn',
+          });
+          continue;
         }
         if (err instanceof ComposioConnectionExpiredError) {
           db.prepare(`UPDATE social_accounts SET status = 'EXPIRED', last_error = ?, updated_at = ? WHERE id = ?`).run('Kết nối Composio đã hết hạn.', now(), r.id);
@@ -369,8 +451,8 @@ export function createSocial(deps: SocialDeps) {
   }
 
   /** One pass over every linked channel (the 30-minute timer and "Lấy số liệu mới" share the pass in flight). */
-  function sync(): Promise<SyncSummary> {
-    running ??= runOnce().finally(() => {
+  function sync(opts: { force?: boolean } = {}): Promise<SyncSummary> {
+    running ??= runOnce(opts.force === true).finally(() => {
       running = null;
     });
     return running;
@@ -386,7 +468,7 @@ export function createSocial(deps: SocialDeps) {
     const wait = refreshWaitSec();
     if (wait > 0) throw new SocialError(429, `Vừa lấy số liệu xong. Thử lại sau ${Math.ceil(wait / 60)} phút.`);
     setState('last_refresh_at', String(now()));
-    return sync();
+    return sync({ force: true });
   }
 
   function budgetStoppedUntil(): number | null {

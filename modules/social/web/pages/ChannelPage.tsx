@@ -98,7 +98,24 @@ function StatusLine({ dto }: { dto: ChannelPageDto }) {
     <div class="flex flex-wrap items-center gap-2 text-[13px] text-[var(--color-text-muted)]">
       {a && <span class="font-semibold text-[var(--color-text)]">{a.displayName || a.handle}{a.handle && a.displayName ? ` · ${a.handle}` : ''}</span>}
       <span class={PILL} style={{ background: tone.bg, color: tone.fg }}>{dto.stateText}</span>
-      {dto.lastSyncAt ? <span>Lấy số liệu lúc {fmtWhen(dto.lastSyncAt)}, tự cập nhật 30 phút một lần.</span> : a ? <span>Chưa lấy số liệu lần nào.</span> : null}
+      {dto.lastSyncAt ? <span>Lấy số liệu lúc {fmtWhen(dto.lastSyncAt)}, {dto.source.id === 'treg' ? 'đọc qua Treg tối đa mỗi giờ một lần' : 'tự cập nhật 30 phút một lần'}.</span> : a ? <span>Chưa lấy số liệu lần nào.</span> : null}
+    </div>
+  );
+}
+
+/** The owner set this platform to Treg: what it gives and costs, and what blocks it (with where to fix it). */
+function SourceNotice({ dto }: { dto: ChannelPageDto }) {
+  const s = dto.source;
+  if (s.id !== 'treg') return null;
+  return (
+    <div class="flex flex-col gap-1 text-[13px]" aria-label="Nguồn số liệu">
+      <span class="text-[var(--color-text-muted)]">{s.note}</span>
+      {s.problem && (
+        <span role="alert" style={{ color: WARN }}>
+          {s.problem}{' '}
+          {s.link && <Link href={s.link} class={LINK_CLASS}>{s.link.startsWith('/connections') ? 'Mở Kết nối › Treg' : 'Mở trang Module'}</Link>}
+        </span>
+      )}
     </div>
   );
 }
@@ -125,7 +142,8 @@ function Body({ dto, milestone, onMilestone, onChanged }: { dto: ChannelPageDto;
   return (
     <>
       <StatusLine dto={dto} />
-      {dto.state === 'expired' && (
+      <SourceNotice dto={dto} />
+      {dto.state === 'expired' && dto.source.id !== 'treg' && (
         <>
           <SetupNotice title="Kết nối đã hết hạn">{dto.help}</SetupNotice>
           <Linker platform={dto.platform} onLinked={onChanged} relink />

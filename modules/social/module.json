@@ -1,7 +1,7 @@
 {
   "id": "social",
   "name": "Mạng xã hội",
-  "description": "Số liệu kênh YouTube và Instagram của shop: người theo dõi, danh sách video và bài của chính tài khoản, số đo theo mốc 1 giờ đến 28 ngày. Đọc qua Composio, không đăng gì.",
+  "description": "Số liệu kênh YouTube và Instagram của shop: người theo dõi, danh sách video và bài của chính tài khoản, số đo theo mốc 1 giờ đến 28 ngày. Đọc qua Composio (hoặc số công khai qua Treg khi chủ chọn), không đăng gì.",
   "version": "0.1.0",
   "icon": "share-2",
   "category": "marketing",
@@ -23,6 +23,32 @@
       "type": "number",
       "default": 30,
       "help": "Từ 5 đến 50. Instagram tốn thêm một lượt gọi cho mỗi bài tới mốc đo."
+    },
+    "source_youtube": {
+      "label": "Đọc số liệu YouTube qua",
+      "type": "select",
+      "default": "composio",
+      "options": [{"value": "composio", "label": "Composio (kết nối của shop)"}, {"value": "treg", "label": "Treg (số công khai, trả theo lượt)"}],
+      "help": "Treg dùng khi Composio không đọc được kênh. Cần cho module social dùng Treg ở Kết nối › Treg và đặt ngân sách Treg bên dưới. Nối kênh vẫn qua Composio."
+    },
+    "source_instagram": {
+      "label": "Đọc số liệu Instagram qua",
+      "type": "select",
+      "default": "composio",
+      "options": [{"value": "composio", "label": "Composio (kết nối của shop)"}, {"value": "treg", "label": "Treg (số công khai, trả theo lượt)"}],
+      "help": "Treg chỉ có số công khai (thích, bình luận), không có reach nên không có ER. Cần cho module social dùng Treg ở Kết nối › Treg."
+    },
+    "treg_budget_usd": {
+      "label": "Ngân sách Treg mỗi tháng (USD)",
+      "type": "number",
+      "default": 0,
+      "help": "Mỗi lần lấy số một kênh là hai lượt gọi Treg (khoảng 0,002 USD); mỗi lượt giữ trước 0,01 USD. 0: không dùng Treg. Trần chi ở Kết nối › Treg vẫn áp dụng."
+    },
+    "treg_every_min": {
+      "label": "Lấy số qua Treg mỗi (phút)",
+      "type": "number",
+      "default": 60,
+      "help": "Từ 10 đến 1440. Bấm \"Lấy số liệu mới\" thì lấy ngay."
     }
   }
 }
