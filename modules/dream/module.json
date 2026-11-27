@@ -1,7 +1,7 @@
 {
   "id": "dream",
   "name": "Dream 100",
-  "description": "Học từ kênh mẫu: theo dõi tới 100 kênh, mỗi sáng quét video mới (khi chủ bật, Apify có ngân sách tháng), tìm video vượt trội so với chính kênh đó, tải về đo nhịp cắt và gắn nhãn rồi xoá file. Video cùng nhãn thành công thức (chủ duyệt), mỗi sáng đề xuất bài theo công thức, và bài đăng xong được so với kỳ vọng của công thức. Vẫn dán link video tay được.",
+  "description": "Học từ kênh mẫu: theo dõi tới 100 kênh, mỗi sáng quét video mới (khi chủ bật; Apify hoặc Treg, mỗi nguồn có ngân sách tháng), tìm video vượt trội so với chính kênh đó, tải về đo nhịp cắt và gắn nhãn rồi xoá file. Video cùng nhãn thành công thức (chủ duyệt), mỗi sáng đề xuất bài theo công thức, và bài đăng xong được so với kỳ vọng của công thức. Vẫn dán link video tay được.",
   "version": "0.3.0",
   "icon": "telescope",
   "category": "marketing",
@@ -40,7 +40,7 @@
       "label": "Quét kênh mỗi sáng",
       "type": "boolean",
       "default": false,
-      "help": "Tắt: không quét gì, chỉ phân tích link chủ dán. Bật: mỗi sáng quét các kênh đang theo dõi. Kênh YouTube đọc qua RSS (miễn phí); TikTok, Instagram, Facebook đọc qua Apify và cần ngân sách tháng."
+      "help": "Tắt: không quét gì, chỉ phân tích link chủ dán. Bật: mỗi sáng quét các kênh đang theo dõi. Kênh YouTube đọc qua RSS (miễn phí); TikTok, Instagram, Facebook đọc qua Apify và cần ngân sách tháng. Chủ có thể chọn Treg cho TikTok, Instagram, YouTube."
     },
     "apify_budget_usd": {
       "label": "Ngân sách Apify mỗi tháng (USD)",
@@ -53,6 +53,30 @@
       "type": "number",
       "default": 0.5,
       "help": "Giữ số này trong ngân sách trước khi chạy, và báo Apify không tính quá số này cho lượt đó. Apify không báo chi phí thì tính bằng số này."
+    },
+    "treg_budget_usd": {
+      "label": "Ngân sách Treg mỗi tháng (USD)",
+      "type": "number",
+      "default": 0,
+      "help": "Chỉ dùng cho nền tảng bạn chọn đọc qua Treg. Mỗi lượt gọi giữ 0,01 USD trước và Treg không được tính quá số đó. 0: không dùng Treg. Trần chi ở Kết nối › Treg vẫn áp dụng."
+    },
+    "source_tiktok": {
+      "label": "Nguồn đọc kênh TikTok",
+      "type": "select",
+      "default": "apify",
+      "options": [{ "value": "apify", "label": "Apify" }, { "value": "treg", "label": "Treg" }]
+    },
+    "source_instagram": {
+      "label": "Nguồn đọc kênh Instagram",
+      "type": "select",
+      "default": "apify",
+      "options": [{ "value": "apify", "label": "Apify" }, { "value": "treg", "label": "Treg" }]
+    },
+    "source_youtube": {
+      "label": "Nguồn đọc kênh YouTube",
+      "type": "select",
+      "default": "rss",
+      "options": [{ "value": "rss", "label": "RSS (miễn phí)" }, { "value": "treg", "label": "Treg" }]
     },
     "outlier_ratio": {
       "label": "Ngưỡng video nổi bật (lần trung vị)",

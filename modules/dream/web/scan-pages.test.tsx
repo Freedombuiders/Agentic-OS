@@ -44,11 +44,12 @@ afterEach(() => {
 
 const overview = { folder: 'b1', folderError: null, channels: 2, maxChannels: 100, agent: null, agents: [], tools: [] };
 const scanDto = (over: Partial<ScanDto> = {}): ScanDto => ({
-  settings: { enabled: true, budgetUsd: 20, reserveUsd: 0.5, threshold: 3, hour: 6, timezone: 'Asia/Ho_Chi_Minh' },
+  settings: { enabled: true, budgetUsd: 20, reserveUsd: 0.5, tregBudgetUsd: 0, sources: { tiktok: 'apify', instagram: 'apify', youtube: 'rss' }, threshold: 3, hour: 6, timezone: 'Asia/Ho_Chi_Minh' },
   today: '2026-11-27', running: false, run: null, runs: [],
   apify: { tokens: 1, spentUsd: 1.5 },
+  treg: { chosen: [], ok: false, reason: null, link: '/connections?service=treg', spentUsd: 0, endpoints: {} },
   spend: { month: '2026-11', totalUsd: 4.5, lines: [{ provider: 'apify', module: 'dream', usd: 1.5, runs: 3 }, { provider: 'apify', module: 'radar', usd: 3, runs: 3 }], unknown: 1, open: 0, runs: 6 },
-  channels: { active: 2, paused: 0, error: 1, needApify: 2 },
+  channels: { active: 2, paused: 0, error: 1, needApify: 2, needTreg: 0 },
   ...over,
 });
 const channel = (o: Partial<Channel>): Channel => ({
@@ -82,12 +83,60 @@ describe('Kênh theo dõi and the daily scan', () => {
   it('off by default: says nothing is scanned or spent, and the owner can run today’s scan', async () => {
     serve({
       '/api/m/dream/overview': overview, '/api/brain/folders': { items: [] }, '/api/m/dream/channels': { max: 100, items: [] },
-      '/api/m/dream/scan': scanDto({ settings: { enabled: false, budgetUsd: 0, reserveUsd: 0.5, threshold: 3, hour: 6, timezone: 'Asia/Ho_Chi_Minh' } }),
+      '/api/m/dream/scan': scanDto({ settings: { enabled: false, budgetUsd: 0, reserveUsd: 0.5, tregBudgetUsd: 0, sources: { tiktok: 'apify', instagram: 'apify', youtube: 'rss' }, threshold: 3, hour: 6, timezone: 'Asia/Ho_Chi_Minh' } }),
     });
     const el = await mount(<ChannelsPage />);
     expect(el.textContent).toContain('Đang tắt: máy không quét kênh nào và không tốn tiền Apify');
     await click(button(el, 'Quét ngay'));
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/m/dream/scan/run');
+  });
+});
+
+describe('Nguồn dữ liệu: Apify or Treg per platform', () => {
+  const treg = { tiktok: 'treg', instagram: 'apify', youtube: 'rss' } as const;
+
+  it('the owner picks Treg for TikTok; the choice is saved as a setting', async () => {
+    serve({ '/api/m/dream/overview': overview, '/api/brain/folders': { items: [] }, '/api/m/dream/channels': { max: 100, items: [] }, '/api/m/dream/scan': scanDto() });
+    const el = await mount(<ChannelsPage />);
+    expect(el.textContent).toContain('Đọc TikTok qua Apify, Instagram qua Apify, YouTube qua RSS (miễn phí), Facebook qua Apify');
+    const select = el.querySelector('[aria-label="Nguồn dữ liệu"] select') as HTMLSelectElement;
+    await act(async () => {
+      select.value = 'treg';
+      select.dispatchEvent(new Event('change'));
+      await wait(30);
+    });
+    expect(calls.find((c) => c.method === 'PUT' && c.url.includes('/scan/'))).toMatchObject({ url: '/api/m/dream/scan/settings', body: { sources: { tiktok: 'treg' } } });
+  });
+
+  it('Treg chosen but Dream 100 not allowed: says so with a link to Kết nối › Treg, and that nothing falls back to Apify', async () => {
+    serve({
+      '/api/m/dream/overview': overview, '/api/brain/folders': { items: [] }, '/api/m/dream/channels': { max: 100, items: [] },
+      '/api/m/dream/scan': scanDto({
+        settings: { ...scanDto().settings, sources: treg, tregBudgetUsd: 2 },
+        treg: { chosen: ['tiktok'], ok: false, reason: 'Module "dream" chưa được chủ cho dùng Treg. Chủ thêm tên module vào ô "Module được dùng" ở Kết nối › Treg.', link: '/connections?service=treg', spentUsd: 0, endpoints: {} },
+        channels: { active: 2, paused: 0, error: 0, needApify: 0, needTreg: 2 },
+      }),
+    });
+    const el = await mount(<ChannelsPage />);
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('chưa được chủ cho dùng Treg');
+    expect(alert.textContent).toContain('không chuyển sang Apify');
+    expect(alert.querySelector('a')!.getAttribute('href')).toBe('/connections?service=treg');
+    expect(el.textContent).toContain('Ngân sách Treg mỗi tháng (USD)');
+  });
+
+  it('Treg allowed but no Treg budget: the channels wait, and the panel says why', async () => {
+    serve({
+      '/api/m/dream/overview': overview, '/api/brain/folders': { items: [] }, '/api/m/dream/channels': { max: 100, items: [] },
+      '/api/m/dream/scan': scanDto({
+        settings: { ...scanDto().settings, sources: treg },
+        treg: { chosen: ['tiktok'], ok: true, reason: null, link: '/connections?service=treg', spentUsd: 0, endpoints: {} },
+        channels: { active: 2, paused: 0, error: 0, needApify: 0, needTreg: 2 },
+      }),
+    });
+    const el = await mount(<ChannelsPage />);
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.textContent).toContain('Chưa đặt ngân sách Treg: 2 kênh đọc qua Treg sẽ chưa được quét.');
   });
 });
 

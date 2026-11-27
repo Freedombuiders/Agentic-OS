@@ -3,7 +3,8 @@
 // D2: formulas (formulas.ts), the morning suggestions (ideas.ts) and the comparison of posts with their formula
 // (compare.ts), fed by learn's durable note feed.
 // D3 (T16–T18 in full): the daily scan of up to 100 channels (scan.ts), off until the owner turns it on; paid sources
-// hold money in the shared spend ledger before every run (modules/_lib/collect/spend.ts). Outliers go into D1's queue.
+// (Apify, or Treg for the platforms the owner set to Treg) hold money in the shared spend ledger before every call
+// (modules/_lib/collect/spend.ts). Outliers go into D1's queue.
 // Every route here is for the owner's pages (every write under /api/m/dream/* is an owner route, src/api/owner.ts);
 // agents get no action to add links or channels, start a scan or an analysis, spend money, or create or edit a formula.
 import type { Hono } from 'hono';
@@ -12,6 +13,8 @@ import { apifyIntegration } from '../../_lib/collect/apify-integration.js';
 import { reconcileApifySpend } from '../../_lib/collect/apify-spend.js';
 import { createApifySource, createRssSource, noneSource, type ChannelSource } from '../../_lib/collect/source.js';
 import { listSpend, monthSpent, monthSummary } from '../../_lib/collect/spend.js';
+import { TREG_CONNECT_LINK } from '../../_lib/collect/treg.js';
+import { createTregSource, isTregPlatform, TREG_CHANNEL_ENDPOINTS } from '../../_lib/collect/treg-source.js';
 import { mediaTools } from '../../_lib/media-tools/index.js';
 import {
   apifyTokens,
@@ -25,6 +28,8 @@ import {
   scanSettings,
   setChannelStatus,
   testChannel,
+  tregPlatforms,
+  type ScanSources,
   getRun as getScanRun,
   type ScanResult,
 } from './scan.js';
@@ -102,10 +107,21 @@ export function _setSourcesForTests(fn: ((ctx: ModuleContext) => ChannelSource[]
   sourcesOverride = fn;
 }
 
-/** Free YouTube RSS first, then Apify (with Dream's budget), then "no source". A new provider is one more entry. */
+/**
+ * Treg first, but only for the platforms the owner set to Treg; then free YouTube RSS, then Apify (with Dream's
+ * budget), then "no source". A platform set to Treg never falls back to Apify: when Treg is not allowed, the channel
+ * says so and waits.
+ */
 export function sourcesFor(ctx: ModuleContext): ChannelSource[] {
   if (sourcesOverride) return sourcesOverride(ctx);
   return [
+    createTregSource({
+      db: ctx.db,
+      module: 'dream',
+      treg: () => ctx.integrations.treg(),
+      platforms: () => tregPlatforms(scanSettings(ctx).sources),
+      budgetUsd: () => scanSettings(ctx).tregBudgetUsd,
+    }),
     createRssSource(),
     createApifySource({
       db: ctx.db,
@@ -120,6 +136,21 @@ export function sourcesFor(ctx: ModuleContext): ChannelSource[] {
 }
 
 const today = (ctx: ModuleContext, now = Date.now()) => localClock(now, scanSettings(ctx).timezone).day;
+
+/** For the scan panel: whether Dream 100 may use Treg (the owner's list in Kết nối › Treg), its month, its endpoints. */
+function tregStatus(ctx: ModuleContext, sources: ScanSources) {
+  const chosen = tregPlatforms(sources);
+  const a = ctx.integrations.treg().available();
+  return {
+    chosen,
+    ok: a.ok,
+    // only worth saying when a platform is set to Treg
+    reason: a.ok || !chosen.length ? null : a.reason,
+    link: TREG_CONNECT_LINK,
+    spentUsd: monthSpent(ctx.db, { provider: 'treg', module: 'dream' }),
+    endpoints: TREG_CHANNEL_ENDPOINTS,
+  };
+}
 
 /** Start today's scan in the background (one at a time). After it, the outliers' analyses start. */
 function startScan(ctx: ModuleContext, trigger: 'schedule' | 'manual'): { started: boolean; day: string } {
@@ -268,12 +299,14 @@ function routes(app: Hono, ctx: ModuleContext): void {
       run: getScanRun(ctx, day) ?? null,
       runs: listRuns(ctx, 14),
       apify: { tokens: apifyTokens(ctx).length, spentUsd: monthSpent(ctx.db, { provider: 'apify', module: 'dream' }) },
+      treg: tregStatus(ctx, s.sources),
       spend: monthSummary(ctx.db),
       channels: {
         active: channels.filter((ch) => ch.status === 'active').length,
         paused: channels.filter((ch) => ch.status === 'paused').length,
         error: channels.filter((ch) => ch.status === 'error').length,
-        needApify: channels.filter((ch) => ['tiktok', 'instagram', 'facebook'].includes(ch.platform)).length,
+        needApify: channels.filter((ch) => ch.platform === 'facebook' || ((ch.platform === 'tiktok' || ch.platform === 'instagram') && s.sources[ch.platform] === 'apify')).length,
+        needTreg: channels.filter((ch) => isTregPlatform(ch.platform) && s.sources[ch.platform] === 'treg').length,
       },
     });
   });
@@ -295,6 +328,18 @@ function routes(app: Hono, ctx: ModuleContext): void {
     if (threshold !== null) ctx.settings.set('outlier_ratio', threshold);
     const hour = n(b.hour, 0, 23, 'Giờ quét');
     if (hour !== null) ctx.settings.set('scan_hour', Math.round(hour));
+    const tregBudget = n(b.tregBudgetUsd, 0, 10_000, 'Ngân sách Treg mỗi tháng');
+    if (tregBudget !== null) ctx.settings.set('treg_budget_usd', tregBudget);
+    if (b.sources !== undefined) {
+      const src = b.sources && typeof b.sources === 'object' ? (b.sources as Record<string, unknown>) : {};
+      const allowed: Record<keyof ScanSources, string[]> = { tiktok: ['apify', 'treg'], instagram: ['apify', 'treg'], youtube: ['rss', 'treg'] };
+      for (const [k, v] of Object.entries(src)) {
+        const ok = allowed[k as keyof ScanSources];
+        if (!ok) throw new ChannelError(`Không chọn được nguồn cho nền tảng "${k}".`);
+        if (typeof v !== 'string' || !ok.includes(v)) throw new ChannelError(`Nguồn của ${k} phải là ${ok.join(' hoặc ')}.`);
+      }
+      for (const [k, v] of Object.entries(src)) ctx.settings.set(`source_${k}`, v);
+    }
     return c.json({ ok: true, settings: scanSettings(ctx) });
   });
 

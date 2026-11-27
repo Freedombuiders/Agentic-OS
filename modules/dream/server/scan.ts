@@ -3,7 +3,8 @@
 //   for each active channel (3 at a time): ask its source for the latest videos → record new videos and the numbers
 //   of old ones, by age (dream_tracked + dream_metrics) → one failing channel never stops the run: its error is kept
 //   and after 3 failing days in a row it is set to 'error' (no longer scanned until the owner turns it back on)
-//   → when the month's budget would be passed, the run stops there (remaining channels skipped) and the owner is told
+//   → when a paid source's monthly budget would be passed (or Treg refuses: cap reached, no balance, token refused), that
+//     source stops for the rest of the run (its remaining channels skipped), other sources go on, and the owner is told
 //   → medians per age group, ratios, at most 10 outliers a day → each outlier is queued in D1's analysis pipeline
 //     (download, measure, label, note; tmp dir always removed), then D2 matches it to a formula.
 //
@@ -11,7 +12,9 @@
 // same day's row is taken over by the next run. Titles and captions from the network are stored for display only and
 // never reach a prompt (the analysis labels from subtitles wrapped as untrusted, see label.ts).
 import type { ModuleContext } from '../../../src/modules/sdk.js';
-import { BudgetError, type Charge } from '../../_lib/collect/spend.js';
+import { BudgetError, providerName, type Charge } from '../../_lib/collect/spend.js';
+import { TREG_CONNECT_LINK, TregCallError } from '../../_lib/collect/treg.js';
+import { TREG_PLATFORMS, type TregPlatform } from '../../_lib/collect/treg-source.js';
 import { pickSource, SourceUnavailableError, type ChannelPlatform, type ChannelSource, type ChannelVideo } from '../../_lib/collect/source.js';
 import { ChannelError, getChannel, listChannels, newId, type ChannelRow } from './channels.js';
 import {
@@ -44,12 +47,24 @@ export const CATCH_UP_MIN = 6 * 60;
 
 // ── settings ──────────────────────────────────────────────────────────
 
+/** Where each platform is read from. The owner picks per platform; nothing falls back from one paid source to another. */
+export interface ScanSources {
+  tiktok: 'apify' | 'treg';
+  instagram: 'apify' | 'treg';
+  youtube: 'rss' | 'treg';
+}
+
+export const DEFAULT_SOURCES: ScanSources = { tiktok: 'apify', instagram: 'apify', youtube: 'rss' };
+
 export interface ScanSettings {
   enabled: boolean;
   /** monthly Apify budget of Dream 100, USD; 0 = Apify not used */
   budgetUsd: number;
   /** held before each Apify run, and the most Apify is asked to charge for it */
   reserveUsd: number;
+  /** monthly Treg budget of Dream 100, USD; 0 = Treg not used (the owner's caps in Kết nối › Treg apply too) */
+  tregBudgetUsd: number;
+  sources: ScanSources;
   threshold: number;
   hour: number;
   timezone: string;
@@ -70,12 +85,27 @@ export function safeTimezone(tz: unknown): string {
   }
 }
 
+export function scanSources(ctx: Pick<ModuleContext, 'settings'>): ScanSources {
+  const pick = <K extends keyof ScanSources>(k: K, allowed: readonly ScanSources[K][]): ScanSources[K] => {
+    const v = ctx.settings.get<unknown>(`source_${k}`, DEFAULT_SOURCES[k]);
+    return (allowed as readonly unknown[]).includes(v) ? (v as ScanSources[K]) : DEFAULT_SOURCES[k];
+  };
+  return { tiktok: pick('tiktok', ['apify', 'treg']), instagram: pick('instagram', ['apify', 'treg']), youtube: pick('youtube', ['rss', 'treg']) };
+}
+
+/** Platforms the owner set to Treg. */
+export function tregPlatforms(sources: ScanSources): TregPlatform[] {
+  return TREG_PLATFORMS.filter((p) => sources[p] === 'treg');
+}
+
 export function scanSettings(ctx: Pick<ModuleContext, 'settings'>): ScanSettings {
   const enabled = ctx.settings.get<unknown>('scan_enabled', false);
   return {
     enabled: enabled === true || enabled === 'true',
     budgetUsd: numSetting(ctx, 'apify_budget_usd', 0, 0, 10_000),
     reserveUsd: numSetting(ctx, 'apify_reserve_usd', 0.5, 0.01, 100),
+    tregBudgetUsd: numSetting(ctx, 'treg_budget_usd', 0, 0, 10_000),
+    sources: scanSources(ctx),
     threshold: numSetting(ctx, 'outlier_ratio', DEFAULT_THRESHOLD, 1.5, 50),
     hour: Math.round(numSetting(ctx, 'scan_hour', 6, 0, 23)),
     timezone: safeTimezone(ctx.settings.get('scan_timezone', 'Asia/Ho_Chi_Minh')),
@@ -112,7 +142,7 @@ export function apifyTokens(ctx: Pick<ModuleContext, 'integrations'>): string[] 
 
 // ── runs ──────────────────────────────────────────────────────────────
 
-export type RunStatus = 'running' | 'ok' | 'budget' | 'failed' | 'interrupted';
+export type RunStatus = 'running' | 'ok' | 'partial' | 'budget' | 'failed' | 'interrupted';
 
 export interface RunRow {
   id: number;
@@ -187,20 +217,26 @@ export function recordVideos(ctx: Pick<ModuleContext, 'db'>, channelId: string, 
   const get = ctx.db.prepare('SELECT id FROM dream_tracked WHERE channel_id = ? AND native_id = ?');
   const ins = ctx.db.prepare(`INSERT INTO dream_tracked (id, channel_id, native_id, url, title, posted_at, duration_s, views, likes, comments, shares, saves, captured_at, age_h, first_seen_at)
                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const upd = ctx.db.prepare(`UPDATE dream_tracked SET url = ?, title = COALESCE(?, title), posted_at = COALESCE(?, posted_at), duration_s = COALESCE(?, duration_s),
-                              views = ?, likes = ?, comments = ?, shares = ?, saves = ?, captured_at = ?, age_h = ? WHERE id = ?`);
+  // an approximate time ("10 days ago") never replaces one already stored: the first reading was the closest
+  const upd = ctx.db.prepare(`UPDATE dream_tracked SET url = ?, title = COALESCE(?, title),
+                              posted_at = CASE WHEN ? = 1 AND posted_at IS NOT NULL THEN posted_at ELSE COALESCE(?, posted_at) END, duration_s = COALESCE(?, duration_s),
+                              views = ?, likes = ?, comments = ?, shares = ?, saves = ?, captured_at = ? WHERE id = ?`);
+  const ageOf = ctx.db.prepare('SELECT posted_at FROM dream_tracked WHERE id = ?');
+  const setAge = ctx.db.prepare('UPDATE dream_tracked SET age_h = ? WHERE id = ?');
   const reading = ctx.db.prepare(`INSERT INTO dream_metrics (video_id, age_bucket, captured_at, age_h, views, likes, comments, shares, saves) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                                   ON CONFLICT(video_id, age_bucket) DO UPDATE SET captured_at = excluded.captured_at, age_h = excluded.age_h, views = excluded.views,
                                   likes = excluded.likes, comments = excluded.comments, shares = excluded.shares, saves = excluded.saves`);
   ctx.db.transaction(() => {
     for (const v of videos) {
       if (!v.nativeId || !v.url) continue;
-      const age = ageHours(v.postedAt, capturedAt);
       const title = v.title ? v.title.replace(/\s+/g, ' ').trim().slice(0, 200) : null;
       const row = get.get(channelId, v.nativeId) as { id: string } | undefined;
       const id = row?.id ?? newId('tv');
+      let age = ageHours(v.postedAt, capturedAt);
       if (row) {
-        upd.run(v.url, title, v.postedAt, v.durationS, v.views, v.likes, v.comments, v.shares, v.saves, capturedAt, age, id);
+        upd.run(v.url, title, v.postedApprox ? 1 : 0, v.postedAt, v.durationS, v.views, v.likes, v.comments, v.shares, v.saves, capturedAt, id);
+        age = ageHours((ageOf.get(id) as { posted_at: number | null }).posted_at, capturedAt);
+        setAge.run(age, id);
         updated++;
       } else {
         ins.run(id, channelId, v.nativeId, v.url, title, v.postedAt, v.durationS, v.views, v.likes, v.comments, v.shares, v.saves, capturedAt, age, capturedAt);
@@ -249,7 +285,10 @@ export interface ChannelScan {
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/https?:\/\/\S+/g, '[link]').slice(0, 300);
 
-/** Ask the channel's source and record the result. BudgetError is rethrown (the run stops); other errors are returned. */
+/** The source must not be called again in this run: its budget is spent, or Treg refuses every call (cap, balance, token). */
+export const stopsSource = (e: unknown): e is BudgetError | TregCallError => e instanceof BudgetError || (e instanceof TregCallError && e.stop);
+
+/** Ask the channel's source and record the result. Errors that stop the source are rethrown; others are returned. */
 export async function scanChannel(ctx: Pick<ModuleContext, 'db'>, ch: ChannelRow, sources: readonly ChannelSource[], now: number, signal?: AbortSignal): Promise<ChannelScan> {
   const source = pickSource(sources, ch.platform as ChannelPlatform);
   try {
@@ -257,7 +296,7 @@ export async function scanChannel(ctx: Pick<ModuleContext, 'db'>, ch: ChannelRow
     const { added, updated } = recordVideos(ctx, ch.id, r.videos, now);
     return { channelId: ch.id, ok: true, source: source.id, added, updated, error: r.videos.length ? null : 'Nguồn không trả video nào.', charge: r.charge };
   } catch (e) {
-    if (e instanceof BudgetError) throw e;
+    if (stopsSource(e)) throw e;
     const charge = (e as { charge?: Charge | null }).charge ?? null;
     return { channelId: ch.id, ok: false, source: source.id, added: 0, updated: 0, error: errorText(e), charge, unavailable: e instanceof SourceUnavailableError };
   }
@@ -344,10 +383,13 @@ export async function runScan(ctx: ScanCtx, day: string, opts: ScanOptions): Pro
   const log: string[] = [];
   const channels = listChannels(ctx).filter((c) => c.status === 'active');
   const counts = { scanned: 0, failed: 0, skipped: 0, newVideos: 0, cost: 0, unknown: 0 };
-  let budgetStop: BudgetError | null = null;
+  /** sources stopped in this run, with why and how many channels they left unscanned */
+  const stops = new Map<string, { error: BudgetError | TregCallError; skipped: number }>();
   const scannedIds: string[] = [];
   const toError: string[] = [];
-  const needBudget: string[] = [];
+  const needBudget = new Map<string, string[]>();
+  let tregUnavailable: string | null = null;
+  const budgetOf = (sourceId: string) => (sourceId === 'treg' ? settings.tregBudgetUsd : settings.budgetUsd);
   const queued: string[] = [];
   let status: RunStatus = 'ok';
   try {
@@ -357,23 +399,31 @@ export async function runScan(ctx: ScanCtx, day: string, opts: ScanOptions): Pro
       for (;;) {
         const ch = channels[next++];
         if (!ch) return;
-        if (budgetStop || opts.signal?.aborted) {
+        if (opts.signal?.aborted) {
           counts.skipped++;
           continue;
         }
-        // a paid source with no budget set is not used at all (and the channel is not counted as failing)
         const src = pickSource(opts.sources, ch.platform as ChannelPlatform);
-        if (src.paid && settings.budgetUsd <= 0) {
+        const stopped = stops.get(src.id);
+        if (stopped) {
           counts.skipped++;
-          needBudget.push(ch.handle);
+          stopped.skipped++;
+          continue;
+        }
+        // a paid source with no budget set is not used at all (and the channel is not counted as failing)
+        if (src.paid && budgetOf(src.id) <= 0) {
+          counts.skipped++;
+          needBudget.set(src.id, [...(needBudget.get(src.id) ?? []), ch.handle]);
           continue;
         }
         let r: ChannelScan;
         try {
           r = await scanChannel(ctx, ch, opts.sources, now(), opts.signal);
         } catch (e) {
-          if (e instanceof BudgetError) {
-            budgetStop ??= e;
+          if (stopsSource(e)) {
+            const s = stops.get(src.id);
+            if (s) s.skipped++;
+            else stops.set(src.id, { error: e, skipped: 1 });
             counts.skipped++;
             continue;
           }
@@ -385,6 +435,7 @@ export async function runScan(ctx: ScanCtx, day: string, opts: ScanOptions): Pro
         }
         if (r.unavailable) {
           counts.skipped++;
+          if (r.source === 'treg') tregUnavailable ??= r.error;
           ctx.db.prepare('UPDATE dream_channels SET source = ?, last_error = ? WHERE id = ?').run(r.source, r.error, ch.id);
           log.push(`${ch.handle}: ${r.error}`);
           continue;
@@ -418,15 +469,28 @@ export async function runScan(ctx: ScanCtx, day: string, opts: ScanOptions): Pro
       if (id) queued.push(id);
     }
 
-    if (budgetStop) {
-      status = 'budget';
-      log.unshift(`${(budgetStop as BudgetError).message} Dừng quét: ${counts.skipped} kênh chưa quét hôm nay.`);
-      ctx.attention.raise({ key: 'dream:budget', title: 'Dream 100 dừng quét vì hết ngân sách Apify', detail: (budgetStop as BudgetError).message, link: '/m/dream', severity: 'warn' });
-    } else if (counts.failed > 0 && counts.scanned === 0) {
-      status = 'failed';
+    for (const [sourceId, { error, skipped }] of stops) {
+      const name = providerName(sourceId);
+      if (error instanceof BudgetError) {
+        status = 'budget';
+        log.unshift(`${error.message} Dừng đọc qua ${name}: ${skipped} kênh chưa quét hôm nay.`);
+        ctx.attention.raise({ key: sourceId === 'apify' ? 'dream:budget' : `dream:budget:${sourceId}`, title: `Dream 100 dừng quét vì hết ngân sách ${name}`, detail: error.message, link: '/m/dream', severity: 'warn' });
+      } else {
+        if (status !== 'budget') status = 'partial';
+        log.unshift(`Treg từ chối: ${error.message} Dừng đọc qua Treg: ${skipped} kênh chưa quét hôm nay.`);
+        ctx.attention.raise({ key: 'dream:treg', title: 'Dream 100 dừng đọc kênh qua Treg', detail: error.message, link: TREG_CONNECT_LINK, severity: 'warn' });
+      }
     }
-    if (needBudget.length) log.push(`Chưa đặt ngân sách Apify mỗi tháng nên chưa quét ${needBudget.length} kênh cần Apify: ${needBudget.slice(0, 10).join(', ')}${needBudget.length > 10 ? '…' : ''}.`);
-    if (counts.unknown) log.push(`${counts.unknown} lượt chạy Apify không báo chi phí: đã tính bằng số tiền giữ trước.`);
+    if (!stops.size && counts.failed > 0 && counts.scanned === 0) status = 'failed';
+    for (const [sourceId, handles] of needBudget) {
+      const name = providerName(sourceId);
+      log.push(`Chưa đặt ngân sách ${name} mỗi tháng nên chưa quét ${handles.length} kênh cần ${name}: ${handles.slice(0, 10).join(', ')}${handles.length > 10 ? '…' : ''}.`);
+    }
+    if (tregUnavailable) {
+      // the owner chose Treg for a platform but did not allow Dream 100 in Kết nối › Treg: say so, never fall back
+      ctx.attention.raise({ key: 'dream:treg', title: 'Dream 100 chưa được dùng Treg', detail: tregUnavailable, link: TREG_CONNECT_LINK, severity: 'warn' });
+    }
+    if (counts.unknown) log.push(`${counts.unknown} lượt chạy trả phí không báo chi phí: đã tính bằng số tiền giữ trước.`);
     if (toError.length) {
       log.push(`Lỗi ${FAIL_DAYS_TO_ERROR} ngày liền nên tạm ngừng quét: ${toError.join(', ')}.`);
       ctx.attention.raise({ key: 'dream:channel-error', title: `Dream 100: ${toError.length} kênh lỗi ${FAIL_DAYS_TO_ERROR} ngày liền`, detail: `Tạm ngừng quét ${toError.join(', ')}. Mở trang Kênh theo dõi để xem lỗi và bật lại.`, link: '/m/dream', severity: 'warn' });
