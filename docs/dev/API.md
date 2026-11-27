@@ -112,6 +112,10 @@ Các kiểu phụ:
 | GET | `/api/brain/file` | `?folder=&path=` | `{ title, content, mtimeMs }` |
 | GET | `/api/brain/search` | `?q=&folders=a,b&limit=` | `{ items: BrainHit[] }` |
 | POST | `/api/brain/reindex` | `{ full?: boolean, folderId?: string }` | `{ indexed, removed, durationMs }` |
+| GET | `/api/brain/graph` | `?folder=` | `{ nodes: { path, title, dir, loai }[], edges: { from, to }[], truncated }`; liên kết tới ghi chú không có bị bỏ |
+| GET | `/api/brain/usage` | `?day=YYYY-MM-DD&folder=` | `{ day, items: { folderId, path, hits, misses, agents: { agentId, hits, misses }[] }[] }`; mặc định hôm nay (giờ máy) |
+| GET | `/api/brain/note-info` | `?folder=&path=` | `{ backlinks: string[], history: BrainCommit[], bots: { id, name, enabled, read, write, hitsToday, missesToday }[], questions: { question, count, lastAt }[] }` |
+| POST | `/api/brain/revert` | `{ folder, path, hash }` | `{ folder, path, mtimeMs, hash, revision }`: ghi chú về như ngay trước commit `hash` (thành một commit mới) |
 
 ## Kho dữ liệu và đăng nhập cloud
 

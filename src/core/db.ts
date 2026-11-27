@@ -6,6 +6,7 @@ import { CORE_MIGRATION_002 } from './migrations/002_integrations.js';
 import { CORE_MIGRATION_003 } from './migrations/003_brain_links.js';
 import { CORE_MIGRATION_004 } from './migrations/004_packs.js';
 import { CORE_MIGRATION_005 } from './migrations/005_owner_sessions.js';
+import { CORE_MIGRATION_006 } from './migrations/006_brain_usage.js';
 
 export type DB = Database.Database;
 
@@ -56,6 +57,7 @@ export const CORE_MIGRATIONS: Migration[] = [
   { id: '003_brain_links', sql: CORE_MIGRATION_003 },
   { id: '004_packs', sql: CORE_MIGRATION_004 },
   { id: '005_owner_sessions', sql: CORE_MIGRATION_005 },
+  { id: '006_brain_usage', sql: CORE_MIGRATION_006 },
 ];
 
 export function migrateCore(db: DB): string[] {
