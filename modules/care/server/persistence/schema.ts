@@ -21,6 +21,7 @@ import { ensureAuditSchema } from './audit-store.js';
 import { ensureBridgeAuditSchema } from './bridge-audit.js';
 import { ensureCustomerFeedSchema } from './customer-feed.js';
 import { ensureOutboxSchema } from './outbox-store.js';
+import { ensureOutboundMediaSchema } from './outbound-media-store.js';
 import { ensureOwnershipSchema } from './ownership-store.js';
 import { ensureWorkflowSchema } from '../workflow/schema.js';
 import { ensureHandoffSchema } from '../workflow/handoff-schema.js';
@@ -193,6 +194,7 @@ function applyExtensions(db: Database.Database): void {
   ensureHandoffSchema(db);
   ensurePerformanceIndexes(db);
   ensureCustomerFeedSchema(db);
+  ensureOutboundMediaSchema(db);
 }
 
 /**

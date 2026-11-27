@@ -17,6 +17,7 @@ export default defineModule({
       reconcileIntent: async (intentId) => (await runtime.dispatcher.reconcile(intentId)).intent,
       backlogSources: [runtime.backlogSource],
       media: state.media,
+      outboundMedia: state.outboundMedia,
       connectors: state.registry,
       botSettings: () => {
         const all = ctx.settings.all();

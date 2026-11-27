@@ -5,6 +5,7 @@
  * smuggled BCC on chat, or a missing native retry token never reach a provider.
  */
 
+import crypto from 'node:crypto';
 import { CareError } from './errors.js';
 import type { CareCheckpoint } from './checkpoint.js';
 import type {
@@ -157,6 +158,40 @@ interface DeliveryCommandBase {
   text: string;
 }
 
+/**
+ * A file that goes out with a chat delivery. The descriptor is part of the immutable, hashed payload; the bytes are
+ * attached by the dispatcher right before the RPC (read from the owner's upload store and checked against `sha256`)
+ * and are never persisted with the intent.
+ *
+ * Only an owner-typed delivery (`actor: 'manual'`) may carry attachments: a bot never attaches files.
+ */
+export interface DeliveryAttachment {
+  /** Care's id of the uploaded file. */
+  mediaId: string;
+  fileName: string;
+  /** Sniffed from the bytes at upload, never taken from the client. One of SENDABLE_ATTACHMENT_TYPES. */
+  mimeType: string;
+  sizeBytes: number;
+  /** Hex SHA-256 of the exact bytes. */
+  sha256: string;
+  /** Pixel size of an image, when it could be read from the file header. */
+  width?: number;
+  height?: number;
+  /** The bytes, present only on the command handed to a connector. */
+  data?: Buffer;
+}
+
+/** File types an owner may send in a chat, and the size cap of each (bytes). */
+export const SENDABLE_ATTACHMENT_TYPES: Readonly<Record<string, number>> = {
+  'image/jpeg': 10 * 1024 * 1024,
+  'image/png': 10 * 1024 * 1024,
+  'image/webp': 10 * 1024 * 1024,
+  'application/pdf': 20 * 1024 * 1024,
+};
+export const MAX_DELIVERY_ATTACHMENTS = 10;
+/** Sum of all attachment sizes of one delivery. */
+export const MAX_DELIVERY_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
 export interface ChatDeliveryCommand extends DeliveryCommandBase {
   kind: 'chat';
   channel: 'zalo' | 'telegram';
@@ -165,6 +200,8 @@ export interface ChatDeliveryCommand extends DeliveryCommandBase {
     replyToMessageId?: string;
     topicId?: string;
   };
+  /** Owner-only files (see DeliveryAttachment). With attachments, `text` may be empty (a caption-less photo). */
+  attachments?: DeliveryAttachment[];
 }
 
 export interface EmailDeliveryCommand extends DeliveryCommandBase {
@@ -253,9 +290,12 @@ export function validateDeliveryCommand(cmd: DeliveryCommand): DeliveryCommand {
   requireSafeInteger(cmd.ownerEpoch, 'ownerEpoch', 1);
   oneOf(ACTORS, cmd.actor, 'actor');
   oneOf(PURPOSES, cmd.purpose, 'purpose');
-  if (typeof cmd.text !== 'string' || cmd.text.length === 0 || cmd.text.length > 100_000) {
+  const files = (cmd as { attachments?: unknown }).attachments;
+  const hasFiles = Array.isArray(files) && files.length > 0;
+  if (typeof cmd.text !== 'string' || (cmd.text.length === 0 && !hasFiles) || cmd.text.length > 100_000) {
     throw new CareError('INVALID_COMMAND', 'Delivery text must be a non-empty string', 400);
   }
+  if (files !== undefined) validateDeliveryAttachments(cmd, files);
   if (cmd.adapterRetryToken !== undefined && !isValidRetryToken(cmd.channel, cmd.adapterRetryToken)) {
     throw new CareError('INVALID_COMMAND', `adapterRetryToken is not valid for channel '${cmd.channel}'`, 400);
   }
@@ -303,6 +343,46 @@ export function validateDeliveryCommand(cmd: DeliveryCommand): DeliveryCommand {
   }
 
   throw new CareError('INVALID_TARGET', `Unknown delivery kind '${String((cmd as { kind?: string }).kind)}'`, 400);
+}
+
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const MEDIA_ID = /^[A-Za-z0-9_-]{8,128}$/;
+
+/**
+ * Attachments: chat only, owner only, a known type within its size cap, a well-formed hash, and, when the bytes are
+ * present, bytes that match the descriptor exactly. Nothing here trusts a client-declared type.
+ */
+export function validateDeliveryAttachments(cmd: DeliveryCommand, files: unknown): DeliveryAttachment[] {
+  const bad = (msg: string): never => {
+    throw new CareError('INVALID_COMMAND', `Invalid attachment: ${msg}`, 400);
+  };
+  if (!Array.isArray(files)) return bad('attachments must be a list');
+  if (files.length === 0) return [];
+  if (cmd.kind !== 'chat') return bad('only chat deliveries can carry attachments');
+  if (cmd.actor !== 'manual') return bad('only a message the owner sends can carry attachments');
+  if (files.length > MAX_DELIVERY_ATTACHMENTS) return bad(`at most ${MAX_DELIVERY_ATTACHMENTS} files per message`);
+  let total = 0;
+  for (const f of files as DeliveryAttachment[]) {
+    if (!f || typeof f !== 'object') return bad('malformed descriptor');
+    if (typeof f.mediaId !== 'string' || !MEDIA_ID.test(f.mediaId)) return bad('mediaId');
+    if (typeof f.fileName !== 'string' || f.fileName.length === 0 || f.fileName.length > 255 || CONTROL_CHARS.test(f.fileName)) {
+      return bad('fileName');
+    }
+    const cap = Object.prototype.hasOwnProperty.call(SENDABLE_ATTACHMENT_TYPES, f.mimeType) ? SENDABLE_ATTACHMENT_TYPES[f.mimeType] : undefined;
+    if (cap === undefined) return bad(`type '${String(f.mimeType)}' cannot be sent`);
+    if (!Number.isSafeInteger(f.sizeBytes) || f.sizeBytes < 1 || f.sizeBytes > cap) return bad('size is out of range');
+    if (typeof f.sha256 !== 'string' || !SHA256_HEX.test(f.sha256)) return bad('sha256');
+    for (const dim of [f.width, f.height]) {
+      if (dim !== undefined && (!Number.isSafeInteger(dim) || dim < 1 || dim > 100_000)) return bad('image size');
+    }
+    if (f.data !== undefined) {
+      if (!Buffer.isBuffer(f.data) || f.data.length !== f.sizeBytes) return bad('bytes do not match the recorded size');
+      if (crypto.createHash('sha256').update(f.data).digest('hex') !== f.sha256) return bad('bytes do not match the recorded hash');
+    }
+    total += f.sizeBytes;
+  }
+  if (total > MAX_DELIVERY_ATTACHMENT_BYTES) return bad('the files are larger than the per-message limit');
+  return files as DeliveryAttachment[];
 }
 
 export interface ReconcileCommand {

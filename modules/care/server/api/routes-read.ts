@@ -37,7 +37,11 @@ const readSchema = z.object({ messageId: z.string().min(1).max(256).optional(), 
 export function registerReadRoutes(sub: Hono, ctx: CareApiContext): void {
   /** How a reply typed in the inbox is delivered for this account: the core port, or not at all. */
   function deliveryOf(a: CareAccountDto): CareAccountDeliveryDto {
-    return { replyVia: ctx.replyPort && a.writeOwner === 'core' ? 'core' : 'none', attachments: false, sendQuota: null };
+    const replyVia = ctx.replyPort && a.writeOwner === 'core' ? 'core' : 'none';
+    // Files go out only through the core outbox, on a chat channel whose connector can send them (Zalo); the dispatcher
+    // re-checks the live capability before every send.
+    const attachments = replyVia === 'core' && a.channel === 'zalo' && Boolean(ctx.outboundMedia);
+    return { replyVia, attachments, sendQuota: null };
   }
 
   // ── lifecycle ───────────────────────────────────────────────────────────────────────────────

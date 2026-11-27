@@ -48,6 +48,7 @@
     "care_link_moves",
     "care_messages",
     "care_migration_runs",
+    "care_outbound_media",
     "care_pending_receipts",
     "care_profiles",
     "care_runtime_switch_log",
