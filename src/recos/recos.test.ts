@@ -46,7 +46,7 @@ describe('reco rules', () => {
 });
 
 describe('reco service', () => {
-  function make() {
+  function make(extraModules: ModuleInfo[] = []) {
     const db = openDb(':memory:');
     migrateCore(db);
     const created: unknown[] = [];
@@ -60,7 +60,7 @@ describe('reco service', () => {
       runs: { monthCost: () => 0 },
       skills: { list: () => [] },
       brain: { folders: () => [{ id: 'kb', name: 'KB', path: '/kb' }] },
-      modules: { discover: () => [mod('care', false)], add: async (id: string) => { added.push(id); return { module: mod(id, true), migrationsApplied: [], agentsInstalled: [] }; } },
+      modules: { discover: () => [mod('care', false), ...extraModules], add: async (id: string) => { added.push(id); return { module: mod(id, true), migrationsApplied: [], agentsInstalled: [] }; } },
       // Same clock as the fixtures: with the real time the "failed in the last 7 days" tasks age out.
       now: () => now,
     });
@@ -89,5 +89,13 @@ describe('reco service', () => {
     await svc.apply('failed-tasks:worker');
     await expect(svc.apply('failed-tasks:worker')).rejects.toThrow(/đã được áp dụng/);
     expect(() => svc.setStatus('nope', 'cart')).toThrow(/không còn/);
+  });
+
+  it('never adds a module under another license (zalo, AGPL) without the owner agreeing on the Module page', async () => {
+    const zalo = { ...mod('zalo', false), manifest: { ...mod('zalo', false).manifest, license: 'AGPL-3.0-only' } } as ModuleInfo;
+    const { svc, added } = make([zalo]);
+    expect(svc.list().items.map((i) => i.id)).toContain('module:zalo');
+    await expect(svc.apply('module:zalo')).rejects.toThrow(/AGPL-3\.0-only/);
+    expect(added).toEqual([]);
   });
 });
