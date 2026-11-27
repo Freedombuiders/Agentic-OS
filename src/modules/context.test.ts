@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { integrationServiceFor } from '../integrations/mount.js';
 import { createModuleContext } from './context.js';
 import { sanitizeOutbound } from './outbound.js';
 import { readManifest } from './loader.js';
@@ -127,5 +128,18 @@ describe('outbound.sanitize', () => {
     expect(out).not.toMatch(/sk-ant|\u001b|```|aios-|\/Users\/tony|~\/Documents/);
     expect(out).toContain('{"a":1}');
     expect(out).toContain('https://example.com/Users/a');
+  });
+});
+
+describe('integrations', () => {
+  it('a module never gets the Treg token; it gets treg(), gated by the owner list', () => {
+    const store = integrationServiceFor(h.deps).oauthStore;
+    expect(ctx.integrations.treg().available()).toMatchObject({ ok: false, code: 'not_connected' });
+    store.save('treg', { token: 'treg_tok_secret_1234', modules: 'other' }, { ok: true, detail: '' });
+    expect(ctx.integrations.values('treg')).toBeNull();
+    expect(ctx.integrations.treg().available()).toMatchObject({ ok: false, code: 'not_allowed' });
+    store.save('treg', { token: 'treg_tok_secret_1234', modules: 'other, fx' }, { ok: true, detail: '' });
+    expect(ctx.integrations.treg().available()).toEqual({ ok: true });
+    expect(ctx.integrations.values('treg')).toBeNull();
   });
 });

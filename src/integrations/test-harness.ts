@@ -15,6 +15,7 @@ import { createCommentService } from '../work/comments.js';
 import { createRunService } from '../work/runs.js';
 import { createTaskService } from '../work/tasks.js';
 import { createIntegrationService } from './service.js';
+import type { FetchImpl } from './treg/client.js';
 
 export interface FetchCall { method: string; path: string; body?: string }
 
@@ -32,7 +33,7 @@ export function fakePancakeFetch(calls: FetchCall[] = []) {
   return { impl, calls };
 }
 
-export function makeHarness(grants: Record<string, IntegrationGrantSetting> = {}, opts: { secret?: string } = {}) {
+export function makeHarness(grants: Record<string, IntegrationGrantSetting> = {}, opts: { secret?: string; tregFetch?: FetchImpl } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aios-int-'));
   const agentsDir = path.join(root, 'agents');
   const yaml = `name: Agent A\nruntime: mock\n${Object.keys(grants).length ? `access:\n  integrations: ${JSON.stringify(grants)}\n` : ''}`;
@@ -53,7 +54,7 @@ export function makeHarness(grants: Record<string, IntegrationGrantSetting> = {}
   bus.on('*', (e) => events.push(e));
   const service = createIntegrationService({
     db, cipher: createCipher(opts.secret ?? 'test-secret'), agents, bus, comments, attention, audit, log,
-    connections: { secret: () => undefined }, dataDir: path.join(root, 'data'),
+    connections: { secret: () => undefined }, dataDir: path.join(root, 'data'), tregFetch: opts.tregFetch,
   });
 
   const fake = fakePancakeFetch();

@@ -97,6 +97,11 @@ export function parseGrantsBody(body: unknown): { grants: Record<string, Integra
   const grants: Record<string, IntegrationGrantSetting> = {};
   for (const [id, entry] of Object.entries(body as Record<string, unknown>)) {
     if (!known.includes(id)) return { error: `Không có integration "${id}".` };
+    const definition = getIntegration(id);
+    if (definition?.moduleOnly) {
+      if (policyOf(entry as IntegrationGrantSetting).grant !== 'off') return { error: `${definition.name} chỉ dành cho module; không cấp được cho agent hay bot.` };
+      continue;
+    }
     if (isGrant(entry)) {
       if (entry !== 'off') grants[id] = entry;
       continue;

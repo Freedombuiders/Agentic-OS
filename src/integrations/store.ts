@@ -18,6 +18,8 @@ export interface IntegrationSummary {
   docsUrl?: string;
   authKind: 'api-key' | 'oauth';
   group?: 'google';
+  /** reached only by module code; never offered to agents or bots */
+  moduleOnly?: boolean;
   setupSteps: string[];
   fields: { key: string; label: string; kind: 'secret' | 'text'; required: boolean; placeholder?: string; help?: string; value: string }[];
   status: IntegrationStatus;
@@ -111,6 +113,7 @@ export function createCredentialStore(deps: {
       ...(definition.docsUrl ? { docsUrl: definition.docsUrl } : {}),
       authKind: definition.authKind ?? 'api-key',
       ...(definition.group ? { group: definition.group } : {}),
+      ...(definition.moduleOnly ? { moduleOnly: true } : {}),
       setupSteps: definition.setupSteps,
       fields: definition.fields.map((f) => {
         const value = values?.[f.key] ?? '';
@@ -126,7 +129,7 @@ export function createCredentialStore(deps: {
       accountLabel: row?.accountLabel ?? '',
       checkedAt: row?.checkedAt ? new Date(row.checkedAt * 1000).toISOString() : null,
       commands: definition.commands.map(({ name, access, risk, usage, description }) => ({ name, access, risk: risk ?? access, usage, description })),
-      grantedTo: agents.flatMap((a) => {
+      grantedTo: definition.moduleOnly ? [] : agents.flatMap((a) => {
         const { grant } = policyOf(a.integrations?.[definition.id]);
         return grant === 'off' ? [] : [{ agentId: a.agentId, grant }];
       }),

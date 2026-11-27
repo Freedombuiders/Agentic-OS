@@ -182,8 +182,9 @@ export function createRunner(deps: {
       const definition = getIntegration(input.integration);
       if (!definition) throw new IntegrationUsageError(`Không có integration "${input.integration}".`);
       const setting = settingOf(input.agentId, definition.id);
-      // An agent without any grant learns nothing about the command list.
-      if (policyOf(setting).grant === 'off') throw new IntegrationAccessDeniedError(input.agentId, definition.id, 'read');
+      // An agent without any grant learns nothing about the command list. Module-only integrations take no agent grant at all,
+      // even one written into agent.yaml by hand.
+      if (definition.moduleOnly || policyOf(setting).grant === 'off') throw new IntegrationAccessDeniedError(input.agentId, definition.id, 'read');
       const { command, args, argsText } = parseCall(input);
       const { gate, risk } = resolveCommandGate(input.agentId, definition.id, setting, command, args);
       const values = store.loadValues(definition.id);
@@ -214,6 +215,7 @@ export function createRunner(deps: {
   /** Runs a command the owner approved. The grant is re-checked (revoked access cannot cash in an old approval); the ask gate is not. */
   async function executeApproved(req: { integrationId: string; command: string; argsText: string; agentId: string; taskId: number | null; approvalId: string }): Promise<unknown> {
     const { definition, command, args } = parseCall({ agentId: req.agentId, integration: req.integrationId, command: req.argsText });
+    if (definition.moduleOnly) throw new IntegrationAccessDeniedError(req.agentId, definition.id, command.access);
     if (command.name !== req.command) throw new IntegrationUsageError('Lệnh đã duyệt không còn khớp với định nghĩa hiện tại. Cần yêu cầu duyệt lại.');
     const { grant, overrides } = policyOf(settingOf(req.agentId, definition.id));
     if (decideGate(grant, overrides, command, commandRiskOf(command, args)) === 'deny') {
@@ -244,6 +246,7 @@ export function createRunner(deps: {
   function tools(agentId: string): BridgeTool[] {
     const out: BridgeTool[] = [];
     for (const d of INTEGRATIONS) {
+      if (d.moduleOnly) continue;
       const { grant, overrides } = policyOf(settingOf(agentId, d.id));
       if (grant === 'off') continue;
       for (const c of d.commands) {
