@@ -185,6 +185,13 @@ Dựng video quay sẵn (cắt, phụ đề, chỉnh), viết kịch bản và s
 Vào **Hệ thống › Kết nối**.
 
 - **Integrations:** Pancake, Botcake, Composio + Google, Pexels, Freesound, ElevenLabs, FPT.AI, cùng các integration do module mang vào (fal, Higgsfield, HeyGen, Apify…). Nhập key, bấm **Lưu & kiểm tra**: chỉ lưu khi kiểm tra đạt.
+- **Treg** (nhóm *Kho dữ liệu*): một token của [treg.to](https://treg.to) mở khoảng 4.200 nguồn dữ liệu (SEO, số liệu YouTube, TikTok, Instagram, thư viện quảng cáo Meta…), trả tiền theo lượt từ số dư nạp trên treg.to. Cách dùng:
+  1. Tạo token của team trên treg.to (lệnh `treg org agent-new aios`). Token cá nhân thì nhập thêm tên team.
+  2. Đặt **trần chi mỗi ngày**, **mỗi tháng** và **mỗi lượt gọi** (USD; để trống là 1, 10 và 0,1). Công cụ chưa rõ giá được tính trước bằng trần mỗi lượt. Chạm trần thì app dừng gọi, không có yêu cầu nào gửi đi.
+  3. Ghi tên các module được dùng, ví dụ `dream, social, ads`. Module không có tên trong ô này không gọi được.
+  4. Bấm **Lưu & kiểm tra**: app gọi thử đường xem số dư (miễn phí). Sau khi lưu, khung Treg hiện số dư, tiền đã chi hôm nay và tháng này, và các lượt gọi gần đây kèm mã lượt gọi để đối chiếu trên treg.to.
+
+  Agent và bot **không bao giờ** dùng được Treg; trang Quyền của agent không có mục này. Hết số dư thì nạp ở treg.to (Team › Billing).
 - **Chờ duyệt:** lệnh ghi mà agent xin chạy ở mức *Hỏi trước*. Bấm **Duyệt**, **Duyệt luôn lệnh y hệt** (lần sau tự chạy) hoặc **Từ chối**. Lệnh xoá hoặc huỷ luôn phải duyệt.
 - **MCP & khoá:** các máy chủ MCP trong `config/connections.yaml`. File này chỉ ghi **tên biến** trong `.env`, không ghi khoá thật.
 
