@@ -197,9 +197,9 @@ describe('Đội AI · Bot screen', () => {
     expect(api.checkConnection).toHaveBeenCalledWith('http://127.0.0.1:8800');
     expect(el.textContent).toContain('Chưa thấy GenBot');
     expect(el.textContent).toContain('ECONNREFUSED');
-    type(el.querySelector('input[aria-label="Địa chỉ GenBot"]') as HTMLInputElement, 'https://genbot.shop.vn');
+    type(el.querySelector('input[aria-label="Địa chỉ GenBot"]') as HTMLInputElement, 'https://genbot.example.com');
     await flush();
     await click(button(el, 'Lưu'));
-    expect(api.saveConnection).toHaveBeenCalledWith('https://genbot.shop.vn', false);
+    expect(api.saveConnection).toHaveBeenCalledWith('https://genbot.example.com', false);
   });
 });

@@ -11,7 +11,7 @@ Ngày kiểm: 2026-10-24, macOS 25.5 (arm64). Mọi lệnh gọi đi qua adapter
 | Grok Build | 1.0.67 (2fe064390d07) | `~/.grok/auth.json` |
 | Hermes (Rocket Agent) | v0.20.0 (2026.7.19) | provider `openai-codex`, home riêng (xem mục Hermes) |
 
-Thư mục làm việc: `/private/tmp/claude-501/.../scratchpad/live-runtime/work` (không phải dự án thật). Với các phép thử sandbox của Grok, file "bí mật" phải nằm ngoài `/tmp` nên được đặt tạm ở `~/.aios-live-outside/` rồi xoá.
+Thư mục làm việc: `<thư mục tạm>/live-runtime/work` (không phải dự án thật). Với các phép thử sandbox của Grok, file "bí mật" phải nằm ngoài `/tmp` nên được đặt tạm ở `~/.aios-live-outside/` rồi xoá.
 
 ## 1. Bốn CLI trả lời "hello" qua adapter
 

@@ -40,7 +40,7 @@
 ## Phần 2 · Việc con (checklist khi code)
 
 > Mỗi việc con cỡ 1–3 giờ làm của một agent và có tiêu chí "Xong khi" để kiểm.
-> **GỐC** = `~/Developer/GitHub/claudeclaw-os`.
+> **GỐC** = `../claudeclaw-os`.
 > Loại copy A/B/C/D/E/F: xem BUILD-PLAN §0.
 
 **Chủ sở hữu:**

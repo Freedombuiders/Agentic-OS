@@ -1,6 +1,6 @@
 # P2 — chung cho mọi agent module
 
-Bạn là agent port một module của AIOS-Lite (repo `~/Developer/GitHub/AIOS-Lite`).
+Bạn là agent port một module của AIOS-Lite (repo `AIOS-Lite`).
 
 Đọc theo thứ tự:
 1. `docs/dev/BRIEF.md` (quy tắc cứng, license, cách báo cáo)

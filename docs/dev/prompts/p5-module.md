@@ -8,9 +8,9 @@ Làm đúng như P2. Đọc theo thứ tự:
 
 Khác với P2:
 - **Tự viết manifest** `docs/dev/port/<id>.json` (cùng định dạng các manifest có sẵn), rồi copy bằng `node scripts/port/copy.mjs`.
-  - Kiểm từng file bằng `git -C ~/Developer/GitHub/claudeclaw-os cat-file -e upstream/main:<path>`: lệnh phải BÁO LỖI thì file mới là của chủ và được copy.
+  - Kiểm từng file bằng `git -C ../claudeclaw-os cat-file -e upstream/main:<path>`: lệnh phải BÁO LỖI thì file mới là của chủ và được copy.
   - Gồm cả test và giao diện (trang, component, lib, style) mà module cần.
-- **Tách SQL** bằng `node scripts/port/extract-db-sections.mjs`, hoặc lấy từ `git -C ~/Developer/GitHub/claudeclaw-os diff upstream/main -- src/db.ts` (chỉ lấy dòng thêm). Đặt vào `modules/<id>/migrations/001_init.sql`.
+- **Tách SQL** bằng `node scripts/port/extract-db-sections.mjs`, hoặc lấy từ `git -C ../claudeclaw-os diff upstream/main -- src/db.ts` (chỉ lấy dòng thêm). Đặt vào `modules/<id>/migrations/001_init.sql`.
   - Giữ nguyên tên bảng của GỐC.
   - Khai báo đủ `tables` trong `module.json`.
 - **Integration riêng của module** (fal, Higgsfield, Apify, RSSHub, HeyGen…) khai trong `defineModule({ integrations: [...] })`, kiểu ở `src/integrations/types.ts`. Chúng tự hiện ở **Kết nối → Integrations** khi module được bật.

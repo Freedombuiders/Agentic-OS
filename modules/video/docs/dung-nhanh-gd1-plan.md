@@ -10,10 +10,10 @@ Nhánh tích hợp: `feat/video-dung-nhanh`. Mỗi việc làm trên worktree ri
 - Code giống code xung quanh: TypeScript ESM, `zod` cho kiểm tra đầu vào, Hono routes theo mẫu `registerEditorRoutes(app, deps)` trong `server/edit/routes-editor.ts`, Preact + signals ở web (`web/lib/video-edit/studio.ts`), class CSS tiền tố `vs-` và màu lấy từ biến theme (`--color-*`, `--vs-highlight`).
 - Không sửa ngoài phạm vi file của việc mình. Cần đổi file của việc khác thì hỏi điều phối viên.
 - Không đụng `full_crm/Rocketchat` hay module khác ngoài `modules/video` (trừ `THIRD_PARTY_NOTICES.md` khi chép mã có giấy phép).
-- Chép mã từ repo mã nguồn mở: chỉ từ repo MIT/Apache-2.0 trong bảng ở tài liệu kiến trúc, giữ ghi chú bản quyền ở đầu file và thêm một mục vào `THIRD_PARTY_NOTICES.md`. OpenMontage (AGPL) và repo không giấy phép: chỉ học ý tưởng. Bản clone để đọc (chỉ đọc, không cài, không chạy): `/private/tmp/claude-501/-Users-tonyhoang-Developer-GitHub-AIOS-Lite/71e1f1bb-24fc-4bb8-adfc-72e0a8db052e/scratchpad/oss/<repo>`; nếu không đọc được thì `git clone --depth 1` vào thư mục tạm của bạn.
+- Chép mã từ repo mã nguồn mở: chỉ từ repo MIT/Apache-2.0 trong bảng ở tài liệu kiến trúc, giữ ghi chú bản quyền ở đầu file và thêm một mục vào `THIRD_PARTY_NOTICES.md`. OpenMontage (AGPL) và repo không giấy phép: chỉ học ý tưởng. Bản clone để đọc (chỉ đọc, không cài, không chạy): `<thư mục tạm>/oss/`; nếu không đọc được thì `git clone --depth 1` vào thư mục tạm của bạn.
 - Không gọi dịch vụ thật trong test (Pexels, model): dùng fake như test hiện có.
 - Kiểm tra trước khi báo xong: `npx vitest run modules/video` và `npm run typecheck`. Mốc trước khi sửa: 238/239 test qua; `server/actions.test.ts > create.call only works…` hết giờ sẵn từ trước, không cần sửa.
-- Worktree mới chưa có `node_modules`: tạo symlink `ln -s /Users/tonyhoang/Developer/GitHub/AIOS-Lite/node_modules node_modules` ở gốc worktree nếu thiếu.
+- Worktree mới chưa có `node_modules`: tạo symlink `ln -s <thư mục repo chính>/node_modules node_modules` ở gốc worktree nếu thiếu.
 
 ## Hợp đồng dữ liệu
 

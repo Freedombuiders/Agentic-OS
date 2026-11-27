@@ -39,7 +39,7 @@ These answer the 13 open points in `README.md`. P2 agents follow them; they are 
 9. **Core never imports modules.** Agent E cuts those imports. Module data reaches the dashboard through `widgets`.
 10. **core-web is pruned** to `docs/dev/port/core-web-lite.json` (Agent E).
 11. **db.ts extraction**
-    - Use `scripts/port/extract-db-sections.mjs` for the marker regions, then add the owner-written functions that sit outside markers. Find them with `git -C ~/Developer/GitHub/claudeclaw-os diff upstream/main -- src/db.ts`; use only added lines.
+    - Use `scripts/port/extract-db-sections.mjs` for the marker regions, then add the owner-written functions that sit outside markers. Find them with `git -C ../claudeclaw-os diff upstream/main -- src/db.ts`; use only added lines.
     - `getZaloCustomerCare`, `saveZaloCustomerCare` and `zaloThreadHasCustomer` (inside `@fbstudio-db:ads`) go to zalo. If care now owns customer profiles, drop them.
     - Every extracted store module receives the DB handle from compat `getDb()`, or from `ctx.db` passed in; it never opens its own.
     - Remove the `email` extraction's integration and MCP-hub tables (`integration_*`, `mcp_hub*`); they are not email.

@@ -22,9 +22,9 @@ Repo: thư mục gốc AIOS-Lite. Node 22, TypeScript 5.9, ESM (NodeNext, `.js` 
 ## Hard rules
 
 - **License.** Never open, copy or paraphrase files from upstream ClaudeClaw.
-  - The source repo is `~/Developer/GitHub/claudeclaw-os` ("GỐC"). A file there is upstream if `git -C ~/Developer/GitHub/claudeclaw-os cat-file -e upstream/main:<path>` succeeds.
+  - The source repo is `../claudeclaw-os` ("GỐC"). A file there is upstream if `git -C ../claudeclaw-os cat-file -e upstream/main:<path>` succeeds.
   - You may copy **owner-only** GỐC files only when your task says so, preferably with `node scripts/port/copy.mjs docs/dev/port/<id>.json`. That script refuses upstream files.
-  - Paperclip (MIT, `~/Developer/GitHub/paperclip-reference`) may be copied. Add a line to `docs/dev/notices-pending.md` (append-only) naming the source file.
+  - Paperclip (MIT, `../paperclip-reference`) may be copied. Add a line to `docs/dev/notices-pending.md` (append-only) naming the source file.
   - `npm test` runs `scripts/check-provenance.mjs`, which must stay at 0 hits.
 - **Contracts are frozen.** Do not edit contract files, `src/core/*`, `package.json`, configs, or another agent's files.
   - If you need something extra, put it in your own files.

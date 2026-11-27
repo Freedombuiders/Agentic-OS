@@ -10,7 +10,7 @@ Runtime là điểm nối hợp lý cho GenBot, nhưng tuyên bố mọi caller 
 Bản đầu nên giữ SQLite làm nguồn CRM, xuất ghi chú một chiều, chỉ hỗ trợ nội dung chữ và một đường Facebook có duyệt; hoãn quảng cáo ghi, voice, Dream 100 đầy đủ.  
 Các kết luận dưới đây dựa trên đọc mã nguồn tại chỗ, không chạy app, test hay mạng; giấy phép nguồn ngoài và trường kết bạn của SDK chưa có đủ bằng chứng để xác nhận.
 
-Quy ước: đường dẫn tương đối thuộc /Users/tonyhoang/orca/AIOS-Lite; tiền tố GenBot/ thuộc /Users/tonyhoang/orca/genbot. Dòng chứng cứ là dòng mã hiện có, không lấy số dòng trong kế hoạch làm bằng chứng. Đã đọc toàn bộ kế hoạch và cả hai file Bot API được yêu cầu.
+Quy ước: đường dẫn tương đối tính từ gốc repo AIOS-Lite; tiền tố GenBot/ tính từ gốc repo GenBot. Dòng chứng cứ là dòng mã hiện có, không lấy số dòng trong kế hoạch làm bằng chứng. Đã đọc toàn bộ kế hoạch và cả hai file Bot API được yêu cầu.
 
 ## Lỗi sự thật
 
