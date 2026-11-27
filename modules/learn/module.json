@@ -1,7 +1,7 @@
 {
   "id": "learn",
   "name": "Học từ bài đăng",
-  "description": "Mỗi bài Facebook đã đăng thành một ghi chú trong Second Brain, kèm số đo theo mốc; sổ bài học, tổng kết tuần và chấm bài trước khi đăng.",
+  "description": "Mỗi bài Facebook đã đăng (và video YouTube, bài Instagram của shop khi bật module Mạng xã hội) thành một ghi chú trong Second Brain, kèm số đo theo mốc; sổ bài học, tổng kết tuần và chấm bài trước khi đăng.",
   "version": "0.2.0",
   "icon": "graduation-cap",
   "category": "marketing",
