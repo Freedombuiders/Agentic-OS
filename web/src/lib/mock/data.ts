@@ -201,6 +201,10 @@ export const modules: ModuleInfo[] = [
     manifest: { id: 'zalo', name: 'Zalo', description: 'Kênh Zalo cho module care.', version: '0.1.0', category: 'sales', requires: { modules: ['care'] }, tables: ['zalo_threads'] },
     state: { id: 'zalo', enabled: false, version: '0.1.0', installedAt: mins(5000), settings: {} }, requirements: [{ kind: 'module', id: 'care', ok: true, message: 'Module care đã bật' }], ready: true, hasServer: true, hasWeb: false, agentTemplates: [], error: 'Không khởi động được daemon: cổng 3999 đang bận.',
   },
+  {
+    manifest: { id: 'dream', name: 'Dream 100', description: 'Học từ kênh mẫu: quét kênh mỗi sáng, video nổi bật, công thức, đề xuất.', version: '0.3.0', category: 'marketing', tables: ['dream_channels'] },
+    state: { id: 'dream', enabled: true, version: '0.3.0', installedAt: mins(3000), settings: {} }, requirements: [], ready: true, hasServer: true, hasWeb: true, agentTemplates: [],
+  },
 ];
 
 // GenBot is the only engine offered (GET /api/runtimes lists only genbot).

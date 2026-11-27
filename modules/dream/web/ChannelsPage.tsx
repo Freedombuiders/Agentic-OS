@@ -97,7 +97,7 @@ export function ChannelsPage() {
         )}
         {items.length > 0 && (
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[980px] border-collapse text-[13px]">
+            <table class="w-full min-w-[1080px] border-collapse text-[13px]">
               <thead>
                 <tr class="text-left text-[12px] text-[var(--color-text-muted)]">
                   <th class="py-2 pr-3 font-medium">Kênh</th>
@@ -222,7 +222,7 @@ function ChannelRow({ c, onChange }: { c: Channel; onChange: () => void }) {
         )}
       </td>
       <td class="py-2.5 text-right">
-        <div class="flex flex-wrap justify-end gap-1.5">
+        <div class="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
           <button type="button" class={BTN_SM} disabled={busy} onClick={() => void test()}>Thử kênh này</button>
           {c.status === 'active'
             ? <button type="button" class={BTN_SM} disabled={busy} onClick={() => void setStatus('paused')}>Tạm dừng</button>

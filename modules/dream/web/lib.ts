@@ -89,7 +89,7 @@ export interface Outlier {
   analysis_status: 'queued' | 'running' | 'done' | 'failed' | null;
 }
 
-export const SOURCE_LABEL: Record<string, string> = { rss: 'RSS (miễn phí)', apify: 'Apify', none: 'Chưa có nguồn', fake: 'Thử nghiệm' };
+export const SOURCE_LABEL: Record<string, string> = { rss: 'RSS, miễn phí', apify: 'Apify', none: 'Chưa có nguồn', fake: 'Thử nghiệm' };
 
 export const usdText = (n: number | null | undefined): string =>
   n === null || n === undefined ? '—' : `${n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
