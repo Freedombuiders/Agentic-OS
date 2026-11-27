@@ -34,6 +34,7 @@ interface Active {
 const CORE_TABLES = new Set([
   'tasks', 'task_comments', 'runs', 'run_events', 'schedules', 'conversations', 'messages', 'memories',
   'brain_docs', 'board', 'audit_log', 'attention', 'modules', 'kv', 'schema_migrations', 'pack_installs', 'pack_files', 'owner_sessions',
+  'brain_links', 'brain_usage', 'brain_misses',
 ]);
 
 export function createModuleManager(deps: AppDeps, opts: ModuleManagerOptions = {}): ModuleManager {

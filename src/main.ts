@@ -78,6 +78,7 @@ export function bootstrap(opts: BootstrapOptions = {}): AppDeps {
     agents, brain, memory, skills, board,
     listActions: () => [...(hooks.moduleActions?.values() ?? [])],
     listIntegrations: () => INTEGRATIONS.map((d) => ({ id: d.id, name: d.name, agentGuide: d.agentGuide })),
+    recordBrainUse: (agentId, hits) => brain.usage.recordHits(agentId, hits),
   });
 
   // modules and dispatcher are created last but referenced lazily by the services built before them
@@ -202,6 +203,7 @@ export async function startApp(opts: BootstrapOptions = {}): Promise<RunningApp>
       await deps.dispatcher.stop();
       await deps.modules.stop();
       await deps.notes.flush().catch((err) => deps.log.warn({ err }, 'commit ghi chú lúc tắt lỗi'));
+      deps.brain.usage.flush();
       deps.db.close();
     })());
   const onSignal = () => {

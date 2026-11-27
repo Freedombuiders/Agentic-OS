@@ -154,7 +154,11 @@ export function createModuleContext(
         return deps.memory.recall(agentId, query, { ...grant, limit });
       },
     },
-    brain: { search: (query, opts) => deps.brain.search(query, opts), notes: deps.notes.forModule(id) },
+    brain: {
+      search: (query, opts) => deps.brain.search(query, opts),
+      notes: deps.notes.forModule(id),
+      reportMiss: (folderId, path, agentId, question) => deps.brain.reportMiss(folderId, path, agentId, question),
+    },
     settings: {
       get: <T = unknown>(key: string, fallback?: T) => (helpers.settings.all(id)[key] ?? fallback) as T,
       set: (key, value) => helpers.settings.patch(id, { [key]: value }, manifest.version),

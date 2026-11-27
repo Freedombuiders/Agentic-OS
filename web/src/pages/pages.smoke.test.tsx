@@ -13,7 +13,8 @@ import AuditPage from './Audit';
 import BrainSearch from './Brain';
 import ChatPage from './Chat';
 import ConnectionsPage from './Connections';
-import { GraphPlaceholder, VoicePlaceholder } from './ComingSoon';
+import { VoicePlaceholder } from './ComingSoon';
+import GraphPage from './brain/GraphPage';
 import HomeDashboard from './HomeDashboard';
 import MemoryPage from './MemoryPage';
 import MissionTaskDetail from './MissionTaskDetail';
@@ -42,7 +43,7 @@ describe('pages with the mock api', () => {
     ['/', 'dashboard: AI đã tự làm', () => <HomeDashboard />, /AI đã tự làm/],
     ['/', 'dashboard: Đội AI', () => <HomeDashboard />, /Đội AI[\s\S]*Trợ lý chính/],
     ['/voice', 'voice placeholder', () => <VoicePlaceholder />, /Gọi trợ lý[\s\S]*Chưa làm/],
-    ['/brain/graph', 'graph placeholder', () => <GraphPlaceholder />, /Đồ thị[\s\S]*Chưa làm/],
+    ['/brain/graph', 'graph', () => <GraphPage />, /Đồ thị[\s\S]*ghi chú · \d+ liên kết[\s\S]*AI dùng hôm nay/],
     ['/agents/main', 'bot activity (runs, conversations, access)', () => <AgentDetail id="main" />, /Đội AI · Bot[\s\S]*Lượt chạy[\s\S]*Trò chuyện[\s\S]*Quyền/],
     ['/agents/research', 'legacy agent activity', () => <AgentDetail id="research" />, /đang dùng Claude Code \(engine cũ\)|hãy chuyển sang GenBot/],
     ['/tasks', 'tasks', () => <TasksPage />, /Chờ duyệt/],

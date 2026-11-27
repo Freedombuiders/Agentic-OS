@@ -150,6 +150,11 @@ export interface ModuleContext {
      * Modules never write brain files with fs directly.
      */
     notes: ModuleNotes;
+    /**
+     * Report that bot `agentId` lacked knowledge to answer `question`: on note `path`, or nowhere in the brain
+     * (`null`). Feeds the graph's "Còn thiếu" mode and the Files screen. A counter, not a write to the note.
+     */
+    reportMiss(folderId: string, path: string | null, agentId: string, question: string): void;
   };
   settings: {
     get<T = unknown>(key: string, fallback?: T): T;
