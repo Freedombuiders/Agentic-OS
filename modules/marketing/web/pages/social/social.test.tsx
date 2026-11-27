@@ -139,7 +139,7 @@ afterEach(async () => {
 // ── Tổng quan ─────────────────────────────────────────────────────────────
 
 describe('Mạng xã hội › Tổng quan', () => {
-  it('shows the Facebook card with numbers and the other channels as unsupported, without numbers', async () => {
+  it('shows the Facebook card with numbers; without module social the other channels say how to get theirs, without numbers', async () => {
     install({ channel: channel() });
     const el = await mount(<SocialOverview />, /Các kênh của bạn|ER trung vị/);
     const cards = el.querySelector('section[aria-label="Các kênh của bạn"]')!;
@@ -150,7 +150,7 @@ describe('Mạng xã hội › Tổng quan', () => {
     expect(cards.textContent).toMatch(/4,2%/);
     for (const name of ['YouTube', 'Instagram', 'TikTok']) {
       const card = [...cards.children].find((c) => c.textContent?.includes(name))!;
-      expect(card.textContent).toMatch(/Chưa hỗ trợ ở bản này/);
+      expect(card.textContent).toMatch(name === 'TikTok' ? /Chưa hỗ trợ ở bản này/ : /Bật module Mạng xã hội/);
       expect(card.textContent).not.toMatch(/\d/); // no fake numbers
     }
     expect(el.textContent).not.toMatch(/Số liệu minh họa/);

@@ -94,6 +94,8 @@ export const OWNER_ROUTES: ReadonlyArray<readonly [Method, string, string]> = [
   ['POST', '/api/m/kol/personas/:id/accounts', 'tài khoản mạng xã hội của KOL'],
   ['POST', '/api/m/kol/personas/:id/autopilot/run', 'chạy tự lái KOL (tạo và chi tiền)'],
   ['POST', '/api/m/kol/personas/:id/assets/import', 'nhập tài sản cho KOL'],
+  ['POST', '/api/m/social/accounts', 'theo dõi kênh YouTube, Instagram'],
+  ['*', '/api/m/social/accounts/*', 'bỏ theo dõi kênh YouTube, Instagram'],
   ['POST', '/api/m/video/edit/projects/:id/publish', 'đăng video'],
   ['POST', '/api/m/video/edit/projects/:id/plan/decide', 'duyệt kế hoạch dựng video'],
   ['POST', '/api/m/video/approvals/:id/decide', 'duyệt việc của video'],

@@ -6,11 +6,14 @@ import { ACCENT_TEXT, finite } from '@/components/fb/charts/chart-utils';
 import { FORMAT_META, fmtInt, fmtPct, fmtSlot, type ChannelDashboardDto } from '@modules/marketing/web/lib/fbstudio';
 import { Card, SetupNotice } from '@modules/marketing/web/components/fb/common';
 import { BTN_PRIMARY, DashError, DashLoading, LINK_CLASS, useAnalyticsRefresh, useFbDashGate } from '@modules/marketing/web/components/fb/DashStates';
-import { ChannelCards } from '@modules/marketing/web/components/social/ChannelCards';
+import { ChannelCards, OtherChannelCards } from '@modules/marketing/web/components/social/ChannelCards';
 import { ReachChart } from '@modules/marketing/web/components/social/ReachChart';
 import { SocialKpi, SocialShell, useSocialDays } from '@modules/marketing/web/components/social/social-ui';
 
-/** Mạng xã hội › Tổng quan: the channel cards, four KPIs, reach per day, highlights and the analyst's summary. */
+/**
+ * Mạng xã hội › Tổng quan: the channel cards (every platform, each with its own numbers), then Facebook's four KPIs,
+ * reach per day, highlights and the analyst's summary. Numbers of different platforms are never compared.
+ */
 export function SocialOverview() {
   const gate = useFbDashGate();
   const [days, setDays] = useSocialDays();
@@ -19,7 +22,7 @@ export function SocialOverview() {
   const refresh = useAnalyticsRefresh(gate.pageId, () => dash.refresh());
 
   return (
-    <SocialShell active="overview" gate={gate} days={days} onDays={setDays} onRefresh={refresh.run} refreshing={refresh.busy}>
+    <SocialShell active="overview" gate={gate} days={days} onDays={setDays} onRefresh={refresh.run} refreshing={refresh.busy} beforeGate={<OtherChannelCards days={days} />}>
       {dash.loading && !dash.data && <DashLoading />}
       {dash.error && !dash.data && <DashError error={dash.error} onRetry={dash.refresh} />}
       {dash.data && <OverviewBody dto={dash.data} onRefresh={refresh.run} refreshing={refresh.busy} />}
