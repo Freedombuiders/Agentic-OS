@@ -1,0 +1,28 @@
+{
+  "id": "social",
+  "name": "Mạng xã hội",
+  "description": "Số liệu kênh YouTube và Instagram của shop: người theo dõi, danh sách video và bài của chính tài khoản, số đo theo mốc 1 giờ đến 28 ngày. Đọc qua Composio, không đăng gì.",
+  "version": "0.1.0",
+  "icon": "share-2",
+  "category": "marketing",
+  "requires": { "modules": ["marketing"], "connections": ["composio"] },
+  "enhances": ["marketing", "learn"],
+  "scopes": {
+    "stats.read": "Đọc số liệu kênh YouTube, Instagram của shop"
+  },
+  "tables": ["social_accounts", "social_account_daily", "social_posts", "social_video_stats", "social_feed", "social_state"],
+  "settings": {
+    "enabled": {
+      "label": "Tự lấy số liệu mỗi 30 phút",
+      "type": "boolean",
+      "default": true,
+      "help": "Tắt thì chỉ lấy khi bấm \"Lấy số liệu mới\". Mỗi lần lấy tính vào ngân sách gọi Composio mỗi giờ của Marketing."
+    },
+    "max_posts": {
+      "label": "Số video, bài gần nhất theo dõi mỗi kênh",
+      "type": "number",
+      "default": 30,
+      "help": "Từ 5 đến 50. Instagram tốn thêm một lượt gọi cho mỗi bài tới mốc đo."
+    }
+  }
+}
