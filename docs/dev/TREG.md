@@ -1,6 +1,6 @@
 # Treg: nguồn dữ liệu trả theo lượt cho module
 
-> 27/11/2026. Trả lời Q8 của [OPEN-AGENTICOS-PLAN.md](OPEN-AGENTICOS-PLAN.md). Mã: `src/integrations/treg/`. Test: `client.test.ts`, `service.test.ts` cùng thư mục, `src/modules/context.test.ts`, `src/api/integrations.test.ts`, `web/src/pages/connections/connections.test.tsx`.
+> 27/11/2026. Trả lời Q8 của [OPEN-AGENTICOS-PLAN.md](OPEN-AGENTICOS-PLAN.md). Mã: `src/integrations/treg/`. Test: `client.test.ts`, `service.test.ts` cùng thư mục, `src/modules/context.test.ts`, `src/api/integrations.test.ts`, `web/src/pages/connections/connections.test.tsx`. Nối vào module: `modules/_lib/collect/treg.ts`, `treg-source.ts` (test `treg.test.ts`, bản giả `treg-fake.ts`), `modules/dream/server/scan-treg.test.ts`, `modules/social/server/treg-source.ts` (test `treg.test.ts`).
 
 ## Treg là gì
 
@@ -22,7 +22,7 @@ Dùng thêm, không thay Composio (đăng bài, tài khoản của chính shop) 
 | Màn Kết nối: thẻ Treg, ô nhập, nút Lưu & kiểm tra (gọi `/home`), số dư, thanh chi ngày/tháng, lượt gọi gần đây | `web/src/pages/connections/TregPanel.tsx` |
 | `GET /api/integrations/treg/overview` (chỉ đọc, không có token) | `src/api/routes/integrations.ts` |
 
-**Chưa nối vào module nào.** `dream`, `social` (marketing) và `ads` đang được viết lại ở nhánh khác. Mục "Cách nối" bên dưới là việc của các nhánh đó.
+**Đã nối:** `dream` (nguồn đọc kênh, chủ chọn theo nền tảng) và `social` (số công khai của kênh đã nối, chủ chọn theo nền tảng), xem mục "Module đang dùng Treg". Mặc định vẫn là Apify (Dream) và Composio (Social): Treg chỉ chạy khi chủ chọn. `ads` chưa nối.
 
 ## Quyền: chỉ module, chủ duyệt
 
@@ -83,37 +83,58 @@ Module nên:
 - Ghim id endpoint đã chọn vào cài đặt của module. Đừng `search` mỗi lần quét; danh mục đổi và kết quả tìm không cố định.
 - Không đặt endpoint id hay tham số theo lời agent. Code chọn, agent không chọn.
 
+## Module đang dùng Treg
+
+### Lớp chung: `modules/_lib/collect/treg.ts`
+
+`callTregBudgeted(treg, endpointId, { db, module, purpose, budgetUsd, body })` bọc mỗi lượt gọi trong `runWithBudget` của sổ chi chung (`collect_spend`, cùng bảng với Apify của Radar và Dream):
+
+1. `treg.available()` không ok (chưa kết nối, module chưa có trong ô "Module được dùng Treg"): ném `TregUnavailableError`, không giữ tiền, không gửi gì.
+2. Giữ chỗ `TREG_RESERVE_USD` = 0,01 USD trong ngân sách Treg tháng của module (`provider: 'treg'`). Vượt ngân sách: `BudgetError`, không gửi gì.
+3. Gọi `treg.call` với `maxCostUsd` = số đã giữ, nên `X-Treg-Route-Max-Cost` không lớn hơn số giữ chỗ. Trần ngày, tháng, mỗi lượt của chủ (lớp lõi ở trên) kiểm tiếp.
+4. Có trả lời: `onStarted(X-Treg-Call-Id)`, `onFinished({ costUsd: X-Treg-Cost-Micro / 1e6 })`. Không có header chi phí = khoá riêng của team, 0.
+5. Lỗi: nhà cung cấp vẫn tính tiền (lỗi 4xx có `X-Treg-Cost-Micro`) thì chốt bằng số đó; hết giờ, mất mạng thì chốt bằng số giữ chỗ (`lost`); mọi lượt bị từ chối khác (402, 401, 403, 429, 5xx, các trần của lõi) là `atStart`, chốt 0. Ném `TregCallError`; `stop = true` với `not_connected`, `not_allowed`, `cap_day`, `cap_month`, `cap_call`, `balance`, `auth`, `org_required`: module dừng mọi lượt Treg còn lại trong lượt chạy.
+
+Như vậy có hai lớp trần, cả hai kiểm trước khi gửi: trần Treg của chủ (cả app) và ngân sách Treg tháng của từng module.
+
+### Endpoint đã ghim
+
+Chọn từ danh mục công khai ngày 27/11/2026 (`GET https://treg.to/catalog/search?q=…`, `GET https://treg.to/catalog/endpoints/<id>`, không cần token). Tiêu chí: một nhà cung cấp cố định (câu trả lời cùng một dạng; các công cụ routed `treg.*` trả "provider-native" nên dạng đổi theo nhà cung cấp), giá chắc (`varies: false`), tìm theo handle hay link, có đủ số cần dùng. Bộ ánh xạ có test với chính `example_response` của danh mục.
+
+| Module | Nền tảng | Endpoint | Tham số | Giá danh mục | Dùng |
+|---|---|---|---|---|---|
+| dream | TikTok | `crawl4ai.tiktok.user.videos` | `{account, limit≤100}` | 0,0005 USD/lượt có kết quả | `rows[]`: post_id, url, created_at, duration_s, stats{plays, likes, comments, shares, saves} |
+| dream | Instagram | `anyapi.instagram.user.reels` | `{handle}` | 0,002 USD/lượt | `output.data.reels[]`: shortcode, createdUtc, durationSeconds, views, likes, comments |
+| dream | YouTube | `crawl4ai.youtube.channel.videos` | `{channel, limit≤30}` | 0,0009 USD/lượt có kết quả | `rows[]`: video_id, url, title, published ("10 days ago"), views |
+| social | YouTube | `crawl4ai.youtube.channel.profile` | `{channel}` | 0,0009 | subscribers, videos, views, title, avatar |
+| social | YouTube | `crawl4ai.youtube.channel.videos` | `{channel, limit≤30}` | 0,0009 | như trên |
+| social | Instagram | `crawl4ai.instagram.user.profile` | `{username}` | 0,00084 | followers, posts, full_name, profile_pic_url |
+| social | Instagram | `crawl4ai.instagram.user.posts` | `{username, limit≤12}` | 0,0009 | code, url, caption, kind, likes, comments, taken_at |
+
+Không chọn: `crawl4ai.instagram.user.reels` (không có giờ đăng, Dream cần để chia nhóm tuổi video); `crawl4ai.facebook.user.posts` (bài không có lượt xem video, nên Facebook ở Dream vẫn chỉ Apify); `treg.*` routed (dạng trả lời không cố định). YouTube qua Treg chỉ có ngày đăng tương đối: ngày đó được tính gần đúng và không ghi đè ngày đã lưu (`postedApprox`, `publishedApprox`).
+
+**Chưa thử với token thật.** Giá và dạng trả lời lấy từ danh mục; khi chủ có token, chạy một lượt "Thử kênh này" (Dream) hoặc "Lấy số liệu mới" (Social) cho mỗi nền tảng để xác nhận.
+
+### Dream 100: `ChannelSource` thứ ba
+
+`modules/_lib/collect/treg-source.ts` (`createTregSource`) là một `ChannelSource` (`id: 'treg'`, `paid: true`). `sourcesFor()` đặt nó đầu danh sách nhưng `supports(p)` chỉ đúng với nền tảng chủ đã chọn Treg, nên thứ tự thật là: Treg (nền tảng đã chọn) → RSS (YouTube) → Apify → "chưa có nguồn".
+
+- Chọn ở khung Lịch quét: TikTok, Instagram: Apify hoặc Treg; YouTube: RSS hoặc Treg (cài đặt `source_tiktok`, `source_instagram`, `source_youtube`). Ngân sách `treg_budget_usd` (0 = không dùng Treg, kênh đó được bỏ qua và ghi lý do).
+- Dream chưa được dùng Treg: `GET /api/m/dream/scan` trả `treg.reason` và `treg.link` (`/connections?service=treg`), khung Lịch quét hiện lời nhắc kèm link; lượt quét để kênh chờ (`SourceUnavailableError`, không tính là lỗi kênh) và nêu mục Cần bạn `dream:treg`. Không bao giờ chuyển sang Apify.
+- Hết ngân sách (Apify hoặc Treg) hay Treg từ chối cả lượt: chỉ nguồn đó dừng trong lượt quét, nguồn khác chạy tiếp. `dream_runs.status` = `budget` hoặc `partial`.
+- `dream_runs.cost_usd` cộng phần đã tính của mọi lượt trả phí.
+
+### Social: `SocialSource` thứ hai
+
+`modules/social/server/treg-source.ts` (`createTregSocialSource`). `pickSource(account, { choice, treg })` trả Treg khi chủ đặt `source_youtube` hay `source_instagram` = `treg`, còn lại Composio.
+
+- Nối kênh vẫn qua Composio (`link()` luôn dùng Composio): Treg được hỏi theo channel id (YouTube) hay username (Instagram) có sẵn từ lúc nối.
+- Mỗi lần đọc một kênh là hai lượt gọi (số kênh + bài mới), tối đa mỗi `treg_every_min` phút (mặc định 60), nút "Lấy số liệu mới" đọc ngay. Ngân sách `treg_budget_usd` của module.
+- Kênh đọc qua Treg vẫn chạy khi kết nối Composio hết hạn hay chưa có khoá Composio.
+- YouTube không bao giờ có reach, ER. Instagram qua Treg không có reach nên ER là "không biết".
+- Social chưa được dùng Treg hay chưa có ngân sách: `channelStatus().source.problem` + `link`, trang kênh hiện lời nhắc kèm link, mục Cần bạn `social:treg`, không chuyển sang Composio.
+
 ## Cách nối sau này
-
-### Dream: một `ChannelSource` nữa
-
-Khung ở mục 5.7.3 của bản kế hoạch không đổi. Nhánh `dream` thêm một file, ví dụ `modules/_lib/collect/treg-source.ts` (hoặc trong `modules/dream/server/`):
-
-```ts
-export function tregChannelSource(ctx: ModuleContext, endpoints: Partial<Record<ChannelPlatform, string>>): ChannelSource {
-  return {
-    id: 'treg',
-    supports: (p) => !!endpoints[p] && ctx.integrations.treg().available().ok,
-    async listRecent(channel, limit, signal) {
-      const res = await ctx.integrations.treg().call(endpoints[channel.platform]!, {
-        body: { handle: channel.handle, url: channel.url, limit }, // đúng tên tham số theo treg.endpoint(id).input
-        purpose: `dream: ${channel.platform} ${channel.handle}`,
-        signal,
-      });
-      return toRawItems(channel, res.data); // hàm ánh xạ riêng cho từng endpoint, có test với câu trả lời mẫu
-    },
-  };
-}
-```
-
-- `endpoints` là cài đặt của module `dream`: chủ (hoặc màn cài đặt, dùng `treg.search`) chọn một id cho mỗi nền tảng. Gợi ý id routed như `treg.tiktok.user.profile` cho hồ sơ; danh sách video thì tìm bằng `search('tiktok user posts')`, `search('youtube channel videos')`.
-- Thứ tự nguồn: RSS cho YouTube (miễn phí) trước, Treg sau, Apify cuối. Dream tự chọn nguồn đầu tiên `supports()` được.
-- `dream_runs.cost_usd` cộng `res.costUsd` của các lượt. Trần chi riêng của Dream (mục 5.7.9) vẫn giữ; trần Treg là lớp ngoài cùng.
-- Đúng như SUA-SAU-PHAN-BIEN (T16–T18): giữ chỗ ngân sách trước khi chạy đã có sẵn trong Treg (bước 4, 5 ở trên), không cần đối soát lượt dở như Apify.
-
-### Social (marketing): số liệu công khai của kênh đối thủ hoặc của kênh không qua Composio
-
-Composio chỉ đọc được kênh của chính shop. Treg đọc được số công khai của mọi kênh YouTube, TikTok, Instagram. Nhánh `social` thêm một bộ đọc chạy theo `ctx.schedule.every`, gọi `ctx.integrations.treg().call(id, …)` cho từng kênh theo dõi và ghi vào bảng số liệu của nó (`social_account_daily`, `social_video_stats`). Ghi rõ trên màn: số liệu này từ Treg, là số công khai, có tốn tiền.
 
 ### Ads: thư viện quảng cáo Meta và số liệu quảng cáo
 
