@@ -49,15 +49,48 @@ Thiếu `cloudflared`: màn Cài đặt hiện cách cài (`brew install cloudfl
 | POST | `/mobile/pair` | (vé ghép) | `{ ticket, label, scopes? }` → `{ token, device, machine }` |
 | GET | `/mobile/me` | read | thiết bị này, máy nào |
 | DELETE | `/mobile/me` | read | điện thoại tự bỏ ghép |
-| GET | `/mobile/attention` | read | danh sách Cần bạn, chỉ đọc |
+| GET | `/mobile/attention` | read | danh sách Cần bạn, mỗi mục có `target` (mở cuộc chat nào) |
+| POST | `/mobile/attention/:key/resolve` | approve | T25: đánh dấu đã xem |
+| GET | `/mobile/inbox?filter=all\|unread\|unanswered&cursor=` | read | T25: cuộc chat, kèm nhãn của T07 |
+| GET | `/mobile/inbox/:id` | read | T25: một cuộc chat và chế độ bot (`auto`, `draft`, `off`) |
+| GET | `/mobile/inbox/:id/messages?before=\|after=` | read | T25: 40 tin, cũ trước; `after` để hỏi tin mới |
+| GET | `/mobile/inbox/:id/draft` | read | T25: nháp của bot đang chờ, nếu có |
+| POST | `/mobile/drafts/:id/approve` | approve | T25: `{ expectedRevision, text? }`; có `text` là "Sửa rồi gửi" |
+| POST | `/mobile/drafts/:id/discard` | approve | T25 |
+| POST | `/mobile/inbox/:id/send` | reply | T25: `{ clientRequestId, text }`, chỉ chữ |
+| PUT | `/mobile/inbox/:id/mode` | approve | T25: `{ mode: auto\|draft\|off }` |
+| PUT | `/mobile/push-token` | read | T25: `{ token\|null, quietHours?, utcOffsetMinutes? }` |
+| GET | `/mobile/push/:ref` | read | T25: thông báo này về việc gì |
 
 Lỗi có dạng `{ error: { code, message } }`. Vé bị từ chối: 401 `invalid_ticket` kèm `reason` (`bad_signature`, `expired`, `wrong_machine`, `wrong_user`, `used`…). T25 thêm đường mới bằng `r.post('/mobile/…', 'approve', handler)` trong một file cạnh `routes/index.ts`.
+
+## Hộp thư và duyệt nháp từ điện thoại (T25)
+
+Mỗi đường hộp thư là một lớp mỏng. Nó gọi **chính các route chủ của `care`** (`/conversations…`, `/drafts/:id/approve|discard`, `PATCH /drafts/:id`, `/conversations/:id/replies`, `PUT /conversations/:id/ai`), chạy trong tiến trình qua `ctx.modules.get('care').ownerApi` (`modules/care/server/api/owner-api.ts`). Không có đường nghiệp vụ thứ hai: cùng kiểm hợp lệ, cổng đọc, cổng gửi (công tắc an toàn), duyệt đúng bản (`expectedRevision`, bản cũ nhận 409 `stale_revision`), chống gửi trùng theo `clientRequestId`, luật tạm dừng và chuyển cho người. Bản Hono riêng này của care không gắn vào máy chủ nào, và chỉ tới được các route trong `OWNER_API_ROUTES`; route khác là 404 mà không chạy handler.
+
+- Người làm được ghi là `điện thoại <tên điện thoại>`: ở `approved_by` của care (mã hoá) và ở nhật ký lõi (`mobile.draft_approved`, `mobile.draft_discarded`, `mobile.reply_sent`, `mobile.mode_changed`, `mobile.attention_resolved`, kèm `deviceId`). Bấm duyệt lại cùng bản không ghi thêm dòng.
+- `clientRequestId` của điện thoại được máy đổi thành `m:<deviceId>:<id>`, nên không đụng với mã của trang web hay điện thoại khác.
+- 403 chỉ có nghĩa "điện thoại thiếu phạm vi". Cổng gửi của care đóng thì điện thoại nhận 409 `send_blocked`.
+- Care tắt: các đường hộp thư trả 503 `care_unavailable`, phần còn lại của cổng vẫn chạy.
+
+## Thông báo đẩy (T25)
+
+**Máy gửi thẳng tới dịch vụ push của Expo** (`https://exp.host/--/api/v2/push/send`, `src/mobile/push.ts`), không qua AgenticOS Cloud: cloud không được thấy dữ liệu shop (G1, G2), và cũng không cần có mặt. Expo, rồi Apple hoặc Google, vẫn thấy thông báo, nên nội dung cố ý rỗng: tiêu đề "Có việc cần bạn", thân "Mở app để xem." hoặc "3 việc mới. Mở app để xem.", và `data: { ref, count }` với `ref` là 12 byte ngẫu nhiên. Không có tên khách, số điện thoại, nội dung tin, mã cuộc chat hay loại việc. Điện thoại đổi `ref` thành đích đến qua đường hầm (`GET /mobile/push/:ref`, máy giữ 24 giờ trong bộ nhớ). Lệch so với file task: task ghi "Chị Lan: có tin nháp chờ duyệt"; bản này không đưa tên khách vào thông báo, theo yêu cầu khi giao việc.
+
+- Chỉ gửi khi tính năng điện thoại đang bật **và** có ít nhất một điện thoại còn hiệu lực đã đăng ký push token.
+- Nguồn: mọi sự kiện `attention` (mục mới) trên bus của máy. Mục đầu tiên gửi ngay; các mục tới trong 60 giây sau gộp thành một thông báo có số đếm ở cuối cửa sổ. Cùng một mục không gửi lại trong 10 phút (care nêu lại mục khi khởi động).
+- Giờ yên lặng đặt trên điện thoại, lưu ở máy theo từng điện thoại (`kv`, khoá `mobile.push.prefs.<deviceId>`), đọc theo múi giờ của điện thoại. Trong giờ đó điện thoại đó không nhận gì; việc vẫn nằm trong Cần bạn.
+- Expo trả `DeviceNotRegistered` cho một token: máy xoá token đó khỏi `devices`. Thu hồi điện thoại cũng xoá token. Biên nhận (receipts) của Expo chưa được hỏi lại ở bản này.
+- `AIOS_EXPO_ACCESS_TOKEN` (tuỳ chọn, bí mật, trong `.env`): chỉ cần khi dự án Expo bật "Enhanced Security for Push Notifications".
+- Không có migration lõi mới (dùng cột `devices.push_token` của `006_devices` và bảng `kv`).
 
 ## Test chứng minh
 
 - `src/mobile/server.test.ts`: một danh sách đường nhạy cảm của lõi (`/api/settings`, `/api/agents`, `/api/owner/pair-link`, `/api/m/care/drafts/1/approve`, `/api/packs/x/install`, `/api/integrations/call`, `/api/mobile/enable`…) đều 404 qua cổng di động, có hay không có mã thiết bị; **mọi** đường trong bảng route thật của API lõi cũng 404; bảng route của cổng chỉ có `/mobile/*`; cổng thật nghe `127.0.0.1`.
 - Vé ký sai, hết hạn, sai `aud`, sai `sub`, dùng lần hai: bị từ chối (`tickets.test.ts`, `server.test.ts`). Thu hồi: 401 ngay. Chỉ `read` gọi đường cần `approve`: 403.
 - `tunnel.test.ts` chạy `cloudflared` giả (script Node): đọc địa chỉ, chạy lại khi rớt, chạy lại khi không ra địa chỉ, thiếu binary thì báo cách cài và không thử lại, không lọt biến `AIOS_*`. Không test nào mở đường hầm thật.
+- T25, `src/mobile/inbox.test.ts` (module care thật, connector Zalo giả, agent giả): khách nhắn, bot soạn nháp, điện thoại thấy trong Cần bạn và Hộp thư, bấm Gửi, **khách nhận được tin** đúng một lần; điện thoại chỉ `read` nhận 403 ở duyệt, bỏ, đổi chế độ, đánh dấu, gửi; điện thoại có `approve` mà thiếu `reply` nhận 403 khi gửi; duyệt bản đã bị sửa: 409, bản cũ không đi; "Sửa rồi gửi" gửi chữ đã sửa; cùng `clientRequestId` hai lần chỉ một dòng hàng chờ; khách đòi gặp người thì nháp không đi được; hỏi tin mới bằng `after`; `/api/m/care/*` và `/api/*` vẫn 404 qua cổng dù có mã thiết bị. `modules/care/server/api/owner-api.test.ts`: người duyệt được ghi là điện thoại, cổng gửi áp dụng y như web, route ngoài danh sách là 404.
+- T25, `src/mobile/push.test.ts` (Expo giả, đồng hồ giả): không điện thoại thì không gửi; gộp 60 giây; thông báo không chứa tên, số điện thoại, nội dung, mã cuộc chat; giờ yên lặng; `DeviceNotRegistered`; hai đường push. `src/api/routes/mobile.test.ts`: một mục Cần bạn trên bus tới dịch vụ Expo giả qua đúng đường thật.
 - `cloud/src/routes/machines.test.ts`: báo địa chỉ với chữ ký sai, chữ ký của khoá khác, địa chỉ bị đổi sau khi ký, phát lại lần báo cũ, đồng hồ lệch: đều bị từ chối.
 
 ## Thử thật (chủ dự án làm)

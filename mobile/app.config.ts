@@ -40,6 +40,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     ['expo-splash-screen', { backgroundColor: '#0f1115', image: './assets/images/splash-icon.png', imageWidth: 160 }],
     ['@react-native-google-signin/google-signin', { iosUrlScheme }],
+    // T25: push notifications sent by the computer at home through Expo's push service (no customer data in them)
+    'expo-notifications',
   ],
+  // Expo issues push tokens per EAS project: set EXPO_PUBLIC_EAS_PROJECT_ID (a public id, not a secret) before a build.
+  extra: { eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() || undefined } },
   experiments: { reactCompiler: false },
 });

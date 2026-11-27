@@ -11,16 +11,18 @@ export const ticket = (m: ApiMachine = machine()): PairTicketResponse => ({ tick
 
 export const attentionItem = (over: Partial<MobileAttentionItem> = {}): MobileAttentionItem => ({
   key: 'task:12', kind: 'review', title: 'Cần duyệt: bài đăng thứ Sáu', detail: null, severity: 'info', taskId: 12, moduleId: null,
-  createdAt: '2026-11-27T08:00:00.000Z', ...over,
+  createdAt: '2026-11-27T08:00:00.000Z', target: { type: 'attention' }, ...over,
 });
 
 export interface FakeMachineCall { method: string; url: string; auth: string | null; body: unknown }
 
 /**
  * A fake computer behind its tunnel: answers /mobile/pair, /mobile/me, /mobile/attention, DELETE /mobile/me at the
- * addresses in `alive`. Any other address fails like a dead tunnel (network error).
+ * addresses in `alive`. Any other address fails like a dead tunnel (network error). `handle` answers more routes (T25).
  */
-export function fakeMachine(opts: { alive?: string[]; items?: MobileAttentionItem[] } = {}) {
+export type FakeHandler = (method: string, url: URL, body: any) => { status: number; body: unknown } | undefined;
+
+export function fakeMachine(opts: { alive?: string[]; items?: MobileAttentionItem[]; handle?: FakeHandler } = {}) {
   const calls: FakeMachineCall[] = [];
   const state = { alive: new Set(opts.alive ?? [TUNNEL]), items: opts.items ?? [attentionItem()], revoked: false, pairStatus: 200, pairBody: null as unknown };
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -40,6 +42,8 @@ export function fakeMachine(opts: { alive?: string[]; items?: MobileAttentionIte
     if (url.pathname === '/mobile/me' && method === 'GET') return json(200, { device, machine: { id: 'mac_1', label: 'Máy ở tiệm' } });
     if (url.pathname === '/mobile/me' && method === 'DELETE') { state.revoked = true; return json(200, { ok: true }); }
     if (url.pathname === '/mobile/attention') return json(200, { items: state.items });
+    const extra = opts.handle?.(method, url, typeof init.body === 'string' ? JSON.parse(init.body) : undefined);
+    if (extra) return json(extra.status, extra.body);
     return json(404, { error: { code: 'not_found', message: 'Không có đường này.' } });
   }) as unknown as typeof fetch;
   return { calls, state, fetchImpl };

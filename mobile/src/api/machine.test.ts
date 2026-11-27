@@ -1,5 +1,6 @@
 import { MachineError, createMachineClient, isUsableTunnelUrl, pairWithMachine } from './machine';
 import { DEVICE_TOKEN, TUNNEL, fakeMachine } from '@/test/fake-machine';
+import { draft, fakeInbox } from '@/test/fake-inbox';
 
 const NEW_TUNNEL = 'https://new-address-77.trycloudflare.com';
 
@@ -133,5 +134,45 @@ describe('isUsableTunnelUrl', () => {
     expect(isUsableTunnelUrl('http://127.0.0.1:4382', true)).toBe(true);
     expect(isUsableTunnelUrl('https://u:p@x.example.com')).toBe(false);
     expect(isUsableTunnelUrl(null)).toBe(false);
+  });
+});
+
+describe('T25 calls', () => {
+  it('reach the right /mobile routes with the device token, ids encoded', async () => {
+    const inbox = fakeInbox();
+    const m = fakeMachine({ handle: inbox.handle });
+    const { api } = client(m.fetchImpl);
+    await api.inbox('unanswered');
+    await api.conversation('c1');
+    await api.messages('c1', { after: 'cur-m1' });
+    await api.draft('c1');
+    await api.approveDraft('d1', { expectedRevision: 1 });
+    await api.send('c1', 'req-12345678', 'Dạ');
+    await api.setMode('c1', 'off');
+    await api.resolveAttention('module:learn:weekly');
+    await api.registerPush({ token: 'ExponentPushToken[x]', quietHours: null, utcOffsetMinutes: 420 });
+    expect(m.calls.map((c) => `${c.method} ${c.url.slice(TUNNEL.length)}`)).toEqual([
+      'GET /mobile/inbox?filter=unanswered',
+      'GET /mobile/inbox/c1',
+      'GET /mobile/inbox/c1/messages?after=cur-m1',
+      'GET /mobile/inbox/c1/draft',
+      'POST /mobile/drafts/d1/approve',
+      'POST /mobile/inbox/c1/send',
+      'PUT /mobile/inbox/c1/mode',
+      'POST /mobile/attention/module%3Alearn%3Aweekly/resolve',
+      'PUT /mobile/push-token',
+    ]);
+    expect(m.calls.every((c) => c.auth === `Bearer ${DEVICE_TOKEN}`)).toBe(true);
+    expect(m.calls[5]!.body).toEqual({ clientRequestId: 'req-12345678', text: 'Dạ' });
+  });
+
+  it('409 is a conflict carrying the computer\'s code (stale_revision), 403 is forbidden', async () => {
+    const inbox = fakeInbox({ draft: draft({ revision: 2 }) });
+    const m = fakeMachine({ handle: inbox.handle });
+    const { api } = client(m.fetchImpl);
+    const e = await caught(api.approveDraft('d1', { expectedRevision: 1 }));
+    expect(e).toMatchObject({ kind: 'conflict', status: 409, code: 'stale_revision' });
+    const forbidden = fakeMachine({ handle: () => ({ status: 403, body: { error: { code: 'forbidden', message: 'x', scope: 'reply' } } }) });
+    expect(await caught(client(forbidden.fetchImpl).api.send('c1', 'req-12345678', 'x'))).toMatchObject({ kind: 'forbidden' });
   });
 });

@@ -51,7 +51,8 @@ export const isCloudError = (e: unknown): e is CloudError => e instanceof CloudE
 export type MachineMessageKey =
   | 'machineErrors.offline' | 'machineErrors.unauthorized' | 'machineErrors.forbidden' | 'machineErrors.invalidTicket'
   | 'machineErrors.notEnabled' | 'machineErrors.tooMany' | 'machineErrors.rateLimited' | 'machineErrors.generic'
-  | 'machineErrors.machineOffline' | 'machineErrors.pairingNotConfigured';
+  | 'machineErrors.machineOffline' | 'machineErrors.pairingNotConfigured' | 'machineErrors.stale' | 'machineErrors.conflict'
+  | 'machineErrors.sendBlocked' | 'machineErrors.careOff' | 'machineErrors.notFound';
 
 /** Messages for calls to the computer at home (MachineError, see machine.ts). */
 function machineMessageKey(error: MachineError): MachineMessageKey {
@@ -63,6 +64,12 @@ function machineMessageKey(error: MachineError): MachineMessageKey {
     case 'not_enabled': return 'machineErrors.notEnabled';
     case 'too_many_devices': return 'machineErrors.tooMany';
     case 'rate_limited': return 'machineErrors.rateLimited';
+    case 'conflict':
+      if (error.code === 'stale_revision') return 'machineErrors.stale';
+      if (error.code === 'send_blocked') return 'machineErrors.sendBlocked';
+      return 'machineErrors.conflict';
+    case 'not_found': return 'machineErrors.notFound';
+    case 'server': return error.code === 'care_unavailable' ? 'machineErrors.careOff' : 'machineErrors.generic';
     default: return 'machineErrors.generic';
   }
 }
