@@ -48,6 +48,12 @@ export interface VideoRow {
   note_path: string | null;
   /** formula (cong-thuc/<slug>.md) the video was matched to */
   formula_slug: string | null;
+  /** set when the daily scan picked this video as an outlier (dream_tracked.id) */
+  tracked_id?: string | null;
+  /** views / median of same-age videos of the channel, when picked */
+  ratio?: number | null;
+  /** that median */
+  median_views?: number | null;
   created_at: number;
   started_at: number | null;
   finished_at: number | null;
@@ -169,7 +175,7 @@ interface Measured {
 }
 
 /** Note body: the numbers and the bot's description of the structure. Nothing from the video's words. */
-export function videoNoteBody(row: Pick<VideoRow, 'url'>, m: Measured, reason: string | null): string {
+export function videoNoteBody(row: Pick<VideoRow, 'url'> & Partial<Pick<VideoRow, 'ratio' | 'median_views'>>, m: Measured, reason: string | null): string {
   const s = m.stats;
   const l = m.label?.labels ?? null;
   const lines = [
@@ -177,6 +183,7 @@ export function videoNoteBody(row: Pick<VideoRow, 'url'>, m: Measured, reason: s
     '',
     `Link: ${row.url}`,
     '',
+    ...(row.ratio ? [`Video nổi bật từ lượt quét hằng ngày: gấp ${fmt(row.ratio, 1)} lần trung vị lượt xem của các video cùng độ tuổi trên kênh (${fmt(row.median_views)}).`, ''] : []),
     '## Số đo',
     '',
     '| | |',
@@ -224,6 +231,8 @@ function writeVideoNote(ctx: DreamCtx, row: VideoRow, m: Measured, reason: strin
     link: row.url,
     nen_tang: m.info.platform,
     luot_xem: m.info.views,
+    // scan outliers: how far above the channel's same-age median (plan §4.2 gap_trung_vi)
+    ...(row.ratio ? { gap_trung_vi: row.ratio, trung_vi_kenh: row.median_views ?? null } : {}),
     luot_thich: m.info.likes,
     binh_luan: m.info.comments,
     lay_luc: new Date(m.capturedAt).toISOString(),
@@ -240,6 +249,12 @@ function writeVideoNote(ctx: DreamCtx, row: VideoRow, m: Measured, reason: strin
     trang_thai: reason ? 'chua-mo-xe' : l ? 'da-mo-xe' : 'thieu-nhan',
     ly_do: reason,
   };
+  // a retried job replaces the note its earlier attempt wrote (the file name carries the job id, so it is that note)
+  for (const rel of new Set([row.note_path, relPath])) {
+    if (rel && ctx.brain.notes.read({ folderId: row.folder_id, relPath: rel })) {
+      ctx.brain.notes.remove({ folderId: row.folder_id, relPath: rel }, { overwrite: true, message: `Dream 100: phân tích lại video ${row.id}` });
+    }
+  }
   ctx.brain.notes.create({ folderId: row.folder_id, relPath }, data, videoNoteBody(row, m, reason), { message: `Dream 100: phân tích video ${row.id}` });
   return relPath;
 }
@@ -268,7 +283,9 @@ export async function runJob(ctx: DreamCtx, id: string, tools: ToolPaths = machi
     fs.mkdirSync(dir, { recursive: true });
     const dl = await download(tools, row.url, dir, signal);
     const capturedAt = Date.now();
-    const info = publicInfo(dl.info);
+    const fromYtdlp = publicInfo(dl.info);
+    // a scan outlier keeps the scan's numbers where yt-dlp has none
+    const info = { ...fromYtdlp, views: fromYtdlp.views ?? row.views, likes: fromYtdlp.likes ?? row.likes, comments: fromYtdlp.comments ?? row.comments };
     measured = { info, durationS: info.durationS, stats: null, hasSubtitles: Boolean(dl.subtitles), label: null, capturedAt };
     set(ctx, id, {
       platform: info.platform, native_id: info.nativeId, title: info.title, uploader: info.uploader,
@@ -301,6 +318,14 @@ export async function runJob(ctx: DreamCtx, id: string, tools: ToolPaths = machi
     // the module is stopping: put the job back, it runs again at the next start
     set(ctx, id, { status: 'queued', step: null, reason: null, started_at: null });
     return getVideo(ctx, id)!;
+  }
+  // A scan outlier already has public numbers from the scan: even when the download failed (yt-dlp missing, private
+  // video…), its note is written with those numbers and the reason it is not analysed.
+  if (!measured && row.tracked_id) {
+    measured = {
+      info: { platform: row.platform, nativeId: row.native_id, title: row.title, uploader: null, views: row.views, likes: row.likes, comments: row.comments, durationS: null },
+      durationS: null, stats: null, hasSubtitles: false, label: null, capturedAt: row.captured_at ?? Date.now(),
+    };
   }
   let notePath: string | null = null;
   if (measured) {

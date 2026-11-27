@@ -20,7 +20,7 @@ export type DreamSection = 'channels' | 'videos' | 'formulas' | 'ideas';
 
 const SECTIONS: [DreamSection, string, string][] = [
   ['channels', '/m/dream', 'Kênh theo dõi'],
-  ['videos', '/m/dream/videos', 'Video đã phân tích'],
+  ['videos', '/m/dream/videos', 'Video nổi bật'],
   ['formulas', '/m/dream/formulas', 'Công thức'],
   ['ideas', '/m/dream/ideas', 'Đề xuất hôm nay'],
 ];

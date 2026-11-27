@@ -117,8 +117,10 @@ export async function labelVideo(
   const agentId = pickAgent(ctx);
   if (!agentId) return { labels: null, note: 'Chưa có agent nào để gắn nhãn.', usedFrames: false, agentId: null, taskId: null };
   const images = ctx.agents.attachments(agentId).images ? input.frames : [];
-  if (!input.subtitles && images.length === 0) {
-    return { labels: null, note: 'Thiếu dữ liệu: video không có phụ đề tự động và agent không xem được ảnh, nên không gắn nhãn.', usedFrames: false, agentId, taskId: null };
+  // Four frames of the first 3 seconds say nothing about the structure of the whole video: without subtitles there is
+  // no basis for the labels, so none are guessed (also when the agent could look at the frames).
+  if (!input.subtitles) {
+    return { labels: null, note: 'Thiếu dữ liệu: video không có phụ đề tự động, nên không gắn nhãn (không đoán từ vài khung hình đầu).', usedFrames: false, agentId, taskId: null };
   }
   try {
     const r = await ctx.agents.runLean({
@@ -132,8 +134,7 @@ export async function labelVideo(
     if (!r.ok) return { labels: null, note: `Agent không gắn nhãn được: ${(r.error ?? 'lỗi không rõ').slice(0, 160)}`, usedFrames: images.length > 0, agentId, taskId: r.taskId };
     const labels = parseLabels(firstJsonObject(r.output), input.durationS);
     if (!labels) return { labels: null, note: 'Agent trả lời sai định dạng nên bỏ nhãn.', usedFrames: images.length > 0, agentId, taskId: r.taskId };
-    const note = !input.subtitles ? 'Chỉ có khung hình 3 giây đầu, không có phụ đề: nhãn cấu trúc ít căn cứ.' : null;
-    return { labels, note, usedFrames: images.length > 0, agentId, taskId: r.taskId };
+    return { labels, note: null, usedFrames: images.length > 0, agentId, taskId: r.taskId };
   } catch (e) {
     return { labels: null, note: `Agent không gắn nhãn được: ${(e as Error).message.slice(0, 160)}`, usedFrames: images.length > 0, agentId, taskId: null };
   }

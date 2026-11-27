@@ -1,8 +1,8 @@
 {
   "id": "dream",
   "name": "Dream 100",
-  "description": "Học từ kênh mẫu: lưu tới 100 kênh muốn học theo, dán link video công khai để máy đo nhịp cắt và bot gắn nhãn. Video cùng nhãn thành công thức (chủ duyệt), mỗi sáng đề xuất bài theo công thức, và bài đăng xong được so với kỳ vọng của công thức.",
-  "version": "0.2.0",
+  "description": "Học từ kênh mẫu: theo dõi tới 100 kênh, mỗi sáng quét video mới (khi chủ bật, Apify có ngân sách tháng), tìm video vượt trội so với chính kênh đó, tải về đo nhịp cắt và gắn nhãn rồi xoá file. Video cùng nhãn thành công thức (chủ duyệt), mỗi sáng đề xuất bài theo công thức, và bài đăng xong được so với kỳ vọng của công thức. Vẫn dán link video tay được.",
+  "version": "0.3.0",
   "icon": "telescope",
   "category": "marketing",
   "tables": [
@@ -12,7 +12,10 @@
     "dream_idea_runs",
     "dream_ideas",
     "dream_state",
-    "dream_comparisons"
+    "dream_comparisons",
+    "dream_tracked",
+    "dream_metrics",
+    "dream_runs"
   ],
   "settings": {
     "brain_folder": {
@@ -32,6 +35,41 @@
       "type": "string",
       "default": "bot-noi-dung",
       "help": "Agent nhận việc viết khi chủ bấm \"Giao Bot Nội dung viết\". Không có agent này thì chỉ tạo ý tưởng trong Kho nội dung."
+    },
+    "scan_enabled": {
+      "label": "Quét kênh mỗi sáng",
+      "type": "boolean",
+      "default": false,
+      "help": "Tắt: không quét gì, chỉ phân tích link chủ dán. Bật: mỗi sáng quét các kênh đang theo dõi. Kênh YouTube đọc qua RSS (miễn phí); TikTok, Instagram, Facebook đọc qua Apify và cần ngân sách tháng."
+    },
+    "apify_budget_usd": {
+      "label": "Ngân sách Apify mỗi tháng (USD)",
+      "type": "number",
+      "default": 0,
+      "help": "Dream 100 không chạy Apify khi số đã tính trong tháng cộng số giữ cho lượt tiếp vượt mức này. 0: không dùng Apify."
+    },
+    "apify_reserve_usd": {
+      "label": "Giữ trước mỗi lượt chạy Apify (USD)",
+      "type": "number",
+      "default": 0.5,
+      "help": "Giữ số này trong ngân sách trước khi chạy, và báo Apify không tính quá số này cho lượt đó. Apify không báo chi phí thì tính bằng số này."
+    },
+    "outlier_ratio": {
+      "label": "Ngưỡng video nổi bật (lần trung vị)",
+      "type": "number",
+      "default": 3,
+      "help": "Video có lượt xem gấp từ chừng này lần trung vị các video cùng độ tuổi của chính kênh đó thì được tải về mổ xẻ. Tối đa 10 video mỗi ngày."
+    },
+    "scan_hour": {
+      "label": "Giờ quét mỗi sáng",
+      "type": "number",
+      "default": 6,
+      "help": "Máy tắt lúc đó thì quét bù khi mở lại trong vòng 6 giờ."
+    },
+    "scan_timezone": {
+      "label": "Múi giờ",
+      "type": "string",
+      "default": "Asia/Ho_Chi_Minh"
     }
   },
   "enhances": [
