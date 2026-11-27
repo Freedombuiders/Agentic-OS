@@ -28,7 +28,7 @@ function fakeCloud() {
     const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
     calls.push({ url, method: init?.method ?? 'GET', headers, body: init?.body });
     if (url === 'https://cloud.example.com/uploads' && init?.method === 'POST') {
-      return Response.json({ id: 'upl_1', uploadUrl: 'https://acc.r2.cloudflarestorage.com/b/u/x/post-media/upl_1.jpg?X-Amz-Signature=s', headers: { 'content-type': 'image/jpeg', 'content-length': '64' } }, { status: 201 });
+      return Response.json({ id: 'upl_1', uploadUrl: 'https://acc.r2.cloudflarestorage.com/b/post-media/x/upl_1.jpg?X-Amz-Signature=s', headers: { 'content-type': 'image/jpeg', 'content-length': '64' } }, { status: 201 });
     }
     if (url.startsWith('https://acc.r2.cloudflarestorage.com/')) return new Response(null, { status: 200 });
     if (url === 'https://cloud.example.com/uploads/upl_1/complete') return Response.json({ id: 'upl_1', url: 'https://acc.r2.cloudflarestorage.com/read', expiresAt: '2026-11-27T09:00:00.000Z' });
@@ -48,7 +48,7 @@ describe('agenticos-cloud integration', () => {
     expect(out).toEqual({ id: 'upl_1', url: 'https://acc.r2.cloudflarestorage.com/read', expiresAt: '2026-11-27T09:00:00.000Z', contentType: 'image/jpeg', size: 64, purpose: 'post-media' });
     expect(calls.map((c) => `${c.method} ${c.url.split('?')[0]}`)).toEqual([
       'POST https://cloud.example.com/uploads',
-      'PUT https://acc.r2.cloudflarestorage.com/b/u/x/post-media/upl_1.jpg',
+      'PUT https://acc.r2.cloudflarestorage.com/b/post-media/x/upl_1.jpg',
       'POST https://cloud.example.com/uploads/upl_1/complete',
     ]);
     expect(JSON.parse(String(calls[0].body))).toEqual({ contentType: 'image/jpeg', size: 64, purpose: 'post-media' });

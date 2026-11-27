@@ -74,7 +74,7 @@ export interface ZaloFeatures {
   typing: boolean;
   /** Seen/read marker towards the customer. */
   markRead: boolean;
-  /** MIME kinds the transport can SEND as attachments (DeliveryCommand has no attachment field yet). */
+  /** MIME kinds the transport can SEND as attachments of an owner-typed (manual) delivery. */
   sendMedia: string[];
   /** Fetching media bytes by URL. */
   fetchMedia: boolean;
@@ -117,10 +117,24 @@ export interface ZaloSeenTarget {
   ts: string;
 }
 
+/** One file of an owner-typed delivery: bytes already checked against `sha256` by Care and again by the daemon. */
+export interface ZaloOutgoingFile {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  width?: number;
+  height?: number;
+  data: Buffer;
+}
+
 export interface ZaloSendRequest {
   threadId: string;
   threadKind: ZaloThreadKind;
+  /** May be empty when `files` are present (a caption-less photo). */
   text: string;
+  /** Owner-only files (actor 'manual'); sent in the same call as the text. */
+  files?: ZaloOutgoingFile[];
   /** Native id of the message to quote; only set when `features().quote`. */
   replyToMessageId?: string;
   /** Wire data of the quoted message, when the connector could build it from the canonical message. */
@@ -143,8 +157,13 @@ export interface ZaloSendLookup {
 }
 
 export interface ZaloSendAck {
-  /** Zalo's message id when the response carried one (`message.msgId`). Absent => cannot prove the message. */
+  /**
+   * Zalo's message id when the response carried one (`message.msgId`). Absent => cannot prove the message. With files,
+   * the id of the first part; absent when ANY part came back without an id.
+   */
   msgId?: string;
+  /** With files: every part's message id (text and each file are separate Zalo messages), `msgId` first. */
+  partIds?: string[];
   /** Provider timestamp in ms when known. */
   tsMs?: number;
 }

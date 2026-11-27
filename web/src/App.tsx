@@ -16,7 +16,8 @@ import { startSse } from '@/lib/sse';
 import { routes, startModuleHost } from '@/module-host/host';
 import { AppMain } from '@/components/AppMain';
 import type { AppRoute } from '@/components/AppMain';
-import { GraphPlaceholder, VoicePlaceholder } from '@/pages/ComingSoon';
+import { VoicePlaceholder } from '@/pages/ComingSoon';
+import GraphPage from '@/pages/brain/GraphPage';
 import Dashboard from '@/pages/HomeDashboard';
 import BotsPage from '@/pages/bots/BotsPage';
 import AgentDetail from '@/pages/agents/AgentDetail';
@@ -104,7 +105,7 @@ const CORE_ROUTES: AppRoute[] = [
   { path: '/chat', component: ChatPage, hideCommandBar: true },
   { path: '/chat/:id', component: ChatById, hideCommandBar: true },
   { path: '/brain', component: SecondBrain },
-  { path: '/brain/graph', component: GraphPlaceholder },
+  { path: '/brain/graph', component: GraphPage },
   { path: '/brain/search', component: BrainSearchPage },
   { path: '/brain/all', component: SecondBrains },
   { path: '/memory', component: MemoryPage },

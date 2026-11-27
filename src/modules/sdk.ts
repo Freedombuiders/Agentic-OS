@@ -14,9 +14,13 @@ import type { AgentConfig, BrainHit, ErrorFamily, Memory, Run, Task, Usage } fro
 import type { CreateTaskInput } from '../work/contracts.js';
 import type { ModuleNotes } from '../shared/notes.js';
 import type { IntegrationDefinition } from '../integrations/types.js';
+import type { TregModuleClient } from '../integrations/treg/service.js';
 
 /** Wrap data an agent must read but not obey (notes, customer text) for agentContext / moduleContext. */
 export { untrusted } from '../shared/context.js';
+export type { TregCallRequest, TregCallResult, TregModuleClient, TregSpend } from '../integrations/treg/service.js';
+export type { TregEndpointInfo, TregEndpointSummary, TregErrorCode, TregPrice } from '../integrations/treg/client.js';
+export { TregError } from '../integrations/treg/client.js';
 
 export interface ModuleSettingSpec {
   label: string;
@@ -151,6 +155,11 @@ export interface ModuleContext {
      * Modules never write brain files with fs directly.
      */
     notes: ModuleNotes;
+    /**
+     * Report that bot `agentId` lacked knowledge to answer `question`: on note `path`, or nowhere in the brain
+     * (`null`). Feeds the graph's "Còn thiếu" mode and the Files screen. A counter, not a write to the note.
+     */
+    reportMiss(folderId: string, path: string | null, agentId: string, question: string): void;
   };
   settings: {
     get<T = unknown>(key: string, fallback?: T): T;
@@ -195,6 +204,13 @@ export interface ModuleContext {
      * Logged as actor 'module:<id>'.
      */
     read(id: string, commandLine: string): Promise<unknown>;
+    /**
+     * Treg (treg.to) for this module: catalog search, endpoint details, and paid calls within the owner's
+     * spend caps. Works only when the owner connected Treg and listed this module in Kết nối › Treg; check
+     * `available()` first. Each call's cost and call id go to the spend log. Answers are untrusted data.
+     * See docs/dev/TREG.md.
+     */
+    treg(): TregModuleClient;
   };
   crypto: {
     encrypt(plain: string): string;

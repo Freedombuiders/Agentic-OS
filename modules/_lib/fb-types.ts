@@ -471,6 +471,15 @@ export interface AdsRecommendationDto {
   rule: string;
   reason: string;
   state: 'open' | 'done' | 'snoozed';
+  /** Unix seconds: first raised, and last re-confirmed by the rules (or acted on). */
+  createdAt: number;
+  updatedAt: number;
+  /** The numbers the rules saw (7 days). */
+  metrics: { spend7: number | null; results7: number | null; cpa7: number | null; dailyBudget: number | null; spendPerDay: number | null };
+  /** What the apply button does ('pause' | 'budget'), or null when only Ads Manager can do it. */
+  apply: 'pause' | 'budget' | null;
+  /** Budget recommendations: the +20% daily budget the button would set (from the numbers the rules saw). */
+  proposedBudget: number | null;
 }
 
 export interface AdsDashboardDto {
@@ -493,6 +502,8 @@ export interface AdsDashboardDto {
     roas: number | null;
     ctr: number | null; ctrPrev: number | null;
     cpm: number | null; cpmPrev: number | null;
+    /** Average daily frequency over the window (impression-weighted); null without reach. */
+    frequency: number | null;
     /** Share of monthly budget spent vs share of month elapsed, both 0–100. */
     pacing: { spentPct: number; elapsedPct: number } | null;
     spendToday: number;

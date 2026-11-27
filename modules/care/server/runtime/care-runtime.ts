@@ -13,6 +13,8 @@
 import type Database from 'better-sqlite3';
 import type { AgentRunner } from '../application/agent-ports.js';
 import { CareAgentTurn, type AgentTurnConfig } from '../application/agent-turn.js';
+import type { DeliveryAttachment } from '../../../_lib/care-kit/contract.js';
+import type { CareOutboundMediaStore } from '../persistence/outbound-media-store.js';
 import { CareOutboxDispatcher, type DispatcherOptions } from '../application/dispatch.js';
 import { CareIngestPipeline, type IngestPipelineOptions } from '../application/ingest.js';
 import { createConversationControlReader } from '../application/conversation-hold.js';
@@ -65,6 +67,11 @@ export interface CareRuntimeDeps {
    * reports it in health.
    */
   key?: CareKeyInput;
+  /**
+   * The owner's uploads (images, PDF to send in a chat). Without it a reply with files is refused at enqueue and an
+   * intent that carries files is parked for review at dispatch.
+   */
+  outboundMedia?: Pick<CareOutboundMediaStore, 'get' | 'describe' | 'read'>;
   retention?: { intervalMs?: number; policy?: () => CareRetentionPolicy; batch?: number };
   workerId: string;
   clock?: RuntimeClock;
@@ -203,7 +210,8 @@ export function createCareRuntime(deps: CareRuntimeDeps): CareRuntime {
   const connectors: ConnectorRegistry = deps.connectors;
 
   let worker!: CareWorker;
-  const service = new CareOutboxService(db, stores, { now });
+  const outboundMedia = deps.outboundMedia;
+  const service = new CareOutboxService(db, stores, { now, ...(outboundMedia ? { media: outboundMedia } : {}) });
   const guard = createCareDispatchGuard({
     db,
     stores,
@@ -216,6 +224,7 @@ export function createCareRuntime(deps: CareRuntimeDeps): CareRuntime {
     resolveConnector: (account) => connectors.forAccount(account),
     workerId: `${deps.workerId}:outbox`,
     now,
+    ...(outboundMedia ? { attachmentBytes: (d: DeliveryAttachment) => outboundMedia.read(d) } : {}),
     ...deps.dispatcher,
   });
   const draftSink = createCareDraftSink(service, stores, { now });

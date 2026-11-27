@@ -6,7 +6,9 @@ import type { AppDeps } from '../core/deps.js';
 import { redactString } from '../core/redact.js';
 import type { ErrorFamily, Run, Task } from '../core/types.js';
 import { integrationServiceFor } from '../integrations/mount.js';
-import { moduleMayUseIntegration, ownerModuleGrants } from '../integrations/module-access.js';
+import { moduleDeclaresIntegration, moduleMayReadValues, type ModuleIntegrationDecision } from '../integrations/module-access.js';
+import { TregError } from '../integrations/treg/client.js';
+import type { TregModuleClient } from '../integrations/treg/service.js';
 import { IntegrationAccessDeniedError } from '../integrations/types.js';
 import { sanitizeOutbound } from './outbound.js';
 import type { LeanRunInput, LeanRunResult, ModuleContext, ModuleManifest } from './sdk.js';
@@ -49,20 +51,33 @@ export function createModuleContext(
   const attnKey = (key: string) => (key.startsWith(`module:${id}:`) ? key : `module:${id}:${key}`);
   const eventName = (e: string) => (e.includes(':') ? e : `${id}:${e}`);
 
-  // Integration keys: only what module.json declares (and, for moduleOnly ones, what the owner allowed).
+  // Integrations: only what module.json declares (or the module brings). moduleOnly ones (Treg) never give values;
+  // they are reached through their own client, which also checks the owner's list (src/integrations/module-access.ts).
   const deniedOnce = new Set<string>();
-  const integrationAllowed = (integrationId: string): boolean => {
-    const d = moduleMayUseIntegration(
-      { moduleId: id, declared: manifest.integrations ?? [], own: helpers.ownIntegrations?.() ?? [], integrationId },
-      (i) => ownerModuleGrants(deps.db, i),
-    );
+  const integrationScope = (integrationId: string) => ({ declared: manifest.integrations ?? [], own: helpers.ownIntegrations?.() ?? [], integrationId });
+  const allowedOrLog = (integrationId: string, d: ModuleIntegrationDecision): boolean => {
     if (d.ok) return true;
-    if (!deniedOnce.has(integrationId)) {
+    // moduleOnly values are null by design, not a misuse worth an audit line
+    if (d.reason === 'undeclared' && !deniedOnce.has(integrationId)) {
       deniedOnce.add(integrationId);
-      log.warn({ integration: integrationId, reason: d.reason }, 'module read of an integration it may not use was refused');
+      log.warn({ integration: integrationId }, 'module used an integration it did not declare in module.json; refused');
       deps.audit.log({ actor: source, action: 'integration.module.denied', target: integrationId, detail: { reason: d.reason } });
     }
     return false;
+  };
+  const mayReadValues = (integrationId: string) => allowedOrLog(integrationId, moduleMayReadValues(integrationScope(integrationId)));
+  const undeclaredTreg = (): TregModuleClient => {
+    const reason = `Module "${id}" chưa khai báo "treg" trong module.json (mục integrations), nên không được dùng Treg.`;
+    const refuse = async (): Promise<never> => {
+      throw new TregError('not_allowed', reason);
+    };
+    return {
+      available: () => ({ ok: false, code: 'not_allowed', reason }),
+      search: refuse,
+      endpoint: refuse,
+      call: refuse,
+      spend: () => ({ dayMicro: 0, monthMicro: 0, capDayMicro: 0, capMonthMicro: 0, capCallMicro: 0 }),
+    };
   };
 
   async function runLean(input: LeanRunInput): Promise<LeanRunResult> {
@@ -173,7 +188,11 @@ export function createModuleContext(
         return deps.memory.recall(agentId, query, { ...grant, limit });
       },
     },
-    brain: { search: (query, opts) => deps.brain.search(query, opts), notes: deps.notes.forModule(id) },
+    brain: {
+      search: (query, opts) => deps.brain.search(query, opts),
+      notes: deps.notes.forModule(id),
+      reportMiss: (folderId, path, agentId, question) => deps.brain.reportMiss(folderId, path, agentId, question),
+    },
     settings: {
       get: <T = unknown>(key: string, fallback?: T) => (helpers.settings.all(id)[key] ?? fallback) as T,
       set: (key, value) => helpers.settings.patch(id, { [key]: value }, manifest.version),
@@ -244,9 +263,13 @@ export function createModuleContext(
     },
     outbound: { sanitize: sanitizeOutbound },
     integrations: {
-      values: (integrationId) => (integrationAllowed(integrationId) ? integrationServiceFor(deps).credentials.loadValues(integrationId) : null),
+      values: (integrationId) => (mayReadValues(integrationId) ? integrationServiceFor(deps).credentials.loadValues(integrationId) : null),
+      treg: () =>
+        allowedOrLog('treg', moduleDeclaresIntegration(integrationScope('treg')) ? { ok: true } : { ok: false, reason: 'undeclared' })
+          ? integrationServiceFor(deps).treg.forModule(id)
+          : undeclaredTreg(),
       read: async (integrationId, commandLine) => {
-        if (!integrationAllowed(integrationId)) throw new IntegrationAccessDeniedError(source, integrationId, 'read');
+        if (!mayReadValues(integrationId)) throw new IntegrationAccessDeniedError(source, integrationId, 'read');
         return integrationServiceFor(deps).runner.runRead({ integrationId, commandLine, actor: source });
       },
     },

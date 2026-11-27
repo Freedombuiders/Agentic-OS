@@ -13,7 +13,7 @@ export interface CoreNavItem {
 }
 
 /** Pages the app has no screen for yet: they open a placeholder that says so (pages/ComingSoon.tsx). */
-export const PLACEHOLDER_PATHS = ['/voice', '/brain/graph'] as const;
+export const PLACEHOLDER_PATHS = ['/voice'] as const;
 
 const HOME: CoreNavItem = { label: 'Hôm nay', path: '/', icon: House };
 const VOICE: CoreNavItem = { label: 'Gọi trợ lý', path: '/voice', icon: Mic };

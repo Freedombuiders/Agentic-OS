@@ -1,0 +1,14 @@
+# T25: open Cần bạn, open a bot draft, tap Gửi. Not run in development (needs a development build on a device or
+# simulator, a signed-in account, a paired computer and a waiting draft): see mobile/README.md, "Thử thật T25".
+#   maestro test .maestro/approve-draft.yaml
+appId: app.agenticos.mobile
+---
+- launchApp
+- tapOn: "Cần bạn"
+- tapOn:
+    text: "Có nháp trả lời khách đang chờ duyệt"
+- assertVisible:
+    id: "draft-card"
+- tapOn:
+    id: "draft-send"
+- assertVisible: "Đã duyệt. Máy ở nhà đang gửi cho khách."

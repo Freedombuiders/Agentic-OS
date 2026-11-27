@@ -100,6 +100,12 @@ export interface IntegrationDefinition {
   docsUrl?: string;
   authKind?: 'api-key' | 'oauth';
   group?: 'google';
+  /**
+   * Reached only by module code (e.g. Treg, which spends prepaid money): no agent or bot can be granted it,
+   * `commands` stays empty, and ctx.integrations.values() returns null for it so the credential never leaves core.
+   * A module must still declare it in module.json `integrations` (src/integrations/module-access.ts).
+   */
+  moduleOnly?: boolean;
   /** Vietnamese steps telling the owner where to get the credentials. */
   setupSteps: string[];
   fields: IntegrationField[];
@@ -108,11 +114,6 @@ export interface IntegrationDefinition {
   commands: IntegrationCommand[];
   /** English, one or two sentences for the agent: what the service holds and when to use it. */
   agentGuide: string;
-  /**
-   * Never granted to agents; modules reach it only when they declare it in module.json `integrations` AND the owner
-   * allowed that module for it (src/integrations/module-access.ts).
-   */
-  moduleOnly?: boolean;
 }
 
 // ── Errors ──────────────────────────────────────────────────────────────

@@ -3,7 +3,10 @@
 import { socialHandle } from '../channels.js';
 import type { AdDetails, FbGroupSource, FbPageSource, LayerKey, RawComment, RawItem, SourceStat } from '../types.js';
 import { canonicalUrl, clip } from '../util.js';
-import { ApifyError, getApifyTokens, memoryRotationStore, runActorRotating } from './apify.js';
+import { runApifyBudgeted } from '../../../_lib/collect/apify-spend.js';
+import { parseYoutubeChannelInput, resolveYoutubeChannelId as resolveYoutubeChannelIdShared, youtubeIdFromPage } from '../../../_lib/collect/youtube.js';
+import { currentContext } from '../context.js';
+import { ApifyError, dbRotationStore, getApifyTokens, memoryRotationStore, runActorRotating } from './apify.js';
 import { profileExists, type BrowserSession } from './fb-browser.js';
 import type { CollectContext } from './index.js';
 import { collapse, hostOf, makeItem, mapComments, num, obj, parseFeed, pick, str, stripHtml, toIso, windowDays } from './parse.js';
@@ -37,18 +40,31 @@ export function safeError(e: unknown): string {
   return clip(e instanceof Error ? e.message.replace(/https?:\/\/\S+/g, '[url]') : 'lỗi không xác định', 160);
 }
 
-/** Injected tokens (tests) rotate in memory; the app keeps its cursor in dashboard settings. */
+/** Injected tokens (tests) rotate in memory; the app keeps its cursor in the apify_kv table shared with Dream 100. */
 const testRotation = memoryRotationStore();
+
+/**
+ * What Radar holds in the shared spend ledger for one actor run. Radar has no budget of its own: the row is recorded
+ * so the month's total covers both modules, and a run Apify gives no cost for counts this much instead of 0.
+ */
+export const RADAR_RESERVE_USD = 1;
 
 /** One actor run on the next Apify token in turn (falls back to `token` when no list is stored). */
 async function actor(ctx: CollectContext, token: string, id: string, input: Record<string, unknown>, limit: number) {
   const tokens = getApifyTokens(ctx.deps);
   const injected = !!ctx.deps && ('apifyToken' in ctx.deps || 'apifyTokens' in ctx.deps);
-  return runActorRotating(id, input, {
+  const opts = {
     tokens: tokens.length ? tokens : [token],
     store: ctx.deps?.apifyStore ?? (injected ? testRotation : undefined),
     fetchImpl: ctx.deps?.fetchImpl, signal: ctx.signal, limit, pollMs: ctx.deps?.pollMs,
-    onSwitch: (line) => ctx.log(line),
+    onSwitch: (line: string) => ctx.log(line),
+  };
+  const db = currentContext()?.db;
+  if (!db) return runActorRotating(id, input, opts);
+  return runApifyBudgeted(id, input, {
+    ...opts,
+    store: opts.store ?? dbRotationStore,
+    db, module: 'radar', purpose: `Radar ${ctx.layer}: ${id}`, reserveUsd: RADAR_RESERVE_USD, budgetUsd: null,
   });
 }
 
@@ -439,44 +455,11 @@ export async function collectHn(ctx: CollectContext, minPoints: number): Promise
   return out;
 }
 
-const YT_ID = /^UC[A-Za-z0-9_-]{22}$/;
+// Channel id helpers moved to modules/_lib/collect/youtube.ts (Dream 100 reads YouTube channels too).
+export { parseYoutubeChannelInput, youtubeIdFromPage };
 
-/**
- * The owner may paste a channel id, an @handle or any channel link. Returns the id when the input already
- * holds one, else the page url to read it from, else null.
- */
-export function parseYoutubeChannelInput(input: string): { id: string } | { pageUrl: string } | null {
-  const v = input.trim();
-  if (!v) return null;
-  if (YT_ID.test(v)) return { id: v };
-  const inUrl = v.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/);
-  if (inUrl) return { id: inUrl[1] };
-  if (/^@[\w.-]+$/.test(v)) return { pageUrl: `https://www.youtube.com/${v}` };
-  if (/^(https?:\/\/)?(www\.|m\.)?youtube\.com\/(@[\w.-]+|c\/[\w.-]+|user\/[\w.-]+)/i.test(v)) {
-    return { pageUrl: v.startsWith('http') ? v : `https://${v}` };
-  }
-  return null;
-}
-
-/** Channel id read from a channel page ("externalId" or the canonical link). */
-export function youtubeIdFromPage(html: string): string | null {
-  const m = html.match(/"externalId":"(UC[A-Za-z0-9_-]{22})"/) ?? html.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})/);
-  return m ? m[1] : null;
-}
-
-async function resolveYoutubeChannelId(ctx: CollectContext, input: string): Promise<string | null> {
-  const parsed = parseYoutubeChannelInput(input);
-  if (!parsed) return null;
-  if ('id' in parsed) return parsed.id;
-  const f = ctx.deps?.fetchImpl ?? fetch;
-  // A browser user agent: YouTube serves a consent page to unknown agents.
-  const res = await f(parsed.pageUrl, {
-    signal: ctx.signal,
-    headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'en-US' },
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return youtubeIdFromPage(await res.text());
-}
+const resolveYoutubeChannelId = (ctx: CollectContext, input: string): Promise<string | null> =>
+  resolveYoutubeChannelIdShared(input, ctx.deps?.fetchImpl ?? fetch, ctx.signal);
 
 export async function collectYoutube(ctx: CollectContext, channels: { name: string; channelId: string }[]): Promise<Outcome> {
   const out = empty();

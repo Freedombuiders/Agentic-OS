@@ -8,6 +8,8 @@ import type { BrainFolderView, BrainTreeNode } from '@/lib/api-types';
 import { BrainNoteEditor } from '@/components/BrainNoteEditor';
 import { BrainLocalGraph } from '@/components/BrainLocalGraph';
 import { BrainVaultGraph } from '@/components/BrainVaultGraph';
+import { NoteInfoPanel } from '@/components/brain/NoteInfoPanel';
+import type { GraphData } from '@/lib/brain-graph';
 import '@/styles/second-brain.css';
 
 const READER_KEY = 'aios.brain.readerWidth';
@@ -36,11 +38,15 @@ export default function SecondBrain() {
   const heading = params.get('heading') || '';
   const currentVault = params.get('vault') || '';
 
-  // AIOS-Lite has folders + a tree endpoint, not a graph endpoint: build the explorer data from them (no link edges yet).
+  // Explorer data: the folder tree, plus the resolved [[links]] of the folder from the graph endpoint.
   const folders = useFetch<{ items: BrainFolderView[] }>('/brain/folders');
   const existing = (folders.data?.items ?? []).filter((f) => f.exists);
   const folder = existing.find((f) => f.id === currentVault) ?? existing[0];
   const treeFetch = useFetch<{ items: BrainTreeNode[] }>(folder ? `/brain/tree?folder=${encodeURIComponent(folder.id)}&depth=8` : null);
+  const graphFetch = useFetch<GraphData>(folder ? `/brain/graph?folder=${encodeURIComponent(folder.id)}` : null);
+  // info column reloads after a save or an undo; the editor reloads after an undo only
+  const [version, setVersion] = useState(0);
+  const [reverts, setReverts] = useState(0);
   const built = useMemo<BrainData | undefined>(() => {
     if (!folders.data) return undefined;
     if (!folder) return { enabled: false, vaultName: 'Second Brain', notes: [], folders: [], edges: [], truncated: false, skipped: 0 };
@@ -54,9 +60,10 @@ export default function SecondBrain() {
       }
     };
     walk(treeFetch.data.items, '');
-    return { enabled: true, vaultId: folder.id, vaultName: folder.name, vaults: existing.map((f) => ({ id: f.id, name: f.name, path: f.path })), notes, folders: dirs, edges: [], truncated: false, skipped: 0 };
-  }, [folders.data, treeFetch.data, folder?.id]);
-  const brain = { data: built, loading: folders.loading || treeFetch.loading, error: folders.error || treeFetch.error, refresh: () => { folders.refresh(); treeFetch.refresh(); } };
+    const edges = (graphFetch.data?.edges ?? []).map((e) => ({ source: e.from, target: e.to }));
+    return { enabled: true, vaultId: folder.id, vaultName: folder.name, vaults: existing.map((f) => ({ id: f.id, name: f.name, path: f.path })), notes, folders: dirs, edges, truncated: false, skipped: 0 };
+  }, [folders.data, treeFetch.data, graphFetch.data, folder?.id]);
+  const brain = { data: built, loading: folders.loading || treeFetch.loading, error: folders.error || treeFetch.error, refresh: () => { folders.refresh(); treeFetch.refresh(); graphFetch.refresh(); } };
   const [query, setQuery] = useState('');
   function setSelected(id: string | null, anchor = '') {
     const nextParams = new URLSearchParams(search);
@@ -159,7 +166,7 @@ export default function SecondBrain() {
         <aside class={`sb-explorer ${showFiles ? '' : 'is-hidden'}`} aria-label="Cây thư mục Second Brain"><div class="sb-explorer-heading">VAULT <span>{data.folders.length} thư mục</span></div><label class="sb-search"><Search size={16} /><input type="search" aria-label="Tìm ghi chú" placeholder="Tìm tên hoặc đường dẫn…" value={query} onInput={e => setQuery(e.currentTarget.value)} /></label><div class="sb-tree">{query ? filtered.map(n => noteRow(n)) : tree('')}{query && !filtered.length && <p class="sb-message">Không có ghi chú phù hợp.</p>}</div></aside>
         <BrainVaultGraph notes={notes} edges={data.edges} selected={selected} matched={matched} showFiles={showFiles} onToggleFiles={() => setShowFiles(!showFiles)} onSelect={id => setSelected(id)} />
         {selected && <div class="sb-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng phần đọc ghi chú" aria-valuemin={READER_MIN} aria-valuenow={readerW} tabIndex={0} title="Kéo để đổi độ rộng · nhấp đúp để đặt lại" onPointerDown={startResize} onKeyDown={resizeKey} onDblClick={() => resizeReader(READER_DEFAULT, true)} />}
-        {selected && <aside class="sb-reader" aria-label="Nội dung ghi chú"><div class="sb-reader-heading"><div><strong>{notes.find(n => n.id === selected)?.title}</strong><small>{selected}</small></div><button class="sb-button" aria-label="Đóng ghi chú" onClick={() => setSelected(null)}><X size={17} /></button></div><div class="sb-note-navigation"><button class="sb-button" onClick={() => window.history.back()}>Quay lại</button><button class="sb-button" onClick={() => setSelected(null)}>Graph toàn vault</button></div><BrainLocalGraph selected={selected} notes={notes} edges={data.edges} onNavigate={setSelected} /><BrainNoteEditor key={`${data.vaultId || data.vaultName}:${selected}`} path={selected} vault={data.vaultName} vaultId={data.vaultId} onSaved={brain.refresh} noteIds={noteIds} onNavigate={setSelected} heading={heading} /><div class="sb-related"><strong>Ghi chú liên kết</strong>{[...new Set(data.edges.filter(e => e.source === selected || e.target === selected).map(e => e.source === selected ? e.target : e.source))].map(id => { return <button class="sb-tree-row" key={id} onClick={() => setSelected(id)}><FileText size={14} />{notes.find(n => n.id === id)?.title}</button>; })}</div></aside>}
+        {selected && <aside class="sb-reader" aria-label="Nội dung ghi chú"><div class="sb-reader-heading"><div><strong>{notes.find(n => n.id === selected)?.title}</strong><small>{selected}</small></div><button class="sb-button" aria-label="Đóng ghi chú" onClick={() => setSelected(null)}><X size={17} /></button></div><div class="sb-note-navigation"><button class="sb-button" onClick={() => window.history.back()}>Quay lại</button><button class="sb-button" onClick={() => setSelected(null)}>Graph toàn vault</button></div><BrainLocalGraph selected={selected} notes={notes} edges={data.edges} onNavigate={setSelected} /><BrainNoteEditor key={`${data.vaultId || data.vaultName}:${selected}:${reverts}`} path={selected} vault={data.vaultName} vaultId={data.vaultId} onSaved={() => { brain.refresh(); setVersion(v => v + 1); }} noteIds={noteIds} onNavigate={setSelected} heading={heading} />{data.vaultId && <NoteInfoPanel folder={data.vaultId} path={selected} version={version} onNavigate={id => setSelected(id)} onReverted={() => { brain.refresh(); setVersion(v => v + 1); setReverts(r => r + 1); }} />}</aside>}
       </div>
     </>}
   </div>;

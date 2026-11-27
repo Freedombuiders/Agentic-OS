@@ -5,15 +5,15 @@
  * the disclosure, tags from the hashtags, the account's category and privacy.
  */
 
+import { youtubePermalink } from '../../../_lib/social-stats/index.js';
 import { execTargetOf } from '../accounts.js';
 import { youtubeTags, youtubeTitle } from '../captions.js';
 import { executeTool, findString } from '../composio-exec.js';
 import { isShort } from '../schedule-rules.js';
 import type { PlatformAdapter, PublishOutcome } from './index.js';
 
-export function youtubePermalink(videoId: string, short: boolean): string {
-  return short ? `https://www.youtube.com/shorts/${videoId}` : `https://www.youtube.com/watch?v=${videoId}`;
-}
+// post-id ↔ link mapping is shared with the social module
+export { youtubePermalink };
 
 export const youtubeAdapter: PlatformAdapter = {
   platform: 'youtube',

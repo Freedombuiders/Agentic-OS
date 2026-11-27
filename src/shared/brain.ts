@@ -8,7 +8,8 @@ import { expandHome } from '../core/config.js';
 import { nowIso, type DB } from '../core/db.js';
 import type { Logger } from '../core/log.js';
 import type { BrainFolder, BrainHit } from '../core/types.js';
-import type { BrainService, BrainTreeNode } from './contracts.js';
+import { createBrainUsage } from './brain-usage.js';
+import type { BrainGraph, BrainGraphNode, BrainService, BrainTreeNode } from './contracts.js';
 import { matchAnyGlob, normalizeRel } from './glob.js';
 import { ftsQuery } from './text.js';
 
@@ -61,6 +62,43 @@ export function extractLinks(text: string): string[] {
   return [...out];
 }
 
+/** Most notes one graph returns; a canvas still draws this many smoothly. */
+export const GRAPH_MAX_NODES = 5000;
+
+const FRONTMATTER_RE = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const LOAI_RE = /^loai:[ \t]*["']?([^"'\r\n#]*?)["']?[ \t]*(?:#.*)?$/m;
+
+/** `loai` from the frontmatter, without a YAML parse (the graph reads every note of the folder). */
+export function loaiOf(content: string): string | null {
+  const fm = FRONTMATTER_RE.exec(content);
+  const v = fm ? LOAI_RE.exec(fm[1]!)?.[1]?.trim() : undefined;
+  return v || null;
+}
+
+/**
+ * Resolve a stored link slug to a note path like Obsidian does: the exact path first, else the notes whose path
+ * ends with it (`[[ten]]`, `[[thu-muc/ten]]`), preferring the linking note's own directory, then the shortest path.
+ */
+export function linkResolver(paths: string[]): (slug: string, from: string) => string | undefined {
+  const exact = new Map<string, string>();
+  const byBase = new Map<string, string[]>();
+  for (const p of paths) {
+    const key = linkSlug(p);
+    if (!exact.has(key)) exact.set(key, p);
+    const base = key.split('/').pop()!;
+    (byBase.get(base) ?? byBase.set(base, []).get(base)!).push(p);
+  }
+  const dirOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+  return (slug, from) => {
+    const hit = exact.get(slug);
+    if (hit) return hit;
+    const cands = (byBase.get(slug.split('/').pop()!) ?? []).filter((p) => linkSlug(p).endsWith(`/${slug}`));
+    if (!cands.length) return undefined;
+    const here = dirOf(from);
+    return cands.find((p) => dirOf(p) === here) ?? [...cands].sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+  };
+}
+
 function within(root: string, target: string): boolean {
   return target === root || target.startsWith(root + path.sep);
 }
@@ -82,6 +120,7 @@ function realAncestor(target: string): string {
 export function createBrainService(opts: BrainOptions): BrainService & { folderInfos(): BrainFolderInfo[] } {
   const { db, log } = opts;
   let folders: BrainFolderInfo[] = [];
+  const usage = createBrainUsage({ db, log });
 
   function loadConfig(): void {
     folders = [];
@@ -228,9 +267,45 @@ export function createBrainService(opts: BrainOptions): BrainService & { folderI
     }
   }
 
+  function graph(folderId: string): BrainGraph {
+    folderOf(folderId);
+    const total = (db.prepare('SELECT COUNT(*) AS n FROM brain_docs WHERE folder_id = ?').get(folderId) as { n: number }).n;
+    // the head of the file is enough for the frontmatter `loai`
+    const docs = db
+      .prepare('SELECT path, title, substr(content, 1, 4000) AS head FROM brain_docs WHERE folder_id = ? ORDER BY path LIMIT ?')
+      .all(folderId, GRAPH_MAX_NODES) as { path: string; title: string; head: string }[];
+    const nodes: BrainGraphNode[] = docs.map((d) => ({
+      path: d.path,
+      title: d.title,
+      dir: d.path.includes('/') ? d.path.slice(0, d.path.indexOf('/')) : '',
+      loai: loaiOf(d.head),
+    }));
+    const have = new Set(nodes.map((n) => n.path));
+    const resolve = linkResolver(nodes.map((n) => n.path));
+    const links = db.prepare('SELECT src_path, dst_slug FROM brain_links WHERE folder_id = ? ORDER BY src_path, dst_slug').all(folderId) as { src_path: string; dst_slug: string }[];
+    const seen = new Set<string>();
+    const edges: BrainGraph['edges'] = [];
+    for (const l of links) {
+      if (!have.has(l.src_path)) continue;
+      const to = resolve(l.dst_slug, l.src_path);
+      if (!to || to === l.src_path) continue;
+      const key = `${l.src_path}\0${to}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push({ from: l.src_path, to });
+    }
+    return { nodes, edges, truncated: total > nodes.length };
+  }
+
   loadConfig();
 
   return {
+    graph,
+    usage,
+    reportMiss(folderId, relPath, agentId, question) {
+      folderOf(folderId);
+      usage.reportMiss(folderId, relPath, agentId, question);
+    },
     folders: () => folders.map(({ exists: _e, ...f }) => f),
     folderInfos: () => folders.slice(),
     reloadConfig: loadConfig,

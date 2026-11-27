@@ -9,6 +9,8 @@ import { configureComposio } from '../../_lib/composio.js';
 import path from 'node:path';
 import fs from 'node:fs';
 
+import { erOf, median } from './analytics/metrics.js';
+import { dueMilestone } from './analytics/schedule.js';
 import { startAnalyticsWorker, stopAnalyticsWorker } from './analytics/worker.js';
 import { startCommentsWorker, stopCommentsWorker } from './comments/worker.js';
 import { startPublisher, stopPublisher } from './core/publisher.js';
@@ -93,6 +95,8 @@ export default defineModule({
         .filter((r) => !pageName || r.page_name === pageName)
         .sort((a, b) => (b.reach ?? 0) - (a.reach ?? 0));
     },
+    // The studio's own metric functions, so other modules (social) compute ER and milestone windows exactly as here.
+    metricKit: { erOf, median, dueMilestone },
     pageInfo(pageId: string) {
       const page = getFbPage(pageId);
       return page ? { id: page.id, name: page.name, timezone: page.timezone, status: page.status } : undefined;

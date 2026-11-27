@@ -11,6 +11,7 @@ import { disconnectIntegration, GRANT_LEVELS, RISK_LABEL, saveIntegration, testI
 import { pushToast } from '@/lib/toasts';
 import { useFetch } from '@/lib/useFetch';
 import { CloudSignInButton } from '@/pages/packs/CloudSignIn';
+import { TregPanel } from './TregPanel';
 
 const configured = (i: IntegrationSummary) => i.status !== 'not_configured';
 const grantLabel = (g: string) => GRANT_LEVELS.find((l) => l.value === g)?.label ?? g;
@@ -69,6 +70,7 @@ function IntegrationModal({ integration, composioReady, onClose, onChanged }: { 
   const [note, setNote] = useState('');
   const [redirectUrl, setRedirectUrl] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [tick, setTick] = useState(0);
   const isOn = configured(cur);
   const oauth = cur.authKind === 'oauth';
 
@@ -94,6 +96,7 @@ function IntegrationModal({ integration, composioReady, onClose, onChanged }: { 
       if (r.ok) { pushToast({ tone: 'success', title: 'Kết nối hoạt động', description: r.accountLabel || r.detail }); setNote(r.detail); }
       else setError(r.detail);
       onChanged();
+      setTick((n) => n + 1);
     } catch (err) { setError(errorText(err)); } finally { setBusy(null); }
   }
   async function disconnect() {
@@ -133,6 +136,7 @@ function IntegrationModal({ integration, composioReady, onClose, onChanged }: { 
         <form onSubmit={save} class="flex flex-col gap-3" autocomplete="off">
           <div class="flex flex-wrap items-center gap-2"><StatusPill i={cur} />{cur.status === 'error' && cur.statusDetail && <span class="text-[12px] text-[var(--color-status-failed)]">{cur.statusDetail}</span>}</div>
           <p class="m-0 text-[12.5px] text-[var(--color-text-muted)]">{cur.description}</p>
+          {cur.id === 'treg' && isOn && <TregPanel key={tick} />}
           {cur.setupSteps.length > 0 && (
             <div>
               <div class="label">Cách lấy thông tin kết nối</div>
@@ -159,8 +163,8 @@ function IntegrationModal({ integration, composioReady, onClose, onChanged }: { 
           {error && <p role="alert" class="m-0 break-words text-[12.5px] text-[var(--color-status-failed)]">{error}</p>}
 
           <div>
-            <div class="label">Agent đang được cấp</div>
-            {cur.grantedTo.length === 0 ? <span class="hint">Chưa agent nào. Cấp ở Agents › Quyền › Integration.</span> : (
+            <div class="label">{cur.moduleOnly ? 'Ai dùng được' : 'Agent đang được cấp'}</div>
+            {cur.moduleOnly ? <span class="hint">Chỉ các module bạn ghi ở trên, trong trần chi bạn đặt. Agent và bot không bao giờ được cấp.</span> : cur.grantedTo.length === 0 ? <span class="hint">Chưa agent nào. Cấp ở Agents › Quyền › Integration.</span> : (
               <div class="flex flex-wrap gap-1.5">{cur.grantedTo.map((g) => <Link key={g.agentId} href={`/agents/${g.agentId}`} class="no-underline"><Pill tone={g.grant === 'write' ? 'warn' : 'neutral'}>{resolveAgentName(g.agentId)} · {grantLabel(g.grant)}</Pill></Link>)}</div>
             )}
             <div class="hint mt-1">{cur.calls24h} lượt gọi trong 24 giờ qua.</div>
@@ -190,7 +194,7 @@ function Card({ i, onOpen }: { i: IntegrationSummary; onOpen: () => void }) {
       </div>
       <p class="m-0 text-[12.5px] text-[var(--color-text-muted)]">{i.description}</p>
       <div><StatusPill i={i} /></div>
-      {on && <div class="hint">{i.grantedTo.length ? `${i.grantedTo.length} agent được cấp` : 'Chưa cấp cho agent'} · {i.calls24h} lượt gọi / 24 giờ</div>}
+      {on && <div class="hint">{i.moduleOnly ? 'Chỉ module dùng' : i.grantedTo.length ? `${i.grantedTo.length} agent được cấp` : 'Chưa cấp cho agent'} · {i.calls24h} lượt gọi / 24 giờ</div>}
       <div class="mt-auto flex items-center gap-2 pt-1">
         <button type="button" class="control-button control-sm" onClick={onOpen}>{on ? 'Sửa' : 'Kết nối'}</button>
         {i.docsUrl && <a href={i.docsUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[12px]">Hướng dẫn <ExternalLink size={11} /></a>}

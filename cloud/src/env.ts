@@ -67,6 +67,10 @@ export interface Config {
   packSigningKeys: Record<string, string>;
   /** Bytes each user may keep in R2 uploads (pending and ready). */
   uploadQuotaBytes: number;
+  /** Private ES256 key (JWK with `kid`) that signs pair tickets; unset means pairing is not configured. */
+  pairSigningKey?: JsonWebKey & { kid: string };
+  /** Older public keys still published in the JWKS while tickets signed with them may be in flight (key rotation). */
+  pairPublicKeys: (JsonWebKey & { kid: string })[];
   /** Local development only: enables /auth/dev and local blob URLs, and only on localhost. */
   devMode: boolean;
 }

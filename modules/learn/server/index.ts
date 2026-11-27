@@ -6,8 +6,11 @@
  * what is new. With no folder chosen, nothing is read or written.
  * Part 2 (T15): the lesson book (bai-hoc/, playbook.ts), the weekly review (tong-ket/, weekly.ts, Monday 07:30 and
  * caught up on start), score-draft for marketing's composer, and verified lessons in the agents' context.
+ * T12: when the social module is enabled, its YouTube videos and Instagram posts become `bai-dang` notes the same
+ * way (socialFeed read with its own cursor, social-notes.ts), compared only inside their own platform.
  */
 import type { ContentFeed } from '../../_lib/content-feed.js';
+import type { SocialFeed } from '../../_lib/social-feed.js';
 import { defineModule, type ModuleContext } from '../../../src/modules/sdk.js';
 import { lessonContext, READ_SCOPE } from './agent-context.js';
 import type { DraftStatsFn } from './metrics.js';
@@ -17,6 +20,7 @@ import { createPostNoteSync, type PostNoteSync } from './post-notes.js';
 import { registerLoopRoutes, type LoopState } from './routes-loop.js';
 import { registerRoutes } from './routes.js';
 import { createScorer, type Scorer } from './score-draft.js';
+import { createSocialNoteSync, type SocialNoteSync } from './social-notes.js';
 import { createWeekly, WEEKLY_CRON, type Weekly } from './weekly.js';
 
 interface MarketingProvides {
@@ -25,11 +29,13 @@ interface MarketingProvides {
 }
 
 const POLL_MS = 5_000;
+const SOCIAL_POLL_MS = 60_000;
 /** the machine pass over the lessons (evidence, trials) and the weekly catch-up check */
 const EVALUATE_MS = 5 * 60_000;
 
 interface LearnState extends LoopState {
   sync: PostNoteSync;
+  socialSync: SocialNoteSync;
   playbook: Playbook;
   weekly: Weekly;
   scorer: Scorer;
@@ -50,6 +56,14 @@ function build(ctx: ModuleContext): LearnState {
     feed: () => marketing()?.contentFeed,
     folder,
     timezone: (pageId) => (pageId ? marketing()?.pageInfo?.(pageId)?.timezone : undefined) || DEFAULT_TZ,
+    log: ctx.log,
+  });
+  const socialSync = createSocialNoteSync({
+    db: ctx.db,
+    notes: ctx.brain.notes,
+    feed: () => ctx.modules.get<{ socialFeed?: SocialFeed }>('social')?.socialFeed,
+    folder,
+    timezone: () => DEFAULT_TZ,
     log: ctx.log,
   });
   const playbook = createPlaybook({
@@ -77,7 +91,7 @@ function build(ctx: ModuleContext): LearnState {
     audit: ctx.audit,
   });
   const scorer = createScorer({ db: ctx.db, playbook, agentId, canUse, runLean: (input) => ctx.agents.runLean(input), log: ctx.log });
-  return { sync, playbook, weekly, scorer, drafts };
+  return { sync, socialSync, playbook, weekly, scorer, drafts };
 }
 
 export default defineModule({
@@ -96,7 +110,14 @@ export default defineModule({
     } catch (err) {
       ctx.log.error({ err }, 'learn: đọc bù bài đăng lúc khởi động lỗi');
     }
+    try {
+      await s.socialSync.run();
+    } catch (err) {
+      ctx.log.error({ err }, 'learn: đọc bù bài mạng xã hội lúc khởi động lỗi');
+    }
     ctx.schedule.every('post-notes', POLL_MS, () => s.sync.run().then(() => undefined));
+    // YouTube and Instagram numbers change at most every 30 minutes: a slower pass is enough
+    ctx.schedule.every('social-notes', SOCIAL_POLL_MS, () => s.socialSync.run().then(() => undefined));
 
     const evaluate = () => {
       try {
@@ -128,6 +149,11 @@ export default defineModule({
       status: () => state?.sync.status(),
       /** durable feed: a post note got (or changed) the numbers of a milestone; read with your own cursor */
       events: (cursor: number, limit?: number) => state?.sync.events(cursor, limit) ?? { events: [], cursor },
+    },
+    /** the same for YouTube and Instagram posts of the social module */
+    socialNotes: {
+      syncNow: () => state?.socialSync.run(),
+      status: () => state?.socialSync.status(),
     },
     playbook: {
       evaluate: () => state?.playbook.evaluate(),

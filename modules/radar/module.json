@@ -1,7 +1,7 @@
 {
   "id": "radar",
   "name": "Radar thị trường",
-  "description": "Nghiên cứu thị trường hằng ngày: quét nhóm, fanpage, X, TikTok, Reddit, rồi tổng hợp nỗi đau, tín hiệu mua và ý tưởng nội dung.",
+  "description": "Nghiên cứu thị trường hằng ngày: quét nhóm, fanpage, TikTok, Reddit, rồi tổng hợp nỗi đau, tín hiệu mua và ý tưởng nội dung.",
   "version": "1.0.0",
   "icon": "radar",
   "category": "marketing",

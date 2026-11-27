@@ -1,6 +1,8 @@
 # T23 · Ghép máy với điện thoại
 
 > Nhánh Cloud · 3 ngày · Phụ thuộc: T19 · Giả định G1, G2 trong README
+>
+> **Trạng thái (27/11/2026):** đã code và test, chưa thử thật qua đường hầm. Cách làm, chỗ lệch so với file này và các bước thử thật: [docs/dev/MOBILE-GATEWAY.md](../MOBILE-GATEWAY.md). Migration cloud là `0004_machines.sql` (`0003` đã dùng cho uploads), migration lõi là `006_devices.ts`.
 
 ## Mục tiêu
 
@@ -55,21 +57,21 @@ CREATE TABLE used_pair_tickets (jti TEXT PRIMARY KEY, used_at INTEGER NOT NULL);
 
 **Cloud**
 
-- [ ] `POST /machines` (phiên loại `machine`): đăng ký máy với khoá công khai. `PUT /machines/:id/tunnel`: báo địa chỉ đường hầm, thân phải có chữ ký bằng khoá riêng của máy.
-- [ ] `GET /machines`: máy của người gọi. `DELETE /machines/:id`.
-- [ ] `POST /machines/:id/pair-ticket` (phiên loại `mobile`, cùng người dùng với máy): trả vé ghép.
-- [ ] `GET /.well-known/jwks.json`: khoá công khai để máy kiểm vé.
+- [x] `POST /machines` (phiên loại `machine`): đăng ký máy với khoá công khai. `PUT /machines/:id/tunnel`: báo địa chỉ đường hầm, thân phải có chữ ký bằng khoá riêng của máy.
+- [x] `GET /machines`: máy của người gọi. `DELETE /machines/:id`.
+- [x] `POST /machines/:id/pair-ticket` (phiên loại `mobile`, cùng người dùng với máy): trả vé ghép.
+- [x] `GET /.well-known/jwks.json`: khoá công khai để máy kiểm vé.
 
 **Máy**
 
-- [ ] Lúc bật tính năng: sinh cặp khoá của máy, lưu khoá riêng đã mã hoá, đăng ký với cloud.
-- [ ] `tunnel.ts`: chạy `cloudflared` bằng `execFile`, đọc địa chỉ từ đầu ra, báo cho cloud, tự chạy lại khi rớt. Thiếu `cloudflared` thì báo rõ cách cài; không tự tải về.
-- [ ] `POST /mobile/pair`: kiểm chữ ký vé bằng bộ khoá của cloud, `aud` đúng mã máy, `sub` đúng người đã đăng nhập cloud trên máy này, còn hạn, `jti` chưa dùng. Cấp mã thiết bị 32 byte, lưu dạng băm.
-- [ ] Middleware `/mobile/*`: mã thiết bị, kiểm phạm vi theo từng đường, giới hạn tần suất theo thiết bị.
-- [ ] Bộ đường đầu tiên, chỉ đọc: `GET /mobile/me`, `GET /mobile/attention`. Các đường khác do T25 thêm.
-- [ ] Cổng 4382 chỉ nghe `127.0.0.1`. Chỉ đường hầm mới ra ngoài.
-- [ ] Mục "Điện thoại" trong Cài đặt: bật, tắt; danh sách thiết bị; thu hồi từng cái. Tắt là dừng đường hầm và đóng cổng.
-- [ ] Mặc định **tắt**. Bật lên có một màn giải thích điều gì được mở ra.
+- [x] Lúc bật tính năng: sinh cặp khoá của máy, lưu khoá riêng đã mã hoá, đăng ký với cloud.
+- [x] `tunnel.ts`: chạy `cloudflared` bằng `execFile`, đọc địa chỉ từ đầu ra, báo cho cloud, tự chạy lại khi rớt. Thiếu `cloudflared` thì báo rõ cách cài; không tự tải về.
+- [x] `POST /mobile/pair`: kiểm chữ ký vé bằng bộ khoá của cloud, `aud` đúng mã máy, `sub` đúng người đã đăng nhập cloud trên máy này, còn hạn, `jti` chưa dùng. Cấp mã thiết bị 32 byte, lưu dạng băm.
+- [x] Middleware `/mobile/*`: mã thiết bị, kiểm phạm vi theo từng đường, giới hạn tần suất theo thiết bị.
+- [x] Bộ đường đầu tiên, chỉ đọc: `GET /mobile/me`, `GET /mobile/attention`. Các đường khác do T25 thêm.
+- [x] Cổng 4382 chỉ nghe `127.0.0.1`. Chỉ đường hầm mới ra ngoài.
+- [x] Mục "Điện thoại" trong Cài đặt: bật, tắt; danh sách thiết bị; thu hồi từng cái. Tắt là dừng đường hầm và đóng cổng.
+- [x] Mặc định **tắt**. Bật lên có một màn giải thích điều gì được mở ra.
 
 ## Test
 

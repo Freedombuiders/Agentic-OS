@@ -3,3 +3,4 @@
 *.pem
 *.key
 dist/
+*.jwk.json

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, type DayStats } from './metrics.js';
 import {
   ACTION_ORDER,
+  applyKindOf,
   estimateImpact,
   evaluateAccount,
   evaluateObject,
@@ -174,8 +175,14 @@ describe('R4: scale a proven winner', () => {
     expect(e.reason).toContain('Tăng ngân sách từ 1,8 tr lên 2,16 tr/ngày');
   });
 
-  it('needs 50 results in the week', () => {
-    expect(evaluateObject(winner({ days: week(3_440_000, 40) }), ctx()).action).not.toBe('up');
+  it('needs minResultsPerWeek results in the week (owner setting, 10 by default)', () => {
+    expect(THRESHOLDS.upMinResults7d).toBe(10);
+    // 63 results at 80k each: cheap every day
+    expect(evaluateObject(winner({ days: week(5_040_000, 63) }), ctx({ minResultsPerWeek: 70 })).action).not.toBe('up');
+    expect(evaluateObject(winner({ days: week(5_040_000, 63) }), ctx({ minResultsPerWeek: 60 })).action).toBe('up');
+    // a small shop: 14 results in the week passes the default, 7 does not
+    expect(evaluateObject(winner({ days: week(1_120_000, 14) }), ctx()).action).toBe('up');
+    expect(evaluateObject(winner({ days: week(560_000, 7) }), ctx()).action).not.toBe('up');
   });
 
   it('needs every one of the last 3 full days under 0.8x target', () => {
@@ -387,5 +394,38 @@ describe('estimateImpact', () => {
   it('orders the queue by severity', () => {
     const order = Object.entries(ACTION_ORDER).sort((a, b) => a[1] - b[1]).map(([k]) => k);
     expect(order.slice(0, 4)).toEqual(['off_now', 'off', 'down', 'up']);
+  });
+});
+
+describe('rules the owner switched off', () => {
+  it('skips a disabled rule and falls through to the next one', () => {
+    const burning = obj({ days: week(1_100_000, 0), learning: '' });
+    expect(evaluateObject(burning, ctx()).rule).toBe('R1');
+    expect(evaluateObject(burning, ctx({ disabledRules: new Set(['R1']) })).actionable).toBe(false);
+    const winner = obj({ dailyBudget: 1_800_000, days: week(12_040_000, 140) });
+    expect(evaluateObject(winner, ctx({ disabledRules: new Set(['R4']) })).action).not.toBe('up');
+  });
+
+  it('never suggests a clone when CLONE is off', () => {
+    const ad = (id: string, spend: number, results: number): RuleObject => obj({ level: 'ad', id, parentId: 'a1', days: week(spend, results) });
+    const objects = [ad('d1', 700_000, 14), ad('d2', 1_400_000, 14)];
+    expect(evaluateAccount(objects, ctx()).some((e) => e.action === 'clone')).toBe(true);
+    expect(evaluateAccount(objects, ctx({ disabledRules: new Set(['CLONE']) })).some((e) => e.action === 'clone')).toBe(false);
+  });
+
+  it('gives no recommendation without a target, only the reminder', () => {
+    const e = evaluateObject(obj({ days: week(1_100_000, 0), learning: '' }), ctx({ targetCpa: null }));
+    expect(e).toMatchObject({ rule: 'NO_TARGET', actionable: false });
+  });
+});
+
+describe('applyKindOf', () => {
+  it('pauses campaigns and ad sets, raises ad set budgets, and leaves everything else to Ads Manager', () => {
+    expect(applyKindOf({ action: 'off_now', level: 'campaign' })).toBe('pause');
+    expect(applyKindOf({ action: 'off', level: 'adset' })).toBe('pause');
+    expect(applyKindOf({ action: 'up', level: 'adset' })).toBe('budget');
+    for (const [action, level] of [['off', 'ad'], ['up', 'campaign'], ['refresh', 'adset'], ['clone', 'ad'], ['down', 'adset']]) {
+      expect(applyKindOf({ action: action!, level: level! })).toBeNull();
+    }
   });
 });

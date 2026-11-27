@@ -31,6 +31,14 @@ import {
   findRecord,
   hasComposioKey,
 } from './composio-exec.js';
+import {
+  EMPTY_METRICS as EMPTY,
+  hasAnyMetric,
+  instagramMediaMetrics,
+  parseInsights,
+  youtubeVideoStats,
+  type MetricValues,
+} from '../../_lib/social-stats/index.js';
 import { kolDb, loadSettings, nowSec, parseJson } from './core.js';
 import { getPersona, requirePersona } from './personas.js';
 import { latestTargetMetrics } from './posts.js';
@@ -42,16 +50,7 @@ const WINDOW_SEC = 30 * 86_400;
 const MAX_SNAPSHOTS_PER_TICK = 60;
 const DAY = 86_400;
 
-export interface MetricValues {
-  views: number | null;
-  likes: number | null;
-  comments: number | null;
-  shares: number | null;
-  saves: number | null;
-  reach: number | null;
-}
-
-const EMPTY: MetricValues = { views: null, likes: null, comments: null, shares: null, saves: null, reach: null };
+export type { MetricValues };
 
 // ── Cadence (pure) ───────────────────────────────────────────────────
 
@@ -70,65 +69,18 @@ export function snapshotDue(publishedAt: number, lastCapturedAt: number | null, 
 
 // ── Platform readers ─────────────────────────────────────────────────
 
-/** Instagram insights arrive as a list of {name, values: [{value}]} or {name, total_value: {value}}. */
-export function parseInsights(data: unknown): Record<string, number> {
-  const out: Record<string, number> = {};
-  let level: unknown[] = [data];
-  for (let depth = 0; depth < 5 && level.length; depth++) {
-    const next: unknown[] = [];
-    for (const v of level) {
-      if (Array.isArray(v) && v.some((x) => asStr(asObj(x).name))) {
-        for (const item of v) {
-          const o = asObj(item);
-          const name = asStr(o.name);
-          if (!name) continue;
-          const value = asNum(asObj(asArr(o.values)[0]).value) ?? asNum(asObj(o.total_value).value) ?? asNum(o.value);
-          if (value !== null) out[name] = value;
-        }
-        return out;
-      }
-      const o = asObj(v);
-      for (const k of ['data', 'response_data', 'insights']) if (o[k] !== undefined) next.push(o[k]);
-    }
-    level = next;
-  }
-  return out;
-}
+export { parseInsights };
 
-async function instagramMetrics(account: AccountRow, mediaId: string): Promise<MetricValues> {
+/** Counters + insights of one Instagram post (shared reader, modules/_lib/social-stats). */
+function instagramMetrics(account: AccountRow, mediaId: string): Promise<MetricValues> {
   const target = execTargetOf(account);
-  const media = findRecord(await executeTool('INSTAGRAM_GET_IG_MEDIA', { ig_media_id: mediaId, fields: 'id,like_count,comments_count,media_product_type' }, target), ['like_count', 'comments_count', 'id']) ?? {};
-  const out: MetricValues = { ...EMPTY, likes: asNum(media.like_count), comments: asNum(media.comments_count) };
-  try {
-    const ins = parseInsights(await executeTool('INSTAGRAM_GET_IG_MEDIA_INSIGHTS', { ig_media_id: mediaId, metric: ['views', 'reach', 'saved', 'shares', 'likes', 'comments'] }, target));
-    out.views = ins.views ?? null;
-    out.reach = ins.reach ?? null;
-    out.saves = ins.saved ?? null;
-    out.shares = ins.shares ?? null;
-    out.likes = ins.likes ?? out.likes;
-    out.comments = ins.comments ?? out.comments;
-  } catch (err) {
-    if (err instanceof ComposioConnectionExpiredError) throw err;
-    // Insights can be unavailable for some media: keep the counters.
-  }
-  return out;
+  return instagramMediaMetrics((slug, args) => executeTool(slug, args, target), mediaId);
 }
 
-async function youtubeMetrics(account: AccountRow, videoIds: string[]): Promise<Map<string, MetricValues>> {
-  const out = new Map<string, MetricValues>();
-  for (let i = 0; i < videoIds.length; i += 50) {
-    const chunk = videoIds.slice(i, i + 50);
-    const res = await executeTool('YOUTUBE_GET_VIDEO_DETAILS_BATCH', { id: chunk, parts: ['statistics'] }, execTargetOf(account));
-    const holder = findRecord(res, ['items']) ?? {};
-    for (const raw of asArr(holder.items)) {
-      const v = asObj(raw);
-      const id = asStr(v.id);
-      if (!id) continue;
-      const s = asObj(v.statistics);
-      out.set(id, { ...EMPTY, views: asNum(s.viewCount), likes: asNum(s.likeCount), comments: asNum(s.commentCount) });
-    }
-  }
-  return out;
+/** Public counters of YouTube videos by id (shared reader, modules/_lib/social-stats). */
+function youtubeMetrics(account: AccountRow, videoIds: string[]): Promise<Map<string, MetricValues>> {
+  const target = execTargetOf(account);
+  return youtubeVideoStats((slug, args) => executeTool(slug, args, target), videoIds);
 }
 
 async function tiktokMetrics(account: AccountRow, videoIds: string[]): Promise<Map<string, MetricValues>> {
@@ -184,9 +136,7 @@ function insertSnapshot(targetId: string, capturedAt: number, m: MetricValues): 
   ).run(targetId, capturedAt, m.views, m.likes, m.comments, m.shares, m.saves, m.reach);
 }
 
-function hasAny(m: MetricValues): boolean {
-  return Object.values(m).some((v) => v !== null);
-}
+const hasAny = hasAnyMetric;
 
 /** Snapshots of due targets, at most MAX_SNAPSHOTS_PER_TICK remote reads. Returns how many were stored. */
 export async function snapshotMetrics(now = nowSec()): Promise<number> {

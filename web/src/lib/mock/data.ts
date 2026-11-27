@@ -140,10 +140,10 @@ export const brainTree: Record<string, BrainTreeNode[]> = {
   'luu-tru': [],
 };
 export const brainFiles: Record<string, string> = {
-  'tri-thuc:Thuong-hieu/giong-van.md': '# Giọng văn\n\n- Gần gũi, rõ ràng\n- Không phóng đại\n- Xưng “mình” với khách\n',
-  'tri-thuc:Nghien-cuu/doi-thu.md': '# Đối thủ\n\n| Tên | Giá khởi điểm | Điểm mạnh |\n|---|---|---|\n| A | 290k | Giao diện đẹp |\n| B | 250k | Hỗ trợ nhanh |\n',
+  'tri-thuc:Thuong-hieu/giong-van.md': '# Giọng văn\n\n- Gần gũi, rõ ràng\n- Không phóng đại\n- Xưng “mình” với khách\n\nXem thêm [[logo]] và [[caption-thang-11]].\n',
+  'tri-thuc:Nghien-cuu/doi-thu.md': '# Đối thủ\n\n| Tên | Giá khởi điểm | Điểm mạnh |\n|---|---|---|\n| A | 290k | Giao diện đẹp |\n| B | 250k | Hỗ trợ nhanh |\n\nGiọng của mình: [[giong-van]].\n',
   'ban-hang:bang-gia.md': '# Bảng giá\n\n- Starter: 199k/tháng\n- Pro: 490k/tháng\n- Doanh nghiệp: liên hệ\n',
-  'ban-hang:hoi-dap.md': '# Hỏi đáp\n\n**Có dùng thử không?** Có, 14 ngày.\n',
+  'ban-hang:hoi-dap.md': '# Hỏi đáp\n\n**Có dùng thử không?** Có, 14 ngày. Giá ở [[bang-gia]].\n',
 };
 
 export const skills: SkillView[] = [
@@ -200,6 +200,10 @@ export const modules: ModuleInfo[] = [
   {
     manifest: { id: 'zalo', name: 'Zalo', description: 'Kênh Zalo cho module care.', version: '0.1.0', category: 'sales', requires: { modules: ['care'] }, tables: ['zalo_threads'] },
     state: { id: 'zalo', enabled: false, version: '0.1.0', installedAt: mins(5000), settings: {} }, requirements: [{ kind: 'module', id: 'care', ok: true, message: 'Module care đã bật' }], ready: true, hasServer: true, hasWeb: false, agentTemplates: [], error: 'Không khởi động được daemon: cổng 3999 đang bận.',
+  },
+  {
+    manifest: { id: 'dream', name: 'Dream 100', description: 'Học từ kênh mẫu: quét kênh mỗi sáng, video nổi bật, công thức, đề xuất.', version: '0.3.0', category: 'marketing', tables: ['dream_channels'] },
+    state: { id: 'dream', enabled: true, version: '0.3.0', installedAt: mins(3000), settings: {} }, requirements: [], ready: true, hasServer: true, hasWeb: true, agentTemplates: [],
   },
 ];
 

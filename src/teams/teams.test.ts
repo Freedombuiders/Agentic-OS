@@ -170,6 +170,23 @@ describe('install', () => {
     expect(res.warnings.join(' ')).toContain('không được tự cấp quyền');
   });
 
+  it('one GenBot bot per company: a package reusing a bot of another company is refused and writes nothing', () => {
+    const { svc, agents, agentsDir } = setup();
+    agents.create('cskh-a', { name: 'CSKH A', runtime: 'genbot', runtimeOptions: { base_url: 'http://127.0.0.1:8800', bot_id: 'b1' }, access: { brain: { 'cong-ty-a': { read: ['**'], write: [] } }, memory: { team: false, private: false }, skills: [], connections: {}, modules: {} } });
+    const z = new AdmZip();
+    z.addFile('TEAM.md', Buffer.from('---\nschema: aios-team/v1\nname: X\nslug: x\ndescription: d\nmanager: a1\n---\n'));
+    // an imported package gets no brain grant, so its agent would read company A's data through bot b1's memory
+    z.addFile('agents/a1/agent.yaml.template', Buffer.from('name: A\nruntime: genbot\nruntime_options:\n  base_url: http://127.0.0.1:8800\n  bot_id: b1\n'));
+    z.addFile('agents/a1/persona.md', Buffer.from('p'));
+    const imp = svc.importZip(z.toBuffer());
+    const ref = { kind: 'import', id: imp.id } as const;
+    const plan = svc.preview(ref, {});
+    expect(plan.canInstall).toBe(false);
+    expect(plan.blockers.join(' ')).toContain('Bot GenBot "b1" đã được agent "CSKH A" (cskh-a)');
+    expect(() => svc.install(ref, {})).toThrow(/Bot GenBot "b1"/);
+    expect(fs.readdirSync(agentsDir)).toEqual(['cskh-a']);
+  });
+
   it('renames on id clash by default and skips when asked', () => {
     const { svc, agents } = setup();
     const ref = { kind: 'catalog', id: 'fb-content-studio' } as const;
@@ -243,6 +260,23 @@ describe('export and import', () => {
 });
 
 describe('shipped packages', () => {
+  it('describe only what a text-only GenBot bot can do: no tools, MCP, Pancake, file reads or skill loading', () => {
+    const hits: string[] = [];
+    for (const slug of fs.readdirSync(path.join(REPO, 'teams'))) {
+      const agentsDir = path.join(REPO, 'teams', slug, 'agents');
+      for (const id of fs.readdirSync(agentsDir)) {
+        const text = [`${slug}/agents/${id}/persona.md`, `${slug}/agents/${id}/agent.yaml.template`].map((f) => fs.readFileSync(path.join(REPO, 'teams', f), 'utf8')).join('\n');
+        for (const re of [/pancake/i, /\bmcp\b/i, /\b(Read|Grep|Glob)\b/, /knowledge\//, /load the .* skill/i, /integrations:|data_access:|security:/]) {
+          if (re.test(text)) hits.push(`${slug}/${id}: ${re}`);
+        }
+      }
+      const team = fs.readFileSync(path.join(REPO, 'teams', slug, 'TEAM.md'), 'utf8') + fs.readFileSync(path.join(REPO, 'teams', slug, 'schedules.yaml'), 'utf8');
+      // (TEAM.md may say what the bot cannot do, e.g. "không MCP")
+      if (/pancake|load the .* skill/i.test(team)) hits.push(`${slug}: TEAM.md or schedules.yaml`);
+    }
+    expect(hits).toEqual([]);
+  });
+
   it('mention no owner-only CLI, runtime or messenger', () => {
     const hits: string[] = [];
     const walk = (d: string) => {

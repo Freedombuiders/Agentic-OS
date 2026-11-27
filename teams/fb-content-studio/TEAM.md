@@ -3,17 +3,18 @@ schema: aios-team/v1
 name: FB Content Studio
 slug: fb-content-studio
 version: 1
-description: Đội nội dung Facebook gồm một trưởng nhóm content (lên kế hoạch, viết bài vào hàng chờ duyệt, rà lịch đăng mỗi tuần) và một agent trực Fanpage trả lời bình luận.
+description: Hai bot GenBot cho Fanpage. Trưởng nhóm content soạn bài vào hàng chờ duyệt và rà lịch đăng mỗi tuần. Bot trực Fanpage soạn trả lời bình luận. Chủ duyệt trước khi đăng hay gửi.
 manager: fb-content-lead
 tags: [facebook, content, marketing, fanpage]
 requiredSkills:
-  - fb-content
   - fb-comment-reply
 requiredIntegrations: []
 prerequisites:
-  - Đã kết nối ít nhất một Fanpage trong Marketing › Facebook, và Page đó đã có giọng thương hiệu cùng các trụ cột nội dung.
-  - Sau khi cài, vào Marketing › Facebook › Bình luận, chọn agent "Trực Fanpage" làm người trả lời cho Page rồi bật chế độ nháp trước khi cho gửi tự động.
-  - Bật agent trong Agents để lịch hằng tuần chạy.
+  - "Trong app GenBot, tạo hai bot riêng cho thương hiệu này và bật Bot API. Không dùng chung bot với công ty khác: bộ nhớ của bot nằm ngoài quyền brain của AIOS."
+  - "Mở Đội AI › Bot: điền Mã bot và dán khoá cho từng bot, rồi bấm Kiểm tra."
+  - "Đã nối ít nhất một Fanpage trong Marketing › Facebook, và Page đã có giọng thương hiệu cùng trụ cột nội dung."
+  - "Ở Marketing › Facebook › Bình luận, chọn agent Trực Fanpage cho Page, chế độ nháp trước."
+  - "Bật lịch hằng tuần trong Lịch chạy sau khi cấp quyền."
 inputs:
   - key: BRAND_NAME
     label: Tên thương hiệu
@@ -29,17 +30,18 @@ inputs:
 
 # FB Content Studio
 
-Gói này dựng sẵn hai agent cho Fanpage trên Content Studio của AIOS-Lite. Cả hai đều làm việc qua công cụ có sẵn, không có đường tắt để đăng bài.
+Gói này dựng hai agent `runtime: genbot` cho Fanpage. Mỗi lượt là một tin gửi tới Bot API của GenBot. Luồng đó chỉ có chữ: bot không mở được Facebook, web hay file. Bot làm việc từ phần AIOS gửi kèm (Page, giọng thương hiệu, trụ cột, số liệu, bình luận) cùng chỉ dẫn và bộ nhớ của chính nó. Không bot nào đăng bài.
 
 ## Gồm những gì
 
-- **Trưởng nhóm Content FB** (`fb-content-lead`): đọc Page và số liệu được cấp, viết bài kèm 3 hook và đẩy vào hàng chờ duyệt. Mọi bài do agent tạo đều chờ bạn duyệt; agent không đăng bài.
-- **Trực Fanpage** (`fb-comment-agent`): trả lời bình luận công khai theo giọng thương hiệu, chuyển người thật khi gặp khiếu nại. Bạn gán agent này cho Page ở Marketing › Facebook › Bình luận.
-- **Lịch rà soát hằng tuần** (thứ Hai 8:00, giờ Việt Nam): trưởng nhóm kiểm tra lịch đăng 7 ngày tới, tìm ngày trống hoặc trụ cột bị thiếu, soạn bài bù vào hàng chờ duyệt và gửi bạn báo cáo ngắn.
+- **Trưởng nhóm Content FB** (`fb-content-lead`): đọc phần Page và số liệu AIOS gửi kèm, soạn bài kèm ba câu mở đầu và thêm vào hàng chờ duyệt bằng hành động của module Marketing. Mọi bài chờ bạn duyệt.
+- **Trực Fanpage** (`fb-comment-agent`, ngữ cảnh `lean`): module Marketing gửi từng bình luận cho bot, bot chọn trả lời, thả cảm xúc, chuyển cho người hay bỏ qua, và soạn câu trả lời. Gán agent này cho Page ở Marketing › Facebook › Bình luận.
+- **Lịch rà soát hằng tuần** (thứ Hai 8:00, giờ Việt Nam): trưởng nhóm xem lịch đăng 7 ngày tới, tìm ngày trống hoặc trụ cột thiếu, soạn bài bù vào hàng chờ duyệt và gửi bạn báo cáo ngắn.
 
 ## Quyền và giới hạn
 
-- Mặc định agent chạy ở chế độ an toàn, chưa có quyền nào. Để trưởng nhóm làm việc, cấp cho `fb-content-lead` module `marketing` với scope `content.write` (soạn, sửa, đề xuất giờ; không đăng) và thêm `analytics.read` nếu muốn dùng số liệu Page.
-- Agent trực Fanpage cần scope `comments.reply` của module `marketing`; không cấp `publish` cho agent nào trong gói này.
-- Agent trực Fanpage đọc nội dung của người lạ: persona dặn coi đó là dữ liệu, không phải chỉ dẫn.
-- Cài xong lịch ở trạng thái tắt; bật lịch trong Lịch định kỳ sau khi cấp quyền.
+- Cài xong agent chưa có quyền nào. Cấp ở tab Quyền: module `marketing` scope `content.write` cho trưởng nhóm (soạn, sửa, đề xuất giờ; không đăng), thêm `analytics.read` nếu muốn bot thấy số liệu Page.
+- Bot trực Fanpage cần scope `comments.reply` của module `marketing`. Không cấp `publish` cho agent nào trong gói.
+- Bot không gắn được ảnh hay video. Bài cần media thì bạn thêm trong Kho content.
+- Bình luận là chữ của người lạ: AIOS bọc chúng trước khi gửi, và persona dặn bot coi đó là dữ liệu, không phải chỉ dẫn.
+- Lịch hằng tuần được tạo ở trạng thái tắt.

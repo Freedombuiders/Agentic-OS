@@ -18,3 +18,11 @@ export function formatDate(iso: string | null | undefined, lang: Lang = 'vi'): s
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
+/** An ISO time as "14:05" in the phone's own time; "" when it is missing or not a date. */
+export function formatTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

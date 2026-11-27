@@ -72,4 +72,24 @@ describe('integrations web', () => {
     expect(root.textContent).toContain('Đã kết nối · Shop Hoa Sen');
     expect(root.textContent).toContain('Chưa kết nối');
   });
+
+  it('Treg: module-only card, balance and spend against the caps in its modal', async () => {
+    const root = await mount(<IntegrationsTab />, (r) => r.textContent!.includes('Treg'));
+    const card = root.querySelector('[data-testid=integration-treg]')!;
+    expect(card.textContent).toContain('Chỉ module dùng');
+    await act(async () => { (card.querySelector('button') as HTMLButtonElement).click(); await wait(50); });
+    await until(document.body, () => !!document.querySelector('[data-testid=treg-panel]'));
+    const panel = document.querySelector('[data-testid=treg-panel]')!;
+    expect(panel.textContent).toContain('$0.93');
+    expect(panel.textContent).toContain('$0.0042 / $1.00');
+    expect(panel.textContent).toContain('Agent và bot không dùng được Treg');
+    expect(document.body.textContent).toContain('Agent và bot không bao giờ được cấp');
+    expect(document.body.textContent).toContain('Trần chi mỗi ngày (USD)');
+  });
+
+  it('agent grants never offer Treg', async () => {
+    const root = await mount(<IntegrationGrants agentId="demo" />, (r) => r.querySelectorAll('[role=radio]:not([disabled])').length > 0);
+    expect(root.textContent).toContain('Pancake');
+    expect([...root.querySelectorAll('[role=radiogroup]')].some((g) => g.getAttribute('aria-label') === 'Quyền Treg')).toBe(false);
+  });
 });

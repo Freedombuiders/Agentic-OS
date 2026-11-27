@@ -94,6 +94,8 @@ export const OWNER_ROUTES: ReadonlyArray<readonly [Method, string, string]> = [
   ['POST', '/api/m/kol/personas/:id/accounts', 'tài khoản mạng xã hội của KOL'],
   ['POST', '/api/m/kol/personas/:id/autopilot/run', 'chạy tự lái KOL (tạo và chi tiền)'],
   ['POST', '/api/m/kol/personas/:id/assets/import', 'nhập tài sản cho KOL'],
+  ['POST', '/api/m/social/accounts', 'theo dõi kênh YouTube, Instagram'],
+  ['*', '/api/m/social/accounts/*', 'bỏ theo dõi kênh YouTube, Instagram'],
   ['POST', '/api/m/video/edit/projects/:id/publish', 'đăng video'],
   ['POST', '/api/m/video/edit/projects/:id/plan/decide', 'duyệt kế hoạch dựng video'],
   ['POST', '/api/m/video/approvals/:id/decide', 'duyệt việc của video'],
@@ -144,6 +146,8 @@ export const OWNER_ROUTES: ReadonlyArray<readonly [Method, string, string]> = [
   ['*', '/api/m/dream/*', 'kênh, video tham khảo và cài đặt Dream 100'],
   // owner sessions
   ['POST', '/api/owner/pair-link', 'tạo mã ghép cho thiết bị khác'],
+  // phone gateway: switching it on opens a tunnel to the internet; devices can be revoked or given more scopes
+  ['*', '/api/mobile/*', 'bật tắt kết nối điện thoại, thu hồi và đổi quyền điện thoại đã ghép'],
 ];
 
 /**
@@ -157,6 +161,7 @@ export const SENSITIVE_SEGMENTS = [
   'settings', 'config', 'enable', 'enabled', 'enable-all', 'switches', 'runtime', 'runtimes', 'autopilot', 'takeover', 'ai',
   'agents', 'access', 'grants', 'integrations', 'oauth', 'composio-key', 'folders', 'roots', 'install', 'uninstall', 'update', 'updates',
   'import', 'pack', 'packs', 'cloud', 'login', 'logout', 'pause', 'mode', 'crm', 'learn', 'genbot', 'key', 'keys', 'bots', 'probe', 'convert',
+  'mobile', 'devices', 'tunnel',
 ] as const;
 
 /** Sensitive-looking routes that are deliberately NOT owner routes, with the reason. */

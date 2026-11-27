@@ -1,9 +1,11 @@
-import { currentContext } from './context.js';
+import { adsSettings, currentContext, TOGGLEABLE_RULES } from './context.js';
 import { organicPosts } from './organic.js';
 /**
- * /* — read-only Meta Ads dashboard. Nothing here changes anything
- * in Meta: the only writes are to our own tables (account settings, the
- * "done" / "snooze" state of a recommendation).
+ * /* — Meta Ads dashboard. Every route but one only writes to our own tables
+ * (account settings, the "done" / "snooze" state of a recommendation).
+ * The exception is POST /recommendations/:id/apply (apply.ts): one owner
+ * click, guarded, `writeEnabled` on. The core owner gate covers `/api/m/ads/*`
+ * writes, so agents and run tokens never reach it.
  *
  * The contract is in ../types.ts. Beyond it, error bodies from the dashboard
  * and refresh endpoints may carry `code` and `connection` so the UI can show
@@ -17,6 +19,7 @@ import {
   getFbAdAccount,
   getFbAdsRecommendation,
   listFbAdAccounts,
+  listFbAdsActions,
   recomputeFbAdsResults,
   updateFbAdAccountSettings,
   updateFbAdsRecommendation,
@@ -35,6 +38,7 @@ import {
   AdsReconnectError,
   getAdsConnectInfo,
   getMetaadsConnections,
+  metaadsScopes,
   normalizeActId,
   startAdsConnect,
   startAdsReconnect,
@@ -49,6 +53,7 @@ import { loadAdsCampaigns } from './campaigns.js';
 import { accountResultType } from './model.js';
 import { THRESHOLDS } from './rules.js';
 import { AdsRefreshBusyError, AdsRefreshTooSoonError, runAccountSnapshot } from './snapshot.js';
+import { applyRecommendation } from './apply.js';
 
 const NO_KEY = 'Chưa cấu hình khóa Composio. Vào Kết nối › Composio để nhập khóa.';
 
@@ -77,6 +82,16 @@ const AccountUpdateSchema = z.object({
 }).strict();
 
 const RecommendationStateSchema = z.object({ state: z.enum(['done', 'snoozed']) }).strict();
+const ApplySchema = z.object({ amount: z.number().positive().finite().optional() }).strict();
+const SettingsSchema = z.object({
+  writeEnabled: z.boolean().optional(),
+  minResultsPerWeek: z.number().int().min(1).max(1000).optional(),
+  rulesDisabled: z.array(z.enum(TOGGLEABLE_RULES)).max(TOGGLEABLE_RULES.length).optional(),
+}).strict();
+
+function settingsDto() {
+  return { ...adsSettings(), scopes: metaadsScopes(), toggleableRules: [...TOGGLEABLE_RULES] };
+}
 const RefreshSchema = z.object({ accountId: z.string().min(1) }).strict();
 const ConnectSchema = z.object({
   appId: z.string().trim().regex(/^\d{6,20}$/, 'App ID chỉ gồm chữ số').optional(),
@@ -89,6 +104,10 @@ const EnableAllSchema = z.object({
   /** Result type per account id, for accounts the owner has not configured (the overview's guess). */
   resultTypes: z.record(z.string(), ResultTypeSchema).optional(),
 }).strict();
+
+function safeParse(raw: string): unknown {
+  try { return JSON.parse(raw); } catch { return null; }
+}
 
 function findAccount(raw: string): FbAdAccountRow | undefined {
   return getFbAdAccount(raw) ?? getFbAdAccount(normalizeActId(raw));
@@ -192,6 +211,48 @@ export function registerAdsRoutes(app: Hono): void {
       updateFbAdsRecommendation(id, { state: 'snoozed', snoozedUntil: nowSec() + THRESHOLDS.snoozeSec });
     }
     return c.json({ ok: true });
+  });
+
+  /** One owner click: pause, or +20% budget. Guards and order in apply.ts. */
+  app.post('/recommendations/:id/apply', async (c) => {
+    const id = Number.parseInt(c.req.param('id'), 10);
+    if (!Number.isFinite(id)) return c.json({ error: 'Không tìm thấy đề xuất.' }, 404);
+    const raw = await c.req.text();
+    const parsed = ApplySchema.safeParse(raw.trim() ? (() => { try { return JSON.parse(raw); } catch { return null; } })() : {});
+    if (!parsed.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    const result = await applyRecommendation(id, parsed.data, { requestSnapshot: snapshotInBackground });
+    return c.json(result.body, result.status);
+  });
+
+  /** The apply log of an account (newest first), for the Quản lý screen. */
+  app.get('/actions', (c) => {
+    const account = findAccount(c.req.query('account') ?? '');
+    if (!account) return c.json({ error: 'Không tìm thấy tài khoản quảng cáo.' }, 404);
+    return c.json({
+      actions: listFbAdsActions(account.id, 20).map((a) => ({
+        id: a.id, recId: a.rec_id, level: a.level, objectId: a.object_id, kind: a.kind,
+        before: safeParse(a.before_json), after: safeParse(a.after_json), ok: a.ok === 1, error: a.error, at: a.created_at,
+      })),
+    });
+  });
+
+  app.get('/settings', (c) => c.json(settingsDto()));
+
+  app.put('/settings', async (c) => {
+    const parsed = SettingsSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    const ctx = currentContext();
+    if (!ctx) return c.json({ error: 'Module chưa sẵn sàng.' }, 503);
+    const patch = parsed.data;
+    if (patch.writeEnabled !== undefined) ctx.settings.set('writeEnabled', patch.writeEnabled);
+    if (patch.minResultsPerWeek !== undefined) ctx.settings.set('minResultsPerWeek', patch.minResultsPerWeek);
+    if (patch.rulesDisabled !== undefined) ctx.settings.set('rulesDisabled', JSON.stringify([...new Set(patch.rulesDisabled)]));
+    if (patch.writeEnabled !== undefined) ctx.audit?.log(patch.writeEnabled ? 'ads.write.enabled' : 'ads.write.disabled', null, {}, 'owner');
+    // Rules and thresholds change what is recommended; no API call needed.
+    if (patch.minResultsPerWeek !== undefined || patch.rulesDisabled !== undefined) {
+      for (const a of listFbAdAccounts()) if (a.enabled === 1) runEvaluation(a.id, nowSec());
+    }
+    return c.json(settingsDto());
   });
 
   app.post('/refresh', async (c) => {

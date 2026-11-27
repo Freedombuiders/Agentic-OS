@@ -1,6 +1,6 @@
 // Mock data + routes for /api/integrations (Pancake, Botcake, Composio…). No secrets.
 import type { AttentionItem, IntegrationGrantSetting } from '@core/types';
-import type { IntegrationApproval, IntegrationCommand, IntegrationSummary } from '../integrations';
+import type { IntegrationApproval, IntegrationCommand, IntegrationSummary, TregOverview } from '../integrations';
 
 const mins = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 const cmd = (name: string, risk: IntegrationCommand['risk'], description: string, usage = ''): IntegrationCommand => ({ name, access: risk === 'read' ? 'read' : 'write', risk, usage: usage || name, description });
@@ -54,7 +54,32 @@ export const integrations: IntegrationSummary[] = [
     id: 'fpt-ai', name: 'FPT.AI', category: 'Giọng nói', description: 'Chuyển văn bản thành giọng đọc tiếng Việt.', authKind: 'api-key', setupSteps: [], fields: [secret('apiKey', 'API key')],
     status: 'unchecked', statusDetail: '', accountLabel: '', checkedAt: null, commands: [cmd('tts create', 'write', 'Tạo giọng đọc')], grantedTo: [], calls24h: 0,
   },
+  {
+    id: 'treg', name: 'Treg', category: 'Kho dữ liệu', moduleOnly: true, authKind: 'api-key', docsUrl: 'https://treg.to/integrate.md',
+    description: 'Một token gọi được khoảng 4.200 nguồn dữ liệu (SEO, số liệu YouTube, TikTok, thư viện quảng cáo Meta…), trả tiền theo lượt. Chỉ module dùng, theo trần chi bạn đặt.',
+    setupSteps: ['Tạo token của team bằng `treg org agent-new aios`.', 'Dán token, đặt trần chi, ghi tên module được dùng.'],
+    fields: [
+      secret('token', 'Token Treg', '••••3456'),
+      { key: 'org', label: 'Tên team (org)', kind: 'text', required: false, value: '' },
+      { key: 'cap_day_usd', label: 'Trần chi mỗi ngày (USD)', kind: 'text', required: false, value: '1', placeholder: '1' },
+      { key: 'cap_month_usd', label: 'Trần chi mỗi tháng (USD)', kind: 'text', required: false, value: '10', placeholder: '10' },
+      { key: 'cap_call_usd', label: 'Trần mỗi lượt gọi (USD)', kind: 'text', required: false, value: '0.1', placeholder: '0.1' },
+      { key: 'modules', label: 'Module được dùng Treg', kind: 'text', required: false, value: 'dream', placeholder: 'dream, social, ads' },
+    ],
+    status: 'ok', statusDetail: 'Đã kết nối Treg team Shop Hoa Sen. Số dư $0.93.', accountLabel: 'Shop Hoa Sen', checkedAt: mins(20), commands: [], grantedTo: [], calls24h: 3,
+  },
 ];
+
+export const tregOverview: TregOverview = {
+  connected: true, team: 'Shop Hoa Sen', balanceMicro: 930_000, balanceError: '',
+  caps: { dayMicro: 1_000_000, monthMicro: 10_000_000, callMicro: 100_000 },
+  spent: { dayMicro: 4_200, monthMicro: 61_000 }, modules: ['dream'],
+  recent: [
+    { id: 3, actor: 'module:dream', endpointId: 'treg.tiktok.user.profile', purpose: 'dream: quét kênh', ok: true, status: 200, errorCode: '', callId: 'call_8f2a', costMicro: 640, uncertain: false, createdAt: mins(15) },
+    { id: 2, actor: 'module:dream', endpointId: 'scrapecreators.youtube.channel.videos', purpose: 'dream: quét kênh', ok: true, status: 200, errorCode: '', callId: 'call_8f29', costMicro: 3_560, uncertain: false, createdAt: mins(16) },
+    { id: 1, actor: 'module:dream', endpointId: 'tikhub.tiktok.user.posts', purpose: '', ok: false, status: 402, errorCode: 'balance', callId: null, costMicro: 0, uncertain: false, createdAt: mins(300) },
+  ],
+};
 
 export const approvals: IntegrationApproval[] = [
   { id: 7, integrationId: 'pancake', agentId: 'sales-a', taskId: 2, command: 'orders create', args: '{"customer":"Minh Anh","items":[{"sku":"PRO-1","qty":1}],"note":"Gói Pro"}', risk: 'write', status: 'pending', createdAt: mins(3) },

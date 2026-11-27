@@ -1,5 +1,5 @@
-import { AtSign, Bot, Loader2, Send, Smile } from 'lucide-preact';
-import { useCallback, useState } from 'preact/hooks';
+import { AtSign, Bot, Loader2, Paperclip, Send, Smile } from 'lucide-preact';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { RichTextPreview, RichToolbar, type RichToolbarLabels } from '@/components/RichTextEditor';
 import { ComposerNotice, SendUnavailable } from './ComposerNotice';
 import { AttachmentChips, CannedMenu, ComposerTabs, EmojiPanel, HighlightTextarea, MentionMenu, type ComposerTab } from './inbox/ComposerParts';
@@ -13,6 +13,7 @@ import { useReply } from '@modules/care/web/lib/care/useReply';
 import { useProvides } from '@/module-host';
 import type { CareComposerExtrasComponent } from '@modules/care/web/lib/extension-points';
 import { editText, patchChatFields } from '@modules/care/web/lib/care/zaloEdit';
+import { ATTACH_ACCEPT, AttachError, attachFailureText, MAX_ATTACHMENTS, uploadAttachment } from '@modules/care/web/lib/care/upload';
 
 /** Zalo's own message limit (the old sender would refuse anything longer). */
 const ZALO_MAX_TEXT = 2000;
@@ -63,8 +64,34 @@ export function ChatComposer({ conversation, messages, replyEnabled, account, ca
   const [emoji, setEmoji] = useState(false);
   const closeEmoji = useCallback(() => setEmoji(false), []);
   const extras = useProvides<CareComposerExtrasComponent>('care.composerExtras');
-  const uploading: string[] = [];
+  const [uploading, setUploading] = useState<string[]>([]);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   if (!draft) return null;
+
+  // The owner's own files (images, PDF): uploaded to the machine first, then sent with the reply through the outbox.
+  const canAttach = zalo && account?.delivery?.attachments === true;
+  const onFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    setAttachError(null);
+    const room = MAX_ATTACHMENTS - (draft.attachments?.length ?? 0) - uploading.length;
+    const files = Array.from(list);
+    if (files.length > room) setAttachError(ct('inbox2.attach.tooMany', { n: MAX_ATTACHMENTS }));
+    for (const file of files.slice(0, Math.max(0, room))) {
+      setUploading((u) => [...u, file.name]);
+      try {
+        const added = await uploadAttachment(conversation.id, file);
+        r.update((d) => (d.kind === 'chat' && !(d.attachments ?? []).some((a) => a.mediaId === added.mediaId) ? { ...d, attachments: [...(d.attachments ?? []), added] } : d));
+      } catch (e) {
+        setAttachError(attachFailureText(file.name, e instanceof AttachError ? e.why : 'OTHER'));
+      } finally {
+        setUploading((u) => {
+          const i = u.indexOf(file.name);
+          return i < 0 ? u : [...u.slice(0, i), ...u.slice(i + 1)];
+        });
+      }
+    }
+  };
 
   const blocked = r.unavailable || !sendEnabled;
   const attachments = draft.attachments ?? [];
@@ -121,6 +148,7 @@ export function ChatComposer({ conversation, messages, replyEnabled, account, ca
           </div>
         )}
         <AttachmentChips items={attachments} uploading={uploading} onRemove={(id) => r.update((d) => (d.kind === 'chat' ? { ...d, attachments: (d.attachments ?? []).filter((a) => a.mediaId !== id) } : d))} />
+        {attachError && <p class="care-faint" role="alert" data-testid="care-attach-error">{attachError}</p>}
         {blanks > 0 && <p class="care-faint" data-testid="care-blanks-block">{ct('inbox2.blanks.block')}</p>}
         {/* Send sits on the left: the floating Jarvis orb lives in the bottom-right corner. */}
         <div class="care-composer-actions">
@@ -129,6 +157,12 @@ export function ChatComposer({ conversation, messages, replyEnabled, account, ca
             {r.submitting ? ct('composer.sending') : ct('composer.send')}
           </button>
           <button type="button" class={`care-tool${picker.buttonOpen ? ' is-on' : ''}`} aria-expanded={picker.open} aria-haspopup="listbox" aria-controls={listId} aria-label={ct('inbox2.canned.button')} title={ct('inbox2.canned.button')} onClick={picker.toggleButton} data-testid="care-canned-button">/</button>
+          {canAttach && (
+            <>
+              <button type="button" class="care-tool" aria-label={ct('inbox2.attach.button')} title={ct('inbox2.attach.button')} disabled={blocked || attachments.length + uploading.length >= MAX_ATTACHMENTS} onClick={() => fileInput.current?.click()} data-testid="care-attach-button"><Paperclip size={14} aria-hidden="true" /></button>
+              <input ref={fileInput} type="file" accept={ATTACH_ACCEPT} multiple hidden data-testid="care-attach-input" onChange={(e) => { const el = e.currentTarget; void onFiles(el.files).finally(() => { el.value = ''; }); }} />
+            </>
+          )}
           {zalo && (
             <>
               <button type="button" class={`care-tool${toolbar ? ' is-on' : ''}`} aria-pressed={toolbar} aria-label={ct('inbox2.format.toggle')} title={ct('inbox2.format.toggle')} onMouseDown={(e) => e.preventDefault()} onClick={() => setToolbar((v) => !v)} data-testid="care-format-toggle">Aa</button>

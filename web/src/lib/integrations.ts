@@ -33,6 +33,8 @@ export interface IntegrationSummary {
   docsUrl?: string;
   authKind: 'api-key' | 'oauth';
   group?: string;
+  /** reached only by module code (Treg); never offered to agents or bots */
+  moduleOnly?: boolean;
   setupSteps: string[];
   fields: IntegrationField[];
   status: IntegrationStatus;
@@ -89,6 +91,25 @@ export const saveAgentGrants = (agentId: string, grants: Record<string, Integrat
 export const listApprovals = (status?: 'pending') => apiGet<{ items: IntegrationApproval[] }>(`/integrations/approvals${status ? `?status=${status}` : ''}`);
 export const approveApproval = (id: number | string, always = false) => apiPost<IntegrationApproval>(`/integrations/approvals/${id}/approve`, always ? { always: true } : {});
 export const rejectApproval = (id: number | string) => apiPost<IntegrationApproval>(`/integrations/approvals/${id}/reject`);
+
+/** GET /integrations/treg/overview: amounts are integer micro-USD. */
+export interface TregOverview {
+  connected: boolean;
+  team: string;
+  balanceMicro: number | null;
+  balanceError: string;
+  caps: { dayMicro: number; monthMicro: number; callMicro: number } | null;
+  spent: { dayMicro: number; monthMicro: number };
+  modules: string[];
+  recent: { id: number; actor: string; endpointId: string; purpose: string; ok: boolean; status: number | null; errorCode: string; callId: string | null; costMicro: number; uncertain: boolean; createdAt: string }[];
+}
+
+/** micro-USD → "$0.93", "$0.05", "$0.0006" (same rule as the server). */
+export function microUsd(micro: number): string {
+  const v = micro / 1e6;
+  if (v === 0) return '$0';
+  return `$${Math.abs(v) >= 0.1 ? v.toFixed(2) : v.toFixed(4).replace(/0+$/, '')}`;
+}
 
 export const APPROVAL_KEY_PREFIX = 'integration:approval:';
 export const approvalIdFromKey = (key: string): string | null => (key.startsWith(APPROVAL_KEY_PREFIX) ? key.slice(APPROVAL_KEY_PREFIX.length) : null);

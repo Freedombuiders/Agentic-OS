@@ -85,6 +85,7 @@ describe('module boundaries', () => {
         const text = fs.readFileSync(file, 'utf8');
         const re = /\b(?:loadIntegrationValues|integrations\.(?:values|read))\(\s*['"]([a-z0-9-]+)['"]/g;
         for (const m of text.matchAll(re)) if (!declared.has(m[1]!)) missing.push(`${id}: ${m[1]} (${path.relative(ROOT, file)})`);
+        if (/\bintegrations\.treg\(\)/.test(text) && !declared.has('treg')) missing.push(`${id}: treg (${path.relative(ROOT, file)})`);
       }
     }
     expect(missing).toEqual([]);

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +18,15 @@ import { RocketFlowService } from '../studio/service.js';
 import { advanceCreations } from '../creation-worker.js';
 import { createCreationService } from './service.js';
 import { bindCreationService, parseCreationArgs, creationTools } from './runtime.js';
-const hasFfmpeg = Boolean(findBin('ffmpeg') && findBin('ffprobe'));
+// The MP4 test runs the real ffmpeg. It needs ffmpeg + ffprobe, and ffmpeg built with libass: scene captions are burnt in
+// with the `subtitles` filter (the video doctor lists libass as required). Homebrew's default ffmpeg has no libass.
+function ffmpegSkipReason(): string | null {
+ const ffmpeg=findBin('ffmpeg');
+ if(!ffmpeg||!findBin('ffprobe'))return 'ffmpeg/ffprobe not installed';
+ let filters='';try{filters=execFileSync(ffmpeg,['-hide_banner','-filters'],{encoding:'utf8',timeout:15_000});}catch{return 'could not list ffmpeg filters';}
+ return /\ssubtitles\s/.test(filters)?null:'ffmpeg built without libass (no subtitles filter)';
+}
+const ffmpegSkip = ffmpegSkipReason();
 const caps = { types:['image','video'], models:{image:['fixture-image'],video:['fixture-video']},ratios:{image:['9:16','16:9','1:1'],video:['9:16','16:9']},durations:{video:['4s','8s']} };
 const brief = { idea:'Create a test story using real fixtures',visuals:'auto' as const,targetSeconds:4,audio:'native' as const,generationAuthorized:true as const };
 const plan={script:'Two scenes',scenes:[{title:'Image',kind:'image',prompt:'fixture still',model:'fixture-image',durationSec:2,caption:'Cảnh ảnh'},{title:'Video',kind:'video',prompt:'fixture clip',model:'fixture-video',durationSec:2,generationDuration:'4s',caption:'Cảnh video'}]};
@@ -65,7 +74,7 @@ describe('creation service',()=>{
   s.store.updateProject(s.p.id,p=>{p.creation!.scenes[1].state='submitted';});
   await expect(s.exec('create_generate',{sceneId:'scene-2'})).rejects.toThrow('Không gửi lại');expect(s.call).toHaveBeenCalledTimes(count);
  });
- it.skipIf(!hasFfmpeg)('imports only matching downloaded outputs, stores library assets and actually assembles image + video into MP4',async()=>{
+ it.skipIf(Boolean(ffmpegSkip))(`imports only matching downloaded outputs, stores library assets and actually assembles image + video into MP4${ffmpegSkip?` (skipped: ${ffmpegSkip})`:''}`,async()=>{
   const s=setup();await s.exec('flow_capabilities');await s.exec('create_plan',plan);
   for(const sceneId of ['scene-1','scene-2']) await s.exec('create_generate',{sceneId});
   const scenes=s.service.project(s.p.id).creation.scenes;

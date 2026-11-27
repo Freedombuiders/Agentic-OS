@@ -26,6 +26,16 @@ describe('radar config', () => {
     expect(c.layers.vn.fbGroups.length).toBeGreaterThan(0);
   });
 
+  it('a config saved while Radar still had an X reader loads, and saving drops the old X block', () => {
+    const old = { layers: { world: { time: '12:30', x: { enabled: true, accounts: ['karpathy'], queries: ['AI'], vnCheck: true } } } };
+    setDashboardSetting(CONFIG_KEY, JSON.stringify(old));
+    const c = loadConfig();
+    expect(c.layers.world.time).toBe('12:30');
+    const saved = saveConfig(c);
+    expect('x' in saved.layers.world).toBe(false);
+    expect('x' in defaultRadarConfig().layers.world).toBe(false);
+  });
+
   it('arrays replace instead of merging', () => {
     expect(deepMerge({ a: [1, 2] }, { a: [3] })).toEqual({ a: [3] });
   });

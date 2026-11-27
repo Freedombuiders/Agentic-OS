@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type { CareDeliveryStatusDto, CareOutboxIntentDto } from '../api/dto.js';
 import type { CareReplyAcceptance, CareReplyPort, CareReplyRequest } from '../api/ports.js';
-import { validateDeliveryCommand, type DeliveryCommand } from '../../../_lib/care-kit/contract.js';
+import { validateDeliveryCommand, type DeliveryAttachment, type DeliveryCommand } from '../../../_lib/care-kit/contract.js';
 import { CareError } from '../../../_lib/care-kit/errors.js';
 import type {
   CareAccountRecord,
@@ -28,6 +28,7 @@ import type {
 } from '../../../_lib/care-kit/types.js';
 import { CARE_CHANNELS, oneOf, requireNonEmptyString } from '../../../_lib/care-kit/validation.js';
 import type { CareStores } from '../persistence/index.js';
+import type { OutboundMediaRecord } from '../persistence/outbound-media-store.js';
 import type { DraftProposal } from './agent-ports.js';
 import { withSignatureOnce } from './agent-output.js';
 import {
@@ -52,6 +53,11 @@ export type OutboxContent =
       /** Alternative to `replyToMessageId`: the provider's native ID of the answered message. */
       replyToNativeMessageId?: string;
       topicId?: string;
+      /**
+       * Files the owner uploaded to THIS conversation (outbound-media-store). Owner only (`actor: 'manual'`): any other
+       * actor is refused. With files the text may be empty.
+       */
+      attachments?: ReadonlyArray<{ mediaId: string }>;
     }
   | {
       kind: 'email';
@@ -171,6 +177,10 @@ export function createOutboundMaterializer(stores: CareStores, now: () => number
               conversationKind: conversation.kind,
               topicId: p.target.topicId,
               quote: p.target.replyToMessageId ? { messageId: p.target.replyToMessageId } : null,
+              // The owner's files, by upload id: the inbox shows the sent copy (media-cache reads it from the upload store).
+              ...(p.attachments?.length
+                ? { attachments: p.attachments.map((a) => ({ id: a.mediaId, mimeType: a.mimeType, fileName: a.fileName, sizeBytes: a.sizeBytes })) }
+                : {}),
             }
           : {
               type: 'email',
@@ -208,6 +218,8 @@ export class CareOutboxService {
        * payload built here: reply port, draft sink, draft edits. Chat channels never get one.
        */
       signatureFor?: (account: CareAccountRecord) => string | null | undefined;
+      /** The owner's uploads; without it a reply with files is refused (UNSUPPORTED_CAPABILITY). */
+      media?: { get(id: string): OutboundMediaRecord | null; describe(id: string): DeliveryAttachment | null };
     } = {},
   ) {
     this.materialize = createOutboundMaterializer(stores, () => this.now());
@@ -418,6 +430,7 @@ export class CareOutboxService {
     if (content.kind === 'chat') {
       if (account.channel === 'email') throw new CareError('INVALID_TARGET', 'Chat content cannot be sent from an email account', 400);
       if (!conversation) throw new CareError('INVALID_TARGET', 'A chat reply needs a conversation', 400);
+      const attachments = this.resolveAttachments(account, conversation, content.attachments, actor);
       payload = {
         kind: 'chat',
         channel: account.channel,
@@ -427,6 +440,7 @@ export class CareOutboxService {
           ...(replyNativeId ? { replyToMessageId: replyNativeId } : {}),
           ...(content.topicId ? { topicId: content.topicId } : {}),
         },
+        ...(attachments.length ? { attachments } : {}),
       };
     } else if (content.kind === 'email') {
       if (account.channel !== 'email') throw new CareError('INVALID_TARGET', 'Email content needs an email account', 400);
@@ -452,6 +466,37 @@ export class CareOutboxService {
     const probe = { ...payload, clientRequestId: 'probe', accountId: account.id, purpose, actor, ownerEpoch: 1 } as DeliveryCommand;
     validateDeliveryCommand(probe);
     return { payload, replyMessageId };
+  }
+
+  /**
+   * Owner uploads -> the immutable descriptors the payload carries (and hashes). A bot never attaches files: any actor
+   * other than `manual` is refused here, again in the store, in the connector contract and in the dispatcher.
+   */
+  private resolveAttachments(
+    account: CareAccountRecord,
+    conversation: CareConversationRecord,
+    list: ReadonlyArray<{ mediaId: string }> | undefined,
+    actor: CareActorType,
+  ): DeliveryAttachment[] {
+    if (list === undefined || list === null) return [];
+    if (!Array.isArray(list)) throw new CareError('INVALID_COMMAND', 'attachments must be a list', 400);
+    if (list.length === 0) return [];
+    if (actor !== 'manual') throw new CareError('INVALID_COMMAND', 'Only a message the owner sends can carry files; bots send text only', 400);
+    const media = this.opts.media;
+    if (!media) throw new CareError('UNSUPPORTED_CAPABILITY', 'Sending files is not enabled', 409);
+    const seen = new Set<string>();
+    return list.map((item) => {
+      const id = item && typeof item === 'object' ? item.mediaId : undefined;
+      if (typeof id !== 'string' || seen.has(id)) throw new CareError('INVALID_COMMAND', 'Each attachment must be a distinct uploaded file', 400);
+      seen.add(id);
+      const record = media.get(id);
+      const descriptor = media.describe(id);
+      // Another conversation's upload reads exactly like an unknown one.
+      if (!record || !descriptor || record.accountId !== account.id || record.conversationId !== conversation.id) {
+        throw new CareError('INVALID_TARGET', 'Attachment not found for this conversation', 404);
+      }
+      return descriptor;
+    });
   }
 
   private hashFor(
@@ -512,6 +557,7 @@ export function createCareReplyPort(deps: {
               text: request.text,
               ...(t.replyToMessageId ? { replyToNativeMessageId: t.replyToMessageId } : {}),
               ...(t.topicId ? { topicId: t.topicId } : {}),
+              ...(request.attachments?.length ? { attachments: request.attachments } : {}),
             }
           : {
               kind: 'email',

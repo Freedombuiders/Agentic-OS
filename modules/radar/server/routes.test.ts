@@ -4,10 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('./collectors/index.js', () => ({
   collectLayer: vi.fn(async () => { await new Promise((r) => setTimeout(r, 20)); throw new Error('không có mạng trong test'); }),
   fetchFacebookComments: vi.fn(async () => new Map()),
-  collectVnChatter: vi.fn(async () => null),
   toolStatus: vi.fn(async () => ({
     apify: { configured: false },
-    grok: { installed: false, path: null, loggedIn: null, detail: 'Chưa cài' },
     browser: { available: false, profileDir: '/tmp/p', detail: 'Chưa có' },
   })),
   openBrowserLogin: vi.fn(async () => ({ ok: true, detail: 'đã mở' })),
@@ -56,7 +54,8 @@ describe('radar routes', () => {
     expect(body).toMatchObject({ enabled: false, timezone: 'Asia/Ho_Chi_Minh', running: null, queue: [], runs: [] });
     expect(body.schedule.map((s: { layer: string }) => s.layer)).toEqual(['vn', 'world', 'nganh']);
     expect(body.schedule[0].nextRunAt).toBeNull(); // master switch off
-    expect(body.tools.grok.detail).toBe('Chưa cài');
+    expect(body.tools).toMatchObject({ apify: { configured: false }, browser: { available: false } });
+    expect(body.tools.grok).toBeUndefined(); // the X reader is gone
   });
 
   it('run: queues, then 409 for the same layer; bad layer is 400', async () => {

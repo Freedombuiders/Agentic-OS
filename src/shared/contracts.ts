@@ -12,6 +12,7 @@ import type {
   TaskComment,
 } from '../core/types.js';
 import type { EffectiveAccess } from '../access/contracts.js';
+import type { BrainUsage } from './brain-usage.js';
 
 // ---------------------------------------------------------------- Second Brain
 
@@ -21,6 +22,22 @@ export interface BrainTreeNode {
   path: string;
   type: 'dir' | 'file';
   children?: BrainTreeNode[];
+}
+
+/** One note of the brain graph. `dir` is the top-level folder ('' at the root), `loai` the frontmatter type. */
+export interface BrainGraphNode {
+  path: string;
+  title: string;
+  dir: string;
+  loai: string | null;
+}
+
+export interface BrainGraph {
+  nodes: BrainGraphNode[];
+  /** resolved [[links]] between notes of the folder; links to missing notes and self-links are dropped */
+  edges: { from: string; to: string }[];
+  /** true when the folder has more notes than the graph returns */
+  truncated: boolean;
 }
 
 export interface BrainService {
@@ -45,6 +62,15 @@ export interface BrainService {
   backlinks(folderId: string, relPath: string): string[];
   /** write a note (used by modules/agents with write grants; caller checks access) */
   write(folderId: string, relPath: string, content: string): void;
+  /** notes and resolved links of one folder, from brain_docs + brain_links (throws on an unknown folder) */
+  graph(folderId: string): BrainGraph;
+  /**
+   * A bot lacked knowledge: on note `path`, or nowhere in the brain (`null`). Counted in brain_usage.misses with the
+   * question kept for the Files screen. First callers: `learn` and `care`.
+   */
+  reportMiss(folderId: string, path: string | null, agentId: string, question: string): void;
+  /** hit / miss counters per note, agent and day */
+  usage: BrainUsage;
 }
 
 // ---------------------------------------------------------------- memory

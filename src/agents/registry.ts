@@ -5,6 +5,7 @@ import { RuntimeNotAllowedError, allowedRuntimes, isKnownRuntime } from '../core
 import { protectAgentSecrets } from '../core/secret-env.js';
 import type { AgentConfig } from '../core/types.js';
 import type { AgentInput, AgentLoadError, AgentRegistry, AgentRegistryOptions } from './contracts.js';
+import { findBotSharingConflict } from './genbot-bot-sharing.js';
 import { AGENT_ID_RE, AgentValidationError, agentToYamlObject, parseAgentConfig, validateAgentId } from './schema.js';
 
 export type AgentRegistryWithWorkspace = AgentRegistry & { ensureWorkspace(id: string): string };
@@ -27,6 +28,11 @@ export function createAgentRegistry(opts: AgentRegistryOptions): AgentRegistryWi
   const agents = new Map<string, AgentConfig>();
   let errors: AgentLoadError[] = [];
   /** Every loaded or written agent goes through here, so a `key_env` is protected before any run can start. */
+  /** One GenBot bot per company: refuses an agent whose bot_id another agent uses with other brain folders. */
+  const requireOwnBot = (cfg: AgentConfig) => {
+    const clash = findBotSharingConflict(cfg, agents.values());
+    if (clash) throw clash;
+  };
   const put = (id: string, cfg: AgentConfig) => {
     protectAgentSecrets(cfg.runtimeOptions);
     agents.set(id, cfg);
@@ -55,12 +61,16 @@ export function createAgentRegistry(opts: AgentRegistryOptions): AgentRegistryWi
     agents.clear();
     errors = [];
     if (!fs.existsSync(agentsDir)) return;
-    for (const ent of fs.readdirSync(agentsDir, { withFileTypes: true })) {
+    // sorted, so which of two agents sharing a GenBot bot gets refused does not depend on the file system's order
+    const ents = fs.readdirSync(agentsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const ent of ents) {
       if (!ent.isDirectory() || ent.name.startsWith('_') || ent.name.startsWith('.')) continue;
       const id = ent.name;
       const file = path.join(agentsDir, id, 'agent.yaml');
       try {
-        put(id, loadOne(id));
+        const cfg = loadOne(id);
+        requireOwnBot(cfg);
+        put(id, cfg);
       } catch (e) {
         errors.push({ id, file, message: (e as Error).message });
       }
@@ -119,6 +129,7 @@ export function createAgentRegistry(opts: AgentRegistryOptions): AgentRegistryWi
       const seed = parseAgentConfig({ name: input.name, runtime: input.runtime }, { id, dir, repoRoot, workspacesDir });
       const { persona, ...rest } = input;
       const cfg = validated({ ...merge(seed, rest), persona: persona ?? input.description ?? '' });
+      requireOwnBot(cfg);
       write(cfg, cfg.persona);
       put(id, cfg);
       fs.mkdirSync(cfg.workspace, { recursive: true });
@@ -131,6 +142,7 @@ export function createAgentRegistry(opts: AgentRegistryOptions): AgentRegistryWi
       if (patch.runtime !== undefined && patch.runtime !== cur.runtime) requireAllowed(patch.runtime);
       const { persona, ...rest } = patch;
       const cfg = validated({ ...merge(cur, rest), persona: persona ?? cur.persona });
+      requireOwnBot(cfg);
       write(cfg, persona !== undefined ? persona : undefined);
       put(id, cfg);
       return cfg;
@@ -156,6 +168,7 @@ export function createAgentRegistry(opts: AgentRegistryOptions): AgentRegistryWi
       try {
         const cfg = loadOne(newId);
         requireAllowed(cfg.runtime);
+        requireOwnBot(cfg);
         put(newId, cfg);
         fs.mkdirSync(cfg.workspace, { recursive: true });
         return cfg;

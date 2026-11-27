@@ -1,9 +1,8 @@
-// A module reads only the integrations it declares in module.json; moduleOnly ones also need the owner's allow-list.
+// A module uses only the integrations it declares in module.json; moduleOnly ones (Treg) never give out values.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { integrationServiceFor } from '../integrations/mount.js';
-import { ownerModuleGrants, setOwnerModuleGrants } from '../integrations/module-access.js';
 import { registerIntegration, unregisterIntegration } from '../integrations/registry.js';
 import type { IntegrationDefinition } from '../integrations/types.js';
 import { createModuleContext } from './context.js';
@@ -68,7 +67,7 @@ describe('ctx.integrations: declared integrations only', () => {
   });
 
   it('gives null when the module declares nothing at all', () => {
-    const ctx = ctxFor({});
+    const ctx = ctxFor({ integrations: [] });
     expect(ctx.integrations.values('pancake')).toBeNull();
   });
 
@@ -82,16 +81,20 @@ describe('ctx.integrations: declared integrations only', () => {
     expect(ctx.integrations.values('pexels')).toMatchObject({ api_key: 'PEXELS-SECRET' });
   });
 
-  it('a moduleOnly integration needs both the declaration and the owner allow-list', () => {
-    const undeclared = ctxFor({});
-    const declared = ctxFor({ integrations: ['hop-kin'] });
-    expect(undeclared.integrations.values('hop-kin')).toBeNull();
-    expect(declared.integrations.values('hop-kin')).toBeNull();
-    expect(setOwnerModuleGrants(h.deps.db, 'hop-kin', ['fx', 'fx', 'BAD ID'])).toEqual(['fx']);
-    expect(ownerModuleGrants(h.deps.db, 'hop-kin')).toEqual(['fx']);
-    expect(declared.integrations.values('hop-kin')).toMatchObject({ api_key: 'BOX-SECRET' });
-    expect(undeclared.integrations.values('hop-kin')).toBeNull();
-    setOwnerModuleGrants(h.deps.db, 'hop-kin', []);
-    expect(declared.integrations.values('hop-kin')).toBeNull();
+  it('a moduleOnly integration never gives values, even when declared', () => {
+    expect(ctxFor({ integrations: ['hop-kin'] }).integrations.values('hop-kin')).toBeNull();
+    expect(ctxFor({}).integrations.values('hop-kin')).toBeNull();
+    // null by design for moduleOnly: no audit noise
+    expect(h.deps.audit.list({ action: 'integration.module.denied' }).map((e) => e.target)).toEqual(['hop-kin']);
+  });
+
+  it('treg() is refused unless the module declares "treg"', async () => {
+    const undeclared = ctxFor({ integrations: [] }).integrations.treg();
+    expect(undeclared.available()).toMatchObject({ ok: false, code: 'not_allowed' });
+    expect((undeclared.available() as { reason: string }).reason).toMatch(/module\.json/);
+    await expect(undeclared.call('x/y')).rejects.toMatchObject({ name: 'TregError', code: 'not_allowed' });
+    // declared: the Treg client itself decides (here: not connected yet), not the declaration check
+    const declared = ctxFor({ integrations: ['treg'] }).integrations.treg();
+    expect(declared.available()).toMatchObject({ ok: false, code: 'not_connected' });
   });
 });

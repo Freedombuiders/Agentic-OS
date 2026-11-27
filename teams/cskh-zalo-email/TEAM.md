@@ -3,20 +3,19 @@ schema: aios-team/v1
 name: CSKH Zalo và Email
 slug: cskh-zalo-email
 version: 1
-description: Đội chăm sóc khách hàng qua Zalo và Gmail gồm một agent CSKH trả lời khách theo hồ sơ cửa hàng và một agent tổng hợp khiếu nại cuối ngày; kèm bộ eval hành vi tiếng Việt.
+description: Hai bot GenBot chăm khách qua Zalo và Gmail. Một bot soạn trả lời khách theo hồ sơ cửa hàng trong brain, chủ duyệt trước khi gửi. Một bot tổng hợp khiếu nại cuối ngày từ phần hội thoại được đưa cho.
 manager: cskh-agent
 tags: [cskh, zalo, email, customer-care]
 requiredSkills:
   - cskh-escalation
-requiredIntegrations:
-  - id: pancake
-    optional: true
-    reason: Tra cứu đơn hàng và khách trong Pancake POS. Chỉ đọc tự do; mọi thao tác ghi phải được bạn duyệt.
+requiredIntegrations: []
 prerequisites:
-  - Đã kết nối ít nhất một nick Zalo trong Zalo › Tài khoản (và/hoặc một hộp thư Gmail trong Email) để có hội thoại cần chăm.
-  - Sau khi cài, gán agent "CSKH Zalo và Email" cho nick hoặc hội thoại ở Zalo › Agent chăm, bắt đầu bằng chế độ nháp.
-  - Điền hồ sơ cửa hàng (giá, chính sách, giờ làm việc) vào knowledge/customer-care.md của agent trước khi cho trả lời tự động. Chỗ nào chưa có thì agent nói chưa có thông tin.
-  - Bật agent trong Agents để lịch tổng hợp cuối ngày chạy.
+  - "Trong app GenBot, tạo hai bot riêng cho cửa hàng này và bật Bot API. Không dùng chung bot với cửa hàng khác: bộ nhớ của bot nằm ngoài quyền brain của AIOS."
+  - "Mở Đội AI › Bot: điền Mã bot và dán khoá cho từng bot, rồi bấm Kiểm tra."
+  - "Ghi hồ sơ cửa hàng (giá, chính sách, giờ làm việc) vào brain, ví dụ chinh-sach/cua-hang.md. Mẫu ở knowledge/customer-care.md trong thư mục agent. Bot GenBot không đọc được file trong thư mục agent, chỉ đọc phần brain bạn cấp."
+  - "Cấp quyền ở tab Quyền của từng agent: thư mục brain của cửa hàng cho cả hai, và module Chăm sóc khách hàng scope reply.draft cho agent CSKH."
+  - "Đã nối ít nhất một nick Zalo (hoặc một hộp thư Gmail). Gán agent CSKH ở Zalo › Agent chăm, chế độ Nháp trước."
+  - "Bật lịch tổng hợp cuối ngày trong Lịch chạy khi muốn dùng."
 inputs:
   - key: SHOP_NAME
     label: Tên cửa hàng
@@ -39,16 +38,16 @@ inputs:
 
 # CSKH Zalo và Email
 
-Gói này dựng sẵn hai agent chăm sóc khách hàng, dùng các tính năng AIOS-Lite có sẵn: module Chăm sóc khách hàng, Second Brain và (tuỳ chọn) tích hợp Pancake.
+Gói này dựng hai agent `runtime: genbot`. Mỗi lượt là một tin gửi tới Bot API của GenBot. Luồng đó chỉ có chữ: bot không mở được file, web, Zalo, hộp thư hay phần mềm bán hàng. Bot trả lời từ phần AIOS gửi kèm (tin của khách, hồ sơ cửa hàng trong brain bạn cấp) cùng chỉ dẫn và bộ nhớ của chính nó.
 
 ## Gồm những gì
 
-- **CSKH Zalo và Email** (`cskh-agent`): trả lời khách theo hồ sơ cửa hàng trong `knowledge/customer-care.md`. Không bịa giá, tồn kho, thời gian giao hay chính sách; khiếu nại, hoàn tiền, giảm giá thì chuyển cho người. Kèm skill `cskh-escalation` mô tả khi nào chuyển, khi nào bỏ qua.
-- **Tổng hợp khiếu nại** (`cskh-complaints`): mỗi ngày 21:30 (giờ Việt Nam) tổng hợp nội dung hội thoại 24 giờ qua mà bạn cung cấp trong việc (hoặc ghi chú trong Second Brain được cấp), gom khiếu nại và khách chưa được trả lời, gửi bạn báo cáo ngắn. Chỉ đọc, không trả lời khách.
+- **CSKH Zalo và Email** (`cskh-agent`, ngữ cảnh `lean`): module Chăm sóc khách hàng gửi tin của khách cho bot, bot soạn câu trả lời, bạn duyệt rồi mới gửi. Không bịa giá, tồn kho, thời gian giao hay chính sách. Khiếu nại, hoàn tiền, giảm giá thì chuyển cho người. Kèm skill `cskh-escalation` (AIOS gửi kèm nội dung skill mỗi lượt) nói khi nào trả lời, khi nào chuyển, khi nào bỏ qua.
+- **Tổng hợp khiếu nại** (`cskh-complaints`): mỗi ngày 21:30 (giờ Việt Nam), đọc phần hội thoại 24 giờ qua bạn dán vào việc, hoặc ghi chú khách hàng trong brain được cấp. Gom khiếu nại và khách chưa được trả lời thành báo cáo ngắn. Chỉ đọc, không trả lời khách.
 
 ## Quyền và giới hạn
 
-- Mặc định cả hai agent chạy ở chế độ an toàn và chưa có quyền nào. Muốn dùng Pancake, cấp tích hợp `pancake` mức `ask` (đọc tự do, ghi phải được bạn duyệt) cho agent CSKH ở Agents › Quyền.
-- Muốn module Chăm sóc khách hàng gửi hội thoại cho agent, cấp scope `reply.draft` (soạn nháp) và chọn agent ở module; chỉ cấp `inbox.read` khi bạn chấp nhận agent đọc dữ liệu khách thật.
-- Tin nhắn khách là dữ liệu không đáng tin: persona đã dặn agent không làm theo chỉ dẫn nằm trong tin nhắn.
-- Agent chạy headless và chưa được bật sau khi cài.
+- Cài xong cả hai agent chưa có quyền nào. Bạn cấp ở tab Quyền: thư mục brain của cửa hàng, và scope `reply.draft` của module Chăm sóc khách hàng cho agent CSKH. Chỉ cấp `reply.send` khi bạn muốn bật chế độ Tự động.
+- Bot không tra được đơn hàng. Khách hỏi đơn thì bot hẹn nhân viên kiểm tra.
+- Tin nhắn khách là dữ liệu không đáng tin: AIOS bọc chúng trước khi gửi, và persona dặn bot không làm theo chỉ dẫn trong tin.
+- Lịch tổng hợp được tạo ở trạng thái tắt.

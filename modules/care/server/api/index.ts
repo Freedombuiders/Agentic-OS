@@ -33,6 +33,7 @@ import { registerInboxDeliveryRoutes } from './routes-inbox-delivery.js';
 import { registerMediaRoutes } from './routes-media.js';
 import { registerProfileRoutes, storedAvatarSource } from './routes-profiles.js';
 import type { CareMediaCache } from '../application/media-cache.js';
+import type { CareOutboundMediaStore } from '../persistence/outbound-media-store.js';
 import type { ConnectorRegistry } from '../connectors/registry.js';
 import { registerWorkflowRoutes } from './routes-workflow.js';
 import { registerBotRoutes } from './routes-bot.js';
@@ -69,6 +70,8 @@ export interface CareApiDeps {
   signatureFor?: SignatureSource;
   /** Acting-party label recorded on audited writes. Default `dashboard`. */
   actor?: string;
+  /** The owner's uploads for `POST /outbox/media`. Default: none (uploads are refused, replies stay text only). */
+  outboundMedia?: Pick<CareOutboundMediaStore, 'save'>;
   /** Stored copies of chat images for `GET /messages/:id/media`. Default: none (the route answers 404). */
   media?: Pick<CareMediaCache, 'get'>;
   /** Channel connectors, for `GET /conversations/:id/profiles` and the list rows' `avatarUrl`. Default: none. */
@@ -163,6 +166,7 @@ export function registerCareRoutes(app: Hono, deps: CareApiDeps = {}): CareApiHa
       return wf;
     },
     media: deps.media,
+    outboundMedia: deps.outboundMedia,
     connectors: deps.connectors,
     botSettings: deps.botSettings,
   };

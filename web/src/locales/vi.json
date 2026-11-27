@@ -1822,7 +1822,14 @@
         "remove": "Bỏ {name}",
         "uploading": "Đang tải {name}…",
         "failed": "Không tải được {name}: {why}",
-        "tooMany": "Tối đa {n} tệp mỗi tin."
+        "tooMany": "Tối đa {n} tệp mỗi tin.",
+        "why": {
+          "FILE_TYPE": "chỉ gửi được ảnh JPG, PNG, WebP hoặc tệp PDF",
+          "FILE_TOO_LARGE": "tệp quá lớn (ảnh tối đa 10 MB, PDF tối đa 20 MB)",
+          "FILE_EMPTY": "tệp rỗng",
+          "NETWORK": "không kết nối được máy",
+          "OTHER": "máy không nhận tệp này"
+        }
       },
       "note": {
         "label": "Nội dung ghi chú",

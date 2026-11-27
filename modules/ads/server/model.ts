@@ -6,6 +6,7 @@
 import type { FbAdAccountRow, FbAdsDailyRow, FbAdsRecommendationRow } from './store.js';
 import type { AdsResultType } from '../../_lib/fb-types.js';
 import { addDays, dayIn, isResultType, type DayStats } from './metrics.js';
+import { adsSettings } from './context.js';
 import {
   evaluateAccount,
   type Evaluation,
@@ -111,6 +112,7 @@ export function evaluateAccountRows(
 ): EvaluatedAccount {
   const today = dayIn(accountTimezone(account), nowSec);
   const lastUp = lastUpIndex(recs);
+  const settings = adsSettings();
   const ctx: RuleContext = {
     today,
     targetCpa: account.target_cpa,
@@ -118,6 +120,8 @@ export function evaluateAccountRows(
     currency: account.currency || 'VND',
     lastUpAt: (level, id) => lastUp.get(`${level}:${id}`) ?? null,
     nowSec,
+    minResultsPerWeek: settings.minResultsPerWeek,
+    disabledRules: new Set(settings.rulesDisabled),
   };
   const objects = buildRuleObjects(rows);
   // The rules look at a 14-day window ("first 3 days" of that window), however much history is stored.

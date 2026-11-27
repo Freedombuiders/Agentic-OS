@@ -5,7 +5,7 @@
 
 import { logger } from './log.js';
 import {
-  collectLayer, collectVnChatter, fetchFacebookComments, type CollectContext,
+  collectLayer, fetchFacebookComments, type CollectContext,
 } from './collectors/index.js';
 import { loadConfig } from './config.js';
 import {
@@ -26,14 +26,13 @@ import {
 import { localDay, localParts, safeTimezone, slotSeconds, utcLabel } from './time.js';
 import type {
   AdView, BuySignalView, CollectResult, CommunityView, CompetitorView, FearView, IdeaView, ItemView, LayerConfig, LayerKey,
-  PainView, ProfessionView, QuoteView, RadarConfig, RawItem, ReportPayload, SessionView, SourceStat, TrendView, VnChatter,
+  PainView, ProfessionView, QuoteView, RadarConfig, RawItem, ReportPayload, SessionView, SourceStat, TrendView,
 } from './types.js';
 import { clip, dayLabels, fmtCompact, fmtInt, foldVi, initials } from './util.js';
 
 export interface PipelineDeps {
   collect?: typeof collectLayer;
   fetchComments?: typeof fetchFacebookComments;
-  vnChatter?: typeof collectVnChatter;
   runner?: AgentRunner;
   now?: () => Date;
   collectDeps?: CollectContext['deps'];
@@ -174,16 +173,6 @@ async function runInner(run: RunInfo, opts: RunOptions): Promise<void> {
   const collected: CollectResult = await (deps.collect ?? collectLayer)(ctx);
   log(`Thu được ${collected.items.length} mục từ ${collected.sources.length} nguồn.`);
 
-  let vnChatter: VnChatter | null = null;
-  if (layer === 'world' && lc.x.enabled && lc.x.vnCheck) {
-    try {
-      vnChatter = await (deps.vnChatter ?? collectVnChatter)(ctx, 3);
-      if (vnChatter) log(`X tiếng Việt: ${vnChatter.topics.length} chủ đề đang được bàn.`);
-    } catch (err) {
-      log(`Không kiểm tra được X tiếng Việt: ${safeMessage(err)}`);
-    }
-  }
-
   // 2. Merge duplicates, keyword filter, top posts
   const byId = new Map<string, StoredItem>();
   for (const it of collected.items) {
@@ -233,7 +222,7 @@ async function runInner(run: RunInfo, opts: RunOptions): Promise<void> {
   const seen = classifySeen(layer, day, kept.map((it) => ({ id: it.id, url: it.url, title: enrich.items.get(it.id)?.title ?? '', comments: commentCount(it) })));
   const pool: Pooled[] = kept.map((raw) => toPooled(raw, enrich.items.get(raw.id)!, seen.get(raw.id) ?? { isNew: true }, lc, config, sessionKey));
 
-  const own = await analyzePool(actx, pool, collected, vnChatter, day, lc);
+  const own = await analyzePool(actx, pool, collected, day, lc);
   updateRun(run.id, { phase: 'render-data' });
 
   const ownSession = assembleSession({
@@ -260,7 +249,7 @@ async function runInner(run: RunInfo, opts: RunOptions): Promise<void> {
       if (!prev || commentCount(x.item) >= commentCount(prev.raw)) union.set(x.item.id, { raw: x.item, meta: x.item.meta });
     }
     const unionPool = [...union.values()];
-    const all = await analyzePool(actx, unionPool, collected, vnChatter, day, lc);
+    const all = await analyzePool(actx, unionPool, collected, day, lc);
     allSession = assembleSession({
       key: 'all', label: 'Cả ngày', when: `Cả ngày: gộp ${sessions.length} phiên quét.`,
       pool: unionPool, enrichCommunities: enrich.communities, collected, config, lc, now, day, layer, own: all,
@@ -336,7 +325,7 @@ interface OwnAnalysis {
 }
 
 async function analyzePool(
-  actx: AnalyzeContext, pool: Pooled[], collected: CollectResult, vnChatter: VnChatter | null, day: string, lc: LayerConfig,
+  actx: AnalyzeContext, pool: Pooled[], collected: CollectResult, day: string, lc: LayerConfig,
 ): Promise<OwnAnalysis> {
   const raws = pool.map((p) => p.raw);
   const candidates = buyCandidates(raws, actx.config.buyKeywords);
@@ -344,7 +333,7 @@ async function analyzePool(
     raw: p.raw, title: p.meta.title, note: p.meta.note, profession: p.meta.profession, theme: p.meta.theme, topics: p.meta.topics,
   }));
   const synth = await synthesize(actx, {
-    items: analysisItems, candidates, existingPains: recentPains(day, 30), vnChatter, collectorNotes: collected.notes,
+    items: analysisItems, candidates, existingPains: recentPains(day, 30), collectorNotes: collected.notes,
   });
   let comp: CompetitorAnalysis | null = null;
   if (actx.layer === 'vn') {

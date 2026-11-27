@@ -20,7 +20,7 @@
  */
 
 import { CareError } from '../../../_lib/care-kit/errors.js';
-import type { CareConnector, ConnectorCapabilities, DeliveryCommand, DeliveryResult } from '../../../_lib/care-kit/contract.js';
+import type { CareConnector, ConnectorCapabilities, DeliveryAttachment, DeliveryCommand, DeliveryResult } from '../../../_lib/care-kit/contract.js';
 import type { CareAccountRecord, CareConversationRecord, CareReceiptLevel } from '../../../_lib/care-kit/types.js';
 import type { CareStores } from '../persistence/index.js';
 import {
@@ -161,6 +161,11 @@ export interface DispatcherOptions {
   defaultDeferMs?: number;
   now?: () => number;
   materialize?: OutboxMaterializer;
+  /**
+   * The exact bytes of an owner upload (outbound-media-store `read`): null when the file is gone or no longer matches
+   * its hash. Without it an intent with files is parked for review, never sent without them.
+   */
+  attachmentBytes?: (descriptor: DeliveryAttachment) => Buffer | null;
 }
 
 type RpcSettled =
@@ -272,6 +277,18 @@ export class CareOutboxDispatcher {
       return release(target, decision.reason, decision.retryAtMs);
     }
 
+    // 2b. the owner's files: read back and checked against the reviewed hash BEFORE an attempt exists. A missing or
+    // changed file parks the intent for review; the message never goes out without (or with other) files.
+    let files: DeliveryAttachment[] | undefined;
+    if (command.kind === 'chat' && command.attachments?.length) {
+      files = [];
+      for (const a of command.attachments) {
+        const data = this.opts.attachmentBytes?.(a) ?? null;
+        if (!data) return release('needs_review', 'ATTACHMENT_UNAVAILABLE');
+        files.push({ ...a, data });
+      }
+    }
+
     // 3. persist the attempt (fenced by lease, epoch and account gates) BEFORE the RPC.
     const attempt = store.beginAttempt(claim, this.now());
     if (!attempt) {
@@ -281,7 +298,12 @@ export class CareOutboxDispatcher {
     }
 
     // 4. the RPC, with the persisted token and the attempt's epoch; the lease is renewed meanwhile.
-    const rpcCommand: DeliveryCommand = { ...command, ownerEpoch: attempt.ownerEpoch, adapterRetryToken: attempt.requestToken };
+    const rpcCommand: DeliveryCommand = {
+      ...command,
+      ownerEpoch: attempt.ownerEpoch,
+      adapterRetryToken: attempt.requestToken,
+      ...(files ? { attachments: files } : {}),
+    } as DeliveryCommand;
     const heartbeat = setInterval(
       () => {
         try {
@@ -511,7 +533,13 @@ export function buildCommand(intent: OutboxIntentRecord, ownerEpoch: number): De
     text: p.text,
   };
   if (p.kind === 'chat') {
-    return { ...base, kind: 'chat', channel: p.channel, target: { ...p.target } };
+    return {
+      ...base,
+      kind: 'chat',
+      channel: p.channel,
+      target: { ...p.target },
+      ...(p.attachments?.length ? { attachments: p.attachments.map((a) => ({ ...a })) } : {}),
+    };
   }
   return {
     ...base,
@@ -538,6 +566,11 @@ function checkTargetAndCapabilities(
   }
   if (!caps.text) return deny('UNSUPPORTED_CAPABILITY');
   if (p.target.replyToMessageId && !caps.reply) return deny('UNSUPPORTED_CAPABILITY');
+  if (p.kind === 'chat' && p.attachments?.length) {
+    // Bots never attach files, whatever wrote the row.
+    if (intent.actor !== 'manual') return deny('ATTACHMENT_NOT_ALLOWED');
+    if (p.attachments.some((a) => !caps.mediaKinds.includes(a.mimeType))) return deny('UNSUPPORTED_CAPABILITY');
+  }
   if (p.kind === 'email') {
     if (p.bcc && p.bcc.length > 0 && !caps.bcc) return deny('UNSUPPORTED_CAPABILITY');
     if (p.target.to.length + (p.target.cc?.length ?? 0) > 1 && !caps.replyAll) return deny('UNSUPPORTED_CAPABILITY');

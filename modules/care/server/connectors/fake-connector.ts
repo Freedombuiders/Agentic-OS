@@ -147,6 +147,7 @@ export class FakeCareConnector implements CareConnector {
             conversation: command.target.externalConversationKey,
             replyTo: command.target.replyToMessageId ?? '',
             topic: command.target.topicId ?? '',
+            files: (command.attachments ?? []).map((a) => a.sha256),
           }
         : {
             ...common,
@@ -199,6 +200,13 @@ export class FakeCareConnector implements CareConnector {
     }
     if (command.target.replyToMessageId && !caps.reply) {
       throw new CareError('UNSUPPORTED_CAPABILITY', 'Thread reply is not supported for this connector');
+    }
+    if (command.kind === 'chat' && command.attachments?.length) {
+      if (command.attachments.some((a) => !caps.mediaKinds.includes(a.mimeType))) {
+        throw new CareError('UNSUPPORTED_CAPABILITY', 'This file type cannot be sent by this connector');
+      }
+      // A file is sent with its bytes or not at all (validateDeliveryCommand already matched them to the hash).
+      if (command.attachments.some((a) => !a.data)) throw new CareError('INVALID_COMMAND', 'Attachment bytes are missing', 400);
     }
     if (command.kind === 'email') {
       if (command.bcc && command.bcc.length > 0 && !caps.bcc) {

@@ -92,6 +92,21 @@ describe('integration routes', () => {
     expect((await req('PUT', '/api/agents/agent-a/integrations', { grants: { pancake: 'root' } })).status).toBe(400);
     expect((await req('PUT', '/api/agents/ghost/integrations', { grants: {} })).status).toBe(404);
     expect((await req('GET', '/api/agents/ghost/integrations')).status).toBe(404);
+    // Treg is module-only: an agent or bot can never be granted it
+    expect((await req('PUT', '/api/agents/agent-a/integrations', { grants: { treg: 'read' } })).status).toBe(400);
+  });
+
+  it('Treg overview: not connected, then balance and caps, never the token', async () => {
+    const { req } = setup({});
+    const before = await (await req('GET', '/api/integrations/treg/overview')).json();
+    expect(before).toMatchObject({ connected: false, caps: null, spent: { dayMicro: 0, monthMicro: 0 }, recent: [] });
+    h.service.oauthStore.save('treg', { token: 'treg_tok_secret_5678', cap_day_usd: '2' }, { ok: true, detail: '' });
+    const fake = new Response(JSON.stringify({ team: { name: 'Team A' }, balance_micro: 500_000 }), { status: 200 });
+    const fetchSpy = (globalThis.fetch as unknown as { mockResolvedValueOnce(v: Response): void });
+    fetchSpy.mockResolvedValueOnce(fake);
+    const after = await (await req('GET', '/api/integrations/treg/overview')).json();
+    expect(after).toMatchObject({ connected: true, team: 'Team A', balanceMicro: 500_000, caps: { dayMicro: 2_000_000 } });
+    expect(JSON.stringify(after)).not.toContain('treg_tok_secret_5678');
   });
 });
 

@@ -217,4 +217,22 @@ describe('Đội AI · Bot API', () => {
     expect(deps.agents.require('bot-cskh').runtimeOptions.base_url).toBe('https://genbot.example.com');
     expect((await call('PUT', '/api/genbot/connection', { baseUrl: 'http://10.0.0.2:8800' })).status).toBe(400);
   });
+
+  it('one GenBot bot per company: a bot id already used with another brain folder is refused when adding or editing', async () => {
+    deps.brain.folders = () => [{ id: 'cong-ty-a', name: 'Công ty A', path: h.root }, { id: 'cong-ty-b', name: 'Công ty B', path: h.root }] as never;
+    const a = await call('POST', '/api/genbot/bots', { name: 'CSKH A', botId: 'bot_chung', template: 'cskh', brainFolder: 'cong-ty-a' });
+    expect(a.status).toBe(201);
+    const b = await call('POST', '/api/genbot/bots', { name: 'CSKH B', botId: 'bot_chung', template: 'cskh', brainFolder: 'cong-ty-b' });
+    expect(b.status).toBe(409);
+    expect(b.body.error.message).toContain('Bot GenBot "bot_chung" đã được agent "CSKH A" (cskh-a)');
+    expect(b.body.error.message).toContain('tạo một bot riêng trong GenBot');
+    expect(deps.agents.get('cskh-b')).toBeUndefined();
+    // same company may reuse it
+    expect((await call('POST', '/api/genbot/bots', { name: 'Nội dung A', botId: 'bot_chung', template: 'cskh', brainFolder: 'cong-ty-a' })).status).toBe(201);
+    // another company's bot cannot be switched onto it
+    expect((await call('POST', '/api/genbot/bots', { name: 'CSKH B', botId: 'bot_b', template: 'cskh', brainFolder: 'cong-ty-b' })).status).toBe(201);
+    const edit = await call('PUT', '/api/genbot/bots/cskh-b', { botId: 'bot_chung' });
+    expect(edit.status).toBe(409);
+    expect(deps.agents.require('cskh-b').runtimeOptions.bot_id).toBe('bot_b');
+  });
 });

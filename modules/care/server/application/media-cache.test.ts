@@ -152,3 +152,42 @@ describe('GET /messages/:id/media', () => {
     expect((await api.get(`/api/m/care/messages/${msg.id}/media?i=0`)).status).toBe(404);
   });
 });
+
+describe('photos the owner sent from the inbox', () => {
+  it('are read from the upload store (no URL, no connector call), only for our own outgoing messages', async () => {
+    const t = createTestCareDatabase(':memory:', TEST_KEY);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'care-media-'));
+    cleanups.push(() => {
+      t.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const account = zaloAccount(t.stores);
+    const conv = t.stores.conversations.upsertConversation({ accountId: account.id, externalKey: 'peer:1', kind: 'direct', title: 'Khách' });
+    const fetchAttachment = vi.fn();
+    const localSource = vi.fn((_msg: CareMessageRecord, a: CareAttachmentDescriptor) => (a.id === 'om_sentphoto0001' ? PNG : null));
+    const cache = new CareMediaCache({
+      dir,
+      key: TEST_KEY,
+      db: t.rawDbForTestIsolationOnly,
+      stores: t.stores,
+      connectors: { forAccount: () => ({ fetchAttachment }) as never },
+      localSource,
+    });
+    const sent: CareAttachmentDescriptor = { id: 'om_sentphoto0001', mimeType: 'image/png', fileName: 'anh.png' };
+    const out = t.stores.messages.insertMessage(
+      chatMessage(account, { direction: 'out', senderRole: 'operator', nativeMessageId: 'out-1', metadata: { type: 'chat', conversationKind: 'direct', attachments: [sent] } }),
+      conv.id,
+    );
+    expect(await cache.get(out, 0)).toEqual({ bytes: PNG, mimeType: 'image/png', fileName: 'anh.png' });
+    expect(fetchAttachment).not.toHaveBeenCalled();
+
+    // a customer message naming the same id never reads the owner's upload
+    const inbound = t.stores.messages.insertMessage(
+      chatMessage(account, { nativeMessageId: 'in-1', metadata: { type: 'chat', conversationKind: 'direct', attachments: [sent] } }),
+      conv.id,
+    );
+    localSource.mockClear();
+    expect(await cache.get(inbound, 0)).toBeNull();
+    expect(localSource).not.toHaveBeenCalled();
+  });
+});

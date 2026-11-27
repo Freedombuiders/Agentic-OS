@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { AgentRegistry } from '../agents/contracts.js';
+import { findBotSharingConflict, type BotSharingAgent } from '../agents/genbot-bot-sharing.js';
 import { AGENT_ID_RE } from '../agents/schema.js';
 import { allowedRuntimes, isKnownRuntime, isRuntimeAllowed, runtimeRefusal } from '../core/runtime-policy.js';
 import type { AgentRuntime } from '../core/types.js';
@@ -106,6 +107,25 @@ function render(text: string, values: Map<string, string>, agentMap: Map<string,
   });
 }
 
+/** The placeholder renderer of a package with the given inputs (defaults filled in, secrets never written). */
+function renderer(team: LoadedTeam, opts: InstallOptions, agentMap: Map<string, string>): (t: string) => string {
+  const secretKeys = new Set(team.manifest.inputs.filter((i) => i.kind === 'secret').map((i) => i.key));
+  const values = new Map<string, string>();
+  for (const i of team.manifest.inputs) {
+    const v = cleanInput(opts.inputs?.[i.key] ?? '');
+    values.set(i.key, v || i.defaultValue);
+  }
+  return (t: string) => render(t, values, agentMap, secretKeys);
+}
+
+/** The template of one package agent, rendered: what install hands to the registry. */
+function renderedSettings(team: LoadedTeam, pkgId: string, r: (t: string) => string, warn: (w: string) => void): { rawTpl: Record<string, unknown>; extra: TemplateSettings } {
+  const tpl = team.files.get(`agents/${pkgId}/${AGENT_YAML_TEMPLATE}`)!;
+  const rendered = deepRender(parseTemplate(tpl.toString('utf8')), r);
+  const rawTpl = isRecord(rendered) ? rendered : {};
+  return { rawTpl, extra: templateSettings(rawTpl, team.source.kind === 'catalog', r, warn) };
+}
+
 function cleanInput(v: string): string {
   // eslint-disable-next-line no-control-regex
   return v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, MAX_INPUT_CHARS).trim();
@@ -187,6 +207,23 @@ export function planInstall(deps: InstallDeps, team: LoadedTeam, opts: InstallOp
   const missingInputs = m.inputs.filter((i) => i.required && !provided.get(i.key) && !i.defaultValue).map((i) => i.key);
   for (const k of missingInputs) blockers.push(`Cần điền "${known.get(k)!.label}".`);
 
+  // One GenBot bot per company: refused here, before anything is written (the agent registry refuses it too).
+  const r = renderer(team, opts, idMap);
+  const planned: BotSharingAgent[] = [];
+  for (const p of agents) {
+    if (p.action === 'skip' || !team.files.has(`agents/${p.pkgId}/${AGENT_YAML_TEMPLATE}`)) continue;
+    let extra: TemplateSettings;
+    try {
+      extra = renderedSettings(team, p.pkgId, r, () => {}).extra;
+    } catch {
+      continue; // an unreadable template fails the install with its own message
+    }
+    const candidate: BotSharingAgent = { id: p.finalId, name: p.name, runtime: p.runtime, runtimeOptions: extra.runtimeOptions ?? {}, access: { brain: extra.brain } };
+    const clash = findBotSharingConflict(candidate, [...deps.agents.list(), ...planned]);
+    if (clash) blockers.push(clash.message);
+    planned.push(candidate);
+  }
+
   const existingSchedules = new Set(deps.scheduler.list().map((s) => `${s.agentId}\0${s.name}`));
   const schedules: SchedulePlan[] = m.schedules.map((s) => {
     const finalAgentId = idMap.get(s.agent) ?? s.agent;
@@ -215,14 +252,8 @@ export function planInstall(deps: InstallDeps, team: LoadedTeam, opts: InstallOp
 export function installTeam(deps: InstallDeps, team: LoadedTeam, opts: InstallOptions = {}): InstallResult {
   const plan = planInstall(deps, team, opts);
   if (!plan.canInstall) throw new TeamError(plan.blockers.join(' '), 422, plan.blockers);
-  const secretKeys = new Set(team.manifest.inputs.filter((i) => i.kind === 'secret').map((i) => i.key));
-  const values = new Map<string, string>();
-  for (const i of team.manifest.inputs) {
-    const v = cleanInput(opts.inputs?.[i.key] ?? '');
-    values.set(i.key, v || i.defaultValue);
-  }
   const agentMap = new Map(plan.agents.map((a) => [a.pkgId, a.finalId]));
-  const r = (t: string) => render(t, values, agentMap, secretKeys);
+  const r = renderer(team, opts, agentMap);
 
   const undo: Array<() => void> = [];
   const result: InstallResult = { slug: plan.team.slug, name: plan.team.name, agents: [], skills: [], schedules: [], warnings: [...plan.warnings], nextSteps: [] };
@@ -248,10 +279,8 @@ export function installTeam(deps: InstallDeps, team: LoadedTeam, opts: InstallOp
         continue;
       }
       if (!AGENT_ID_RE.test(a.finalId)) throw new TeamError(`Id agent "${a.finalId}" không hợp lệ.`, 422);
-      const tpl = team.files.get(`agents/${a.pkgId}/${AGENT_YAML_TEMPLATE}`)!;
-      const rawTpl = (deepRender(parseTemplate(tpl.toString('utf8')), r) ?? {}) as Record<string, unknown>;
+      const { rawTpl, extra } = renderedSettings(team, a.pkgId, r, (w) => result.warnings.push(`${a.pkgId}: ${w}`));
       const persona = r(team.files.get(personaPath(team, a.pkgId))!.toString('utf8'));
-      const extra = templateSettings(rawTpl, team.source.kind === 'catalog', r, (w) => result.warnings.push(`${a.pkgId}: ${w}`));
       const created = deps.agents.create(a.finalId, {
         name: String(rawTpl.name ?? a.name),
         description: String(rawTpl.description ?? a.description),

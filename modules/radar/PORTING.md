@@ -10,15 +10,14 @@ Nguồn: `src/radar/**`, `web/src/pages/radar/**`, `web/src/lib/radar.ts` của 
 | `logger` | `log.ts` chuyển tới `ctx.log` | Không import lõi |
 | `schema.ts` | Chuyển thành `migrations/001_init.sql` | Quy ước module; thêm bảng `radar_kv` |
 | `agent-turn.ts` | Viết lại bằng `ctx.agents.runLean` | Engine quản mọi lượt agent |
-| `x-grok.ts` | Không gọi `grok` CLI nữa; đọc X qua một lượt lean của agent `radar-analyst` (runtime Grok), giữ chữ ký `execGrok` để test; bỏ `resolveGrokBin`, `grokLoggedIn` | Quyết định: LLM đi qua `runLean`. CLI không phải HTTP API |
-| `toolStatus` | Mục `grok` báo trạng thái agent `radar-analyst` | Cùng lý do |
+| `x-grok.ts` | Đã xoá (27/11), cùng cài đặt X, kiểm tra "X tiếng Việt" và mục `grok` của `toolStatus` | Đọc X cần Grok tìm trực tiếp trên X; Open AgenticOS chỉ chạy agent bằng GenBot |
 | `loadIntegrationValues` | `integration-values.ts` đọc qua `integrationServiceFor(deps).credentials.loadValues` | Apify/RSSHub là integration của module |
 | `apify-integration.ts`, `rsshub-integration.ts` | Khai trong `defineModule({ integrations })` | Hiện ở Kết nối khi module bật |
 | `worker.ts` | `ctx.schedule.every('tick', 60s)`; công tắc chính là cài đặt module `enabled` (mặc định tắt); thông báo qua `ctx.attention.raise` | Quy ước lịch của module |
 | `config.ts` | `enabled` lấy từ cài đặt module, không từ JSON | Một công tắc duy nhất |
 | `routes.ts` | Bỏ tiền tố `/api/radar`, mount ở `/api/m/radar`; thêm `GET /latest` | Quy ước đường dẫn |
 | `time.ts` | Dùng `tz.ts` (bản của `fbstudio/analytics/time`, đã có trong marketing) | Không import chéo module |
-| Web | `/marketing/radar` → `/m/radar`; `components/ui.tsx` thay `fb/ops-shared` và `fb/common` (chỉ phần Radar dùng); link `/integrations` → `/connections`; mục Grok CLI thành "Agent đọc X" | Quy ước web module |
+| Web | `/marketing/radar` → `/m/radar`; `components/ui.tsx` thay `fb/ops-shared` và `fb/common` (chỉ phần Radar dùng); link `/integrations` → `/connections`; mục Grok CLI đã bỏ cùng nguồn X | Quy ước web module |
 | `RADAR_RSSHUB_URL` (biến môi trường) | Bỏ | Không đọc `process.env` ngoài config; dùng trường `base_url` của integration |
 | Mặc định `analysisAgentId` | `main` → `radar-analyst` | Agent mẫu của module |
 | Thư mục lưu trình duyệt | `~/.claudeclaw/radar` → `ctx.dataDir/radar` | Dữ liệu module nằm trong `data/modules/radar` |
@@ -34,5 +33,5 @@ Nguồn: `src/radar/**`, `web/src/pages/radar/**`, `web/src/lib/radar.ts` của 
 
 ## Chưa làm được / lưu ý
 
-- Quét thật chưa kiểm (cần Apify token, RSSHub, agent Grok đăng nhập). Test chỉ dùng bản giả.
+- Quét thật chưa kiểm (cần Apify token, RSSHub). Test chỉ dùng bản giả.
 - Chrome riêng cho nhóm Facebook kín (playwright) vẫn là tính năng thử nghiệm, cần cài playwright riêng.

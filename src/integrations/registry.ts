@@ -8,6 +8,7 @@ import { fptaiIntegration } from './fptai/index.js';
 import { freesoundIntegration } from './freesound/index.js';
 import { pancakeIntegration } from './pancake/index.js';
 import { pexelsIntegration } from './pexels/index.js';
+import { tregIntegration } from './treg/index.js';
 import type { IntegrationDefinition } from './types.js';
 
 export const INTEGRATIONS: IntegrationDefinition[] = [
@@ -20,6 +21,7 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
   elevenlabsIntegration,
   fptaiIntegration,
   agenticosCloudIntegration,
+  tregIntegration,
 ];
 
 export function getIntegration(id: string): IntegrationDefinition | undefined {

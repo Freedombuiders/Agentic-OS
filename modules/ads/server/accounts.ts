@@ -1,7 +1,8 @@
 /**
  * Meta Ads connections and ad accounts: which Composio `metaads` connections
  * exist, whether they are alive, the ad accounts they can see, and the
- * re-link flow for an expired one. Read-only towards Meta.
+ * re-link flow for an expired one. Nothing here writes to Meta; the scopes
+ * asked for include `ads_management` only while `writeEnabled` is on.
  */
 
 import {
@@ -21,7 +22,7 @@ import {
   listConnections,
   type ComposioConnection,
 } from '../../_lib/composio.js';
-import { notifyOwner } from './context.js';
+import { adsSettings, notifyOwner } from './context.js';
 import type { ConnStatus } from '../../_lib/fb-types.js';
 import { metaRead } from './graph-tools.js';
 import { extractRows } from './metrics.js';
@@ -186,6 +187,13 @@ export function recordListedAccount(
 export const COMPOSIO_REDIRECT_URI = 'https://backend.composio.dev/api/v1/auth-apps/add';
 /** Read-only: insights and the account list. `business_management` lets Meta list accounts owned by a business portfolio. */
 export const METAADS_SCOPES = 'ads_read,business_management';
+/** With `writeEnabled` on: `ads_management` lets the owner's clicks pause objects and change daily budgets. */
+export const METAADS_WRITE_SCOPES = 'ads_read,ads_management,business_management';
+
+/** The scopes a new Meta connection asks for: read-only unless the owner turned writes on. */
+export function metaadsScopes(): string {
+  return adsSettings().writeEnabled ? METAADS_WRITE_SCOPES : METAADS_SCOPES;
+}
 const METAADS_USER_ID = 'aios-lite-metaads';
 
 interface AuthConfigSummary { id: string; status: string }
@@ -199,7 +207,7 @@ async function listMetaadsAuthConfigs(): Promise<AuthConfigSummary[]> {
 export async function getAdsConnectInfo(): Promise<{ hasAuthConfig: boolean; redirectUri: string; scopes: string }> {
   if (!hasComposioKey()) throw new ComposioAuthError('COMPOSIO_API_KEY is not set');
   const configs = await listMetaadsAuthConfigs();
-  return { hasAuthConfig: configs.length > 0, redirectUri: COMPOSIO_REDIRECT_URI, scopes: METAADS_SCOPES };
+  return { hasAuthConfig: configs.length > 0, redirectUri: COMPOSIO_REDIRECT_URI, scopes: metaadsScopes() };
 }
 
 /**
@@ -231,7 +239,7 @@ export async function startAdsConnect(app?: { appId: string; appSecret: string }
       type: 'use_custom_auth',
       authScheme: 'OAUTH2',
       name: 'Meta Ads (AIOS-Lite)',
-      credentials: { client_id: app.appId.trim(), client_secret: app.appSecret.trim(), scopes: METAADS_SCOPES },
+      credentials: { client_id: app.appId.trim(), client_secret: app.appSecret.trim(), scopes: metaadsScopes() },
     });
     authConfigId = created.id;
     logger.info({ authConfigId }, 'fbstudio ads: created metaads auth config');

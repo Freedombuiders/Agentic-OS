@@ -48,7 +48,6 @@ const layerSchema = z.object({
   fbPages: z.array(fbPage),
   instagram: strList,
   adLibrary: z.object({ enabled: z.boolean(), country: str.min(2), queries: strList, pageUrls: strList }),
-  x: z.object({ enabled: z.boolean(), accounts: strList, queries: strList, vnCheck: z.boolean() }),
   reddit: z.object({ enabled: z.boolean(), subreddits: strList }),
   hackerNews: z.object({ enabled: z.boolean(), minPoints: z.number().int().nonnegative() }),
   youtube: z.object({ enabled: z.boolean(), channels: z.array(z.object({ name: str, channelId: str })) }),

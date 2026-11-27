@@ -9,6 +9,7 @@ import {
 } from './store.js';
 import { metaRead } from './graph-tools.js';
 import { makeFakeMeta } from './test-fixtures.js';
+import { currentContext } from './context.js';
 
 vi.mock('../../_lib/composio.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../_lib/composio.js')>();
@@ -188,6 +189,15 @@ describe('startAdsReconnect / startAdsConnect', () => {
       credentials: { client_id: '1234567890', client_secret: 'a'.repeat(32), scopes: 'ads_read,business_management' },
     }));
     expect(initiate).toHaveBeenCalledWith('aios-lite-metaads', 'ac_new', { allowMultiple: true });
+  });
+
+  it('asks for ads_management only once the owner turned writes on', async () => {
+    list.mockResolvedValue([]);
+    currentContext()!.settings.set('writeEnabled', true);
+    await startAdsConnect({ appId: '1234567890', appSecret: 'a'.repeat(32) });
+    expect(createConfig).toHaveBeenCalledWith('metaads', expect.objectContaining({
+      credentials: expect.objectContaining({ scopes: 'ads_read,ads_management,business_management' }),
+    }));
   });
 
   it('adds a second login through the active connection\'s auth config and user', async () => {

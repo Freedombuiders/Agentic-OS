@@ -3,7 +3,6 @@ import { z } from 'zod';
 import type { AppDeps } from '../../core/deps.js';
 import { registerIntegrationOAuthRoutes } from '../../integrations/composio/oauth-routes.js';
 import { integrationServiceFor } from '../../integrations/mount.js';
-import { ownerModuleGrants, setOwnerModuleGrants } from '../../integrations/module-access.js';
 import { getIntegration } from '../../integrations/registry.js';
 import type { IntegrationService } from '../../integrations/service.js';
 import { badRequest, conflict, errorBody } from '../errors.js';
@@ -28,6 +27,9 @@ export function mountIntegrationRoutes(app: Hono, deps: AppDeps, service: Integr
   const unauthorized = () => errorBody('unauthorized', 'Thiếu hoặc sai token của lượt chạy.');
 
   app.get('/api/integrations', (c) => c.json({ items: service.credentials.list() }));
+
+  // Treg: balance (live, free), caps, spend and the latest calls for the owner's page. Read-only: no token in it.
+  app.get('/api/integrations/treg/overview', async (c) => c.json(await service.treg.overview(c.req.raw.signal)));
 
   // -- agent-facing (Bearer run token) ---------------------------------
   app.get('/api/integrations/tools', (c) => {
@@ -74,16 +76,6 @@ export function mountIntegrationRoutes(app: Hono, deps: AppDeps, service: Integr
   app.delete('/api/integrations/:id', (c) => {
     service.credentials.remove(known(c.req.param('id')).id);
     return c.json({ ok: true });
-  });
-
-  // -- modules the owner allows for a moduleOnly integration (src/integrations/module-access.ts) ----
-  app.get('/api/integrations/:id/modules', (c) => c.json({ modules: ownerModuleGrants(deps.db, known(c.req.param('id')).id) }));
-  app.put('/api/integrations/:id/modules', async (c) => {
-    const id = known(c.req.param('id')).id;
-    const { modules } = await body(c, z.object({ modules: z.array(z.string().max(64)).max(50) }));
-    const saved = setOwnerModuleGrants(deps.db, id, modules);
-    deps.audit.log({ actor: 'user', action: 'integration.modules.set', target: id, detail: { modules: saved } });
-    return c.json({ modules: saved });
   });
 
   registerIntegrationOAuthRoutes(app, service.oauthStore);

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { ApiSession } from '../../../packages/api-types/src/index';
@@ -10,6 +11,8 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { useApi, useAuthState, useAuthStore } from '@/auth/context';
+import { usePairingState, usePairingStore } from '@/pairing/context';
+import { NotificationSettings } from '@/push/NotificationSettings';
 import { errorMessageKey } from '@/api/errors';
 import { LANGS, useI18n, type Lang } from '@/i18n';
 import { formatDate } from '@/lib/format';
@@ -58,6 +61,14 @@ export default function SettingsScreen() {
               {user?.role === 'admin' ? <Text variant="caption" color="warning">{t('settings.admin')}</Text> : null}
             </View>
           </View>
+        </Section>
+
+        <Section title={t('settings.machine')}>
+          <MachineSection />
+        </Section>
+
+        <Section title={t('notify.title')}>
+          <NotificationSettings />
         </Section>
 
         <Section title={t('settings.language')}>
@@ -119,6 +130,55 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** The computer at home this phone is paired with: check the link, change it, or unpair. */
+function MachineSection() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const pairing = usePairingStore();
+  const state = usePairingState();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const check = useMutation({ mutationFn: () => pairing.api.me() });
+
+  if (state.status !== 'paired') {
+    return (
+      <View style={styles.machine} testID="machine-none">
+        <Text color="textMuted">{state.status === 'unpaired' && state.notice === 'revoked' ? t('settings.machineRevoked') : t('settings.machineNone')}</Text>
+        <Button label={t('settings.machinePair')} onPress={() => router.push('/pair')} testID="machine-pair" />
+      </View>
+    );
+  }
+  const { info } = state;
+  const scopes = info.scopes.map((s) => t(`scope.${s}` as const)).join(', ');
+  return (
+    <View style={styles.machine} testID="machine-paired">
+      <Text weight="medium">{t('settings.machinePaired', { name: info.machineLabel })}</Text>
+      <Text variant="caption" color="textMuted">{t('settings.machineDevice', { name: info.deviceLabel })}</Text>
+      <Text variant="caption" color="textMuted">{t('settings.machineScopes', { scopes })}</Text>
+      {check.isSuccess ? <Text color="success" testID="machine-ok">{t('settings.machineOk')}</Text> : null}
+      {check.isError ? <Text color="danger" accessibilityRole="alert" testID="machine-check-error">{t(errorMessageKey(check.error))}</Text> : null}
+      <View style={styles.row}>
+        <Button label={t('settings.machineCheck')} variant="secondary" loading={check.isPending} onPress={() => check.mutate()} testID="machine-check" />
+        <Button label={t('settings.machineChange')} variant="ghost" onPress={() => router.push('/pair')} testID="machine-change" />
+      </View>
+      <Button label={t('settings.machineUnpair')} variant="secondary" onPress={() => setConfirming(true)} testID="machine-unpair" />
+      <ConfirmModal
+        visible={confirming}
+        title={t('settings.unpairTitle')}
+        body={t('settings.unpairBody')}
+        confirmLabel={t('settings.unpairConfirm')}
+        cancelLabel={t('common.cancel')}
+        busy={busy}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setBusy(true);
+          void pairing.unpair().finally(() => { setBusy(false); setConfirming(false); });
+        }}
+      />
+    </View>
+  );
+}
+
 function SessionRow({ session, busy, onRevoke }: { session: ApiSession; busy: boolean; onRevoke: () => void }) {
   const { t, lang } = useI18n();
   const kind = { mobile: t('settings.sessionKindMobile'), machine: t('settings.sessionKindMachine'), web: t('settings.sessionKindWeb') }[session.kind];
@@ -144,5 +204,6 @@ const styles = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius.xl, padding: 14 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  machine: { gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius.xl, padding: 14 },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 12 },
 });

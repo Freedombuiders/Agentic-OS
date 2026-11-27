@@ -1,6 +1,6 @@
 // Cấu hình Worker cho Open AgenticOS cloud. Xem README.md để tạo D1, R2 và các secret.
 // Secret (đặt bằng `wrangler secret put`, không ghi vào đây):
-//   GOOGLE_WEB_CLIENT_SECRET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+//   GOOGLE_WEB_CLIENT_SECRET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, PAIR_SIGNING_KEY
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "agenticos-cloud",
@@ -16,6 +16,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Luật vòng đời R2 (xoá post-media/ sau 14 ngày, incoming/ sau 1 ngày) không khai được ở đây:
+  // đặt bằng `wrangler r2 bucket lifecycle add`, xem mục "Luật vòng đời R2" trong README.md.
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "agenticos-cloud" }],
   "vars": {
     // Client id OAuth của Google được chấp nhận làm `aud`, cách nhau bằng dấu phẩy (iOS, Android, web).
@@ -30,7 +32,10 @@
     "R2_ACCOUNT_ID": "",
     "R2_BUCKET_NAME": "agenticos-cloud",
     // Khoá công khai Ed25519 kiểm chữ ký gói: JSON { "<keyId>": "<base64 32 byte>" }.
-    "PACK_SIGNING_KEYS": "{}"
+    "PACK_SIGNING_KEYS": "{}",
+    // Khoá công khai cũ (JWK EC P-256) còn nhận khi đổi khoá ký vé ghép máy: JSON [ {...}, ... ].
+    // Khoá ký hiện tại (khoá riêng) là secret PAIR_SIGNING_KEY, tạo bằng `npm run pair-key`.
+    "PAIR_PUBLIC_KEYS": "[]"
   },
   // Dọn tệp hết hạn mỗi ngày lúc 03:17 UTC.
   "triggers": { "crons": ["17 3 * * *"] }
