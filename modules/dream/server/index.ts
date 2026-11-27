@@ -1,11 +1,33 @@
-// Dream 100, first version: learn from reference videos the owner pastes. No automatic channel scanning.
-// Every route here is for the owner's pages (every write under /api/m/dream/* is an owner route, src/api/owner.ts);
-// agents get no action to add links, start an analysis, or create or edit a formula.
+// Dream 100: learn from reference channels and videos.
+// D1: the owner pastes video links; each is downloaded, measured, labelled and noted (analyze.ts).
 // D2: formulas (formulas.ts), the morning suggestions (ideas.ts) and the comparison of posts with their formula
 // (compare.ts), fed by learn's durable note feed.
+// D3 (T16–T18 in full): the daily scan of up to 100 channels (scan.ts), off until the owner turns it on; paid sources
+// hold money in the shared spend ledger before every run (modules/_lib/collect/spend.ts). Outliers go into D1's queue.
+// Every route here is for the owner's pages (every write under /api/m/dream/* is an owner route, src/api/owner.ts);
+// agents get no action to add links or channels, start a scan or an analysis, spend money, or create or edit a formula.
 import type { Hono } from 'hono';
 import { defineModule, type ModuleContext } from '../../../src/modules/sdk.js';
+import { apifyIntegration } from '../../_lib/collect/apify-integration.js';
+import { reconcileApifySpend } from '../../_lib/collect/apify-spend.js';
+import { createApifySource, createRssSource, noneSource, type ChannelSource } from '../../_lib/collect/source.js';
+import { listSpend, monthSpent, monthSummary } from '../../_lib/collect/spend.js';
 import { mediaTools } from '../../_lib/media-tools/index.js';
+import {
+  apifyTokens,
+  bucketLabel,
+  isScanDue,
+  listOutliers,
+  listRuns,
+  localClock,
+  markInterruptedRuns,
+  runScan,
+  scanSettings,
+  setChannelStatus,
+  testChannel,
+  getRun as getScanRun,
+  type ScanResult,
+} from './scan.js';
 import {
   cleanTmp,
   getVideo,
@@ -63,7 +85,73 @@ function queueFor(ctx: ModuleContext): JobQueue {
 
 /** Wait until no job runs (tests). */
 export async function _idle(ctx: ModuleContext): Promise<void> {
+  await scans.get(ctx.id);
   await queues.get(ctx.id)?.idle();
+}
+
+// ── daily scan ────────────────────────────────────────────────────────
+
+/** How often the scan's due time is checked (timers do not run while the machine is off; start() checks too). */
+const SCAN_CHECK_MS = 5 * 60_000;
+const scans = new Map<string, Promise<ScanResult>>();
+const scanStops = new Map<string, AbortController>();
+
+/** Test hook: the channel sources (fakes in tests). */
+let sourcesOverride: ((ctx: ModuleContext) => ChannelSource[]) | null = null;
+export function _setSourcesForTests(fn: ((ctx: ModuleContext) => ChannelSource[]) | null): void {
+  sourcesOverride = fn;
+}
+
+/** Free YouTube RSS first, then Apify (with Dream's budget), then "no source". A new provider is one more entry. */
+export function sourcesFor(ctx: ModuleContext): ChannelSource[] {
+  if (sourcesOverride) return sourcesOverride(ctx);
+  return [
+    createRssSource(),
+    createApifySource({
+      db: ctx.db,
+      module: 'dream',
+      tokens: () => apifyTokens(ctx),
+      budgetUsd: () => scanSettings(ctx).budgetUsd,
+      reserveUsd: () => scanSettings(ctx).reserveUsd,
+      log: (line) => ctx.log.info({ line }, 'dream: apify'),
+    }),
+    noneSource,
+  ];
+}
+
+const today = (ctx: ModuleContext, now = Date.now()) => localClock(now, scanSettings(ctx).timezone).day;
+
+/** Start today's scan in the background (one at a time). After it, the outliers' analyses start. */
+function startScan(ctx: ModuleContext, trigger: 'schedule' | 'manual'): { started: boolean; day: string } {
+  const day = today(ctx);
+  if (scans.has(ctx.id)) return { started: false, day };
+  const ctrl = new AbortController();
+  scanStops.set(ctx.id, ctrl);
+  const p = runScan(ctx, day, { sources: sourcesFor(ctx), trigger, signal: ctrl.signal })
+    .then((r) => {
+      if (r.queued.length) queueFor(ctx).kick();
+      return r;
+    })
+    .catch((err) => {
+      ctx.log.error({ err }, 'dream: lượt quét lỗi');
+      return { state: 'done', run: getScanRun(ctx, day) ?? null, queued: [] } as ScanResult;
+    })
+    .finally(() => {
+      scans.delete(ctx.id);
+      scanStops.delete(ctx.id);
+    });
+  scans.set(ctx.id, p);
+  return { started: true, day };
+}
+
+/** The scheduler: when the scan is on and today's run is due (06:00, caught up for 6 hours). */
+export function scanTick(ctx: ModuleContext, now = Date.now()): boolean {
+  const s = scanSettings(ctx);
+  if (!s.enabled) return false;
+  const day = localClock(now, s.timezone).day;
+  const run = getScanRun(ctx, day);
+  if (!isScanDue(now, s.hour, s.timezone, Boolean(run && run.status !== 'interrupted'))) return false;
+  return startScan(ctx, 'schedule').started;
 }
 
 function brainFolder(ctx: ModuleContext): string | null {
@@ -151,7 +239,13 @@ function routes(app: Hono, ctx: ModuleContext): void {
     const counts = new Map(
       (ctx.db.prepare("SELECT channel_id, COUNT(*) AS n FROM dream_videos WHERE channel_id IS NOT NULL AND status = 'done' GROUP BY channel_id").all() as { channel_id: string; n: number }[]).map((r) => [r.channel_id, r.n]),
     );
-    return c.json({ items: listChannels(ctx).map((ch) => ({ ...ch, videos: counts.get(ch.id) ?? 0 })), max: MAX_CHANNELS });
+    const tracked = new Map(
+      (ctx.db.prepare('SELECT channel_id, COUNT(*) AS n, SUM(CASE WHEN picked_day IS NOT NULL THEN 1 ELSE 0 END) AS hot, SUM(CASE WHEN posted_at >= ? THEN 1 ELSE 0 END) AS week FROM dream_tracked GROUP BY channel_id').all(Date.now() - 7 * 86_400_000) as { channel_id: string; n: number; hot: number; week: number }[]).map((r) => [r.channel_id, r]),
+    );
+    return c.json({
+      items: listChannels(ctx).map((ch) => ({ ...ch, videos: counts.get(ch.id) ?? 0, tracked: tracked.get(ch.id)?.n ?? 0, outliers: tracked.get(ch.id)?.hot ?? 0, perWeek: tracked.get(ch.id)?.week ?? 0 })),
+      max: MAX_CHANNELS,
+    });
   });
 
   app.post('/channels', async (c) => {
@@ -160,6 +254,78 @@ function routes(app: Hono, ctx: ModuleContext): void {
     const r = addChannels(ctx, { text: str(b.text) ?? '', why: str(b.why), folderId });
     return c.json(r, r.added.length ? 201 : 200);
   });
+
+  // ── daily scan ───────────────────────────────────────────────────────
+
+  app.get('/scan', (c) => {
+    const s = scanSettings(ctx);
+    const day = today(ctx);
+    const channels = listChannels(ctx);
+    return c.json({
+      settings: s,
+      today: day,
+      running: scans.has(ctx.id),
+      run: getScanRun(ctx, day) ?? null,
+      runs: listRuns(ctx, 14),
+      apify: { tokens: apifyTokens(ctx).length, spentUsd: monthSpent(ctx.db, { provider: 'apify', module: 'dream' }) },
+      spend: monthSummary(ctx.db),
+      channels: {
+        active: channels.filter((ch) => ch.status === 'active').length,
+        paused: channels.filter((ch) => ch.status === 'paused').length,
+        error: channels.filter((ch) => ch.status === 'error').length,
+        needApify: channels.filter((ch) => ['tiktok', 'instagram', 'facebook'].includes(ch.platform)).length,
+      },
+    });
+  });
+
+  app.put('/scan/settings', async (c) => {
+    const b = await body(c);
+    const n = (v: unknown, min: number, max: number, label: string): number | null => {
+      if (v === undefined || v === null || v === '') return null;
+      const x = typeof v === 'number' ? v : Number(v);
+      if (!Number.isFinite(x) || x < min || x > max) throw new ChannelError(`${label} phải từ ${min} đến ${max}.`);
+      return x;
+    };
+    if (typeof b.enabled === 'boolean') ctx.settings.set('scan_enabled', b.enabled);
+    const budget = n(b.budgetUsd, 0, 10_000, 'Ngân sách Apify mỗi tháng');
+    if (budget !== null) ctx.settings.set('apify_budget_usd', budget);
+    const reserve = n(b.reserveUsd, 0.01, 100, 'Số giữ trước mỗi lượt chạy');
+    if (reserve !== null) ctx.settings.set('apify_reserve_usd', reserve);
+    const threshold = n(b.threshold, 1.5, 50, 'Ngưỡng video nổi bật');
+    if (threshold !== null) ctx.settings.set('outlier_ratio', threshold);
+    const hour = n(b.hour, 0, 23, 'Giờ quét');
+    if (hour !== null) ctx.settings.set('scan_hour', Math.round(hour));
+    return c.json({ ok: true, settings: scanSettings(ctx) });
+  });
+
+  /** "Quét ngay": today's run now, if today has not run yet. */
+  app.post('/scan/run', (c) => {
+    const day = today(ctx);
+    const run = getScanRun(ctx, day);
+    if (run && run.status !== 'interrupted') {
+      return c.json({ error: { code: 'conflict', message: run.status === 'running' ? 'Lượt quét hôm nay đang chạy.' : 'Hôm nay đã quét. Mỗi ngày chỉ quét một lượt; muốn xem một kênh ngay thì bấm "Thử kênh này".' } }, 409);
+    }
+    const r = startScan(ctx, 'manual');
+    if (!r.started) return c.json({ error: { code: 'conflict', message: 'Lượt quét hôm nay đang chạy.' } }, 409);
+    return c.json({ ok: true, day: r.day }, 202);
+  });
+
+  /** "Thử kênh này": scan one channel now and show what came back (paid sources still hold money first). */
+  app.post('/channels/:id/test', async (c) => {
+    const r = await testChannel(ctx, c.req.param('id'), sourcesFor(ctx));
+    return c.json(r);
+  });
+
+  app.post('/channels/:id/status', async (c) => {
+    const b = await body(c);
+    const status = str(b.status);
+    if (status !== 'active' && status !== 'paused') throw new ChannelError('Trạng thái phải là active hoặc paused.');
+    return c.json(setChannelStatus(ctx, c.req.param('id'), status));
+  });
+
+  app.get('/outliers', (c) => c.json({ items: listOutliers(ctx).map((o) => ({ ...o, age_label: bucketLabel(o.age_bucket as string | null) })) }));
+
+  app.get('/spend', (c) => c.json({ summary: monthSummary(ctx.db), items: listSpend(ctx.db, { limit: 100 }) }));
 
   app.patch('/channels/:id', async (c) => {
     const b = await body(c);
@@ -298,6 +464,8 @@ function routes(app: Hono, ctx: ModuleContext): void {
 }
 
 export default defineModule({
+  // Apify is shared with Radar (the registry keeps the first module's copy of the same definition)
+  integrations: [apifyIntegration],
   routes,
 
   start(ctx) {
@@ -305,6 +473,16 @@ export default defineModule({
     if (removed) ctx.log.info({ removed }, 'dream: đã dọn thư mục tạm còn sót');
     requeueInterrupted(ctx);
     queueFor(ctx).kick();
+
+    // daily scan: close what a crash left open (the run row, Apify runs and their money), then the scheduler
+    const interrupted = markInterruptedRuns(ctx);
+    if (interrupted) ctx.log.warn({ interrupted }, 'dream: lượt quét bị gián đoạn');
+    void reconcileApifySpend(ctx.db, { tokens: apifyTokens(ctx), module: 'dream' })
+      .then((r) => { if (r.settled || r.open) ctx.log.info(r, 'dream: đối soát lượt chạy Apify dở'); })
+      .catch((err) => ctx.log.warn({ err }, 'dream: không đối soát được Apify'));
+    const tick = () => { try { scanTick(ctx); } catch (err) { ctx.log.error({ err }, 'dream: lịch quét lỗi'); } };
+    tick();
+    ctx.schedule.every('scan', SCAN_CHECK_MS, tick);
 
     const { ideas, comparer } = servicesFor(ctx);
     // comparison: catch up on learn's feed and on notes written while dream was off, then poll
@@ -324,6 +502,8 @@ export default defineModule({
   },
 
   async stop(ctx) {
+    scanStops.get(ctx.id)?.abort();
+    await scans.get(ctx.id);
     const q = queues.get(ctx.id);
     queues.delete(ctx.id);
     services.delete(ctx.id);

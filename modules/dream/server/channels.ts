@@ -1,5 +1,6 @@
 // Reference channels the owner wants to learn from. Up to 100, checked here (not only in the page).
-// Each channel is a row in dream_channels and a note dream-100/kenh/<slug>.md (loai: kenh-dream). No scanning.
+// Each channel is a row in dream_channels and a note dream-100/kenh/<slug>.md (loai: kenh-dream). The daily scan (scan.ts)
+// reads active channels; its state (status, consecutive failure days, last error, medians) lives on the row.
 import crypto from 'node:crypto';
 import type { ModuleContext } from '../../../src/modules/sdk.js';
 
@@ -23,6 +24,16 @@ export interface ChannelRow {
   folder_id: string;
   note_path: string | null;
   created_at: number;
+  /** active: scanned daily; paused: by the owner; error: failed 3 days in a row */
+  status: 'active' | 'paused' | 'error';
+  source: string | null;
+  last_error: string | null;
+  fail_days: number;
+  last_fail_day: string | null;
+  last_scan_at: number | null;
+  last_scan_day: string | null;
+  median_views: number | null;
+  medians_json: string | null;
 }
 
 export class ChannelError extends Error {
@@ -99,7 +110,7 @@ export interface AddResult {
 }
 
 const channelBody = (c: ParsedChannel, why: string | null) =>
-  `# ${c.handle}\n\nKênh mẫu trên ${c.platform}: ${c.url}\n\n## Học gì ở kênh này\n\n${why?.trim() || '(chưa ghi)'}\n\nVideo đã phân tích của kênh này nằm ở dream-100/video/ và có liên kết về ghi chú này.\n`;
+  `# ${c.handle}\n\nKênh mẫu trên ${c.platform}: ${c.url}\n\n## Học gì ở kênh này\n\n${why?.trim() || '(chưa ghi)'}\n\nVideo nổi bật và video đã phân tích của kênh này nằm ở dream-100/video/ và có liên kết về ghi chú này. Khi bật quét hằng ngày, máy ghi trung vị lượt xem (trung_vi_xem) và lần quét gần nhất (quet_luc) vào đầu ghi chú.\n`;
 
 /** A free note path dream-100/kenh/<slug>.md in `folderId`. */
 function freeChannelPath(ctx: Pick<ModuleContext, 'brain'>, folderId: string, handle: string): string {
@@ -142,11 +153,10 @@ export function addChannels(ctx: Pick<ModuleContext, 'db' | 'brain'>, input: { t
       channelBody(parsed, why),
       { message: `Dream 100: thêm kênh ${parsed.handle}` },
     );
-    const row: ChannelRow = { id, platform: parsed.platform, url: parsed.url, handle: parsed.handle, why, folder_id: input.folderId, note_path: relPath, created_at: Date.now() };
     ctx.db
       .prepare('INSERT INTO dream_channels (id, platform, url, handle, why, folder_id, note_path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(row.id, row.platform, row.url, row.handle, row.why, row.folder_id, row.note_path, row.created_at);
-    out.added.push(row);
+      .run(id, parsed.platform, parsed.url, parsed.handle, why, input.folderId, relPath, Date.now());
+    out.added.push(getChannel(ctx, id)!);
   }
   return out;
 }
@@ -168,5 +178,8 @@ export function updateWhy(ctx: Pick<ModuleContext, 'db' | 'brain'>, id: string, 
 /** Stop following: the row goes, the note stays (it is the owner's knowledge now). */
 export function removeChannel(ctx: Pick<ModuleContext, 'db'>, id: string): boolean {
   ctx.db.prepare('UPDATE dream_videos SET channel_id = NULL WHERE channel_id = ?').run(id);
+  // the scan history of the channel goes with it (analysed videos and their notes stay)
+  ctx.db.prepare('DELETE FROM dream_metrics WHERE video_id IN (SELECT id FROM dream_tracked WHERE channel_id = ?)').run(id);
+  ctx.db.prepare('DELETE FROM dream_tracked WHERE channel_id = ?').run(id);
   return ctx.db.prepare('DELETE FROM dream_channels WHERE id = ?').run(id).changes > 0;
 }
