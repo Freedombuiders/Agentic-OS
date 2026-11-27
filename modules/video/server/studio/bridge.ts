@@ -5,17 +5,31 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { PROJECT_ROOT } from '../paths.js';
 
 export type ToolCall = (name: string, args: Record<string, unknown>) => Promise<string>;
+
+/**
+ * RocketFlow is an optional, separately installed browser extension with its own MCP server; it is not part of this
+ * repo. Without it the Studio tab's RocketFlow features are simply off: nothing is spawned at start, nothing is logged,
+ * and calls answer with this error (HTTP 503 from the routes). See modules/video/README.md "RocketFlow (tuỳ chọn)".
+ */
+export class RocketFlowUnavailableError extends Error {
+  constructor() {
+    super('RocketFlow chưa được cài trên máy này nên tính năng này đang tắt. Muốn dùng: cài RocketFlow, đặt ROCKETFLOW_MCP_SERVER tới file rocketflow/mcp-server/index.mjs rồi khởi động lại ứng dụng.');
+    this.name = 'RocketFlowUnavailableError';
+  }
+}
 /** One persistent connection: opening a process per poll would exhaust RocketFlow's ports. */
 export class RocketFlowBridge {
   private connecting?: Promise<Client>;
   private closing = false;
   constructor(private readonly serverOverride?: string) {}
-  /** ROCKETFLOW_MCP_SERVER, or the extension checked out next to the app. */
+  /** ROCKETFLOW_MCP_SERVER, or (optional) the extension checked out next to the app. */
   get serverPath(): string { return this.serverOverride ?? (process.env.ROCKETFLOW_MCP_SERVER || path.resolve(PROJECT_ROOT, '../rocketflow-extension/rocketflow/mcp-server/index.mjs')); }
+  /** True only when the RocketFlow MCP server file exists; false means the feature stays off. */
+  available(): boolean { try { return fs.existsSync(this.serverPath); } catch { return false; } }
   private connect(): Promise<Client> {
     if (!this.connecting) {
       this.connecting = (async () => {
-        if (!fs.existsSync(this.serverPath)) throw new Error('Không tìm thấy RocketFlow MCP. Đặt ROCKETFLOW_MCP_SERVER tới file rocketflow/mcp-server/index.mjs rồi khởi động lại ứng dụng.');
+        if (!this.available()) throw new RocketFlowUnavailableError();
         const client = new Client({ name: 'aios-video-studio', version: '1.0.0' });
         const env: Record<string, string> = { ...process.env as Record<string, string>, ROCKETFLOW_APP_LOCAL: '1', ROCKETFLOW_MCP_PORTS: '17898' };
         delete env.ROCKETFLOW_APP_TOKEN;
