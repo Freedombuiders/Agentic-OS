@@ -3,14 +3,13 @@ import type { LayerConfig, RadarConfig } from '../types.js';
 import { runActor } from './apify.js';
 import { collectLayer, type CollectContext } from './index.js';
 import { mapAd, mapGroupPost, groupCommentsByPost } from './sources.js';
-import { collectVnChatter, collectX, parseGrokOutput } from './x-grok.js';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function layerConfig(over: Partial<LayerConfig> = {}): LayerConfig {
   return {
     key: 'world', label: 'Thế giới', time: '12:00', enabled: true, description: '', fbGroups: [], fbPages: [], instagram: [],
-    adLibrary: { enabled: false, country: 'VN', queries: [], pageUrls: [] }, x: { enabled: false, accounts: [], queries: [], vnCheck: false },
+    adLibrary: { enabled: false, country: 'VN', queries: [], pageUrls: [] },
     reddit: { enabled: false, subreddits: [] }, hackerNews: { enabled: false, minPoints: 50 }, youtube: { enabled: false, channels: [] },
     tiktok: { enabled: false, queries: [], accounts: [] }, threads: { enabled: false, queries: [], accounts: [] }, github: { enabled: false, queries: [] },
     news: { enabled: false, rss: [] }, professions: [], aiOnly: false, topics: [], windowHours: 24, firstWindowHours: 168, maxPerSource: 10, commentPosts: 5, ...over,
@@ -70,45 +69,6 @@ describe('mapping', () => {
   });
 });
 
-const POST = { author: 'bcherny', text: 'hello', url: 'https://x.com/bcherny/status/1', posted_at: '2026-10-16T10:00:00Z', likes: 10, reposts: 2, quotes: null, replies: 1, bookmarks: 3, views: null };
-
-describe('grok', () => {
-  it('parses several envelope shapes', () => {
-    const inner = { posts: [POST] };
-    expect(parseGrokOutput(JSON.stringify(inner), 'posts')).toEqual(inner);
-    expect(parseGrokOutput(JSON.stringify({ structured_output: inner }), 'posts')).toEqual(inner);
-    expect(parseGrokOutput(JSON.stringify({ result: JSON.stringify(inner) }), 'posts')).toEqual(inner);
-    expect(parseGrokOutput(JSON.stringify({ result: 'Here you go:\n```json\n' + JSON.stringify(inner) + '\n```' }), 'posts')).toEqual(inner);
-    expect(parseGrokOutput(`log line\n${JSON.stringify({ type: 'result', output: inner })}`, 'posts')).toEqual(inner);
-    expect(parseGrokOutput('nothing', 'posts')).toBeNull();
-  });
-  it('collects X posts, drops ones without status url, dedupes', async () => {
-    const execGrok = vi.fn(async () => JSON.stringify({ structured_output: { posts: [POST, POST, { ...POST, url: 'https://x.com/bcherny' }] } }));
-    const r = await collectX(ctxOf(layerConfig(), { execGrok }), ['bcherny'], []);
-    expect(r.items).toHaveLength(1);
-    expect(r.items[0]).toMatchObject({ kind: 'x', via: 'grok', sourceName: '@bcherny', metrics: { likes: 10, reposts: 2, saves: 3, replies: 1 } });
-    expect(r.sources[0]).toMatchObject({ name: '@bcherny', ok: true, count: 1 });
-  });
-  it('batches accounts by six', async () => {
-    const execGrok = vi.fn(async () => JSON.stringify({ posts: [] }));
-    await collectX(ctxOf(layerConfig(), { execGrok }), Array.from({ length: 13 }, (_, i) => `a${i}`), ['ai']);
-    expect(execGrok).toHaveBeenCalledTimes(4);
-  });
-  it('stops on Not signed in without retrying', async () => {
-    const execGrok = vi.fn(async () => { throw new Error('Not signed in'); });
-    const r = await collectX(ctxOf(layerConfig(), { execGrok }), Array.from({ length: 13 }, (_, i) => `a${i}`), []);
-    expect(execGrok).toHaveBeenCalledTimes(1);
-    expect(r.items).toEqual([]);
-    expect(r.sources.every((s) => !s.ok && s.error?.includes('Grok chưa đăng nhập'))).toBe(true);
-    expect(r.notes[0]).toContain('Grok chưa đăng nhập');
-  });
-  it('reads VN chatter', async () => {
-    const execGrok = async () => JSON.stringify({ result: JSON.stringify({ topics: [{ topic: 'Claude Code', posts: 12, examples: ['a'] }] }) });
-    expect(await collectVnChatter(ctxOf(layerConfig(), { execGrok }), 3)).toEqual({ topics: [{ topic: 'Claude Code', posts: 12, examples: ['a'] }] });
-    expect(await collectVnChatter(ctxOf(layerConfig(), { execGrok: async () => { throw new Error('Not signed in'); } }), 3)).toBeNull();
-  });
-});
-
 describe('collectLayer', () => {
   it('without a token notes the skip, never throws, and still reads free sources', async () => {
     const fetchImpl = (async (url: string | URL | Request) => {
@@ -144,10 +104,10 @@ describe('failureNotes', () => {
     const notes = failureNotes([
       { kind: 'reddit', name: 'r/A', via: 'rss', ok: false, count: 0, error: 'fetch failed' },
       { kind: 'reddit', name: 'r/B', via: 'rss', ok: false, count: 0, error: 'fetch failed' },
-      { kind: 'x', name: '@a', via: 'grok', ok: false, count: 0, error: 'Grok chưa đăng nhập' },
+      { kind: 'tiktok', name: '@a', via: 'rsshub', ok: false, count: 0, error: 'RSSHub chưa chạy' },
       { kind: 'hn', name: 'Hacker News', via: 'api', ok: true, count: 3 },
       { kind: 'fb_group', name: 'Nhóm A', via: 'apify', ok: false, count: 0, error: 'Chưa có Apify token.' },
-    ], ['Grok chưa đăng nhập. Bỏ qua X.', 'Chưa có Apify token — bỏ qua Facebook.']);
+    ], ['RSSHub chưa chạy. Bỏ qua TikTok.', 'Chưa có Apify token — bỏ qua Facebook.']);
     expect(notes).toEqual(['Reddit: không đọc được r/A, r/B (fetch failed).']);
   });
 });

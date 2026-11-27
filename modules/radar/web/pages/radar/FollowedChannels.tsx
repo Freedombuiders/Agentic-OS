@@ -1,4 +1,4 @@
-/** Radar › Kênh & lịch: one place to follow Facebook, X, Threads, TikTok, YouTube and Instagram channels across the three layers. */
+/** Radar › Kênh & lịch: one place to follow Facebook, Threads, TikTok, YouTube and Instagram channels across the three layers. */
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { Link } from 'wouter-preact';
@@ -9,16 +9,16 @@ import { LAYER_LABEL, LAYER_ORDER, type LayerConfig, type LayerKey, type RadarCo
 import { CHANNEL_LABEL, parseChannel, socialHandle, type ChannelPlatform } from '../../../server/channels';
 
 type Platform = ChannelPlatform | 'auto';
-type Section = 'facebook' | 'x' | 'threads' | 'tiktok' | 'youtube' | 'instagram';
+type Section = 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'instagram';
 /** Platforms whose layer block has its own on/off switch. */
-type Toggled = 'x' | 'threads' | 'tiktok' | 'youtube';
+type Toggled = 'threads' | 'tiktok' | 'youtube';
 
 interface Entry { platform: ChannelPlatform; layer: LayerKey; index: number; name: string; url: string; off: boolean; key: string }
 
-const SECTIONS: Section[] = ['facebook', 'x', 'threads', 'tiktok', 'youtube', 'instagram'];
-const SECTION_TITLE: Record<Section, string> = { facebook: 'Facebook', x: 'X (Twitter)', threads: 'Threads', tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' };
-const TOGGLED: Toggled[] = ['x', 'threads', 'tiktok', 'youtube'];
-const PLATFORM_ORDER: ChannelPlatform[] = ['fb_group', 'fb_page', 'x', 'threads', 'tiktok', 'youtube', 'instagram'];
+const SECTIONS: Section[] = ['facebook', 'threads', 'tiktok', 'youtube', 'instagram'];
+const SECTION_TITLE: Record<Section, string> = { facebook: 'Facebook', threads: 'Threads', tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' };
+const TOGGLED: Toggled[] = ['threads', 'tiktok', 'youtube'];
+const PLATFORM_ORDER: ChannelPlatform[] = ['fb_group', 'fb_page', 'threads', 'tiktok', 'youtube', 'instagram'];
 
 const ytUrl = (id: string) => (/^https?:\/\//.test(id) ? id : /^UC[\w-]{22}$/.test(id) ? `https://www.youtube.com/channel/${id}` : `https://www.youtube.com/@${id.replace(/^@/, '')}`);
 
@@ -34,10 +34,6 @@ function entriesOf(cfg: RadarConfig): Entry[] {
     l.instagram.forEach((h, index) => {
       const handle = socialHandle(h, 'instagram');
       out.push({ platform: 'instagram', layer, index, name: `@${handle}`, url: `https://www.instagram.com/${handle}/`, off: false, key: handle.toLowerCase() });
-    });
-    l.x.accounts.forEach((h, index) => {
-      const handle = socialHandle(h, 'x');
-      out.push({ platform: 'x', layer, index, name: `@${handle}`, url: `https://x.com/${handle}`, off: !l.x.enabled, key: handle.toLowerCase() });
     });
     l.threads.accounts.forEach((h, index) => {
       const handle = socialHandle(h, 'threads');
@@ -76,8 +72,8 @@ export function FollowedChannels({ cfg, onChange, tools }: {
   function add() {
     if (!parsed) {
       setError(platform === 'auto' && link.trim() && !/[./]/.test(link)
-        ? 'Chỉ có tên tài khoản thì hãy chọn nền tảng (Threads, TikTok, X…) ở ô bên trái.'
-        : 'Không nhận ra link. Dán link nhóm/trang Facebook hoặc trang cá nhân X, Threads, TikTok, YouTube, Instagram, ví dụ https://www.threads.net/@openai.');
+        ? 'Chỉ có tên tài khoản thì hãy chọn nền tảng (Threads, TikTok, YouTube…) ở ô bên trái.'
+        : 'Không nhận ra link. Dán link nhóm/trang Facebook hoặc trang cá nhân Threads, TikTok, YouTube, Instagram, ví dụ https://www.threads.net/@openai.');
       return;
     }
     const key = (parsed.platform === 'fb_group' || parsed.platform === 'fb_page' ? parsed.url : parsed.handle).toLowerCase();
@@ -89,7 +85,6 @@ export function FollowedChannels({ cfg, onChange, tools }: {
     if (parsed.platform === 'fb_group') next.fbGroups = [...l.fbGroups, { name: label, url: parsed.url, profession: '', mode: 'auto', enabled: true }];
     if (parsed.platform === 'fb_page') next.fbPages = [...l.fbPages, { name: label, url: parsed.url, enabled: true }];
     if (parsed.platform === 'instagram') next.instagram = [...l.instagram, parsed.handle];
-    if (parsed.platform === 'x') next.x = { ...l.x, enabled: true, accounts: [...l.x.accounts, parsed.handle] };
     if (parsed.platform === 'threads') next.threads = { ...l.threads, enabled: true, accounts: [...l.threads.accounts, parsed.handle] };
     if (parsed.platform === 'tiktok') next.tiktok = { ...l.tiktok, enabled: true, accounts: [...l.tiktok.accounts, parsed.handle] };
     if (parsed.platform === 'youtube') next.youtube = { ...l.youtube, enabled: true, channels: [...l.youtube.channels, { name: label, channelId: parsed.handle }] };
@@ -104,7 +99,6 @@ export function FollowedChannels({ cfg, onChange, tools }: {
     if (e.platform === 'fb_group') next.fbGroups = drop(l.fbGroups);
     if (e.platform === 'fb_page') next.fbPages = drop(l.fbPages);
     if (e.platform === 'instagram') next.instagram = drop(l.instagram);
-    if (e.platform === 'x') next.x = { ...l.x, accounts: drop(l.x.accounts) };
     if (e.platform === 'threads') next.threads = { ...l.threads, accounts: drop(l.threads.accounts) };
     if (e.platform === 'tiktok') next.tiktok = { ...l.tiktok, accounts: drop(l.tiktok.accounts) };
     if (e.platform === 'youtube') next.youtube = { ...l.youtube, channels: drop(l.youtube.channels) };
@@ -127,7 +121,7 @@ export function FollowedChannels({ cfg, onChange, tools }: {
     : null;
 
   return (
-    <Card title="Kênh theo dõi" aside="Dán link Facebook, X, Threads, TikTok, YouTube hoặc Instagram. Bấm Lưu ở cuối trang để áp dụng.">
+    <Card title="Kênh theo dõi" aside="Dán link Facebook, Threads, TikTok, YouTube hoặc Instagram. Bấm Lưu ở cuối trang để áp dụng.">
       <div class="flex flex-wrap items-center gap-2">
         <select class={`${INPUT} h-9 text-[13px]`} aria-label="Nền tảng" value={platform} onChange={(e) => { setPlatform((e.target as HTMLSelectElement).value as Platform); setError(null); }}>
           <option value="auto">Tự nhận từ link</option>
@@ -185,9 +179,6 @@ function readiness(section: Section, tools: RadarStatus['tools'] | undefined): {
       return rss
         ? { ok: false, text: 'Đọc qua RSSHub, nhưng Instagram thường chặn khi RSSHub chưa có cookie tài khoản phụ (INSTAGRAM_COOKIE).' }
         : { ok: false, text: 'Chưa có RSSHub hay Apify token nên chưa đọc được.', fix: true };
-    case 'x':
-      if (tools.grok.installed) return { ok: true, text: 'Đọc qua agent radar-analyst (Grok)' };
-      return { ok: false, text: 'Chưa có agent radar-analyst nên chưa đọc được X. Thêm agent từ mẫu của module Radar.' };
     case 'threads':
       if (rss) return { ok: true, text: 'Đọc qua RSSHub (miễn phí), cả tài khoản lẫn tìm theo từ khoá' };
       return apify ? { ok: false, text: 'Tài khoản Threads cần RSSHub; Apify chỉ tìm theo từ khoá.', fix: true } : { ok: false, text: 'Chưa có RSSHub nên chưa đọc được.', fix: true };

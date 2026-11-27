@@ -133,15 +133,4 @@ describe('runLayer end to end', () => {
     expect(done.status).toBe('ok');
     expect(isLayerBusy('nganh')).toBe(false);
   });
-
-  it('world layer asks what Vietnamese X discusses', async () => {
-    let asked = 0;
-    const d = {
-      ...deps([ai('https://x.com/a/status/1', { layer: 'world', kind: 'x', sourceName: '@a', text: 'Claude Code agents on laptops', metrics: { likes: 500 } })]),
-      vnChatter: async () => { asked++; return { topics: [{ topic: 'ChatGPT', posts: 10, examples: [] }] }; },
-    };
-    const run = await runLayer('world', { trigger: 'manual', deps: d });
-    expect(run.status).toBe('ok');
-    expect(asked).toBe(1);
-  });
 });

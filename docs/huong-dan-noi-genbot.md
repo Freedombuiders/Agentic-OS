@@ -89,6 +89,6 @@ Không có khoá trong file này. `http://` chỉ dùng khi GenBot chạy trên 
 
 Bot GenBot chỉ trả lời bằng chữ, không đọc file, không tìm trên mạng. Các chỗ trước đây cần runtime khác đã tự tắt và báo rõ:
 
-- **Radar: nguồn X** (cần Grok tìm trực tiếp trên X). Báo cáo ghi "Nguồn X đang tắt"; các nguồn khác vẫn chạy.
+- **Radar: nguồn X** (cần Grok tìm trực tiếp trên X). Đã xoá hẳn cùng phần cài đặt X; các nguồn khác vẫn chạy.
 - **KOL Studio: "ChatGPT (Codex)" làm agent viết nội dung.** Chọn một bot GenBot thay thế. (Tạo ảnh bằng ChatGPT qua Codex là nhà cung cấp ảnh, không phải agent, nên vẫn giữ.)
 - **Video Studio: tạo video bằng trò chuyện** (cần agent đọc file và chạy công cụ). Dựng video quay sẵn vẫn dùng được.

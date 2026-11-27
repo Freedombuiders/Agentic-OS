@@ -21,25 +21,27 @@ describe('parseChannel', () => {
     expect(parseChannel('https://www.facebook.com/share/p/xyz/')).toBeNull();
   });
 
-  it('reads Instagram and X profile links but not post links', () => {
+  it('reads Instagram profile links but not post links', () => {
     expect(parseChannel('https://www.instagram.com/openai/?hl=vi')).toEqual({ platform: 'instagram', handle: 'openai', url: 'https://www.instagram.com/openai/' });
     expect(parseChannel('https://www.instagram.com/p/Cabc123/')).toBeNull();
-    expect(parseChannel('https://twitter.com/karpathy')).toEqual({ platform: 'x', handle: 'karpathy', url: 'https://x.com/karpathy' });
-    expect(parseChannel('x.com/bcherny/status/123')).toMatchObject({ platform: 'x', handle: 'bcherny' });
-    expect(parseChannel('https://x.com/search?q=claude')).toBeNull();
+  });
+
+  it('does not take X (Twitter) links: Radar no longer reads X', () => {
+    expect(parseChannel('https://twitter.com/karpathy')).toBeNull();
+    expect(parseChannel('x.com/bcherny')).toBeNull();
   });
 
   it('needs a platform hint for a bare handle', () => {
     expect(parseChannel('@karpathy')).toBeNull();
-    expect(parseChannel('@karpathy', 'x')).toEqual({ platform: 'x', handle: 'karpathy', url: 'https://x.com/karpathy' });
+    expect(parseChannel('@karpathy', 'instagram')).toEqual({ platform: 'instagram', handle: 'karpathy', url: 'https://www.instagram.com/karpathy/' });
     expect(parseChannel('nasa.gov', 'instagram')).toMatchObject({ platform: 'instagram', handle: 'nasa.gov' });
     expect(parseChannel('comailo', 'fb_group')).toMatchObject({ platform: 'fb_group', url: 'https://www.facebook.com/groups/comailo' });
-    expect(parseChannel('two words', 'x')).toBeNull();
-    expect(parseChannel('a_name_that_is_too_long', 'x')).toBeNull();
+    expect(parseChannel('two words', 'instagram')).toBeNull();
+    expect(parseChannel('a_name_that_is_much_too_long_for_ig', 'instagram')).toBeNull();
   });
 
   it('lets the link win over the hint', () => {
-    expect(parseChannel('https://www.instagram.com/openai/', 'x')).toMatchObject({ platform: 'instagram' });
+    expect(parseChannel('https://www.instagram.com/openai/', 'tiktok')).toMatchObject({ platform: 'instagram' });
     expect(parseChannel('https://www.facebook.com/groups/abc', 'fb_page')).toMatchObject({ platform: 'fb_group' });
   });
 
@@ -64,8 +66,8 @@ describe('parseChannel', () => {
 describe('socialHandle', () => {
   it('normalises stored links, @names and names', () => {
     expect(socialHandle('https://www.instagram.com/openai/', 'instagram')).toBe('openai');
-    expect(socialHandle('@karpathy', 'x')).toBe('karpathy');
-    expect(socialHandle(' steipete ', 'x')).toBe('steipete');
+    expect(socialHandle('@karpathy', 'instagram')).toBe('karpathy');
+    expect(socialHandle(' steipete ', 'threads')).toBe('steipete');
     expect(socialHandle('https://www.threads.net/@zuck', 'threads')).toBe('zuck');
     expect(socialHandle('@openai', 'tiktok')).toBe('openai');
   });
