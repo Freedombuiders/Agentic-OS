@@ -26,7 +26,79 @@ export interface Channel {
   note_path: string | null;
   created_at: number;
   videos: number;
+  status: 'active' | 'paused' | 'error';
+  source: string | null;
+  last_error: string | null;
+  fail_days: number;
+  last_scan_at: number | null;
+  median_views: number | null;
+  /** videos seen by the scan, outliers picked, videos posted in the last 7 days */
+  tracked: number;
+  outliers: number;
+  perWeek: number;
 }
+
+export interface ScanRun {
+  day: string;
+  trigger: 'schedule' | 'manual';
+  status: 'running' | 'ok' | 'budget' | 'failed' | 'interrupted';
+  channels: number;
+  scanned: number;
+  failed: number;
+  skipped: number;
+  new_videos: number;
+  outliers: number;
+  cost_usd: number;
+  cost_unknown: number;
+  log: string | null;
+  started_at: number;
+  finished_at: number | null;
+}
+
+export interface ScanDto {
+  settings: { enabled: boolean; budgetUsd: number; reserveUsd: number; threshold: number; hour: number; timezone: string };
+  today: string;
+  running: boolean;
+  run: ScanRun | null;
+  runs: ScanRun[];
+  apify: { tokens: number; spentUsd: number };
+  spend: { month: string; totalUsd: number; lines: { provider: string; module: string; usd: number; runs: number }[]; unknown: number; open: number; runs: number };
+  channels: { active: number; paused: number; error: number; needApify: number };
+}
+
+export interface Outlier {
+  id: string;
+  channel_id: string;
+  channel_handle: string;
+  platform: string;
+  url: string;
+  title: string | null;
+  posted_at: number | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  captured_at: number | null;
+  age_h: number | null;
+  ratio: number | null;
+  median_views: number | null;
+  age_bucket: string | null;
+  age_label: string | null;
+  picked_day: string;
+  analysis_id: string | null;
+  analysis_status: 'queued' | 'running' | 'done' | 'failed' | null;
+}
+
+export const SOURCE_LABEL: Record<string, string> = { rss: 'RSS (miễn phí)', apify: 'Apify', none: 'Chưa có nguồn', fake: 'Thử nghiệm' };
+
+export const usdText = (n: number | null | undefined): string =>
+  n === null || n === undefined ? '—' : `${n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+
+export const ageText = (h: number | null): string => {
+  if (h === null) return 'chưa rõ tuổi';
+  if (h < 48) return `${Math.round(h)} giờ tuổi`;
+  return `${Math.round(h / 24)} ngày tuổi`;
+};
 
 export interface Video {
   id: string;

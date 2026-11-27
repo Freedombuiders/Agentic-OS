@@ -1,4 +1,5 @@
-// Video đã phân tích: the owner pastes public video links; each becomes a background job that measures the cuts
+// Video nổi bật: the scan's outliers (when the daily scan is on), and the analysed videos. The owner can also paste
+// public video links; each becomes a background job that measures the cuts
 // and has a bot label the opening, structure and call to action. Only numbers and labels are kept.
 import { useEffect, useState } from 'preact/hooks';
 import { PageState } from '@/components/PageState';
@@ -7,7 +8,7 @@ import { apiDelete, apiPost, errorText } from '@/lib/api';
 import { pushToast } from '@/lib/toasts';
 import { useFetch } from '@/lib/useFetch';
 import { DreamHeader, useOverview } from './DreamHeader';
-import { dateTime, LABEL_TEXT, lengthText, num, STEP_LABEL, type Channel, type Video } from './lib';
+import { ageText, dateTime, LABEL_TEXT, lengthText, num, PLATFORM_LABEL, STEP_LABEL, type Channel, type Outlier, type Video } from './lib';
 
 const INPUT =
   'px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] text-[13px] text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] focus:border-[var(--color-accent)] focus:outline-none min-w-0';
@@ -61,6 +62,8 @@ export function VideosPage() {
     <div class="flex flex-col gap-4">
       <DreamHeader active="videos" overview={overview} aside={`${done} video đã phân tích${working ? ' · đang chạy' : ''}`} />
 
+      <OutliersSection videos={items} />
+
       <section class="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
         <label class="flex flex-col gap-1">
           <span class="text-[12px] text-[var(--color-text-muted)]">Dán link video công khai muốn học, mỗi dòng một link (tối đa 20)</span>
@@ -96,6 +99,54 @@ export function VideosPage() {
   );
 }
 
+const ANALYSIS_TEXT: Record<string, string> = { queued: 'chờ mổ xẻ', running: 'đang mổ xẻ', done: 'đã mổ xẻ', failed: 'chưa mổ xẻ được' };
+
+/** Outliers the daily scan picked: how far above their channel's same-age median, and where their analysis is. */
+function OutliersSection({ videos }: { videos: Video[] }) {
+  const list = useFetch<{ items: Outlier[] }>('/api/m/dream/outliers');
+  const items = list.data?.items ?? [];
+  if (!items.length) return null;
+  const days = [...new Set(items.map((o) => o.picked_day))];
+  const byId = new Map(videos.map((v) => [v.id, v]));
+  return (
+    <section class="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="m-0 text-[15px] font-semibold">Video nổi bật từ lượt quét</h2>
+        <span class="text-[12.5px] text-[var(--color-text-muted)]">Gấp nhiều lần trung vị các video cùng độ tuổi của chính kênh đó. Bot tải về, mổ xẻ, rồi xoá file.</span>
+      </div>
+      {days.slice(0, 7).map((day) => (
+        <div key={day} class="flex flex-col gap-2">
+          <span class="text-[12px] font-semibold text-[var(--color-text-muted)]">{day.slice(8)}/{day.slice(5, 7)}</span>
+          {items.filter((o) => o.picked_day === day).map((o) => {
+            const a = o.analysis_id ? byId.get(o.analysis_id) : undefined;
+            return (
+              <div key={o.id} class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-[var(--color-border)] pt-2 text-[13px]">
+                <span class="min-w-[86px] text-[15px] font-bold">gấp {num(o.ratio, 1)} lần</span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <a href={o.url} target="_blank" rel="noreferrer noopener" class="break-words font-semibold">{o.title ?? o.url}</a>
+                  <span class="text-[12.5px] text-[var(--color-text-muted)]">
+                    {o.channel_handle} · {PLATFORM_LABEL[o.platform] ?? o.platform} · {num(o.views)} lượt xem, trung vị kênh {num(o.median_views)} ({o.age_label ?? ageText(o.age_h)})
+                  </span>
+                  {a?.status === 'done' && (
+                    <span class="text-[12.5px]">Mở đầu: {labelOf(a, a.mo_dau)} · Cấu trúc: {labelOf(a, a.cau_truc)} · Khoảng {num(a.cuts_per_min, 1)} lần cắt mỗi phút</span>
+                  )}
+                </span>
+                <Pill tone={a?.status === 'done' ? 'success' : a?.status === 'failed' ? 'error' : a?.status === 'running' ? 'running' : 'queued'}>{ANALYSIS_TEXT[o.analysis_status ?? 'queued']}</Pill>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** A label, or "Thiếu dữ liệu" when the video had no captions (labels are never guessed then). */
+function labelOf(v: Video, k: string | null): string {
+  if (k) return LABEL_TEXT[k] ?? k;
+  return v.has_subtitles === 0 ? 'Thiếu dữ liệu' : '—';
+}
+
 function VideoCard({ v, onChange }: { v: Video; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const tone = v.status === 'done' ? 'success' : v.status === 'failed' ? 'error' : v.status === 'running' ? 'running' : 'queued';
@@ -114,7 +165,7 @@ function VideoCard({ v, onChange }: { v: Video; onChange: () => void }) {
     }
   }
 
-  const label = (k: string | null) => (k ? LABEL_TEXT[k] ?? k : '—');
+  const label = (k: string | null) => labelOf(v, k);
   const cuts = v.cuts_per_min === null ? '—' : `Khoảng ${num(v.cuts_per_min, 1)} lần cắt mỗi phút, ${num(v.cuts_first3s)} lần trong 3 giây đầu, cảnh dài nhất ${num(v.longest_scene_s, 1)} giây`;
   const cta = v.keu_goi ? `${label(v.keu_goi)}${v.giay_keu_goi !== null ? `, ở giây ${num(v.giay_keu_goi, 1)}` : ''}` : '—';
   return (
