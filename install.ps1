@@ -10,7 +10,7 @@ Set-Location -LiteralPath $Root
 $DryRun = $args -contains '--dry-run'
 $Resume = $args -contains '--resume'
 if ($args -contains '--help' -or $args -contains '-h') {
-  Write-Output 'Cách dùng: .\install.ps1 [--update-genbot] [--resume] [--dry-run] [--no-open] [--no-start]'
+  Write-Output 'Cách dùng: .\install.ps1 [--update-genbot] [--resume] [--dry-run] [--no-open] [--no-start] [--yes] [--no-genbot]'
   Write-Output 'Chi tiết: CAI-DAT.md'
   exit 0
 }

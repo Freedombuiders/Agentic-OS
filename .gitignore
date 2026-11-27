@@ -10,3 +10,9 @@ workspaces/*
 test-results/
 playwright-report/
 .tmp-*
+
+# Second Brain folders the setup wizard creates (your company data, not the repo's); the samples stay tracked
+brain/*
+!brain/ca-nhan/
+!brain/cong-ty-a/
+!brain/cong-ty-b/

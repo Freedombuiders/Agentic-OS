@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findWebUrl, pairLinkForWeb, watchDevOutput } from './app-run.js';
 import { connectSteps, DEFAULT_BOTS, HEADLESS_CONNECT_POSSIBLE } from './connect.js';
-import { decideAppStart, decideEnv, decideGenbot, findPairLink, needsLatest, nodeMajor, parseFlags, requiredNodeMajor } from './plan.js';
+import { decideAppStart, decideEnv, decideGenbot, findPairLink, isYes, needsLatest, nodeMajor, outsideInstallConsent, parseFlags, requiredNodeMajor } from './plan.js';
 import { targetFor } from './release.js';
 
 const mac = targetFor('darwin', 'arm64');
@@ -13,7 +13,16 @@ describe('flags', () => {
     const { flags, unknown } = parseFlags(['--dry-run', '--resume', '--update-genbot', '--system', '--no-open', '--no-start', '--bogus']);
     expect(flags).toMatchObject({ dryRun: true, resume: true, updateGenbot: true, system: true, open: false, start: false });
     expect(unknown).toEqual(['--bogus']);
-    expect(parseFlags([]).flags).toMatchObject({ dryRun: false, open: true, start: true });
+    expect(parseFlags([]).flags).toMatchObject({ dryRun: false, open: true, start: true, yes: false, genbot: true });
+    expect(parseFlags(['--yes', '--no-genbot']).flags).toMatchObject({ yes: true, genbot: false });
+  });
+
+  it('asks before installing anything outside the project; unattended runs need --yes', () => {
+    expect(outsideInstallConsent({ yes: false }, true)).toBe('ask');
+    expect(outsideInstallConsent({ yes: false }, false)).toBe('no');
+    expect(outsideInstallConsent({ yes: true }, false)).toBe('yes');
+    for (const a of ['', 'c', 'Có', 'y', 'yes']) expect(isYes(a), a).toBe(true);
+    for (const a of ['k', 'không', 'n', 'no']) expect(isYes(a), a).toBe(false);
   });
 });
 

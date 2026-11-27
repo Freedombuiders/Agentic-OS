@@ -44,7 +44,7 @@ function fakeEnv(o: FakeOpts = {}): DoctorEnv & { requests: string[] } {
     findGenbot: async () => (o.genbot === undefined ? { path: '/Applications/GenBot.app', version: '1.0.4' } : o.genbot),
     genbotRunning: async () => o.genbotProcess ?? false,
     genbotLog: () => ({ file: '/Users/a/Library/Logs/GenBot/server.log', tail: o.genbotLog ?? '' }),
-    which: async (cmd) => (o.tools ?? ['yt-dlp', 'ffmpeg']).includes(cmd),
+    which: async (cmd) => (o.tools ?? ['yt-dlp', 'ffmpeg', 'cloudflared']).includes(cmd),
     readFile: (f) => files[f] ?? null,
     exists: (p) => Object.keys(files).includes(p) || (o.dirs ?? []).includes(p),
     home: '/Users/a',
@@ -161,10 +161,12 @@ describe('runDoctor', () => {
     const env = fakeEnv({ tools: ['ffmpeg'], http: { 4380: bots([card('bot-cskh')]), 8799: genbotHealth, 8800: () => new Response(null, { status: 404 }) }, open: [5173] });
     const checks = await runDoctor(env);
     const ids = checks.map((c) => c.id);
-    expect(ids).toEqual(['node', 'port.api', 'port.web', 'genbot.installed', 'genbot.harness', 'genbot.botapi', 'agent.bot-cskh', 'tool.yt-dlp', 'tool.ffmpeg', 'brain']);
+    expect(ids).toEqual(['node', 'port.api', 'port.web', 'genbot.installed', 'genbot.harness', 'genbot.botapi', 'agent.bot-cskh', 'tool.yt-dlp', 'tool.ffmpeg', 'tool.cloudflared', 'brain']);
     const lines = formatChecks(checks);
     expect(lines).toContain('chú  yt-dlp: chưa có; chỉ cần cho Dream 100 (không bắt buộc)');
     expect(lines).toContain('      cách sửa: brew install yt-dlp');
-    expect(lines.at(-1)).toBe('Không có lỗi, 1 lưu ý.');
+    expect(lines).toContain('chú  cloudflared: chưa có; chỉ cần khi nối điện thoại từ xa (không bắt buộc)');
+    expect(lines).toContain('      cách sửa: brew install cloudflared');
+    expect(lines.at(-1)).toBe('Không có lỗi, 2 lưu ý.');
   });
 });

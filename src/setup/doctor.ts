@@ -254,6 +254,13 @@ export async function checkMediaTools(env: DoctorEnv): Promise<Check[]> {
   return out;
 }
 
+/** cloudflared opens the tunnel the phone app uses from outside the home network (src/mobile/tunnel.ts). */
+export async function checkTunnelTool(env: DoctorEnv): Promise<Check> {
+  if (await env.which('cloudflared')) return { id: 'tool.cloudflared', status: 'ok', label: 'cloudflared', message: 'có (dùng khi nối điện thoại từ xa)' };
+  const fix = env.platform === 'darwin' ? 'brew install cloudflared' : env.platform === 'win32' ? 'winget install Cloudflare.cloudflared' : 'cài cloudflared theo https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/';
+  return { id: 'tool.cloudflared', status: 'warn', label: 'cloudflared', message: 'chưa có; chỉ cần khi nối điện thoại từ xa (không bắt buộc)', fix };
+}
+
 function expandHome(p: string, home: string): string {
   return p === '~' ? home : p.startsWith('~/') ? path.join(home, p.slice(2)) : p;
 }
@@ -301,6 +308,7 @@ export async function runDoctor(env: DoctorEnv): Promise<Check[]> {
   checks.push(...genbot.checks);
   checks.push(...(await checkAgents(env, ports[0]?.status === 'ok', genbot.state.botApi)));
   checks.push(...(await checkMediaTools(env)));
+  checks.push(await checkTunnelTool(env));
   checks.push(...checkBrainGit(env));
   return checks;
 }

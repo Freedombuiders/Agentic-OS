@@ -25,7 +25,10 @@ import {
   type Exec,
   type Installed,
 } from './genbot-app.js';
-import { decideAppStart, decideEnv, decideGenbot, needsLatest, parseFlags, SETUP_HELP, type SetupFlags } from './plan.js';
+import { decideAppStart, decideEnv, decideGenbot, isYes, needsLatest, outsideInstallConsent, parseFlags, SETUP_HELP, type SetupFlags } from './plan.js';
+import { ensureEncryptionKey } from '../core/crypto.js';
+import { readEnvFile, setEnvKey } from '../core/env.js';
+import readline from 'node:readline/promises';
 import { downloadText, downloadVerified, fetchLatestRelease, manifestAssetOf, parseManifest, selectAsset, SetupError, targetFor, type Fetch } from './release.js';
 
 const TOTAL = 7;
@@ -51,6 +54,9 @@ export interface SetupDeps {
   fetch: Fetch;
   exec: Exec;
   io: SetupIO;
+  /** a person can answer questions (stdin and stdout are a terminal) */
+  interactive?: boolean;
+  ask?(question: string): Promise<string>;
 }
 
 interface Outcome {
@@ -67,16 +73,23 @@ export function stepEnv(deps: SetupDeps, flags: SetupFlags): void {
   const env = path.join(rootDir, '.env');
   const example = path.join(rootDir, '.env.example');
   const d = decideEnv(fs.existsSync(env), fs.existsSync(example));
-  if (d === 'keep') return ok(io, 'Đã có .env, giữ nguyên.');
-  if (d === 'no-example') return warn(io, 'Không thấy .env.example; app vẫn chạy với giá trị mặc định.');
-  if (flags.dryRun) return note(io, '(thử) Sẽ tạo .env từ .env.example.');
-  fs.copyFileSync(example, env, fs.constants.COPYFILE_EXCL);
+  if (d === 'keep') ok(io, 'Đã có .env, giữ nguyên.');
+  else if (d === 'no-example') warn(io, 'Không thấy .env.example; tạo .env chỉ với khoá mã hoá.');
+  else if (flags.dryRun) return note(io, '(thử) Sẽ tạo .env từ .env.example, kèm một khoá mã hoá ngẫu nhiên.');
+  else {
+    fs.copyFileSync(example, env, fs.constants.COPYFILE_EXCL);
+    ok(io, 'Đã tạo .env từ .env.example.');
+  }
+  if (flags.dryRun) return;
+  // the key that encrypts what the owner types in (integration keys, module secrets) at rest; never overwritten
+  const current = readEnvFile(env).AIOS_ENCRYPTION_KEY || undefined;
+  const r = ensureEncryptionKey(current, env, (file, key, value) => setEnvKey(file, key, value, {}));
   try {
     fs.chmodSync(env, 0o600);
   } catch {
     /* Windows */
   }
-  ok(io, 'Đã tạo .env từ .env.example. Khoá mã hoá được app tự tạo ở lần chạy đầu.');
+  if (r.created) ok(io, 'Đã tạo khoá mã hoá ngẫu nhiên trong .env (AIOS_ENCRYPTION_KEY). Đừng chia sẻ file này; mất khoá thì phải nhập lại các khoá đã lưu.');
 }
 
 // ------------------------------------------------------------------ d. GenBot install
@@ -87,6 +100,11 @@ async function stepGenbotInstall(deps: SetupDeps, flags: SetupFlags, outcome: Ou
   const armMac = platform === 'darwin' ? await isAppleSilicon(exec) : deps.arch === 'arm64';
   const target = targetFor(platform, deps.arch, armMac);
   const installed = await findInstalled(platform, exec);
+  if (!flags.genbot) {
+    note(io, 'Bỏ qua (--no-genbot). Cài sau: npm run setup');
+    if (!installed) outcome.todo.push('Cài GenBot: chạy npm run setup (không có --no-genbot).');
+    return installed;
+  }
   if (!target.ok) {
     warn(io, target.reason);
     note(io, target.instead);
@@ -138,6 +156,17 @@ async function stepGenbotInstall(deps: SetupDeps, flags: SetupFlags, outcome: Ou
   if (decision.action === 'update' && (await genbotProcessRunning(platform, exec))) {
     warn(io, `Có bản GenBot ${decision.latest} nhưng GenBot đang mở. Thoát hẳn GenBot (menu GenBot › Thoát) rồi chạy lại: npm run setup -- --update-genbot`);
     return decision.installed;
+  }
+  if (!flags.dryRun) {
+    const where = platform === 'darwin' ? 'thư mục Ứng dụng (/Applications, hoặc ~/Applications)' : 'thư mục cài đặt của Windows cho tài khoản này';
+    const consent = outsideInstallConsent(flags, deps.interactive === true && typeof deps.ask === 'function');
+    const agreed = consent === 'yes' || (consent === 'ask' && isYes(await deps.ask!(`  ? Cài GenBot ${sel.version} (${mb} MB) vào ${where}, tức là ngoài thư mục dự án? [C/k] `)));
+    if (!agreed) {
+      warn(io, consent === 'no' ? 'Không có terminal để hỏi nên không cài GenBot (cài vào ngoài thư mục dự án).' : 'Bạn chọn không cài GenBot lúc này.');
+      note(io, 'Cài sau: npm run setup (sẽ hỏi lại), hoặc npm run setup -- --yes để đồng ý trước.');
+      outcome.todo.push('Cài GenBot: npm run setup (hoặc tải từ github.com/Freedombuiders/genbot-releases).');
+      return installed;
+    }
   }
   if (flags.dryRun) {
     note(io, `(thử) Sẽ tải ${sel.asset.name} (${mb} MB) từ ${sel.asset.url}, kiểm sha512 theo ${target.target.manifest}, rồi cài${decision.action === 'update' ? ` thay bản ${decision.installed.version}` : ''}.`);
@@ -191,6 +220,7 @@ async function stepGenbotInstall(deps: SetupDeps, flags: SetupFlags, outcome: Ou
 async function stepGenbotStart(deps: SetupDeps, flags: SetupFlags, installed: Installed | null, outcome: Outcome): Promise<void> {
   const { io, platform, exec } = deps;
   step(io, 5, 'Khởi động GenBot');
+  if (!flags.genbot) return note(io, 'Bỏ qua (--no-genbot).');
   if (!installed) return note(io, 'Bỏ qua: máy này chưa có GenBot.');
   let live = await probeGenbot(deps.fetch);
   if (live.harnessPort !== null && live.botApi) {
@@ -354,7 +384,16 @@ export async function runSetup(argv: string[], deps: SetupDeps): Promise<number>
 
 if (process.argv[1] && /setup[\\/]main\.(ts|js)$/.test(process.argv[1])) {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-  runSetup(process.argv.slice(2), { rootDir, platform: process.platform, arch: process.arch, fetch, exec: realExec, io: consoleIO }).then(
+  const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  const ask = async (q: string): Promise<string> => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return await rl.question(q);
+    } finally {
+      rl.close();
+    }
+  };
+  runSetup(process.argv.slice(2), { rootDir, platform: process.platform, arch: process.arch, fetch, exec: realExec, io: consoleIO, interactive, ask }).then(
     (code) => process.exit(code),
     (e) => {
       console.error(`Lỗi không mong đợi: ${(e as Error).message}`);
