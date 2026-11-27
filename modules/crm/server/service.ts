@@ -6,9 +6,12 @@ import { createExporter, type CrmExporter } from './exporter.js';
 import { createOrders, type CrmOrders } from './orders.js';
 import { buildBotPrompt, createPortraitStore, groupsOf, parseBotTraits, portraitBlock, PORTRAIT_PATH, recount, summarize, writePortraitNote } from './portrait.js';
 import { createRanking, readNoteFacts, type CrmRanking } from './ranking.js';
-import { weightsProblem, type Rank, type Weights } from './score.js';
+import { weightsProblem, type Weights } from './score.js';
 import { createFieldSync, type FieldSync } from './sync.js';
 import { hypothesisLine, MIN_SOLID } from './traits.js';
+import type { TopDto } from './views.js';
+
+export type { TopDto };
 
 export interface CrmServices {
   exporter: CrmExporter;
@@ -26,50 +29,6 @@ export interface CrmServices {
   /** owner pressed "Cập nhật chân dung": write the portrait note; with agentId, ask that bot first */
   refreshPortrait(opts: { agentId?: string | null }): Promise<{ path: string | null; botError: string | null; botTraits: number }>;
   setWeights(w: unknown): Weights;
-}
-
-export interface TopRow {
-  id: string;
-  ten: string;
-  the: string[];
-  rank: Rank | null;
-  total: number | null;
-  revenue: number;
-  onTime: number;
-  referral: number;
-  ease: number | null;
-  revenueTotal: number;
-  orderCount: number;
-  lateCount: number;
-  missing: string[];
-}
-
-export interface TopTrait {
-  text: string;
-  a: number;
-  b: number;
-  source: 'du-lieu' | 'bot';
-}
-
-export interface TopDto {
-  weights: Weights;
-  /** orders recorded in total; 0 = the screen shows how to record the first one, and no number */
-  orderCount: number;
-  folderConfigured: boolean;
-  /** false without a notes folder: referrals cannot be counted (shown as unknown, not 0) */
-  referralsKnown: boolean;
-  rows: TopRow[];
-  sizeA: number;
-  sizeRest: number;
-  /** customers with orders but no total yet (missing a criterion) */
-  unranked: number;
-  traits: TopTrait[];
-  /** why there is no data trait */
-  traitsReason: string | null;
-  hypothesis: string | null;
-  portraitPath: string | null;
-  portraitAtMs: number | null;
-  lookalikes: Array<{ id: string; ten: string; matched: number; of: number }>;
 }
 
 const services = new WeakMap<ModuleContext, CrmServices>();
@@ -209,6 +168,11 @@ export function crmServices(ctx: ModuleContext): CrmServices {
         portraitPath: noteExists ? PORTRAIT_PATH : null,
         portraitAtMs: saved?.computedAt ?? null,
         lookalikes: matches.slice(0, 10).map((m) => ({ id: m.id, ten: name(m.id), matched: m.matched, of: m.of })),
+        bots: ctx.agents
+          .list()
+          .filter((a) => ctx.agents.usable?.(a.id) ?? true)
+          .map((a) => ({ id: a.id, name: a.name })),
+        defaultBot: ctx.agents.defaultId?.() ?? null,
       };
     },
 

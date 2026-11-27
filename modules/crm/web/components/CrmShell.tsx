@@ -5,6 +5,7 @@ import type { CrmStatus } from '../lib/types';
 
 export const PATH_STAGES = '/m/crm/stages';
 export const PATH_ALL = '/m/crm/all';
+export const PATH_TOP = '/m/crm/top';
 export const pathOfCustomer = (id: string) => `/m/crm/customer/${encodeURIComponent(id)}`;
 
 /** The screens read the database; this only says why no note exists yet. */
@@ -25,13 +26,15 @@ export function NotConfiguredBanner({ status }: { status: CrmStatus | null }) {
 const TAB = 'inline-flex min-h-[36px] items-center rounded-[7px] px-3 text-[13px] font-semibold';
 
 export function CrmShell(props: {
-  current: 'stages' | 'all' | 'customer';
+  current: 'stages' | 'all' | 'top' | 'customer';
   status: CrmStatus | null;
   search?: string;
   onSearch?: (v: string) => void;
+  /** extra header content (the best-customers page puts its line and button here) */
+  aside?: ComponentChildren;
   children: ComponentChildren;
 }) {
-  const { current, status, search, onSearch, children } = props;
+  const { current, status, search, onSearch, aside, children } = props;
   return (
     <div class="flex min-h-full flex-col" data-testid={`crm-${current}`}>
       {current !== 'customer' && <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-border)] px-4 py-3 md:px-6">
@@ -39,7 +42,9 @@ export function CrmShell(props: {
         <nav aria-label="Cách xem khách hàng" class="flex gap-1 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] p-1">
           <Link href={PATH_STAGES} aria-current={current === 'stages' ? 'page' : undefined} class={`${TAB} ${current === 'stages' ? '!bg-[var(--color-accent)] !text-[var(--color-on-accent)]' : '!text-[var(--color-control-text)]'}`}>Giai đoạn</Link>
           <Link href={PATH_ALL} aria-current={current === 'all' ? 'page' : undefined} class={`${TAB} ${current === 'all' ? '!bg-[var(--color-accent)] !text-[var(--color-on-accent)]' : '!text-[var(--color-control-text)]'}`}>Tất cả khách</Link>
+          <Link href={PATH_TOP} aria-current={current === 'top' ? 'page' : undefined} class={`${TAB} ${current === 'top' ? '!bg-[var(--color-accent)] !text-[var(--color-on-accent)]' : '!text-[var(--color-control-text)]'}`} data-testid="crm-tab-top">Khách tốt nhất</Link>
         </nav>
+        {aside}
         {onSearch && (
           <input
             type="search"

@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Link, useRoute } from 'wouter-preact';
 import { PageState } from '@/components/PageState';
 import { errorText } from '@/lib/api';
+import { useEvents } from '@/lib/sse';
 import { pushToast } from '@/lib/toasts';
 import { snoozeOptions, type SnoozeId } from '@modules/care/web/lib/care/snooze';
 import { DueChip, StageChip } from '../components/Chips';
 import { CrmShell, PATH_ALL } from '../components/CrmShell';
+import { ConflictBanner, OrdersPanel, RankPanel } from '../components/Orders';
 import { crmApi } from '../lib/client';
 import { initial, vnDate, vnFullDate, vnTime } from '../lib/format';
+import { CRM_CHANGED, vnd } from '../lib/money';
 import { obsidianUrl } from '../lib/obsidian';
 import type { BrainFolderLite, CareCustomerLite, CrmApi, CustomerDetailDto } from '../lib/types';
 import { useCrmStatus } from '../lib/useCrm';
@@ -18,7 +21,10 @@ const BTN = 'control-button !h-10 !px-3.5 !text-[13px] !font-semibold';
 
 type FileState = { state: 'idle' } | { state: 'loading' } | { state: 'ok'; content: string } | { state: 'error'; message: string };
 
-/** Hồ sơ một khách: fields (or the real markdown of the note), needs, activity, open follow-ups. Read-only except follow-ups. */
+/**
+ * Hồ sơ một khách: fields (or the real markdown of the note), needs, activity, open follow-ups, orders (recorded by the
+ * owner here), rank and ease rating, and the giai_doan conflict when there is one.
+ */
 export function CrmCustomer({ api = crmApi, id: idProp, now = () => Date.now() }: { api?: CrmApi; id?: string; now?: () => number }) {
   const [, params] = useRoute('/m/crm/customer/:id');
   const id = idProp ?? (params?.id ? decodeURIComponent(params.id) : '');
@@ -32,6 +38,9 @@ export function CrmCustomer({ api = crmApi, id: idProp, now = () => Date.now() }
   const [busy, setBusy] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const nowMs = now();
+  const reload = useCallback(() => setN((x) => x + 1), []);
+  // a giai_doan edited in Obsidian, a conflict, a new rank: show it without a manual reload
+  useEvents(['custom'], useCallback((e) => { if ((e as { name?: string }).name === CRM_CHANGED) reload(); }, [reload]));
 
   useEffect(() => {
     let live = true;
@@ -102,6 +111,7 @@ export function CrmCustomer({ api = crmApi, id: idProp, now = () => Date.now() }
                 : <button type="button" class={BTN} disabled data-testid="crm-open-chat" title="Chưa có cuộc trò chuyện nào của khách này.">Mở cuộc chat</button>}
             </div>
           </header>
+          <ConflictBanner api={api} conflicts={detail.xungDotGiaiDoan} onDone={reload} />
 
           <div class="flex flex-1 flex-wrap">
             <section aria-labelledby="thuoc-tinh" class="flex min-w-0 max-w-full flex-[1_1_300px] flex-col gap-3 border-b border-[var(--color-border)] py-4 pr-3.5 md:max-w-[360px] md:border-b-0 md:border-r">
@@ -116,7 +126,7 @@ export function CrmCustomer({ api = crmApi, id: idProp, now = () => Date.now() }
               {mode === 'props' && <Props d={detail} />}
               {mode === 'file' && <RawFile d={detail} file={file} configured={status?.state !== 'chua-cau-hinh'} />}
               <span class="text-[13px] text-[var(--color-text-muted)]">
-                {mode === 'props' ? 'Đây là phần đầu của file ghi chú, đọc từ dữ liệu Chăm sóc khách hàng. Sửa trong app, không sửa trong Obsidian: máy sẽ ghi đè lại.' : 'Nội dung thật của file markdown, đọc từ thư mục Second Brain.'}
+                {mode === 'props' ? 'Đây là phần đầu của file ghi chú, đọc từ dữ liệu trong app. Riêng giai_doan sửa được cả trong Obsidian (app đổi theo trong vài giây); các khoá khác sửa trong app, máy ghi đè lại.' : 'Nội dung thật của file markdown, đọc từ thư mục Second Brain.'}
               </span>
             </section>
 
@@ -154,7 +164,9 @@ export function CrmCustomer({ api = crmApi, id: idProp, now = () => Date.now() }
             </section>
 
             <aside aria-label="Việc tiếp theo" class="flex min-w-0 max-w-full flex-[1_1_280px] flex-col gap-4 border-t border-[var(--color-border)] py-4 pl-3.5 md:max-w-[340px] md:border-l md:border-t-0">
-              <span class="section-title">Việc tiếp theo</span>
+              <OrdersPanel api={api} d={detail} nowMs={nowMs} onChanged={reload} />
+              <RankPanel api={api} d={detail} onChanged={reload} />
+              <span class="section-title border-t border-[var(--color-border)] pt-4">Việc tiếp theo</span>
               {care === null && <span class="text-[13px] text-[var(--color-text-muted)]">Đang lấy việc cần làm…</span>}
               {care && tasks.length === 0 && <p class="m-0 text-[13px] text-[var(--color-text-muted)]" data-testid="crm-no-tasks">Không còn việc nào chưa xong.</p>}
               {tasks.map((t) => (
@@ -204,6 +216,8 @@ function Props({ d }: { d: CustomerDetailDto }) {
     ['viec_tiep', d.viecTiep?.title ?? null],
     ['han', d.viecTiep ? vnFullDate(d.viecTiep.dueAtMs) : null],
     ['cap_nhat', `${vnFullDate(d.capNhatMs)} ${vnTime(d.capNhatMs)}`],
+    ...(d.donHang.length ? ([['da_mua', vnd(d.donHang.reduce((s, o) => s + o.amount, 0))]] as Array<[string, string]>) : []),
+    ...(d.hang ? ([['hang', d.hang]] as Array<[string, string]>) : []),
   ];
   return (
     <dl class="m-0 grid text-[14px]" style={{ gridTemplateColumns: '104px minmax(0, 1fr)' }} data-testid="crm-props">

@@ -25,8 +25,9 @@ describe('CrmCustomer (Hồ sơ)', () => {
     expect(qa(host, '[data-testid="crm-need"]').map((n) => n.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Trà ô long sen'), expect.stringContaining('60 hộp')]));
     expect(host.textContent).toContain('Hay nhắn buổi tối');
     expect(qa(host, '[data-testid="crm-log"]').map((l) => l.textContent)).toEqual([expect.stringContaining('Đổi giai đoạn: Mới → Đang tư vấn'), expect.stringContaining('Tạo khách')]);
-    // nothing about ranking, orders or "giống khách tốt nhất"
-    expect(host.textContent).not.toMatch(/Đơn hàng|giống khách tốt nhất|xếp hạng/i);
+    // no order yet: the orders panel says so, no rank and no invented number
+    expect(q(host, '[data-testid="crm-orders-empty"]')).not.toBeNull();
+    expect(q(host, '[data-testid="crm-rank"]')!.textContent).toContain('Chưa có đơn nên chưa xếp hạng.');
   });
 
   it('"File gốc" reads the real markdown through the brain file route, only when asked', async () => {

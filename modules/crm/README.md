@@ -2,7 +2,9 @@
 
 Mỗi khách trong module **Chăm sóc khách hàng** (`care`) có một ghi chú `khach-hang/<ten-khach>.md` trong thư mục Second Brain của công ty. Máy tự tạo và cập nhật ghi chú từ cơ sở dữ liệu của `care`. Bạn mở ghi chú trong Obsidian, ghi thêm gì tuỳ ý.
 
-**Đồng bộ một chiều.** Cơ sở dữ liệu là bản gốc. Máy chỉ ghi từ cơ sở dữ liệu ra ghi chú, không đọc gì từ ghi chú ngược vào. Sửa giai đoạn, số điện thoại, nhãn, nhu cầu hay việc cần làm thì sửa trong app (Chăm sóc khách hàng › Khách hàng).
+**Cơ sở dữ liệu là bản gốc, trừ một khoá.** Máy ghi từ cơ sở dữ liệu ra ghi chú. Chỉ riêng `giai_doan` đi được cả chiều ngược lại: đổi giai đoạn trong Obsidian thì app đổi theo trong khoảng một giây (xem "Sửa giai đoạn trong Obsidian"). Số điện thoại, nhãn, nhu cầu, việc cần làm thì sửa trong app (Chăm sóc khách hàng › Khách hàng).
+
+Module còn có **đơn hàng** bạn tự ghi nhận, **xếp hạng khách** A/B/C và màn **Khách tốt nhất** (xem "Đơn hàng, xếp hạng, khách tốt nhất").
 
 ## Dùng thế nào
 
@@ -11,15 +13,16 @@ Mỗi khách trong module **Chăm sóc khách hàng** (`care`) có một ghi ch�
 3. Lần chạy đầu, máy tạo ghi chú cho mọi khách đang có, theo lô 50 khách, mỗi lô một commit git, chạy nền nên không làm chậm lúc khởi động.
 4. Sau đó, cứ vài giây máy đọc dòng thay đổi của `care` và cập nhật ghi chú của đúng những khách vừa đổi.
 
-## Ba màn hình
+## Các màn hình
 
 Menu **Khách hàng** (Chăm sóc khách hàng) mở các màn này khi module `crm` bật; `/m/care/customers` chuyển sang `/m/crm/stages`. Khi `crm` tắt, danh sách cũ của `care` vẫn hiện.
 
-- **Giai đoạn** (`/m/crm/stages`): bảng cột theo giai đoạn của `care`. Kéo thẻ sang cột khác (hoặc chọn ở ô trên thẻ, dùng được trên điện thoại) để đổi giai đoạn; màn gọi đúng đường sửa hồ sơ của `care` (`PUT /api/m/care/conversations/:id/customer-care`, cuộc trò chuyện chính của khách đó), ghi chú đổi theo sau vài giây. Lỗi thì thẻ về chỗ cũ và có thông báo. Phía trên có mục "Cần chăm hôm nay" (việc quá hạn hoặc đến hạn hôm nay).
+- **Giai đoạn** (`/m/crm/stages`): bảng cột theo giai đoạn của `care`. Kéo thẻ sang cột khác (hoặc chọn ở ô trên thẻ, dùng được trên điện thoại) để đổi giai đoạn; màn gọi đúng đường sửa hồ sơ của `care` (`PUT /api/m/care/conversations/:id/customer-care`, cuộc trò chuyện chính của khách đó), ghi chú đổi theo sau vài giây. Lỗi thì thẻ về chỗ cũ và có thông báo. Phía trên có mục "Cần chăm hôm nay" (việc quá hạn hoặc đến hạn hôm nay). Khi giai đoạn trong app và trong ghi chú khác nhau (cả hai cùng đổi), một mục ở trên cùng cho bạn chọn bên nào; thẻ có nhãn "Khác ghi chú". Bảng tự tải lại khi `giai_doan` được sửa trong Obsidian.
 - **Tất cả khách** (`/m/crm/all`): bảng các khoá do máy quản (`ten · tệp`, `giai_doan`, `the`, `sdt`, `viec_tiep · han`, `cap_nhat`), lọc theo giai đoạn, thẻ, hạn, tìm chữ; bộ lọc đặt tên lưu trong trình duyệt này (localStorage), không đồng bộ giữa các máy. Chưa có cột Zalo vì `care` chưa có dữ liệu kết bạn.
-- **Hồ sơ** (`/m/crm/customer/:id`): thuộc tính, nút "File gốc" hiện đúng markdown của ghi chú (đọc bằng `GET /api/brain/file`), khách cần gì, nhật ký, việc chưa xong (Xong, Dời hạn), "Mở cuộc chat" (sang Hộp thư), "Mở bằng Obsidian" (`obsidian://open?path=` dựng từ đường dẫn tuyệt đối của thư mục + đường dẫn ghi chú).
+- **Hồ sơ** (`/m/crm/customer/:id`): thuộc tính, nút "File gốc" hiện đúng markdown của ghi chú (đọc bằng `GET /api/brain/file`), khách cần gì, nhật ký, việc chưa xong (Xong, Dời hạn), "Mở cuộc chat" (sang Hộp thư), "Mở bằng Obsidian" (`obsidian://open?path=` dựng từ đường dẫn tuyệt đối của thư mục + đường dẫn ghi chú). Cột phải có thêm **Đơn hàng** (Ghi nhận đơn, Sửa, Xoá), **Xếp hạng** (hạng, điểm, ô chấm Dễ phục vụ) và mức giống nhóm khách tốt nhất.
+- **Khách tốt nhất** (`/m/crm/top`): xem mục "Đơn hàng, xếp hạng, khách tốt nhất".
 
-Chưa chọn thư mục Second Brain: cả ba màn vẫn chạy từ cơ sở dữ liệu, có thanh báo trỏ tới Module CRM; "File gốc" và "Mở bằng Obsidian" tắt vì chưa có file.
+Chưa chọn thư mục Second Brain: các màn vẫn chạy từ cơ sở dữ liệu, có thanh báo trỏ tới Module CRM; "File gốc" và "Mở bằng Obsidian" tắt vì chưa có file.
 
 ## Trong một ghi chú, phần nào của ai
 
@@ -49,12 +52,42 @@ nguon: Bài đăng "Trà sen Tây Hồ"    ← của bạn: máy không đụng
 Mọi dòng bạn viết ngoài hai khối trên ← của bạn, giữ nguyên từng byte
 ```
 
-- **Khoá do máy quản:** `loai`, `id`, `ten`, `sdt`, `giai_doan`, `the`, `viec_tiep`, `han`, `cap_nhat`. Ở lần xuất kế tiếp của khách đó, máy ghi đè các khoá này theo cơ sở dữ liệu. **Nếu bạn sửa tay một khoá máy quản (ví dụ đổi `giai_doan` trong Obsidian), lần cập nhật sau của khách đó sẽ ghi đè lại, và máy không báo gì.** Muốn đổi thật thì đổi trong app.
-- **Khoá của bạn:** mọi khoá khác (`nguon`, `gia_tri`, `hang`, khoá tự đặt…) được giữ nguyên giá trị, thứ tự và chú thích `# …`. Bộ ghi YAML dùng chung có thể chuẩn hoá khoảng trắng bên trong khối thuộc tính (ví dụ `[a]` thành `[ a ]`); phần thân ghi chú thì không bị đụng một byte nào.
-- **Khoá không có dữ liệu thì không ghi.** `care` chưa có `nguon`, `gia_tri`, `da_mua`, `hang`, trạng thái kết bạn Zalo, nên máy không ghi các khoá đó (không để trống, không bịa). `sdt`, `the`, `viec_tiep`, `han` vắng mặt khi khách chưa có số, chưa có nhãn, hoặc không còn việc nào chưa xong.
+- **Khoá do máy quản:** `loai`, `id`, `ten`, `sdt`, `giai_doan`, `the`, `viec_tiep`, `han`, `cap_nhat`, `da_mua`, `hang`. Ở lần xuất kế tiếp của khách đó, máy ghi đè các khoá này theo cơ sở dữ liệu. **Nếu bạn sửa tay một khoá máy quản khác `giai_doan` (ví dụ `sdt`), lần cập nhật sau của khách đó sẽ ghi đè lại, và máy không báo gì.** Muốn đổi thật thì đổi trong app. `giai_doan` thì khác: xem mục dưới.
+- **Khoá của bạn:** mọi khoá khác (`nguon`, `gia_tri`, `gioi_thieu_boi`, khoá tự đặt…) được giữ nguyên giá trị, thứ tự và chú thích `# …`. Bộ ghi YAML dùng chung có thể chuẩn hoá khoảng trắng bên trong khối thuộc tính (ví dụ `[a]` thành `[ a ]`); phần thân ghi chú thì không bị đụng một byte nào.
+- **Khoá không có dữ liệu thì không ghi.** `care` chưa có `nguon`, `gia_tri`, trạng thái kết bạn Zalo, nên máy không ghi các khoá đó (không để trống, không bịa). `sdt`, `the`, `viec_tiep`, `han` vắng mặt khi khách chưa có số, chưa có nhãn, hoặc không còn việc nào chưa xong. `da_mua` (tổng tiền các đơn bạn đã ghi nhận, đồng) chỉ có khi khách có đơn; `hang` (A, B, C) chỉ có khi khách đã được xếp hạng.
+- Khối **Đơn hàng** (`<!-- aios:begin don-hang -->`) xuất hiện khi khách có đơn đầu tiên: mỗi đơn một dòng (ngày, số tiền, đã trả hay chưa, ghi chú ngắn của bạn). Xoá hết đơn thì khối còn lại và ghi "Chưa có đơn nào.".
 - `viec_tiep` và `han`: việc chưa xong có hạn sớm nhất trong Việc chăm sóc. `the`: nhãn của khách, tách theo dấu phẩy, viết dạng slug (`hỏi sỉ` → `hoi-si`). `cap_nhat`: lúc khách thay đổi gần nhất (không phải lúc máy ghi file).
 - `giai_doan`: `moi` (new), `dang-tu-van` (consulting), `da-bao-gia` (quoted), `dat-coc` (deposit), `da-chot` (won), `mat` (lost).
 - **Nhật ký** chỉ liệt kê thay đổi của khách trong `care` (tạo khách, đổi giai đoạn, sửa thông tin, nhu cầu, việc cần làm). Không chép nội dung tin nhắn nào vào ghi chú.
+
+## Sửa giai đoạn trong Obsidian
+
+`giai_doan` là khoá duy nhất đi từ ghi chú vào app. Máy nhớ giá trị hai bên thống nhất ở lần đồng bộ trước (theo từng ghi chú: thư mục + đường dẫn), nên biết bên nào vừa đổi:
+
+- **Chỉ ghi chú đổi** (bạn sửa `giai_doan: da-chot` trong Obsidian): giai đoạn trong app đổi theo, thường dưới một giây sau khi lưu file. Bảng Giai đoạn và hồ sơ đang mở tự tải lại.
+- **Chỉ app đổi:** ghi chú đổi theo, như mọi khoá máy quản.
+- **Cả hai cùng đổi, khác nhau** (ví dụ bạn kéo thẻ sang Đã chốt trong app, trong lúc đó sửa ghi chú thành `mat`): **không bên nào tự thắng.** App giữ giá trị của app, ghi chú giữ chữ bạn viết, và có một mục "cần chú ý" cùng một thanh báo trên bảng Giai đoạn và trên hồ sơ khách với hai nút **Giữ của app** (ghi chú đổi theo app) và **Lấy theo ghi chú** (app đổi theo ghi chú). Nếu bạn sửa cho hai bên giống nhau lại thì mục đó tự đóng.
+- **Giá trị không hợp lệ** (ví dụ `giai_doan: abc`) hoặc xoá khoá: app không đổi, máy ghi lại giá trị của app vào ghi chú và nêu mục cần chú ý (với giá trị sai). Giá trị hợp lệ: `moi`, `dang-tu-van`, `da-bao-gia`, `dat-coc`, `da-chot`, `mat`.
+- Ghi chú xuất từ bản trước (chưa có giá trị đồng bộ nào được lưu): lần đầu app thắng một lần, từ đó sửa trong Obsidian mới được nhận.
+- Khoá khác trong ghi chú, phần thân ngoài các khối máy quản: máy không đọc vào app.
+- Không tạo khách mới từ một ghi chú mới không có `id`.
+
+## Đơn hàng, xếp hạng, khách tốt nhất
+
+- **Ghi nhận đơn** trên hồ sơ khách (`/m/crm/customer/:id`): số tiền (đồng), ngày đặt, hạn trả, ngày trả, ghi chú ngắn. Sửa, xoá được. Chỉ chủ làm được việc này (đường ghi `/api/m/crm/*` cần đăng nhập chủ); không có lệnh nào cho agent tạo đơn. Chưa có bộ nhập đơn từ bảng tính hay phần mềm bán hàng.
+- **Xếp hạng** chỉ tính cho khách có ít nhất một đơn. Bốn tiêu chí, mỗi cái 0 đến 10, trọng số mặc định 40, 20, 25, 15 (sửa ở "Sửa tiêu chí" trên màn Khách tốt nhất; tổng khác 100 bị từ chối):
+  - Doanh thu: tổng tiền các đơn, quy về 0–10 theo khách mua ít nhất và nhiều nhất.
+  - Trả đúng hạn: số đơn trả sau hạn, hoặc quá hạn mà chưa trả: 0 → 10, 1 → 6, 2 → 3, từ 3 → 0. Đơn không có hạn không bao giờ trễ.
+  - Giới thiệu: số khách có `gioi_thieu_boi: "[[ten-file-cua-khach-nay]]"` trong ghi chú: 0 → 0, 1 → 5, 2 → 8, từ 3 → 10. Chưa chọn thư mục ghi chú thì chưa đếm được (màn hiện "?").
+  - Dễ phục vụ: bạn chấm 0–10 trên hồ sơ. **Chưa chấm thì khách đó chưa có điểm tổng và chưa có hạng** ("thiếu 1 tiêu chí").
+  - A là 20% đứng đầu, B 30% kế tiếp, còn lại C. Khách bằng điểm với người cuối của một hạng thì cùng hạng đó.
+  - Hạng tính lại mỗi khi thêm, sửa, xoá đơn, chấm điểm, đổi trọng số, hoặc khi ghi chú khách đổi; `hang` trong ghi chú đổi theo.
+- **Khách tốt nhất** (`/m/crm/top`): bảng xếp hạng, "Điểm chung của nhóm A", "Chân dung khách tốt nhất" và các khách chưa mua giống nhóm A. **Chưa có đơn nào thì màn chỉ hướng dẫn ghi nhận đơn, không hiện con số nào.**
+  - Điểm chung do máy đếm từ dữ liệu có thật: thẻ, `nguon` trong ghi chú, có được giới thiệu không. Một điểm chỉ được nêu khi ít nhất 2 khách nhóm A có nó, ít nhất nửa nhóm A có nó, và nhóm A có nó rõ nhiều hơn phần còn lại. Mỗi điểm ghi dạng "x/n" cho từng nhóm.
+  - Nhóm A dưới 5 khách: ghi rõ "Giả thuyết…, cần thêm dữ liệu". Nhóm A 1 khách: không nêu điểm chung nào.
+  - "Nhờ bot tìm thêm điểm chung" (chỉ khi bạn bấm): bot đọc thẻ, nguồn và phần "Khách cần gì" (đánh dấu là dữ liệu không đáng tin), trả danh sách khách có từng điểm. Máy bỏ khách không có thật hoặc nằm sai nhóm, tự đếm lại; con số bot tự viết không được dùng. Điểm bot nêu được ghi là "bot đề xuất, máy đếm lại".
+  - "Cập nhật chân dung" ghi `khach-hang/_chan-dung-khach-tot.md` (khối máy quản `chan-dung`; phần còn lại của ghi chú đó là của bạn). Máy cũng tự cập nhật ghi chú này 7 giờ sáng thứ Hai nếu đã có đơn (không gọi bot).
+  - "Giống x/y" của một khách chưa mua: số điểm chung (do máy đếm) mà khách đó có, trên tổng số điểm chung.
 
 ## Tên file
 
@@ -79,10 +112,13 @@ Hệ quả bạn cần biết:
 ## Cho lập trình viên
 
 - Bảng: `crm_note_index` (khách ↔ ghi chú: `folder_id`, `rel_path` duy nhất trong từng thư mục, `content_hash` của phần máy quản đã ghi), `crm_sync_state` (con trỏ trong dòng thay đổi của `care` và tiến độ lần xuất đầu, theo từng thư mục).
+- Bảng thêm ở `002_orders_ranking_sync.sql`: `crm_orders`, `crm_scores` (điểm dễ phục vụ của chủ + điểm đã tính), `crm_weights` (một dòng, CHECK tổng = 100), `crm_export_queue` (khách cần ghi lại ghi chú vì đơn/hạng, ghi cùng giao dịch), `crm_field_base` (giá trị `giai_doan` hai bên thống nhất lần trước, khoá `(folder_id, rel_path, field)`), `crm_sync_conflicts` (một dòng mở cho mỗi ghi chú + trường), `crm_portrait` (id khách bot nêu cho từng điểm chung; số đếm luôn tính lại).
+- Đồng bộ `giai_doan` (`server/sync.ts`): quyết định ba bên thuần (`decideStage`), chạy ngay trước mỗi lần máy ghi một ghi chú, nên lần xuất không bao giờ ghi đè một sửa đổi trong Obsidian chưa kịp nhập. Sự kiện `brain:changed` (bộ theo dõi file, hoặc ghi của chủ qua `PUT /api/brain/file`) cho `khach-hang/*.md` xếp khách vào hàng chờ và chạy một lượt ngay; ghi của chính `module:crm` bị bỏ qua. Nhập dùng `care.customers.setStage(id, stage, expectRevision)`; lệch revision thì thử lại một lần với dữ liệu mới. Sau lượt có nhập hoặc có xung đột, module phát `crm:customers.changed` để màn hình tải lại.
 - Nguồn dữ liệu: `ctx.modules.get('care').customers` (`get`, `list` có con trỏ, `changesSince`, `latestCursor`, `history`). Dòng thay đổi `care_customer_changes` do trigger SQLite ghi trong cùng giao dịch với mỗi lần ghi khách, hồ sơ, việc; không có dòng cho lần ghi không đổi gì. Không dùng `ctx.events` (module không nghe chéo được, và sự kiện trong bộ nhớ mất khi khởi động lại).
 - Ghi file chỉ qua `ctx.brain.notes` (`create`, `patch`, `setBlock`, `remove`, `batch`). Mỗi lô là một `notes.batch` → một commit.
 - Chạy hai lần không ghi lần hai: `patch`/`setBlock` không ghi khi nội dung không đổi. Sập giữa lúc ghi file và lúc lưu con trỏ: lần chạy sau áp lại cùng thay đổi; khách chưa có dòng chỉ mục được tìm theo `id` trong thư mục trước khi tạo file mới, nên không sinh ghi chú thứ hai.
 - Đổi thư mục trong cài đặt: thư mục mới chạy lại lần xuất đầu của riêng nó; file trong thư mục cũ để nguyên.
 - API cho web (chỉ đọc): `GET /api/m/crm/status`, `GET /api/m/crm/customers?after=&limit=` (khách, đường dẫn ghi chú, trạng thái `da-xuat` | `cho-xuat` | `chua-xuat`).
-- API cho web (chỉ đọc), thêm: `GET /api/m/crm/customers/:id` (hồ sơ: nhu cầu, việc chưa xong, nhật ký ngắn).
-- Chưa làm (để task sau): nhập ngược từ ghi chú vào cơ sở dữ liệu, xếp hạng, đơn hàng, chân dung "khách tốt nhất".
+- API cho web (chỉ đọc), thêm: `GET /api/m/crm/customers/:id` (hồ sơ: nhu cầu, việc chưa xong, nhật ký ngắn, đơn, điểm, xung đột, mức giống nhóm A), `GET /api/m/crm/top`, `GET /api/m/crm/conflicts`.
+- API ghi (đường chủ, `src/api/owner.ts` `/api/m/crm/*`): `POST /orders`, `PUT /orders/:id` (`expectedRevision`), `DELETE /orders/:id?expectedRevision=`, `PUT /customers/:id/ease`, `PUT /weights`, `POST /portrait` (`{ agentId? }`), `POST /conflicts/:id/resolve` (`{ keep: 'app' | 'note' }`). Module không khai báo `actions`, nên agent không có lệnh nào trong số này.
+- Chưa làm: nhập đơn từ nguồn ngoài; đồng bộ ngược các khoá khác `giai_doan`; tạo khách từ ghi chú mới không có `id`.
