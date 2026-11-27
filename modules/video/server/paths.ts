@@ -5,7 +5,7 @@ import os from 'node:os';
 export let PROJECT_ROOT: string = process.cwd();
 export let STORE_DIR: string = path.join(os.tmpdir(), 'aios-video');
 export let DASHBOARD_PORT = 4300;
-export let CLAUDECLAW_CONFIG: string = path.join(os.tmpdir(), 'aios-video-config');
+export let CONFIG_DIR: string = path.join(os.tmpdir(), 'aios-video-config');
 
 export interface PathBinding { rootDir: string; dataDir: string; port?: number }
 
@@ -13,6 +13,6 @@ export interface PathBinding { rootDir: string; dataDir: string; port?: number }
 export function bindPaths(b: PathBinding): void {
   PROJECT_ROOT = b.rootDir;
   STORE_DIR = b.dataDir;
-  CLAUDECLAW_CONFIG = path.join(b.dataDir, 'config');
+  CONFIG_DIR = path.join(b.dataDir, 'config');
   if (b.port) DASHBOARD_PORT = b.port;
 }

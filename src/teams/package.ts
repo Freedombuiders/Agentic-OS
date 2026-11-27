@@ -12,6 +12,7 @@ import {
   AGENT_YAML_TEMPLATE,
   TEAM_ENTRYPOINT,
   TEAM_SCHEDULES_FILE,
+  LEGACY_TEAM_SCHEMA,
   TEAM_SCHEMAS,
   TeamError,
   type LoadedTeam,
@@ -162,6 +163,7 @@ export function buildTeamManifest(files: TeamFiles, opts: { slugHint?: string } 
   if (!fm.has) errors.push('TEAM.md phải bắt đầu bằng YAML frontmatter.');
   const d = fm.data;
   if (!(TEAM_SCHEMAS as readonly unknown[]).includes(d.schema)) errors.push('TEAM.md: schema phải là aios-team/v1.');
+  else if (d.schema === LEGACY_TEAM_SCHEMA) warnings.push(`TEAM.md: schema "${LEGACY_TEAM_SCHEMA}" là tên cũ, vẫn cài được nhưng sẽ bỏ ở bản sau. Xuất lại gói để có schema aios-team/v1.`);
   const name = asString(d.name);
   if (!name) errors.push('TEAM.md: thiếu name.');
   const description = asString(d.description);

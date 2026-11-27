@@ -4,7 +4,7 @@
 
 import { emptyDraft, type ComposerDraft } from './composer';
 
-export const DRAFT_STORAGE_KEY = 'claudeclaw.care.drafts.v1';
+export const DRAFT_STORAGE_KEY = 'aios.care.drafts.v1';
 export const MAX_DRAFTS = 60;
 
 export interface StorageLike {

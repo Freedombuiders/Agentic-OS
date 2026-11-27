@@ -3,7 +3,7 @@
 
 import type { CareConversationDto } from './dto';
 
-export const ALERT_STORAGE_KEY = 'claudeclaw.care.browserAlerts.v1';
+export const ALERT_STORAGE_KEY = 'aios.care.browserAlerts.v1';
 
 export interface AlertSettings { sound: boolean; notify: boolean }
 

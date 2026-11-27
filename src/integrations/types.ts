@@ -63,7 +63,7 @@ export interface ParsedArgs {
 }
 
 export interface IntegrationCommandContext {
-  /** The calling agent (CLAUDECLAW_AGENT_ID). */
+  /** The calling agent (from the run token or the module call). */
   agentId: string;
   /** Decrypted stored values for this integration. */
   values: IntegrationValues;

@@ -23,7 +23,7 @@ export function BrainNoteEditor({ path, vault, vaultId, onSaved, noteIds, onNavi
   const [reload, setReload] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const article = useRef<HTMLElement>(null);
-  const storageKey = `claudeclaw.brainDraft.v1:${vaultId || vault}:${path}`;
+  const storageKey = `aios.brainDraft.v1:${vaultId || vault}:${path}`;
   const dirty = base !== null && draft !== base.content;
   const html = useMemo(() => renderBrainMarkdown(draft, path, noteIds), [draft, path, noteIds]);
   useEffect(() => {

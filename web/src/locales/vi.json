@@ -1208,7 +1208,7 @@
       },
       "unavailable": {
         "title": "Telegram chưa dùng được trên máy chủ này",
-        "CARE_RUNTIME_NOT_RUNNING": "Lõi Chăm sóc chưa chạy. Khởi động ứng dụng với CLAUDECLAW_CARE_RUNTIME=1 và bật công tắc Module Chăm sóc, rồi tải lại trang.",
+        "CARE_RUNTIME_NOT_RUNNING": "Lõi Chăm sóc chưa chạy. Vào trang Module, bấm Add (hoặc bật lại) module Chăm sóc khách hàng, rồi tải lại trang.",
         "TELEGRAM_API_CREDENTIALS_MISSING": "Thiếu cấu hình Telegram. Đặt TELEGRAM_API_ID và TELEGRAM_API_HASH (lấy ở my.telegram.org) trong môi trường máy chủ rồi khởi động lại. Không nhập các giá trị này trên giao diện.",
         "TELEGRAM_ADAPTER_MISSING": "Bản cài này chưa có bộ kết nối giao thức Telegram nên chưa thể đăng nhập.",
         "TELEGRAM_ADAPTER_FAILED": "Bộ kết nối Telegram không khởi động được. Xem nhật ký máy chủ.",

@@ -4,8 +4,8 @@ import { signal, effect } from '@preact/signals';
 // preferences (like the theme), so they live in localStorage rather than
 // the server-side personalization settings.
 
-const OPEN_KEY = 'claudeclaw.chatDock';
-const WIDTH_KEY = 'claudeclaw.chatDockWidth';
+const OPEN_KEY = 'aios.chatDock';
+const WIDTH_KEY = 'aios.chatDockWidth';
 
 export const CHAT_DOCK_MIN_WIDTH = 320;
 export const CHAT_DOCK_MAX_WIDTH = 720;

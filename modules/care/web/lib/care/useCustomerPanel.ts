@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 export const WIDE_QUERY = '(min-width: 1280px)';
-export const PANEL_STORAGE_KEY = 'claudeclaw.care.customerPanel';
+export const PANEL_STORAGE_KEY = 'aios.care.customerPanel';
 
 function storage(): Storage | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }

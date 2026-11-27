@@ -37,7 +37,7 @@ export interface BusinessModelDraft {
   parameters: Record<ParamId, string> & { salesCycleDays: string };
 }
 
-export const BUSINESS_DRAFT_KEY = 'claudeclaw.business-model.v1';
+export const BUSINESS_DRAFT_KEY = 'aios.business-model.v1';
 
 export function emptyDraft(): BusinessModelDraft {
   return {
