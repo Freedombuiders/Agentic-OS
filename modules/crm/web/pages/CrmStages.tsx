@@ -1,25 +1,45 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { PageState } from '@/components/PageState';
 import { errorText } from '@/lib/api';
+import { onSseReconnect, useEvents } from '@/lib/sse';
 import { pushToast } from '@/lib/toasts';
 import { dayDistance } from '@modules/care/web/lib/care-channels/tasks';
 import { DueChip, TagChips } from '../components/Chips';
 import { CrmShell, PATH_ALL, pathOfCustomer } from '../components/CrmShell';
 import { crmApi } from '../lib/client';
 import { applyFilter, EMPTY_FILTER, sortRows } from '../lib/filters';
+import { CRM_CHANGED } from '../lib/money';
 import { isStage, STAGE_LABEL, STAGE_ORDER } from '../lib/stages';
-import type { CrmApi, CustomerRowDto, Stage } from '../lib/types';
+import type { ConflictItem, CrmApi, CustomerRowDto, Stage } from '../lib/types';
 import { useCrmStatus, useCustomerList } from '../lib/useCrm';
 
 /** cards shown per column; the rest are one click away in "Tất cả khách" */
 const COLUMN_CAP = 20;
 const TODAY_CAP = 6;
 
-/** Giai đoạn: a board by care stage. Dragging a card (or the select on it) changes the stage through care. */
+const SLUG_STAGE: Record<string, Stage> = { moi: 'new', 'dang-tu-van': 'consulting', 'da-bao-gia': 'quoted', 'dat-coc': 'deposit', 'da-chot': 'won', mat: 'lost' };
+const stageText = (slug: string | null) => (slug && SLUG_STAGE[slug] ? STAGE_LABEL[SLUG_STAGE[slug]!] : (slug ?? '—'));
+
+/**
+ * Giai đoạn: a board by care stage. Dragging a card (or the select on it) changes the stage through care. A giai_doan
+ * changed in the note (Obsidian) reaches care in about a second; crm then emits `crm:customers.changed` and the board
+ * reloads. When both sides changed, the conflict is listed on top for the owner to settle.
+ */
 export function CrmStages({ api = crmApi, now = () => Date.now() }: { api?: CrmApi; now?: () => number }) {
   const list = useCustomerList(api);
   const status = useCrmStatus(api);
+  const [conflicts, setConflicts] = useState<ConflictItem[]>([]);
+  const [nc, setNc] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api.conflicts().then((c) => { if (live) setConflicts(c); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [api, nc]);
+  const { reload } = list;
+  const refresh = useCallback(() => { reload(); setNc((x) => x + 1); }, [reload]);
+  useEvents(['custom'], useCallback((e) => { if ((e as { name?: string }).name === CRM_CHANGED) refresh(); }, [refresh]));
+  useEffect(() => onSseReconnect(refresh), [refresh]);
   const [search, setSearch] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<Stage | null>(null);
@@ -73,6 +93,7 @@ export function CrmStages({ api = crmApi, now = () => Date.now() }: { api?: CrmA
 
         {list.data && list.data.length > 0 && (
           <>
+            {conflicts.length > 0 && <Conflicts api={api} items={conflicts} onDone={refresh} />}
             {today.length > 0 && (
               <section aria-labelledby="crm-today" class="card flex flex-col gap-3 !px-5 !py-4" data-testid="crm-today">
                 <div class="flex items-center gap-2.5">
@@ -130,7 +151,7 @@ export function CrmStages({ api = crmApi, now = () => Date.now() }: { api?: CrmA
                 );
               })}
             </section>
-            <span class="text-[13px] text-[var(--color-text-muted)]">Kéo thẻ sang cột khác để đổi giai đoạn (hoặc chọn ở ô trên thẻ). Giai đoạn đổi trong dữ liệu Chăm sóc khách hàng, ghi chú khách đổi theo sau vài giây.</span>
+            <span class="text-[13px] text-[var(--color-text-muted)]">Kéo thẻ sang cột khác để đổi giai đoạn (hoặc chọn ở ô trên thẻ). Ghi chú khách đổi theo sau vài giây. Đổi <code>giai_doan</code> trong Obsidian thì bảng này cũng đổi theo.</span>
           </>
         )}
       </main>
@@ -153,6 +174,7 @@ function Card(props: { row: CustomerRowDto; nowMs: number; dragging: boolean; on
       onDragEnd={props.onDragEnd}
     >
       <Link href={pathOfCustomer(r.id)} class="!text-[var(--color-text)] font-semibold" draggable={false}>{r.ten}</Link>
+      {r.xungDot && <span class="self-start rounded-full bg-[rgba(240,178,74,0.16)] px-2 py-px text-[12px] font-semibold text-[var(--color-warning)]" data-testid="crm-card-conflict">Khác ghi chú</span>}
       <span class="text-[13px] text-[var(--color-text-muted)]">{r.viecTiep ? r.viecTiep.title : r.sdt ?? 'Chưa có việc tiếp'}</span>
       <span class="flex flex-wrap items-center gap-1.5"><DueChip dueAtMs={r.viecTiep?.dueAtMs} nowMs={nowMs} /></span>
       {r.the.length > 0 && <TagChips tags={r.the} max={2} />}
@@ -166,5 +188,37 @@ function Card(props: { row: CustomerRowDto; nowMs: number; dragging: boolean; on
         {STAGE_ORDER.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
       </select>
     </div>
+  );
+}
+
+function Conflicts({ api, items, onDone }: { api: CrmApi; items: ConflictItem[]; onDone: () => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  async function pick(c: ConflictItem, keep: 'app' | 'note') {
+    setBusy(c.id);
+    try {
+      await api.resolveConflict(c.id, keep);
+      pushToast({ tone: 'success', title: keep === 'app' ? `Giữ giai đoạn của app cho ${c.ten}` : `Lấy giai đoạn theo ghi chú cho ${c.ten}` });
+    } catch (e) {
+      pushToast({ tone: 'error', title: 'Chưa xử lý được', description: errorText(e) });
+    } finally {
+      setBusy(null);
+      onDone();
+    }
+  }
+  return (
+    <section aria-labelledby="crm-conflicts" class="card flex flex-col gap-2.5 !border-[var(--color-warning)]/50 !px-5 !py-4" data-testid="crm-conflicts">
+      <h2 id="crm-conflicts" class="m-0 text-[16px] font-semibold">Giai đoạn khác nhau giữa app và ghi chú</h2>
+      <span class="text-[13px] text-[var(--color-text-muted)]">Cả hai bên đều đổi kể từ lần đồng bộ trước. App giữ giá trị của mình cho tới khi bạn chọn; ghi chú cũng giữ nguyên chữ bạn viết.</span>
+      {items.map((c) => (
+        <div key={c.id} class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--color-border)] pt-2.5" data-testid="crm-conflict-row">
+          <span class="min-w-0 flex-[1_1_260px]">
+            <Link href={pathOfCustomer(c.customerId)} class="font-semibold">{c.ten}</Link>
+            <span class="text-[13px] text-[var(--color-text-muted)]"> · App: <strong>{stageText(c.appValue)}</strong> · Ghi chú: <strong>{stageText(c.noteValue)}</strong></span>
+          </span>
+          <button type="button" class="control-button !h-10 !px-3 !text-[13px] !font-semibold" disabled={busy === c.id} onClick={() => void pick(c, 'app')}>Giữ của app</button>
+          <button type="button" class="control-button !h-10 !border-[var(--color-accent)] !bg-[var(--color-accent)] !px-3 !text-[13px] !font-semibold !text-[var(--color-on-accent)]" disabled={busy === c.id} onClick={() => void pick(c, 'note')}>Lấy theo ghi chú</button>
+        </div>
+      ))}
+    </section>
   );
 }

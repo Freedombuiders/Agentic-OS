@@ -1,5 +1,5 @@
-import { apiGet, apiPatch, apiPut, qs } from '@/lib/api';
-import type { BrainFolderLite, CareCustomerLite, CrmApi, CrmStatus, CustomerDetailDto, CustomerRowDto, Stage } from './types';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, qs } from '@/lib/api';
+import type { BrainFolderLite, CareCustomerLite, ConflictItem, CrmApi, CrmStatus, CustomerDetailDto, CustomerRowDto, OrderDto, Stage, TopDto } from './types';
 
 export const CRM_API_BASE = '/api/m/crm';
 const CARE = '/api/m/care';
@@ -36,5 +36,23 @@ export const crmApi: CrmApi = {
 
   async patchTask(taskId, body) {
     await apiPatch(`${CARE}/tasks/${seg(taskId)}`, body);
+  },
+
+  top: () => apiGet<TopDto>(`${CRM_API_BASE}/top`),
+  addOrder: (customerId, o) => apiPost<OrderDto>(`${CRM_API_BASE}/orders`, { customerId, ...o }),
+  updateOrder: (id, expectedRevision, o) => apiPut<OrderDto>(`${CRM_API_BASE}/orders/${seg(id)}`, { expectedRevision, ...o }),
+  async deleteOrder(id, expectedRevision) {
+    await apiDelete(`${CRM_API_BASE}/orders/${seg(id)}${qs({ expectedRevision })}`);
+  },
+  async setEase(customerId, ease) {
+    await apiPut(`${CRM_API_BASE}/customers/${seg(customerId)}/ease`, { ease });
+  },
+  async setWeights(w) {
+    await apiPut(`${CRM_API_BASE}/weights`, w);
+  },
+  refreshPortrait: (agentId) => apiPost(`${CRM_API_BASE}/portrait`, agentId ? { agentId } : {}),
+  conflicts: async () => (await apiGet<{ items: ConflictItem[] }>(`${CRM_API_BASE}/conflicts`)).items,
+  async resolveConflict(id, keep) {
+    await apiPost(`${CRM_API_BASE}/conflicts/${id}/resolve`, { keep });
   },
 };

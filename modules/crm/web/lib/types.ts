@@ -1,7 +1,22 @@
 // DTOs of GET /api/m/crm/* (see modules/crm/server/views.ts) and the few care shapes the screens write through.
-import type { CustomerDetailDto, CustomerRowDto } from '@modules/crm/server/views';
+import type { ConflictDto, CustomerDetailDto, CustomerRowDto, OrderDto, TopDto } from '@modules/crm/server/views';
 
-export type { CustomerDetailDto, CustomerRowDto };
+export type { ConflictDto, CustomerDetailDto, CustomerRowDto, OrderDto, TopDto };
+export type Weights = TopDto['weights'];
+
+export interface OrderInput {
+  amount: number;
+  orderedAtMs: number;
+  dueAtMs: number | null;
+  paidAtMs: number | null;
+  note: string | null;
+}
+
+/** an open giai_doan conflict, with the customer it is about */
+export interface ConflictItem extends ConflictDto {
+  customerId: string;
+  ten: string;
+}
 export type Stage = CustomerRowDto['giaiDoan'];
 
 export interface CrmStatus {
@@ -10,6 +25,8 @@ export interface CrmStatus {
   message: string;
   folderId?: string;
   exported?: number;
+  /** open giai_doan conflicts */
+  conflicts?: number;
 }
 
 export interface BrainFolderLite {
@@ -42,4 +59,16 @@ export interface CrmApi {
   changeStage(customerId: string, stage: Stage): Promise<void>;
   /** care's PATCH /tasks/:id */
   patchTask(taskId: string, body: { expectedRevision: number; done?: boolean; dueAtMs?: number }): Promise<void>;
+  /** Khách tốt nhất: ranking, traits, lookalikes */
+  top(): Promise<TopDto>;
+  addOrder(customerId: string, o: OrderInput): Promise<OrderDto>;
+  updateOrder(id: string, expectedRevision: number, o: OrderInput): Promise<OrderDto>;
+  deleteOrder(id: string, expectedRevision: number): Promise<void>;
+  /** the owner's "dễ phục vụ" 0..10, null to clear */
+  setEase(customerId: string, ease: number | null): Promise<void>;
+  setWeights(w: Weights): Promise<void>;
+  /** write the portrait note; with a bot id, ask that bot for more traits first */
+  refreshPortrait(agentId: string | null): Promise<{ path: string | null; botError: string | null; botTraits: number }>;
+  conflicts(): Promise<ConflictItem[]>;
+  resolveConflict(id: number, keep: 'app' | 'note'): Promise<void>;
 }

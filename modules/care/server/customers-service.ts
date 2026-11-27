@@ -1,7 +1,8 @@
 /**
- * `ctx.modules.get('care').customers`: read-only customer data for other ENABLED modules (crm writes the customer
- * notes from it). Values come back DECRYPTED, so this object is only handed out through `provides`; it has no HTTP
- * route and no agent action. Nothing here writes.
+ * `ctx.modules.get('care').customers`: customer data for other ENABLED modules (crm writes the customer notes from it).
+ * Values come back DECRYPTED, so this object is only handed out through `provides`; it has no HTTP route and no agent
+ * action. The one write is `setStage` (compare-and-set on the revision), used by crm when the owner changes
+ * `giai_doan` in a customer note.
  */
 import type Database from 'better-sqlite3';
 import type { CareStage } from '../../_lib/care-kit/types.js';
@@ -51,6 +52,11 @@ export interface CareCustomersApi {
   latestCursor(): number;
   /** newest first */
   history(customerId: string, limit?: number): CareCustomerHistoryEntry[];
+  /**
+   * Change only the stage, when the customer is still at `expectRevision` (CareError STALE_REVISION otherwise,
+   * NOT_FOUND when gone). Recorded in the change feed like any other customer write.
+   */
+  setStage(id: string, stage: CareStage, expectRevision: number): CareCustomerView;
 }
 
 const splitTags = (tags: string | null): string[] =>
@@ -116,6 +122,9 @@ export function createCustomersApi(db: Database.Database, stores: () => CareStor
     },
     changesSince: (cursor, limit) => feed.changesSince(cursor, limit),
     latestCursor: () => feed.latest(),
+    setStage(id, stage, expectRevision) {
+      return view(stores().customers.updateCustomer(id, { stage }, expectRevision));
+    },
     history(customerId, limit) {
       const tasks = stores().tasks;
       return feed.history(customerId, limit).map((e) => ({

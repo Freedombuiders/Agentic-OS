@@ -2,6 +2,7 @@ import { defineWebModule } from '@/module-host/contracts';
 import { CrmAll } from './pages/CrmAll';
 import { CrmCustomer } from './pages/CrmCustomer';
 import { CrmStages } from './pages/CrmStages';
+import { CrmTop } from './pages/CrmTop';
 
 /**
  * The customer screens. The menu entry "Khách hàng" is care's (/m/care/customers, which sends you here while this
@@ -13,6 +14,7 @@ export default defineWebModule({
     { path: '/m/crm', component: CrmStages },
     { path: '/m/crm/stages', component: CrmStages },
     { path: '/m/crm/all', component: CrmAll },
+    { path: '/m/crm/top', component: CrmTop },
     { path: '/m/crm/customer/:id', component: CrmCustomer },
   ],
 });
