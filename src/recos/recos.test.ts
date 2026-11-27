@@ -61,6 +61,8 @@ describe('reco service', () => {
       skills: { list: () => [] },
       brain: { folders: () => [{ id: 'kb', name: 'KB', path: '/kb' }] },
       modules: { discover: () => [mod('care', false)], add: async (id: string) => { added.push(id); return { module: mod(id, true), migrationsApplied: [], agentsInstalled: [] }; } },
+      // Same clock as the fixtures: with the real time the "failed in the last 7 days" tasks age out.
+      now: () => now,
     });
     return { svc, created, added, updates };
   }
