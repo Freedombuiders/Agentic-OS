@@ -17,6 +17,7 @@ Luồng mở qua Bot API bị nhốt: không chạy lệnh, không MCP, không �
 Nguồn 2 và 3 **nằm ngoài** quyền brain của AIOS. AIOS không lọc được chúng. Vì thế:
 
 - Dùng **một bot GenBot riêng cho mỗi cửa hàng hoặc công ty**. Đừng dùng chung một bot cho hai công ty: bot có thể nhắc lại điều nó nhớ của công ty kia.
+  AIOS chặn việc này: nếu một mã bot đã được agent khác dùng với thư mục brain khác, AIOS không lưu agent mới, không nạp agent đó lúc khởi động, và không cài gói team đó. Hai agent chỉ được dùng chung một bot khi được cấp đúng cùng các thư mục brain.
 - Nên dùng một bot riêng cho mỗi vai trò (CSKH, Nội dung, Trợ lý), mỗi bot một khoá.
 
 ## Bước 1. Tạo bot và bật Bot API trong GenBot

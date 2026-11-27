@@ -170,6 +170,23 @@ describe('install', () => {
     expect(res.warnings.join(' ')).toContain('không được tự cấp quyền');
   });
 
+  it('one GenBot bot per company: a package reusing a bot of another company is refused and writes nothing', () => {
+    const { svc, agents, agentsDir } = setup();
+    agents.create('cskh-a', { name: 'CSKH A', runtime: 'genbot', runtimeOptions: { base_url: 'http://127.0.0.1:8800', bot_id: 'b1' }, access: { brain: { 'cong-ty-a': { read: ['**'], write: [] } }, memory: { team: false, private: false }, skills: [], connections: {}, modules: {} } });
+    const z = new AdmZip();
+    z.addFile('TEAM.md', Buffer.from('---\nschema: aios-team/v1\nname: X\nslug: x\ndescription: d\nmanager: a1\n---\n'));
+    // an imported package gets no brain grant, so its agent would read company A's data through bot b1's memory
+    z.addFile('agents/a1/agent.yaml.template', Buffer.from('name: A\nruntime: genbot\nruntime_options:\n  base_url: http://127.0.0.1:8800\n  bot_id: b1\n'));
+    z.addFile('agents/a1/persona.md', Buffer.from('p'));
+    const imp = svc.importZip(z.toBuffer());
+    const ref = { kind: 'import', id: imp.id } as const;
+    const plan = svc.preview(ref, {});
+    expect(plan.canInstall).toBe(false);
+    expect(plan.blockers.join(' ')).toContain('Bot GenBot "b1" đã được agent "CSKH A" (cskh-a)');
+    expect(() => svc.install(ref, {})).toThrow(/Bot GenBot "b1"/);
+    expect(fs.readdirSync(agentsDir)).toEqual(['cskh-a']);
+  });
+
   it('renames on id clash by default and skips when asked', () => {
     const { svc, agents } = setup();
     const ref = { kind: 'catalog', id: 'fb-content-studio' } as const;
