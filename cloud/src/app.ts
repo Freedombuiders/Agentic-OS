@@ -7,6 +7,8 @@ import { adminPackRoutes } from './routes/admin-packs';
 import { adminUserRoutes } from './routes/admin-users';
 import { authRoutes } from './routes/auth';
 import { devBlobRoutes } from './routes/dev-blobs';
+import { pairJwks } from './keys/pair-tickets';
+import { machineRoutes } from './routes/machines';
 import { meRoutes } from './routes/me';
 import { packRoutes } from './routes/packs';
 import { uploadRoutes } from './routes/uploads';
@@ -20,6 +22,12 @@ export function createApp() {
   app.route('/me', meRoutes);
   app.route('/packs', packRoutes);
   app.route('/uploads', uploadRoutes);
+  app.route('/machines', machineRoutes);
+  // Public keys that sign pair tickets; machines fetch them to check a ticket (T23).
+  app.get('/.well-known/jwks.json', (c) => {
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json(pairJwks(c.env));
+  });
 
   const admin = new Hono<AppEnv>();
   admin.use('*', requireSession, requireAdmin);

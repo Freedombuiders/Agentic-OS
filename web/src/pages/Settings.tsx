@@ -14,6 +14,7 @@ import { getAppearance, setAppearance } from '@/lib/personalization';
 import type { Appearance } from '@/lib/personalization';
 import { pushToast } from '@/lib/toasts';
 import { useFetch } from '@/lib/useFetch';
+import { PhoneSettings } from './settings/PhoneSettings';
 
 const STATUS_TONE = { pass: 'success', warn: 'warn', fail: 'error' } as const;
 const STATUS_LABEL = { pass: 'Dùng được', warn: 'Cần chú ý', fail: 'Chưa dùng được' } as const;
@@ -97,6 +98,8 @@ export default function SettingsPage() {
           </div>
         )}
       </Card>
+
+      <PhoneSettings />
 
       <Card title="Runtime (các CLI agent)" class="mb-3" actions={
         <div class="flex gap-2">

@@ -144,6 +144,8 @@ export const OWNER_ROUTES: ReadonlyArray<readonly [Method, string, string]> = [
   ['*', '/api/m/dream/*', 'kênh, video tham khảo và cài đặt Dream 100'],
   // owner sessions
   ['POST', '/api/owner/pair-link', 'tạo mã ghép cho thiết bị khác'],
+  // phone gateway: switching it on opens a tunnel to the internet; devices can be revoked or given more scopes
+  ['*', '/api/mobile/*', 'bật tắt kết nối điện thoại, thu hồi và đổi quyền điện thoại đã ghép'],
 ];
 
 /**
@@ -157,6 +159,7 @@ export const SENSITIVE_SEGMENTS = [
   'settings', 'config', 'enable', 'enabled', 'enable-all', 'switches', 'runtime', 'runtimes', 'autopilot', 'takeover', 'ai',
   'agents', 'access', 'grants', 'integrations', 'oauth', 'composio-key', 'folders', 'roots', 'install', 'uninstall', 'update', 'updates',
   'import', 'pack', 'packs', 'cloud', 'login', 'logout', 'pause', 'mode', 'crm', 'learn', 'genbot', 'key', 'keys', 'bots', 'probe', 'convert',
+  'mobile', 'devices', 'tunnel',
 ] as const;
 
 /** Sensitive-looking routes that are deliberately NOT owner routes, with the reason. */

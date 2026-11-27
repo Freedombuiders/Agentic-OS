@@ -11,6 +11,7 @@ import { marketingMockRoutes, MarketingMockError } from './marketing';
 import { crmMockRoutes, CrmMockError } from './crm';
 import * as ig from './integrations';
 import { packsMockRoutes } from './packs';
+import { mobileMockRoutes } from './mobile';
 
 export function mockEnabled(): boolean {
   try {
@@ -575,6 +576,7 @@ on('PUT', '/agents/:id/integrations', ([id], _q, b) => ({ grants: (ig.agentGrant
 
 for (const [m, p, fn] of costRoutes) on(m, p, fn);
 for (const [m, p, fn] of packsMockRoutes) on(m, p, fn);
+for (const [m, p, fn] of mobileMockRoutes) on(m, p, fn);
 for (const [m, p, fn] of marketingMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof MarketingMockError ? new MockError(e.status, e.code, e.message) : e; } });
 for (const [m, p, fn] of crmMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof CrmMockError ? new MockError(e.status, e.code, e.message) : e; } });
 for (const [m, p, fn] of teamsMockRoutes) on(m, p, (a, q, b) => { try { return fn(a, q, b); } catch (e) { throw e instanceof TeamsMockError ? new MockError(e.status, e.code, e.message) : e; } });

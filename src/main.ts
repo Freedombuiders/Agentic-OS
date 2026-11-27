@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApiServer } from './api/server.js';
+import { mobileServiceFor } from './api/routes/mobile.js';
 import { createAccessPolicy } from './access/policy.js';
 import { createAuditService } from './access/audit.js';
 import { createConnectionsService } from './access/connections.js';
@@ -167,6 +168,9 @@ export async function startApp(opts: BootstrapOptions = {}): Promise<RunningApp>
   // One-time owner pairing code on this terminal (stdout, not the logger): see src/api/owner.ts.
   const linkHost = deps.config.host === '0.0.0.0' || deps.config.host === '::' ? '127.0.0.1' : deps.config.host;
   if (process.env.AIOS_OWNER_PAIRING !== 'off') api.owner.announce(`http://${linkHost}:${server.port}`);
+  // Phone gateway (src/mobile/): off by default; when the owner left it on, open 127.0.0.1:4382 and the tunnel again.
+  const mobile = mobileServiceFor(deps);
+  void mobile.startIfEnabled();
 
   // Second Brain: index once at boot, then every 15 minutes (incremental, mtime-based).
   const reindexBrain = () =>
@@ -193,6 +197,7 @@ export async function startApp(opts: BootstrapOptions = {}): Promise<RunningApp>
       await brainWatch.stop().catch(() => undefined);
       stopCostWatcher();
       deps.scheduler.stop();
+      await mobile.stop().catch(() => undefined);
       await server.close();
       await deps.dispatcher.stop();
       await deps.modules.stop();
