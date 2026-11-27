@@ -202,19 +202,31 @@ Thử trên `wrangler dev`: chạy với `--var DEV_MODE:1 --var ADMIN_EMAILS:�
 - Chỉ nhận `image/jpeg`, `image/png`, `image/webp` (tối đa 10 MB) và `video/mp4` (tối đa 200 MB). Mỗi người lưu tối đa `UPLOAD_QUOTA_BYTES` (mặc định 2 GB), tính cả tệp đang chờ.
 - `uploadUrl` là đường PUT ký sẵn, sống 10 phút, ký cả `content-type` và `content-length`. Gửi đúng các header trong `headers`.
 - `complete` đọc kích thước thật trên R2 và vài byte đầu. Lệch kích thước hoặc sai loại thì tệp bị xoá.
-- Khoá R2: `u/<userId>/<purpose>/<id>.<đuôi>`. Tên tệp gốc không bao giờ vào khoá.
+- Khoá R2 của ảnh, video đăng bài: `post-media/<userId>/<id>.<đuôi>`. Ảnh đại diện và ảnh bìa gói: `u/<userId>/<purpose>/<id>.<đuôi>`. Tên tệp gốc không bao giờ vào khoá.
 - Đường đọc là GET ký sẵn, sống 24 giờ. Thùng chứa không mở công khai.
 - `post-media` tự xoá sau 7 ngày. Cron mỗi ngày xoá tệp hết hạn và tệp `pending` quá 1 giờ. `avatar` và `pack-cover` không hết hạn; ảnh đại diện mới thay ảnh cũ, ảnh bìa mới (qua `PATCH /admin/packs/:id` với `coverUploadId`) thay ảnh bìa cũ. Chỉ quản trị viên tải được `pack-cover`.
-- `DELETE /me` xoá mọi đối tượng dưới `u/<userId>/`.
+- `DELETE /me` xoá mọi đối tượng dưới `u/<userId>/` và `post-media/<userId>/`.
 
 #### Luật vòng đời R2
 
-Nên đặt thêm một luật vòng đời trên thùng chứa làm lớp bảo vệ thứ hai, phòng khi cron hỏng. Lưu ý: luật vòng đời của R2 chỉ lọc theo tiền tố, mà khoá ảnh đăng bài là `u/<userId>/post-media/…`, nên không có tiền tố nào chỉ gồm ảnh đăng bài. Hai cách:
+Cron mỗi ngày đã xoá tệp hết hạn. Luật vòng đời trên thùng chứa là lớp bảo vệ thứ hai, phòng khi cron hỏng. Luật của R2 chỉ lọc theo tiền tố, nên ảnh đăng bài có tiền tố riêng `post-media/`.
 
-1. Giữ cấu trúc khoá hiện tại và đặt luật xoá `incoming/` sau 1 ngày (zip gói tải lên dở). Ảnh đăng bài chỉ dựa vào cron.
-2. Đổi khoá ảnh đăng bài thành `post-media/<userId>/<id>.<đuôi>` rồi đặt luật xoá tiền tố `post-media/` sau 14 ngày. Khi đó `DELETE /me` phải xoá thêm tiền tố này.
+Hai luật cần đặt:
 
-Chủ dự án chọn một trong hai trước khi chạy thật.
+| Tiền tố | Xoá sau | Vì sao |
+|---|---|---|
+| `post-media/` | 14 ngày | Ảnh, video đăng bài. App xoá sau 7 ngày; luật này bắt phần cron bỏ sót. |
+| `incoming/` | 1 ngày | Zip gói đang tải lên dở (`incoming/packs/<releaseId>.zip`). |
+
+`wrangler.jsonc` không khai được luật vòng đời (mục `r2_buckets` chỉ có tên thùng và binding), nên đặt bằng lệnh, một lần cho mỗi thùng:
+
+```sh
+npx wrangler r2 bucket lifecycle add agenticos-cloud xoa-anh-dang-bai post-media/ --expire-days 14
+npx wrangler r2 bucket lifecycle add agenticos-cloud xoa-goi-tai-do incoming/ --expire-days 1
+npx wrangler r2 bucket lifecycle list agenticos-cloud   # kiểm lại
+```
+
+Đổi `agenticos-cloud` nếu bạn đặt tên thùng khác (`R2_BUCKET_NAME`). Ảnh đại diện và ảnh bìa nằm dưới `u/`, không có luật nào xoá.
 
 #### Phía máy
 

@@ -16,6 +16,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Luật vòng đời R2 (xoá post-media/ sau 14 ngày, incoming/ sau 1 ngày) không khai được ở đây:
+  // đặt bằng `wrangler r2 bucket lifecycle add`, xem mục "Luật vòng đời R2" trong README.md.
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "agenticos-cloud" }],
   "vars": {
     // Client id OAuth của Google được chấp nhận làm `aud`, cách nhau bằng dấu phẩy (iOS, Android, web).
