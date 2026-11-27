@@ -1,7 +1,7 @@
 {
   "id": "ads",
   "name": "Quảng cáo Meta",
-  "description": "Theo dõi số liệu và đề xuất quảng cáo, chỉ đọc trên Meta.",
+  "description": "Theo dõi số liệu và đề xuất quảng cáo. Chỉ ghi lên Meta khi chủ bấm từng lần.",
   "version": "1.0.0",
   "icon": "chart-no-axes-combined",
   "category": "marketing",
@@ -20,7 +20,8 @@
     "fb_ad_accounts",
     "fb_ads_daily",
     "fb_ads_placement_daily",
-    "fb_ads_recommendations"
+    "fb_ads_recommendations",
+    "fb_ads_actions"
   ],
   "agentTemplates": [
     "ads-analyst"
@@ -48,6 +49,22 @@
       "label": "Nhận xét mới nhất (JSON)",
       "type": "string",
       "default": "{}"
+    },
+    "writeEnabled": {
+      "label": "Áp dụng đề xuất lên Meta khi chủ bấm",
+      "type": "boolean",
+      "default": false,
+      "help": "Tắt: app chỉ đọc và đề xuất. Bật: nút Tạm dừng và Tăng ngân sách gọi Meta, mỗi lần một cú bấm của chủ. Cần cấp thêm quyền ads_management khi kết nối."
+    },
+    "minResultsPerWeek": {
+      "label": "Số kết quả tối thiểu mỗi tuần để đề xuất tăng ngân sách",
+      "type": "number",
+      "default": 10
+    },
+    "rulesDisabled": {
+      "label": "Luật đang tắt (JSON)",
+      "type": "string",
+      "default": "[]"
     }
   }
 }

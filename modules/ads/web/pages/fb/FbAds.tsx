@@ -32,17 +32,20 @@ import { AudienceSection } from '@modules/ads/web/components/fb/ads/AdsAudience'
 import { AdsConnectPanel } from '@modules/ads/web/components/fb/ads/AdsConnect';
 import { AdsOverview } from '@modules/ads/web/components/fb/ads/AdsOverview';
 import { CreativesSection, OrganicSection, PlacementsSection } from '@modules/ads/web/components/fb/ads/AdsCreatives';
-import { AdsQueue } from '@modules/ads/web/components/fb/ads/AdsQueue';
+import { AdsManage } from '@modules/ads/web/components/fb/ads/AdsManage';
+import { AdsSummary } from '@modules/ads/web/components/fb/ads/AdsSummary';
 import { AdsTree } from '@modules/ads/web/components/fb/ads/AdsTree';
 import { RESULT_META, moneyAxis, pctChange } from '@modules/ads/web/components/fb/ads/adsMeta';
 
 interface AccountsRes { accounts: AdAccountDto[]; connection: ConnStatus }
 
-type View = 'overview' | 'detail';
-const VIEW_KEY = 'fb.ads.view';
+/** Per account: Tổng quan, Quản lý, Chi tiết. 'all' is every ad account at once. */
+type View = 'overview' | 'manage' | 'detail' | 'all';
+const VIEWS: readonly View[] = ['overview', 'manage', 'detail', 'all'];
+const VIEW_KEY = 'fb.ads.view.v2';
 const ACCOUNT_KEY = 'fb.ads.account';
 function readView(): View {
-  try { return localStorage.getItem(VIEW_KEY) === 'detail' ? 'detail' : 'overview'; } catch { return 'overview'; }
+  try { const v = localStorage.getItem(VIEW_KEY) as View | null; return v && VIEWS.includes(v) ? v : 'overview'; } catch { return 'overview'; }
 }
 function readAccount(): string | null {
   try { return localStorage.getItem(ACCOUNT_KEY); } catch { return null; }
@@ -65,7 +68,8 @@ export function FbAds() {
   const accounts = accountsRes.data?.accounts ?? [];
   const connection = accountsRes.data?.connection ?? 'UNKNOWN';
   const active = connection === 'ACTIVE';
-  const detail = view === 'detail';
+  // Every view but 'all' shows one ad account.
+  const detail = view !== 'all';
   // Same request as the overview (cached server side): orders the account picker by recent spend.
   const overview = useFetch<AdsOverviewDto>(!studio.blocker && active ? `/api/m/ads/overview?days=${days}` : null);
   const spendOf = new Map((overview.data?.accounts ?? []).map((a) => [a.id, a.spend]));
@@ -91,7 +95,7 @@ export function FbAds() {
       }
     }
     setPickedId(id);
-    setView('detail');
+    setView('overview');
   }
 
   async function refreshNow() {
@@ -117,7 +121,7 @@ export function FbAds() {
       <>
         {!active && (connection === 'EXPIRED' ? <ConnectionNotice connection={connection} /> : <AdsConnectPanel />)}
         {(showSettings || (detail && enabled.length === 0) || (!active && accounts.length > 0)) && <AdsAccountsPanel accounts={accounts} canAddLogin={active} />}
-        {active && !detail && <AdsOverview days={days} onOpenAccount={openAccount} />}
+        {active && view === 'all' && <AdsOverview days={days} onOpenAccount={openAccount} />}
         {active && detail && enabled.length === 0 && (
           <SetupNotice title="Chưa bật theo dõi sâu tài khoản nào">
             {accounts.length === 0
@@ -126,7 +130,8 @@ export function FbAds() {
           </SetupNotice>
         )}
         {detail && rankingPending && enabled.length > 0 && <DashLoading label="Đang chọn tài khoản chi nhiều nhất…" />}
-        {detail && account && <AdsDashboard key={account.id} account={account} days={days} stale={!active} />}
+        {detail && account && view === 'detail' && <AdsDashboard key={account.id} account={account} days={days} stale={!active} />}
+        {detail && account && view !== 'detail' && <AccountView key={account.id} account={account} days={days} view={view} stale={!active} onOpenManage={() => setView('manage')} />}
       </>
     );
   }
@@ -161,7 +166,7 @@ export function FbAds() {
         tabs={showTools ? (
           <>
             <div role="tablist" aria-label="Chế độ xem" class="flex shrink-0 rounded-md border border-[var(--color-border-strong)] overflow-hidden">
-              {([['overview', 'Tổng quan'], ['detail', 'Chi tiết tài khoản']] as const).map(([v, label], i) => (
+              {([['overview', 'Tổng quan'], ['manage', 'Quản lý'], ['detail', 'Chi tiết'], ['all', 'Mọi tài khoản']] as const).map(([v, label], i) => (
                 <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} class={SEG(view === v, i === 0)}>{label}</button>
               ))}
             </div>
@@ -214,24 +219,8 @@ function AdsDashboard({ account, days, stale }: { account: AdAccountDto; days: n
     catch { setReviewError('Chưa đánh giá được. Kiểm tra quyền agent rồi thử lại.'); }
     finally { setReviewBusy(false); }
   }
-  const [acted, setActed] = useState<Record<number, 'done' | 'snoozed'>>({});
-  const [busy, setBusy] = useState<number | null>(null);
   const [hd, setHd] = useState<number | null>(null);
   const [hq, setHq] = useState<string | null>(null);
-
-  async function act(id: number, state: 'done' | 'snoozed') {
-    setBusy(id);
-    setActed((a) => ({ ...a, [id]: state }));
-    try {
-      await apiPost(`/api/m/ads/recommendations/${id}`, { state });
-      res.refresh();
-    } catch (err) {
-      setActed((a) => { const n = { ...a }; delete n[id]; return n; });
-      pushToast({ tone: 'error', title: 'Không cập nhật được đề xuất', description: errorMessage(err) });
-    } finally {
-      setBusy(null);
-    }
-  }
 
   if (res.loading && !res.data) return <DashLoading />;
   if (res.error && !res.data) return stale ? null : <DashError error={res.error} onRetry={res.refresh} />;
@@ -322,8 +311,6 @@ function AdsDashboard({ account, days, stale }: { account: AdAccountDto; days: n
         <span>Quy đổi 7 ngày click, 1 ngày xem</span>
       </div>
       {!finite(target) && <TargetPrompt account={account} suggested={dto.suggestedTargetCpa} />}
-
-      <AdsQueue dto={dto} account={account} acted={acted} busy={busy} onAct={act} />
 
       <section aria-label={`Chỉ số ${days} ngày`} class="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))' }}>
         <KpiTile label={`Chi tiêu ${days} ngày`} value={fmtMoney(k.spend, cur)} delta={<Delta v={cmp(k.spend, k.spendPrev, 'none')} />} />
@@ -452,3 +439,33 @@ function AdsDashboard({ account, days, stale }: { account: AdAccountDto; days: n
   );
 }
 
+
+/** Tổng quan and Quản lý of one account share the dashboard read. */
+function AccountView({ account, days, view, stale, onOpenManage }: { account: AdAccountDto; days: number; view: 'overview' | 'manage'; stale: boolean; onOpenManage: () => void }) {
+  const res = useFetch<AdsDashboardDto>(`/api/m/ads/dashboard?account=${encodeURIComponent(account.id)}&days=${days}`);
+  if (res.loading && !res.data) return <DashLoading />;
+  if (res.error && !res.data) return stale ? null : <DashError error={res.error} onRetry={res.refresh} />;
+  const dto = res.data;
+  if (!dto) return null;
+  if (dto.lastSnapshotAt === null && dto.tree.length === 0 && dto.daily.length === 0) {
+    return (
+      <SetupNotice title="Chưa có số liệu quảng cáo">
+        Tài khoản <strong>{account.name || account.id}</strong> chưa được kéo số liệu lần nào. Bấm “Kéo số liệu” ở đầu trang để chạy ngay.
+      </SetupNotice>
+    );
+  }
+  const acc = dto.account;
+  return (
+    <>
+      {stale && (
+        <div class="text-[12.5px] w-full min-w-0" style={{ color: WARN }}>
+          Kết nối đang hết hạn nên đây là số liệu cũ{dto.lastSnapshotAt ? `, chụp lúc ${fmtSlot(dto.lastSnapshotAt)}` : ''}. Kết nối lại để cập nhật.
+        </div>
+      )}
+      {view === 'overview' && !finite(acc.targetCpa) && <TargetPrompt account={acc} suggested={dto.suggestedTargetCpa} />}
+      {view === 'overview'
+        ? <AdsSummary dto={dto} account={acc} days={days} onOpenManage={onOpenManage} />
+        : <AdsManage dto={dto} account={acc} onChanged={res.refresh} />}
+    </>
+  );
+}

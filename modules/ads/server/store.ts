@@ -260,4 +260,44 @@ export function expireStaleFbAdsRecommendations(cutoffSec: number): number {
   ).run(nowSec(), cutoffSec).changes;
 }
 
+// ── Apply log (owner clicks that wrote, or tried to write, to Meta) ──
+
+export interface FbAdsActionRow {
+  id: number;
+  account_id: string;
+  rec_id: number | null;
+  level: string;
+  object_id: string;
+  /** 'pause' | 'budget' */
+  kind: string;
+  before_json: string;
+  after_json: string;
+  ok: number;
+  error: string;
+  actor: string;
+  created_at: number;
+}
+
+export function insertFbAdsAction(a: {
+  accountId: string; recId: number | null; level: string; objectId: string; kind: string;
+  before: unknown; after: unknown; ok: boolean; error?: string; actor?: string; atSec?: number;
+}): number {
+  const res = db.prepare(
+    `INSERT INTO fb_ads_actions (account_id, rec_id, level, object_id, kind, before_json, after_json, ok, error, actor, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(a.accountId, a.recId, a.level, a.objectId, a.kind, JSON.stringify(a.before ?? {}), JSON.stringify(a.after ?? {}),
+    a.ok ? 1 : 0, (a.error ?? '').slice(0, 500), a.actor ?? 'owner', a.atSec ?? nowSec());
+  return Number(res.lastInsertRowid);
+}
+
+/** Successful writes of one kind to one Meta object since `sinceSec`, newest first. */
+export function listFbAdsActionsFor(objectId: string, kind: string, sinceSec: number): FbAdsActionRow[] {
+  return db.prepare(`SELECT * FROM fb_ads_actions WHERE object_id = ? AND kind = ? AND ok = 1 AND created_at >= ? ORDER BY id DESC`)
+    .all(objectId, kind, sinceSec) as FbAdsActionRow[];
+}
+
+export function listFbAdsActions(accountId: string, limit = 20): FbAdsActionRow[] {
+  return db.prepare(`SELECT * FROM fb_ads_actions WHERE account_id = ? ORDER BY id DESC LIMIT ?`).all(accountId, limit) as FbAdsActionRow[];
+}
+
 export type { FbAdsOrganicRow } from '../../_lib/fb-types.js';
