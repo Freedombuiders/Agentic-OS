@@ -20,6 +20,16 @@ Mang bộ khung integration của GỐC (`src/integrations/**`, `web/src/pages/I
   - **Luôn cho phép y hệt**: tạo một dòng trong `integration_trust_rules`.
 - **Bảng:** migration lõi `002_integrations`, đã có (`integration_credentials`, `integration_calls`, `integration_approvals`, `integration_trust_rules`). Không tạo thêm bảng khác.
 
+## Treg (thêm 27/11/2026)
+
+[treg.to](https://treg.to): một token gọi khoảng 4.200 endpoint dữ liệu, trả theo lượt. Integration `treg` khác các integration trên ở ba chỗ:
+
+- **Chỉ module dùng.** `IntegrationDefinition.moduleOnly = true`, `commands: []`. Không cấp được cho agent hay bot: `PUT /api/agents/:id/integrations` với `treg` khác `off` trả 400; runner từ chối cả khi `agent.yaml` bị sửa tay; cầu MCP không có công cụ nào của Treg. `ctx.integrations.values('treg')` trả `null`.
+- **Module gọi qua `ctx.integrations.treg()`**, chỉ khi chủ ghi id module vào ô "Module được dùng Treg".
+- **Trần chi** ngày, tháng, mỗi lượt kiểm trước khi gọi, và sổ chi `integration_treg_calls` ghi tiền (`X-Treg-Cost-Micro`) và mã lượt gọi (`X-Treg-Call-Id`) từng lượt.
+
+Thêm một đường chỉ đọc: `GET /api/integrations/treg/overview` → `{ connected, team, balanceMicro, balanceError, caps, spent: { dayMicro, monthMicro }, modules, recent }`. Chi tiết và cách các module nối vào: [TREG.md](TREG.md).
+
 ## Hợp đồng API (Hono, cùng định dạng lỗi trong `docs/dev/API.md`)
 
 | Method | Path | Body | Trả về |

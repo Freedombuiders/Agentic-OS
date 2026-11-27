@@ -38,7 +38,8 @@ export function IntegrationGrants({ agentId }: { agentId: string }) {
     }
   }
 
-  const list = items.data?.items ?? [];
+  // module-only integrations (Treg) cannot be granted to an agent or bot
+  const list = (items.data?.items ?? []).filter((i) => !i.moduleOnly);
   const writing = list.filter((i) => grantLevel(local[i.id]) === 'write');
   return (
     <Card title="Integration (Pancake, Botcake, Composio…)">

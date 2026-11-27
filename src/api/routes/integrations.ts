@@ -28,6 +28,9 @@ export function mountIntegrationRoutes(app: Hono, deps: AppDeps, service: Integr
 
   app.get('/api/integrations', (c) => c.json({ items: service.credentials.list() }));
 
+  // Treg: balance (live, free), caps, spend and the latest calls for the owner's page. Read-only: no token in it.
+  app.get('/api/integrations/treg/overview', async (c) => c.json(await service.treg.overview(c.req.raw.signal)));
+
   // -- agent-facing (Bearer run token) ---------------------------------
   app.get('/api/integrations/tools', (c) => {
     const who = runToken(c.req.header('authorization'));

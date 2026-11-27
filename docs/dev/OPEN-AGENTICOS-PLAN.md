@@ -23,9 +23,11 @@ Một app chạy trên máy chủ shop. Mở ra là có sẵn: Hộp thư Zalo c
 | Plugin KISATO WHO 10X | Không kèm giấy phép | Chỉ lấy ý: xếp hạng 20% khách tốt nhất, tìm điểm chung |
 | GenBot (`orca/genbot`) | `desktop/` là Apache-2.0; kế hoạch nội bộ ghi nguồn giữ kín | Dùng qua Bot API, không nhúng code |
 
-### 0.3 Một từ chưa rõ
+### 0.3 "treg" (đã rõ 27/11)
 
-Chủ dự án nhắc "treg" ba lần như một công cụ lấy số liệu, ngang hàng với Apify và Composio. Không repo nào có công cụ tên vậy. Tài liệu này để chỗ cắm trống cho nó (mục 5.7.3) và không thiết kế gì dựa trên nó.
+Chủ dự án trả lời Q8: "treg" là [treg.to](https://treg.to), một nền tảng kết nối dùng **thêm**, không thay Composio hay Apify. Treg tự gọi mình là "OpenRouter cho công cụ và dữ liệu của agent": một token gọi được khoảng 4.200 endpoint của 140 nhà cung cấp (SEO, số liệu YouTube, Instagram, TikTok, X, Reddit, LinkedIn, quảng cáo Meta, Google, TikTok, thư viện quảng cáo Meta, Apify, tìm email…), trả tiền theo lượt từ số dư nạp trước, giá hiện trước mỗi lượt. Khoá nhà cung cấp nằm phía máy chủ của Treg.
+
+Đã làm thành một integration **chỉ module dùng**, có trần chi ngày, tháng, mỗi lượt do chủ đặt và sổ chi từng lượt: [TREG.md](TREG.md). Agent và bot không bao giờ được cấp. Chưa nối vào `dream`, `social`, `ads`; TREG.md ghi cách nối.
 
 ---
 
@@ -52,7 +54,7 @@ Chủ dự án nhắc "treg" ba lần như một công cụ lấy số liệu, n
 | Q5 | Zalo AGPL: gói kèm hay cài riêng? | Lõi MIT; Zalo là module cài riêng lúc thiết lập, người dùng bấm đồng ý AGPL | P2, P9 |
 | Q6 | Quản lý quảng cáo có được ghi lên Meta không? | Có, nhưng chỉ khi chủ bấm từng lần; cần quyền `ads_management` | P5 |
 | Q7 | Model nói realtime nào? | Làm thử nghiệm kỹ thuật trước, chưa chọn | P8 |
-| Q8 | "treg" là gì? | Chờ chủ dự án trả lời | P5, P7 |
+| Q8 | "treg" là gì? | **Đã trả lời 27/11 (chủ):** [treg.to](https://treg.to), nền tảng kết nối dùng thêm bên cạnh Composio và Apify (khoảng 4.200 endpoint dữ liệu, trả theo lượt). Đã làm integration `treg` chỉ cho module, có trần chi; xem mục 0.3 và [TREG.md](TREG.md) | P5, P7 |
 
 ---
 
@@ -718,7 +720,7 @@ export interface ChannelSource {
 }
 ```
 
-"treg" (mục 0.3), nếu là một dịch vụ lấy số liệu, sẽ là một `ChannelSource` nữa. Không cần sửa gì khác.
+Treg (mục 0.3) là một `ChannelSource` nữa, gọi qua `ctx.integrations.treg()`. Không cần sửa gì khác. Bản phác và luật dùng: [TREG.md › Dream](TREG.md#dream-một-channelsource-nữa).
 
 #### 5.7.4 Việc chạy hằng ngày
 

@@ -48,4 +48,4 @@ Theo dõi tới 100 kênh. Mỗi sáng biết kênh nào vừa có video vượt
 ## Ghi chú
 
 - YouTube qua RSS chỉ có lượt xem. TikTok qua Apify có xem, thích, bình luận, chia sẻ, lưu.
-- Chủ dự án nhắc một nguồn tên "treg" mà chưa rõ là gì. Khi biết, nó là một `ChannelSource` nữa.
+- "treg" là [treg.to](https://treg.to) (Q8, đã trả lời 27/11). Integration đã có (`ctx.integrations.treg()`, chỉ module, có trần chi); nó là một `ChannelSource` nữa. Cách nối: [TREG.md](../TREG.md#dream-một-channelsource-nữa).

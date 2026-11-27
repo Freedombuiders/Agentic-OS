@@ -16,6 +16,8 @@ import { setMediaRoot } from './media-files.js';
 import { getIntegration, INTEGRATIONS } from './registry.js';
 import { createRunner } from './runner.js';
 import { createRunToken, tokenSecret, verifyRunToken } from './run-token.js';
+import type { FetchImpl } from './treg/client.js';
+import { createTregService } from './treg/service.js';
 import { createCredentialStore, mergeValues, missingRequired, type IntegrationSummary } from './store.js';
 import type { IntegrationDefinition, IntegrationTestResult, IntegrationValues } from './types.js';
 
@@ -36,6 +38,8 @@ export interface IntegrationServiceDeps {
   dataDir?: string;
   /** override for tests */
   callTimeoutMs?: number;
+  /** override for tests: the HTTP client Treg uses (defaults to global fetch) */
+  tregFetch?: FetchImpl;
 }
 
 export type PutResult = { ok: true; summary: IntegrationSummary } | { ok: false; status: 400; detail: string };
@@ -54,6 +58,9 @@ export function createIntegrationService(deps: IntegrationServiceDeps) {
   });
   const approvals = createApprovals({ idb, runner, attention: deps.attention, comments: deps.comments, bus: deps.bus, audit: deps.audit, log: deps.log });
   approvalsRef = approvals;
+
+  /** Treg for module code: owner allow-list, spend caps, spend log. Agents never reach it. */
+  const treg = createTregService({ db: deps.db, idb, loadValues: store.loadValues, audit: deps.audit, log: deps.log, fetchImpl: deps.tregFetch });
 
   const agentGrants = () => deps.agents.list().map((a) => ({ agentId: a.id, integrations: a.access.integrations }));
 
@@ -123,6 +130,7 @@ export function createIntegrationService(deps: IntegrationServiceDeps) {
     runner,
     approvals,
     grants,
+    treg,
     /** the slice of the credential store the Composio/Google OAuth flow uses */
     oauthStore: { load: store.loadValues, save: store.save, remove: store.remove },
     /** Bearer token for the MCP bridge of one run (pass this as `integrationToken` to the access policy). */

@@ -100,6 +100,11 @@ export interface IntegrationDefinition {
   docsUrl?: string;
   authKind?: 'api-key' | 'oauth';
   group?: 'google';
+  /**
+   * Reached only by module code (e.g. Treg, which spends prepaid money): no agent or bot can be granted it,
+   * `commands` stays empty, and ctx.integrations.values() returns null for it so the credential never leaves core.
+   */
+  moduleOnly?: boolean;
   /** Vietnamese steps telling the owner where to get the credentials. */
   setupSteps: string[];
   fields: IntegrationField[];

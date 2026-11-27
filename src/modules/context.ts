@@ -6,6 +6,7 @@ import type { AppDeps } from '../core/deps.js';
 import { redactString } from '../core/redact.js';
 import type { ErrorFamily, Run, Task } from '../core/types.js';
 import { integrationServiceFor } from '../integrations/mount.js';
+import { getIntegration } from '../integrations/registry.js';
 import { sanitizeOutbound } from './outbound.js';
 import type { LeanRunInput, LeanRunResult, ModuleContext, ModuleManifest } from './sdk.js';
 import type { SettingsStore } from './settings.js';
@@ -224,7 +225,9 @@ export function createModuleContext(
     },
     outbound: { sanitize: sanitizeOutbound },
     integrations: {
-      values: (integrationId) => integrationServiceFor(deps).credentials.loadValues(integrationId),
+      // module-only integrations (Treg) keep their credential in core: modules get treg() instead
+      values: (integrationId) => (getIntegration(integrationId)?.moduleOnly ? null : integrationServiceFor(deps).credentials.loadValues(integrationId)),
+      treg: () => integrationServiceFor(deps).treg.forModule(id),
       read: (integrationId, commandLine) => integrationServiceFor(deps).runner.runRead({ integrationId, commandLine, actor: source }),
     },
     crypto: { encrypt: (p) => deps.cipher.encrypt(p), decrypt: (v) => deps.cipher.decrypt(v) },
