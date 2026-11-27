@@ -69,11 +69,14 @@ describe('CrmCustomer (Hồ sơ)', () => {
     sel.value = 'tomorrow9';
     await fire(sel, 'change');
     await settle();
-    const tomorrow = snoozeOptions(Date.now()).find((o) => o.id === 'tomorrow9')!;
+    // "Tomorrow" is relative to the page's clock (the injected `now`), not the machine's: computing it from
+    // Date.now() made this test fail on any day other than the fixture's.
+    const tomorrow = snoozeOptions(NOW).find((o) => o.id === 'tomorrow9')!;
+    expect(tomorrow.untilMs).toBe(Date.UTC(2026, 10, 27, 2, 0, 0)); // 27/11/2026 9:00 in Vietnam
     const call = api.patchTask.mock.calls[0]!;
     expect(call[0]).toBe('t-lan');
     expect(call[1].expectedRevision).toBe(4);
-    expect(Math.abs(call[1].dueAtMs - tomorrow.untilMs)).toBeLessThan(5_000);
+    expect(call[1].dueAtMs).toBe(tomorrow.untilMs);
     expect(call[1].done).toBeUndefined();
   });
 
