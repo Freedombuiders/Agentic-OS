@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useCareMutations, useThreadDetail } from './care-api'
+import { ZaloAvatar } from './zalo-avatar'
 
 export function CustomerProfile({ conversationId }: { conversationId: number | null }) {
   const detail = useThreadDetail(conversationId)
@@ -16,15 +16,13 @@ export function CustomerProfile({ conversationId }: { conversationId: number | n
   if (!t) return null
   const patch = (p: Parameters<typeof patchThread.mutate>[0]['patch']) => patchThread.mutate({ id: t.id, patch: p })
   return (
-    <div className="space-y-4 overflow-y-auto p-4">
-      <div className="flex items-center gap-3">
-        <Avatar>
-          {t.avatar ? <AvatarImage src={t.avatar} alt="" /> : null}
-          <AvatarFallback>{t.name.slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <div className="truncate font-medium">{t.name}</div>
-          <div className="text-sm text-muted-foreground">{t.phone ?? 'Chưa có số điện thoại'}</div>
+    <div className="h-full space-y-4 overflow-y-auto p-4">
+      <div className="-mx-4 -mt-4 border-b py-3 text-center text-sm font-semibold">Thông tin hội thoại</div>
+      <div className="flex flex-col items-center gap-2 pt-1 text-center">
+        <ZaloAvatar src={t.avatar} name={t.name} isGroup={t.kind === 'group'} collage={t.memberAvatars} memberCount={t.memberCount} size={72} />
+        <div className="min-w-0 max-w-full">
+          <div className="truncate text-base font-semibold">{t.name}</div>
+          <div className="text-sm text-muted-foreground">{t.kind === 'group' ? (t.memberCount ? `Nhóm · ${t.memberCount} thành viên` : 'Nhóm Zalo') : t.phone ?? 'Chưa có số điện thoại'}</div>
         </div>
       </div>
       <Separator />

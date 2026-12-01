@@ -1,9 +1,9 @@
 {
-  "name": "aios-lite",
+  "name": "founder-agentic-os",
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "AIOS-Lite v2: React 19 + shadcn/ui, tầng agent là GenBot. Code cũ ở old/.",
+  "description": "Founder Agentic OS: Agent Stack OS giúp founder tăng trưởng gấp 10 lần bằng cách tạo hàng loạt agent và điều phối chúng làm việc cùng nhau. React 19 + Hono, tầng agent là GenBot.",
   "engines": {
     "node": ">=22"
   },

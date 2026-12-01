@@ -4,6 +4,7 @@ import type { ServerContext } from '../context.js';
 import { videosToCsv } from './core-csv.js';
 import { DreamError, getDreamService } from './service.js';
 import { analyzeRoutes } from './analyze-routes.js';
+import { getDreamBotId, setDreamBotId } from './bot.js';
 import { enqueueAuto } from './feature.js';
 import { libraryRoutes } from './library-routes.js';
 
@@ -121,6 +122,14 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     const body = scheduleSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DreamError('Giờ quét phải dạng HH:MM, ví dụ 06:30.');
     return c.json({ schedule: svc().setSchedule(body.data) });
+  });
+
+  // Bot GenBot cho mọi lệnh AI của Dream 100.
+  r.get('/bot', (c) => c.json({ botId: getDreamBotId(ctx) }));
+  r.put('/bot', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { botId?: unknown } | null;
+    const id = typeof body?.botId === 'string' && body.botId ? body.botId : null;
+    return c.json({ botId: setDreamBotId(ctx, id) });
   });
 
   // Phân tích sâu, kho hook, ý tưởng, quy tắc, kịch bản: router con, mỗi router tự bắt DreamError.

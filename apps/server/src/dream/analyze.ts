@@ -6,7 +6,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { dreamAnalysisResultSchema, type DreamAnalysis, type DreamAnalysisResult, type DreamAnalysisStatus } from '@aios/shared';
 import type { ServerContext } from '../context.js';
-import { runBotForRole, type BotRunResult } from '../bots/service.js';
+import type { BotRunResult } from '../bots/service.js';
+import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
 
 export interface RunOpts { timeoutMs?: number; cwd?: string }
@@ -37,7 +38,7 @@ export const defaultAnalyzeDeps: AnalyzeDeps = {
     new Promise((resolve) => {
       execFile(process.platform === 'win32' ? 'where' : 'which', [cmd], (err) => resolve(!err));
     }),
-  runBot: (ctx, input) => runBotForRole(ctx, 'noi-dung', input),
+  runBot: (ctx, input) => runDreamBot(ctx, input),
   now: () => Date.now(),
   uuid: () => randomUUID(),
 };

@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useGenbotBots } from '@/features/genbot/bots-api'
 import { BotSelect, ModeSelect } from './bot-select'
+import { GroupAssign } from './group-assign'
 import { MODE_LABEL, useAccounts, useAssignment, useCareMutations, useOverrideThreads } from './care-api'
 
 /** Nút dẫn tới bot trong GenBot (khung nhúng đọc ?bot=). Chỉ hiện khi biết id GenBot của bot đang dùng. */
@@ -48,7 +49,7 @@ function AccountCard({ account }: { account: ZaloAccount }) {
     <Card>
       <CardHeader>
         <CardTitle>{account.label}</CardTitle>
-        <CardDescription>Áp cho mọi hội thoại của nick này, trừ hội thoại có bot riêng.</CardDescription>
+        <CardDescription>Chat cá nhân: áp cho mọi khách của nick, trừ khách có bot riêng. Nhóm: giao từng nhóm ở bảng bên dưới.</CardDescription>
       </CardHeader>
       <CardContent>
         {!v ? (
@@ -70,8 +71,8 @@ function AccountCard({ account }: { account: ZaloAccount }) {
             <section className="space-y-3">
               <h3 className="text-sm font-medium">Chat nhóm</h3>
               <div className="space-y-1.5">
-                <Label htmlFor={`gr-bot-${account.id}`}>Bot GenBot</Label>
-                <BotSelect id={`gr-bot-${account.id}`} value={v.group.botId} onChange={(botId) => setV({ ...v, group: { ...v.group, botId } })} noneLabel="Bot CSKH mặc định" />
+                <Label htmlFor={`gr-bot-${account.id}`}>Bot cho nhóm chưa giao</Label>
+                <BotSelect id={`gr-bot-${account.id}`} value={v.group.botId} onChange={(botId) => setV({ ...v, group: { ...v.group, botId } })} noneLabel="Không bot (chỉ nhóm đã giao)" />
                 <OpenInGenbot rowId={v.group.botId} />
               </div>
               <div className="space-y-1.5">
@@ -97,12 +98,12 @@ function AccountCard({ account }: { account: ZaloAccount }) {
 function OverrideTable() {
   const q = useOverrideThreads()
   const { patchThread } = useCareMutations()
-  const list = q.data?.threads ?? []
+  const list = (q.data?.threads ?? []).filter((t) => t.kind === 'dm')
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Hội thoại dùng bot riêng</CardTitle>
-        <CardDescription>Hội thoại bạn đã chọn bot hoặc chế độ riêng, không theo thiết lập nick.</CardDescription>
+        <CardTitle>Khách dùng bot riêng</CardTitle>
+        <CardDescription>Chat cá nhân bạn đã chọn bot hoặc chế độ riêng, không theo thiết lập nick. Nhóm xem ở bảng Phân nhóm cho bot.</CardDescription>
       </CardHeader>
       <CardContent>
         {q.isLoading ? <p className="text-sm text-muted-foreground">Đang tải…</p> : list.length === 0 ? (
@@ -144,6 +145,7 @@ export function BotsTab() {
     <div className="space-y-4">
       {list.length === 0 ? <p className="text-sm text-muted-foreground">{accounts.isLoading ? 'Đang tải…' : 'Chưa có nick Zalo. Thêm nick ở tab Nick Zalo.'}</p> : null}
       {list.map((a) => <AccountCard key={a.id} account={a} />)}
+      {list.map((a) => <GroupAssign key={`g-${a.id}`} account={a} />)}
       <OverrideTable />
     </div>
   )

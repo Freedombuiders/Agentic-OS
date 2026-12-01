@@ -1,35 +1,116 @@
 import { Hono } from 'hono';
-import { CareAssignmentSchema, CareRulesSchema, type CareActivity, type CareAction, CareDraftApproveBodySchema, CareSendBodySchema, CareThreadPatchSchema, type CareDraft, type CareMessage, type CareThread } from '@aios/shared';
+import { CareAssignBulkSchema, CareSimulateBodySchema, CareReactBodySchema, CareStickerSendBodySchema, type CareMember, type CareStickerItem, CareAssignmentSchema, CareRulesSchema, type CareActivity, type CareAction, CareDraftApproveBodySchema, CareSendBodySchema, CareThreadPatchSchema, type CareBotImage, type CareDraft, type CareMessage, type CareThread } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { getZaloManager } from '../zalo/registry.js';
-import { runBotTurn } from './bot.js';
+import { botImageFile, runBotTurn, simulateBotTurn } from './bot.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import { botExists, getAssignment, resolveEffective, setAssignment } from './assignment.js';
-import { sendInConversation } from './outbox.js';
+import { sendInConversation, sendStickerInConversation } from './outbox.js';
+import { RECALL_WINDOW_MS } from '../zalo/chat-util.js';
 import { getBotStatus, getCareRules, setCareRules, logActivity } from './settings.js';
 import { wireCare } from './wire.js';
 
 const THREAD_SQL = `
-  SELECT c.id, t.account_id, t.kind, t.name, t.avatar, t.phone, t.last_message_at, c.unread, c.status, c.bot_id, c.ai_mode_override, c.needs_human, c.note, t.id AS thread_id,
+  SELECT c.id, t.account_id, t.kind, t.name, t.avatar, t.phone, t.member_count, t.last_message_at, c.unread, c.status, c.bot_id, c.ai_mode_override, c.needs_human, c.note, t.id AS thread_id,
     EXISTS(SELECT 1 FROM zalo_optouts o WHERE o.account_id=t.account_id AND o.thread_id=t.id) AS opted_out,
     EXISTS(SELECT 1 FROM care_drafts d WHERE d.conversation_id=c.id AND d.status='open') AS has_draft,
     (SELECT text FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS preview,
     (SELECT kind FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS preview_kind
   FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id`;
 
-function toThread(ctx: ServerContext, r: any): CareThread {
+// Ảnh thành viên để ghép ảnh nhóm: tối đa 4, ưu tiên người mới nhắn trong nhóm. Chỉ tra cho tối đa MAX_COLLAGE nhóm mỗi lần.
+const MAX_COLLAGE = 100;
+function memberAvatars(ctx: ServerContext, accountId: string, threadId: number): string[] {
+  const recent = (ctx.db.prepare("SELECT DISTINCT sender_uid AS u FROM (SELECT sender_uid FROM zalo_messages WHERE thread_id=? AND sender_uid<>'' ORDER BY id DESC LIMIT 60)").all(threadId) as { u: string }[]).map((x) => x.u);
+  const rows = ctx.db.prepare(
+    `SELECT p.avatar FROM zalo_group_members g JOIN zalo_people p ON p.account_id=g.account_id AND p.uid=g.uid
+     WHERE g.account_id=? AND g.thread_id=? AND p.avatar IS NOT NULL AND p.avatar<>''
+     ORDER BY (g.uid IN (SELECT value FROM json_each(?))) DESC, g.uid LIMIT 4`,
+  ).all(accountId, threadId, JSON.stringify(recent)) as { avatar: string }[];
+  return rows.map((x) => x.avatar);
+}
+
+function toThread(ctx: ServerContext, r: any, withAvatars = true): CareThread {
   const { droppedBotId: _d, ...effective } = resolveEffective(ctx, r, r.account_id, r.kind);
-  const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : 'Tin đính kèm'}]` : '');
+  const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : r.preview_kind === 'sticker' ? 'Sticker' : r.preview_kind === 'video' ? 'Video' : 'Tin đính kèm'}]` : '');
   return {
-    id: r.id, accountId: r.account_id, kind: r.kind, name: r.name || `Khách ${String(r.id)}`, avatar: r.avatar, phone: r.phone,
+    id: r.id, accountId: r.account_id, kind: r.kind, name: r.name || (r.kind === 'group' ? `Nhóm ${String(r.id)}` : `Khách ${String(r.id)}`), avatar: r.avatar, phone: r.phone, memberCount: r.member_count ?? null,
     preview, lastMessageAt: r.last_message_at, unread: r.unread, status: r.status, aiMode: effective.mode, botId: r.bot_id, aiModeOverride: r.ai_mode_override, effective,
     needsHuman: !!r.needs_human, optedOut: !!r.opted_out, hasDraft: !!r.has_draft, note: r.note,
+    memberAvatars: r.kind === 'group' && withAvatars ? memberAvatars(ctx, r.account_id, r.thread_id) : [],
   };
 }
-const toDraft = (d: any): CareDraft => ({ id: d.id, conversationId: d.conversation_id, text: d.text, revision: d.revision, source: d.source === 'bot' ? 'bot' : 'manual-request', createdAt: d.created_at });
+function parseImages(j: string | null | undefined): CareBotImage[] {
+  if (!j) return [];
+  try {
+    const a = JSON.parse(j) as unknown;
+    return Array.isArray(a) ? a.filter((x): x is CareBotImage => !!x && typeof x.slug === 'string' && typeof x.name === 'string' && typeof x.url === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+const toDraft = (d: any): CareDraft => ({ id: d.id, conversationId: d.conversation_id, text: d.text, revision: d.revision, source: d.source === 'bot' ? 'bot' : 'manual-request', createdAt: d.created_at, images: parseImages(d.images_json) });
 
 const ACTION_OF: Record<string, CareAction> = {
   'reply-draft': 'draft', skip: 'skip', handoff: 'handoff', 'bot-error': 'error', 'no-bot': 'error', 'bad-json': 'error',
 };
+
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+/** Làm sạch tên tệp: bỏ đường dẫn/ký tự lạ, giữ đuôi; rỗng thì dùng tep.bin. */
+function safeFilename(name: string): string {
+  const base = (name.split(/[\\/]/).pop() ?? '').replace(/[^\p{L}\p{N}._ -]/gu, '_').replace(/^\.+/, '').trim().slice(-120);
+  return /^[^.]+\.[^.]+$|\.[^.]+$/.test(base) && base.length > 2 ? base : 'tep.bin';
+}
+
+
+/** Cảm xúc của nhiều tin, gộp theo emoji (đếm + mình đã thả chưa). */
+function reactionsFor(ctx: ServerContext, accountId: string, ids: number[]): Map<number, CareMessage['reactions']> {
+  const out = new Map<number, CareMessage['reactions']>();
+  if (ids.length === 0) return out;
+  const rows = ctx.db.prepare(
+    'SELECT message_id, emoji, COUNT(*) AS n, MAX(reactor_uid=?) AS mine, MIN(at) AS first_at FROM zalo_reactions WHERE message_id IN (SELECT value FROM json_each(?)) GROUP BY message_id, emoji ORDER BY message_id, first_at, emoji',
+  ).all(accountId, JSON.stringify(ids)) as { message_id: number; emoji: string; n: number; mine: number }[];
+  for (const r of rows) {
+    const list = out.get(r.message_id) ?? [];
+    list.push({ emoji: r.emoji, count: r.n, mine: !!r.mine });
+    out.set(r.message_id, list);
+  }
+  return out;
+}
+
+const hasZaloIds = (m: { ext_id: string; cli_msg_id: string | null }) => !!m.cli_msg_id && !!m.ext_id && !m.ext_id.startsWith('local-');
+function canRecallRow(m: { sender: string; sent_at: string; ts_ms: number | null; recalled: number; ext_id: string; cli_msg_id: string | null }, now = Date.now()): boolean {
+  if (m.sender === 'customer' || m.recalled || !hasZaloIds(m)) return false;
+  const at = m.ts_ms ?? Date.parse(m.sent_at);
+  return Number.isFinite(at) && now - at < RECALL_WINDOW_MS;
+}
+const parseJson = <T,>(s: string | null): T | null => { if (!s) return null; try { return JSON.parse(s) as T; } catch { return null; } };
+
+function buildMessage(ctx: ServerContext, thread: any, m: any, reactionMap: Map<number, CareMessage['reactions']>): CareMessage {
+  const recalled = !!m.recalled;
+  let quote: CareMessage['quote'] = null;
+  const q = parseJson<{ ownerId: string; globalMsgId: string; cliMsgId: string; text: string; fromName: string }>(m.quote_json);
+  if (q) {
+    const target = ctx.db.prepare("SELECT id, sender, sender_name, sender_uid FROM zalo_messages WHERE thread_id=? AND ((ext_id=? AND ?<>'') OR (cli_msg_id=? AND ?<>'')) LIMIT 1")
+      .get(thread.thread_id, q.globalMsgId, q.globalMsgId, q.cliMsgId, q.cliMsgId) as { id: number; sender: string; sender_name: string; sender_uid: string } | undefined;
+    const fromMe = String(q.ownerId) === thread.account_id;
+    let name = fromMe ? 'Bạn' : q.fromName || target?.sender_name || '';
+    if (!name && !fromMe) {
+      const uid = target?.sender_uid || q.ownerId;
+      name = (ctx.db.prepare('SELECT name FROM zalo_people WHERE account_id=? AND uid=?').get(thread.account_id, uid) as { name: string } | undefined)?.name || (thread.kind === 'dm' ? thread.name : '') || '';
+    }
+    quote = { messageId: target?.id ?? null, senderName: name, fromMe, text: q.text ?? '' };
+  }
+  const media = recalled ? null : parseJson<CareMessage['media']>(m.media_json);
+  const ids = hasZaloIds(m) && !recalled;
+  return {
+    id: m.id, sender: m.sender, kind: m.kind, text: recalled ? '' : m.text, sentAt: m.sent_at, senderName: m.sender_name ?? '', senderAvatar: m.sender_avatar ?? null,
+    quote, reactions: recalled ? [] : reactionMap.get(m.id) ?? [], recalled, media, urgency: m.urgency === 1 || m.urgency === 2 ? m.urgency : 0,
+    canReact: ids, canRecall: canRecallRow(m),
+  };
+}
 
 /** Mount tại /api/care (xem app.ts). */
 export function careRoutes(ctx: ServerContext): Hono {
@@ -47,14 +128,38 @@ export function careRoutes(ctx: ServerContext): Hono {
     const tab = c.req.query('tab') ?? 'all';
     const q = (c.req.query('q') ?? '').trim().toLowerCase();
     const unreadOnly = c.req.query('unread') === '1';
+    const account = c.req.query('account');
     const overrideOnly = c.req.query('override') === '1';
+    const kind = c.req.query('kind');
     const rows = db.prepare(`${THREAD_SQL} ORDER BY t.last_message_at DESC, c.id DESC LIMIT 500`).all() as any[];
     const list = rows
+      .filter((x) => !account || x.account_id === account)
+      .filter((x) => (kind === 'group' || kind === 'dm' ? x.kind === kind : true))
       .filter((x) => (tab === 'all' ? true : x.status === tab) && (!unreadOnly || x.unread > 0))
       .filter((x) => !overrideOnly || x.bot_id != null || x.ai_mode_override != null)
       .filter((x) => q === '' || `${x.name} ${x.phone ?? ''} ${x.preview ?? ''}`.toLowerCase().includes(q))
-      .map((x) => toThread(ctx, x));
+      .map((x, i) => toThread(ctx, x, i < MAX_COLLAGE));
     return c.json({ threads: list });
+  });
+
+  // Giả lập: không đọc/ghi hội thoại thật, không gửi Zalo.
+  r.post('/simulate', async (c) => {
+    const p = CareSimulateBodySchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    if (p.data.botId && !botExists(ctx, p.data.botId)) return c.json({ error: 'Bot này không còn tồn tại.' }, 400);
+    return c.json(await simulateBotTurn(ctx, p.data));
+  });
+
+  // Giao nhiều hội thoại (thường là nhóm) cho một bot cùng lúc; botId null = bỏ giao.
+  r.post('/threads/assign', async (c) => {
+    const p = CareAssignBulkSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    const { ids, botId } = p.data;
+    if (botId && !botExists(ctx, botId)) return c.json({ error: 'Bot này không còn tồn tại.' }, 400);
+    const up = db.prepare('UPDATE care_conversations SET bot_id=? WHERE id=?');
+    let changed = 0;
+    db.transaction(() => { for (const id of ids) changed += up.run(botId, id).changes; })();
+    return c.json({ ok: true, changed });
   });
 
   const loadThread = (id: number) => db.prepare(`${THREAD_SQL} WHERE c.id=?`).get(id) as any | undefined;
@@ -63,9 +168,14 @@ export function careRoutes(ctx: ServerContext): Hono {
     const id = Number(c.req.param('id'));
     const row = loadThread(id);
     if (!row) return c.json({ error: 'Không tìm thấy hội thoại.' }, 404);
-    const msgs = (db.prepare('SELECT id, sender, kind, text, sent_at FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT 100').all(row.thread_id) as any[])
-      .reverse()
-      .map((m): CareMessage => ({ id: m.id, sender: m.sender, kind: m.kind, text: m.text, sentAt: m.sent_at }));
+    const rows = (db.prepare(`SELECT m.id, m.sender, m.kind, m.text, m.sent_at, m.sender_name, m.account_id, m.ext_id, m.cli_msg_id, m.ts_ms, m.quote_json, m.media_json, m.urgency, m.recalled,
+        CASE WHEN m.sender<>'customer' THEN NULL ELSE COALESCE(
+          NULLIF((SELECT p.avatar FROM zalo_people p WHERE p.account_id=m.account_id AND p.uid=m.sender_uid AND m.sender_uid<>''), ''),
+          NULLIF((SELECT p.avatar FROM zalo_group_members g JOIN zalo_people p ON p.account_id=g.account_id AND p.uid=g.uid WHERE m.sender_uid='' AND m.sender_name<>'' AND g.account_id=m.account_id AND g.thread_id=m.thread_id AND p.name=m.sender_name AND p.avatar IS NOT NULL AND p.avatar<>'' LIMIT 1), '')
+        ) END AS sender_avatar
+      FROM zalo_messages m WHERE m.thread_id=? ORDER BY m.sent_at DESC, m.id DESC LIMIT 100`).all(row.thread_id) as any[]).reverse();
+    const reactionMap = reactionsFor(ctx, row.account_id, rows.map((m) => m.id));
+    const msgs = rows.map((m): CareMessage => buildMessage(ctx, row, m, reactionMap));
     const d = db.prepare("SELECT * FROM care_drafts WHERE conversation_id=? AND status='open' ORDER BY id DESC LIMIT 1").get(id);
     return c.json({ thread: toThread(ctx, row), messages: msgs, draft: d ? toDraft(d) : null });
   });
@@ -114,8 +224,92 @@ export function careRoutes(ctx: ServerContext): Hono {
   r.post('/threads/:id/messages', async (c) => {
     const p = CareSendBodySchema.safeParse(await c.req.json().catch(() => ({})));
     if (!p.success) return c.json({ ok: false, code: 'BAD_REQUEST', error: 'Tin nhắn trống hoặc thiếu requestId.' }, 400);
-    const res = await sendInConversation(ctx, getZaloManager(ctx), Number(c.req.param('id')), p.data.text, 'manual', p.data.requestId);
+    const res = await sendInConversation(ctx, getZaloManager(ctx), Number(c.req.param('id')), p.data.text, 'manual', p.data.requestId, undefined, { replyToId: p.data.replyToId, mentions: p.data.mentions, urgency: p.data.urgency });
     return c.json(res.body, res.status);
+  });
+
+  // Gửi 1 ảnh/tệp (multipart/form-data): file, requestId, caption?
+  r.post('/threads/:id/attachments', async (c) => {
+    const bad = (status: 400 | 413, code: string, error: string) => c.json({ ok: false, code, error }, status);
+    const body = await c.req.parseBody().catch(() => null);
+    const file = body?.file;
+    const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
+    const caption = typeof body?.caption === 'string' ? body.caption.trim() : '';
+    if (!(file instanceof File) || requestId.length < 8 || requestId.length > 80 || caption.length > 2000) {
+      return bad(400, 'BAD_REQUEST', 'Thiếu tệp hoặc requestId, hoặc chú thích quá dài.');
+    }
+    if (file.size === 0) return bad(400, 'BAD_REQUEST', 'Tệp rỗng.');
+    if (file.size > MAX_ATTACHMENT_BYTES) return bad(413, 'TOO_LARGE', 'Tệp quá lớn (tối đa 25 MB).');
+    const filename = safeFilename(file.name);
+    const kind = /^image\/(png|jpe?g|gif|webp)$/i.test(file.type) ? 'image' : 'file';
+    const data = Buffer.from(await file.arrayBuffer());
+    const res = await sendInConversation(ctx, getZaloManager(ctx), Number(c.req.param('id')), caption, 'manual', requestId, { data, filename, kind });
+    return c.json(res.body, res.status);
+  });
+
+
+  // ---------- tính năng chat kiểu Zalo Web ----------
+
+  const loadMessage = (id: number) => db.prepare(
+    `SELECT m.id, m.account_id, m.thread_id, m.sender, m.ext_id, m.cli_msg_id, m.recalled, m.sent_at, m.ts_ms FROM zalo_messages m WHERE m.id=?`,
+  ).get(id) as { id: number; account_id: string; thread_id: number; sender: string; ext_id: string; cli_msg_id: string | null; recalled: number; sent_at: string; ts_ms: number | null } | undefined;
+  const fail = (code: string, error: string) => ({ ok: false as const, code, error });
+
+  r.post('/messages/:msgId/reactions', async (c) => {
+    const p = CareReactBodySchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json(fail('BAD_REQUEST', 'Cảm xúc không hợp lệ.'), 400);
+    const m = loadMessage(Number(c.req.param('msgId')));
+    if (!m) return c.json(fail('NOT_FOUND', 'Không tìm thấy tin nhắn.'), 404);
+    if (m.recalled) return c.json(fail('RECALLED', 'Tin này đã bị thu hồi.'), 422);
+    if (!hasZaloIds(m)) return c.json(fail('NO_ZALO_ID', 'Tin này chưa đủ thông tin Zalo để thả cảm xúc (tin cũ hoặc vừa gửi, chờ vài giây).'), 422);
+    const res = await getZaloManager(ctx).react(m.account_id, m.thread_id, { extId: m.ext_id, cliMsgId: m.cli_msg_id! }, p.data.emoji);
+    if (!res.ok) return c.json(fail(res.code, res.message), 422);
+    if (p.data.emoji === null) db.prepare('DELETE FROM zalo_reactions WHERE message_id=? AND reactor_uid=?').run(m.id, m.account_id);
+    else db.prepare("INSERT INTO zalo_reactions (account_id, message_id, reactor_uid, emoji, at) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(message_id, reactor_uid) DO UPDATE SET emoji=excluded.emoji, at=excluded.at").run(m.account_id, m.id, m.account_id, p.data.emoji);
+    return c.json({ ok: true, reactions: reactionsFor(ctx, m.account_id, [m.id]).get(m.id) ?? [] });
+  });
+
+  r.post('/messages/:msgId/recall', async (c) => {
+    const m = loadMessage(Number(c.req.param('msgId')));
+    if (!m) return c.json(fail('NOT_FOUND', 'Không tìm thấy tin nhắn.'), 404);
+    if (m.sender === 'customer') return c.json(fail('NOT_OWN', 'Chỉ thu hồi được tin do bạn gửi.'), 422);
+    if (m.recalled) return c.json(fail('RECALLED', 'Tin này đã được thu hồi.'), 422);
+    if (!hasZaloIds(m)) return c.json(fail('NO_ZALO_ID', 'Tin này chưa đủ thông tin Zalo để thu hồi (tin cũ hoặc vừa gửi, chờ vài giây).'), 422);
+    if (!canRecallRow({ ...m }) ) return c.json(fail('EXPIRED', 'Đã quá hạn thu hồi tin (Zalo chỉ cho thu hồi trong khoảng 24 giờ).'), 422);
+    const res = await getZaloManager(ctx).recall(m.account_id, m.thread_id, { extId: m.ext_id, cliMsgId: m.cli_msg_id! });
+    if (!res.ok) return c.json(fail(res.code, res.message), 422);
+    db.prepare('UPDATE zalo_messages SET recalled=1 WHERE id=?').run(m.id);
+    return c.json({ ok: true });
+  });
+
+  r.post('/threads/:id/sticker', async (c) => {
+    const p = CareStickerSendBodySchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json(fail('BAD_REQUEST', 'Sticker không hợp lệ hoặc thiếu requestId.'), 400);
+    const { requestId, ...sticker } = p.data;
+    const res = await sendStickerInConversation(ctx, getZaloManager(ctx), Number(c.req.param('id')), sticker, 'manual', requestId);
+    return c.json(res.body, res.status);
+  });
+
+  // ?q= từ khoá (rỗng = gợi ý mặc định), ?account= nick dùng để tra (mặc định nick đầu đang kết nối).
+  r.get('/stickers', async (c) => {
+    try {
+      const items: CareStickerItem[] | null = await getZaloManager(ctx).searchStickers(c.req.query('account') || undefined, c.req.query('q') ?? '');
+      if (!items) return c.json({ error: 'Chưa có nick Zalo nào đang kết nối để tìm sticker.' }, 409);
+      return c.json(items);
+    } catch (e) {
+      return c.json({ error: `Không tải được sticker: ${e instanceof Error ? e.message : String(e)}` }, 502);
+    }
+  });
+
+  r.get('/threads/:id/members', (c) => {
+    const row = loadThread(Number(c.req.param('id')));
+    if (!row) return c.json({ error: 'Không tìm thấy hội thoại.' }, 404);
+    if (row.kind !== 'group') return c.json([] as CareMember[]);
+    const rows = db.prepare(
+      `SELECT g.uid, p.name, p.avatar FROM zalo_group_members g LEFT JOIN zalo_people p ON p.account_id=g.account_id AND p.uid=g.uid
+       WHERE g.account_id=? AND g.thread_id=? AND g.uid<>? ORDER BY (p.name IS NULL OR p.name=''), p.name COLLATE NOCASE, g.uid`,
+    ).all(row.account_id, row.thread_id, row.account_id) as { uid: string; name: string | null; avatar: string | null }[];
+    return c.json(rows.map((x): CareMember => ({ uid: x.uid, name: x.name || `Thành viên ${x.uid.slice(-4)}`, avatar: x.avatar || null })));
   });
 
   r.post('/threads/:id/ask-bot', async (c) => {
@@ -143,6 +337,22 @@ export function careRoutes(ctx: ServerContext): Hono {
     if (res.status === 200) {
       db.prepare("UPDATE care_drafts SET status='approved' WHERE id=?").run(id);
       logActivity(ctx, d.conversation_id, 'draft-approved', text === d.text ? 'Gửi nguyên văn' : 'Sửa rồi gửi');
+      // Chữ đã đi thì gửi tiếp từng ảnh (mỗi ảnh một requestId riêng nên thử lại không gửi trùng).
+      const keep = p.data.images;
+      const imageErrors: string[] = [];
+      const imgs = parseImages(d.images_json).filter((im) => !keep || keep.includes(im.slug));
+      for (const [i, im] of imgs.entries()) {
+        const file = botImageFile(ctx, im.slug);
+        if (!file) { imageErrors.push(`${im.name}: không còn file ảnh.`); continue; }
+        try {
+          const ir = await sendInConversation(ctx, getZaloManager(ctx), d.conversation_id, '', 'approved', `${p.data.requestId}:img:${i}`, { data: fs.readFileSync(file), filename: `${im.slug}${path.extname(file).toLowerCase()}`, kind: 'image' });
+          if (ir.status !== 200) imageErrors.push(`${im.name}: ${ir.body.ok ? 'lỗi' : ir.body.error}`);
+        } catch (e) {
+          imageErrors.push(`${im.name}: ${e instanceof Error ? e.message : 'lỗi gửi ảnh'}`);
+        }
+      }
+      if (imageErrors.length) logActivity(ctx, d.conversation_id, 'image-error', imageErrors.join('; ').slice(0, 200));
+      return c.json({ ...res.body, imageErrors }, res.status);
     }
     return c.json(res.body, res.status);
   });

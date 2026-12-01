@@ -7,6 +7,11 @@ export type ZaloConnection = z.infer<typeof ZaloConnectionSchema>;
 export const ZaloAccountSchema = z.object({
   id: z.string(),
   label: z.string(),
+  displayName: z.string().nullable(), // tên thật trên Zalo
+  avatar: z.string().nullable(),
+  phone: z.string().nullable(),
+  unread: z.number().int(), // tổng tin chưa đọc của nick
+  needReply: z.number().int(), // số hội thoại đang chờ trả lời
   connection: ZaloConnectionSchema,
   sendEnabled: z.boolean(),
   lockedReason: z.string().nullable(),

@@ -11,6 +11,10 @@ const { ROOT } = await import('./env.js');
 const { zaloFeature } = await import('./zalo/feature.js');
 const { dreamFeature } = await import('./dream/feature.js');
 const { marketingFeature } = await import('./marketing/feature.js');
+const { commentsFeature } = await import('./marketing/comments/feature.js');
+const { brainFeature } = await import('./brain/feature.js');
+const { learnFeature } = await import('./learn/feature.js');
+const { expertsFeature } = await import('./experts/feature.js');
 const { genbotFeature } = await import('./genbot/supervisor.js');
 type Ctx = import('./context.js').ServerContext;
 
@@ -21,16 +25,17 @@ const app = createApp({ ctx });
 // Bản build: server phục vụ luôn giao diện apps/web/dist, nên chỉ cần một lệnh `npm start` và một cổng.
 const webDist = path.resolve(import.meta.dirname, '../../web/dist');
 if (existsSync(path.join(webDist, 'index.html'))) {
-  const indexHtml = readFileSync(path.join(webDist, 'index.html'), 'utf8');
+  // Đọc lại mỗi lần: build web mới đổi tên file assets, đọc một lần lúc khởi động sẽ trỏ tới file đã xoá (trang trắng).
+  const indexHtml = () => readFileSync(path.join(webDist, 'index.html'), 'utf8');
   app.use('/assets/*', serveStatic({ root: path.relative(process.cwd(), webDist) }));
   app.use('/favicon.svg', serveStatic({ root: path.relative(process.cwd(), webDist) }));
   // Đường dẫn của React Router (/care, /dream…) đều trả index.html; /api/* không rơi vào đây.
-  app.get('*', (c) => (c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/') ? c.notFound() : c.html(indexHtml)));
+  app.get('*', (c) => (c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/') ? c.notFound() : c.html(indexHtml())));
 }
 serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => console.log(`AIOS server: http://127.0.0.1:${port}`));
 
 // Tiến trình nền của từng tính năng: bật sau khi server lên, tắt gọn khi nhận SIGINT/SIGTERM.
-const features = [genbotFeature, zaloFeature, dreamFeature, marketingFeature];
+const features = [genbotFeature, zaloFeature, dreamFeature, marketingFeature, commentsFeature, brainFeature, expertsFeature, learnFeature];
 for (const f of features) {
   try {
     await f.start(ctx);

@@ -1,0 +1,49 @@
+/* Hình vẽ tab Tổng hợp — luật .kw-in-* chuyển nguyên từ styles.css của plugin (bỏ tiền tố .kw-app, đổi biến sang token của app). */
+.kw-in-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.kw-in-card h4 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 6px; color: var(--foreground); }
+.kw-in-topline { border-top: 4px solid var(--kw-in-c); border-radius: 0 0 14px 14px; }
+.kw-in-count { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); }
+.kw-in-row2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+.kw-in-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .kw-in-row2, .kw-in-grid3 { grid-template-columns: 1fr; } .kw-in-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kw-in-legend { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 500; color: var(--muted-foreground); }
+.kw-in-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 6px; }
+.kw-in-sw-all { background: #4b00b3; }
+.kw-in-sw-a { background: #c9a7ff; }
+.kw-in-radar { width: 100%; max-width: 420px; display: block; margin: 0 auto; overflow: visible; }
+.kw-in-grid { fill: none; stroke: var(--border); stroke-width: .8; }
+.kw-in-poly { fill: rgba(111,0,255,.18); stroke: #4b00b3; stroke-width: 2; }
+.kw-in-poly-a { fill: rgba(122,229,123,.22); stroke: #3fae4a; stroke-width: 2; stroke-dasharray: 4 3; }
+.kw-in-axis { font-size: 9.5px; fill: var(--muted-foreground); }
+.kw-in-axis-v { font-weight: 700; fill: var(--foreground); }
+button.kw-in-item { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 5px 6px; margin: 2px 0; border-radius: 8px; cursor: pointer; }
+button.kw-in-item:hover { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+button.kw-in-item.kw-on { background: color-mix(in srgb, var(--primary) 13%, transparent); box-shadow: inset 3px 0 0 #131628; }
+.kw-in-item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--foreground); }
+.kw-in-item-label { min-width: 0; }
+.kw-in-item-n { flex: none; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+.kw-in-track { display: block; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 8%, transparent); margin-top: 4px; overflow: hidden; }
+.kw-in-track i { display: block; height: 100%; border-radius: 4px; }
+.kw-in-dots { display: inline-flex; gap: 2px; }
+.kw-in-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.kw-in-sun { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 18px; align-items: center; }
+@media (max-width: 800px) { .kw-in-sun { grid-template-columns: 1fr; } }
+.kw-in-sun-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; }
+.kw-in-seg, .kw-in-leaf { cursor: pointer; transition: opacity .15s; }
+.kw-in-seg { opacity: .72; }
+.kw-in-seg.kw-on { opacity: 1; }
+.kw-in-leaf { opacity: .45; }
+.kw-in-leaf:hover { opacity: .7; }
+.kw-in-leaf.kw-on { opacity: 1; }
+.kw-in-sun-core { fill: #131628; }
+.kw-in-sun-t1 { fill: #fff; font-size: 14px; font-weight: 800; }
+.kw-in-sun-t2 { fill: #c9a7ff; font-size: 12px; font-weight: 600; }
+.kw-in-sun-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+button.kw-in-sun-key { all: unset; cursor: pointer; padding: 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1.5px solid var(--kw-in-c); color: var(--kw-in-c); }
+button.kw-in-sun-key.kw-on { background: var(--kw-in-c); color: #fff; }
+.kw-in-who { border: 1px solid var(--border); border-left: 4px solid var(--kw-in-c, #131628); border-radius: 0 12px 12px 0; padding: 10px 14px; background: var(--card); }
+.kw-in-who-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+button.kw-in-who-p { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--foreground); }
+button.kw-in-who-p:hover { border-color: #4b00b3; color: #4b00b3; }
+.kw-in-card h4.kw-mt { margin-top: 16px; }
+.kw-in-radar { max-width: 520px; }

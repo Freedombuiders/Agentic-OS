@@ -4,8 +4,27 @@ import crypto from 'node:crypto';
 import type { ZaloAccount, ZaloConnection, ZaloLoginSession, ZaloSendCode } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
-import { checkSend, dailyCap, isQuietHour, recordReject, recordSent, sentToday, warmupWeek, type AccountLimitRow, type SendActor } from './limits.js';
-import type { NormalizedMessage, QrHandle, ZaloApiLike, ZaloCredentials, ZaloLibLike } from './types.js';
+import { checkAction, checkSend, dailyCap, recordAction, isQuietHour, recordReject, recordSent, sentToday, warmupWeek, type AccountLimitRow, type SendActor } from './limits.js';
+import { EMOJI_TO_ICON, extractMedia, quoteSummary, stickerUrl } from './chat-util.js';
+import type { CareStickerItem } from '@aios/shared';
+import type { NormalizedMessage, QrHandle, ThreadProfile, ZaloApiLike, ZaloCredentials, ZaloLibLike, ZaloMention, ZaloQuote } from './types.js';
+
+export interface HistoryCounts { inserted: number; updated: number }
+export interface HistoryResult { outcome: 'inserted' | 'updated' | 'unchanged' | 'ignored'; createdConversationId?: number }
+/** Xử lý tin lịch sử: ghi bù vào DB (do care/history.ts cung cấp). */
+export interface HistoryHandler {
+  ingest(m: NormalizedMessage): HistoryResult;
+  /** Chốt trạng thái cho hội thoại vừa tạo từ lịch sử. */
+  finalize(accountId: string, conversationIds: number[]): void;
+}
+
+/** Một tệp/ảnh gửi kèm (đã đọc vào bộ nhớ). */
+export interface SendAttachment { data: Buffer; filename: string }
+
+/** Tuỳ chọn gửi: trả lời (trích dẫn), nhắc tên, mức khẩn, hoặc gửi sticker thay cho chữ. */
+export interface SendOpts { quote?: ZaloQuote; mentions?: ZaloMention[]; urgency?: number; sticker?: { id: number; cateId: number; type: number } }
+
+export type ActionResult = { ok: true } | { ok: false; code: ZaloSendCode; message: string };
 
 export type SendResult =
   | { ok: true; extId: string; sentAt: string }
@@ -25,9 +44,17 @@ interface LoginState extends ZaloLoginSession {
   timer: NodeJS.Timeout;
 }
 
+/** Số thành viên tra thêm mỗi nhóm khi Zalo không gửi kèm danh sách (đủ để ghép avatar nhóm). */
+const GROUP_MEMBER_SAMPLE = 12;
 const RECONNECT_MS = [5_000, 15_000, 30_000, 60_000, 300_000];
 const QR_TTL_MS = 4 * 60_000;
 const ECHO_DELAY_MS = 1500;
+const PROFILE_DELAY_MS = 300;
+const BACKFILL_CAP = 300;
+const GROUP_BATCH = 20;
+const PEOPLE_DELAY_MS = 1000;
+const PEOPLE_BATCH = 50;
+const PEOPLE_RETRY_MS = 10 * 60_000;
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -42,16 +69,34 @@ export class ZaloManager {
   constructor(
     private ctx: ServerContext,
     private lib: ZaloLibLike,
-    opts: { cipher?: Cipher; now?: () => Date; echoDelayMs?: number } = {},
+    opts: { cipher?: Cipher; now?: () => Date; echoDelayMs?: number; profileDelayMs?: number; peopleDelayMs?: number } = {},
   ) {
     this.cipher = opts.cipher ?? createCipher();
     this.now = opts.now ?? (() => new Date());
     this.echoDelay = opts.echoDelayMs ?? ECHO_DELAY_MS;
+    this.profileDelay = opts.profileDelayMs ?? PROFILE_DELAY_MS;
+    this.peopleDelay = opts.peopleDelayMs ?? PEOPLE_DELAY_MS;
   }
+  private profileDelay: number;
+  private peopleDelay: number;
+  private backfilling = new Set<string>();
   private echoDelay: number;
 
   setMessageHandler(fn: ((m: NormalizedMessage) => void) | null): void {
     this.onMessage = fn;
+  }
+
+  private onEvent: ((accountId: string, kind: 'reaction' | 'undo', raw: any) => void) | null = null;
+  /** Nhận sự kiện cảm xúc / thu hồi từ listener. */
+  setEventHandler(fn: ((accountId: string, kind: 'reaction' | 'undo', raw: any) => void) | null): void {
+    this.onEvent = fn;
+  }
+  private historyHandler: HistoryHandler | null = null;
+  /** Nhận tin lịch sử (khác tin sống: không chạy bot, không tăng chưa đọc). */
+  setHistoryHandler(fn: HistoryHandler | null): void { this.historyHandler = fn; }
+  private syncing = new Set<string>();
+  private handleEvent(accountId: string, kind: 'reaction' | 'undo', raw: any): void {
+    try { this.onEvent?.(accountId, kind, raw); } catch (e) { this.ctx.log(`[zalo] xử lý ${kind} lỗi: ${errText(e)}`); }
   }
 
   /** Đăng nhập lại mọi nick đã lưu. Không ném lỗi. */
@@ -186,6 +231,7 @@ export class ZaloManager {
     l.api = api;
     l.connection = 'connecting';
     l.lastError = null;
+    void this.afterConnect(accountId, api);
     const ln = api.listener;
     try {
       ln.on('connected', () => { l.connection = 'connected'; l.retry = 0; l.lastError = null; });
@@ -200,6 +246,9 @@ export class ZaloManager {
         this.scheduleReconnect(accountId, 'disconnected', dup ? 300_000 : 0);
       });
       ln.on('message', (m: any) => this.handleRaw(accountId, m));
+      ln.on('reaction', (r: any) => this.handleEvent(accountId, 'reaction', r));
+      ln.on('old_reactions', (rs: any) => { if (Array.isArray(rs)) for (const r of rs) this.handleEvent(accountId, 'reaction', r); });
+      ln.on('undo', (u: any) => this.handleEvent(accountId, 'undo', u));
       ln.start({ retryOnClose: true });
     } catch (e) {
       l.lastError = errText(e);
@@ -224,14 +273,14 @@ export class ZaloManager {
 
   // ---------- gửi ----------
 
-  async send(accountId: string, threadId: number, text: string, actor: SendActor): Promise<SendResult> {
+  async send(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment, opts: SendOpts = {}): Promise<SendResult> {
     const l = this.liveOf(accountId);
-    const run = l.chain.then(() => this.doSend(accountId, threadId, text, actor));
+    const run = l.chain.then(() => this.doSend(accountId, threadId, text, actor, attachment, opts));
     l.chain = run.catch(() => undefined);
     return run;
   }
 
-  private async doSend(accountId: string, threadId: number, text: string, actor: SendActor): Promise<SendResult> {
+  private async doSend(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment, opts: SendOpts = {}): Promise<SendResult> {
     const db = this.ctx.db;
     const acc = db.prepare('SELECT * FROM zalo_accounts WHERE id=?').get(accountId) as AccountLimitRow | undefined;
     if (!acc) return { ok: false, code: 'NOT_CONNECTED', message: 'Không tìm thấy nick Zalo.' };
@@ -243,8 +292,18 @@ export class ZaloManager {
     const chk = checkSend(db, acc, threadId, actor, now);
     if (!chk.ok) return chk;
     try {
-      const res = await l.api.sendMessage(text, th.peer_id, th.kind === 'group' ? 1 : 0);
-      const extId = String(res?.message?.msgId ?? `local-${crypto.randomUUID()}`);
+      const type = th.kind === 'group' ? 1 : 0;
+      // Có tệp đính kèm: gửi kèm chú thích (text có thể rỗng); không thì như tin chữ.
+      const extra = { ...(opts.quote ? { quote: opts.quote } : {}), ...(opts.mentions?.length ? { mentions: opts.mentions } : {}), ...(opts.urgency ? { urgency: opts.urgency } : {}) };
+      if (opts.sticker && !l.api.sendSticker) return { ok: false, code: 'ERROR', message: 'Bản Zalo này chưa hỗ trợ gửi sticker.' };
+      const res = opts.sticker
+        ? await l.api.sendSticker!(opts.sticker, th.peer_id, type).then((r) => ({ message: r, attachment: undefined }))
+        : attachment
+          ? await l.api.sendMessage({ msg: text, attachments: [{ data: attachment.data, filename: attachment.filename, metadata: { totalSize: attachment.data.length } }], ...extra }, th.peer_id, type)
+          : Object.keys(extra).length > 0
+            ? await l.api.sendMessage({ msg: text, ...extra }, th.peer_id, type)
+            : await l.api.sendMessage(text, th.peer_id, type);
+      const extId = String(res?.message?.msgId ?? res?.attachment?.[0]?.msgId ?? `local-${crypto.randomUUID()}`);
       recordSent(db, accountId, threadId, now);
       return { ok: true, extId, sentAt: now.toISOString() };
     } catch (e) {
@@ -258,17 +317,89 @@ export class ZaloManager {
     }
   }
 
+  /** Chạy thao tác (cảm xúc, thu hồi) trong hàng gửi của nick, sau kiểm tra nick kết nối/tắt gửi/từ chối/gửi dồn. Không đếm vào hạn mức ngày. */
+  private async doAction(accountId: string, threadId: number, fn: (api: ZaloApiLike, peerId: string, type: number) => Promise<unknown>): Promise<ActionResult> {
+    const l = this.liveOf(accountId);
+    const run = l.chain.then(async (): Promise<ActionResult> => {
+      const db = this.ctx.db;
+      const acc = db.prepare('SELECT * FROM zalo_accounts WHERE id=?').get(accountId) as AccountLimitRow | undefined;
+      if (!acc) return { ok: false, code: 'NOT_CONNECTED', message: 'Không tìm thấy nick Zalo.' };
+      if (!l.api || l.connection !== 'connected') return { ok: false, code: 'NOT_CONNECTED', message: 'Nick Zalo chưa kết nối. Chờ vài giây hoặc đăng nhập lại.' };
+      const th = db.prepare('SELECT peer_id, kind FROM zalo_threads WHERE id=? AND account_id=?').get(threadId, accountId) as { peer_id: string; kind: string } | undefined;
+      if (!th) return { ok: false, code: 'ERROR', message: 'Không tìm thấy hội thoại.' };
+      const now = this.now();
+      const chk = checkAction(db, acc, threadId, now);
+      if (!chk.ok) return chk;
+      try {
+        await fn(l.api, th.peer_id, th.kind === 'group' ? 1 : 0);
+        recordAction(db, accountId, now);
+        return { ok: true };
+      } catch (e) {
+        // Lỗi thả cảm xúc/thu hồi không tính vào chuỗi "Zalo từ chối" (không tự khoá nick vì việc này).
+        const code = (e as { code?: number })?.code;
+        if (code === 112) return { ok: false, code: 'ERROR', message: 'Tin vừa gửi, Zalo cần vài giây xử lý. Chờ khoảng 10 giây rồi thử lại.' };
+        return { ok: false, code: 'ERROR', message: `Zalo báo lỗi: ${errText(e)}` };
+      }
+    });
+    l.chain = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Thả cảm xúc lên tin (emoji null = bỏ cảm xúc của mình). */
+  async react(accountId: string, threadId: number, target: { extId: string; cliMsgId: string }, emoji: string | null): Promise<ActionResult> {
+    const icon = emoji === null ? '' : EMOJI_TO_ICON[emoji];
+    if (icon === undefined) return { ok: false, code: 'ERROR', message: 'Cảm xúc này chưa được hỗ trợ.' };
+    return this.doAction(accountId, threadId, async (api, peer, type) => {
+      if (!api.addReaction) throw new Error('Bản Zalo này chưa hỗ trợ thả cảm xúc.');
+      await api.addReaction(icon, { data: { msgId: target.extId, cliMsgId: target.cliMsgId }, threadId: peer, type });
+    });
+  }
+
+  /** Thu hồi một tin của mình. */
+  async recall(accountId: string, threadId: number, target: { extId: string; cliMsgId: string }): Promise<ActionResult> {
+    return this.doAction(accountId, threadId, async (api, peer, type) => {
+      if (!api.undo) throw new Error('Bản Zalo này chưa hỗ trợ thu hồi.');
+      await api.undo({ msgId: target.extId, cliMsgId: target.cliMsgId }, peer, type);
+    });
+  }
+
+  private stickerCache = new Map<string, { at: number; items: CareStickerItem[] }>();
+  private stickerUrls = new Map<number, string>();
+  /** URL ảnh sticker đã biết (từ danh sách đã tra), không có thì dựng theo id. */
+  stickerImage(id: number): string { return this.stickerUrls.get(id) ?? stickerUrl(id); }
+
+  /** Tìm sticker theo từ khoá (bộ nhớ đệm 1 giờ). Cần một nick đang kết nối. Ném lỗi nếu Zalo lỗi. */
+  async searchStickers(accountId: string | undefined, q: string): Promise<CareStickerItem[] | null> {
+    const kw = q.trim().toLowerCase() || 'hi';
+    const hit = this.stickerCache.get(kw);
+    if (hit && Date.now() - hit.at < 3600_000) return hit.items;
+    const id = accountId ?? [...this.live.entries()].find(([, v]) => v.api && v.connection === 'connected')?.[0];
+    const api = id ? this.live.get(id)?.api : null;
+    if (!api || this.live.get(id!)?.connection !== 'connected' || !api.getStickers || !api.getStickersDetail) return null;
+    const ids = (await api.getStickers(kw)).slice(0, 30);
+    const detail = ids.length ? await api.getStickersDetail(ids) : [];
+    const items: CareStickerItem[] = detail.map((d) => ({ id: d.id, cateId: d.cateId, type: d.type, url: d.stickerWebpUrl || d.stickerUrl || d.stickerSpriteUrl || null }));
+    for (const it of items) if (it.url) this.stickerUrls.set(it.id, it.url);
+    this.stickerCache.set(kw, { at: Date.now(), items });
+    return items;
+  }
+
   // ---------- đọc / quản lý nick ----------
 
   listAccounts(): ZaloAccount[] {
     const now = this.now();
-    const rows = this.ctx.db.prepare('SELECT * FROM zalo_accounts ORDER BY created_at').all() as (AccountLimitRow & { label: string })[];
+    const rows = this.ctx.db.prepare('SELECT * FROM zalo_accounts ORDER BY created_at').all() as (AccountLimitRow & { label: string; display_name: string | null; avatar: string | null; phone: string | null })[];
     return rows.map((r) => {
       const l = this.live.get(r.id);
       const saved = (this.ctx.db.prepare('SELECT session_enc IS NOT NULL AS s FROM zalo_accounts WHERE id=?').get(r.id) as { s: number }).s;
       return {
         id: r.id,
         label: r.label,
+        displayName: r.display_name ?? null,
+        avatar: r.avatar ?? null,
+        phone: r.phone ?? null,
+        unread: (this.ctx.db.prepare('SELECT COALESCE(SUM(c.unread),0) AS n FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=?').get(r.id) as { n: number }).n,
+        needReply: (this.ctx.db.prepare("SELECT COUNT(*) AS n FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=? AND c.status='reply'").get(r.id) as { n: number }).n,
         connection: l?.connection ?? (saved ? 'connecting' : 'need-login'),
         sendEnabled: !!r.send_enabled,
         lockedReason: r.locked_reason,
@@ -302,9 +433,282 @@ export class ZaloManager {
     return true;
   }
 
-  /** Lấy tên/ảnh/SĐT khách (best effort, không ném lỗi). */
-  async lookupProfile(accountId: string, peerId: string): Promise<{ name?: string; avatar?: string; phone?: string } | null> {
+  /** Sau khi nick nối được: lưu hồ sơ nick rồi bù tên/ảnh cho hội thoại còn thiếu. Không ném lỗi. */
+  private async afterConnect(accountId: string, api: ZaloApiLike): Promise<void> {
     try {
+      const r = await api.fetchAccountInfo?.();
+      const p = r?.profile;
+      if (p) {
+        // Không đụng tới label do người dùng đặt.
+        this.ctx.db.prepare('UPDATE zalo_accounts SET display_name=COALESCE(?, display_name), avatar=COALESCE(?, avatar), phone=COALESCE(?, phone) WHERE id=?')
+          .run(p.displayName || p.zaloName || null, p.avatar || null, p.phoneNumber || null, accountId);
+      }
+    } catch { /* bỏ */ }
+    this.backfillProfiles(accountId, false);
+    // Kéo tin cũ về sau cùng, ưu tiên thấp; đợi một nhịp để listener kịp nối.
+    await new Promise((r) => { const t = setTimeout(r, this.profileDelay > 0 ? 3000 : 0); t.unref?.(); });
+    await this.runHistorySync(accountId);
+  }
+
+  /** Kích đồng bộ tin cũ (chạy nền). 'busy' = nick này đang đồng bộ rồi. */
+  syncHistory(accountId: string): 'started' | 'busy' | 'not_found' | 'not_connected' {
+    if (!this.ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) return 'not_found';
+    const l = this.live.get(accountId);
+    if (!l?.api || l.connection !== 'connected') return 'not_connected';
+    if (this.syncing.has(accountId)) return 'busy';
+    void this.runHistorySync(accountId);
+    return 'started';
+  }
+
+  /** Lấy lịch sử nhóm + tin 1-1 cũ từ Zalo rồi ghi bù vào DB. Không ném lỗi, mỗi nick một lượt. */
+  private async runHistorySync(accountId: string): Promise<void> {
+    const h = this.historyHandler;
+    const api = this.live.get(accountId)?.api;
+    if (!h || !api || this.syncing.has(accountId)) return;
+    this.syncing.add(accountId);
+    const total: HistoryCounts = { inserted: 0, updated: 0 };
+    const created = new Set<number>();
+    const take = (raw: any) => {
+      try {
+        const n = normalize(accountId, raw);
+        if (!n) return;
+        const r = h.ingest(n);
+        if (r.outcome === 'inserted') total.inserted++; else if (r.outcome === 'updated') total.updated++;
+        if (r.createdConversationId) created.add(r.createdConversationId);
+      } catch (e) { this.ctx.log(`[zalo] tin lịch sử lỗi: ${errText(e)}`); }
+    };
+    const gap = (ms: number) => (this.profileDelay > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+    const alive = () => !this.stopped && this.live.get(accountId)?.api === api;
+    let errors = 0;
+    try {
+      // 1) Nhóm đã có trong app: tuần tự, cách nhau ~0,5s.
+      if (api.getGroupChatHistory) {
+        const groups = this.ctx.db.prepare("SELECT peer_id FROM zalo_threads WHERE account_id=? AND kind='group' ORDER BY last_message_at DESC").all(accountId) as { peer_id: string }[];
+        for (const g of groups) {
+          if (!alive()) break;
+          try {
+            const r = await api.getGroupChatHistory(g.peer_id, 50);
+            for (const m of r?.groupMsgs ?? []) take(m);
+          } catch (e) {
+            errors++;
+            // Zalo đã gỡ endpoint lịch sử nhóm (404): dừng sớm, đừng gọi lặp từng nhóm.
+            if (/404/.test(errText(e))) { this.ctx.log('[zalo] Zalo không còn hỗ trợ lịch sử nhóm (404), bỏ qua bước này'); break; }
+            this.ctx.log(`[zalo] lịch sử nhóm ${g.peer_id} lỗi: ${errText(e)}`);
+          }
+          await gap(500);
+        }
+      }
+      // 2) Tin 1-1 (và một lượt nhóm) qua requestOldMessages.
+      if (alive() && api.listener.requestOldMessages) {
+        await this.pumpOld(api, 0, take, alive, this.profileDelay > 0 ? 15_000 : 300);
+        if (alive()) await this.pumpOld(api, 1, take, alive, this.profileDelay > 0 ? 15_000 : 300, 1);
+      }
+      h.finalize(accountId, [...created]);
+    } catch (e) {
+      errors++;
+      this.ctx.log(`[zalo] đồng bộ tin cũ lỗi: ${errText(e)}`);
+    } finally {
+      this.syncing.delete(accountId);
+    }
+    this.ctx.log(`[zalo] đồng bộ tin cũ ${accountId}: thêm ${total.inserted}, bù ${total.updated}, hội thoại mới ${created.size}${errors ? `, lỗi ${errors}` : ''}`);
+    try { this.backfillProfiles(accountId, false); } catch { /* bỏ */ }
+  }
+
+  /** Xin tin cũ theo trang qua listener, tối đa maxPages (30) trang hoặc hết tin mới / quá hạn. */
+  private pumpOld(api: ZaloApiLike, threadType: number, take: (m: any) => void, alive: () => boolean, timeoutMs: number, maxPages = 30): Promise<void> {
+    return new Promise((resolve) => {
+      const ln = api.listener;
+      let done = false;
+      let pages = 0;
+      let timer: NodeJS.Timeout | null = null;
+      const asked = new Set<string>();
+      const seen = new Set<string>();
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        try { ln.off?.('old_messages', onPage); } catch { /* bỏ */ }
+        resolve();
+      };
+      let spare: string[] = [];
+      // Im lặng quá hạn: thử con trỏ dự phòng của trang trước, hết thì dừng.
+      const arm = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => { const c = spare.shift(); if (c && request(c)) return; finish(); }, Math.min(timeoutMs, 6000));
+        timer.unref?.();
+      };
+      const request = (cursor: string | null): boolean => {
+        const c = cursor ?? '';
+        if (c && asked.has(c)) return false;
+        if (c) asked.add(c);
+        try { ln.requestOldMessages?.(threadType, c || null); pages++; arm(); return true; } catch { return false; }
+      };
+      const onPage = (msgs: any[], type: number) => {
+        if (done || type !== threadType) return;
+        if (!alive() || !Array.isArray(msgs) || msgs.length === 0) return finish();
+        let fresh = 0;
+        for (const m of msgs) {
+          const id = String(m?.data?.msgId ?? m?.data?.cliMsgId ?? '');
+          if (id && seen.has(id)) continue;
+          if (id) seen.add(id);
+          fresh++;
+          take(m);
+        }
+        if (fresh === 0 || pages >= maxPages) return finish();
+        // Zalo trả cửa sổ ~50 tin TỪ lastId trở đi (lần đầu = tin cũ nhất): muốn đi tiếp phải lấy msgId LỚN NHẤT làm con trỏ
+        // (lấy tin cũ nhất chỉ trượt cửa sổ 1 tin mỗi trang và bỏ sót hết tin mới).
+        const ids = msgs.map((m) => String(m?.data?.msgId ?? '')).filter((x) => /^\d+$/.test(x));
+        const newest = ids.reduce<string | undefined>((a, b) => (a === undefined || BigInt(b) > BigInt(a) ? b : a), undefined);
+        const cands = [newest, ids[ids.length - 1], ids[0]];
+        spare = cands.filter((c): c is string => !!c && !asked.has(c)).slice(1);
+        for (const c of cands) if (c && request(c)) return;
+        finish();
+      };
+      // Chỉ nghe, không đụng tới xử lý tin sống ('message').
+      ln.on('old_messages', onPage);
+      if (!request(null)) finish();
+    });
+  }
+
+  /** Tra tên/ảnh cho hội thoại của nick (chạy nền, tuần tự). all=true: tra lại tất cả. Trả số hội thoại xếp hàng, null nếu không có nick. */
+  backfillProfiles(accountId: string, all: boolean): number | null {
+    const db = this.ctx.db;
+    if (!db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) return null;
+    const rows = db
+      .prepare(`SELECT peer_id, kind FROM zalo_threads WHERE account_id=? ${all ? '' : "AND (name='' OR avatar IS NULL OR avatar='')"} ORDER BY last_message_at DESC LIMIT ?`)
+      .all(accountId, BACKFILL_CAP) as { peer_id: string; kind: 'dm' | 'group' }[];
+    if (rows.length === 0 || this.backfilling.has(accountId)) return this.backfilling.has(accountId) ? 0 : rows.length;
+    this.backfilling.add(accountId);
+    void this.runBackfill(accountId, rows).finally(() => this.backfilling.delete(accountId));
+    return rows.length;
+  }
+
+  private async runBackfill(accountId: string, rows: { peer_id: string; kind: 'dm' | 'group' }[]): Promise<void> {
+    const save = (peerId: string, p: ThreadProfile | null | undefined) => {
+      if (!p) return;
+      try {
+        this.ctx.db.prepare("UPDATE zalo_threads SET name=CASE WHEN ? IS NOT NULL THEN ? ELSE name END, avatar=COALESCE(?, avatar), phone=COALESCE(?, phone), member_count=COALESCE(?, member_count) WHERE account_id=? AND peer_id=?")
+          .run(p.name ?? null, p.name ?? null, p.avatar ?? null, p.phone ?? null, p.memberCount ?? null, accountId, peerId);
+      } catch { /* bỏ */ }
+    };
+    const wait = () => (this.profileDelay > 0 ? new Promise((r) => setTimeout(r, this.profileDelay)) : Promise.resolve());
+    try {
+      const groups = rows.filter((r) => r.kind === 'group').map((r) => r.peer_id);
+      for (let i = 0; i < groups.length; i += GROUP_BATCH) {
+        if (this.stopped || !this.live.get(accountId)?.api) return;
+        const ids = groups.slice(i, i + GROUP_BATCH);
+        const map = await this.groupInfo(accountId, ids);
+        for (const id of ids) save(id, map[id]);
+        await wait();
+      }
+      for (const r of rows.filter((x) => x.kind === 'dm')) {
+        if (this.stopped || !this.live.get(accountId)?.api) return;
+        save(r.peer_id, await this.lookupProfile(accountId, r.peer_id, 'dm'));
+        await wait();
+      }
+    } catch { /* bỏ */ }
+  }
+
+  private async groupInfo(accountId: string, ids: string[]): Promise<Record<string, ThreadProfile>> {
+    const out: Record<string, ThreadProfile> = {};
+    try {
+      const api = this.live.get(accountId)?.api;
+      if (!api?.getGroupInfo) return out;
+      const r = await api.getGroupInfo(ids);
+      for (const id of ids) {
+        const g = r?.gridInfoMap?.[id];
+        if (g) {
+          let members = (g.currentMems ?? []).filter((x) => x && x.id).map((x) => ({ uid: String(x.id), name: x.dName || x.zaloName || '', avatar: x.avatar || undefined }));
+          // Zalo thật thường trả currentMems rỗng, chỉ có memVerList ("uid_ver") / memberIds: tra thêm tên/ảnh một nhóm nhỏ thành viên (đủ ghép avatar nhóm).
+          if (members.length === 0 && api.getGroupMembersInfo) {
+            const uids = [...new Set([...(g.memVerList ?? []).map((v) => String(v).split('_')[0] ?? ''), ...(g.memberIds ?? []).map(String)])].filter((u): u is string => !!u && u !== accountId).slice(0, GROUP_MEMBER_SAMPLE);
+            if (uids.length > 0) {
+              try {
+                const prof = (await api.getGroupMembersInfo(uids))?.profiles ?? {};
+                members = uids.flatMap((u) => {
+                  const p = prof[u] ?? prof[`${u}_0`];
+                  return p ? [{ uid: u, name: p.displayName || p.zaloName || '', avatar: p.avatar || undefined }] : [];
+                });
+              } catch { /* bỏ: thiếu ảnh thành viên thì avatar nhóm hiện chữ cái */ }
+            }
+          }
+          out[id] = { name: g.name || undefined, avatar: g.fullAvt || g.avt || undefined, memberCount: typeof g.totalMember === 'number' ? g.totalMember : undefined, members };
+          this.saveMembers(accountId, id, members);
+        }
+      }
+    } catch { /* bỏ */ }
+    return out;
+  }
+
+  /** Ghi thành viên nhóm vào bộ nhớ đệm người (tên/ảnh) và bảng thành viên của nhóm. Không ném lỗi. */
+  private saveMembers(accountId: string, peerId: string, members: { uid: string; name: string; avatar?: string }[]): void {
+    if (members.length === 0) return;
+    try {
+      const db = this.ctx.db;
+      const th = db.prepare('SELECT id FROM zalo_threads WHERE account_id=? AND peer_id=?').get(accountId, peerId) as { id: number } | undefined;
+      const up = db.prepare("INSERT INTO zalo_people (account_id, uid, name, avatar, updated_at) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(account_id, uid) DO UPDATE SET name=CASE WHEN excluded.name<>'' THEN excluded.name ELSE name END, avatar=COALESCE(excluded.avatar, avatar), updated_at=datetime('now')");
+      const mem = th ? db.prepare('INSERT OR IGNORE INTO zalo_group_members (account_id, thread_id, uid) VALUES (?, ?, ?)') : null;
+      db.transaction(() => {
+        for (const m of members) {
+          up.run(accountId, m.uid, m.name, m.avatar || null);
+          if (th && mem) mem.run(accountId, th.id, m.uid);
+        }
+      })();
+    } catch { /* bỏ */ }
+  }
+
+  private pendingPeople = new Map<string, Set<string>>();
+  private peopleTimers = new Map<string, NodeJS.Timeout>();
+  private peopleTried = new Map<string, number>();
+
+  /** Xếp hàng tra tên/ảnh của người gửi trong nhóm (gom ~1 giây rồi gọi một lượt). Bỏ qua nếu đã có và còn mới (<24h) hoặc vừa thử trong 10 phút. Không ném lỗi. */
+  queuePerson(accountId: string, uid: string): void {
+    try {
+      if (!uid || uid === accountId) return;
+      const key = `${accountId}:${uid}`;
+      const now = Date.now();
+      const tried = this.peopleTried.get(key);
+      if (tried !== undefined && now - tried < PEOPLE_RETRY_MS) return;
+      const row = this.ctx.db.prepare("SELECT 1 FROM zalo_people WHERE account_id=? AND uid=? AND updated_at > datetime('now', '-1 day')").get(accountId, uid);
+      if (row) return;
+      this.peopleTried.set(key, now);
+      let set = this.pendingPeople.get(accountId);
+      if (!set) { set = new Set(); this.pendingPeople.set(accountId, set); }
+      set.add(uid);
+      if (!this.peopleTimers.has(accountId)) {
+        const t = setTimeout(() => { this.peopleTimers.delete(accountId); void this.flushPeople(accountId); }, this.peopleDelay);
+        t.unref?.();
+        this.peopleTimers.set(accountId, t);
+      }
+    } catch { /* bỏ */ }
+  }
+
+  private async flushPeople(accountId: string): Promise<void> {
+    const uids = [...(this.pendingPeople.get(accountId) ?? [])];
+    this.pendingPeople.delete(accountId);
+    const api = this.live.get(accountId)?.api;
+    if (!api || uids.length === 0) return;
+    const found: Record<string, { displayName?: string; zaloName?: string; avatar?: string }> = {};
+    try {
+      for (let i = 0; i < uids.length; i += PEOPLE_BATCH) {
+        const part = uids.slice(i, i + PEOPLE_BATCH);
+        try {
+          if (api.getGroupMembersInfo) Object.assign(found, (await api.getGroupMembersInfo(part))?.profiles ?? {});
+          else for (const u of part) Object.assign(found, (await api.getUserInfo(u))?.changed_profiles ?? {});
+        } catch { /* lượt này hỏng: bỏ, sẽ thử lại sau 10 phút */ }
+      }
+      const up = this.ctx.db.prepare("INSERT INTO zalo_people (account_id, uid, name, avatar, updated_at) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(account_id, uid) DO UPDATE SET name=CASE WHEN excluded.name<>'' THEN excluded.name ELSE name END, avatar=COALESCE(excluded.avatar, avatar), updated_at=datetime('now')");
+      for (const u of uids) {
+        const p = found[u] ?? found[`${u}_0`];
+        if (p) up.run(accountId, u, p.displayName || p.zaloName || '', p.avatar || null);
+      }
+    } catch { /* bỏ */ }
+  }
+
+  /** Lấy tên/ảnh (DM: + SĐT; nhóm: + số thành viên). Best effort, không ném lỗi. */
+  async lookupProfile(accountId: string, peerId: string, kind: 'dm' | 'group' = 'dm'): Promise<ThreadProfile | null> {
+    try {
+      if (kind === 'group') return (await this.groupInfo(accountId, [peerId]))[peerId] ?? null;
       const api = this.live.get(accountId)?.api;
       if (!api) return null;
       const r = await api.getUserInfo(peerId);
@@ -324,13 +728,20 @@ export function normalize(accountId: string, m: any): NormalizedMessage | null {
   const content = d.content;
   let text = '';
   let msgKind = 'text';
+  const msgType = String(d.msgType ?? '');
   if (typeof content === 'string') text = content;
   else if (content && typeof content === 'object') {
-    const t = String(d.msgType ?? '');
-    msgKind = t.includes('photo') ? 'image' : t.includes('file') ? 'file' : t.includes('sticker') ? 'sticker' : t.includes('video') ? 'video' : 'other';
+    const t = msgType;
+    msgKind = t.includes('photo') || t.includes('gif') ? 'image' : t.includes('file') ? 'file' : t.includes('sticker') ? 'sticker' : t.includes('video') ? 'video' : 'other';
     text = [content.title, content.description].filter((x: unknown) => typeof x === 'string' && x).join(' ').slice(0, 500);
+    if (msgKind === 'sticker') text = '';
+    if (msgKind === 'file' && typeof content.title === 'string') text = content.title.slice(0, 500);
   }
   const ts = Number(d.ts);
+  let contentJson: string | null = null;
+  try { contentJson = content === undefined ? null : JSON.stringify(content); } catch { contentJson = null; }
+  const q = d.quote;
+  const urg = Number(d.urgency);
   return {
     accountId,
     peerId: String(m.threadId),
@@ -341,7 +752,17 @@ export function normalize(accountId: string, m: any): NormalizedMessage | null {
     msgKind,
     sentAtMs: Number.isFinite(ts) && ts > 0 ? ts : Date.now(),
     senderName: String(d.dName ?? ''),
+    senderUid: m.isSelf ? accountId : d.uidFrom && String(d.uidFrom) !== '0' ? String(d.uidFrom) : '',
     mentionsMe: !m.isSelf && Array.isArray(d.mentions) && d.mentions.some((x: any) => x && String(x.uid) === accountId),
     quoteOfMine: !m.isSelf && !!d.quote && String(d.quote.ownerId) === accountId,
+    cliMsgId: d.cliMsgId !== undefined && d.cliMsgId !== null && String(d.cliMsgId) !== '' ? String(d.cliMsgId) : undefined,
+    msgType: msgType || undefined,
+    ttl: Number.isFinite(Number(d.ttl)) ? Number(d.ttl) : undefined,
+    contentJson,
+    quote: q && typeof q === 'object'
+      ? { ownerId: String(q.ownerId ?? ''), globalMsgId: String(q.globalMsgId ?? ''), cliMsgId: String(q.cliMsgId ?? ''), text: quoteSummary(q.msg, q.attach, q.cliMsgType), fromName: String(q.fromD ?? '') }
+      : null,
+    media: extractMedia(msgType, msgKind, content),
+    urgency: urg === 1 || urg === 2 ? urg : 0,
   };
 }

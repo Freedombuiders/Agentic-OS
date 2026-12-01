@@ -1,6 +1,7 @@
 // Tin từ listener Zalo -> bảng hội thoại/tin nhắn của care. Một tin chỉ ghi một lần (khoá account_id + ext_id).
 import type { ServerContext } from '../context.js';
-import type { NormalizedMessage } from '../zalo/types.js';
+import type { NormalizedMessage, ThreadProfile } from '../zalo/types.js';
+import { iconToEmoji } from '../zalo/chat-util.js';
 import { isOptOut, matchesHandoff } from './filters.js';
 import { getCareSettings, logActivity } from './settings.js';
 
@@ -8,7 +9,22 @@ export interface IngestHooks {
   /** Gọi sau khi lưu tin khách ở chat 1-1 (bot gom tin rồi chạy). */
   onCustomerMessage?: (conversationId: number) => void;
   /** Lấy tên/ảnh/SĐT khách lần đầu thấy. */
-  lookupProfile?: (accountId: string, peerId: string) => Promise<{ name?: string; avatar?: string; phone?: string } | null>;
+  /** Xếp hàng tra tên/ảnh người gửi trong nhóm (theo uid). */
+  resolvePerson?: (accountId: string, uid: string) => void;
+  lookupProfile?: (accountId: string, peerId: string, kind: 'dm' | 'group') => Promise<ThreadProfile | null>;
+}
+
+// Không tra lại cùng một hội thoại quá 1 lần / 10 phút (tránh dồn Zalo khi tra không ra).
+const LOOKUP_GAP_MS = 10 * 60_000;
+const lastLookup = new WeakMap<object, Map<string, number>>();
+export function mayLookup(ctx: ServerContext, key: string): boolean {
+  let m = lastLookup.get(ctx.db);
+  if (!m) { m = new Map(); lastLookup.set(ctx.db, m); }
+  const now = Date.now();
+  const prev = m.get(key);
+  if (prev !== undefined && now - prev < LOOKUP_GAP_MS) return false;
+  m.set(key, now);
+  return true;
 }
 
 export type IngestOutcome = { outcome: 'stored' | 'duplicate' | 'ignored'; conversationId?: number };
@@ -28,20 +44,31 @@ export function ingestMessage(ctx: ServerContext, m: NormalizedMessage, hooks: I
     db.prepare('INSERT OR IGNORE INTO care_conversations (thread_id, status) VALUES (?, ?)').run(th.id, m.isSelf ? 'waiting' : 'reply');
     const conv = db.prepare('SELECT id FROM care_conversations WHERE thread_id=?').get(th.id) as { id: number };
 
-    // Tin mình vừa gửi từ app mà echo về trước khi kịp ghi ext_id: bỏ qua.
+    // Tin mình vừa gửi từ app mà echo về: không lưu lại, nhưng bù id client/loại tin/nội dung thô để thả cảm xúc, trích dẫn, thu hồi được.
+    const enrich = (rowId: number) => {
+      db.prepare(
+        `UPDATE zalo_messages SET cli_msg_id=COALESCE(cli_msg_id, ?), msg_type=COALESCE(msg_type, ?), ts_ms=COALESCE(?, ts_ms), ttl=COALESCE(ttl, ?),
+           content_json=COALESCE(content_json, ?), media_json=COALESCE(media_json, ?), ext_id=CASE WHEN ext_id LIKE 'local-%' THEN ? ELSE ext_id END
+         WHERE id=?`,
+      ).run(m.cliMsgId ?? null, m.msgType ?? null, m.sentAtMs ?? null, m.ttl ?? null, m.contentJson ?? null, m.media ? JSON.stringify(m.media) : null, m.extId, rowId);
+    };
     if (m.isSelf) {
+      const byExt = db.prepare('SELECT id FROM zalo_messages WHERE account_id=? AND ext_id=?').get(m.accountId, m.extId) as { id: number } | undefined;
+      if (byExt) { enrich(byExt.id); return { outcome: 'duplicate', conversationId: conv.id }; }
       const since = new Date(Date.now() - 60_000).toISOString();
-      const dup = db.prepare("SELECT 1 FROM zalo_messages WHERE thread_id=? AND sender IN ('operator','agent') AND text=? AND sent_at>=?").get(th.id, m.text, since);
-      if (dup) return { outcome: 'duplicate', conversationId: conv.id };
+      const dup = db.prepare("SELECT id FROM zalo_messages WHERE thread_id=? AND sender IN ('operator','agent') AND (text=? OR (kind=? AND kind<>'text')) AND sent_at>=? AND cli_msg_id IS NULL ORDER BY id DESC LIMIT 1").get(th.id, m.text, m.msgKind, since) as { id: number } | undefined;
+      if (dup) { enrich(dup.id); return { outcome: 'duplicate', conversationId: conv.id }; }
     }
 
     const sender = m.isSelf ? 'self' : 'customer';
     const ins = db
-      .prepare('INSERT OR IGNORE INTO zalo_messages (account_id, thread_id, ext_id, sender, kind, text, sent_at, mentions_me, quote_of_mine, sender_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(m.accountId, th.id, m.extId, sender, m.msgKind, m.text, new Date(m.sentAtMs).toISOString(), m.mentionsMe ? 1 : 0, m.quoteOfMine ? 1 : 0, m.kind === 'group' && !m.isSelf ? m.senderName : '');
+      .prepare('INSERT OR IGNORE INTO zalo_messages (account_id, thread_id, ext_id, sender, kind, text, sent_at, mentions_me, quote_of_mine, sender_name, sender_uid, cli_msg_id, msg_type, ts_ms, ttl, content_json, quote_json, media_json, urgency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(m.accountId, th.id, m.extId, sender, m.msgKind, m.text, new Date(m.sentAtMs).toISOString(), m.mentionsMe ? 1 : 0, m.quoteOfMine ? 1 : 0, m.kind === 'group' && !m.isSelf ? m.senderName : '', m.senderUid ?? '',
+        m.cliMsgId ?? null, m.msgType ?? null, m.sentAtMs, m.ttl ?? null, m.contentJson ?? null, m.quote ? JSON.stringify(m.quote) : null, m.media ? JSON.stringify(m.media) : null, m.urgency ?? 0);
     if (ins.changes === 0) return { outcome: 'duplicate', conversationId: conv.id };
     const msgId = Number(ins.lastInsertRowid);
 
+    if (m.kind === 'group' && !m.isSelf && m.senderUid) db.prepare('INSERT OR IGNORE INTO zalo_group_members (account_id, thread_id, uid) VALUES (?, ?, ?)').run(m.accountId, th.id, m.senderUid);
     db.prepare("UPDATE zalo_threads SET last_message_at = MAX(COALESCE(last_message_at, ''), ?) WHERE id=?").run(new Date(m.sentAtMs).toISOString(), th.id);
 
     if (m.isSelf) {
@@ -62,22 +89,65 @@ export function ingestMessage(ctx: ServerContext, m: NormalizedMessage, hooks: I
         }
       }
     }
-    const thr = db.prepare('SELECT name FROM zalo_threads WHERE id=?').get(th.id) as { name: string };
-    needProfile = m.kind === 'dm' && !thr.name;
+    const thr = db.prepare('SELECT name, avatar FROM zalo_threads WHERE id=?').get(th.id) as { name: string; avatar: string | null };
+    needProfile = !thr.name || !thr.avatar;
     void msgId;
     return { outcome: 'stored', conversationId: conv.id };
   })();
 
   if (result.outcome === 'stored' && result.conversationId) {
+    if (m.kind === 'group' && !m.isSelf && m.senderUid) hooks.resolvePerson?.(m.accountId, m.senderUid);
     // Nhóm: chỉ gom khi bị @nhắc hoặc có người trả lời tin của mình.
     if (!m.isSelf && (m.kind === 'dm' || m.mentionsMe || m.quoteOfMine)) hooks.onCustomerMessage?.(result.conversationId);
-    if (needProfile && hooks.lookupProfile) {
-      void hooks.lookupProfile(m.accountId, m.peerId).then((p) => {
+    if (needProfile && hooks.lookupProfile && mayLookup(ctx, `${m.accountId}:${m.peerId}`)) {
+      void hooks.lookupProfile(m.accountId, m.peerId, m.kind).then((p) => {
         if (!p) return;
-        db.prepare("UPDATE zalo_threads SET name=CASE WHEN name='' THEN COALESCE(?, name) ELSE name END, avatar=COALESCE(avatar, ?), phone=COALESCE(phone, ?) WHERE account_id=? AND peer_id=?")
-          .run(p.name ?? null, p.avatar ?? null, p.phone ?? null, m.accountId, m.peerId);
+        db.prepare("UPDATE zalo_threads SET name=CASE WHEN name='' THEN COALESCE(?, name) ELSE name END, avatar=COALESCE(?, avatar), phone=COALESCE(?, phone), member_count=COALESCE(?, member_count) WHERE account_id=? AND peer_id=?")
+          .run(p.name ?? null, p.avatar ?? null, p.phone ?? null, p.memberCount ?? null, m.accountId, m.peerId);
       }).catch(() => {});
     }
   }
   return result;
+}
+
+/** Tìm tin của nick theo id Zalo (msgId toàn cục) hoặc id client. */
+function findMessage(ctx: ServerContext, accountId: string, extId: unknown, cliId: unknown): { id: number } | undefined {
+  const e = extId === undefined || extId === null ? '' : String(extId);
+  const c = cliId === undefined || cliId === null ? '' : String(cliId);
+  if (e && e !== '0') {
+    const r = ctx.db.prepare('SELECT id FROM zalo_messages WHERE account_id=? AND ext_id=?').get(accountId, e) as { id: number } | undefined;
+    if (r) return r;
+  }
+  if (c && c !== '0') return ctx.db.prepare('SELECT id FROM zalo_messages WHERE account_id=? AND cli_msg_id=?').get(accountId, c) as { id: number } | undefined;
+  return undefined;
+}
+
+/** Sự kiện cảm xúc của listener (kể cả cảm xúc của chính nick, echo về). Cảm xúc lạ hoặc tin không có trong app: bỏ qua. */
+export function ingestReaction(ctx: ServerContext, accountId: string, raw: any): boolean {
+  const d = raw?.data;
+  if (!d) return false;
+  const target = d.content?.rMsg?.[0];
+  const msg = findMessage(ctx, accountId, target?.gMsgID, target?.cMsgID);
+  if (!msg) return false;
+  const reactor = raw.isSelf ? accountId : String(d.uidFrom ?? '');
+  if (!reactor || reactor === '0') return false;
+  const icon = String(d.content?.rIcon ?? '');
+  if (icon === '') { // rIcon rỗng = gỡ cảm xúc
+    ctx.db.prepare('DELETE FROM zalo_reactions WHERE message_id=? AND reactor_uid=?').run(msg.id, reactor);
+    return true;
+  }
+  const emoji = iconToEmoji(icon);
+  if (!emoji) return false;
+  ctx.db.prepare("INSERT INTO zalo_reactions (account_id, message_id, reactor_uid, emoji, at) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(message_id, reactor_uid) DO UPDATE SET emoji=excluded.emoji, at=excluded.at")
+    .run(accountId, msg.id, reactor, emoji);
+  return true;
+}
+
+/** Sự kiện thu hồi: đánh dấu tin gốc (globalMsgId/cliMsgId nằm trong content, không phải msgId của gói thu hồi). */
+export function ingestUndo(ctx: ServerContext, accountId: string, raw: any): boolean {
+  const c = raw?.data?.content;
+  const msg = findMessage(ctx, accountId, c?.globalMsgId, c?.cliMsgId);
+  if (!msg) return false;
+  ctx.db.prepare('UPDATE zalo_messages SET recalled=1 WHERE id=?').run(msg.id);
+  return true;
 }

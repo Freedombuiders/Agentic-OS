@@ -8,6 +8,10 @@ export type CareAiMode = z.infer<typeof CareAiModeSchema>;
 export const CareSenderSchema = z.enum(['customer', 'self', 'operator', 'agent']);
 export type CareSender = z.infer<typeof CareSenderSchema>;
 
+/** Ảnh sản phẩm bot gửi kèm (ảnh bìa trong mục Sản phẩm). url dùng để xem trong app. */
+export const CareBotImageSchema = z.object({ slug: z.string(), name: z.string(), url: z.string() });
+export type CareBotImage = z.infer<typeof CareBotImageSchema>;
+
 export const CareDraftSchema = z.object({
   id: z.number().int(),
   conversationId: z.number().int(),
@@ -15,6 +19,7 @@ export const CareDraftSchema = z.object({
   revision: z.number().int(),
   source: z.enum(['bot', 'manual-request']),
   createdAt: z.string(),
+  images: z.array(CareBotImageSchema), // ảnh sản phẩm bot muốn gửi kèm; duyệt thì gửi chữ rồi tới ảnh
 });
 export type CareDraft = z.infer<typeof CareDraftSchema>;
 
@@ -36,6 +41,7 @@ export const CareThreadSchema = z.object({
   name: z.string(),
   avatar: z.string().nullable(),
   phone: z.string().nullable(),
+  memberCount: z.number().int().nullable(), // chỉ nhóm
   preview: z.string(),
   lastMessageAt: z.string().nullable(),
   unread: z.number().int(),
@@ -48,8 +54,26 @@ export const CareThreadSchema = z.object({
   optedOut: z.boolean(),
   hasDraft: z.boolean(),
   note: z.string(),
+  memberAvatars: z.array(z.string()), // nhóm: tối đa 4 ảnh thành viên để ghép ảnh nhóm; chat 1-1: []
 });
 export type CareThread = z.infer<typeof CareThreadSchema>;
+
+export const CareQuoteSchema = z.object({
+  messageId: z.number().int().nullable(), // id tin gốc trong app (null nếu tin gốc không có ở đây)
+  senderName: z.string(),
+  fromMe: z.boolean(),
+  text: z.string(), // nội dung rút gọn của tin gốc ("[Ảnh]", "[Sticker]"… nếu không phải chữ)
+});
+export const CareReactionSchema = z.object({ emoji: z.string(), count: z.number().int(), mine: z.boolean() });
+export const CareMediaSchema = z.object({
+  url: z.string().nullable(), // ảnh gốc / link tải tệp / ảnh sticker
+  thumb: z.string().nullable(),
+  name: z.string().nullable(), // tên tệp
+  size: z.number().int().nullable(), // byte
+  width: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+});
+export type CareMedia = z.infer<typeof CareMediaSchema>;
 
 export const CareMessageSchema = z.object({
   id: z.number().int(),
@@ -57,8 +81,32 @@ export const CareMessageSchema = z.object({
   kind: z.string(),
   text: z.string(),
   sentAt: z.string(),
+  senderName: z.string(), // chỉ có ở tin khách trong nhóm; còn lại là ''
+  senderAvatar: z.string().nullable(), // ảnh người gửi (chỉ tin khách trong nhóm, có thể null)
+  quote: CareQuoteSchema.nullable(), // tin này trả lời (trích dẫn) tin nào
+  reactions: z.array(CareReactionSchema), // cảm xúc trên tin, gộp theo emoji
+  recalled: z.boolean(), // đã thu hồi (hiện "Tin nhắn đã được thu hồi")
+  media: CareMediaSchema.nullable(), // ảnh/tệp/sticker/video xem được trong app
+  urgency: z.number().int().min(0).max(2), // 0 thường, 1 quan trọng, 2 khẩn cấp
+  canReact: z.boolean(), // có đủ id Zalo để thả cảm xúc / trả lời
+  canRecall: z.boolean(), // tin của mình, còn trong hạn thu hồi
 });
 export type CareMessage = z.infer<typeof CareMessageSchema>;
+
+/** Cảm xúc Zalo hỗ trợ ở app (mã = emoji hiển thị). */
+export const CARE_REACTIONS = ['👍', '❤️', '😆', '😮', '😭', '😡'] as const;
+export const CareReactionEmojiSchema = z.enum(CARE_REACTIONS);
+export type CareReactionEmoji = z.infer<typeof CareReactionEmojiSchema>;
+
+export const CareStickerSchema = z.object({ id: z.number().int(), cateId: z.number().int(), type: z.number().int(), url: z.string().nullable() });
+export type CareStickerItem = z.infer<typeof CareStickerSchema>;
+
+export const CareMemberSchema = z.object({ uid: z.string(), name: z.string(), avatar: z.string().nullable() });
+export type CareMember = z.infer<typeof CareMemberSchema>;
+
+export const CareReactBodySchema = z.object({ emoji: CareReactionEmojiSchema.nullable() }); // null = bỏ cảm xúc của mình
+export const CareStickerSendBodySchema = z.object({ id: z.number().int(), cateId: z.number().int(), type: z.number().int(), requestId: z.string().min(8).max(80) });
+export type CareStickerSendBody = z.infer<typeof CareStickerSendBodySchema>;
 
 export const CareThreadDetailSchema = z.object({
   thread: CareThreadSchema,
@@ -67,7 +115,14 @@ export const CareThreadDetailSchema = z.object({
 });
 export type CareThreadDetail = z.infer<typeof CareThreadDetailSchema>;
 
-export const CareSendBodySchema = z.object({ text: z.string().trim().min(1).max(2000), requestId: z.string().min(8).max(80) });
+export const CareMentionSchema = z.object({ uid: z.string().min(1), pos: z.number().int().min(0), len: z.number().int().min(1) }); // uid '-1' = @All
+export const CareSendBodySchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+  requestId: z.string().min(8).max(80),
+  replyToId: z.number().int().optional(), // trả lời (trích dẫn) tin này
+  mentions: z.array(CareMentionSchema).max(50).optional(), // chỉ dùng trong nhóm
+  urgency: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
+});
 export type CareSendBody = z.infer<typeof CareSendBodySchema>;
 
 export const CareThreadPatchSchema = z.object({
@@ -84,6 +139,7 @@ export const CareDraftApproveBodySchema = z.object({
   text: z.string().trim().min(1).max(2000).optional(),
   requestId: z.string().min(8).max(80),
   expectedRevision: z.number().int().optional(),
+  images: z.array(z.string().min(1).max(200)).max(5).optional(), // slug ảnh giữ lại để gửi kèm (bỏ = gửi tất cả ảnh của nháp; [] = không gửi ảnh)
 });
 export type CareDraftApproveBody = z.infer<typeof CareDraftApproveBodySchema>;
 
@@ -109,6 +165,28 @@ export const CareOverviewSchema = z.object({
   needReply: z.number().int(),
 });
 export type CareOverview = z.infer<typeof CareOverviewSchema>;
+
+/** Màn Giả lập: đóng vai khách, xem bot trả lời thế nào (không đụng Zalo, không lưu gì). */
+export const CareSimulateBodySchema = z.object({
+  botId: z.string().min(1).max(100).nullable(), // null = bot CSKH mặc định
+  kind: z.enum(['dm', 'group']),
+  messages: z
+    .array(z.object({ sender: z.enum(['customer', 'shop']), text: z.string().max(2000), name: z.string().max(60).optional(), mentionsMe: z.boolean().optional() }))
+    .min(1)
+    .max(60),
+});
+export type CareSimulateBody = z.infer<typeof CareSimulateBodySchema>;
+export type CareSimulateResult = {
+  stage: 'filter' | 'bot' | 'error'; // filter = bộ lọc chặn trước khi gọi bot (không tốn lượt bot)
+  action: 'reply' | 'handoff' | 'skip' | 'error';
+  text: string | null;
+  reason: string;
+  botName: string | null;
+  images: CareBotImage[]; // ảnh sản phẩm bot muốn gửi kèm (chỉ khi action = reply)
+};
+
+export const CareAssignBulkSchema = z.object({ ids: z.array(z.number().int()).min(1).max(500), botId: z.string().min(1).max(100).nullable() });
+export type CareAssignBulk = z.infer<typeof CareAssignBulkSchema>;
 
 export const CareAssignmentSchema = z.object({
   dm: z.object({ botId: z.string().nullable(), mode: CareAiModeSchema }),

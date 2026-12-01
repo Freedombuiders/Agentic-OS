@@ -5,5 +5,5 @@
     "noUncheckedIndexedAccess": true, "esModuleInterop": true, "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/brain/testkit.ts"]
 }

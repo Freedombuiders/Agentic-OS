@@ -329,7 +329,7 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
             <SyncButton />
           </div>
         } />
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4 lg:px-6">
         {!account.targetCpa ? (
           <Card size="sm">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -366,11 +366,11 @@ export function AdsPage() {
   const set = (k: string, v: string, def?: string) =>
     setParams((p) => { const n = new URLSearchParams(p); if (!v || v === def) n.delete(k); else n.set(k, v); return n }, { replace: true })
   return (
-    <ConnectionGate header={<PageHeader title="Quảng cáo" description="Số liệu Facebook Ads và việc nên làm." />}>
+    <ConnectionGate>
       {accounts.isPending ? <PageSkeleton /> : accounts.isError ? <ErrorCard error={accounts.error} onRetry={() => void accounts.refetch()} /> : accounts.data.length === 0 ? (
         <>
-          <PageHeader title="Quảng cáo" actions={<SyncButton />} />
-          <Card className="mx-6 mt-6 max-w-xl"><CardContent className="text-sm text-muted-foreground">Chưa có tài khoản quảng cáo nào. Bấm Đồng bộ để lấy từ Rocket AI.</CardContent></Card>
+          <PageHeader actions={<SyncButton />} />
+          <Card className="mx-4 mt-4 max-w-xl lg:mx-6"><CardContent className="text-sm text-muted-foreground">Chưa có tài khoản quảng cáo nào. Bấm Đồng bộ để lấy từ Rocket AI.</CardContent></Card>
         </>
       ) : (() => {
         const list = accounts.data

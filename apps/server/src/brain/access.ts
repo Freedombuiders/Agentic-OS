@@ -1,0 +1,79 @@
+// Quyền của bot với thư mục kiến thức (bảng brain_bot_access).
+// Bot không có dòng nào = đọc mọi thư mục, không ghi đâu cả. Thư mục con `cong-thuc/` luôn chỉ đọc với bot.
+import type { BrainBotAccess, BrainBotAccessInput } from '@aios/shared';
+import type { ServerContext } from '../context.js';
+import { BrainError } from './errors.js';
+import { loadFolders } from './folders.js';
+
+export const BOT_READ_ONLY_DIRS = ['cong-thuc'] as const;
+
+/** `cong-thuc/x.md` (so sánh không phân biệt hoa thường: trên đĩa không phân biệt thì `Cong-Thuc/x.md` là cùng file). */
+export function isBotReadOnly(rel: string): boolean {
+  const top = rel.split('/')[0]!.toLowerCase();
+  return rel.includes('/') && (BOT_READ_ONLY_DIRS as readonly string[]).includes(top);
+}
+
+interface Row {
+  folder_id: string;
+  can_read: number;
+  can_write: number;
+}
+const rowsOf = (ctx: ServerContext, botId: string) =>
+  ctx.db.prepare('SELECT folder_id, can_read, can_write FROM brain_bot_access WHERE bot_id = ?').all(botId) as Row[];
+
+/** Thư mục bot đọc được (null = mọi thư mục) và ghi được. */
+export function botFolders(ctx: ServerContext, botId: string): { read: Set<string> | null; write: Set<string> } {
+  const rows = rowsOf(ctx, botId);
+  if (!rows.length) return { read: null, write: new Set() };
+  return { read: new Set(rows.filter((r) => r.can_read).map((r) => r.folder_id)), write: new Set(rows.filter((r) => r.can_write).map((r) => r.folder_id)) };
+}
+
+export function canBotRead(ctx: ServerContext, botId: string, folderId: string): boolean {
+  const a = botFolders(ctx, botId);
+  return a.read === null || a.read.has(folderId);
+}
+export function canBotWrite(ctx: ServerContext, botId: string, folderId: string, rel: string): boolean {
+  return !isBotReadOnly(rel) && botFolders(ctx, botId).write.has(folderId);
+}
+
+interface BotRow {
+  id: string;
+  name: string;
+}
+
+export function listAccess(ctx: ServerContext): BrainBotAccess[] {
+  const all = loadFolders(ctx).map((f) => f.id);
+  const bots = ctx.db.prepare('SELECT id, name FROM bots ORDER BY created_at, rowid').all() as BotRow[];
+  return bots.map((b) => toAccess(ctx, b, all));
+}
+
+function toAccess(ctx: ServerContext, b: BotRow, allFolders: string[]): BrainBotAccess {
+  const rows = rowsOf(ctx, b.id);
+  if (!rows.length) return { botId: b.id, botName: b.name, isDefault: true, read: allFolders, write: [] };
+  return {
+    botId: b.id,
+    botName: b.name,
+    isDefault: false,
+    read: rows.filter((r) => r.can_read).map((r) => r.folder_id),
+    write: rows.filter((r) => r.can_write).map((r) => r.folder_id),
+  };
+}
+
+export function setAccess(ctx: ServerContext, botId: string, input: BrainBotAccessInput): BrainBotAccess {
+  const bot = ctx.db.prepare('SELECT id, name FROM bots WHERE id = ?').get(botId) as BotRow | undefined;
+  if (!bot) throw new BrainError('Không tìm thấy bot này.', 404);
+  const all = loadFolders(ctx).map((f) => f.id);
+  const known = new Set(all);
+  const read = input.read === null ? null : [...new Set(input.read)];
+  const write = [...new Set(input.write)];
+  for (const id of [...(read ?? []), ...write]) if (!known.has(id)) throw new BrainError(`Không có thư mục kiến thức "${id}".`, 404);
+  ctx.db.transaction(() => {
+    ctx.db.prepare('DELETE FROM brain_bot_access WHERE bot_id = ?').run(botId);
+    if (read === null) return; // trả về mặc định
+    const ins = ctx.db.prepare('INSERT INTO brain_bot_access (bot_id, folder_id, can_read, can_write) VALUES (?,?,?,?)');
+    for (const id of new Set([...read, ...write])) ins.run(botId, id, read.includes(id) ? 1 : 0, write.includes(id) ? 1 : 0);
+    // chọn "không thư mục nào" vẫn phải khác mặc định: giữ một dòng không quyền
+    if (!read.length && !write.length) ctx.db.prepare('INSERT INTO brain_bot_access (bot_id, folder_id, can_read, can_write) VALUES (?,?,0,0)').run(botId, '');
+  })();
+  return toAccess(ctx, bot, all);
+}

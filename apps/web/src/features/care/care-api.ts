@@ -1,8 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, ZaloAccount, ZaloLoginSession } from '@aios/shared'
-import { api } from '@/lib/api'
+import type { CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, ZaloAccount, ZaloLoginSession } from '@aios/shared'
+import { api, ApiError } from '@/lib/api'
 
 const POLL = 3000 // cập nhật bằng polling 3 giây: đơn giản và chắc chắn
+
+export type CareMention = NonNullable<CareSendBody['mentions']>[number]
+export type CareReaction = CareMessage['reactions'][number]
 
 export type Tab = 'reply' | 'waiting' | 'done'
 
@@ -12,11 +15,19 @@ export const useAccounts = () =>
 export const useOverview = () =>
   useQuery({ queryKey: ['care', 'overview'], queryFn: () => api<CareOverview>('/care/overview'), refetchInterval: POLL })
 
-export const useThreads = (tab: Tab, q: string, unread: boolean) =>
+export const useThreads = (tab: Tab, q: string, unread: boolean, account: string | null = null) =>
   useQuery({
-    queryKey: ['care', 'threads', tab, q, unread],
-    queryFn: () => api<{ threads: CareThread[] }>(`/care/threads?tab=${tab}&q=${encodeURIComponent(q)}${unread ? '&unread=1' : ''}`),
+    queryKey: ['care', 'threads', tab, q, unread, account],
+    queryFn: () =>
+      api<{ threads: CareThread[] }>(`/care/threads?tab=${tab}&q=${encodeURIComponent(q)}${unread ? '&unread=1' : ''}${account ? `&account=${encodeURIComponent(account)}` : ''}`),
     refetchInterval: POLL,
+  })
+
+/** Tất cả nhóm của một nick (để phân nhóm cho bot). */
+export const useGroupThreads = (account: string) =>
+  useQuery({
+    queryKey: ['care', 'threads', 'groups', account],
+    queryFn: () => api<{ threads: CareThread[] }>(`/care/threads?tab=all&kind=group&account=${encodeURIComponent(account)}`),
   })
 
 export const useThreadDetail = (id: number | null) =>
@@ -25,6 +36,22 @@ export const useThreadDetail = (id: number | null) =>
     queryFn: () => api<CareThreadDetail>(`/care/threads/${id}`),
     enabled: id != null,
     refetchInterval: POLL,
+  })
+
+export const useStickers = (q: string, enabled = true) =>
+  useQuery({
+    queryKey: ['care', 'stickers', q],
+    queryFn: () => api<CareStickerItem[]>(`/care/stickers?q=${encodeURIComponent(q)}`),
+    enabled,
+    staleTime: 5 * 60_000,
+  })
+
+export const useMembers = (id: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ['care', 'members', id],
+    queryFn: () => api<CareMember[]>(`/care/threads/${id}/members`),
+    enabled,
+    staleTime: 60_000,
   })
 
 export const useAssignment = (accountId: string | null) =>
@@ -50,14 +77,33 @@ export function useCareMutations() {
   }
   const post = (path: string, body?: unknown) => api<Record<string, unknown>>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
   return {
-    send: useMutation({ mutationFn: (v: { id: number; text: string; requestId: string }) => post(`/care/threads/${v.id}/messages`, { text: v.text, requestId: v.requestId }), onSettled: refresh }),
+    send: useMutation({
+      mutationFn: (v: { id: number; text: string; requestId: string; replyToId?: number; mentions?: CareMention[]; urgency?: 0 | 1 | 2 }) =>
+        post(`/care/threads/${v.id}/messages`, { text: v.text, requestId: v.requestId, replyToId: v.replyToId, mentions: v.mentions?.length ? v.mentions : undefined, urgency: v.urgency || undefined }),
+      onSettled: refresh,
+    }),
+    react: useMutation({
+      mutationFn: (v: { msgId: number; emoji: CareReactionEmoji | null }) => post(`/care/messages/${v.msgId}/reactions`, { emoji: v.emoji }) as Promise<{ ok: boolean; reactions: CareReaction[] }>,
+      onSettled: refresh,
+    }),
+    recall: useMutation({ mutationFn: (msgId: number) => post(`/care/messages/${msgId}/recall`), onSettled: refresh }),
+    sendSticker: useMutation({
+      mutationFn: (v: { id: number; sticker: CareStickerItem; requestId: string }) =>
+        post(`/care/threads/${v.id}/sticker`, { id: v.sticker.id, cateId: v.sticker.cateId, type: v.sticker.type, requestId: v.requestId }),
+      onSettled: refresh,
+    }),
+    sendAttachment: useMutation({ mutationFn: sendAttachment, onSettled: refresh }),
     askBot: useMutation({ mutationFn: (id: number) => post(`/care/threads/${id}/ask-bot`) as Promise<{ ok: boolean; action?: string; reason?: string }>, onSettled: refresh }),
     approve: useMutation({
-      mutationFn: (v: { id: number; text?: string; requestId: string; expectedRevision: number }) =>
-        post(`/care/drafts/${v.id}/approve`, { text: v.text, requestId: v.requestId, expectedRevision: v.expectedRevision }),
+      mutationFn: (v: { id: number; text?: string; requestId: string; expectedRevision: number; images?: string[] }) =>
+        post(`/care/drafts/${v.id}/approve`, { text: v.text, requestId: v.requestId, expectedRevision: v.expectedRevision, images: v.images }) as Promise<{ ok?: boolean; imageErrors?: string[] }>,
       onSettled: refresh,
     }),
     discard: useMutation({ mutationFn: (id: number) => post(`/care/drafts/${id}/discard`), onSettled: refresh }),
+    assignThreads: useMutation({
+      mutationFn: (v: { ids: number[]; botId: string | null }) => api<{ ok: boolean; changed: number }>('/care/threads/assign', { method: 'POST', body: JSON.stringify(v) }),
+      onSettled: refresh,
+    }),
     patchThread: useMutation({
       mutationFn: (v: { id: number; patch: CareThreadPatch }) => api(`/care/threads/${v.id}`, { method: 'PATCH', body: JSON.stringify(v.patch) }),
       onSettled: refresh,
@@ -71,6 +117,7 @@ export function useCareMutations() {
       mutationFn: (v: { id: string; sendEnabled: boolean }) => api(`/zalo/accounts/${v.id}`, { method: 'PATCH', body: JSON.stringify({ sendEnabled: v.sendEnabled }) }),
       onSettled: refresh,
     }),
+    refreshProfiles: useMutation({ mutationFn: (id: string) => post(`/zalo/accounts/${id}/refresh-profiles`) as Promise<{ ok: boolean; queued: number }>, onSettled: refresh }),
     logout: useMutation({ mutationFn: (id: string) => post(`/zalo/accounts/${id}/logout`), onSettled: refresh }),
     startLogin: useMutation({ mutationFn: () => post('/zalo/accounts/login') as Promise<{ sessionId: string }> }),
     cancelLogin: useMutation({ mutationFn: (sid: string) => post(`/zalo/accounts/login/${sid}/cancel`) }),
@@ -78,6 +125,18 @@ export function useCareMutations() {
 }
 
 export const newRequestId = () => crypto.randomUUID()
+
+/** Gửi một ảnh/tệp (multipart): không dùng api() vì api() ép Content-Type JSON. */
+async function sendAttachment(v: { id: number; file: File; caption?: string; requestId: string }) {
+  const form = new FormData()
+  form.append('file', v.file)
+  form.append('requestId', v.requestId)
+  if (v.caption?.trim()) form.append('caption', v.caption.trim())
+  const res = await fetch(`/api/care/threads/${v.id}/attachments`, { method: 'POST', body: form })
+  const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+  if (!res.ok || !body?.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`)
+  return body
+}
 
 export function formatTime(iso: string | null): string {
   if (!iso) return ''
@@ -110,3 +169,6 @@ export const useActivity = (action: ActivityFilter) =>
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextBefore ?? undefined,
   })
+
+/** Mục @All khi nhắc mọi người trong nhóm (uid '-1'). */
+export const ALL_MEMBER: CareMember = { uid: '-1', name: 'All', avatar: null }

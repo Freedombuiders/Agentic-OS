@@ -1,4 +1,4 @@
-# Kế hoạch AIOS-Lite bản mới
+# Kế hoạch Founder Agentic OS (tên cũ AIOS-Lite)
 
 Ngày lập: 01/12/2026. Người quyết: Hoàng (chủ dự án).
 
@@ -58,6 +58,8 @@ Next.js dựa trên request ngắn và hạ tầng serverless. Chạy các việ
 - Sales/CRM: khách 360, pipeline, việc chăm sóc, đơn hàng.
 - Dream 100.
 - Marketing: nội dung Facebook, bình luận AI, học từ bài đăng. Ads để sau.
+- Kho kiến thức (Second Brain cũ, chủ quyết mang đủ ngày 01/12/2026): xem P6.
+- Quyết định 01/12/2026: mang thêm Theo dõi chuyên gia (`old/modules/experts`, `/experts`, nguồn miễn phí trước, Treg tuỳ chọn có ngân sách tháng), Bình luận AI (P5.7, qua Rocket AI, mặc định Duyệt) và Học từ bài đăng (P5.8, ghi chú vào Kho kiến thức). CRM P3 làm bằng 10X Growth OS (`/growth`), không port `old/modules/crm`. Không làm bộ cài: repo mã nguồn mở, người dùng tự clone. Bot Chăm sóc đọc giọng cửa hàng từ `giong-noi.md` ở gốc Kho kiến thức.
 
 ### Cố ý bỏ so với bản cũ
 
@@ -67,7 +69,7 @@ Next.js dựa trên request ngắn và hạ tầng serverless. Chạy các việ
 | Runtime Claude Code, Codex, Grok, Hermes, mock | Chủ quyết: chỉ GenBot (đã xoá ở G3 bản cũ) |
 | Tầng giao việc (`src/work/`), Task, Run, hook `onTaskFinished` | Mỗi tính năng gọi GenBot trực tiếp qua một client. Chỉ giữ bảng nhật ký lượt chạy |
 | Hệ thống quyền brain/module/scope kiểu `EffectiveAccess` | App một chủ. Chỉ giữ quyền đơn giản: bot nào được gửi tự động |
-| Second Brain nhiều thư mục, Obsidian đồng bộ hai chiều, ghi chú khách `.md` | Khách nằm trong SQLite. Xuất markdown để sau nếu chủ cần |
+| Ghi chú khách `.md` trong kho kiến thức | Khách nằm trong SQLite. Xuất markdown để sau nếu chủ cần. (Kho kiến thức nhiều thư mục, Obsidian hai chiều thì đã mang lại: P6) |
 | Cloud (`old/cloud`), mobile app, đường hầm `cloudflared`, ghép máy | Ngoài phạm vi. Cần kiểm nếu chủ muốn lại |
 | Gmail, KOL Studio, Video Studio, Radar, Finance, Experts | Ngoài phạm vi lần này (Experts dùng chung hạ tầng Dream 100, có thể thêm sau P4) |
 | Marketing Zalo (mẫu tin, gửi nhóm, gửi 1-1 hàng loạt, sinh nhật) | Ở bản cũ đã tắt mặc định (`marketingEnabled=false`). Rủi ro khoá nick cao. Chỉ xét lại sau P2 |
@@ -175,7 +177,7 @@ Zalo daemon là workspace riêng (`apps/zalo-daemon`) để cô lập giấy ph�
 - Mã hoá khoá GenBot, phiên Zalo, nội dung tin bằng khoá `AIOS_ENCRYPTION_KEY` (cách bản cũ: `old/src/core/crypto.ts`).
 - Thời gian lưu dạng epoch mili giây UTC. Giờ nghỉ tính theo múi giờ của chủ (cài đặt, mặc định `Asia/Ho_Chi_Minh`).
 - Web: một trang một thư mục tính năng; dùng shadcn có sẵn, không viết nút, dialog, tab riêng. Chữ nội dung 14px, nút desktop 36px, vùng chạm mobile 44px (theo UI-redesign).
-- Tên hiển thị thống nhất: "Đội AI · Bot", "Hộp thư", "Cần bạn". Không dùng lẫn "Brain/Second Brain".
+- Tên hiển thị thống nhất: "Đội AI · Bot", "Hộp thư", "Cần bạn", "Kho kiến thức". Không dùng lẫn "Brain/Second Brain" trên giao diện (trong code vẫn là `brain`).
 - Test: Vitest cho server và shared; test web cho các hàm thuần và component chính. Cần kiểm công cụ test web khi làm P1.1.
 - Commit nhỏ, một task một nhánh.
 
@@ -557,6 +559,21 @@ Câu hỏi lớn: **có giữ Composio không.** Bản mới không còn hệ th
 | P5.10 | Ads (sau): chỉ đọc, ảnh chụp mỗi giờ, quy tắc R1 đến R5 viết trong code có test. Chỉ làm khi chủ yêu cầu | `features/ads/` | Theo câu hỏi 10 |
 
 Rủi ro: token Facebook hết hạn; Page thử là nơi duy nhất được thử; Facebook đổi quyền app; trả lời riêng qua inbox chưa từng thử.
+
+### P6. Kho kiến thức (port đủ từ `old/src/shared/brain*.ts`, `notes.ts`, trang Brain cũ)
+
+Chủ quyết ngày 01/12/2026: mang đủ Second Brain cũ. Ghi chú là file `.md` trên máy, nhiều thư mục, trỏ được vào vault Obsidian. Bot GenBot tra kho trước khi trả lời.
+
+| Task | Việc | File / route | Xong khi |
+|---|---|---|---|
+| P6.1 | Thư mục kiến thức khai báo trong `data/brain.yaml` (mặc định `data/brain/ca-nhan`); thêm, sửa, gỡ thư mục; duyệt thư mục trên máy. Không bao giờ xoá file của chủ | `brain/folders.ts`, `/api/brain/folders`, `/api/brain/dirs` | Test CRUD yaml, chặn trùng id/đường dẫn |
+| P6.2 | Chỉ mục FTS5 tiếng Việt bỏ dấu, `[[liên kết]]`, backlink, cây, đồ thị (tối đa 5000 nút), đánh chỉ mục lại tăng dần | `brain/index.ts`, migration `011_brain.sql` | Test tìm có dấu/không dấu, backlink, đồ thị |
+| P6.3 | Dịch vụ ghi duy nhất: ghi atomic, chống ghi đè (hash/mtime → 409), kiểm quyền bot, `cong-thuc/` chỉ đọc với bot, chặn thoát khỏi thư mục | `brain/notes.ts` | Test xung đột, đường dẫn `..`, quyền |
+| P6.4 | Lịch sử git: chỉ khi thư mục tự là gốc repo; commit gộp 2 giây, chỉ stage file app ghi; hoàn tác một lần sửa | `brain/git.ts`, `/api/brain/revert` | Test với repo tạm |
+| P6.5 | Theo dõi sửa ngoài app (Obsidian, git pull) bằng chokidar, đánh chỉ mục lại trong ~1 giây, bỏ qua file app vừa ghi; SSE `/api/brain/events` | `brain/watch.ts`, `brain/feature.ts` | Test sửa file → tìm thấy nội dung mới |
+| P6.6 | Bot tra kho: `runBotForRole`/`runBotById` gắn khối "Kho kiến thức" (đánh dấu dữ liệu không tin cậy) theo quyền đọc của bot, vừa giới hạn 20.000 ký tự; đếm lượt dùng (hits) và lượt thiếu (misses kèm câu hỏi) | `brain/context.ts`, `brain/usage.ts`, `bots/service.ts` | Test khối vừa ngân sách, đếm hits |
+| P6.7 | Quyền bot theo thư mục (mặc định đọc hết, không ghi) | `brain_bot_access`, `/api/brain/access` | Test |
+| P6.8 | Màn `/brain`: cây ghi chú + soạn markdown (xung đột hiện rõ), tìm kiếm, cột thông tin (backlink, bot dùng, lịch sử + hoàn tác, câu hỏi bot thiếu), đồ thị (tất cả / AI dùng hôm nay / còn thiếu), tab Thư mục & quyền bot | `features/brain/` | Typecheck, build, thử tay |
 
 ---
 

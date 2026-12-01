@@ -6,7 +6,7 @@ import type { ZaloLibLike } from './types.js';
 const managers = new WeakMap<ServerContext, ZaloManager>();
 
 /** Một ZaloManager cho mỗi ServerContext. Test truyền `lib` giả ở lần gọi đầu. */
-export function getZaloManager(ctx: ServerContext, opts?: { lib?: ZaloLibLike; echoDelayMs?: number; now?: () => Date }): ZaloManager {
+export function getZaloManager(ctx: ServerContext, opts?: { lib?: ZaloLibLike; echoDelayMs?: number; profileDelayMs?: number; now?: () => Date }): ZaloManager {
   let m = managers.get(ctx);
   if (!m) {
     m = new ZaloManager(ctx, opts?.lib ?? createZcaLib(), opts);

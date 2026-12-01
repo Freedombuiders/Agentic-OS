@@ -206,8 +206,8 @@ export function IdeasTab() {
             : status === 'shortlist' ? 'Chưa chọn ý tưởng nào. Bấm S ở một ý tưởng trong hộp thư để chọn.' : 'Chưa bỏ ý tưởng nào.'}
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-[360px_1fr]">
-          <ScrollArea className="h-[calc(100vh-17rem)] rounded-lg border">
+        <div className="grid gap-3 md:grid-cols-[360px_minmax(0,1fr)]">
+          <ScrollArea className="h-[calc(100vh-12rem)] rounded-lg border">
             <ul className="space-y-1 p-2">
               {ideas.map((i) => (
                 <li key={i.id}>
@@ -250,7 +250,7 @@ export function IdeasTab() {
                     <Button size="sm" onClick={() => script.mutate(sel.id)} disabled={script.isPending}><FileText /> Tạo kịch bản <Kbd>C</Kbd></Button>
                   </div>
                 </div>
-                <ScrollArea className="h-[calc(100vh-21rem)]">
+                <ScrollArea className="h-[calc(100vh-16rem)]">
                   <IdeaDetail key={`${sel.id}-${sel.updatedAt}`} idea={sel} onPatch={(p) => patch.mutate({ id: sel.id, p })} onRegen={() => regen.mutate(sel.id)} regenBusy={regen.isPending} />
                 </ScrollArea>
               </>

@@ -1,4 +1,5 @@
-// Ghép bot + chế độ AI. Ưu tiên: hội thoại > nick theo loại chat (dm/group) > bot CSKH mặc định.
+// Ghép bot + chế độ AI. Chat 1-1: hội thoại > nick > bot CSKH mặc định.
+// Nhóm: giao theo từng nhóm (hội thoại) > bot nhóm của nick (nếu có) > KHÔNG bot: nhóm chưa giao thì bot không soạn.
 import type { CareAiMode, CareAssignment, CareAssignSource, CareEffective } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 
@@ -58,7 +59,8 @@ export function resolveEffective(
     if (row) botName = row.name;
     else { droppedBotId = botId; botId = null; botSource = 'default'; }
   }
-  if (!botId) botName = defaultBotName(ctx);
+  // Nhóm chưa giao bot: không rơi về bot mặc định (mỗi bot chỉ ôm các nhóm được giao).
+  if (!botId && kind !== 'group') botName = defaultBotName(ctx);
 
   const override = conv.ai_mode_override === 'observe' || conv.ai_mode_override === 'draft' ? conv.ai_mode_override : null;
   return {

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 /** Khung chờ cho màn chưa làm: nói rõ màn này sẽ làm gì và nằm ở giai đoạn nào của KE-HOACH.md. */
 export function PlannedScreen({ phase, items }: { phase: string; items: string[] }) {
   return (
-    <Card className="mx-6 mt-6 max-w-3xl">
+    <Card className="mx-4 mt-4 max-w-3xl lg:mx-6">
       <CardHeader>
         <div className="flex items-center gap-2">
           <CardTitle>Sẽ làm ở giai đoạn {phase}</CardTitle>

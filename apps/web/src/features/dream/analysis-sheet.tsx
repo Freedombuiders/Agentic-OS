@@ -43,7 +43,7 @@ function ResultTabs({ a }: { a: DreamAnalysis }) {
     <div className="space-y-4">
       <Section title="Tóm tắt">{r.summary}</Section>
       <Tabs defaultValue="transcript">
-        <TabsList className="flex h-auto flex-wrap justify-start">
+        <TabsList className="flex flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           <TabsTrigger value="transcript">Lời thoại</TabsTrigger>
           <TabsTrigger value="why">Vì sao thắng</TabsTrigger>
           <TabsTrigger value="hook">Hook</TabsTrigger>
@@ -222,12 +222,12 @@ export function AnalysisSheet() {
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) nav.closeAnalysis() }}>
-      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-5xl">
+      <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-5xl">
         <SheetHeader className="border-b">
           <SheetTitle className="line-clamp-2 pr-8">{v?.title ?? 'Phân tích video'}</SheetTitle>
           <SheetDescription>Mổ xẻ vì sao video này thắng.</SheetDescription>
         </SheetHeader>
-        <div className="grid min-h-0 flex-1 md:grid-cols-[320px_1fr]">
+        <div className="grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)]">
           <ScrollArea className="min-h-0 border-b md:border-r md:border-b-0">
             <div className="space-y-4 p-4">
               {video.isLoading || !v ? (

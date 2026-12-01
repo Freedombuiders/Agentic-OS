@@ -81,15 +81,46 @@ describe('thứ tự ưu tiên', () => {
 });
 
 describe('nhóm', () => {
-  const groupDraft = () => setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: null, mode: 'draft', dailyCap: 2 } });
+  const groupDraft = () => setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: 'd', mode: 'draft', dailyCap: 2 } });
+  it('nhóm chưa giao bot -> không soạn, không rơi về bot mặc định', async () => {
+    bot('d');
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: null, mode: 'draft', dailyCap: 5 } });
+    ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true }));
+    expect(resolveEffective(ctx, convOf('grp'), 'me', 'group')).toMatchObject({ botId: null, botName: null });
+    expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: false });
+    expect(await runBotTurn(ctx, convOf('grp').id, { manual: true })).toMatchObject({ ok: false, reason: expect.stringContaining('chưa giao') });
+    expect(m.role).not.toHaveBeenCalled();
+    expect(m.byId).not.toHaveBeenCalled();
+    expect(acts(convOf('grp').id).some((x) => x.reason.includes('group-no-bot'))).toBe(true);
+  });
+  it('giao từng nhóm cho bot khác nhau qua POST /threads/assign', async () => {
+    bot('b1'); bot('b2');
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: null, mode: 'draft', dailyCap: 5 } });
+    ingestMessage(ctx, msg({ kind: 'group', peerId: 'g1', mentionsMe: true }));
+    ingestMessage(ctx, msg({ kind: 'group', peerId: 'g2', mentionsMe: true }));
+    ingestMessage(ctx, msg({ kind: 'group', peerId: 'g3', mentionsMe: true }));
+    const app = careRoutes(ctx);
+    const post = (body: unknown) => app.request('/threads/assign', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+    expect((await post({ ids: [convOf('g1').id, convOf('g2').id], botId: 'b1' })).status).toBe(200);
+    expect((await post({ ids: [convOf('g3').id], botId: 'b2' })).status).toBe(200);
+    expect((await post({ ids: [convOf('g3').id], botId: 'khong-co' })).status).toBe(400);
+    expect(resolveEffective(ctx, convOf('g1'), 'me', 'group')).toMatchObject({ botId: 'b1', botSource: 'conversation' });
+    expect(resolveEffective(ctx, convOf('g2'), 'me', 'group')).toMatchObject({ botId: 'b1' });
+    expect(resolveEffective(ctx, convOf('g3'), 'me', 'group')).toMatchObject({ botId: 'b2' });
+    const list = await (await app.request('/threads?tab=all&kind=group')).json() as { threads: { kind: string }[] };
+    expect(list.threads).toHaveLength(3);
+    expect(list.threads.every((t) => t.kind === 'group')).toBe(true);
+    expect((await post({ ids: [convOf('g1').id], botId: null })).status).toBe(200);
+    expect(resolveEffective(ctx, convOf('g1'), 'me', 'group')).toMatchObject({ botId: null });
+  });
   it('không nhắc -> bỏ qua; ingest không hẹn bot', async () => {
     bot('d'); groupDraft();
     const hook = vi.fn();
     ingestMessage(ctx, msg({ kind: 'group' }), { onCustomerMessage: hook });
     expect(hook).not.toHaveBeenCalled();
-    m.role.mockResolvedValue(REPLY);
+    m.byId.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: false });
-    expect(m.role).not.toHaveBeenCalled();
+    expect(m.byId).not.toHaveBeenCalled();
     expect(acts(convOf('grp').id)[0]!.reason).toContain('group-no-mention');
   });
   it('có @nhắc -> soạn nháp bằng prompt nhóm', async () => {
@@ -97,27 +128,27 @@ describe('nhóm', () => {
     const hook = vi.fn();
     ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true, text: '@Nick giá bao nhiêu' }), { onCustomerMessage: hook });
     expect(hook).toHaveBeenCalled();
-    m.role.mockResolvedValue(REPLY);
+    m.byId.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: true, action: 'reply' });
-    const arg = m.role.mock.calls[0]![2];
+    const arg = m.byId.mock.calls[0]![2];
     expect(arg.system).toContain('NHÓM Zalo');
     expect(arg.prompt).toContain('An [nhắc bạn]: @Nick giá bao nhiêu');
   });
   it('quote tin của mình -> soạn', async () => {
     bot('d'); groupDraft();
     ingestMessage(ctx, msg({ kind: 'group', quoteOfMine: true }));
-    m.role.mockResolvedValue(REPLY);
+    m.byId.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: true });
   });
   it('trần câu/ngày của nhóm', async () => {
     bot('d'); groupDraft();
-    m.role.mockResolvedValue(REPLY);
+    m.byId.mockResolvedValue(REPLY);
     for (let i = 0; i < 3; i++) {
       ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true }));
       const r = await runBotTurn(ctx, convOf('grp').id, { manual: false });
       expect(r.ok).toBe(i < 2);
     }
-    expect(m.role).toHaveBeenCalledTimes(2);
+    expect(m.byId).toHaveBeenCalledTimes(2);
     expect(acts(convOf('grp').id).at(-1)!.reason).toContain('cap');
   });
   it('người thật vừa trả lời trong nhóm -> nhường', async () => {
@@ -197,3 +228,24 @@ describe('migration 005 giữ dữ liệu cũ', () => {
     expect(db.prepare('SELECT mentions_me, quote_of_mine FROM zalo_messages').get()).toEqual({ mentions_me: 0, quote_of_mine: 0 });
   });
 });
+
+describe('giả lập', () => {
+  it('chạy bot như thật nhưng không tạo hội thoại/nháp; bộ lọc chặn trước khi gọi bot', async () => {
+    bot('b1');
+    const app = careRoutes(ctx);
+    const sim = async (body: unknown) => (await app.request('/simulate', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })).json() as Promise<any>;
+    m.byId.mockResolvedValue(REPLY);
+    const r = await sim({ botId: 'b1', kind: 'dm', messages: [{ sender: 'customer', text: 'cho mình hỏi giá' }] });
+    expect(r).toMatchObject({ stage: 'bot', action: 'reply', text: 'dạ ok' });
+    expect(m.byId.mock.calls[0]![2].prompt).toContain('Khách: cho mình hỏi giá');
+    // nhóm không @nhắc: bộ lọc chặn, không gọi bot
+    const g = await sim({ botId: 'b1', kind: 'group', messages: [{ sender: 'customer', text: 'ai biết không', name: 'An' }] });
+    expect(g).toMatchObject({ stage: 'filter', action: 'skip' });
+    expect(await sim({ botId: 'b1', kind: 'dm', messages: [{ sender: 'customer', text: 'ok' }] })).toMatchObject({ stage: 'filter', action: 'skip' });
+    expect(m.byId).toHaveBeenCalledTimes(1);
+    expect((ctx.db.prepare('SELECT COUNT(*) AS n FROM care_conversations').get() as any).n).toBe(0);
+    expect((ctx.db.prepare('SELECT COUNT(*) AS n FROM care_drafts').get() as any).n).toBe(0);
+    expect((ctx.db.prepare('SELECT COUNT(*) AS n FROM care_activity').get() as any).n).toBe(0);
+  });
+});
+

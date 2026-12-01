@@ -10,8 +10,9 @@ export function ThreadBotControls({ thread: t }: { thread: CareThread }) {
   const botSrc = SOURCE_LABEL[e.botSource]
   const modeSrc = SOURCE_LABEL[e.modeSource]
   return (
-    <div className="space-y-2 border-b bg-muted/40 px-4 py-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div className="space-y-3 p-3">
+      <div className="text-sm font-medium">Bot cho hội thoại này</div>
+      <div className="grid grid-cols-1 gap-2">
         <BotSelect value={t.botId} onChange={(botId) => patch({ botId })} noneLabel="Bot: theo thiết lập nick" />
         <ModeSelect value={t.aiModeOverride} onChange={(aiMode) => patch({ aiMode })} noneLabel="Chế độ: theo thiết lập nick" />
       </div>

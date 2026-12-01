@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import type { Bot, BotRole } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
-import { sendToBot } from '../genbot/client.js';
+import { MAX_MESSAGE_CHARS, sendToBot } from '../genbot/client.js';
+import { brainBlockForBot } from '../brain/context.js';
 
 export type BotRunResult =
   | { ok: true; text: string; botName: string }
@@ -101,6 +102,18 @@ export async function callBot(
   return { ok: true, text: res.reply };
 }
 
+
+/** Phần dành cho khối Kho kiến thức: trần tin nhắn GenBot trừ tin hiện tại và một lề an toàn. */
+const BRAIN_MARGIN = 500;
+
+/** Ghép system + prompt thành một tin; gắn khối Kho kiến thức (theo quyền đọc của bot) vào phần system nếu còn chỗ. Không ném lỗi. */
+function buildMessage(ctx: ServerContext, row: BotRow, input: { system: string; prompt: string }): string {
+  const join = (system: string) => (system.trim() ? `${system.trim()}\n\n---\n\n${input.prompt}` : input.prompt);
+  const plain = join(input.system);
+  const block = brainBlockForBot(ctx, row.id, input.prompt, MAX_MESSAGE_CHARS - plain.length - BRAIN_MARGIN);
+  return block ? join(`${input.system.trim()}\n\n${block}`) : plain;
+}
+
 /** Gửi một lượt tới bot đầu tiên (chưa tạm dừng, có khoá) của vai trò `role`. Không bao giờ ném lỗi. */
 export async function runBotForRole(
   ctx: ServerContext,
@@ -118,7 +131,7 @@ export async function runBotForRole(
     if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
       return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
     }
-    const message = input.system.trim() ? `${input.system.trim()}\n\n---\n\n${input.prompt}` : input.prompt;
+    const message = buildMessage(ctx, row, input);
     const r = await callBot(ctx, row, message, deps);
     if (r.ok) return { ok: true, text: r.text, botName: row.name };
     return { ok: false, code: r.status === 429 ? 'RATE_LIMIT' : 'GENBOT_ERROR', error: r.error };
@@ -143,7 +156,7 @@ export async function runBotById(
     if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
       return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
     }
-    const message = input.system.trim() ? `${input.system.trim()}\n\n---\n\n${input.prompt}` : input.prompt;
+    const message = buildMessage(ctx, row, input);
     const r = await callBot(ctx, row, message, deps);
     if (r.ok) return { ok: true, text: r.text, botName: row.name };
     return { ok: false, code: r.status === 429 ? 'RATE_LIMIT' : 'GENBOT_ERROR', error: r.error };

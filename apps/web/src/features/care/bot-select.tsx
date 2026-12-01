@@ -71,8 +71,8 @@ export function BotSelect({ value, onChange, noneLabel, id }: { value: string | 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Tạo khoá mới cho AIOS?</AlertDialogTitle>
-            <AlertDialogDescription>Bot này đã bật Bot API cho app khác. Tạo khoá mới cho AIOS? Khoá cũ sẽ ngừng chạy.</AlertDialogDescription>
+            <AlertDialogTitle>Tạo khoá mới cho Founder Agentic OS?</AlertDialogTitle>
+            <AlertDialogDescription>Bot này đã bật Bot API cho app khác. Tạo khoá mới cho Founder Agentic OS? Khoá cũ sẽ ngừng chạy.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Huỷ</AlertDialogCancel>

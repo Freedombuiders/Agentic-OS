@@ -107,3 +107,20 @@ export function recordReject(db: Database.Database, accountId: string, threadId:
   }
   return null;
 }
+
+/** Kiểm cho thao tác không phải tin (cảm xúc, thu hồi): không tính vào hạn mức ngày, chỉ chặn khi nick khoá/tắt gửi/khách từ chối và gửi dồn quá nhanh. */
+export function checkAction(db: Database.Database, a: AccountLimitRow, threadId: number, now: Date = new Date()): SendCheck {
+  if (a.locked_reason) return { ok: false, code: 'LOCKED', message: `Nick đang bị khoá gửi: ${a.locked_reason}` };
+  if (!a.send_enabled) return { ok: false, code: 'SEND_OFF', message: 'Nick đang tắt "Cho phép gửi tin". Bật lại ở phần nick Zalo.' };
+  if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
+    return { ok: false, code: 'OPTOUT', message: 'Khách đã nhờ không nhắn nữa. Bỏ dấu từ chối nếu chắc chắn muốn thao tác.' };
+  }
+  const recent = db.prepare('SELECT COUNT(*) AS n FROM zalo_send_log WHERE account_id=? AND at_ms > ?').get(a.id, now.getTime() - LIMITS.burstWindowMs) as { n: number };
+  if (recent.n >= LIMITS.burstMax) return { ok: false, code: 'RATE', message: 'Thao tác quá nhanh (tối đa 20 lần trong 30 giây). Chờ một chút.' };
+  return { ok: true };
+}
+
+/** Ghi một thao tác vào bộ đếm gửi dồn (không tính vào số tin trong ngày). */
+export function recordAction(db: Database.Database, accountId: string, now: Date = new Date()): void {
+  db.prepare('INSERT INTO zalo_send_log (account_id, at_ms) VALUES (?, ?)').run(accountId, now.getTime());
+}

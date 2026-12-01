@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import type { HealthResponse } from '@/lib/api'
+import { ThemeCard } from './theme-card'
 
 export function SettingsPage() {
   const [url, setUrl] = useState('http://127.0.0.1:8800')
@@ -20,16 +20,15 @@ export function SettingsPage() {
       if (h.genbot.reachable) toast.success(`GenBot đang chạy tại ${h.genbot.baseUrl}`)
       else toast.error(h.genbot.error ?? 'Chưa gọi được GenBot')
     } catch (e) {
-      toast.error(e instanceof Error ? `Server AIOS chưa trả lời: ${e.message}` : 'Server AIOS chưa trả lời')
+      toast.error(e instanceof Error ? `Server Founder Agentic OS chưa trả lời: ${e.message}` : 'Server Founder Agentic OS chưa trả lời')
     } finally {
       setChecking(false)
     }
   }
 
   return (
-    <>
-      <PageHeader title="Cài đặt" />
-      <div className="grid max-w-3xl gap-4 p-6">
+    <div className="grid max-w-5xl gap-4 p-4 lg:px-6">
+        <ThemeCard />
         <Card>
           <CardHeader>
             <CardTitle>Kết nối GenBot</CardTitle>
@@ -60,6 +59,5 @@ export function SettingsPage() {
           </CardHeader>
         </Card>
       </div>
-    </>
   )
 }

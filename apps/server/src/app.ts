@@ -8,6 +8,12 @@ import { zaloRoutes } from './zalo/routes.js';
 import { careRoutes } from './care/routes.js';
 import { dreamRoutes } from './dream/routes.js';
 import { marketingRoutes } from './marketing/routes.js';
+import { commentsRoutes } from './marketing/comments/routes.js';
+import { productsRoutes } from './products/routes.js';
+import { growthRoutes } from './growth/routes.js';
+import { brainRoutes } from './brain/routes.js';
+import { learnRoutes } from './learn/routes.js';
+import { expertsRoutes } from './experts/routes.js';
 import { getDefaultBaseUrl } from './bots/service.js';
 import { genbotServerState } from './genbot/supervisor.js';
 
@@ -26,7 +32,13 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
     app.route('/api/zalo', zaloRoutes(deps.ctx));
     app.route('/api/care', careRoutes(deps.ctx));
     app.route('/api/dream', dreamRoutes(deps.ctx));
+    app.route('/api/marketing/comments', commentsRoutes(deps.ctx));
     app.route('/api/marketing', marketingRoutes(deps.ctx));
+    app.route('/api/products', productsRoutes(deps.ctx));
+    app.route('/api/growth', growthRoutes(deps.ctx));
+    app.route('/api/brain', brainRoutes(deps.ctx));
+    app.route('/api/learn', learnRoutes(deps.ctx));
+    app.route('/api/experts', expertsRoutes(deps.ctx));
   }
 
   app.get('/api/health', async (c) => {

@@ -55,7 +55,7 @@ function PostSheet({ post, onClose }: { post: MktPost | null; onClose: () => voi
               <StatusPill status={post.status} />
               {post.errorMessage ? <p className="rounded-lg bg-destructive/10 p-3 text-destructive">{post.errorMessage}</p> : null}
               <p className="whitespace-pre-wrap">{post.text || '(Không có nội dung)'}</p>
-              <dl className="grid grid-cols-[7rem_1fr] gap-y-2 text-muted-foreground">
+              <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-muted-foreground">
                 <dt>Loại</dt><dd className="text-foreground">{post.postType ?? '—'}</dd>
                 <dt>Nguồn</dt><dd className="text-foreground">{post.source === 'scheduler' ? 'Lên lịch qua Rocket' : 'Đọc từ Page'}</dd>
                 <dt>Hẹn lúc</dt><dd className="text-foreground">{fmtDateTime(post.scheduledAt)}</dd>
@@ -342,7 +342,7 @@ export function SocialPage() {
             <SyncButton />
           </div>
         } />
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4 lg:px-6">
         <ConnectionGate>
           <NeedsYou days={days} onOpen={setPost} onShowAll={() => set('tab', 'posts', 'overview')} />
           {channel ? (

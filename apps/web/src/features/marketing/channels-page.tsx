@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { MKT_ROCKET_DEFAULT_URL, type MktChannel } from '@aios/shared'
-import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -88,7 +87,7 @@ function SourceCard() {
   const c = conn.data
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <CardTitle>Nguồn dữ liệu: Rocket AI</CardTitle>
           <div className="flex items-center gap-2 text-sm">
@@ -236,12 +235,9 @@ function ChannelsList() {
 
 export function MarketingChannelsPage() {
   return (
-    <>
-      <PageHeader title="Kênh & kết nối" description="Nối Rocket AI, chọn kênh cần theo dõi." />
-      <div className="space-y-4 p-6">
-        <SourceCard />
-        <ChannelsList />
-      </div>
-    </>
+    <div className="space-y-4 p-4 lg:px-6">
+      <SourceCard />
+      <ChannelsList />
+    </div>
   )
 }

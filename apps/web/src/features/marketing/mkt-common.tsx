@@ -23,7 +23,7 @@ export function SyncButton() {
 
 export function NotConnected() {
   return (
-    <Card className="mx-6 mt-6 max-w-xl">
+    <Card className="mx-4 mt-4 max-w-xl lg:mx-6">
       <CardContent className="flex flex-col items-start gap-3">
         <div className="flex items-center gap-2 font-medium"><Unplug className="size-4" />Chưa kết nối Rocket AI</div>
         <p className="text-sm text-muted-foreground">Dán token Rocket AI để lấy kênh, bài đăng và số liệu quảng cáo.</p>
@@ -35,7 +35,7 @@ export function NotConnected() {
 
 export function ErrorCard({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
-    <Card className="mx-6 mt-6 max-w-xl border-destructive/40">
+    <Card className="mx-4 mt-4 max-w-xl border-destructive/40 lg:mx-6">
       <CardContent className="flex flex-col items-start gap-3">
         <p className="text-sm text-destructive">{error instanceof Error ? error.message : 'Có lỗi xảy ra.'}</p>
         <Button variant="outline" className="h-9" onClick={onRetry}>Thử lại</Button>
@@ -46,7 +46,7 @@ export function ErrorCard({ error, onRetry }: { error: unknown; onRetry: () => v
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-4 lg:px-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
       <Skeleton className="h-64" />
     </div>

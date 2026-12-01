@@ -142,6 +142,10 @@ export const studioApi = {
   writeScript: (id: number, b: { instruction?: string; rewrite?: boolean } = {}) =>
     api<{ script: DreamScript }>(`/dream/scripts/${id}/write`, { method: 'POST', body: j(b) }).then((r) => r.script),
 
+  // ---- bot AI cho Dream (id hàng bảng bots; null = dùng bot vai trò Nội dung) ----
+  bot: () => api<{ botId: string | null }>('/dream/bot').then((r) => r.botId),
+  saveBot: (botId: string | null) => api<{ botId: string | null }>('/dream/bot', { method: 'PUT', body: j({ botId }) }).then((r) => r.botId),
+
   // ---- giọng của tôi ----
   persona: () => api<{ persona: DreamPersona }>('/dream/persona').then((r) => r.persona),
   savePersona: (p: DreamPersona) => api<{ persona: DreamPersona }>('/dream/persona', { method: 'PUT', body: j(p) }).then((r) => r.persona),

@@ -1,103 +1,159 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Textarea } from '@/components/ui/textarea'
-import { formatTime, newRequestId, useCareMutations, useThreadDetail } from './care-api'
+import { ArrowLeft, Bot, CheckCircle2, MessagesSquare, PanelRight, RotateCcw, Upload } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { MODE_LABEL, useCareMutations, useThreadDetail } from './care-api'
 import { ThreadBotControls } from './thread-bot-controls'
 import { DraftReview } from './draft-review'
+import { ChatComposer, type ChatComposerHandle } from './chat-composer'
+import { MessageList } from './message-list'
+import type { ReplyTarget } from './reply-bar'
+import { ZaloAvatar } from './zalo-avatar'
+import { nickName, useNickMap } from './nick-utils'
 
-export function ChatPanel({ conversationId, onBack }: { conversationId: number | null; onBack: () => void }) {
+function HeaderButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick?: () => void; children: React.ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={active}
+          onClick={onClick}
+          className={cn(
+            'flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            active && 'bg-zalo-soft text-zalo hover:bg-zalo-soft hover:text-zalo',
+          )}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+export function ChatPanel({
+  conversationId,
+  onBack,
+  infoOpen,
+  onToggleInfo,
+}: {
+  conversationId: number | null
+  onBack: () => void
+  infoOpen: boolean
+  onToggleInfo: () => void
+}) {
   const detail = useThreadDetail(conversationId)
-  const { send, askBot, markRead } = useCareMutations()
-  const [text, setText] = useState('')
-  const [requestId, setRequestId] = useState(newRequestId)
+  const nicks = useNickMap()
+  const { markRead, patchThread } = useCareMutations()
   const endRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<ChatComposerHandle>(null)
+  const [dragging, setDragging] = useState(false)
+  const [reply, setReply] = useState<{ threadId: number | null; target: ReplyTarget } | null>(null)
+  const replyTo = reply && reply.threadId === conversationId ? reply.target : null
+  const setReplyTo = (target: ReplyTarget | null) => setReply(target && { threadId: conversationId, target })
   const data = detail.data
   const lastId = data?.messages.at(-1)?.id
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [lastId, conversationId])
-  useEffect(() => { setText(''); setRequestId(newRequestId()) }, [conversationId])
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [lastId, conversationId, data?.draft?.id])
   useEffect(() => {
     if (conversationId != null && data && data.thread.unread > 0) markRead.mutate(conversationId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, data?.thread.unread])
 
   if (conversationId == null) {
-    return <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">Chọn một hội thoại để xem.</div>
-  }
-  if (!data) {
-    return <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">{detail.isError ? 'Không tải được hội thoại.' : 'Đang tải…'}</div>
-  }
-  const t = data.thread
-
-  const submit = () => {
-    const body = text.trim()
-    if (!body || send.isPending) return
-    send.mutate(
-      { id: t.id, text: body, requestId },
-      {
-        onSuccess: () => { setText(''); setRequestId(newRequestId()) },
-        // Lỗi (chặn, từ chối): đổi requestId để lần bấm sau là một yêu cầu mới.
-        onError: (e) => { toast.error(e.message); setRequestId(newRequestId()) },
-      },
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 bg-zalo-chat p-6 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-zalo-soft text-zalo">
+          <MessagesSquare className="size-8" />
+        </span>
+        <div className="font-medium">Chào mừng đến hộp thư Zalo</div>
+        <p className="max-w-xs text-sm text-muted-foreground">Chọn một hội thoại bên trái để bắt đầu nhắn tin. Bot soạn nháp, bạn duyệt rồi mới gửi.</p>
+      </div>
     )
   }
+  if (!data) {
+    return <div className="flex h-full items-center justify-center bg-zalo-chat p-6 text-sm text-muted-foreground">{detail.isError ? 'Không tải được hội thoại.' : 'Đang tải…'}</div>
+  }
+  const t = data.thread
+  const e = t.effective
+  const nick = nicks.byId.get(t.accountId)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 border-b px-4 py-3">
-        <Button size="icon" variant="ghost" className="lg:hidden" onClick={onBack} aria-label="Quay lại danh sách">
-          <ArrowLeft />
-        </Button>
-        <span className="font-medium">{t.name}</span>
-        <Button
-          size="sm"
-          variant="outline"
-          className="ml-auto"
-          disabled={askBot.isPending || t.kind === 'group'}
-          onClick={() =>
-            askBot.mutate(t.id, {
-              onSuccess: (r) => (r.ok ? (r.action === 'reply' ? toast.success('Bot đã soạn nháp.') : toast.info(r.reason ?? 'Bot không soạn nháp.')) : toast.error(r.reason ?? 'Bot chưa soạn được.')),
-              onError: (e) => toast.error(e.message),
-            })
-          }
-        >
-          {askBot.isPending ? 'Bot đang soạn…' : 'Nhờ bot soạn'}
-        </Button>
-      </div>
-      <ThreadBotControls thread={t} />
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-2 p-4">
-          {data.messages.length === 0 ? <p className="text-center text-sm text-muted-foreground">Chưa có tin nhắn.</p> : null}
-          {data.messages.map((m) => {
-            const mine = m.sender !== 'customer'
-            return (
-              <div key={m.id} className={`max-w-[80%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${mine ? 'self-end bg-primary text-primary-foreground' : 'self-start bg-muted'}`}>
-                {m.text || <em className="opacity-70">[{m.kind === 'image' ? 'Ảnh' : m.kind === 'file' ? 'Tệp' : 'Tin đính kèm'}, chưa xem được trong app]</em>}
-                <div className="mt-1 text-xs opacity-70">
-                  {formatTime(m.sentAt)}
-                  {m.sender === 'self' ? ' · gửi từ điện thoại' : m.sender === 'agent' ? ' · bot' : ''}
-                </div>
-              </div>
-            )
-          })}
-          <div ref={endRef} />
+    <div
+      className="relative flex h-full min-h-0 flex-col"
+      onDragOver={(ev) => { if (ev.dataTransfer.types.includes('Files') && !t.optedOut) { ev.preventDefault(); setDragging(true) } }}
+      onDragLeave={(ev) => { if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setDragging(false) }}
+      onDrop={(ev) => {
+        ev.preventDefault()
+        setDragging(false)
+        composerRef.current?.addFiles([...ev.dataTransfer.files])
+      }}
+    >
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-background px-3">
+        <button type="button" className="rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={onBack} aria-label="Quay lại danh sách">
+          <ArrowLeft className="size-5" />
+        </button>
+        <button type="button" onClick={onToggleInfo} className="flex min-w-0 items-center gap-3 text-left">
+          <ZaloAvatar src={t.avatar} name={t.name} isGroup={t.kind === 'group'} collage={t.memberAvatars} memberCount={t.memberCount} size={44} />
+          <span className="min-w-0">
+            <span className="block truncate text-base font-semibold">{t.name}</span>
+            <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+              {t.kind === 'group' ? (t.memberCount ? `${t.memberCount} thành viên` : 'Nhóm Zalo') : t.phone ?? 'Khách Zalo'}
+              {nick && nicks.list.length > 1 ? <><span>·</span>qua nick {nickName(nick)}</> : null}
+              <span>·</span>
+              <Bot className="size-3" />
+              {e.botName ?? 'chưa có bot'} · {MODE_LABEL[e.mode]}
+            </span>
+          </span>
+        </button>
+        {t.needsHuman ? <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">Cần bạn</span> : null}
+        <div className="ml-auto flex items-center gap-0.5">
+          <Popover>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <button type="button" aria-label="Bot cho hội thoại này" className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                    <Bot className="size-5" />
+                  </button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Bot cho hội thoại này</TooltipContent>
+            </Tooltip>
+            <PopoverContent align="end" className="w-96 p-0">
+              <ThreadBotControls thread={t} />
+            </PopoverContent>
+          </Popover>
+          <HeaderButton
+            label={t.status === 'done' ? 'Mở lại hội thoại' : 'Đánh dấu đã xong'}
+            onClick={() => patchThread.mutate({ id: t.id, patch: { status: t.status === 'done' ? 'reply' : 'done' } })}
+          >
+            {t.status === 'done' ? <RotateCcw className="size-5" /> : <CheckCircle2 className="size-5" />}
+          </HeaderButton>
+          <span className="hidden lg:block">
+            <HeaderButton label="Thông tin hội thoại" active={infoOpen} onClick={onToggleInfo}>
+              <PanelRight className="size-5" />
+            </HeaderButton>
+          </span>
         </div>
-      </ScrollArea>
-      {data.draft ? <DraftReview key={`${data.draft.id}-${data.draft.revision}`} draft={data.draft} /> : null}
-      <div className="flex items-end gap-2 border-t p-3">
-        <Textarea
-          rows={2}
-          placeholder={t.optedOut ? 'Khách đã nhờ không nhắn nữa.' : 'Nhập tin nhắn…'}
-          value={text}
-          disabled={t.optedOut}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }}
-        />
-        <Button disabled={!text.trim() || send.isPending || t.optedOut} onClick={submit}>{send.isPending ? 'Đang gửi…' : 'Gửi'}</Button>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto bg-zalo-chat">
+        <MessageList thread={t} messages={data.messages} onReply={(r) => { setReplyTo(r); composerRef.current?.focus() }} />
+        {data.draft ? <DraftReview key={`${data.draft.id}-${data.draft.revision}`} draft={data.draft} /> : null}
+        <div ref={endRef} />
       </div>
+
+      <ChatComposer key={t.id} ref={composerRef} thread={t} replyTo={replyTo} onClearReply={() => setReplyTo(null)} />
+
+      {dragging ? (
+        <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zalo bg-zalo-soft/90 text-zalo">
+          <Upload className="size-8" />
+          <span className="text-sm font-medium">Thả ảnh hoặc tệp vào đây để gửi</span>
+        </div>
+      ) : null}
     </div>
   )
 }

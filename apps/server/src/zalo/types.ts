@@ -3,13 +3,40 @@ export interface ZaloListenerLike {
   on(event: string, cb: (...args: any[]) => void): unknown;
   start(opts?: { retryOnClose?: boolean }): void;
   stop(): void;
+  off?(event: string, cb: (...args: any[]) => void): unknown;
+  /** Xin Zalo đẩy tin cũ (sự kiện 'old_messages'). threadType: 0 = 1-1, 1 = nhóm. */
+  requestOldMessages?(threadType: number, lastMsgId?: string | null): void;
 }
 export interface ZaloApiLike {
   listener: ZaloListenerLike;
   getOwnId(): string;
-  sendMessage(msg: string, threadId: string, type?: number): Promise<{ message: { msgId: number | string } | null }>;
+  sendMessage(
+    msg: string | { msg: string; attachments?: Array<{ data: Buffer; filename: string; metadata: { totalSize: number } }>; quote?: ZaloQuote; mentions?: ZaloMention[]; urgency?: number },
+    threadId: string,
+    type?: number,
+  ): Promise<{ message: { msgId: number | string } | null; attachment?: { msgId: number | string }[] }>;
+  /** Thả cảm xúc (icon '' = bỏ cảm xúc). Tuỳ chọn để lớp giả cũ vẫn biên dịch. */
+  addReaction?(icon: string, dest: { data: { msgId: string; cliMsgId: string }; threadId: string; type: number }): Promise<unknown>;
+  /** Thu hồi tin của mình. */
+  undo?(payload: { msgId: string | number; cliMsgId: string | number }, threadId: string, type?: number): Promise<unknown>;
+  sendSticker?(sticker: { id: number; cateId: number; type: number }, threadId: string, type?: number): Promise<{ msgId: number | string }>;
+  getStickers?(keyword: string): Promise<number[]>;
+  getStickersDetail?(ids: number | number[]): Promise<{ id: number; cateId: number; type: number; stickerUrl?: string; stickerWebpUrl?: string | null; stickerSpriteUrl?: string }[]>;
   getUserInfo(id: string): Promise<{ changed_profiles?: Record<string, { displayName?: string; zaloName?: string; avatar?: string; phoneNumber?: string }> }>;
+  /** Thông tin nhóm (nhận 1 id hoặc mảng id). Tuỳ chọn để lớp giả cũ vẫn biên dịch. */
+  getGroupInfo?(groupId: string | string[]): Promise<{ gridInfoMap?: Record<string, { name?: string; avt?: string; fullAvt?: string; totalMember?: number; currentMems?: { id?: string; dName?: string; zaloName?: string; avatar?: string }[]; memberIds?: string[]; memVerList?: string[] }> }>;
+  /** Hồ sơ nhiều thành viên (nhận 1 id hoặc mảng id). */
+  getGroupMembersInfo?(memberId: string | string[]): Promise<{ profiles?: Record<string, { displayName?: string; zaloName?: string; avatar?: string }> }>;
+  /** Lịch sử một nhóm (tối đa count tin gần nhất). */
+  getGroupChatHistory?(groupId: string, count?: number): Promise<{ groupMsgs?: any[]; more?: number }>;
+  /** Hồ sơ của chính nick. */
+  fetchAccountInfo?(): Promise<{ profile?: { displayName?: string; zaloName?: string; avatar?: string; phoneNumber?: string } }>;
 }
+/** Tin trích dẫn đúng dạng zca-js SendMessageQuote. */
+export interface ZaloQuote { content: unknown; msgType: string; propertyExt: unknown; uidFrom: string; msgId: string; cliMsgId: string; ts: string; ttl: number }
+export interface ZaloMention { pos: number; uid: string; len: number }
+/** Kết quả tra hồ sơ một hội thoại. */
+export interface ThreadProfile { name?: string; avatar?: string; phone?: string; memberCount?: number; members?: { uid: string; name: string; avatar?: string }[] }
 export interface ZaloCredentials { imei: string; cookie: unknown; userAgent: string }
 export type QrEvent =
   | { type: 'generated'; image: string }
@@ -34,8 +61,23 @@ export interface NormalizedMessage {
   msgKind: string;
   sentAtMs: number;
   senderName: string;
+  /** uid Zalo của người gửi ('' nếu không rõ; tin của mình = id nick). */
+  senderUid?: string;
   /** Chỉ có ở nhóm: tin có @nhắc tới nick mình (zca-js data.mentions[].uid). */
   mentionsMe?: boolean;
   /** Tin trả lời (quote) một tin do nick mình gửi (zca-js data.quote.ownerId). */
   quoteOfMine?: boolean;
+  /** Id client của tin (cần để thả cảm xúc / thu hồi / trích dẫn). */
+  cliMsgId?: string;
+  /** Loại tin của Zalo (webchat, chat.photo, chat.sticker, share.file...). */
+  msgType?: string;
+  ttl?: number;
+  /** Nội dung thô của Zalo (chuỗi hoặc object) dạng JSON, dùng để trích dẫn lại. */
+  contentJson?: string | null;
+  /** Tin này trả lời tin nào (zca-js data.quote). */
+  quote?: { ownerId: string; globalMsgId: string; cliMsgId: string; text: string; fromName: string } | null;
+  /** Ảnh/tệp/sticker/video xem được. */
+  media?: NormalizedMedia | null;
+  urgency?: number;
 }
+export interface NormalizedMedia { url: string | null; thumb: string | null; name: string | null; size: number | null; width: number | null; height: number | null }

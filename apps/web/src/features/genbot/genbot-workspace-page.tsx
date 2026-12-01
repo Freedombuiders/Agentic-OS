@@ -42,7 +42,7 @@ export function GenbotWorkspacePage() {
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          GenBot chạy ngay trong AIOS. Tạo bot, bật Bot API, xem luồng chạy mà không phải đổi cửa sổ.
+          GenBot chạy ngay trong Founder Agentic OS. Tạo bot, bật Bot API, xem luồng chạy mà không phải đổi cửa sổ.
         </p>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => { setRev((r) => r + 1); void refetch() }} disabled={isFetching}>

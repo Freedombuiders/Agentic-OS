@@ -54,7 +54,7 @@ export function NavStatus() {
             <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
               <div className="relative">
                 <Avatar className="size-8 rounded-lg grayscale">
-                  <AvatarFallback className="rounded-lg text-[10px] font-semibold">AIOS</AvatarFallback>
+                  <AvatarFallback className="rounded-lg text-[10px] font-semibold">FAOS</AvatarFallback>
                 </Avatar>
                 <span className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-sidebar ${dot(overall)}`} />
               </div>

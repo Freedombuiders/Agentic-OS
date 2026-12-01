@@ -5,14 +5,15 @@ import {
   type DreamAnalysisResult, type DreamHook, type DreamIdea, type DreamIdeaStatus, type DreamPersona, type DreamRule, type DreamRuleInput,
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
-import { runBotForRole } from '../bots/service.js';
+import type { runBotForRole } from '../bots/service.js';
+import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
 
 export interface LibraryDeps {
   runBot: typeof runBotForRole;
   now: () => number;
 }
-export const defaultLibraryDeps = (d: Partial<LibraryDeps> = {}): LibraryDeps => ({ runBot: d.runBot ?? runBotForRole, now: d.now ?? Date.now });
+export const defaultLibraryDeps = (d: Partial<LibraryDeps> = {}): LibraryDeps => ({ runBot: d.runBot ?? ((ctx, _role, input) => runDreamBot(ctx, input)), now: d.now ?? Date.now });
 
 const iso = (ms: number | null | undefined) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
 

@@ -78,7 +78,7 @@ function SectionCards() {
       <StatCard
         to="/genbot" label="Bot GenBot" loading={bots.isLoading} value={bots.isError ? '—' : botList.length}
         badge={<Badge variant="outline">{linked} đã liên kết</Badge>}
-        footer={bots.isError ? 'Không lấy được bot từ GenBot' : `${linked}/${botList.length} bot dùng được trong AIOS`}
+        footer={bots.isError ? 'Không lấy được bot từ GenBot' : `${linked}/${botList.length} bot dùng được trong Founder Agentic OS`}
       />
     </div>
   )

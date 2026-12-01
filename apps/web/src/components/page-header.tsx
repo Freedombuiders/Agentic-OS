@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react'
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/** Thanh công cụ gọn đầu trang (chỉ hiện khi có actions); tiêu đề trang đã nằm trên SiteHeader. */
+export function PageHeader({ description, actions }: { title?: string; description?: string; actions?: ReactNode }) {
+  if (!actions) return null
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="max-w-2xl text-sm text-muted-foreground">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 lg:px-6">
+      {description ? <p className="text-xs text-muted-foreground">{description}</p> : <div />}
+      <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
     </div>
   )
 }
