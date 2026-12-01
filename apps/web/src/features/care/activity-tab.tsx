@@ -18,7 +18,7 @@ export function ActivityTab() {
           <SelectTrigger aria-label="Lọc theo hành động"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Mọi hành động</SelectItem>
-            {(['draft', 'skip', 'handoff', 'error'] as const).map((k) => <SelectItem key={k} value={k}>{ACTION_LABEL[k]}</SelectItem>)}
+            {(['sent', 'draft', 'skip', 'handoff', 'error'] as const).map((k) => <SelectItem key={k} value={k}>{ACTION_LABEL[k]}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

@@ -19,6 +19,8 @@ export interface ZaloApiLike {
   addReaction?(icon: string, dest: { data: { msgId: string; cliMsgId: string }; threadId: string; type: number }): Promise<unknown>;
   /** Thu hồi tin của mình. */
   undo?(payload: { msgId: string | number; cliMsgId: string | number }, threadId: string, type?: number): Promise<unknown>;
+  /** Hiện "đang soạn tin…" phía người nhận (type 0 = người, 1 = nhóm). Zalo tự tắt sau vài giây. */
+  sendTypingEvent?(threadId: string, type?: number): Promise<unknown>;
   sendSticker?(sticker: { id: number; cateId: number; type: number }, threadId: string, type?: number): Promise<{ msgId: number | string }>;
   getStickers?(keyword: string): Promise<number[]>;
   getStickersDetail?(ids: number | number[]): Promise<{ id: number; cateId: number; type: number; stickerUrl?: string; stickerWebpUrl?: string | null; stickerSpriteUrl?: string }[]>;

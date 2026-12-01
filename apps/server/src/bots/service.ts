@@ -7,7 +7,7 @@ import { MAX_MESSAGE_CHARS, sendToBot } from '../genbot/client.js';
 import { brainBlockForBot } from '../brain/context.js';
 
 export type BotRunResult =
-  | { ok: true; text: string; botName: string }
+  | { ok: true; text: string; botName: string; /** bots.id đã chạy */ botDbId?: string; /** luồng GenBot của lượt này */ thread?: string; /** số ký tự đã gửi */ chars?: number; /** luồng cũ không dùng được, đã mở luồng mới */ threadReset?: boolean }
   | { ok: false; error: string; code: 'NO_BOT' | 'NO_KEY' | 'NOT_FOUND' | 'PAUSED' | 'RATE_LIMIT' | 'DAILY_CAP' | 'GENBOT_ERROR' };
 
 export const DEFAULT_BASE_URL = 'http://127.0.0.1:8800';
@@ -73,8 +73,8 @@ export async function callBot(
   row: BotRow,
   message: string,
   deps: Deps = {},
-  opts: { count?: boolean } = {},
-): Promise<{ ok: true; text: string } | { ok: false; error: string; status?: number }> {
+  opts: { count?: boolean; thread?: string } = {},
+): Promise<{ ok: true; text: string; thread?: string } | { ok: false; error: string; status?: number }> {
   const now = (deps.now ?? (() => new Date()))();
   let key: string;
   try {
@@ -85,7 +85,7 @@ export async function callBot(
   }
   let res: Awaited<ReturnType<typeof sendToBot>>;
   try {
-    res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message, fetch: deps.fetch, now: () => now.getTime() });
+    res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message, thread: opts.thread, fetch: deps.fetch, now: () => now.getTime() });
   } catch {
     res = { ok: false, error: 'Lỗi không rõ khi gọi GenBot.' };
   }
@@ -99,27 +99,46 @@ export async function callBot(
     return { ok: false, error: text };
   }
   if (opts.count !== false) record(ctx, row.id, now, true, null, res.reply.length);
-  return { ok: true, text: res.reply };
+  return { ok: true, text: res.reply, thread: res.thread };
 }
 
 
 /** Phần dành cho khối Kho kiến thức: trần tin nhắn GenBot trừ tin hiện tại và một lề an toàn. */
 const BRAIN_MARGIN = 500;
 
+/** Đầu vào một lượt bot. thread: tiếp tục luồng GenBot cũ; brainMax: trần ký tự khối Kho kiến thức (luồng tiếp tục nên nhỏ). */
+export interface BotInput { system: string; prompt: string; thread?: string; brainMax?: number }
+
 /** Ghép system + prompt thành một tin; gắn khối Kho kiến thức (theo quyền đọc của bot) vào phần system nếu còn chỗ. Không ném lỗi. */
-function buildMessage(ctx: ServerContext, row: BotRow, input: { system: string; prompt: string }): string {
+function buildMessage(ctx: ServerContext, row: BotRow, input: BotInput): string {
   const join = (system: string) => (system.trim() ? `${system.trim()}\n\n---\n\n${input.prompt}` : input.prompt);
   const plain = join(input.system);
-  const block = brainBlockForBot(ctx, row.id, input.prompt, MAX_MESSAGE_CHARS - plain.length - BRAIN_MARGIN);
+  const room = MAX_MESSAGE_CHARS - plain.length - BRAIN_MARGIN;
+  const block = brainBlockForBot(ctx, row.id, input.prompt, input.brainMax !== undefined ? Math.min(room, input.brainMax) : room);
   return block ? join(`${input.system.trim()}\n\n${block}`) : plain;
+}
+
+/** Chạy một lượt trên bot đã chọn. Luồng cũ mất (404) hoặc đang bận (409) thì mở luồng mới (tin đã có đủ lời dặn khi gọi lại). */
+async function runOn(ctx: ServerContext, row: BotRow, input: BotInput, deps: Deps, fresh?: () => BotInput): Promise<BotRunResult> {
+  let message = buildMessage(ctx, row, input);
+  let r = await callBot(ctx, row, message, deps, { thread: input.thread });
+  let threadReset = false;
+  if (!r.ok && input.thread && (r.status === 404 || r.status === 409)) {
+    threadReset = true;
+    message = buildMessage(ctx, row, { ...(fresh ? fresh() : input), thread: undefined });
+    r = await callBot(ctx, row, message, deps);
+  }
+  if (r.ok) return { ok: true, text: r.text, botName: row.name, botDbId: row.id, thread: r.thread, chars: message.length, ...(threadReset ? { threadReset } : {}) };
+  return { ok: false, code: r.status === 429 ? 'RATE_LIMIT' : 'GENBOT_ERROR', error: r.error };
 }
 
 /** Gửi một lượt tới bot đầu tiên (chưa tạm dừng, có khoá) của vai trò `role`. Không bao giờ ném lỗi. */
 export async function runBotForRole(
   ctx: ServerContext,
   role: BotRole,
-  input: { system: string; prompt: string },
+  input: BotInput,
   deps: Deps = {},
+  fresh?: () => BotInput,
 ): Promise<BotRunResult> {
   try {
     const now = (deps.now ?? (() => new Date()))();
@@ -131,10 +150,7 @@ export async function runBotForRole(
     if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
       return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
     }
-    const message = buildMessage(ctx, row, input);
-    const r = await callBot(ctx, row, message, deps);
-    if (r.ok) return { ok: true, text: r.text, botName: row.name };
-    return { ok: false, code: r.status === 429 ? 'RATE_LIMIT' : 'GENBOT_ERROR', error: r.error };
+    return await runOn(ctx, row, input, deps, fresh);
   } catch {
     return { ok: false, code: 'GENBOT_ERROR', error: 'Lỗi không rõ khi chạy bot.' };
   }
@@ -144,8 +160,9 @@ export async function runBotForRole(
 export async function runBotById(
   ctx: ServerContext,
   botDbId: string,
-  input: { system: string; prompt: string },
+  input: BotInput,
   deps: Deps = {},
+  fresh?: () => BotInput,
 ): Promise<BotRunResult> {
   try {
     const now = (deps.now ?? (() => new Date()))();
@@ -156,10 +173,7 @@ export async function runBotById(
     if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
       return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
     }
-    const message = buildMessage(ctx, row, input);
-    const r = await callBot(ctx, row, message, deps);
-    if (r.ok) return { ok: true, text: r.text, botName: row.name };
-    return { ok: false, code: r.status === 429 ? 'RATE_LIMIT' : 'GENBOT_ERROR', error: r.error };
+    return await runOn(ctx, row, input, deps, fresh);
   } catch {
     return { ok: false, code: 'GENBOT_ERROR', error: 'Lỗi không rõ khi chạy bot.' };
   }

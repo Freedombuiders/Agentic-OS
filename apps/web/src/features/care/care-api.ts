@@ -149,7 +149,7 @@ export function formatTime(iso: string | null): string {
   return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
 }
 
-export const MODE_LABEL = { observe: 'Chỉ theo dõi', draft: 'Soạn nháp' } as const
+export const MODE_LABEL = { off: 'Tắt', on: 'Bật' } as const
 export const SOURCE_LABEL = { conversation: 'riêng hội thoại', 'nick-dm': 'theo nick', 'nick-group': 'theo nick', default: 'mặc định' } as const
 
 export const useRules = () => useQuery({ queryKey: ['care', 'rules'], queryFn: () => api<CareRules>('/care/rules') })
@@ -159,7 +159,7 @@ export const useOverrideThreads = () =>
   useQuery({ queryKey: ['care', 'threads', 'override'], queryFn: () => api<{ threads: CareThread[] }>('/care/threads?override=1') })
 
 export type ActivityFilter = 'all' | CareAction
-export const ACTION_LABEL: Record<CareAction, string> = { draft: 'Soạn nháp', skip: 'Bỏ qua', handoff: 'Chuyển người', error: 'Lỗi', other: 'Khác' }
+export const ACTION_LABEL: Record<CareAction, string> = { sent: 'Đã trả lời', draft: 'Soạn nháp', skip: 'Bỏ qua', handoff: 'Chuyển người', error: 'Lỗi', other: 'Khác' }
 
 export const useActivity = (action: ActivityFilter) =>
   useInfiniteQuery({

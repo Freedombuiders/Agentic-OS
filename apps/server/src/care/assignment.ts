@@ -5,13 +5,23 @@ import type { ServerContext } from '../context.js';
 
 export const DEFAULT_GROUP_DAILY_CAP = 20;
 
-interface AssignRow { dm_bot_id: string | null; dm_mode: CareAiMode; group_bot_id: string | null; group_mode: CareAiMode; group_daily_cap: number }
+interface AssignRow { dm_bot_id: string | null; dm_mode: string; group_bot_id: string | null; group_mode: string; group_daily_cap: number }
+
+// Cột chế độ trong DB có ràng buộc CHECK cũ ('observe' | 'draft'), nên giữ giá trị lưu cũ:
+// 'draft' = bot bật (tự trả lời), 'observe' = bot tắt. Chỉ đổi ở đây, ngoài DB dùng 'on' | 'off'.
+export function modeFromDb(v: string | null | undefined): CareAiMode | null {
+  if (v === 'draft' || v === 'auto' || v === 'on') return 'on';
+  if (v === 'observe' || v === 'off') return 'off';
+  return null;
+}
+export const modeToDb = (m: CareAiMode): 'draft' | 'observe' => (m === 'on' ? 'draft' : 'observe');
 
 export function getAssignment(ctx: ServerContext, accountId: string): CareAssignment {
   const r = ctx.db.prepare('SELECT * FROM care_account_assignments WHERE account_id=?').get(accountId) as AssignRow | undefined;
+  // Mặc định bot bật cho cả chat cá nhân lẫn nhóm.
   return {
-    dm: { botId: r?.dm_bot_id ?? null, mode: r?.dm_mode ?? 'draft' },
-    group: { botId: r?.group_bot_id ?? null, mode: r?.group_mode ?? 'observe', dailyCap: r?.group_daily_cap ?? DEFAULT_GROUP_DAILY_CAP },
+    dm: { botId: r?.dm_bot_id ?? null, mode: modeFromDb(r?.dm_mode) ?? 'on' },
+    group: { botId: r?.group_bot_id ?? null, mode: modeFromDb(r?.group_mode) ?? 'on', dailyCap: r?.group_daily_cap ?? DEFAULT_GROUP_DAILY_CAP },
   };
 }
 
@@ -21,7 +31,7 @@ export function setAssignment(ctx: ServerContext, accountId: string, a: CareAssi
       `INSERT INTO care_account_assignments (account_id, dm_bot_id, dm_mode, group_bot_id, group_mode, group_daily_cap) VALUES (?,?,?,?,?,?)
        ON CONFLICT(account_id) DO UPDATE SET dm_bot_id=excluded.dm_bot_id, dm_mode=excluded.dm_mode, group_bot_id=excluded.group_bot_id, group_mode=excluded.group_mode, group_daily_cap=excluded.group_daily_cap`,
     )
-    .run(accountId, a.dm.botId, a.dm.mode, a.group.botId, a.group.mode, a.group.dailyCap);
+    .run(accountId, a.dm.botId, modeToDb(a.dm.mode), a.group.botId, modeToDb(a.group.mode), a.group.dailyCap);
 }
 
 export const botExists = (ctx: ServerContext, id: string): boolean => !!ctx.db.prepare('SELECT 1 FROM bots WHERE id=?').get(id);
@@ -62,7 +72,7 @@ export function resolveEffective(
   // Nhóm chưa giao bot: không rơi về bot mặc định (mỗi bot chỉ ôm các nhóm được giao).
   if (!botId && kind !== 'group') botName = defaultBotName(ctx);
 
-  const override = conv.ai_mode_override === 'observe' || conv.ai_mode_override === 'draft' ? conv.ai_mode_override : null;
+  const override = modeFromDb(conv.ai_mode_override);
   return {
     botId, botName, botSource,
     mode: override ?? nick.mode,

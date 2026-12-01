@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 export const CareStatusSchema = z.enum(['reply', 'waiting', 'done']);
 export type CareStatus = z.infer<typeof CareStatusSchema>;
-export const CareAiModeSchema = z.enum(['observe', 'draft']);
+// Bot của nick/hội thoại: 'on' = bot tự trả lời lên Zalo, 'off' = tắt (chỉ nhận tin, không trả lời).
+export const CareAiModeSchema = z.enum(['off', 'on']);
 export type CareAiMode = z.infer<typeof CareAiModeSchema>;
 export const CareSenderSchema = z.enum(['customer', 'self', 'operator', 'agent']);
 export type CareSender = z.infer<typeof CareSenderSchema>;
@@ -143,7 +144,7 @@ export const CareDraftApproveBodySchema = z.object({
 });
 export type CareDraftApproveBody = z.infer<typeof CareDraftApproveBodySchema>;
 
-export const CareActionSchema = z.enum(['draft', 'skip', 'handoff', 'error', 'other']);
+export const CareActionSchema = z.enum(['sent', 'draft', 'skip', 'handoff', 'error', 'other']);
 export type CareAction = z.infer<typeof CareActionSchema>;
 export const CareActivitySchema = z.object({
   id: z.number().int(),

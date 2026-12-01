@@ -68,7 +68,7 @@ export function checkSend(
   if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
     return { ok: false, code: 'OPTOUT', message: 'Khách đã nhờ không nhắn nữa. Bỏ dấu từ chối nếu chắc chắn muốn nhắn.' };
   }
-  if (actor === 'auto' && isQuietHour(now)) return { ok: false, code: 'QUIET', message: 'Đang giờ nghỉ (22:00 đến 07:00), tin tự động chuyển thành nháp.' };
+  // Không chặn gửi tự động theo giờ: giờ nghỉ của bot chỉnh ở Quy tắc chăm sóc (mặc định tắt).
   const cap = dailyCap(a, now);
   if (sentToday(db, a.id, now) >= cap) {
     const w = warmupWeek(a, now);

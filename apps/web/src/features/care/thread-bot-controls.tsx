@@ -14,10 +14,10 @@ export function ThreadBotControls({ thread: t }: { thread: CareThread }) {
       <div className="text-sm font-medium">Bot cho hội thoại này</div>
       <div className="grid grid-cols-1 gap-2">
         <BotSelect value={t.botId} onChange={(botId) => patch({ botId })} noneLabel="Bot: theo thiết lập nick" />
-        <ModeSelect value={t.aiModeOverride} onChange={(aiMode) => patch({ aiMode })} noneLabel="Chế độ: theo thiết lập nick" />
+        <ModeSelect value={t.aiModeOverride} onChange={(aiMode) => patch({ aiMode })} noneLabel="Bot trả lời: theo thiết lập nick" />
       </div>
       <p className="text-xs text-muted-foreground">
-        Đang dùng: {e.botName ?? 'chưa có bot CSKH'}{botSrc === modeSrc ? '' : ` (${botSrc})`} · {MODE_LABEL[e.mode]} ({modeSrc})
+        Đang dùng: {e.botName ?? 'chưa có bot CSKH'}{botSrc === modeSrc ? '' : ` (${botSrc})`} · Bot {MODE_LABEL[e.mode]} ({modeSrc})
         {t.kind === 'group' ? '. Trong nhóm, bot chỉ soạn khi có người @nhắc nick hoặc trả lời tin của nick.' : ''}
       </p>
     </div>

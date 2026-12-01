@@ -70,7 +70,7 @@ export function ChatPanel({
           <MessagesSquare className="size-8" />
         </span>
         <div className="font-medium">Chào mừng đến hộp thư Zalo</div>
-        <p className="max-w-xs text-sm text-muted-foreground">Chọn một hội thoại bên trái để bắt đầu nhắn tin. Bot soạn nháp, bạn duyệt rồi mới gửi.</p>
+        <p className="max-w-xs text-sm text-muted-foreground">Chọn một hội thoại bên trái để bắt đầu nhắn tin. Bot bật thì tự trả lời, bạn vẫn có thể nhắn tay hoặc nhờ bot soạn.</p>
       </div>
     )
   }
@@ -105,7 +105,7 @@ export function ChatPanel({
               {nick && nicks.list.length > 1 ? <><span>·</span>qua nick {nickName(nick)}</> : null}
               <span>·</span>
               <Bot className="size-3" />
-              {e.botName ?? 'chưa có bot'} · {MODE_LABEL[e.mode]}
+              {e.botName ?? 'chưa có bot'} · Bot: {MODE_LABEL[e.mode]}
             </span>
           </span>
         </button>

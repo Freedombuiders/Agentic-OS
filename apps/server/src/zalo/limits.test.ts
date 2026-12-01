@@ -46,10 +46,10 @@ describe('limits', () => {
     expect(checkSend(db, acc(), 1, 'manual', now)).toMatchObject({ ok: false, code: 'RATE' });
     expect(checkSend(db, acc(), 1, 'manual', new Date(now.getTime() + 31_000)).ok).toBe(true);
   });
-  it('giờ nghỉ chỉ chặn tự động', () => {
+  it('ban đêm vẫn gửi được, kể cả tự động', () => {
     const { db, acc } = setup(100);
     const night = new Date(); night.setHours(23, 0, 0, 0);
-    expect(checkSend(db, acc(), 1, 'auto', night)).toMatchObject({ ok: false, code: 'QUIET' });
+    expect(checkSend(db, acc(), 1, 'auto', night).ok).toBe(true);
     expect(checkSend(db, acc(), 1, 'manual', night).ok).toBe(true);
   });
   it('từ chối nhận tin và tắt gửi', () => {

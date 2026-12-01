@@ -10,6 +10,8 @@ export interface SendOptions {
   botId: string;
   key: string;
   message: string;
+  /** Tiếp tục luồng GenBot đã mở bằng Bot API (bỏ trống = mở luồng mới). */
+  thread?: string;
   fetch?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
@@ -79,7 +81,7 @@ export async function sendToBot(o: SendOptions): Promise<SendResult> {
       method: 'POST',
       redirect: 'manual',
       headers: { authorization: `Bearer ${o.key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ message, wait: 50 }),
+      body: JSON.stringify({ message, wait: 50, ...(o.thread ? { thread: o.thread } : {}) }),
       signal: AbortSignal.timeout(o.timeoutMs ?? 60_000),
     });
   } catch {

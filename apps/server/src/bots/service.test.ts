@@ -34,7 +34,7 @@ describe('runBotForRole', () => {
     add('Good', 'cskh');
     add('Other', 'cskh');
     const r = await runBotForRole(ctx, 'cskh', input, { fetch: ok('xin chào'), cipher });
-    expect(r).toEqual({ ok: true, text: 'xin chào', botName: 'Good' });
+    expect(r).toMatchObject({ ok: true, text: 'xin chào', botName: 'Good' });
   });
   it('NO_KEY khi chỉ có bot không khoá', async () => {
     add('K', 'cskh', { key: null });
@@ -72,7 +72,7 @@ describe('runBotById', () => {
     add('First', 'cskh');
     const second = add('Second', 'noi-dung');
     const r = await runBotById(ctx, second, input, { fetch: ok('chào'), cipher });
-    expect(r).toEqual({ ok: true, text: 'chào', botName: 'Second' });
+    expect(r).toMatchObject({ ok: true, text: 'chào', botName: 'Second' });
   });
   it('NOT_FOUND / PAUSED / NO_KEY, không tự đổi bot', async () => {
     add('Good', 'cskh');

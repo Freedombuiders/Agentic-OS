@@ -2,11 +2,11 @@ import { Hono } from 'hono';
 import { CareAssignBulkSchema, CareSimulateBodySchema, CareReactBodySchema, CareStickerSendBodySchema, type CareMember, type CareStickerItem, CareAssignmentSchema, CareRulesSchema, type CareActivity, type CareAction, CareDraftApproveBodySchema, CareSendBodySchema, CareThreadPatchSchema, type CareBotImage, type CareDraft, type CareMessage, type CareThread } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { getZaloManager } from '../zalo/registry.js';
-import { botImageFile, runBotTurn, simulateBotTurn } from './bot.js';
+import { botImageFile, loadBotImages, runBotTurn, simulateBotTurn } from './bot.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { botExists, getAssignment, resolveEffective, setAssignment } from './assignment.js';
-import { sendInConversation, sendStickerInConversation } from './outbox.js';
+import { botExists, getAssignment, modeFromDb, modeToDb, resolveEffective, setAssignment } from './assignment.js';
+import { sendImagesInConversation, sendInConversation, sendStickerInConversation } from './outbox.js';
 import { RECALL_WINDOW_MS } from '../zalo/chat-util.js';
 import { getBotStatus, getCareRules, setCareRules, logActivity } from './settings.js';
 import { wireCare } from './wire.js';
@@ -36,7 +36,7 @@ function toThread(ctx: ServerContext, r: any, withAvatars = true): CareThread {
   const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : r.preview_kind === 'sticker' ? 'Sticker' : r.preview_kind === 'video' ? 'Video' : 'Tin đính kèm'}]` : '');
   return {
     id: r.id, accountId: r.account_id, kind: r.kind, name: r.name || (r.kind === 'group' ? `Nhóm ${String(r.id)}` : `Khách ${String(r.id)}`), avatar: r.avatar, phone: r.phone, memberCount: r.member_count ?? null,
-    preview, lastMessageAt: r.last_message_at, unread: r.unread, status: r.status, aiMode: effective.mode, botId: r.bot_id, aiModeOverride: r.ai_mode_override, effective,
+    preview, lastMessageAt: r.last_message_at, unread: r.unread, status: r.status, aiMode: effective.mode, botId: r.bot_id, aiModeOverride: modeFromDb(r.ai_mode_override), effective,
     needsHuman: !!r.needs_human, optedOut: !!r.opted_out, hasDraft: !!r.has_draft, note: r.note,
     memberAvatars: r.kind === 'group' && withAvatars ? memberAvatars(ctx, r.account_id, r.thread_id) : [],
   };
@@ -53,7 +53,7 @@ function parseImages(j: string | null | undefined): CareBotImage[] {
 const toDraft = (d: any): CareDraft => ({ id: d.id, conversationId: d.conversation_id, text: d.text, revision: d.revision, source: d.source === 'bot' ? 'bot' : 'manual-request', createdAt: d.created_at, images: parseImages(d.images_json) });
 
 const ACTION_OF: Record<string, CareAction> = {
-  'reply-draft': 'draft', skip: 'skip', handoff: 'handoff', 'bot-error': 'error', 'no-bot': 'error', 'bad-json': 'error',
+  'reply-sent': 'sent', 'reply-draft': 'draft', skip: 'skip', handoff: 'handoff', 'bot-error': 'error', 'no-bot': 'error', 'bad-json': 'error', 'send-error': 'error',
 };
 
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -210,7 +210,7 @@ export function careRoutes(ctx: ServerContext): Hono {
     const v = p.data;
     if (v.botId && !botExists(ctx, v.botId)) return c.json({ error: 'Bot này không còn tồn tại.' }, 400);
     db.transaction(() => {
-      if (v.aiMode !== undefined) db.prepare('UPDATE care_conversations SET ai_mode_override=? WHERE id=?').run(v.aiMode, id);
+      if (v.aiMode !== undefined) db.prepare('UPDATE care_conversations SET ai_mode_override=? WHERE id=?').run(v.aiMode === null ? null : modeToDb(v.aiMode), id);
       if (v.botId !== undefined) db.prepare('UPDATE care_conversations SET bot_id=? WHERE id=?').run(v.botId, id);
       if (v.status) db.prepare('UPDATE care_conversations SET status=? WHERE id=?').run(v.status, id);
       if (v.note !== undefined) db.prepare('UPDATE care_conversations SET note=? WHERE id=?').run(v.note, id);
@@ -339,16 +339,15 @@ export function careRoutes(ctx: ServerContext): Hono {
       logActivity(ctx, d.conversation_id, 'draft-approved', text === d.text ? 'Gửi nguyên văn' : 'Sửa rồi gửi');
       // Chữ đã đi thì gửi tiếp từng ảnh (mỗi ảnh một requestId riêng nên thử lại không gửi trùng).
       const keep = p.data.images;
-      const imageErrors: string[] = [];
       const imgs = parseImages(d.images_json).filter((im) => !keep || keep.includes(im.slug));
-      for (const [i, im] of imgs.entries()) {
-        const file = botImageFile(ctx, im.slug);
-        if (!file) { imageErrors.push(`${im.name}: không còn file ảnh.`); continue; }
+      // Tất cả ảnh đi trong MỘT tin Zalo (một khối ảnh), một requestId nên thử lại không gửi trùng.
+      const { files, errors: imageErrors } = loadBotImages(ctx, imgs);
+      if (files.length) {
         try {
-          const ir = await sendInConversation(ctx, getZaloManager(ctx), d.conversation_id, '', 'approved', `${p.data.requestId}:img:${i}`, { data: fs.readFileSync(file), filename: `${im.slug}${path.extname(file).toLowerCase()}`, kind: 'image' });
-          if (ir.status !== 200) imageErrors.push(`${im.name}: ${ir.body.ok ? 'lỗi' : ir.body.error}`);
+          const ir = await sendImagesInConversation(ctx, getZaloManager(ctx), d.conversation_id, files, 'approved', `${p.data.requestId}:imgs`);
+          if (ir.status !== 200) imageErrors.push(`Gửi ${files.length} ảnh: ${ir.body.ok ? 'lỗi' : ir.body.error}`);
         } catch (e) {
-          imageErrors.push(`${im.name}: ${e instanceof Error ? e.message : 'lỗi gửi ảnh'}`);
+          imageErrors.push(`Gửi ${files.length} ảnh: ${e instanceof Error ? e.message : 'lỗi gửi ảnh'}`);
         }
       }
       if (imageErrors.length) logActivity(ctx, d.conversation_id, 'image-error', imageErrors.join('; ').slice(0, 200));
@@ -401,7 +400,7 @@ export function careRoutes(ctx: ServerContext): Hono {
     const page = rows.slice(0, limit);
     const activity = page.map((a): CareActivity => {
       const [botName, src] = typeof a.used === 'string' ? a.used.split(' · nguồn: ') : [null, null];
-      const needsBot = a.kind === 'reply-draft' || a.kind === 'handoff' || a.kind === 'bad-json' || a.kind === 'bot-error';
+      const needsBot = a.kind === 'reply-sent' || a.kind === 'reply-draft' || a.kind === 'handoff' || a.kind === 'bad-json' || a.kind === 'bot-error';
       return {
         id: a.id, conversationId: a.conversation_id, kind: a.kind, reason: a.reason.replace(/^[A-Za-z_-]+: /, ''), at: a.at,
         action: ACTION_OF[a.kind] ?? 'other', account: a.account_label ?? null, thread: a.thread_name ?? (a.conversation_id ? `Hội thoại ${a.conversation_id}` : null),

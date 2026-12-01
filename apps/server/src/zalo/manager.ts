@@ -28,7 +28,7 @@ export interface SendOpts { quote?: ZaloQuote; mentions?: ZaloMention[]; urgency
 export type ActionResult = { ok: true } | { ok: false; code: ZaloSendCode; message: string };
 
 export type SendResult =
-  | { ok: true; extId: string; sentAt: string }
+  | { ok: true; extId: string; sentAt: string; /** Gửi nhiều ảnh một lượt: id Zalo của từng ảnh, theo thứ tự. */ extIds?: string[] }
   | { ok: false; code: ZaloSendCode; message: string };
 
 interface Live {
@@ -178,7 +178,7 @@ export class ZaloManager {
       const enc = this.cipher.encrypt(JSON.stringify(creds));
       const had = this.ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId);
       if (had) this.ctx.db.prepare('UPDATE zalo_accounts SET session_enc=?, label=? WHERE id=?').run(enc, label, accountId);
-      else this.ctx.db.prepare('INSERT INTO zalo_accounts (id, label, session_enc) VALUES (?, ?, ?)').run(accountId, label, enc);
+      else this.ctx.db.prepare('INSERT INTO zalo_accounts (id, label, session_enc, warmup_enabled) VALUES (?, ?, ?, 0)').run(accountId, label, enc); // chủ chọn chạy tối đa: không nuôi nick
       s.accountId = accountId;
       this.finishLogin(s.id, 'ok', null);
       this.attach(accountId, api);
@@ -274,14 +274,16 @@ export class ZaloManager {
 
   // ---------- gửi ----------
 
-  async send(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment, opts: SendOpts = {}): Promise<SendResult> {
+  /** attachment là mảng: gửi nhiều ảnh trong MỘT tin (Zalo gom thành một khối ảnh), tính 1 tin vào hạn mức. */
+  async send(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment | SendAttachment[], opts: SendOpts = {}): Promise<SendResult> {
     const l = this.liveOf(accountId);
     const run = l.chain.then(() => this.doSend(accountId, threadId, text, actor, attachment, opts));
     l.chain = run.catch(() => undefined);
     return run;
   }
 
-  private async doSend(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment, opts: SendOpts = {}): Promise<SendResult> {
+  private async doSend(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment | SendAttachment[], opts: SendOpts = {}): Promise<SendResult> {
+    const files = attachment === undefined ? [] : Array.isArray(attachment) ? attachment : [attachment];
     const db = this.ctx.db;
     const acc = db.prepare('SELECT * FROM zalo_accounts WHERE id=?').get(accountId) as AccountLimitRow | undefined;
     if (!acc) return { ok: false, code: 'NOT_CONNECTED', message: 'Không tìm thấy nick Zalo.' };
@@ -299,14 +301,15 @@ export class ZaloManager {
       if (opts.sticker && !l.api.sendSticker) return { ok: false, code: 'ERROR', message: 'Bản Zalo này chưa hỗ trợ gửi sticker.' };
       const res = opts.sticker
         ? await l.api.sendSticker!(opts.sticker, th.peer_id, type).then((r) => ({ message: r, attachment: undefined }))
-        : attachment
-          ? await l.api.sendMessage({ msg: text, attachments: [{ data: attachment.data, filename: attachment.filename, metadata: { totalSize: attachment.data.length, ...(imageSize(attachment.data) ?? {}) } }], ...extra }, th.peer_id, type)
+        : files.length
+          ? await l.api.sendMessage({ msg: text, attachments: files.map((f) => ({ data: f.data, filename: f.filename, metadata: { totalSize: f.data.length, ...(imageSize(f.data) ?? {}) } })), ...extra }, th.peer_id, type)
           : Object.keys(extra).length > 0
             ? await l.api.sendMessage({ msg: text, ...extra }, th.peer_id, type)
             : await l.api.sendMessage(text, th.peer_id, type);
       const extId = String(res?.message?.msgId ?? res?.attachment?.[0]?.msgId ?? `local-${crypto.randomUUID()}`);
       recordSent(db, accountId, threadId, now);
-      return { ok: true, extId, sentAt: now.toISOString() };
+      const extIds = files.length > 1 ? files.map((_, i) => String(res?.attachment?.[i]?.msgId ?? `local-${crypto.randomUUID()}`)) : undefined;
+      return { ok: true, extId, sentAt: now.toISOString(), ...(extIds ? { extIds } : {}) };
     } catch (e) {
       const isApi = (e as { constructor?: { name?: string } })?.constructor?.name === 'ZaloApiError';
       if (isApi) {
@@ -344,6 +347,27 @@ export class ZaloManager {
     });
     l.chain = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Hiện "đang soạn tin…" trong hội thoại. Không qua hàng gửi, không tính hạn mức; im lặng bỏ qua khi nick
+   * chưa kết nối, khoá/tắt gửi hoặc khách đã từ chối. Trả true nếu đã gửi được.
+   */
+  async typing(accountId: string, threadId: number): Promise<boolean> {
+    try {
+      const l = this.liveOf(accountId);
+      if (!l.api?.sendTypingEvent || l.connection !== 'connected') return false;
+      const db = this.ctx.db;
+      const acc = db.prepare('SELECT * FROM zalo_accounts WHERE id=?').get(accountId) as AccountLimitRow | undefined;
+      if (!acc || acc.locked_reason || !acc.send_enabled) return false;
+      if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(accountId, threadId)) return false;
+      const th = db.prepare('SELECT peer_id, kind FROM zalo_threads WHERE id=? AND account_id=?').get(threadId, accountId) as { peer_id: string; kind: string } | undefined;
+      if (!th) return false;
+      await l.api.sendTypingEvent(th.peer_id, th.kind === 'group' ? 1 : 0);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Thả cảm xúc lên tin (emoji null = bỏ cảm xúc của mình). */

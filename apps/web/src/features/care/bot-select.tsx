@@ -90,8 +90,8 @@ export function ModeSelect({ value, onChange, noneLabel, id }: { value: CareAiMo
       <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         {noneLabel ? <SelectItem value={NONE}>{noneLabel}</SelectItem> : null}
-        <SelectItem value="observe">{MODE_LABEL.observe}</SelectItem>
-        <SelectItem value="draft">{MODE_LABEL.draft}</SelectItem>
+        <SelectItem value="on">Bot: {MODE_LABEL.on}</SelectItem>
+        <SelectItem value="off">Bot: {MODE_LABEL.off}</SelectItem>
       </SelectContent>
     </Select>
   )

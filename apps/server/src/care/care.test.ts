@@ -264,6 +264,8 @@ describe('bot soạn nháp', () => {
     expect(ap.status).toBe(200);
     expect(api.sent.map((s) => s.text)).toEqual(['Mẫu đỏ còn nhé bạn.']);
     expect(ctx.db.prepare('SELECT status FROM care_drafts WHERE id=2').get()).toEqual({ status: 'approved' });
+    // Duyệt nháp của bot không tính là người thật trả lời: bot không phải nhường 30 phút.
+    expect((ctx.db.prepare('SELECT last_human_at_ms FROM care_conversations WHERE id=1').get() as any).last_human_at_ms).toBeNull();
   });
   it('bộ lọc rẻ: lời đáp ngắn, người thật vừa trả lời, trần ngày', async () => {
     const { ctx, mgr } = await loggedIn();
@@ -572,13 +574,15 @@ describe('ảnh sản phẩm kèm nháp', () => {
     expect(j.draft.images[0]).toMatchObject({ name: 'SP ao-do' });
     expect(j.draft.images[0].url).toMatch(/^\/api\/products\/ao-do\/anh\/anh-bia\.png/);
   });
-  it('duyệt: gửi chữ rồi ảnh; images [] thì không gửi ảnh; tập con', async () => {
+  it('duyệt: gửi chữ rồi tất cả ảnh trong MỘT tin (khối ảnh)', async () => {
     const { ctx, api } = await draftWith(['ao-do', 'ao-xanh']);
     const res = await approve(careRoutes(ctx), {});
     expect(res.status).toBe(200);
     expect((await res.json() as any).imageErrors).toEqual([]);
-    expect(api.sent.map((x) => x.text)).toEqual(['Mẫu đây bạn.', '', '']);
-    expect(api.sent.map((x) => x.attachments?.[0]?.filename)).toEqual([undefined, 'ao-do.png', 'ao-xanh.png']);
+    expect(api.sent.map((x) => x.text)).toEqual(['Mẫu đây bạn.', '']);
+    expect(api.sent[1]!.attachments!.map((a) => a.filename)).toEqual(['ao-do.png', 'ao-xanh.png']);
+    // Mỗi ảnh vẫn là một dòng tin trong app; thử lại cùng requestId không gửi trùng.
+    expect(ctx.db.prepare("SELECT COUNT(*) n FROM zalo_messages WHERE kind='image' AND sender='operator'").get()).toEqual({ n: 2 });
   });
   it('images [] và tập con', async () => {
     const a = await draftWith(['ao-do', 'ao-xanh']);

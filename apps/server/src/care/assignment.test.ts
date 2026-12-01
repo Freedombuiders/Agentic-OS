@@ -49,28 +49,28 @@ describe('thứ tự ưu tiên', () => {
     bot('d'); bot('n1'); bot('n2'); bot('c');
     ingestMessage(ctx, msg()); ingestMessage(ctx, msg({ kind: 'group', peerId: 'grp' }));
     const dm = convOf('dm1'); const gr = convOf('grp');
-    expect(resolveEffective(ctx, dm, 'me', 'dm')).toMatchObject({ botSource: 'default', botName: 'Bot d', mode: 'draft', modeSource: 'nick-dm' });
-    expect(resolveEffective(ctx, gr, 'me', 'group')).toMatchObject({ mode: 'observe', modeSource: 'nick-group' });
-    setAssignment(ctx, 'me', { dm: { botId: 'n1', mode: 'observe' }, group: { botId: 'n2', mode: 'draft', dailyCap: 5 } });
-    expect(resolveEffective(ctx, dm, 'me', 'dm')).toMatchObject({ botId: 'n1', botSource: 'nick-dm', mode: 'observe' });
-    expect(resolveEffective(ctx, gr, 'me', 'group')).toMatchObject({ botId: 'n2', botSource: 'nick-group', mode: 'draft' });
-    expect(resolveEffective(ctx, { bot_id: 'c', ai_mode_override: 'draft' }, 'me', 'dm')).toMatchObject({ botId: 'c', botSource: 'conversation', mode: 'draft', modeSource: 'conversation' });
+    expect(resolveEffective(ctx, dm, 'me', 'dm')).toMatchObject({ botSource: 'default', botName: 'Bot d', mode: 'on', modeSource: 'nick-dm' });
+    expect(resolveEffective(ctx, gr, 'me', 'group')).toMatchObject({ mode: 'on', modeSource: 'nick-group' });
+    setAssignment(ctx, 'me', { dm: { botId: 'n1', mode: 'off' }, group: { botId: 'n2', mode: 'on', dailyCap: 5 } });
+    expect(resolveEffective(ctx, dm, 'me', 'dm')).toMatchObject({ botId: 'n1', botSource: 'nick-dm', mode: 'off' });
+    expect(resolveEffective(ctx, gr, 'me', 'group')).toMatchObject({ botId: 'n2', botSource: 'nick-group', mode: 'on' });
+    expect(resolveEffective(ctx, { bot_id: 'c', ai_mode_override: 'draft' }, 'me', 'dm')).toMatchObject({ botId: 'c', botSource: 'conversation', mode: 'on', modeSource: 'conversation' });
     // Ghi đè chỉ bot, chế độ vẫn theo nick
-    expect(resolveEffective(ctx, { bot_id: 'c', ai_mode_override: null }, 'me', 'dm')).toMatchObject({ botSource: 'conversation', mode: 'observe', modeSource: 'nick-dm' });
+    expect(resolveEffective(ctx, { bot_id: 'c', ai_mode_override: null }, 'me', 'dm')).toMatchObject({ botSource: 'conversation', mode: 'off', modeSource: 'nick-dm' });
   });
   it('hội thoại mới không chép cứng chế độ: đổi mặc định nick áp ngay', async () => {
     bot('d');
     ingestMessage(ctx, msg());
     expect(convOf('dm1').ai_mode_override).toBeNull();
-    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: null, mode: 'observe' } });
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: null, mode: 'off' } });
     m.role.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('dm1').id, { manual: false })).toMatchObject({ ok: false });
     expect(m.role).not.toHaveBeenCalled();
-    expect(acts(convOf('dm1').id).some((a) => a.kind === 'skip' && a.reason.startsWith('observe'))).toBe(true);
+    expect(acts(convOf('dm1').id).some((a) => a.kind === 'skip' && a.reason.startsWith('bot-off'))).toBe(true);
   });
   it('dùng bot ghép (runBotById) và ghi nhật ký nguồn', async () => {
     bot('n1');
-    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'draft' } });
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
     ingestMessage(ctx, msg());
     m.byId.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('dm1').id, { manual: false })).toMatchObject({ ok: true, action: 'reply' });
@@ -81,10 +81,10 @@ describe('thứ tự ưu tiên', () => {
 });
 
 describe('nhóm', () => {
-  const groupDraft = () => setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: 'd', mode: 'draft', dailyCap: 2 } });
+  const groupDraft = () => setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: 'd', mode: 'on', dailyCap: 2 } });
   it('nhóm chưa giao bot -> không soạn, không rơi về bot mặc định', async () => {
     bot('d');
-    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: null, mode: 'draft', dailyCap: 5 } });
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: null, mode: 'on', dailyCap: 5 } });
     ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true }));
     expect(resolveEffective(ctx, convOf('grp'), 'me', 'group')).toMatchObject({ botId: null, botName: null });
     expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: false });
@@ -95,7 +95,7 @@ describe('nhóm', () => {
   });
   it('giao từng nhóm cho bot khác nhau qua POST /threads/assign', async () => {
     bot('b1'); bot('b2');
-    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'draft' }, group: { botId: null, mode: 'draft', dailyCap: 5 } });
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: null, mode: 'on', dailyCap: 5 } });
     ingestMessage(ctx, msg({ kind: 'group', peerId: 'g1', mentionsMe: true }));
     ingestMessage(ctx, msg({ kind: 'group', peerId: 'g2', mentionsMe: true }));
     ingestMessage(ctx, msg({ kind: 'group', peerId: 'g3', mentionsMe: true }));
@@ -173,7 +173,7 @@ describe('nhóm', () => {
 describe('bot ghép bị paused / xoá', () => {
   it('paused -> lỗi, không đổi sang bot khác', async () => {
     bot('p', { paused: 1 }); bot('d');
-    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'p', mode: 'draft' } });
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'p', mode: 'on' } });
     ingestMessage(ctx, msg());
     m.byId.mockImplementation(real.runBotById);
     const r = await runBotTurn(ctx, convOf('dm1').id, { manual: false });
@@ -184,7 +184,7 @@ describe('bot ghép bị paused / xoá', () => {
   });
   it('bị xoá -> về bot mặc định, có nhật ký', async () => {
     bot('d');
-    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'gone', mode: 'draft' } });
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'gone', mode: 'on' } });
     ingestMessage(ctx, msg());
     m.role.mockResolvedValue(REPLY);
     expect(await runBotTurn(ctx, convOf('dm1').id, { manual: false })).toMatchObject({ ok: true });
@@ -199,15 +199,15 @@ describe('API', () => {
     bot('n1');
     ingestMessage(ctx, msg());
     const app = careRoutes(ctx);
-    const put = await app.request('/accounts/me/assignment', { method: 'PUT', body: JSON.stringify({ dm: { botId: 'n1', mode: 'observe' }, group: { botId: null, mode: 'observe', dailyCap: 7 } }) });
+    const put = await app.request('/accounts/me/assignment', { method: 'PUT', body: JSON.stringify({ dm: { botId: 'n1', mode: 'off' }, group: { botId: null, mode: 'off', dailyCap: 7 } }) });
     expect(put.status).toBe(200);
     expect((await (await app.request('/accounts/me/assignment')).json() as any).group.dailyCap).toBe(7);
-    expect((await app.request('/accounts/me/assignment', { method: 'PUT', body: JSON.stringify({ dm: { botId: 'nope', mode: 'draft' }, group: { botId: null, mode: 'observe', dailyCap: 7 } }) })).status).toBe(400);
+    expect((await app.request('/accounts/me/assignment', { method: 'PUT', body: JSON.stringify({ dm: { botId: 'nope', mode: 'on' }, group: { botId: null, mode: 'off', dailyCap: 7 } }) })).status).toBe(400);
     const id = convOf('dm1').id;
-    const r = await (await app.request(`/threads/${id}`, { method: 'PATCH', body: JSON.stringify({ aiMode: 'draft' }) })).json() as any;
-    expect(r.thread).toMatchObject({ aiMode: 'draft', aiModeOverride: 'draft', botId: null, effective: { botId: 'n1', botName: 'Bot n1', botSource: 'nick-dm', modeSource: 'conversation' } });
+    const r = await (await app.request(`/threads/${id}`, { method: 'PATCH', body: JSON.stringify({ aiMode: 'on' }) })).json() as any;
+    expect(r.thread).toMatchObject({ aiMode: 'on', aiModeOverride: 'on', botId: null, effective: { botId: 'n1', botName: 'Bot n1', botSource: 'nick-dm', modeSource: 'conversation' } });
     const r2 = await (await app.request(`/threads/${id}`, { method: 'PATCH', body: JSON.stringify({ aiMode: null, botId: null }) })).json() as any;
-    expect(r2.thread).toMatchObject({ aiMode: 'observe', aiModeOverride: null });
+    expect(r2.thread).toMatchObject({ aiMode: 'off', aiModeOverride: null });
   });
 });
 
@@ -249,3 +249,165 @@ describe('giả lập', () => {
   });
 });
 
+
+describe('bot bật: tự trả lời lên Zalo', () => {
+  const okImgs = () => vi.fn(async () => ({ status: 200 as const, body: { ok: true as const, messageId: 1, duplicate: false } }));
+  const okSend = () => vi.fn(async () => ({ status: 200 as const, body: { ok: true as const, messageId: 99, duplicate: false } }));
+  it('gửi thẳng, hiện đang soạn, không để lại nháp', async () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+    ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue(REPLY);
+    const deliver = { typing: vi.fn(async () => true), send: okSend(), sendImages: okImgs() };
+    const id = convOf('dm1').id;
+    expect(await runBotTurn(ctx, id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'sent', messageId: 99 });
+    expect(deliver.typing).toHaveBeenCalled();
+    expect(deliver.send).toHaveBeenCalledTimes(1);
+    expect((deliver.send.mock.calls[0] as unknown[])[1]).toBe('dạ ok');
+    expect(ctx.db.prepare("SELECT COUNT(*) n FROM care_drafts WHERE conversation_id=?").get(id)).toEqual({ n: 0 });
+    expect(acts(id).some((a) => a.kind === 'reply-sent')).toBe(true);
+  });
+  it('gửi bị chặn -> lưu nháp và ghi lý do', async () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+    ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue(REPLY);
+    const deliver = { typing: vi.fn(async () => false), send: vi.fn(async () => ({ status: 422 as const, body: { ok: false as const, code: 'SEND_OFF', error: 'tắt gửi' } })), sendImages: okImgs() };
+    const id = convOf('dm1').id;
+    expect(await runBotTurn(ctx, id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'reply' });
+    expect(ctx.db.prepare("SELECT COUNT(*) n FROM care_drafts WHERE conversation_id=? AND status='open'").get(id)).toEqual({ n: 1 });
+    expect(acts(id).find((a) => a.kind === 'send-error')!.reason).toContain('SEND_OFF');
+  });
+  it('nhóm: trả lời trích đúng tin vừa @nhắc nick', async () => {
+    bot('d');
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: 'd', mode: 'on', dailyCap: 5 } });
+    ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true, text: '@nick alo' }));
+    ingestMessage(ctx, msg({ kind: 'group', text: 'chuyện khác' }));
+    m.byId.mockResolvedValue(REPLY);
+    const deliver = { typing: vi.fn(async () => true), send: okSend(), sendImages: okImgs() };
+    const id = convOf('grp').id;
+    expect(await runBotTurn(ctx, id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'sent' });
+    const mentioned = ctx.db.prepare("SELECT id FROM zalo_messages WHERE text='@nick alo'").get() as { id: number };
+    expect((deliver.send.mock.calls[0] as unknown[])[4]).toEqual({ replyToId: mentioned.id });
+  });
+  it('"Nhờ bot soạn" (manual) vẫn chỉ lưu nháp, không gửi', async () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+    ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue(REPLY);
+    const deliver = { typing: vi.fn(async () => true), send: okSend(), sendImages: okImgs() };
+    expect(await runBotTurn(ctx, convOf('dm1').id, { manual: true, deliver })).toMatchObject({ ok: true, action: 'reply' });
+    expect(deliver.send).not.toHaveBeenCalled();
+    expect(deliver.typing).not.toHaveBeenCalled();
+  });
+});
+
+describe('bot bật: nhờ người thật', () => {
+  const HANDOFF = { ok: true, text: '{"action":"handoff","text":"Dạ để em hỏi lại rồi báo mình nhé","reason":"thiếu thông tin"}', botName: 'B' };
+  const okImgs = () => vi.fn(async () => ({ status: 200 as const, body: { ok: true as const, messageId: 1, duplicate: false } }));
+  const okSend = () => vi.fn(async () => ({ status: 200 as const, body: { ok: true as const, messageId: 7, duplicate: false } }));
+  it('nhóm: nhắn câu báo hỏi lại, không khoá nhóm', async () => {
+    bot('d');
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: 'd', mode: 'on', dailyCap: 5 } });
+    ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true }));
+    m.byId.mockResolvedValue(HANDOFF);
+    const deliver = { typing: vi.fn(async () => true), send: okSend(), sendImages: okImgs() };
+    expect(await runBotTurn(ctx, convOf('grp').id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'handoff' });
+    expect((deliver.send.mock.calls[0] as unknown[])[1]).toBe('Dạ để em hỏi lại rồi báo mình nhé');
+    expect(convOf('grp').needs_human).toBe(0);
+  });
+  it('chat 1-1: nhắn câu báo hỏi lại rồi chờ người thật', async () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+    ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue(HANDOFF);
+    const deliver = { typing: vi.fn(async () => true), send: okSend(), sendImages: okImgs() };
+    expect(await runBotTurn(ctx, convOf('dm1').id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'handoff' });
+    expect(deliver.send).toHaveBeenCalledTimes(1);
+    expect(convOf('dm1').needs_human).toBe(1);
+  });
+});
+
+describe('trả lời bù sau khi khởi động lại', () => {
+  it('chỉ hẹn hội thoại có tin khách còn mới và chưa xử lý', async () => {
+    const { catchUpBotTurns, cancelAllBotTimers } = await import('./bot.js');
+    const now = Date.now();
+    ingestMessage(ctx, msg({ peerId: 'fresh', sentAtMs: now - 60_000 }));
+    ingestMessage(ctx, msg({ peerId: 'old', sentAtMs: now - 3600_000 }));
+    ingestMessage(ctx, msg({ peerId: 'mine', sentAtMs: now - 60_000 }));
+    ingestMessage(ctx, msg({ peerId: 'mine', isSelf: true, sentAtMs: now - 30_000 }));
+    cancelAllBotTimers();
+    expect(catchUpBotTurns(ctx, 'me', undefined, now)).toBe(1);
+    cancelAllBotTimers();
+  });
+});
+
+describe('một luồng GenBot cho mỗi hội thoại', () => {
+  const R = (thread: string, extra: Record<string, unknown> = {}) => ({ ok: true, text: '{"action":"skip","reason":"x"}', botName: 'B', botDbId: 'n1', thread, chars: 100, ...extra });
+  const setup = () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+  };
+  it('lượt sau dùng lại luồng, chỉ gửi tin mới, không gửi lại lời dặn', async () => {
+    setup();
+    ingestMessage(ctx, msg({ text: 'tin một' }));
+    m.byId.mockResolvedValueOnce(R('t-1'));
+    await runBotTurn(ctx, convOf('dm1').id, { manual: false });
+    const first = m.byId.mock.calls[0]![2];
+    expect(first.thread).toBeUndefined();
+    expect(first.system).toContain('Quy tắc');
+    ingestMessage(ctx, msg({ text: 'tin hai' }));
+    m.byId.mockResolvedValueOnce(R('t-1'));
+    await runBotTurn(ctx, convOf('dm1').id, { manual: false });
+    const second = m.byId.mock.calls[1]![2];
+    expect(second).toMatchObject({ thread: 't-1', system: '' });
+    expect(second.prompt).toContain('tin hai');
+    expect(second.prompt).not.toContain('tin một');
+    expect(ctx.db.prepare('SELECT thread, turns FROM care_bot_threads').get()).toEqual({ thread: 't-1', turns: 2 });
+  });
+  it('luồng đầy thì mở luồng mới với đủ lời dặn', async () => {
+    setup();
+    ingestMessage(ctx, msg());
+    const id = convOf('dm1').id;
+    ctx.db.prepare('INSERT INTO care_bot_threads (conversation_id, bot_db_id, thread, turns, chars, last_msg_id, created_ms) VALUES (?,?,?,?,?,?,?)').run(id, 'n1', 't-old', 30, 1000, 0, Date.now());
+    m.byId.mockResolvedValueOnce(R('t-new'));
+    await runBotTurn(ctx, id, { manual: false });
+    const input = m.byId.mock.calls[0]![2];
+    expect(input.thread).toBeUndefined();
+    expect(input.system).toContain('Quy tắc');
+    expect(ctx.db.prepare('SELECT thread, turns FROM care_bot_threads').get()).toEqual({ thread: 't-new', turns: 1 });
+    expect(acts(id).some((a) => a.kind === 'thread-new')).toBe(true);
+  });
+});
+
+describe('chống hai bot của mình đáp nhau', () => {
+  it('tin @nhắc do bot của nick khác gửi thì bỏ qua; người thật nhắc thì vẫn trả lời', async () => {
+    bot('d');
+    ctx.db.prepare("INSERT INTO zalo_accounts (id,label) VALUES ('other','Nick 2')").run();
+    setAssignment(ctx, 'me', { dm: { botId: null, mode: 'on' }, group: { botId: 'd', mode: 'on', dailyCap: 5 } });
+    ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true, extId: 'bot-msg-1', text: '@nick ơi' }));
+    // Cùng tin đó, phía nick kia ghi là bot (agent) gửi.
+    const oth = Number(ctx.db.prepare("INSERT INTO zalo_threads (account_id, peer_id, kind, name) VALUES ('other','grp','group','G')").run().lastInsertRowid);
+    ctx.db.prepare("INSERT INTO zalo_messages (account_id, thread_id, ext_id, sender, kind, text, sent_at) VALUES ('other', ?, 'bot-msg-1', 'agent', 'text', '@nick ơi', datetime('now'))").run(oth);
+    expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: false });
+    expect(m.byId).not.toHaveBeenCalled();
+    expect(acts(convOf('grp').id).some((a) => a.reason.startsWith('own-bot'))).toBe(true);
+    ingestMessage(ctx, msg({ kind: 'group', mentionsMe: true, text: '@nick người thật hỏi' }));
+    m.byId.mockResolvedValue({ ...REPLY, botDbId: 'd' });
+    expect(await runBotTurn(ctx, convOf('grp').id, { manual: false })).toMatchObject({ ok: true });
+  });
+});
+
+describe('đổi sản phẩm thì mở luồng mới', () => {
+  it('lời dặn/danh mục khác dấu vân tay -> luồng mới', async () => {
+    bot('n1');
+    setAssignment(ctx, 'me', { ...getAssignment(ctx, 'me'), dm: { botId: 'n1', mode: 'on' } });
+    ingestMessage(ctx, msg());
+    const id = convOf('dm1').id;
+    ctx.db.prepare("INSERT INTO care_bot_threads (conversation_id, bot_db_id, thread, turns, chars, last_msg_id, created_ms, catalog_hash) VALUES (?,?,?,?,?,?,?,?)").run(id, 'n1', 't-old', 1, 100, 0, Date.now(), 'hash-cu');
+    m.byId.mockResolvedValueOnce({ ok: true, text: '{"action":"skip"}', botName: 'B', botDbId: 'n1', thread: 't-new', chars: 10 });
+    await runBotTurn(ctx, id, { manual: false });
+    expect(m.byId.mock.calls[0]![2].thread).toBeUndefined();
+    expect(acts(id).find((a) => a.kind === 'thread-new')!.reason).toContain('Sản phẩm hoặc lời dặn vừa đổi');
+  });
+});

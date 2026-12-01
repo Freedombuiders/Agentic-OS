@@ -116,7 +116,7 @@ export async function sendInConversation(
       .run(conv.account_id, conv.thread_id, res.extId, actor === 'auto' ? 'agent' : 'operator', attachment?.kind ?? 'text', shownText, res.sentAt,
         attachment ? (attachment.kind === 'image' ? 'chat.photo' : 'share.file') : 'webchat', Date.parse(res.sentAt), attachment ? null : JSON.stringify(text), quoteJson, urgency, conv.account_id);
     db.prepare('UPDATE zalo_threads SET last_message_at=? WHERE id=?').run(res.sentAt, conv.thread_id);
-    db.prepare("UPDATE care_conversations SET status='waiting', unread=0, last_human_at_ms=CASE WHEN ?='auto' THEN last_human_at_ms ELSE ? END WHERE id=?").run(actor, Date.parse(res.sentAt), conversationId);
+    db.prepare("UPDATE care_conversations SET status='waiting', unread=0, last_human_at_ms=CASE WHEN ? IN ('auto','approved') THEN last_human_at_ms ELSE ? END WHERE id=?").run(actor, Date.parse(res.sentAt), conversationId);
     db.prepare("UPDATE care_drafts SET status='discarded' WHERE conversation_id=? AND status='open'").run(conversationId);
     return Number(mi.lastInsertRowid);
   })();
@@ -159,9 +159,60 @@ export async function sendStickerInConversation(
       .prepare("INSERT OR IGNORE INTO zalo_messages (account_id, thread_id, ext_id, sender, kind, text, sent_at, msg_type, ts_ms, content_json, media_json, sender_uid) VALUES (?, ?, ?, ?, 'sticker', '', ?, 'chat.sticker', ?, ?, ?, ?)")
       .run(conv.account_id, conv.thread_id, res.extId, actor === 'auto' ? 'agent' : 'operator', res.sentAt, Date.parse(res.sentAt), JSON.stringify({ id: sticker.id, catId: sticker.cateId, type: sticker.type }), media, conv.account_id);
     db.prepare('UPDATE zalo_threads SET last_message_at=? WHERE id=?').run(res.sentAt, conv.thread_id);
-    db.prepare("UPDATE care_conversations SET status='waiting', unread=0, last_human_at_ms=CASE WHEN ?='auto' THEN last_human_at_ms ELSE ? END WHERE id=?").run(actor, Date.parse(res.sentAt), conversationId);
+    db.prepare("UPDATE care_conversations SET status='waiting', unread=0, last_human_at_ms=CASE WHEN ? IN ('auto','approved') THEN last_human_at_ms ELSE ? END WHERE id=?").run(actor, Date.parse(res.sentAt), conversationId);
     db.prepare("UPDATE care_drafts SET status='discarded' WHERE conversation_id=? AND status='open'").run(conversationId);
     return Number(mi.lastInsertRowid);
+  })();
+  return { status: 200, body: { ok: true, messageId, duplicate: false } };
+}
+
+/**
+ * Gửi nhiều ảnh trong MỘT tin Zalo (hiện thành một khối ảnh), idempotent theo requestId.
+ * Một ảnh thì đi như gửi ảnh thường. Mỗi ảnh vẫn lưu thành một dòng tin trong app.
+ */
+export async function sendImagesInConversation(
+  ctx: ServerContext,
+  mgr: ZaloManager,
+  conversationId: number,
+  images: SendAttachment[],
+  actor: SendActor,
+  requestId: string,
+): Promise<SendOutcome> {
+  if (images.length === 1) return sendInConversation(ctx, mgr, conversationId, '', actor, requestId, { ...images[0]!, kind: 'image' });
+  const db = ctx.db;
+  const existing = db.prepare('SELECT id, state, code, error, conversation_id FROM care_outbox WHERE request_id=?').get(requestId) as OutboxRow | undefined;
+  if (existing) return replay(ctx, existing);
+  if (!images.length) return { status: 422, body: { ok: false, code: 'ERROR', error: 'Không có ảnh để gửi.' } };
+  const conv = db
+    .prepare('SELECT c.id, c.thread_id, t.account_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?')
+    .get(conversationId) as { id: number; thread_id: number; account_id: string } | undefined;
+  if (!conv) return { status: 404, body: { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy hội thoại.' } };
+  const ins = db.prepare('INSERT OR IGNORE INTO care_outbox (request_id, conversation_id, text, actor) VALUES (?, ?, ?, ?)').run(requestId, conversationId, `[${images.length} ảnh]`, actor);
+  if (ins.changes === 0) return replay(ctx, db.prepare('SELECT id, state, code, error, conversation_id FROM care_outbox WHERE request_id=?').get(requestId) as OutboxRow);
+  const outboxId = Number(ins.lastInsertRowid);
+  let res;
+  try {
+    res = await mgr.send(conv.account_id, conv.thread_id, '', actor, images);
+  } catch (e) {
+    res = { ok: false as const, code: 'ERROR' as const, message: `Gửi lỗi: ${e instanceof Error ? e.message : String(e)}` };
+  }
+  if (!res.ok) {
+    db.prepare("UPDATE care_outbox SET state='failed', code=?, error=? WHERE id=?").run(res.code, res.message, outboxId);
+    return { status: 422, body: { ok: false, code: res.code, error: res.message } };
+  }
+  const sentAt = res.sentAt;
+  const extIds = res.extIds ?? images.map((_, i) => (i === 0 ? res.extId : `local-${requestId}-${i}`));
+  const messageId = db.transaction(() => {
+    db.prepare("UPDATE care_outbox SET state='sent' WHERE id=?").run(outboxId);
+    let first = 0;
+    const stmt = db.prepare("INSERT OR IGNORE INTO zalo_messages (account_id, thread_id, ext_id, sender, kind, text, sent_at, msg_type, ts_ms, sender_uid) VALUES (?, ?, ?, ?, 'image', ?, ?, 'chat.photo', ?, ?)");
+    images.forEach((im, i) => {
+      const r = stmt.run(conv.account_id, conv.thread_id, extIds[i], actor === 'auto' ? 'agent' : 'operator', im.filename, sentAt, Date.parse(sentAt), conv.account_id);
+      if (i === 0) first = Number(r.lastInsertRowid);
+    });
+    db.prepare('UPDATE zalo_threads SET last_message_at=? WHERE id=?').run(sentAt, conv.thread_id);
+    db.prepare("UPDATE care_conversations SET status='waiting', unread=0, last_human_at_ms=CASE WHEN ? IN ('auto','approved') THEN last_human_at_ms ELSE ? END WHERE id=?").run(actor, Date.parse(sentAt), conversationId);
+    return first;
   })();
   return { status: 200, body: { ok: true, messageId, duplicate: false } };
 }

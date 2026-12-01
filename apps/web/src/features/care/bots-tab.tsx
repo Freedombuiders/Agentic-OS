@@ -64,7 +64,7 @@ function AccountCard({ account }: { account: ZaloAccount }) {
                 <OpenInGenbot rowId={v.dm.botId} />
               </div>
               <div className="space-y-1.5">
-                <Label>Chế độ</Label>
+                <Label>Bot tự trả lời</Label>
                 <ModeSelect value={v.dm.mode} onChange={(m) => m && setV({ ...v, dm: { ...v.dm, mode: m } })} />
               </div>
             </section>
@@ -76,14 +76,14 @@ function AccountCard({ account }: { account: ZaloAccount }) {
                 <OpenInGenbot rowId={v.group.botId} />
               </div>
               <div className="space-y-1.5">
-                <Label>Chế độ</Label>
+                <Label>Bot tự trả lời</Label>
                 <ModeSelect value={v.group.mode} onChange={(m) => m && setV({ ...v, group: { ...v.group, mode: m } })} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`gr-cap-${account.id}`}>Tối đa số câu bot soạn mỗi nhóm mỗi ngày</Label>
+                <Label htmlFor={`gr-cap-${account.id}`}>Tối đa số câu bot trả lời mỗi nhóm mỗi ngày</Label>
                 <Input id={`gr-cap-${account.id}`} type="number" min={1} max={500} value={cap} onChange={(e) => setCap(e.target.value)} className="w-28" />
               </div>
-              <p className="text-xs text-muted-foreground">Chỉ soạn khi có người @nhắc nick hoặc trả lời tin của nick.</p>
+              <p className="text-xs text-muted-foreground">Chỉ trả lời khi có người @nhắc nick hoặc trả lời tin của nick. Bật = bot tự trả lời lên Zalo (trong giới hạn tin/ngày, giờ nghỉ); Tắt = bot không trả lời. Mặc định là Bật.</p>
             </section>
           </div>
         )}
