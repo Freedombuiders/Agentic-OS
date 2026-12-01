@@ -1,6 +1,29 @@
-# AIOS-Lite
+<p align="center">
+  <img src="docs/assets/agentic-os-banner.jpg" alt="Founder Agentic OS: hệ điều hành nơi con người và AI Agents cùng làm việc" width="100%">
+</p>
 
-Ứng dụng chạy trên máy cá nhân cho chủ cửa hàng nhỏ: chăm sóc khách qua Zalo, quản lý khách (CRM), theo dõi kênh mẫu (Dream 100), làm nội dung marketing. Mọi agent AI là bot GenBot, gọi qua Bot API.
+<h1 align="center">Founder Agentic OS</h1>
+
+<p align="center">
+  <b>Agent Stack OS giúp founder tăng trưởng gấp 10 lần</b><br>
+  bằng cách tạo ra hàng loạt agent và điều phối chúng làm việc cùng nhau.
+</p>
+
+<p align="center">
+  🚀 <b>Build</b> your AI Workforce &nbsp;·&nbsp; ⚙️ <b>Automate</b> your operations &nbsp;·&nbsp; 📈 <b>Scale</b> your business
+</p>
+
+| | |
+|---|---|
+| 🤖 **AI Workforce** | Mỗi agent là một bot GenBot có vai trò riêng: chăm sóc khách, nội dung, trợ lý |
+| ⚡ **Workflows & Automation** | Quy tắc tự động, lịch quét mỗi sáng, hàng đợi việc cho agent |
+| 🧠 **Knowledge & Memory** | Kho hook, ý tưởng, phân tích video, giọng thương hiệu của chính bạn |
+| 📊 **Business Operations** | Chăm sóc Zalo, khách hàng (CRM), Dream 100, Marketing |
+| 🧩 **Apps & Integrations** | GenBot, Zalo, YouTube, TikTok, Facebook |
+
+---
+
+Ứng dụng chạy trên máy cá nhân: chăm sóc khách qua Zalo, quản lý khách (CRM), theo dõi kênh mẫu (Dream 100), làm nội dung marketing. Mọi agent AI là bot GenBot, gọi qua Bot API.
 
 Đây là bản làm lại từ đầu (React 19 + Hono + SQLite). Code cũ (Preact, kiến trúc module SDK) nằm ở `old/`, giữ làm tài liệu tham khảo.
 
