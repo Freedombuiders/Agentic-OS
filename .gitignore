@@ -5,3 +5,6 @@ data/
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Code cũ chỉ để tham chiếu trên máy, không đưa lên repo (sẽ xoá khi làm xong bản mới).
+old/

@@ -1,6 +1,0 @@
-.wrangler/
-.dev.vars
-*.pem
-*.key
-dist/
-*.jwk.json
