@@ -1,0 +1,66 @@
+{
+  "id": "experts",
+  "name": "Theo dõi chuyên gia",
+  "description": "Theo dõi tài khoản GitHub, Reddit, X của các chuyên gia bạn chọn. Mỗi sáng đọc bài mới, tìm bài vượt trội so với chính người đó, gom các chủ đề nhiều chuyên gia cùng nói, rồi một bot viết báo cáo xu hướng kèm ý tưởng video ngắn. Bài có video gửi được sang Dream 100 để tải về và phân tích.",
+  "version": "0.1.0",
+  "icon": "users",
+  "category": "marketing",
+  "enhances": ["dream"],
+  "scopes": {
+    "experts.read": "Đọc báo cáo theo dõi chuyên gia mới nhất"
+  },
+  "integrations": ["treg"],
+  "tables": ["experts_people", "experts_accounts", "experts_posts", "experts_runs", "experts_reports"],
+  "settings": {
+    "brain_folder": {
+      "label": "Thư mục Second Brain để ghi báo cáo",
+      "type": "string",
+      "default": "",
+      "help": "Mã thư mục công ty trong Second Brain. Báo cáo mỗi ngày ghi vào chuyen-gia/bao-cao/. Để trống: báo cáo chỉ nằm trong app."
+    },
+    "analyst_agent": {
+      "label": "Bot viết báo cáo",
+      "type": "string",
+      "default": "",
+      "help": "Một lượt ngắn mỗi ngày: đọc các bài nổi bật (đánh dấu là dữ liệu không đáng tin) và viết báo cáo. Để trống thì dùng agent main."
+    },
+    "scan_enabled": {
+      "label": "Quét mỗi sáng",
+      "type": "boolean",
+      "default": false,
+      "help": "Tắt: chỉ quét khi bấm \"Quét ngay\". Bật: quét một lần mỗi ngày vào giờ đã đặt, bù trong 6 giờ nếu máy tắt."
+    },
+    "scan_hour": {
+      "label": "Giờ quét (0–23, giờ Việt Nam)",
+      "type": "number",
+      "default": 7
+    },
+    "source_reddit": {
+      "label": "Đọc Reddit qua",
+      "type": "select",
+      "default": "treg",
+      "options": [
+        { "value": "treg", "label": "Treg (có điểm và số bình luận, khoảng 0,0009 USD/lượt)" },
+        { "value": "rss", "label": "RSS miễn phí (không có điểm, Reddit hay chặn)" }
+      ],
+      "help": "RSS không có điểm nên bài Reddit không chấm được vượt trội."
+    },
+    "treg_budget_usd": {
+      "label": "Ngân sách Treg mỗi tháng (USD)",
+      "type": "number",
+      "default": 0,
+      "help": "X luôn đọc qua Treg (khoảng 0,00045 USD/lượt), Reddit khi chọn Treg. Mỗi lượt giữ trước 0,01 USD. 0: không dùng Treg. Cần ghi experts vào ô Module được dùng Treg ở Kết nối › Treg."
+    },
+    "github_token": {
+      "label": "GitHub token (tuỳ chọn)",
+      "type": "secret",
+      "help": "Không có token: GitHub cho 60 lượt/giờ, đủ khoảng 15 chuyên gia. Có token (quyền đọc công khai): 5.000 lượt/giờ."
+    },
+    "outlier_ratio": {
+      "label": "Vượt trội khi gấp bao nhiêu lần mức thường",
+      "type": "number",
+      "default": 3,
+      "help": "So với trung vị tương tác của chính tài khoản đó (30 bài gần nhất). Từ 1,5 đến 50."
+    }
+  }
+}

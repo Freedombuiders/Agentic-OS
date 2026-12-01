@@ -1,0 +1,50 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { loadEnv } from './env.js';
+loadEnv();
+const { createApp } = await import('./app.js');
+const { openDb } = await import('./db.js');
+
+const { ROOT } = await import('./env.js');
+const { zaloFeature } = await import('./zalo/feature.js');
+const { dreamFeature } = await import('./dream/feature.js');
+const { marketingFeature } = await import('./marketing/feature.js');
+const { genbotFeature } = await import('./genbot/supervisor.js');
+type Ctx = import('./context.js').ServerContext;
+
+const port = Number(process.env.AIOS_PORT) || 4480;
+const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
+const app = createApp({ ctx });
+
+// Bản build: server phục vụ luôn giao diện apps/web/dist, nên chỉ cần một lệnh `npm start` và một cổng.
+const webDist = path.resolve(import.meta.dirname, '../../web/dist');
+if (existsSync(path.join(webDist, 'index.html'))) {
+  const indexHtml = readFileSync(path.join(webDist, 'index.html'), 'utf8');
+  app.use('/assets/*', serveStatic({ root: path.relative(process.cwd(), webDist) }));
+  app.use('/favicon.svg', serveStatic({ root: path.relative(process.cwd(), webDist) }));
+  // Đường dẫn của React Router (/care, /dream…) đều trả index.html; /api/* không rơi vào đây.
+  app.get('*', (c) => (c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/') ? c.notFound() : c.html(indexHtml)));
+}
+serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => console.log(`AIOS server: http://127.0.0.1:${port}`));
+
+// Tiến trình nền của từng tính năng: bật sau khi server lên, tắt gọn khi nhận SIGINT/SIGTERM.
+const features = [genbotFeature, zaloFeature, dreamFeature, marketingFeature];
+for (const f of features) {
+  try {
+    await f.start(ctx);
+  } catch (e) {
+    console.error(`Không bật được tính năng ${f.name}:`, e);
+  }
+}
+let stopping = false;
+const shutdown = async () => {
+  if (stopping) return;
+  stopping = true;
+  for (const f of features.reverse()) await Promise.resolve(f.stop()).catch(() => {});
+  ctx.db.close();
+  process.exit(0);
+};
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());

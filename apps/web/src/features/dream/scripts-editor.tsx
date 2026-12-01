@@ -1,0 +1,320 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Check, Copy, Loader2, Mic, Pencil, RotateCcw, Send, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
+import { DREAM_SCRIPT_STEPS, type DreamScript, type DreamScriptStep } from '@aios/shared'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
+import { fmtViews, studioApi } from './dream-api'
+import { useDreamNav } from './dream-nav'
+import { HookPickerDialog } from './scripts-hook-picker'
+import { STEP_LABEL } from './scripts-labels'
+import { PersonaDialog } from './persona-dialog'
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra')
+
+export function ScriptEditor({ id }: { id: number }) {
+  const q = useQuery({ queryKey: ['dream', 'scripts', id], queryFn: () => studioApi.script(id) })
+  const nav = useDreamNav()
+  if (q.isLoading) return <p className="text-muted-foreground p-4 text-sm">Đang tải kịch bản…</p>
+  if (q.isError || !q.data)
+    return (
+      <div className="space-y-2 p-4">
+        <p className="text-sm">Không mở được kịch bản này.</p>
+        <Button variant="outline" onClick={() => nav.openScript(null)}>← Danh sách</Button>
+      </div>
+    )
+  return <EditorBody key={q.data.id} script={q.data} />
+}
+
+type Patch = Parameters<typeof studioApi.patchScript>[1]
+
+function EditorBody({ script }: { script: DreamScript }) {
+  const qc = useQueryClient()
+  const nav = useDreamNav()
+  const [personaOpen, setPersonaOpen] = useState(false)
+  const [title, setTitle] = useState(script.title)
+  const [topic, setTopic] = useState(script.topic)
+  const [research, setResearch] = useState(script.research)
+  const [chosen, setChosen] = useState(script.chosenHook)
+  const [body, setBody] = useState(script.body)
+
+  const put = (s: DreamScript) => {
+    qc.setQueryData(['dream', 'scripts', s.id], s)
+    void qc.invalidateQueries({ queryKey: ['dream', 'scripts'], exact: true })
+  }
+  const patch = useMutation({
+    mutationFn: (p: Patch) => studioApi.patchScript(script.id, p),
+    onSuccess: put,
+    onError: (e) => toast.error(errMsg(e)),
+  })
+  const gen = useMutation({
+    mutationFn: ({ fn }: { kind: string; fn: () => Promise<DreamScript> }) => fn(),
+    onSuccess: (s) => {
+      put(s)
+      setResearch(s.research)
+      setChosen(s.chosenHook)
+      setBody(s.body)
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  })
+  const busy = gen.isPending
+  const kind = gen.variables?.kind
+  const run = (k: string, fn: () => Promise<DreamScript>) => gen.mutate({ kind: k, fn })
+
+  // Tự lưu sau 1,2 giây không gõ.
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    const p: Patch = {}
+    if (topic !== script.topic) p.topic = topic
+    if (research !== script.research) p.research = research
+    if (!Object.keys(p).length) return
+    const t = setTimeout(() => patch.mutate(p), 1200)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topic, research])
+
+  const saveTitle = () => {
+    const t = title.trim()
+    if (!t) return setTitle(script.title)
+    if (t !== script.title) patch.mutate({ title: t })
+  }
+  const goStep = (step: DreamScriptStep) => {
+    const p: Patch = { step }
+    if (topic !== script.topic) p.topic = topic
+    if (research !== script.research) p.research = research
+    patch.mutate(p)
+  }
+  const stepIdx = DREAM_SCRIPT_STEPS.indexOf(script.step)
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-4 p-1 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={() => nav.openScript(null)}><ArrowLeft className="size-4" aria-hidden />Danh sách</Button>
+        <Input className="min-w-40 flex-1 text-base font-semibold" aria-label="Tiêu đề kịch bản" value={title} maxLength={160}
+          onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+        <Button variant="outline" size="sm" onClick={() => setPersonaOpen(true)}><Mic className="size-4" aria-hidden />Giọng của tôi</Button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Các bước">
+        {DREAM_SCRIPT_STEPS.map((s, i) => (
+          <Button key={s} role="tab" aria-selected={s === script.step} size="sm" variant={s === script.step ? 'default' : 'outline'} onClick={() => goStep(s)}>
+            <span className="opacity-70">{i + 1}</span> {STEP_LABEL[s]}
+          </Button>
+        ))}
+      </div>
+
+      {script.step === 'topic' && <TopicStep script={script} topic={topic} setTopic={setTopic} />}
+      {script.step === 'research' && <ResearchStep research={research} setResearch={setResearch} busy={busy} drafting={kind === 'research'} onDraft={() => run('research', () => studioApi.draftResearch(script.id))} />}
+      {script.step === 'hook' && (
+        <HookStep script={script} chosen={chosen} setChosen={setChosen} busy={busy} kind={kind}
+          onGenerate={(ids) => run('hooks', () => studioApi.generateHooks(script.id, ids ? { hookIds: ids } : {}))}
+          onChoose={(text) => { setChosen(text); patch.mutate({ chosenHook: text }) }}
+          onSaveChosen={() => chosen !== script.chosenHook && patch.mutate({ chosenHook: chosen })} />
+      )}
+      {script.step === 'script' && (
+        <BodyStep script={script} body={body} setBody={setBody} busy={busy} kind={kind}
+          onSaveBody={() => patch.mutateAsync({ body })}
+          onWrite={(b) => run('write', () => studioApi.writeScript(script.id, b))}
+          toHook={() => goStep('hook')} />
+      )}
+
+      <div className="flex justify-between border-t pt-3">
+        <Button variant="ghost" disabled={stepIdx === 0} onClick={() => goStep(DREAM_SCRIPT_STEPS[stepIdx - 1])}>Quay lại</Button>
+        <Button disabled={stepIdx === DREAM_SCRIPT_STEPS.length - 1} onClick={() => goStep(DREAM_SCRIPT_STEPS[stepIdx + 1])}>Tiếp tục</Button>
+      </div>
+      <PersonaDialog open={personaOpen} onOpenChange={setPersonaOpen} />
+    </div>
+  )
+}
+
+function TopicStep({ script, topic, setTopic }: { script: DreamScript; topic: string; setTopic: (s: string) => void }) {
+  return (
+    <div className="space-y-3">
+      {script.idea ? (
+        <div className="flex gap-3 rounded-lg border p-3">
+          {script.idea.thumbnail && <img src={script.idea.thumbnail} alt="" className="h-24 w-16 shrink-0 rounded object-cover" />}
+          <div className="min-w-0">
+            <p className="text-muted-foreground text-xs">Ý tưởng nguồn</p>
+            <p className="font-medium">{script.idea.title}</p>
+            <p className="text-muted-foreground mt-1 text-sm">{script.idea.summary}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-muted-foreground text-sm">Kịch bản này không gắn với ý tưởng nào.</p>
+      )}
+      <div className="space-y-1.5">
+        <label htmlFor="script-topic" className="text-sm font-medium">Thêm bối cảnh hoặc chỉnh sửa bạn muốn so với ý tưởng gốc</label>
+        <Textarea id="script-topic" rows={6} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ví dụ: nhắm tới người mới bắt đầu, nhấn mạnh chi phí thấp…" />
+      </div>
+    </div>
+  )
+}
+
+function ResearchStep({ research, setResearch, busy, drafting, onDraft }: { research: string; setResearch: (s: string) => void; busy: boolean; drafting: boolean; onDraft: () => void }) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <label htmlFor="script-research" className="text-sm font-medium">Ghi chú tư liệu của bạn (có thể bỏ qua bước này)</label>
+        <Textarea id="script-research" rows={14} value={research} onChange={(e) => setResearch(e.target.value)} placeholder="Số liệu, ví dụ, câu chuyện, nguồn bạn muốn dùng…" />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" disabled={busy} onClick={onDraft}>
+          {drafting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+          {drafting ? 'GenBot đang soạn (20–60 giây)…' : 'Nhờ GenBot soạn tư liệu'}
+        </Button>
+        <p className="text-muted-foreground text-xs">Số liệu GenBot đánh dấu &quot;(cần kiểm chứng)&quot; là bạn phải tự kiểm lại trước khi dùng. Soạn mới sẽ thay nội dung đang có.</p>
+      </div>
+    </div>
+  )
+}
+
+function HookStep({ script, chosen, setChosen, busy, kind, onGenerate, onChoose, onSaveChosen }: {
+  script: DreamScript; chosen: string; setChosen: (s: string) => void; busy: boolean; kind?: string
+  onGenerate: (ids?: number[]) => void; onChoose: (t: string) => void; onSaveChosen: () => void
+}) {
+  const [picker, setPicker] = useState(false)
+  const generating = busy && kind === 'hooks'
+  if (script.hooks.length === 0)
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+        <p className="text-muted-foreground text-sm">Chưa có hook nào. GenBot sẽ viết hook theo công thức của các video đang thắng.</p>
+        <Button size="lg" disabled={busy} onClick={() => onGenerate()}>
+          {generating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+          {generating ? 'Đang sinh hook (20–60 giây)…' : 'Sinh hook từ các mẫu đang thắng'}
+        </Button>
+        <Button variant="link" size="sm" disabled={busy} onClick={() => setPicker(true)}>Hoặc chọn mẫu từ kho hook</Button>
+        <HookPickerDialog open={picker} onOpenChange={setPicker} busy={busy} onConfirm={(ids) => { onGenerate(ids); setPicker(false) }} />
+      </div>
+    )
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => onGenerate()}>
+          {generating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}Sinh hook
+        </Button>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => setPicker(true)}>Sinh thêm từ kho hook</Button>
+        {generating && <span className="text-muted-foreground self-center text-xs">Có thể mất 20–60 giây…</span>}
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {script.hooks.map((h, i) => {
+          const on = h.text === chosen
+          return (
+            <button key={`${i}-${h.text}`} type="button" aria-pressed={on} onClick={() => onChoose(h.text)}
+              className={cn('flex gap-2 rounded-lg border p-3 text-left text-sm transition', on ? 'border-primary ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
+              {h.thumbnail && <img src={h.thumbnail} alt="" className="h-20 w-12 shrink-0 rounded object-cover" />}
+              <span className="min-w-0 flex-1">
+                {h.inspiredBy && <span className="text-muted-foreground block text-xs">Lấy cảm hứng từ {h.inspiredBy}{h.views !== null ? ` · ${fmtViews(h.views)} lượt xem` : ''}</span>}
+                <span className="mt-1 block">{h.text}</span>
+              </span>
+              {on && <Check className="text-primary size-4 shrink-0" aria-hidden />}
+            </button>
+          )
+        })}
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="script-chosen" className="text-sm font-medium">Hook đã chọn (bạn có thể sửa)</label>
+        <Textarea id="script-chosen" rows={3} value={chosen} onChange={(e) => setChosen(e.target.value)} onBlur={onSaveChosen} placeholder="Bấm một thẻ hook ở trên, hoặc tự viết hook của bạn." />
+      </div>
+      <HookPickerDialog open={picker} onOpenChange={setPicker} busy={busy} onConfirm={(ids) => { onGenerate(ids); setPicker(false) }} />
+    </div>
+  )
+}
+
+function sentences(body: string) {
+  return body.split(/\n+/).flatMap((l) => l.split(/(?<=[.!?…])\s+/)).map((s) => s.trim()).filter(Boolean)
+}
+
+function BodyStep({ script, body, setBody, busy, kind, onSaveBody, onWrite, toHook }: {
+  script: DreamScript; body: string; setBody: (s: string) => void; busy: boolean; kind?: string
+  onSaveBody: () => Promise<unknown>; onWrite: (b: { instruction?: string; rewrite?: boolean }) => void; toHook: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [msg, setMsg] = useState('')
+  const writing = busy && kind === 'write'
+  const words = script.body.trim() ? script.body.trim().split(/\s+/).length : 0
+  const seconds = Math.round(words / 2.5)
+  const send = () => {
+    const t = msg.trim()
+    if (!t || busy) return
+    setMsg('')
+    onWrite({ instruction: t })
+  }
+
+  if (!script.body.trim() && !editing)
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+        {script.chosenHook ? (
+          <>
+            <p className="text-muted-foreground text-sm">Hook đã chọn: &quot;{script.chosenHook}&quot;</p>
+            <Button size="lg" disabled={busy} onClick={() => onWrite({})}>
+              {writing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+              {writing ? 'Đang viết (20–60 giây)…' : 'Viết kịch bản'}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-muted-foreground text-sm">Bạn cần chọn một hook trước khi viết kịch bản.</p>
+            <Button onClick={toHook}>Chọn hook</Button>
+          </>
+        )}
+        <Button variant="link" size="sm" onClick={() => { setBody(''); setEditing(true) }}>Hoặc tự viết tay</Button>
+      </div>
+    )
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground text-sm">{words} từ · khoảng {seconds} giây</span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {editing ? (
+            <>
+              <Button size="sm" onClick={() => onSaveBody().then(() => setEditing(false))}>Lưu</Button>
+              <Button size="sm" variant="outline" onClick={() => { setBody(script.body); setEditing(false) }}>Huỷ</Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(true)}><Pencil className="size-4" aria-hidden />Sửa tay</Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}><RotateCcw className="size-4" aria-hidden />Viết lại từ đầu</Button>
+              <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(script.body).then(() => toast.success('Đã chép kịch bản'), () => toast.error('Không chép được'))}>
+                <Copy className="size-4" aria-hidden />Chép kịch bản
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      {editing ? (
+        <Textarea rows={18} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Nội dung kịch bản" className="text-base leading-7" />
+      ) : (
+        <div className="space-y-2 rounded-lg border p-4 text-lg leading-8">
+          {sentences(script.body).map((s, i) => <p key={i}>{s}</p>)}
+        </div>
+      )}
+      {writing && <p className="text-muted-foreground flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" aria-hidden />GenBot đang viết, có thể mất 20–60 giây…</p>}
+      <div className="flex items-end gap-2">
+        <Textarea rows={2} value={msg} onChange={(e) => setMsg(e.target.value)} disabled={busy || editing} aria-label="Bạn muốn sửa gì?" placeholder="Bạn muốn sửa gì? (Enter để gửi, Shift+Enter xuống dòng)"
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
+        <Button size="icon" aria-label="Gửi yêu cầu sửa" disabled={busy || editing || !msg.trim()} onClick={send}>
+          {writing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
+        </Button>
+      </div>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Viết lại từ đầu?</AlertDialogTitle>
+            <AlertDialogDescription>Kịch bản hiện tại sẽ bị thay bằng bản mới.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Huỷ</AlertDialogCancel>
+            <AlertDialogAction onClick={() => onWrite({ rewrite: true })}>Viết lại</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

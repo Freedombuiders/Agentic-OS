@@ -1,0 +1,121 @@
+import { useEffect, useRef } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  MktAdAccount, MktAdEntity, MktAdRecommendation, MktAdsOverview, MktChannel, MktConnection, MktPatchAdAccount,
+  MktPatchChannel, MktPost, MktSaveConnection, MktSocialOverview, MktSyncPart, MktSyncStatus,
+} from '@aios/shared'
+import { api } from '@/lib/api'
+
+const enc = encodeURIComponent
+const json = (b: unknown) => JSON.stringify(b)
+const qs = (p: Record<string, string | number | undefined>) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== '') q.set(k, String(v))
+  const s = q.toString()
+  return s ? `?${s}` : ''
+}
+
+export interface PostsFilter { channelId?: string; status?: string; from?: string; to?: string; q?: string; limit?: number }
+
+export const mktApi = {
+  connection: () => api<{ connection: MktConnection }>('/marketing/connection').then((r) => r.connection),
+  saveConnection: (b: MktSaveConnection) =>
+    api<{ connection: MktConnection }>('/marketing/connection', { method: 'PUT', body: json(b) }).then((r) => r.connection),
+  deleteConnection: () => api<{ connection: MktConnection }>('/marketing/connection', { method: 'DELETE' }),
+  sync: () => api<{ status: MktSyncStatus }>('/marketing/sync').then((r) => r.status),
+  startSync: (parts?: MktSyncPart[]) =>
+    api<{ status: MktSyncStatus }>('/marketing/sync', { method: 'POST', body: json(parts ? { parts } : {}) }).then((r) => r.status),
+  channels: () => api<{ channels: MktChannel[] }>('/marketing/channels').then((r) => r.channels),
+  patchChannel: (id: string, b: MktPatchChannel) =>
+    api<{ channel: MktChannel }>(`/marketing/channels/${enc(id)}`, { method: 'PATCH', body: json(b) }).then((r) => r.channel),
+  socialOverview: (days: number) =>
+    api<{ overview: MktSocialOverview }>(`/marketing/social/overview${qs({ days })}`).then((r) => r.overview),
+  posts: (f: PostsFilter) => api<{ posts: MktPost[] }>(`/marketing/posts${qs({ ...f })}`).then((r) => r.posts),
+  adAccounts: () => api<{ accounts: MktAdAccount[] }>('/marketing/ads/accounts').then((r) => r.accounts),
+  patchAdAccount: (id: string, b: MktPatchAdAccount) =>
+    api<{ account: MktAdAccount }>(`/marketing/ads/accounts/${enc(id)}`, { method: 'PATCH', body: json(b) }).then((r) => r.account),
+  adsOverview: (accountId: string, days: number) =>
+    api<{ overview: MktAdsOverview }>(`/marketing/ads/overview${qs({ accountId, days })}`).then((r) => r.overview),
+  adsets: (accountId: string, days: number, campaignId: string) =>
+    api<{ adsets: MktAdEntity[] }>(`/marketing/ads/adsets${qs({ accountId, days, campaignId })}`).then((r) => r.adsets),
+  recommendations: (accountId: string) =>
+    api<{ recommendations: MktAdRecommendation[] }>(`/marketing/ads/recommendations${qs({ accountId })}`).then((r) => r.recommendations),
+  actRecommendation: (id: number, action: 'done' | 'snooze' | 'reopen') =>
+    api<{ recommendation: MktAdRecommendation }>(`/marketing/ads/recommendations/${id}`, { method: 'POST', body: json({ action }) }).then((r) => r.recommendation),
+}
+
+export const useConnection = () => useQuery({ queryKey: ['mkt', 'connection'], queryFn: mktApi.connection })
+export const useChannels = () => useQuery({ queryKey: ['mkt', 'channels'], queryFn: mktApi.channels })
+export const useSocialOverview = (days: number) => useQuery({ queryKey: ['mkt', 'social', days], queryFn: () => mktApi.socialOverview(days) })
+export const usePosts = (f: PostsFilter) => useQuery({ queryKey: ['mkt', 'posts', f], queryFn: () => mktApi.posts(f) })
+export const useAdAccounts = () => useQuery({ queryKey: ['mkt', 'ad-accounts'], queryFn: mktApi.adAccounts })
+export const useAdsOverview = (accountId: string | undefined, days: number) =>
+  useQuery({ queryKey: ['mkt', 'ads', accountId, days], queryFn: () => mktApi.adsOverview(accountId!, days), enabled: !!accountId })
+export const useRecommendations = (accountId: string | undefined) =>
+  useQuery({ queryKey: ['mkt', 'recs', accountId], queryFn: () => mktApi.recommendations(accountId!), enabled: !!accountId })
+
+/** Đồng bộ: hỏi trạng thái mỗi 2 giây khi đang chạy; xong thì làm mới mọi dữ liệu marketing. */
+export function useMktSync() {
+  const qc = useQueryClient()
+  const q = useQuery({
+    queryKey: ['mkt-sync'],
+    queryFn: mktApi.sync,
+    refetchInterval: (query) => (query.state.data?.running ? 2000 : false),
+  })
+  const was = useRef(false)
+  const running = q.data?.running ?? false
+  useEffect(() => {
+    if (was.current && !running) void qc.invalidateQueries({ queryKey: ['mkt'] })
+    was.current = running
+  }, [running, qc])
+  const start = useMutation({
+    mutationFn: (parts?: MktSyncPart[]) => mktApi.startSync(parts),
+    onSuccess: (s) => qc.setQueryData(['mkt-sync'], s),
+  })
+  const lastOk = q.data?.parts.map((p) => p.lastOkAt).filter((x): x is string => !!x).sort().at(-1) ?? null
+  return { status: q.data, running: running || start.isPending, start: start.mutate, lastOk, error: start.error }
+}
+
+// ---- định dạng ----
+const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
+const nf0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
+export const fmtNum = (n: number | null | undefined) => {
+  if (n === null || n === undefined) return '—'
+  if (n >= 1_000_000) return `${nf.format(n / 1_000_000)} Tr`
+  if (n >= 10_000) return `${nf.format(n / 1_000)} N`
+  return nf0.format(n)
+}
+export const fmtInt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : nf0.format(n))
+export const fmtMoney = (n: number | null | undefined, currency: string) => {
+  if (n === null || n === undefined) return '—'
+  try {
+    const zero = ['VND', 'JPY', 'KRW'].includes(currency)
+    const s = new Intl.NumberFormat('vi-VN', { style: 'currency', currency, maximumFractionDigits: zero ? 0 : 2 }).format(n)
+    return s
+  } catch {
+    return `${nf0.format(n)} ${currency}`
+  }
+}
+export const fmtPct = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `${nf.format(n)}%`)
+export const fmtClock = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'
+export const fmtDateTime = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
+export function fmtAgo(iso: string | null): string {
+  if (!iso) return 'chưa có'
+  const d = Date.now() - new Date(iso).getTime()
+  const m = Math.floor(d / 60000)
+  if (m < 1) return 'vừa xong'
+  if (m < 60) return `${m} phút trước`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h} giờ trước`
+  return `${Math.floor(h / 24)} ngày trước`
+}
+export const PLATFORM_NAME: Record<string, string> = {
+  facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', zalo: 'Zalo', other: 'Khác',
+}
+export const POST_STATUS_LABEL: Record<string, string> = {
+  draft: 'Nháp', scheduled: 'Đã hẹn', publishing: 'Đang đăng', published: 'Đã đăng', partial: 'Đăng một phần',
+  failed: 'Đăng lỗi', cancelled: 'Đã huỷ', missed: 'Lỡ giờ',
+}
+export const ROCKET_URL = 'https://aios.rocketai.dev'

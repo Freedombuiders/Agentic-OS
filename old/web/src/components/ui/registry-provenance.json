@@ -1,0 +1,151 @@
+{
+  "retrieved": "2026-12-01",
+  "style": "new-york-v4",
+  "files": [
+    {
+      "name": "alert-dialog",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/alert-dialog.json",
+      "sourcePath": "registry/new-york-v4/ui/alert-dialog.tsx"
+    },
+    {
+      "name": "alert",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/alert.json",
+      "sourcePath": "registry/new-york-v4/ui/alert.tsx"
+    },
+    {
+      "name": "avatar",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/avatar.json",
+      "sourcePath": "registry/new-york-v4/ui/avatar.tsx"
+    },
+    {
+      "name": "badge",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/badge.json",
+      "sourcePath": "registry/new-york-v4/ui/badge.tsx"
+    },
+    {
+      "name": "breadcrumb",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/breadcrumb.json",
+      "sourcePath": "registry/new-york-v4/ui/breadcrumb.tsx"
+    },
+    {
+      "name": "button",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/button.json",
+      "sourcePath": "registry/new-york-v4/ui/button.tsx"
+    },
+    {
+      "name": "card",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/card.json",
+      "sourcePath": "registry/new-york-v4/ui/card.tsx"
+    },
+    {
+      "name": "checkbox",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/checkbox.json",
+      "sourcePath": "registry/new-york-v4/ui/checkbox.tsx"
+    },
+    {
+      "name": "collapsible",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/collapsible.json",
+      "sourcePath": "registry/new-york-v4/ui/collapsible.tsx"
+    },
+    {
+      "name": "command",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/command.json",
+      "sourcePath": "registry/new-york-v4/ui/command.tsx"
+    },
+    {
+      "name": "dialog",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/dialog.json",
+      "sourcePath": "registry/new-york-v4/ui/dialog.tsx"
+    },
+    {
+      "name": "dropdown-menu",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/dropdown-menu.json",
+      "sourcePath": "registry/new-york-v4/ui/dropdown-menu.tsx"
+    },
+    {
+      "name": "input",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/input.json",
+      "sourcePath": "registry/new-york-v4/ui/input.tsx"
+    },
+    {
+      "name": "label",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/label.json",
+      "sourcePath": "registry/new-york-v4/ui/label.tsx"
+    },
+    {
+      "name": "native-select",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/native-select.json",
+      "sourcePath": "registry/new-york-v4/ui/native-select.tsx"
+    },
+    {
+      "name": "popover",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/popover.json",
+      "sourcePath": "registry/new-york-v4/ui/popover.tsx"
+    },
+    {
+      "name": "progress",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/progress.json",
+      "sourcePath": "registry/new-york-v4/ui/progress.tsx"
+    },
+    {
+      "name": "scroll-area",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/scroll-area.json",
+      "sourcePath": "registry/new-york-v4/ui/scroll-area.tsx"
+    },
+    {
+      "name": "select",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/select.json",
+      "sourcePath": "registry/new-york-v4/ui/select.tsx"
+    },
+    {
+      "name": "separator",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/separator.json",
+      "sourcePath": "registry/new-york-v4/ui/separator.tsx"
+    },
+    {
+      "name": "sheet",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/sheet.json",
+      "sourcePath": "registry/new-york-v4/ui/sheet.tsx"
+    },
+    {
+      "name": "sidebar",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/sidebar.json",
+      "sourcePath": "registry/new-york-v4/ui/sidebar.tsx"
+    },
+    {
+      "name": "skeleton",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/skeleton.json",
+      "sourcePath": "registry/new-york-v4/ui/skeleton.tsx"
+    },
+    {
+      "name": "switch",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/switch.json",
+      "sourcePath": "registry/new-york-v4/ui/switch.tsx"
+    },
+    {
+      "name": "table",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/table.json",
+      "sourcePath": "registry/new-york-v4/ui/table.tsx"
+    },
+    {
+      "name": "tabs",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/tabs.json",
+      "sourcePath": "registry/new-york-v4/ui/tabs.tsx"
+    },
+    {
+      "name": "textarea",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/textarea.json",
+      "sourcePath": "registry/new-york-v4/ui/textarea.tsx"
+    },
+    {
+      "name": "tooltip",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/tooltip.json",
+      "sourcePath": "registry/new-york-v4/ui/tooltip.tsx"
+    },
+    {
+      "name": "use-mobile",
+      "url": "https://ui.shadcn.com/r/styles/new-york-v4/use-mobile.json",
+      "sourcePath": "registry/new-york-v4/hooks/use-mobile.ts"
+    }
+  ]
+}

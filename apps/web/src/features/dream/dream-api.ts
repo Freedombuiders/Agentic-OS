@@ -1,0 +1,150 @@
+import { useEffect, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DreamChannel, DreamSchedule, DreamVideo, DreamVideosQuery, ScanRun } from '@aios/shared'
+import { api } from '@/lib/api'
+import type {
+  BulkAddResult, DreamAnalysis, DreamChannelFull, DreamHook, DreamIdea, DreamIdeaStatus, DreamPersona, DreamRule, DreamRuleInput,
+  DreamSavedFilter, DreamScript, DreamScriptStep, DreamVideoFilter, DreamVideoFull,
+} from '@aios/shared'
+
+export const dreamApi = {
+  channels: () => api<{ channels: DreamChannel[] }>('/dream/channels').then((r) => r.channels),
+  videos: (p: DreamVideosQuery = {}) => {
+    const q = new URLSearchParams()
+    if (p.outliersOnly) q.set('outliersOnly', '1')
+    if (p.platform) q.set('platform', p.platform)
+    if (p.channel) q.set('channel', p.channel)
+    if (p.format) q.set('format', p.format)
+    if (p.minRatio !== undefined) q.set('minRatio', String(p.minRatio))
+    if (p.minViews !== undefined) q.set('minViews', String(p.minViews))
+    if (p.days !== undefined && p.days > 0) q.set('days', String(p.days))
+    if (p.q?.trim()) q.set('q', p.q.trim())
+    if (p.sort && p.sort !== 'ratio') q.set('sort', p.sort)
+    if (p.limit !== undefined) q.set('limit', String(p.limit))
+    const qs = q.toString()
+    return api<{ videos: DreamVideo[] }>(`/dream/videos${qs ? `?${qs}` : ''}`).then((r) => r.videos)
+  },
+  addChannel: (input: string, platform?: string) =>
+    api<{ channel: DreamChannel }>('/dream/channels', { method: 'POST', body: JSON.stringify({ input, platform }) }),
+  deleteChannel: (id: string) => api<{ ok: true }>(`/dream/channels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setEnabled: (id: string, enabled: boolean) =>
+    api<{ channel: DreamChannel }>(`/dream/channels/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  schedule: () => api<{ schedule: DreamSchedule }>('/dream/schedule').then((r) => r.schedule),
+  saveSchedule: (s: DreamSchedule) => api<{ schedule: DreamSchedule }>('/dream/schedule', { method: 'PUT', body: JSON.stringify(s) }),
+  scanNow: () => api<{ runId: number; alreadyRunning: boolean }>('/dream/scan', { method: 'POST' }),
+  latestRun: () => api<{ run: ScanRun | null }>('/dream/scan/latest').then((r) => r.run),
+}
+
+/** Lượt quét mới nhất; hỏi lại mỗi 2 giây khi đang chạy, xong thì làm mới kênh và video. */
+export function useLatestRun() {
+  const qc = useQueryClient()
+  const q = useQuery({
+    queryKey: ['dream', 'run'],
+    queryFn: dreamApi.latestRun,
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? 2000 : false),
+  })
+  const was = useRef<string | undefined>(undefined)
+  const status = q.data?.status
+  useEffect(() => {
+    if (was.current === 'running' && status && status !== 'running') {
+      void qc.invalidateQueries({ queryKey: ['dream', 'channels'] })
+      void qc.invalidateQueries({ queryKey: ['dream', 'videos'] })
+    }
+    was.current = status
+  }, [status, qc])
+  return q
+}
+
+const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
+export const fmtViews = (n: number | null) => {
+  if (n === null) return '—'
+  if (n >= 1_000_000) return `${nf.format(n / 1_000_000)} Tr`
+  if (n >= 1_000) return `${nf.format(n / 1_000)} N`
+  return String(n)
+}
+export const fmtRatio = (r: number) => `x${nf.format(Math.round(r * 10) / 10)}`
+export const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
+export const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa quét')
+export const PLATFORM_LABEL: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin' }
+
+// ===================== Dream 100 mở rộng =====================
+// Hợp đồng API giữa web và server (apps/server/src/dream/*-routes.ts). Mọi route nằm dưới /api/dream.
+
+const j = (body: unknown) => JSON.stringify(body)
+const enc = encodeURIComponent
+
+export const studioApi = {
+  // ---- kênh ----
+  channels: () => api<{ channels: DreamChannelFull[] }>('/dream/channels').then((r) => r.channels),
+  bulkAddChannels: (text: string, opts: { platform?: string; group?: string } = {}) =>
+    api<BulkAddResult>('/dream/channels/bulk', { method: 'POST', body: j({ text, ...opts }) }),
+  patchChannel: (id: string, patch: { enabled?: boolean; group?: string | null }) =>
+    api<{ channel: DreamChannelFull }>(`/dream/channels/${enc(id)}`, { method: 'PATCH', body: j(patch) }).then((r) => r.channel),
+  groups: () => api<{ groups: string[] }>('/dream/channels/groups').then((r) => r.groups),
+
+  // ---- video ----
+  searchVideos: (f: DreamVideoFilter) => api<{ videos: DreamVideoFull[] }>('/dream/videos/search', { method: 'POST', body: j(f) }).then((r) => r.videos),
+  video: (id: string) => api<{ video: DreamVideoFull }>(`/dream/videos/${enc(id)}`).then((r) => r.video),
+  addVideo: (url: string, analyze = true) => api<{ video: DreamVideoFull }>('/dream/videos', { method: 'POST', body: j({ url, analyze }) }).then((r) => r.video),
+  /** Link tải CSV (mở bằng <a href download>). */
+  exportCsvUrl: (f: DreamVideoFilter) => `/api/dream/videos/export.csv?filter=${enc(JSON.stringify(f))}`,
+
+  // ---- bộ lọc đã lưu ----
+  filters: () => api<{ filters: DreamSavedFilter[] }>('/dream/filters').then((r) => r.filters),
+  saveFilter: (name: string, filter: DreamVideoFilter) => api<{ filter: DreamSavedFilter }>('/dream/filters', { method: 'POST', body: j({ name, filter }) }).then((r) => r.filter),
+  deleteFilter: (id: number) => api<{ ok: true }>(`/dream/filters/${id}`, { method: 'DELETE' }),
+
+  // ---- phân tích sâu ----
+  analyze: (videoId: string, force = false) =>
+    api<{ analysis: DreamAnalysis }>(`/dream/videos/${enc(videoId)}/analyze${force ? '?force=1' : ''}`, { method: 'POST' }).then((r) => r.analysis),
+  analysis: (videoId: string) => api<{ analysis: DreamAnalysis | null }>(`/dream/analyses/${enc(videoId)}`).then((r) => r.analysis),
+  /** Hàng đợi: các lượt queued + running. */
+  analysisQueue: () => api<{ analyses: DreamAnalysis[] }>('/dream/analyses?status=queued,running').then((r) => r.analyses),
+  removeAnalysis: (videoId: string) => api<{ ok: true }>(`/dream/analyses/${enc(videoId)}`, { method: 'DELETE' }),
+  exportForLlm: (videoId: string) => api<{ markdown: string }>(`/dream/videos/${enc(videoId)}/export-llm`).then((r) => r.markdown),
+
+  // ---- kho hook ----
+  hooks: (q = '') => api<{ hooks: DreamHook[] }>(`/dream/hooks${q.trim() ? `?q=${enc(q.trim())}` : ''}`).then((r) => r.hooks),
+  saveHook: (h: { videoId?: string; category: string; formula: string; example?: string }) =>
+    api<{ hook: DreamHook }>('/dream/hooks', { method: 'POST', body: j(h) }).then((r) => r.hook),
+  /** Lưu hook của video đã phân tích (server tự lấy loại/công thức/câu gốc). */
+  saveHookFromVideo: (videoId: string) => api<{ hook: DreamHook }>('/dream/hooks/from-video', { method: 'POST', body: j({ videoId }) }).then((r) => r.hook),
+  deleteHook: (id: number) => api<{ ok: true }>(`/dream/hooks/${id}`, { method: 'DELETE' }),
+
+  // ---- ý tưởng ----
+  ideas: (status: DreamIdeaStatus, sort: 'ratio' | 'views' | 'newest' = 'ratio') =>
+    api<{ ideas: DreamIdea[]; counts: Record<DreamIdeaStatus, number> }>(`/dream/ideas?status=${status}&sort=${sort}`),
+  createIdea: (b: { videoId?: string; title?: string; summary?: string }) => api<{ idea: DreamIdea }>('/dream/ideas', { method: 'POST', body: j(b) }).then((r) => r.idea),
+  patchIdea: (id: number, p: { status?: DreamIdeaStatus; notes?: string; title?: string }) =>
+    api<{ idea: DreamIdea }>(`/dream/ideas/${id}`, { method: 'PATCH', body: j(p) }).then((r) => r.idea),
+  deleteIdea: (id: number) => api<{ ok: true }>(`/dream/ideas/${id}`, { method: 'DELETE' }),
+  discardInbox: () => api<{ discarded: number }>('/dream/ideas/discard-inbox', { method: 'POST' }),
+  regenerateAngles: (id: number) => api<{ idea: DreamIdea }>(`/dream/ideas/${id}/angles`, { method: 'POST' }).then((r) => r.idea),
+
+  // ---- quy tắc tự động ----
+  rules: () => api<{ rules: DreamRule[] }>('/dream/rules').then((r) => r.rules),
+  createRule: (r: DreamRuleInput) => api<{ rule: DreamRule }>('/dream/rules', { method: 'POST', body: j(r) }).then((x) => x.rule),
+  updateRule: (id: number, r: DreamRuleInput) => api<{ rule: DreamRule }>(`/dream/rules/${id}`, { method: 'PUT', body: j(r) }).then((x) => x.rule),
+  deleteRule: (id: number) => api<{ ok: true }>(`/dream/rules/${id}`, { method: 'DELETE' }),
+  runRules: () => api<{ queued: number }>('/dream/rules/run', { method: 'POST' }),
+
+  // ---- kịch bản ----
+  scripts: () => api<{ scripts: DreamScript[] }>('/dream/scripts').then((r) => r.scripts),
+  script: (id: number) => api<{ script: DreamScript }>(`/dream/scripts/${id}`).then((r) => r.script),
+  createScript: (b: { ideaId?: number; title?: string; body?: string }) => api<{ script: DreamScript }>('/dream/scripts', { method: 'POST', body: j(b) }).then((r) => r.script),
+  patchScript: (id: number, p: { title?: string; step?: DreamScriptStep; topic?: string; research?: string; chosenHook?: string; body?: string }) =>
+    api<{ script: DreamScript }>(`/dream/scripts/${id}`, { method: 'PATCH', body: j(p) }).then((r) => r.script),
+  deleteScript: (id: number) => api<{ ok: true }>(`/dream/scripts/${id}`, { method: 'DELETE' }),
+  /** GenBot soạn ghi chú tư liệu từ ý tưởng + lời thoại video nguồn. */
+  draftResearch: (id: number) => api<{ script: DreamScript }>(`/dream/scripts/${id}/research`, { method: 'POST' }).then((r) => r.script),
+  generateHooks: (id: number, b: { hookIds?: number[]; count?: number } = {}) =>
+    api<{ script: DreamScript }>(`/dream/scripts/${id}/hooks`, { method: 'POST', body: j(b) }).then((r) => r.script),
+  writeScript: (id: number, b: { instruction?: string; rewrite?: boolean } = {}) =>
+    api<{ script: DreamScript }>(`/dream/scripts/${id}/write`, { method: 'POST', body: j(b) }).then((r) => r.script),
+
+  // ---- giọng của tôi ----
+  persona: () => api<{ persona: DreamPersona }>('/dream/persona').then((r) => r.persona),
+  savePersona: (p: DreamPersona) => api<{ persona: DreamPersona }>('/dream/persona', { method: 'PUT', body: j(p) }).then((r) => r.persona),
+}
+
+export const fmtPct = (n: number | null) => (n === null ? '—' : `${nf.format(Math.round(n * 10) / 10)}%`)
