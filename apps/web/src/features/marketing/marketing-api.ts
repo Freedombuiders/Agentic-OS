@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   MktAdAccount, MktAdEntity, MktAdRecommendation, MktAdsOverview, MktChannel, MktConnection, MktPatchAdAccount,
-  MktPatchChannel, MktPost, MktSaveConnection, MktSocialOverview, MktSyncPart, MktSyncStatus,
+  MktPatchChannel, MktPost, MktPostAnalysis, MktSaveConnection, MktSocialOverview, MktSyncPart, MktSyncStatus,
 } from '@aios/shared'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 
 const enc = encodeURIComponent
 const json = (b: unknown) => JSON.stringify(b)
@@ -15,9 +15,29 @@ const qs = (p: Record<string, string | number | undefined>) => {
   return s ? `?${s}` : ''
 }
 
-export interface PostsFilter { channelId?: string; status?: string; from?: string; to?: string; q?: string; limit?: number }
+export interface PostsFilter { channelId?: string; platform?: string; status?: string; from?: string; to?: string; q?: string; limit?: number }
+
+export interface InsightsStatus {
+  running: boolean; lastRunAt: string | null; lastOkAt: string | null; lastError: string | null
+  pages: { channelId: string; name: string; connected: boolean }[]; measured: number; thumbs: number
+}
+export interface PostSnapshot { capturedAt: string; ageHours: number | null; views: number | null; reach: number | null; reactions: number | null; comments: number | null; shares: number | null }
+export interface AnalysisStatus {
+  running: boolean; lastRunAt: string | null; lastError: string | null; analyzed: number; pending: number
+  upcoming: { total: number; dat: number; canSua: number; chuaKiem: number }
+}
+export type AnalysisScope = 'upcoming' | 'recent' | 'all'
+/** Endpoint chưa có (404) thì coi như chưa hỗ trợ: trả null thay vì lỗi. */
+const soft = <T,>(p: Promise<T>): Promise<T | null> => p.catch((e) => { if (e instanceof ApiError && (e.status === 404 || e.status === 501)) return null; throw e })
+const post = (path: string, body?: unknown) => api<unknown>(path, { method: 'POST', body: body === undefined ? undefined : json(body) })
 
 export const mktApi = {
+  insightsStatus: () => soft(api<InsightsStatus>('/marketing/insights/status')),
+  insightsSync: () => soft(post('/marketing/insights/sync')),
+  postHistory: (id: string) => soft(api<PostSnapshot[]>(`/marketing/insights/posts/${enc(id)}/history`)),
+  analysisStatus: () => soft(api<AnalysisStatus>('/marketing/analysis/status')),
+  runAnalysis: (scope: AnalysisScope) => post('/marketing/analysis/run', { scope }),
+  reanalyze: (id: string) => api<MktPostAnalysis>(`/marketing/analysis/posts/${enc(id)}/reanalyze`, { method: 'POST' }),
   connection: () => api<{ connection: MktConnection }>('/marketing/connection').then((r) => r.connection),
   saveConnection: (b: MktSaveConnection) =>
     api<{ connection: MktConnection }>('/marketing/connection', { method: 'PUT', body: json(b) }).then((r) => r.connection),
@@ -28,8 +48,8 @@ export const mktApi = {
   channels: () => api<{ channels: MktChannel[] }>('/marketing/channels').then((r) => r.channels),
   patchChannel: (id: string, b: MktPatchChannel) =>
     api<{ channel: MktChannel }>(`/marketing/channels/${enc(id)}`, { method: 'PATCH', body: json(b) }).then((r) => r.channel),
-  socialOverview: (days: number) =>
-    api<{ overview: MktSocialOverview }>(`/marketing/social/overview${qs({ days })}`).then((r) => r.overview),
+  socialOverview: (days: number, channelId?: string, platform?: string) =>
+    api<{ overview: MktSocialOverview }>(`/marketing/social/overview${qs({ days, channelId, platform })}`).then((r) => r.overview),
   posts: (f: PostsFilter) => api<{ posts: MktPost[] }>(`/marketing/posts${qs({ ...f })}`).then((r) => r.posts),
   adAccounts: () => api<{ accounts: MktAdAccount[] }>('/marketing/ads/accounts').then((r) => r.accounts),
   patchAdAccount: (id: string, b: MktPatchAdAccount) =>
@@ -46,8 +66,29 @@ export const mktApi = {
 
 export const useConnection = () => useQuery({ queryKey: ['mkt', 'connection'], queryFn: mktApi.connection })
 export const useChannels = () => useQuery({ queryKey: ['mkt', 'channels'], queryFn: mktApi.channels })
-export const useSocialOverview = (days: number) => useQuery({ queryKey: ['mkt', 'social', days], queryFn: () => mktApi.socialOverview(days) })
+export const useSocialOverview = (days: number, channelId?: string, platform?: string) =>
+  useQuery({ queryKey: ['mkt', 'social', days, channelId ?? '', platform ?? ''], queryFn: () => mktApi.socialOverview(days, channelId, platform) })
 export const usePosts = (f: PostsFilter) => useQuery({ queryKey: ['mkt', 'posts', f], queryFn: () => mktApi.posts(f) })
+export const useInsightsStatus = () =>
+  useQuery({ queryKey: ['mkt-insights'], queryFn: mktApi.insightsStatus, retry: false, refetchInterval: (q) => (q.state.data?.running ? 3000 : false) })
+export const usePostHistory = (id: string | undefined) =>
+  useQuery({ queryKey: ['mkt', 'history', id], queryFn: () => mktApi.postHistory(id!), enabled: !!id, retry: false })
+export const useAnalysisStatus = () =>
+  useQuery({ queryKey: ['mkt', 'analysis-status'], queryFn: mktApi.analysisStatus, retry: false, refetchInterval: (q) => (q.state.data?.running ? 3000 : false) })
+export function useRunAnalysis() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (scope: AnalysisScope) => mktApi.runAnalysis(scope),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['mkt'] }),
+  })
+}
+export function useReanalyze() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => mktApi.reanalyze(id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['mkt'] }),
+  })
+}
 export const useAdAccounts = () => useQuery({ queryKey: ['mkt', 'ad-accounts'], queryFn: mktApi.adAccounts })
 export const useAdsOverview = (accountId: string | undefined, days: number) =>
   useQuery({ queryKey: ['mkt', 'ads', accountId, days], queryFn: () => mktApi.adsOverview(accountId!, days), enabled: !!accountId })
@@ -69,11 +110,22 @@ export function useMktSync() {
     was.current = running
   }, [running, qc])
   const start = useMutation({
-    mutationFn: (parts?: MktSyncPart[]) => mktApi.startSync(parts),
+    mutationFn: async (parts?: MktSyncPart[]) => {
+      const s = await mktApi.startSync(parts)
+      void mktApi.insightsSync().then(() => qc.invalidateQueries({ queryKey: ['mkt-insights'] })).catch(() => undefined)
+      return s
+    },
     onSuccess: (s) => qc.setQueryData(['mkt-sync'], s),
   })
+  const ins = useInsightsStatus()
+  const insRunning = ins.data?.running ?? false
+  const wasIns = useRef(false)
+  useEffect(() => {
+    if (wasIns.current && !insRunning) void qc.invalidateQueries({ queryKey: ['mkt'] })
+    wasIns.current = insRunning
+  }, [insRunning, qc])
   const lastOk = q.data?.parts.map((p) => p.lastOkAt).filter((x): x is string => !!x).sort().at(-1) ?? null
-  return { status: q.data, running: running || start.isPending, start: start.mutate, lastOk, error: start.error }
+  return { status: q.data, insights: ins.data ?? null, running: running || insRunning || start.isPending, start: start.mutate, lastOk, error: start.error }
 }
 
 // ---- định dạng ----
@@ -84,6 +136,18 @@ export const fmtNum = (n: number | null | undefined) => {
   if (n >= 1_000_000) return `${nf.format(n / 1_000_000)} Tr`
   if (n >= 10_000) return `${nf.format(n / 1_000)} N`
   return nf0.format(n)
+}
+/** 1234 -> 1,2K; 1 500 000 -> 1,5M (gọn cho ảnh bìa). */
+export const fmtCompact = (n: number | null | undefined) => {
+  if (n === null || n === undefined) return '—'
+  if (n >= 1_000_000) return `${nf.format(Math.round(n / 100_000) / 10)}M`
+  if (n >= 1000) return `${nf.format(Math.round(n / 100) / 10)}K`
+  return nf0.format(n)
+}
+export const fmtDuration = (s: number | null | undefined) => {
+  if (!s || s <= 0) return null
+  const t = Math.round(s)
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
 export const fmtInt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : nf0.format(n))
 export const fmtMoney = (n: number | null | undefined, currency: string) => {

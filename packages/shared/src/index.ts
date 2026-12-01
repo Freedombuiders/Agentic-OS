@@ -72,3 +72,7 @@ export * from './growth.js';
 export * from './brain.js';
 export * from './experts.js';
 export * from './learn.js';
+export * from './composio.js';
+export * from './mkt-insights.js';
+export * from './mkt-analysis.js';
+export * from './mkt-channel.js';

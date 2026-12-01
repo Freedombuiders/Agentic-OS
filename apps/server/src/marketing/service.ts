@@ -6,6 +6,8 @@ import {
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { createRocket, RocketError, type RocketClient } from './rocket.js';
+import { metricsFor, mediaFor } from './insights/index.js';
+import { analysisFor } from './analysis/index.js';
 import { MarketingError, addDays, arr, DEFAULT_TZ, dayIn, dayRange, normIso, num } from './util.js';
 import { AdsSync } from './ads.js';
 
@@ -35,6 +37,7 @@ interface PostRow {
   id: string; channel_id: string; channel_name: string; platform: MktPlatform; source: 'scheduler' | 'page'; status: MktPostStatus;
   post_type: string | null; text: string; permalink: string | null; scheduled_at: string | null; published_at: string | null;
   error_message: string | null; external_post_id: string | null; sort_at: string;
+  title: string | null; thumbnail_url: string | null; media_count: number | null;
 }
 
 const toChannel = (r: ChannelRow): MktChannel => ({
@@ -42,9 +45,10 @@ const toChannel = (r: ChannelRow): MktChannel => ({
   socialAccountId: r.social_account_id, inboxId: r.inbox_id, canPublish: !!r.can_publish, canMessage: !!r.can_message,
   status: r.status, statusNote: r.status_note, enabled: !!r.enabled, label: r.label, lastSyncedAt: r.last_synced_at,
 });
-const toPost = (r: PostRow): MktPost => ({
+const toPost = (r: PostRow): Omit<MktPost, 'isVertical' | 'lengthS' | 'metrics' | 'analysis'> => ({
   id: r.id, channelId: r.channel_id, channelName: r.channel_name, platform: r.platform, source: r.source, status: r.status,
   postType: r.post_type, text: r.text, permalink: r.permalink, scheduledAt: r.scheduled_at, publishedAt: r.published_at, errorMessage: r.error_message,
+  title: r.title, thumbnailUrl: r.thumbnail_url, mediaCount: r.media_count,
 });
 
 const PLATFORMS = new Set<string>(['facebook', 'instagram', 'youtube', 'tiktok', 'zalo']);
@@ -263,7 +267,8 @@ export class MarketingService {
       const keep = new Set(merged.map((m) => m.id));
       const all = this.ctx.db.prepare('SELECT id FROM mkt_channels').all() as { id: string }[];
       const dis = this.ctx.db.prepare("UPDATE mkt_channels SET status='disconnected', status_note='Rocket AI không còn trả về kênh này.', can_publish=0, can_message=0 WHERE id = ?");
-      for (const r of all) if (!keep.has(r.id)) dis.run(r.id);
+      // Kênh YouTube do youtube/sync.ts (Composio) quản lý, không thuộc Rocket.
+      for (const r of all) if (!keep.has(r.id) && !r.id.startsWith('youtube:')) dis.run(r.id);
     })();
   }
 
@@ -303,8 +308,12 @@ export class MarketingService {
     ];
     const seenIds = new Set<string>();
     const ins = this.ctx.db.prepare(
-      `INSERT OR REPLACE INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, permalink, scheduled_at, published_at, error_message, external_post_id, sort_at)
-       VALUES (@id,@channel_id,@channel_name,@platform,'scheduler',@status,@post_type,@text,@permalink,@scheduled_at,@published_at,@error_message,@ext,@sort_at)`,
+      `INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, permalink, scheduled_at, published_at, error_message, external_post_id, sort_at, title, media_count)
+       VALUES (@id,@channel_id,@channel_name,@platform,'scheduler',@status,@post_type,@text,@permalink,@scheduled_at,@published_at,@error_message,@ext,@sort_at,@title,@media_count)
+       ON CONFLICT(id) DO UPDATE SET channel_id=excluded.channel_id, channel_name=excluded.channel_name, platform=excluded.platform, source=excluded.source,
+         status=excluded.status, post_type=excluded.post_type, text=excluded.text, permalink=excluded.permalink, scheduled_at=excluded.scheduled_at,
+         published_at=excluded.published_at, error_message=excluded.error_message, external_post_id=excluded.external_post_id, sort_at=excluded.sort_at,
+         title=excluded.title, media_count=excluded.media_count`,
     );
     this.ctx.db.transaction(() => {
       for (const p of [...recent, ...upcoming]) {
@@ -322,6 +331,8 @@ export class MarketingService {
             text: String(t.textOverride || p.baseText || ''), permalink: t.permalink ?? null, scheduled_at: scheduledAt, published_at: publishedAt,
             error_message: t.errorMessage ?? null, ext: t.externalPostId ? String(t.externalPostId) : null,
             sort_at: publishedAt ?? scheduledAt ?? normIso(p.createdAt) ?? nowIso,
+            title: typeof t.settings?.title === 'string' && t.settings.title.trim() ? t.settings.title.trim() : null,
+            media_count: arr(t.mediaFileIds).length ? arr(t.mediaFileIds).length : arr(p.mediaFileIds).length,
           });
         }
       }
@@ -337,8 +348,10 @@ export class MarketingService {
 
   private async syncPagePosts(c: RocketClient, chans: ChannelRow[]) {
     const ins = this.ctx.db.prepare(
-      `INSERT OR REPLACE INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, permalink, scheduled_at, published_at, error_message, external_post_id, sort_at)
-       VALUES (?,?,?,?,'page','published',NULL,?,?,NULL,?,NULL,?,?)`,
+      `INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, permalink, scheduled_at, published_at, error_message, external_post_id, sort_at)
+       VALUES (?,?,?,?,'page','published',NULL,?,?,NULL,?,NULL,?,?)
+       ON CONFLICT(id) DO UPDATE SET channel_name=excluded.channel_name, text=excluded.text, permalink=excluded.permalink,
+         published_at=excluded.published_at, external_post_id=excluded.external_post_id, sort_at=excluded.sort_at`,
     );
     for (const ch of chans.filter((x) => x.enabled && x.platform === 'facebook' && x.inbox_id)) {
       let res: any[];
@@ -352,7 +365,7 @@ export class MarketingService {
           const ext = String(p.id);
           const at = normIso(p.createdTime);
           if (!at) continue;
-          ins.run(`${ch.id}#page:${ext}`, ch.id, ch.name, ch.platform, String(p.message ?? ''), `https://www.facebook.com/${ext}`, at, ext, at);
+          ins.run(`${ch.id}#page:${ext}`, ch.id, ch.name, ch.platform, String(p.message ?? ''), ext.includes('_') ? `https://www.facebook.com/${ext.split('_')[0]}/posts/${ext.split('_').slice(1).join('_')}` : `https://www.facebook.com/${ext}`, at, ext, at);
         }
       }
     }
@@ -410,6 +423,7 @@ export class MarketingService {
     const where = ['c.enabled = 1'];
     const args: unknown[] = [];
     if (q.channelId) { where.push('p.channel_id = ?'); args.push(q.channelId); }
+    if (q.platform) { where.push('p.platform = ?'); args.push(q.platform); }
     if (q.status) { where.push('p.status = ?'); args.push(q.status); }
     if (q.from) { where.push('p.sort_at >= ?'); args.push(q.from); }
     if (q.to) { where.push('p.sort_at <= ?'); args.push(q.to); }
@@ -417,17 +431,31 @@ export class MarketingService {
     const rows = this.ctx.db.prepare(
       `SELECT p.* FROM mkt_posts p JOIN mkt_channels c ON c.id = p.channel_id WHERE ${where.join(' AND ')} ORDER BY p.sort_at DESC, p.id LIMIT ?`,
     ).all(...args, q.limit ?? 100) as PostRow[];
-    return rows.map(toPost);
+    const ids = rows.map((r) => r.id);
+    const metrics = metricsFor(this.ctx, ids);
+    const media = mediaFor(this.ctx, ids);
+    const analysis = analysisFor(this.ctx, ids);
+    return rows.map((r) => {
+      const p = toPost(r);
+      const m = media.get(r.id);
+      return {
+        ...p,
+        isVertical: m?.isVertical ?? (/\/reel\//.test(r.permalink ?? '') || r.post_type === 'reel'),
+        lengthS: m?.lengthS ?? null,
+        metrics: metrics.get(r.id) ?? null,
+        analysis: analysis.get(r.id) ?? null,
+      };
+    });
   }
 
-  socialOverview(daysIn?: number): MktSocialOverview {
+  socialOverview(daysIn?: number, filter: { channelId?: string; platform?: string } = {}): MktSocialOverview {
     const days = daysIn === 7 || daysIn === 90 ? daysIn : 30;
     const tz = this.tz();
     const nowD = this.now();
     const to = dayIn(nowD, tz);
     const from = addDays(to, -(days - 1));
     const connected = this.connected();
-    const chans = connected ? (this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE enabled = 1 ORDER BY name COLLATE NOCASE").all() as ChannelRow[]) : [];
+    const chans = connected ? ((this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE enabled = 1 ORDER BY name COLLATE NOCASE").all() as ChannelRow[]).filter((x) => (!filter.channelId || x.id === filter.channelId) && (!filter.platform || x.platform === filter.platform))) : [];
     const ids = new Set(chans.map((x) => x.id));
     const posts = connected
       ? (this.ctx.db.prepare('SELECT * FROM mkt_posts WHERE sort_at >= ?').all(new Date(new Date(`${from}T00:00:00Z`).getTime() - 2 * 86400_000).toISOString()) as PostRow[]).filter((p) => ids.has(p.channel_id))

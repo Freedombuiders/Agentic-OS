@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import type { HealthResponse } from '@/lib/api'
 import { ThemeCard } from './theme-card'
+import { ComposioCard } from './composio-card'
 
 export function SettingsPage() {
   const [url, setUrl] = useState('http://127.0.0.1:8800')
@@ -42,6 +43,7 @@ export function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+        <ComposioCard />
         <Card>
           <CardHeader>
             <CardTitle>Zalo</CardTitle>

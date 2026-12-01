@@ -46,7 +46,7 @@ export function marketingRoutes(ctx: ServerContext): Hono {
 
   r.get('/social/overview', (c) => {
     const d = Number(c.req.query('days'));
-    return c.json({ overview: svc().socialOverview([7, 30, 90].includes(d) ? d : 30) });
+    return c.json({ overview: svc().socialOverview([7, 30, 90].includes(d) ? d : 30, { channelId: c.req.query('channelId') || undefined, platform: c.req.query('platform') || undefined }) });
   });
   r.get('/posts', (c) => {
     const q = mktPostsQuerySchema.safeParse(c.req.query());

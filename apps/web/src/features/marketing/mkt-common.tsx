@@ -6,16 +6,19 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConnection, useMktSync, fmtClock } from './marketing-api'
 
-export function SyncButton() {
-  const { running, start, lastOk } = useMktSync()
+export function SyncButton({ label = 'Đồng bộ' }: { label?: string }) {
+  const { running, start, lastOk, insights } = useMktSync()
+  const off = insights ? insights.pages.filter((p) => !p.connected).length : 0
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">
-        {running ? 'Đang đồng bộ…' : lastOk ? `Cập nhật lúc ${fmtClock(lastOk)}` : 'Chưa đồng bộ'}
+    <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">
+      <span className="flex flex-col items-end text-xs leading-snug text-muted-foreground">
+        <span>{running ? 'Đang đồng bộ…' : lastOk ? `Cập nhật lúc ${fmtClock(lastOk)}` : 'Chưa đồng bộ'}</span>
+        {insights ? <span>{insights.lastOkAt ? `Số đo: cập nhật ${fmtClock(insights.lastOkAt)}` : 'Số đo: chưa có'}</span> : null}
+        {off > 0 ? <Link to="/settings" className="text-amber-700 underline-offset-2 hover:underline dark:text-amber-400">{off} Page chưa nối Composio — chưa có số đo</Link> : null}
       </span>
       <Button variant="outline" className="h-9" disabled={running} onClick={() => start(undefined)}>
         {running ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-        Đồng bộ
+        {label}
       </Button>
     </div>
   )
