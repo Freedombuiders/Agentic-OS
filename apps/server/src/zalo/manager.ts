@@ -7,6 +7,7 @@ import { createCipher, type Cipher } from '../crypto.js';
 import { checkAction, checkSend, dailyCap, recordAction, isQuietHour, recordReject, recordSent, sentToday, warmupWeek, type AccountLimitRow, type SendActor } from './limits.js';
 import { EMOJI_TO_ICON, extractMedia, quoteSummary, stickerUrl } from './chat-util.js';
 import type { CareStickerItem } from '@aios/shared';
+import { imageSize } from './image-size.js';
 import type { NormalizedMessage, QrHandle, ThreadProfile, ZaloApiLike, ZaloCredentials, ZaloLibLike, ZaloMention, ZaloQuote } from './types.js';
 
 export interface HistoryCounts { inserted: number; updated: number }
@@ -299,7 +300,7 @@ export class ZaloManager {
       const res = opts.sticker
         ? await l.api.sendSticker!(opts.sticker, th.peer_id, type).then((r) => ({ message: r, attachment: undefined }))
         : attachment
-          ? await l.api.sendMessage({ msg: text, attachments: [{ data: attachment.data, filename: attachment.filename, metadata: { totalSize: attachment.data.length } }], ...extra }, th.peer_id, type)
+          ? await l.api.sendMessage({ msg: text, attachments: [{ data: attachment.data, filename: attachment.filename, metadata: { totalSize: attachment.data.length, ...(imageSize(attachment.data) ?? {}) } }], ...extra }, th.peer_id, type)
           : Object.keys(extra).length > 0
             ? await l.api.sendMessage({ msg: text, ...extra }, th.peer_id, type)
             : await l.api.sendMessage(text, th.peer_id, type);

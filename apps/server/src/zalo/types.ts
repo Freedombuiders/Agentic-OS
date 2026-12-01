@@ -11,7 +11,7 @@ export interface ZaloApiLike {
   listener: ZaloListenerLike;
   getOwnId(): string;
   sendMessage(
-    msg: string | { msg: string; attachments?: Array<{ data: Buffer; filename: string; metadata: { totalSize: number } }>; quote?: ZaloQuote; mentions?: ZaloMention[]; urgency?: number },
+    msg: string | { msg: string; attachments?: Array<{ data: Buffer; filename: string; metadata: { totalSize: number; width?: number; height?: number } }>; quote?: ZaloQuote; mentions?: ZaloMention[]; urgency?: number },
     threadId: string,
     type?: number,
   ): Promise<{ message: { msgId: number | string } | null; attachment?: { msgId: number | string }[] }>;
