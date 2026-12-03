@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Link2, Loader2, Play, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
-import type { DreamVideoFilter } from '@aios/shared'
+import type { DreamVideoFilter, DreamVideoFull } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -10,8 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { PlatformChips, PLATFORM_ORDER } from '@/components/platform-chips'
+import { CloneVideoDialog, useCloneTasks } from './clone-video'
 import { dreamApi, fmtTime, studioApi, useLatestRun } from './dream-api'
 import { useDreamNav } from './dream-nav'
+import { KaneVideoActions } from '@/features/kane/video-actions'
 import { VideoCard } from './video-card'
 import { useVideoFilter } from './videos-filter'
 import { FilterPanel } from './videos-filters'
@@ -19,10 +22,15 @@ import { FilterPanel } from './videos-filters'
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.')
 const SORTS = [['ratio', 'Hệ số ×'], ['views', 'Lượt xem'], ['newest', 'Mới nhất'], ['likes', 'Lượt thích'], ['engagement', 'Tương tác']] as const
 
-export function VideosTab() {
+
+/** `platform` trong bộ lọc là chuỗi cách nhau bằng dấu phẩy (bộ lọc cũ chỉ có một giá trị vẫn đọc được). */
+const parsePlatforms = (p: string | undefined): string[] => (p ? p.split(',').map((x) => x.trim()).filter(Boolean) : [])
+
+
+export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   const qc = useQueryClient()
   const nav = useDreamNav()
-  const { filter, setFilter } = useVideoFilter()
+  const { filter, setFilter, patchFilter } = useVideoFilter()
   const [showFilters, setShowFilters] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
@@ -31,6 +39,8 @@ export function VideosTab() {
   const [saveOpen, setSaveOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [cloneVideo, setCloneVideo] = useState<DreamVideoFull | null>(null)
+  const cloneTasks = useCloneTasks()
 
   const channels = useQuery({ queryKey: ['dream', 'channels'], queryFn: studioApi.channels })
   const groups = useQuery({ queryKey: ['dream', 'groups'], queryFn: studioApi.groups })
@@ -73,7 +83,7 @@ export function VideosTab() {
     onError: (e) => toast.error(msg(e)),
   })
 
-  const patch = (p: Partial<DreamVideoFilter>) => setFilter({ ...filter, ...p })
+  const patch = patchFilter
   const r = run.data
   const running = r?.status === 'running'
   const list = videos.data
@@ -93,8 +103,8 @@ export function VideosTab() {
   )
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button onClick={() => setLinkOpen(true)}><Link2 /> Dán link video</Button>
         <Button variant="outline" className="hidden lg:inline-flex" aria-pressed={showFilters} onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal /> Bộ lọc</Button>
         <Button variant="outline" className="lg:hidden" onClick={() => setSheetOpen(true)}><SlidersHorizontal /> Bộ lọc</Button>
@@ -102,6 +112,15 @@ export function VideosTab() {
           <SelectTrigger className="w-44" aria-label="Sắp xếp"><span className="text-muted-foreground">Sắp xếp:</span><SelectValue /></SelectTrigger>
           <SelectContent>{SORTS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
         </Select>
+        <PlatformChips
+          value={parsePlatforms(filter.platform)}
+          onToggle={(p) => patchFilter((cur) => {
+            const v = parsePlatforms(cur.platform)
+            const ps = v.includes(p) ? v.filter((x) => x !== p) : PLATFORM_ORDER.filter((x) => x === p || v.includes(x))
+            return { platform: (ps.length ? ps.join(',') : undefined) as DreamVideoFilter['platform'] }
+          })}
+          onChange={(ps) => patch({ platform: (ps.length ? ps.join(',') : undefined) as DreamVideoFilter['platform'] })}
+        />
         <Button variant="outline" asChild>
           <a href={studioApi.exportCsvUrl(filter)} download><Download /> Xuất CSV</a>
         </Button>
@@ -115,9 +134,9 @@ export function VideosTab() {
         </div>
       </div>
 
-      <div className="flex gap-6">
-        {showFilters ? <aside className="hidden w-[260px] shrink-0 lg:block">{panel}</aside> : null}
-        <div className="min-w-0 flex-1">
+      <div className="flex min-h-0 flex-1 gap-6">
+        {showFilters ? <aside className="-mx-1 hidden w-[260px] shrink-0 overflow-y-auto overscroll-contain px-1 pb-6 lg:block">{panel}</aside> : null}
+        <div className="-mx-1 min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-6">
           {videos.isLoading ? (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-72" />)}</div>
           ) : videos.isError ? (
@@ -139,13 +158,15 @@ export function VideosTab() {
               <p className="mb-3 text-sm text-muted-foreground">{list?.length} video</p>
               <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {list?.map((v) => (
-                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} />
+                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} />
                 ))}
               </div>
             </>
           )}
         </div>
       </div>
+
+      <CloneVideoDialog video={cloneVideo} open={!!cloneVideo} onOpenChange={(o) => { if (!o) setCloneVideo(null) }} />
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="left" className="w-80 overflow-y-auto p-4">

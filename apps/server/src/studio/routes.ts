@@ -1,0 +1,164 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { Hono, type Context } from 'hono';
+import { ZodError } from 'zod';
+import { studioBotSetSchema, studioJobCreateSchema, studioKindSchema, studioReviseSchema, studioRewriteSchema } from '@aios/shared';
+import type { StudioAudioOptions, StudioRewriteResult } from '@aios/shared';
+import type { ServerContext } from '../context.js';
+import { getStudioBots, setStudioBot, type BotDeps } from './bots.js';
+import { engineFetch, engineJson, engineStatus, restartEngine } from './engine.js';
+import { StudioError } from './errors.js';
+import { ensureLumreelsMcp, type McpDeps } from './genbot-mcp.js';
+import { cancelJob, createJobs, deleteJob, getJob, listJobs, pollStudioJobs, redispatch, reviseJob, type StudioDeps } from './service.js';
+import { listTemplates, templateDetail, thumbFile } from './templates.js';
+import { saveUpload } from './uploads.js';
+
+export interface StudioRouteDeps extends StudioDeps, BotDeps, McpDeps {}
+
+const VIDEO_TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm' };
+
+function regularFile(p: string | null): fs.Stats | null {
+  if (!p) return null;
+  try {
+    const st = fs.statSync(p);
+    return st.isFile() ? st : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Phát file có hỗ trợ Range (xem trước/tua trong trình duyệt). */
+function serveRanged(c: Context, file: string, size: number, type: string): Response {
+  const range = c.req.header('range');
+  const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=60' };
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+      let end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}` } });
+      end = Math.min(end, size - 1);
+      start = Math.max(0, start);
+      return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })) as ReadableStream, {
+        status: 206, headers: { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) },
+      });
+    }
+  }
+  return new Response(Readable.toWeb(fs.createReadStream(file)) as ReadableStream, { status: 200, headers: { ...base, 'Content-Length': String(size) } });
+}
+
+/** Mount tại /api/studio. */
+export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Hono {
+  const r = new Hono();
+
+  r.onError((e, c) => {
+    if (e instanceof StudioError) return c.json({ error: e.message }, e.status);
+    if (e instanceof ZodError) return c.json({ error: e.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' }, 400);
+    ctx.log(`studio: ${e.message}`);
+    return c.json({ error: 'Lỗi máy chủ.' }, 500);
+  });
+
+  const parse = async <T>(c: Context, schema: { parse(x: unknown): T }): Promise<T> => schema.parse(await c.req.json().catch(() => ({})));
+  const kindOf = (c: Context) => {
+    const k = studioKindSchema.safeParse(c.req.query('kind'));
+    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion hoặc edit).');
+    return k.data;
+  };
+
+  r.get('/templates', async (c) => {
+    const kind = c.req.query('kind');
+    const category = c.req.query('category');
+    const q = (c.req.query('q') ?? '').trim().toLowerCase();
+    let list = await listTemplates();
+    if (kind) list = list.filter((t) => t.kind === kind);
+    if (category) list = list.filter((t) => t.category === category);
+    if (q) list = list.filter((t) => `${t.ref} ${t.name} ${t.blurb} ${t.genre} ${t.technique.join(' ')}`.toLowerCase().includes(q));
+    return c.json(list);
+  });
+
+  r.get('/template', async (c) => {
+    const d = await templateDetail(kindOf(c), c.req.query('ref') ?? '');
+    if (!d) throw new StudioError('Không thấy mẫu này.', 404);
+    return c.json(d);
+  });
+
+  r.get('/thumb', async (c) => {
+    const t = await thumbFile(kindOf(c), c.req.query('ref') ?? '');
+    if (!t) throw new StudioError('Không thấy ảnh mẫu.', 404);
+    const headers = { 'Cache-Control': 'public, max-age=86400' };
+    if ('file' in t) return new Response(Readable.toWeb(fs.createReadStream(t.file)) as ReadableStream, { headers: { ...headers, 'Content-Type': 'image/webp' } });
+    return new Response(t.res.body, { headers: { ...headers, 'Content-Type': t.res.headers.get('content-type') ?? 'image/webp' } });
+  });
+
+  r.get('/audio-options', async (c) => {
+    const o = await engineJson<{ music?: StudioAudioOptions['music']; voices?: StudioAudioOptions['voices'] }>('/api/audio/options', 6000);
+    const out: StudioAudioOptions = {
+      music: o?.music?.length ? o.music : [{ id: 'auto', name: 'Tự chọn theo mẫu' }, { id: 'none', name: 'Không nhạc' }],
+      voices: o?.voices?.length ? o.voices : [{ id: 'auto', name: 'Theo mẫu' }, { id: 'none', name: 'Không lời đọc' }],
+    };
+    return c.json(out);
+  });
+
+  r.post('/rewrite', async (c) => {
+    const b = await parse(c, studioRewriteSchema);
+    let res: Response;
+    try {
+      res = await engineFetch('/api/rewrite', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ templateId: b.templateRef, content: b.content, durationS: b.durationS }) }, 150_000);
+    } catch {
+      throw new StudioError('Bộ dựng chưa chạy hoặc không trả lời. Xem Cài đặt › Bộ dựng.', 502);
+    }
+    const data = (await res.json().catch(() => null)) as { script?: string; notes?: string; error?: string } | null;
+    if (!res.ok || !data?.script) throw new StudioError(data?.error ?? 'Không chia được nội dung theo mẫu.', 502);
+    const out: StudioRewriteResult = { script: data.script, notes: data.notes ?? '' };
+    return c.json(out);
+  });
+
+  r.post('/uploads', async (c) => c.json(await saveUpload(ctx.dataDir, c.req.query('name') ?? '', c.req.raw.body)));
+
+  r.get('/jobs', async (c) => {
+    await pollStudioJobs(ctx);
+    return c.json(listJobs(ctx));
+  });
+  r.post('/jobs', async (c) => c.json(await createJobs(ctx, await parse(c, studioJobCreateSchema), deps), 201));
+  r.get('/jobs/:id', (c) => c.json(getJob(ctx, c.req.param('id'))));
+  r.post('/jobs/:id/dispatch', async (c) => c.json(await redispatch(ctx, c.req.param('id'), deps)));
+  r.post('/jobs/:id/revise', async (c) => c.json(await reviseJob(ctx, c.req.param('id'), (await parse(c, studioReviseSchema)).message, deps)));
+  r.post('/jobs/:id/cancel', (c) => c.json(cancelJob(ctx, c.req.param('id'))));
+  r.delete('/jobs/:id', (c) => {
+    deleteJob(ctx, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  r.get('/jobs/:id/video', (c) => {
+    const j = getJob(ctx, c.req.param('id'));
+    const type = j.outputPath ? VIDEO_TYPES[path.extname(j.outputPath).toLowerCase()] : undefined;
+    const st = regularFile(j.outputPath);
+    if (!j.outputPath || !st || !type) throw new StudioError('Chưa có video.', 404);
+    return serveRanged(c, j.outputPath, st.size, type);
+  });
+  r.get('/jobs/:id/preview', (c) => {
+    const row = ctx.db.prepare('SELECT preview_path FROM studio_jobs WHERE id = ?').get(c.req.param('id')) as { preview_path: string | null } | undefined;
+    const st = regularFile(row?.preview_path ?? null);
+    if (!row?.preview_path || !st) throw new StudioError('Chưa có ảnh xem thử.', 404);
+    return serveRanged(c, row.preview_path, st.size, 'image/jpeg');
+  });
+
+  r.get('/bots', async (c) => c.json(await getStudioBots(ctx, deps)));
+  r.put('/bots', async (c) => {
+    const b = await parse(c, studioBotSetSchema);
+    return c.json(await setStudioBot(ctx, b.kind, b.botId, deps));
+  });
+
+  r.get('/engine', async (c) => c.json(await engineStatus()));
+  r.post('/engine/restart', async (c) => {
+    await restartEngine();
+    return c.json(await engineStatus());
+  });
+  r.post('/engine/link', async (c) => {
+    await ensureLumreelsMcp(ctx, deps);
+    return c.json(await engineStatus());
+  });
+
+  return r;
+}

@@ -1,4 +1,6 @@
 import type { DreamPlatform } from '@aios/shared';
+import { parsePostLink } from '../scrapers/detect.js';
+import type { ScraperPlatform } from '../scrapers/types.js';
 
 const YT_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const HANDLE = /^@[\w.-]{1,60}$/;
@@ -19,9 +21,11 @@ export function parseChannelInput(input: string, hint?: DreamPlatform): ParsedCh
   const v = input.trim();
   if (!v) return null;
   if (YT_ID.test(v)) return yt({ id: v });
+  if (hint === 'linkedin' && /^[\w.-]{1,100}$/.test(v)) return linkedinCompany(v);
   if (HANDLE.test(v)) {
     if (hint === 'tiktok') return tiktok(v);
     if (hint === 'instagram') return { platform: 'instagram', handle: v, url: `https://www.instagram.com/${v.slice(1)}/` };
+    if (hint === 'linkedin') return linkedinCompany(v.slice(1));
     if (hint === 'facebook' || hint === 'douyin') return null;
     return yt({ handle: v });
   }
@@ -54,6 +58,12 @@ export function parseChannelInput(input: string, hint?: DreamPlatform): ParsedCh
     if (!a || ['watch', 'reel', 'share', 'groups', 'photo', 'photo.php', 'story.php'].includes(a)) return null;
     return { platform: 'facebook', handle: a === 'profile.php' ? (u.searchParams.get('id') ?? a) : a, url: `https://www.facebook.com/${a}${a === 'profile.php' ? u.search : ''}` };
   }
+  if (host === 'linkedin.com') {
+    const [a, b] = parts;
+    if (a === 'company' && b) return linkedinCompany(decodeURIComponent(b));
+    if (a === 'in' && b) return { platform: 'linkedin', handle: `in/${decodeURIComponent(b)}`, url: `https://www.linkedin.com/in/${b}/` };
+    return null;
+  }
   if (host === 'douyin.com') {
     if (parts[0] === 'user' && parts[1]) return { platform: 'douyin', handle: parts[1].slice(0, 24), url: `https://www.douyin.com/user/${parts[1]}` };
     return null;
@@ -66,6 +76,10 @@ function yt(x: { id: string } | { handle: string }): ParsedChannel {
   return { platform: 'youtube', handle: x.handle, url: `https://www.youtube.com/${x.handle}`, pageUrl: `https://www.youtube.com/${x.handle}` };
 }
 
+function linkedinCompany(slug: string): ParsedChannel {
+  return { platform: 'linkedin', handle: slug, url: `https://www.linkedin.com/company/${slug}/` };
+}
+
 function tiktok(handle: string): ParsedChannel {
   return { platform: 'tiktok', handle, url: `https://www.tiktok.com/${handle}` };
 }
@@ -76,31 +90,8 @@ export function youtubeIdFromPage(html: string): string | null {
   return m?.[1] ?? null;
 }
 
-/** Link video lẻ → nền tảng + mã video. null = không phải link video được hỗ trợ. */
-export function parseVideoUrl(input: string): { platform: 'youtube' | 'tiktok'; nativeId: string; tiktokUser?: string; url: string } | null {
-  let u: URL;
-  try {
-    const v = input.trim();
-    u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
-  } catch {
-    return null;
-  }
-  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
-  const parts = u.pathname.split('/').filter(Boolean);
-  const ID = /^[\w-]{6,20}$/;
-  if (host === 'youtu.be') {
-    const id = parts[0];
-    return id && ID.test(id) ? { platform: 'youtube', nativeId: id, url: `https://www.youtube.com/watch?v=${id}` } : null;
-  }
-  if (host === 'youtube.com') {
-    const id = parts[0] === 'watch' ? u.searchParams.get('v') : ['shorts', 'live', 'embed'].includes(parts[0] ?? '') ? parts[1] : null;
-    return id && ID.test(id) ? { platform: 'youtube', nativeId: id, url: parts[0] === 'shorts' ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}` } : null;
-  }
-  if (host === 'tiktok.com') {
-    const i = parts.indexOf('video');
-    const id = i >= 1 ? parts[i + 1] : undefined;
-    const user = parts[0]?.startsWith('@') ? decodeURIComponent(parts[0]) : undefined;
-    return id && /^\d{10,25}$/.test(id) ? { platform: 'tiktok', nativeId: id, tiktokUser: user, url: `https://www.tiktok.com/${user ?? '@_'}/video/${id}` } : null;
-  }
-  return null;
+/** Link video/bài lẻ → nền tảng + mã video (YouTube, TikTok, Facebook, Instagram, LinkedIn). null = không nhận ra. */
+export function parseVideoUrl(input: string): { platform: ScraperPlatform; nativeId: string; user?: string; tiktokUser?: string; url: string } | null {
+  const p = parsePostLink(input);
+  return p ? { ...p, tiktokUser: p.platform === 'tiktok' ? p.user : undefined } : null;
 }

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PlatformIcon } from '@/components/social-icons'
 import { PLATFORM_LABEL } from './dream-api'
 
 /** Ô số áp dụng sau ~400ms ngừng gõ. */
@@ -60,7 +61,7 @@ function ChannelPicker({ channels, selected, onChange }: { channels: DreamChanne
               <Checkbox checked={selected.includes(c.id)} onCheckedChange={() => toggle(c.id)} />
               <Avatar className="size-6"><AvatarFallback className="text-xs">{(c.name || '?').charAt(0).toUpperCase()}</AvatarFallback></Avatar>
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
-              <span className="text-xs text-muted-foreground">{PLATFORM_LABEL[c.platform] ?? c.platform}</span>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground"><PlatformIcon platform={c.platform} className="size-3" colored />{PLATFORM_LABEL[c.platform] ?? c.platform}</span>
             </label>
           ))}
         </div>
@@ -121,16 +122,6 @@ export function FilterPanel({
             <SelectContent><SelectItem value="day">ngày</SelectItem><SelectItem value="month">tháng</SelectItem></SelectContent>
           </Select>
         </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label>Nền tảng</Label>
-        <Select value={filter.platform ?? '__all'} onValueChange={(v) => onChange({ platform: v === '__all' ? undefined : (v as DreamVideoFilter['platform']) })}>
-          <SelectTrigger className="w-full" aria-label="Nền tảng"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">Tất cả</SelectItem>
-            {Object.entries(PLATFORM_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
-          </SelectContent>
-        </Select>
       </div>
       <div className="space-y-1.5">
         <Label>Định dạng</Label>

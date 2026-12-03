@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { Label } from '@/components/ui/label'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -170,8 +169,8 @@ export function IdeasTab() {
   }, [nav.analysisId])
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 pb-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Tabs value={status === 'discarded' ? '' : status} onValueChange={(v) => setStatus(v as DreamIdeaStatus)}>
           <TabsList>
             <TabsTrigger value="inbox">Hộp thư{counts ? ` (${counts.inbox})` : ''}</TabsTrigger>
@@ -206,8 +205,8 @@ export function IdeasTab() {
             : status === 'shortlist' ? 'Chưa chọn ý tưởng nào. Bấm S ở một ý tưởng trong hộp thư để chọn.' : 'Chưa bỏ ý tưởng nào.'}
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-[360px_minmax(0,1fr)]">
-          <ScrollArea className="h-[calc(100vh-12rem)] rounded-lg border">
+        <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-lg border">
             <ul className="space-y-1 p-2">
               {ideas.map((i) => (
                 <li key={i.id}>
@@ -231,11 +230,11 @@ export function IdeasTab() {
                 </li>
               ))}
             </ul>
-          </ScrollArea>
-          <div className="rounded-lg border">
+          </div>
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border">
             {sel ? (
               <>
-                <div className="flex flex-wrap items-center gap-1 border-b p-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-1 border-b p-2">
                   <Button size="sm" variant="ghost" onClick={() => setSelId(null)}>Bỏ chọn <Kbd>Esc</Kbd></Button>
                   <Button size="sm" variant="ghost" aria-label="Ý tưởng trước" onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.max(i - 1, 0)].id) }}><ArrowUp /></Button>
                   <Button size="sm" variant="ghost" aria-label="Ý tưởng sau" onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.min(i + 1, ideas.length - 1)].id) }}><ArrowDown /></Button>
@@ -250,9 +249,9 @@ export function IdeasTab() {
                     <Button size="sm" onClick={() => script.mutate(sel.id)} disabled={script.isPending}><FileText /> Tạo kịch bản <Kbd>C</Kbd></Button>
                   </div>
                 </div>
-                <ScrollArea className="h-[calc(100vh-16rem)]">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                   <IdeaDetail key={`${sel.id}-${sel.updatedAt}`} idea={sel} onPatch={(p) => patch.mutate({ id: sel.id, p })} onRegen={() => regen.mutate(sel.id)} regenBusy={regen.isPending} />
-                </ScrollArea>
+                </div>
               </>
             ) : (
               <div className="p-10 text-center text-sm text-muted-foreground">Chọn một ý tưởng ở bên trái để xem chi tiết.</div>

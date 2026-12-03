@@ -8,3 +8,12 @@ data/
 
 # Code cũ chỉ để tham chiếu trên máy, không đưa lên repo (sẽ xoá khi làm xong bản mới).
 old/
+
+# Python (module scrapers)
+__pycache__/
+*.pyc
+
+# Video đã render của LumReels (dữ liệu chạy, không đưa lên repo)
+vendor/lumreels/jobs/
+# flow-mcp là repo git riêng (GTAI-1/flow-mcp), tải về theo docs/FLOW.md
+vendor/flow-mcp/

@@ -9,6 +9,8 @@ import type { ServerContext } from '../context.js';
 import type { BotRunResult } from '../bots/service.js';
 import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
+import { downloadVideo } from '../scrapers/download.js';
+import { ScraperError } from '../scrapers/types.js';
 
 export interface RunOpts { timeoutMs?: number; cwd?: string }
 export interface RunResult { code: number; stdout: string; stderr: string }
@@ -161,7 +163,7 @@ interface AnalysisRow {
 }
 interface VideoRow {
   id: string; title: string; url: string; description: string | null; views: number | null; likes: number | null; comments: number | null;
-  shares: number | null; ratio: number | null; channel_name: string | null;
+  shares: number | null; ratio: number | null; channel_name: string | null; platform?: string | null;
 }
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
@@ -304,28 +306,31 @@ export class AnalysisQueue {
       db.prepare(`UPDATE dream_analyses SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE video_id = ?`).run(...keys.map((k) => cols[k]!), videoId);
     };
 
-    // 1. Tải
-    this.setStep(videoId, 'Đang tải video');
-    if (!(await which('yt-dlp'))) throw new StepError('Máy chưa cài yt-dlp (brew install yt-dlp).');
-    const base = ['--ignore-config', '--no-cookies', '-f', 'bv*[height<=480]+ba/b[height<=480]/worst', '--merge-output-format', 'mp4', '-o', path.join(tmp, 'v.%(ext)s')];
-    const subs = ['--write-subs', '--write-auto-subs', '--sub-langs', 'vi.*,en.*,-live_chat', '--sub-format', 'vtt'];
-    let dl = await run('yt-dlp', [...base, ...subs, v.url], { timeoutMs: DOWNLOAD_MS });
-    const findVideo = () => fs.readdirSync(tmp).find((f) => /^v\.(mp4|mkv|webm|mov)$/.test(f));
-    if (dl.code !== 0 || !findVideo()) dl = await run('yt-dlp', [...base, v.url], { timeoutMs: DOWNLOAD_MS });
-    const videoName = findVideo();
-    if (dl.code !== 0 || !videoName) throw new StepError(`Không tải được video. ${dl.stderr.split('\n').filter(Boolean).pop() ?? ''}`.trim());
-    const videoFile = path.join(tmp, videoName);
+    // 1. Tải. Bài không có video (LinkedIn, ảnh Instagram/Facebook) thì bỏ qua tải, cắt cảnh, OCR và phân tích chính nội dung chữ.
+    const textOnly = v.platform === 'linkedin';
+    let videoFile: string | null = null;
+    let subtitles: string[] = [];
+    if (!textOnly) {
+      this.setStep(videoId, 'Đang tải video');
+      try {
+        const dl = await downloadVideo(v.url, tmp, { maxHeight: 480, subs: true, run, which, timeoutMs: DOWNLOAD_MS });
+        videoFile = dl.file;
+        subtitles = dl.subtitles;
+      } catch (e) {
+        const canText = ['instagram', 'facebook'].includes(v.platform ?? '') && !(e instanceof ScraperError && e.code === 'NOT_INSTALLED') && (v.description ?? '').trim();
+        if (!canText) throw new StepError(e instanceof ScraperError ? e.message : 'Không tải được video.');
+      }
+    }
 
     // 2. Lời thoại
     this.setStep(videoId, 'Đang lấy lời thoại');
     let transcript = '';
     let source: 'subtitles' | 'whisper' | 'none' = 'none';
-    const vtts = fs.readdirSync(tmp).filter((f) => f.endsWith('.vtt')).sort((a, b) => Number(/\.vi/.test(b)) - Number(/\.vi/.test(a)));
-    for (const f of vtts) {
-      const t = cleanVtt(fs.readFileSync(path.join(tmp, f), 'utf8'));
+    for (const f of subtitles) {
+      const t = cleanVtt(fs.readFileSync(f, 'utf8'));
       if (t) { transcript = t; source = 'subtitles'; break; }
     }
-    if (!transcript && (await which('whisper'))) {
+    if (!transcript && videoFile && (await which('whisper'))) {
       const model = (db.prepare("SELECT value FROM settings WHERE key = 'dream.whisper_model'").get() as { value: string } | undefined)?.value || 'small';
       const w = await run('whisper', [videoFile, '--model', model, '--output_format', 'txt', '--output_dir', tmp], { timeoutMs: WHISPER_MS });
       const txt = fs.readdirSync(tmp).find((f) => f.endsWith('.txt'));
@@ -334,12 +339,14 @@ export class AnalysisQueue {
         if (t) { transcript = t; source = 'whisper'; }
       }
     }
+    // không có video: lời thoại chính là nội dung bài
+    if (!videoFile && !transcript) transcript = (v.description ?? '').trim();
     save({ transcript: transcript || null, transcript_source: source });
 
     // 3. Nhịp cắt
     this.setStep(videoId, 'Đang đo nhịp cắt');
     let durationS: number | null = null;
-    if (await which('ffmpeg')) {
+    if (videoFile && (await which('ffmpeg'))) {
       const r = await run('ffmpeg', ['-i', videoFile, '-vf', "select='gt(scene,0.3)',showinfo", '-f', 'null', '-'], { timeoutMs: FFMPEG_MS });
       if (r.code === 0) {
         const cuts = parseShowinfo(r.stderr);
@@ -352,7 +359,7 @@ export class AnalysisQueue {
     // 4. Chữ trên hình
     this.setStep(videoId, 'Đang đọc chữ trên hình');
     let ocr = '';
-    if ((await which('tesseract')) && (await which('ffmpeg'))) {
+    if (videoFile && (await which('tesseract')) && (await which('ffmpeg'))) {
       let lang = 'eng';
       const langs = await run('tesseract', ['--list-langs'], { timeoutMs: 30_000 });
       if (langs.code === 0 && /^vie$/m.test(langs.stdout)) lang = 'vie+eng';

@@ -1,11 +1,11 @@
 // Kiểu dùng chung cho tính năng dream (server + web). Agent của tính năng này sở hữu file.
 import { z } from 'zod';
 
-export const DREAM_PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'douyin'] as const;
+export const DREAM_PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'douyin', 'linkedin'] as const;
 export const dreamPlatformSchema = z.enum(DREAM_PLATFORMS);
 export type DreamPlatform = z.infer<typeof dreamPlatformSchema>;
-/** Nền tảng quét được ở bản này (nguồn miễn phí). */
-export const DREAM_SCANNABLE: readonly DreamPlatform[] = ['youtube', 'tiktok'];
+/** Nền tảng quét được ở bản này (nguồn miễn phí). Facebook, LinkedIn qua module scrapers. */
+export const DREAM_SCANNABLE: readonly DreamPlatform[] = ['youtube', 'tiktok', 'instagram', 'facebook', 'linkedin'];
 export const DREAM_MAX_CHANNELS = 100;
 
 export const dreamChannelSchema = z.object({
@@ -152,10 +152,16 @@ export const DREAM_VIDEO_SORTS_FULL = ['ratio', 'views', 'newest', 'likes', 'eng
 export type DreamVideoSortFull = (typeof DREAM_VIDEO_SORTS_FULL)[number];
 
 /** Bộ lọc tab Video (cột trái). Mọi trường đều tuỳ chọn. Dùng cả cho bộ lọc đã lưu. */
+/** Một hoặc nhiều nền tảng, cách nhau dấu phẩy ("youtube,facebook"). */
+export const dreamPlatformListSchema = z.string().max(120).refine(
+  (v) => v.split(',').every((p) => (DREAM_PLATFORMS as readonly string[]).includes(p.trim())) && v.trim() !== '',
+  'Nền tảng không hợp lệ.',
+);
+
 export const dreamVideoFilterSchema = z.object({
   channels: z.array(z.string()).max(100).optional(),
   group: z.string().max(60).optional(),
-  platform: dreamPlatformSchema.optional(),
+  platform: dreamPlatformListSchema.optional(),
   format: dreamVideoFormatSchema.optional(),
   q: z.string().max(200).optional(),
   minRatio: z.number().min(0).optional(),

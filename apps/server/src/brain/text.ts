@@ -75,11 +75,55 @@ export function linkSlug(target: string): string {
   return target.trim().replace(/\\/g, '/').replace(/^\.?\//, '').replace(/\.md$/i, '').toLowerCase();
 }
 
-export function extractLinks(text: string): string[] {
+/** Đuôi file không phải ghi chú (ảnh, pdf, video, âm thanh): `![[x.png]]` không thành liên kết ghi chú. */
+const MEDIA_EXT_RE = /\.(?:png|jpe?g|gif|webp|svg|avif|bmp|ico|pdf|mp4|webm|mov|mp3|m4a|wav|ogg)$/i;
+
+/** Bỏ khối code ```...``` / ~~~...~~~ và `code` trong dòng (thay bằng khoảng trắng) để không bắt liên kết trong code. */
+function stripCode(text: string): string {
+  return text
+    .replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|(?![\s\S]))/gm, ' ')
+    .replace(/(`+)[^`\n]*?\1/g, ' ');
+}
+
+/** `[nhãn](đích.md)`, `[nhãn](<đích có cách>.md#mục "tiêu đề")`; không bắt ảnh `![..](..)`. */
+const MD_LINK_RE = /(?<!!)\[[^\]\n]*\]\(\s*(<[^>\n]+>|[^()\s]+(?:\([^()\s]*\)[^()\s]*)*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+
+/** Giải đích liên kết markdown tương đối theo thư mục ghi chú nguồn. null nếu ngoài (URL, #mục), không phải .md, hoặc thoát khỏi gốc. */
+export function resolveMdLink(rawTarget: string, fromRel: string): string | null {
+  let t = rawTarget.trim();
+  if (t.startsWith('<') && t.endsWith('>')) t = t.slice(1, -1).trim();
+  if (!t || t.startsWith('#') || t.startsWith('//') || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(t)) return null;
+  t = t.replace(/[#?].*$/s, '');
+  try {
+    t = decodeURIComponent(t);
+  } catch {
+    /* giữ nguyên nếu mã hoá hỏng */
+  }
+  t = t.replace(/\\/g, '/');
+  if (!/\.md$/i.test(t)) return null;
+  const parts: string[] = t.startsWith('/') ? [] : fromRel.split('/').slice(0, -1);
+  for (const seg of t.split('/')) {
+    if (seg === '' || seg === '.') continue;
+    if (seg === '..') {
+      if (!parts.length) return null;
+      parts.pop();
+    } else parts.push(seg);
+  }
+  return parts.length ? parts.join('/') : null;
+}
+
+/** Liên kết trong ghi chú: [[wiki]] (đích như viết) và [nhãn](đường/dẫn.md) (đã giải theo thư mục của `fromRel`, lưu dạng đường dẫn đầy đủ). */
+export function extractLinks(text: string, fromRel = ''): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(WIKI_LINK_RE)) {
+  const body = stripCode(text);
+  for (const m of body.matchAll(WIKI_LINK_RE)) {
+    if (MEDIA_EXT_RE.test(m[1]!.trim())) continue;
     const slug = linkSlug(m[1]!);
     if (slug) out.add(slug);
+  }
+  for (const m of body.matchAll(MD_LINK_RE)) {
+    const rel = resolveMdLink(m[1]!, fromRel);
+    if (rel) out.add(linkSlug(rel));
   }
   return [...out];
 }
@@ -121,4 +165,4 @@ export function linkResolver(paths: string[]): (slug: string, from: string) => s
   };
 }
 
-export const GRAPH_MAX_NODES = 5000;
+export const GRAPH_MAX_NODES = 15000;

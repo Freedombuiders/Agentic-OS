@@ -70,24 +70,35 @@ export function LearnPage() {
           </Button>
         }
       />
-      <div className="space-y-4 p-4 lg:p-6">
-        <Alert>
-          <AlertTitle>Số đo lấy từ Rocket AI</AlertTitle>
-          <AlertDescription>Rocket hiện chỉ trả số bình luận của bài; chưa có reach, cảm xúc, chia sẻ nên chưa tính được ER. Ô nào chưa có số hiện "chưa đo", không ghi 0.</AlertDescription>
-        </Alert>
-        <Tabs defaultValue="phan-tich">
-          <TabsList className="h-9 flex-wrap">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 lg:px-6">
+        <Tabs defaultValue="phan-tich" className="flex min-h-0 flex-1 flex-col gap-3">
+          <TabsList className="h-9 shrink-0 flex-wrap self-start">
             <TabsTrigger value="phan-tich">Phân tích nội dung</TabsTrigger>
             <TabsTrigger value="bai-hoc">Sổ bài học</TabsTrigger>
             <TabsTrigger value="cho-duyet">Chờ duyệt</TabsTrigger>
             <TabsTrigger value="tuan">Tổng kết tuần</TabsTrigger>
           </TabsList>
-          <TabsContent value="phan-tich" className="space-y-4 pt-3"><AnalysisTab moc={s.moc} /></TabsContent>
-          <TabsContent value="bai-hoc" className="pt-3"><PlaybookTab /></TabsContent>
-          <TabsContent value="cho-duyet" className="pt-3"><PendingTab /></TabsContent>
-          <TabsContent value="tuan" className="pt-3"><WeeklyTab /></TabsContent>
+          <TabsContent value="phan-tich" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+            <Alert>
+              <AlertTitle>Số đo lấy từ Rocket AI</AlertTitle>
+              <AlertDescription>Rocket hiện chỉ trả số bình luận của bài; chưa có reach, cảm xúc, chia sẻ nên chưa tính được ER. Ô nào chưa có số hiện "chưa đo", không ghi 0.</AlertDescription>
+            </Alert>
+            <AnalysisTab moc={s.moc} />
+            <ScoreBox />
+          </TabsContent>
+          <TabsContent value="bai-hoc" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+            <PlaybookTab />
+            <ScoreBox />
+          </TabsContent>
+          <TabsContent value="cho-duyet" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+            <PendingTab />
+            <ScoreBox />
+          </TabsContent>
+          <TabsContent value="tuan" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+            <WeeklyTab />
+            <ScoreBox />
+          </TabsContent>
         </Tabs>
-        <ScoreBox />
       </div>
     </>
   )

@@ -8,6 +8,7 @@ import type { ServerContext } from '../context.js';
 import type { runBotForRole } from '../bots/service.js';
 import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
+import { engagementScore, hasViews, MIN_OUTLIER_ENGAGEMENT, NO_VIEW_PLATFORMS } from './outliers.js';
 
 export interface LibraryDeps {
   runBot: typeof runBotForRole;
@@ -79,8 +80,8 @@ export function readAnalysis(ctx: ServerContext, videoId: string): { result: Dre
 // ---------- ý tưởng ----------
 
 interface IdeaRow {
-  id: number; video_id: string | null; title: string; summary: string; angles_json: string; notes: string; status: DreamIdeaStatus;
-  source: 'manual' | 'auto'; created_at: number; updated_at: number;
+  id: number; video_id: string | null; title: string; summary: string; angles_json: string; notes: string; status: DreamIdeaStatus | 'assigned';
+  source: 'manual' | 'auto' | 'bot'; created_at: number; updated_at: number;
   v_title: string | null; v_url: string | null; v_thumb: string | null; v_channel: string | null; v_ratio: number | null; v_views: number | null;
   v_likes: number | null; v_comments: number | null; v_shares: number | null; v_posted: number | null;
 }
@@ -95,7 +96,9 @@ function toIdea(r: IdeaRow): DreamIdea {
   let angles: string[] = [];
   try { angles = z.array(z.string()).parse(JSON.parse(r.angles_json)); } catch { /* rỗng */ }
   return {
-    id: r.id, videoId: r.video_id, title: r.title, summary: r.summary, angles, notes: r.notes, status: r.status, source: r.source,
+    id: r.id, videoId: r.video_id, title: r.title, summary: r.summary, angles, notes: r.notes,
+    // Kho nội dung Kane thêm status 'assigned' và source 'bot': màn Dream vẫn hiểu được.
+    status: r.status === 'assigned' ? 'shortlist' : r.status, source: r.source === 'bot' ? 'auto' : r.source,
     video: r.v_title === null ? null : {
       title: r.v_title, url: r.v_url ?? '', thumbnail: r.v_thumb, channelName: r.v_channel ?? '', ratio: r.v_ratio, views: r.v_views,
       engagement: engagementPct(r.v_likes, r.v_comments, r.v_shares, r.v_views), postedAt: iso(r.v_posted),
@@ -117,7 +120,7 @@ export function listIdeas(ctx: ServerContext, status: DreamIdeaStatus, sort: 'ra
   const order = sort === 'views' ? 'v.views DESC' : sort === 'newest' ? 'i.created_at DESC' : 'v.ratio DESC';
   const rows = ctx.db.prepare(`${IDEA_SELECT} WHERE i.status=? ORDER BY (${order.split(' ')[0]} IS NULL), ${order}, i.id DESC`).all(status) as IdeaRow[];
   const counts: Record<DreamIdeaStatus, number> = { inbox: 0, shortlist: 0, discarded: 0 };
-  for (const r of ctx.db.prepare('SELECT status, COUNT(*) n FROM dream_ideas GROUP BY status').all() as { status: DreamIdeaStatus; n: number }[]) counts[r.status] = r.n;
+  for (const r of ctx.db.prepare('SELECT status, COUNT(*) n FROM dream_ideas GROUP BY status').all() as { status: DreamIdeaStatus | 'assigned'; n: number }[]) if (r.status !== 'assigned') counts[r.status] = r.n;
   return { ideas: rows.map(toIdea), counts };
 }
 
@@ -308,7 +311,7 @@ export function deleteRule(ctx: ServerContext, id: number): void {
   ctx.db.prepare('DELETE FROM settings WHERE key LIKE ?').run(`dream.rule_used.${id}.%`);
 }
 
-interface CandRow { id: string; views: number; likes: number | null; comments: number | null; shares: number | null }
+interface CandRow { id: string; platform: string; views: number | null; likes: number | null; comments: number | null; shares: number | null }
 
 /** Chạy mọi quy tắc đang bật: đưa video vượt trội chưa phân tích vào hàng đợi. Trả số video đã đưa. */
 export function runRules(ctx: ServerContext, enqueue: (videoId: string) => boolean, now: () => number = Date.now): number {
@@ -324,8 +327,8 @@ export function runRules(ctx: ServerContext, enqueue: (videoId: string) => boole
     if (room <= 0) continue;
     const since = t - rule.max_age_days * 86_400_000;
     const rows = ctx.db.prepare(
-      `SELECT v.id, v.views, v.likes, v.comments, v.shares FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id
-       WHERE v.manual=0 AND v.posted_at IS NOT NULL AND v.posted_at>=? AND v.ratio IS NOT NULL AND v.ratio>=? AND v.views IS NOT NULL AND v.views>=? AND v.views>0
+      `SELECT v.id, v.views, v.likes, v.comments, v.shares, c.platform FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id
+       WHERE v.manual=0 AND v.posted_at IS NOT NULL AND v.posted_at>=? AND v.ratio IS NOT NULL AND v.ratio>=? AND ((v.views IS NOT NULL AND v.views>=? AND v.views>0) OR c.platform IN (${NO_VIEW_PLATFORMS.map((p) => `'${p}'`).join(',')}))
          AND ((? IS NOT NULL AND v.channel_id=?) OR (? IS NULL AND c.hidden=0))
          AND NOT EXISTS (SELECT 1 FROM dream_analyses a WHERE a.video_id=v.id)
        ORDER BY v.ratio DESC`,
@@ -334,7 +337,10 @@ export function runRules(ctx: ServerContext, enqueue: (videoId: string) => boole
     for (const v of rows) {
       if (room <= 0) break;
       if (takenToday.has(v.id)) continue;
-      if ((engagementPct(v.likes, v.comments, v.shares, v.views) ?? 0) < rule.min_engagement) continue;
+      if (!hasViews(v.platform)) {
+        // nền tảng không có lượt xem: lọc theo điểm tương tác thay cho lượt xem và tỉ lệ tương tác
+        if ((engagementScore(v) ?? 0) < MIN_OUTLIER_ENGAGEMENT) continue;
+      } else if ((engagementPct(v.likes, v.comments, v.shares, v.views) ?? 0) < rule.min_engagement) continue;
       if (!enqueue(v.id)) continue;
       takenToday.add(v.id);
       used.push(v.id);

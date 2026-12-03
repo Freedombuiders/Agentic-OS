@@ -18,6 +18,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { PlatformIcon, type SocialPlatform } from '@/components/social-icons'
+import { PlatformChips, PLATFORM_ORDER } from '@/components/platform-chips'
 import { dreamApi, fmtTime, fmtViews, PLATFORM_LABEL, studioApi, useLatestRun } from './dream-api'
 import { channelFilterParam } from './videos-filter'
 
@@ -90,11 +92,11 @@ const sizeOf = (f: number | null): DreamChannelSize | null => {
 function PlatformSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-32" aria-label="Nền tảng cho @tên"><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-36" aria-label="Nền tảng cho @tên"><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="youtube">YouTube</SelectItem>
-        <SelectItem value="tiktok">TikTok</SelectItem>
-        <SelectItem value="instagram">Instagram</SelectItem>
+        {(['youtube', 'tiktok', 'facebook', 'linkedin', 'instagram'] as const).map((p) => (
+          <SelectItem key={p} value={p}><PlatformIcon platform={p} colored />{PLATFORM_LABEL[p]}</SelectItem>
+        ))}
       </SelectContent>
     </Select>
   )
@@ -141,7 +143,7 @@ function AddChannelDialog({ open, onOpenChange, groups }: { open: boolean; onOpe
             </form>
           </TabsContent>
           <TabsContent value="many" className="mt-3 space-y-3">
-            <Textarea rows={6} aria-label="Danh sách link kênh" placeholder={'Mỗi dòng một link hoặc @tên\nyoutube.com/@kenh1\ntiktok.com/@kenh2'} value={text} onChange={(e) => setText(e.target.value)} />
+            <Textarea rows={6} aria-label="Danh sách link kênh" placeholder={'Mỗi dòng một link hoặc @tên\nyoutube.com/@kenh1\ntiktok.com/@kenh2\nfacebook.com/trang\nlinkedin.com/company/ten'} value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">@tên trần là của</span>
               <PlatformSelect value={bulkPlatform} onChange={setBulkPlatform} />
@@ -202,7 +204,7 @@ function ChannelRow({ c, groups, onDelete, onVideos }: { c: DreamChannelFull; gr
       <TableCell className="max-w-64">
         <a href={c.url} target="_blank" rel="noreferrer" className="block truncate font-medium hover:underline">{c.name}</a>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="secondary">{PLATFORM_LABEL[c.platform]}</Badge><span className="truncate">{c.handle}</span>
+          <Badge variant="secondary"><PlatformIcon platform={c.platform} colored />{PLATFORM_LABEL[c.platform]}</Badge><span className="truncate">{c.handle}</span>
         </div>
         {c.lastError ? <p className="truncate text-xs text-destructive" title={c.lastError}>{c.lastError}</p> : null}
       </TableCell>
@@ -227,6 +229,7 @@ export function ChannelsTab() {
   const [toDelete, setToDelete] = useState<DreamChannelFull | null>(null)
   const [groupFilter, setGroupFilter] = useState('__all')
   const [sizeFilter, setSizeFilter] = useState('__all')
+  const [platforms, setPlatforms] = useState<SocialPlatform[]>([])
   const channels = useQuery({ queryKey: ['dream', 'channels'], queryFn: studioApi.channels })
   const groups = useQuery({ queryKey: ['dream', 'groups'], queryFn: studioApi.groups })
   const del = useMutation({
@@ -238,62 +241,71 @@ export function ChannelsTab() {
   const list = all.filter((c) => {
     if (groupFilter === NO_GROUP ? c.group : groupFilter !== '__all' && c.group !== groupFilter) return false
     if (sizeFilter !== '__all' && sizeOf(c.followers) !== sizeFilter) return false
+    if (platforms.length && !platforms.includes(c.platform as SocialPlatform)) return false
     return true
   })
+  const platformCounts: Partial<Record<SocialPlatform, number>> = {}
+  for (const p of PLATFORM_ORDER) platformCounts[p] = 0
+  for (const c of all) platformCounts[c.platform as SocialPlatform] = (platformCounts[c.platform as SocialPlatform] ?? 0) + 1
   const seeVideos = (id: string) => setParams((prev) => { const p = new URLSearchParams(prev); p.delete('tab'); p.delete('script'); p.set('f', channelFilterParam(id)); return p }, { replace: true })
   const groupList = groups.data ?? []
   return (
-    <div className="space-y-4">
-      <ScheduleCard />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setAddOpen(true)}><Plus /> Thêm kênh</Button>
-        <span className="text-sm text-muted-foreground">{all.length}/{MAX_CHANNELS} kênh</span>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Select value={groupFilter} onValueChange={setGroupFilter}>
-            <SelectTrigger className="w-40" aria-label="Lọc theo nhóm"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all">Mọi nhóm</SelectItem>
-              <SelectItem value={NO_GROUP}>Chưa có nhóm</SelectItem>
-              {groupList.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={sizeFilter} onValueChange={setSizeFilter}>
-            <SelectTrigger className="w-48" aria-label="Lọc theo cỡ kênh"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all">Mọi cỡ kênh</SelectItem>
-              {(Object.keys(DREAM_CHANNEL_SIZES) as DreamChannelSize[]).map((k) => <SelectItem key={k} value={k}>{DREAM_CHANNEL_SIZES[k].label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="shrink-0 space-y-4">
+        <ScheduleCard />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setAddOpen(true)}><Plus /> Thêm kênh</Button>
+          <span className="text-sm text-muted-foreground">{all.length}/{MAX_CHANNELS} kênh</span>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <PlatformChips value={platforms} onChange={setPlatforms} counts={platformCounts} />
+            <Select value={groupFilter} onValueChange={setGroupFilter}>
+              <SelectTrigger className="w-40" aria-label="Lọc theo nhóm"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all">Mọi nhóm</SelectItem>
+                <SelectItem value={NO_GROUP}>Chưa có nhóm</SelectItem>
+                {groupList.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={sizeFilter} onValueChange={setSizeFilter}>
+              <SelectTrigger className="w-48" aria-label="Lọc theo cỡ kênh"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all">Mọi cỡ kênh</SelectItem>
+                {(Object.keys(DREAM_CHANNEL_SIZES) as DreamChannelSize[]).map((k) => <SelectItem key={k} value={k}>{DREAM_CHANNEL_SIZES[k].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
-      {channels.isLoading ? (
-        <Skeleton className="h-48" />
-      ) : channels.isError ? (
-        <p className="text-sm text-destructive">Không tải được danh sách kênh: {msg(channels.error)}</p>
-      ) : all.length === 0 ? (
-        <Card><CardContent className="space-y-1 py-8 text-center text-sm text-muted-foreground">
-          <p className="font-medium text-foreground">Chưa có kênh mẫu nào.</p>
-          <p>Bấm Thêm kênh, dán link kênh YouTube hoặc TikTok bạn muốn học theo.</p>
-          <p>Sau đó bấm Quét ngay để xem video nào đang nổi hơn hẳn so với kênh đó.</p>
-        </CardContent></Card>
-      ) : list.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Không có kênh nào khớp bộ lọc.</p>
-      ) : (
-        <div className="rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Kênh</TableHead><TableHead className="text-right">Người theo dõi</TableHead><TableHead>Nhóm</TableHead>
-                <TableHead className="text-right">Video</TableHead><TableHead className="text-right">Trung vị</TableHead><TableHead>Quét lần cuối</TableHead>
-                <TableHead>Theo dõi</TableHead><TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((c) => <ChannelRow key={c.id} c={c} groups={groupList} onDelete={() => setToDelete(c)} onVideos={() => seeVideos(c.id)} />)}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
+        {channels.isLoading ? (
+          <Skeleton className="h-48" />
+        ) : channels.isError ? (
+          <p className="text-sm text-destructive">Không tải được danh sách kênh: {msg(channels.error)}</p>
+        ) : all.length === 0 ? (
+          <Card><CardContent className="space-y-1 py-8 text-center text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Chưa có kênh mẫu nào.</p>
+            <p>Bấm Thêm kênh, dán link kênh YouTube, TikTok, Facebook, LinkedIn hoặc Instagram bạn muốn học theo.</p>
+            <p>Sau đó bấm Quét ngay để xem video nào đang nổi hơn hẳn so với kênh đó.</p>
+          </CardContent></Card>
+        ) : list.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">Không có kênh nào khớp bộ lọc.</p>
+        ) : (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Kênh</TableHead><TableHead className="text-right">Người theo dõi</TableHead><TableHead>Nhóm</TableHead>
+                  <TableHead className="text-right">Video</TableHead><TableHead className="text-right">Trung vị</TableHead><TableHead>Quét lần cuối</TableHead>
+                  <TableHead>Theo dõi</TableHead><TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.map((c) => <ChannelRow key={c.id} c={c} groups={groupList} onDelete={() => setToDelete(c)} onVideos={() => seeVideos(c.id)} />)}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
       <AddChannelDialog open={addOpen} onOpenChange={setAddOpen} groups={groupList} />
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

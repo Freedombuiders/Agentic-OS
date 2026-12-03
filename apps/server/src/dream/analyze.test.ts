@@ -95,6 +95,16 @@ describe('AnalysisQueue', () => {
     expect(s.calls).not.toContain('whisper');
   });
 
+  it('bài LinkedIn (chữ): không tải, không cắt cảnh/OCR, lời thoại là nội dung bài', async () => {
+    const s = setup();
+    s.db.prepare("UPDATE dream_videos SET platform='linkedin', description='Nội dung bài chữ' WHERE id='youtube:a'").run();
+    s.q.enqueue('youtube:a', 'manual');
+    await s.q.waitIdle();
+    expect(s.q.get('youtube:a')).toMatchObject({ status: 'done', transcript: 'Nội dung bài chữ', transcriptSource: 'none', cuts: null, ocrText: null });
+    expect(s.calls).not.toContain('yt-dlp');
+    expect(s.calls).not.toContain('ffmpeg');
+  });
+
   it('không phụ đề thì dùng whisper', async () => {
     const s = setup({ subs: false });
     s.q.enqueue('youtube:a', 'manual');

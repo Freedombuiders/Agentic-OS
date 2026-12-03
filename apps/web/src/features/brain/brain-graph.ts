@@ -1,11 +1,11 @@
 // Dữ liệu đồ thị: màu theo thư mục cấp một, chế độ làm sáng, mảng cho layout lực.
 import type { BrainGraph, BrainUsage, BrainUsageRow } from '@aios/shared'
-import type { LayoutInput } from './graph-layout'
+import type { ForceParams, LayoutInput } from './graph-layout'
 
 export type HighlightMode = 'all' | 'used' | 'gap'
 
 export const MODES: { id: HighlightMode; label: string; hint: string }[] = [
-  { id: 'all', label: 'Tất cả', hint: 'Mỗi chấm là một ghi chú, màu theo thư mục cấp một (hoặc loại ghi chú). Chấm xám là ghi chú chưa nối với ghi chú nào.' },
+  { id: 'all', label: 'Tất cả', hint: 'Mỗi chấm là một ghi chú, chấm càng to càng nhiều liên kết. Bật tô màu trong phần Cài đặt đồ thị để phân biệt theo thư mục hoặc loại.' },
   { id: 'used', label: 'AI dùng hôm nay', hint: 'Chấm sáng là ghi chú các bot đã đưa vào câu trả lời hôm nay.' },
   { id: 'gap', label: 'Còn thiếu', hint: 'Chấm đỏ là ghi chú bot tìm tới nhưng không đủ ý để trả lời hôm nay.' },
 ]
@@ -14,11 +14,12 @@ export const COLORS = ['#6d8dff', '#46c28a', '#f0b24a', '#c79bff', '#5fd3e0', '#
 export const ORPHAN_COLOR = '#9aa3b2'
 export const GAP_COLOR = '#f0647a'
 
-export type ColorBy = 'dir' | 'loai'
+export type ColorBy = 'none' | 'dir' | 'loai'
 export interface Legend { key: string; count: number; color: string | null }
 
 /** Nhóm (thư mục cấp một hoặc `loai`), lớn trước. Nhóm rỗng ('') không có màu riêng. */
 export function legend(g: BrainGraph, by: ColorBy): Legend[] {
+  if (by === 'none') return []
   const counts = new Map<string, number>()
   for (const n of g.nodes) {
     const k = by === 'dir' ? n.dir : (n.loai ?? '')
@@ -30,7 +31,7 @@ export function legend(g: BrainGraph, by: ColorBy): Legend[] {
   return out
 }
 
-export const groupKey = (n: BrainGraph['nodes'][number], by: ColorBy) => (by === 'dir' ? n.dir : (n.loai ?? ''))
+export const groupKey = (n: BrainGraph['nodes'][number], by: ColorBy) => (by === 'loai' ? (n.loai ?? '') : n.dir)
 
 export function degrees(g: BrainGraph): Map<string, number> {
   const nb = new Map<string, Set<string>>()
@@ -62,7 +63,7 @@ export function litPaths(nodes: BrainGraph['nodes'], usage: Map<string, BrainUsa
   )
 }
 
-export function layoutInput(g: BrainGraph, keys: string[], by: ColorBy): LayoutInput {
+export function layoutInput(g: BrainGraph, params?: Partial<ForceParams>): LayoutInput {
   const index = new Map(g.nodes.map((n, i) => [n.path, i]))
   const pairs: number[] = []
   for (const e of g.edges) {
@@ -70,18 +71,40 @@ export function layoutInput(g: BrainGraph, keys: string[], by: ColorBy): LayoutI
     const b = index.get(e.to)
     if (a !== undefined && b !== undefined && a !== b) pairs.push(a, b)
   }
-  const groupOf = new Map(keys.map((d, i) => [d, i]))
-  const groups = new Uint16Array(g.nodes.length)
-  g.nodes.forEach((n, i) => (groups[i] = groupOf.get(groupKey(n, by)) ?? 0))
-  const center = groupOf.get('')
-  return {
-    n: g.nodes.length,
-    edges: new Uint32Array(pairs),
-    groups,
-    groupCount: Math.max(keys.length, 1),
-    ...(center !== undefined ? { centerGroup: center } : {}),
-    seed: g.nodes.length,
+  return { n: g.nodes.length, edges: new Uint32Array(pairs), ...(params ? { params } : {}), seed: g.nodes.length }
+}
+
+export interface GraphFilter {
+  text: string
+  /** giữ cả ghi chú nối với ghi chú khớp */
+  withNeighbours: boolean
+  showOrphans: boolean
+  /** tên thư mục cấp một, cách nhau bằng dấu phẩy */
+  ignore: string
+}
+
+/** Lọc đồ thị như bộ lọc của Obsidian: bỏ thư mục, ẩn ghi chú mồ côi, chỉ giữ ghi chú khớp chữ (kèm hàng xóm). */
+export function filterGraph(g: BrainGraph, f: GraphFilter, deg: Map<string, number>): BrainGraph {
+  const skip = new Set(f.ignore.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))
+  const q = f.text.trim().toLowerCase()
+  if (!skip.size && !q && f.showOrphans) return g
+  let keep = new Set<string>()
+  for (const n of g.nodes) {
+    if (skip.has(n.dir.toLowerCase())) continue
+    if (!f.showOrphans && !(deg.get(n.path) ?? 0)) continue
+    keep.add(n.path)
   }
+  if (q) {
+    const hit = new Set(g.nodes.filter((n) => keep.has(n.path) && `${n.path} ${n.title}`.toLowerCase().includes(q)).map((n) => n.path))
+    if (f.withNeighbours) {
+      for (const e of g.edges) {
+        if (hit.has(e.from) && keep.has(e.to)) hit.add(e.to)
+        if (hit.has(e.to) && keep.has(e.from)) hit.add(e.from)
+      }
+    }
+    keep = hit
+  }
+  return { ...g, nodes: g.nodes.filter((n) => keep.has(n.path)), edges: g.edges.filter((e) => keep.has(e.from) && keep.has(e.to)) }
 }
 
 /** Đồ thị con: ghi chú + hàng xóm trực tiếp. */

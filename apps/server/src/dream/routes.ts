@@ -7,6 +7,7 @@ import { analyzeRoutes } from './analyze-routes.js';
 import { getDreamBotId, setDreamBotId } from './bot.js';
 import { enqueueAuto } from './feature.js';
 import { libraryRoutes } from './library-routes.js';
+import { cloneRoutes } from './clone-routes.js';
 
 /** Mount tại /api/dream (xem app.ts). */
 export function dreamRoutes(ctx: ServerContext): Hono {
@@ -134,6 +135,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
 
   // Phân tích sâu, kho hook, ý tưởng, quy tắc, kịch bản: router con, mỗi router tự bắt DreamError.
   r.route('/', analyzeRoutes(ctx));
+  r.route('/', cloneRoutes(ctx));
   r.route('/', libraryRoutes(ctx, { enqueue: (videoId) => enqueueAuto(ctx, videoId) }));
 
   return r;

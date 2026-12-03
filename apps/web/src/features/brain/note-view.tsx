@@ -73,8 +73,8 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
   }
 
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 pb-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-all font-mono text-xs text-muted-foreground">{path}</p>
         <div className="flex items-center gap-2">
           {editing ? (
@@ -89,7 +89,7 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
       </div>
 
       {conflict ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="shrink-0">
           <TriangleAlert />
           <AlertTitle>Ghi chú vừa được sửa ở nơi khác</AlertTitle>
           <AlertDescription className="space-y-2">
@@ -104,9 +104,9 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
 
       {editing ? (
         <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false}
-          className="min-h-[50vh] font-mono text-sm" aria-label="Nội dung ghi chú (markdown)" />
+          className="min-h-[50vh] flex-1 resize-none font-mono text-sm md:min-h-0" aria-label="Nội dung ghi chú (markdown)" />
       ) : (
-        <article className="rounded-md border p-4"><NoteMarkdown text={f.content} source={path} ids={ids} onOpen={onOpen} /></article>
+        <article className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md border p-4"><NoteMarkdown text={f.content} source={path} ids={ids} onOpen={onOpen} folder={folder} /></article>
       )}
     </div>
   )

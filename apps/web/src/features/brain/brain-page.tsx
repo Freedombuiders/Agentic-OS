@@ -30,19 +30,19 @@ export function BrainPage() {
     )
 
   return (
-    <Tabs value={nav.tab} onValueChange={(t) => nav.goTab(t as BrainTab)} className="p-4 lg:px-6">
-      <TabsList>
+    <Tabs value={nav.tab} onValueChange={(t) => nav.goTab(t as BrainTab)} className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-4 lg:px-6">
+      <TabsList className="shrink-0 self-start">
         <TabsTrigger value="notes">Ghi chú</TabsTrigger>
         <TabsTrigger value="graph">Đồ thị</TabsTrigger>
         <TabsTrigger value="folders">Thư mục</TabsTrigger>
       </TabsList>
-      <TabsContent value="notes" className="mt-3">
+      <TabsContent value="notes" className="mt-0 flex min-h-0 flex-1 flex-col">
         {needFolder((f) => <NotesTab folders={list} folder={f} note={nav.note} onFolder={nav.setFolder} onOpen={nav.openNote} />)}
       </TabsContent>
-      <TabsContent value="graph" className="mt-3">
+      <TabsContent value="graph" className="mt-0 flex min-h-0 flex-1 flex-col">
         {needFolder((f) => <GraphTab folders={list} folder={f} onFolder={nav.setFolder} onOpen={nav.openNote} />)}
       </TabsContent>
-      <TabsContent value="folders" className="mt-3">
+      <TabsContent value="folders" className="mt-0 flex min-h-0 flex-1 flex-col">
         {folders.isLoading ? <Skeleton className="h-64 w-full" /> : folders.isError ? (
           <Alert variant="destructive"><TriangleAlert /><AlertTitle>Máy chủ chưa sẵn sàng</AlertTitle><AlertDescription>{errMsg(folders.error)}</AlertDescription></Alert>
         ) : <FoldersTab folders={list} />}

@@ -107,11 +107,70 @@ export const mktPostSchema = z.object({
   scheduledAt: z.string().nullable(),
   publishedAt: z.string().nullable(),
   errorMessage: z.string().nullable(),
+  title: z.string().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  mediaCount: z.number().nullable(),
+  /** Video dọc (Reels/Shorts): hiển thị khung 9:16. */
+  isVertical: z.boolean(),
+  /** Độ dài video (giây), null khi không phải video hoặc chưa biết. */
+  lengthS: z.number().nullable(),
+  /** Số đo mới nhất (Composio). null khi chưa đo. */
+  metrics: z.lazy(() => mktPostMetricsSchema).nullable(),
+  /** Phân tích hook/công thức + kiểm duyệt (GenBot). null khi chưa phân tích. */
+  analysis: z.lazy(() => mktPostAnalysisSchema).nullable(),
 });
 export type MktPost = z.infer<typeof mktPostSchema>;
 
+/** Một lần chụp số đo bài. Thiếu số thì null, không bao giờ 0 giả. */
+export const mktPostMetricsSchema = z.object({
+  views: z.number().nullable(),
+  reach: z.number().nullable(),
+  reactions: z.number().nullable(),
+  comments: z.number().nullable(),
+  shares: z.number().nullable(),
+  /** ISO lúc chụp. */
+  capturedAt: z.string(),
+  /** Tuổi bài lúc chụp (giờ). */
+  ageHours: z.number().nullable(),
+  /** view ÷ trung vị view cùng kênh cùng định dạng (không tính chính bài), null khi chưa đủ mẫu. */
+  outlier: z.number().nullable(),
+  /** Nhãn R1 của chủ: A ≥ 3× trung vị, C < 1/3, còn lại B. */
+  grade: z.enum(['A', 'B', 'C']).nullable(),
+});
+export type MktPostMetrics = z.infer<typeof mktPostMetricsSchema>;
+
+export const mktCheckSchema = z.object({ key: z.string(), label: z.string(), ok: z.boolean(), note: z.string().nullable() });
+export type MktCheck = z.infer<typeof mktCheckSchema>;
+
+export const mktPostAnalysisSchema = z.object({
+  status: z.enum(['pending', 'done', 'error']),
+  /** Câu hook nguyên văn (câu/dòng mở đầu). */
+  hook: z.string().nullable(),
+  /** Mã kiểu hook trong bộ phân loại (xem marketing/analysis/taxonomy.ts). */
+  hookType: z.string().nullable(),
+  hookTypeLabel: z.string().nullable(),
+  /** Công thức hook của chủ (Hook 1 kinh điển, Hook 2 khi bí, 3W…) hoặc 'khac'. */
+  formula: z.string().nullable(),
+  formulaLabel: z.string().nullable(),
+  /** Trụ content 1–5, null khi không thuộc trụ nào. */
+  pillar: z.number().int().nullable(),
+  pillarLabel: z.string().nullable(),
+  /** Dạng 4A: actionable | aspirational | analytical | anthropological. */
+  format4a: z.string().nullable(),
+  cta: z.string().nullable(),
+  /** Điểm hook 1–5 theo bot. */
+  hookScore: z.number().nullable(),
+  reason: z.string().nullable(),
+  checks: z.array(mktCheckSchema),
+  /** Kiểm duyệt: dat = đạt, can-sua = cần sửa trước khi đăng, chua-kiem = chưa chạy. */
+  verdict: z.enum(['dat', 'can-sua', 'chua-kiem']),
+  analyzedAt: z.string().nullable(),
+});
+export type MktPostAnalysis = z.infer<typeof mktPostAnalysisSchema>;
+
 export const mktPostsQuerySchema = z.object({
   channelId: z.string().optional(),
+  platform: mktPlatformSchema.optional(),
   status: mktPostStatusSchema.optional(),
   /** ISO, lọc theo thời điểm hẹn hoặc đăng. */
   from: z.string().optional(),

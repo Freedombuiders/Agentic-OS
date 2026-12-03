@@ -133,8 +133,8 @@ export function RulesTab() {
 
   const q = queue.data ?? []
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
         <p className="flex-1 text-sm text-muted-foreground">Sau mỗi lượt quét, video khớp quy tắc được tự phân tích và đưa vào Ý tưởng.</p>
         <Button variant="outline" onClick={() => run.mutate()} disabled={run.isPending}>
           {run.isPending ? <Loader2 className="animate-spin" /> : <Play />} Chạy quy tắc ngay
@@ -142,42 +142,44 @@ export function RulesTab() {
         <Button onClick={() => setEditing('new')}><Plus /> Thêm quy tắc</Button>
       </div>
 
-      {q.length > 0 && (
-        <Card className="py-3">
-          <CardContent className="space-y-2 px-4">
-            <h3 className="text-sm font-medium">Đang phân tích ({q.length})</h3>
-            <ul className="space-y-1.5">{q.map((a) => <QueueItem key={a.videoId} videoId={a.videoId} step={a.step} />)}</ul>
-          </CardContent>
-        </Card>
-      )}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+        {q.length > 0 && (
+          <Card className="py-3">
+            <CardContent className="space-y-2 px-4">
+              <h3 className="text-sm font-medium">Đang phân tích ({q.length})</h3>
+              <ul className="space-y-1.5">{q.map((a) => <QueueItem key={a.videoId} videoId={a.videoId} step={a.step} />)}</ul>
+            </CardContent>
+          </Card>
+        )}
 
-      {rules.isLoading ? (
-        <Skeleton className="h-24" />
-      ) : (rules.data ?? []).length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">Chưa có quy tắc nào. Bấm "Thêm quy tắc" để video vượt trội tự được phân tích.</div>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {(rules.data ?? []).map((r) => (
-            <Card key={r.id} className="py-4">
-              <CardContent className="space-y-3 px-4">
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">{chName(r.channelId)}</p>
+        {rules.isLoading ? (
+          <Skeleton className="h-24" />
+        ) : (rules.data ?? []).length === 0 ? (
+          <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">Chưa có quy tắc nào. Bấm "Thêm quy tắc" để video vượt trội tự được phân tích.</div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(rules.data ?? []).map((r) => (
+              <Card key={r.id} className="py-4">
+                <CardContent className="space-y-3 px-4">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{r.name}</p>
+                      <p className="text-xs text-muted-foreground">{chName(r.channelId)}</p>
+                    </div>
+                    <Button size="icon" variant="ghost" className="size-8" aria-label="Sửa quy tắc" onClick={() => setEditing(r)}><Pencil /></Button>
+                    <Button size="icon" variant="ghost" className="size-8" aria-label="Xoá quy tắc" onClick={() => setDel(r)}><Trash2 /></Button>
+                    <Switch checked={r.active} onCheckedChange={() => toggle.mutate(r)} aria-label={r.active ? 'Tắt quy tắc' : 'Bật quy tắc'} />
                   </div>
-                  <Button size="icon" variant="ghost" className="size-8" aria-label="Sửa quy tắc" onClick={() => setEditing(r)}><Pencil /></Button>
-                  <Button size="icon" variant="ghost" className="size-8" aria-label="Xoá quy tắc" onClick={() => setDel(r)}><Trash2 /></Button>
-                  <Switch checked={r.active} onCheckedChange={() => toggle.mutate(r)} aria-label={r.active ? 'Tắt quy tắc' : 'Bật quy tắc'} />
-                </div>
-                <p className="text-sm">
-                  Hệ số từ x{r.minRatio} · từ {fmtViews(r.minViews)} lượt xem · tương tác từ {r.minEngagement}% · đăng trong {r.maxAgeDays} ngày
-                </p>
-                <p className="text-xs text-muted-foreground">Hôm nay đã dùng {r.usedToday}/{r.dailyLimit}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  <p className="text-sm">
+                    Hệ số từ x{r.minRatio} · từ {fmtViews(r.minViews)} lượt xem · tương tác từ {r.minEngagement}% · đăng trong {r.maxAgeDays} ngày
+                  </p>
+                  <p className="text-xs text-muted-foreground">Hôm nay đã dùng {r.usedToday}/{r.dailyLimit}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       <RuleDialog rule={editing} open={editing !== null} onOpenChange={(o) => { if (!o) setEditing(null) }} channels={(channels.data ?? []).map((c) => ({ id: c.id, name: c.name }))} onSaved={refresh} />
       <AlertDialog open={!!del} onOpenChange={(o) => { if (!o) setDel(null) }}>

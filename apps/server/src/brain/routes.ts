@@ -13,9 +13,10 @@ import {
 import type { ServerContext } from '../context.js';
 import { z } from 'zod';
 import { botFolders, canBotRead, canBotWrite, listAccess, setAccess } from './access.js';
+import { assetResponse, resolveAsset } from './assets.js';
 import { BrainError } from './errors.js';
 import { afterFoldersChanged } from './feature.js';
-import { createFolder, ensureConfig, folderView, getFolder, listDirs, loadFolders, removeFolder, updateFolder } from './folders.js';
+import { createFolder, ensureConfig, folderExists, folderView, getFolder, listDirs, loadFolders, removeFolder, updateFolder } from './folders.js';
 import { backlinks, graph, reindex, search, tree } from './index.js';
 import { noteHistory, readNote, revertNote, writeNote } from './notes.js';
 import { getBrainState } from './state.js';
@@ -83,6 +84,15 @@ export function brainRoutes(ctx: ServerContext): Hono {
   r.get('/tree', (c) => c.json({ items: tree(ctx, need(c.req.query('folder'), 'folder')) }));
 
   r.get('/file', (c) => c.json(readNote(ctx, need(c.req.query('folder'), 'folder'), need(c.req.query('path'), 'path'))));
+
+  /** Ảnh/pdf/video đính kèm trong thư mục: `src` như viết trong ghi chú, giải theo `from`; hoặc `path` chính xác. */
+  r.get('/asset', (c) => {
+    const f = getFolder(ctx, need(c.req.query('folder'), 'folder'));
+    if (!folderExists(f)) throw new BrainError('Không tìm thấy file đính kèm.', 404);
+    const path = c.req.query('path');
+    const hit = resolveAsset(f.absPath, path !== undefined ? { path } : { from: c.req.query('from') ?? '', src: need(c.req.query('src'), 'src') });
+    return assetResponse(hit, c.req.header('range'));
+  });
 
   r.put('/file', async (c) => {
     const b = await body(c, brainFileSaveSchema);

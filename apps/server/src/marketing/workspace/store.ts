@@ -1,0 +1,123 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { marketingCatalogSchema, type MarketingBrand, type MarketingCatalog, type MarketingPersona, type MarketingWorkspace } from '@aios/shared';
+import type { ServerContext } from '../../context.js';
+import { BrainError } from '../../brain/errors.js';
+import { getFolder, loadFolders, folderExists } from '../../brain/folders.js';
+import { readNote, writeNote } from '../../brain/notes.js';
+import { buildNote, parseNote, setBlock, setKeys } from '../../learn/fm.js';
+
+export const CATALOG_PATH = 'marketing/ho-so.md';
+const KEY = 'marketing.brain_folder';
+export const storageFolder = (ctx: ServerContext): string =>
+  (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as { value: string } | undefined)?.value || 'chinh';
+
+export function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): MarketingWorkspace {
+  const folder = getFolder(ctx, folderId);
+  let hash: string | null = null;
+  let catalog = marketingCatalogSchema.parse({});
+  try {
+    const f = readNote(ctx, folderId, CATALOG_PATH);
+    const parsed = marketingCatalogSchema.safeParse(parseNote(f.content).data.ho_so);
+    if (!parsed.success) throw new BrainError(`Hồ sơ Marketing trong Brain không hợp lệ: ${parsed.error.issues[0]?.message}. Mở ghi chú để sửa trước khi lưu tiếp.`, 409);
+    catalog = parsed.data;
+    validateCatalog(ctx, catalog);
+    hash = f.hash;
+  } catch (e) {
+    if (!(e instanceof BrainError && e.status === 404 && folderExists(folder))) throw e;
+  }
+  return {
+    folderId, folderName: folder.name, path: CATALOG_PATH, hash, catalog,
+    folders: loadFolders(ctx).map((f) => ({ id: f.id, name: f.name, path: f.path, exists: folderExists(f) })),
+  };
+}
+
+export function chooseStorage(ctx: ServerContext, folderId: string): MarketingWorkspace {
+  const value = workspace(ctx, folderId);
+  if (!folderExists(getFolder(ctx, folderId))) throw new BrainError('Thư mục Brain chưa tồn tại trên máy.');
+  ctx.db.prepare('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(KEY, folderId);
+  return value;
+}
+
+function unique(ids: string[], label: string) {
+  if (new Set(ids).size !== ids.length) throw new BrainError(`${label} có mã trùng nhau.`);
+}
+export function validateCatalog(_ctx: ServerContext, catalog: MarketingCatalog): void {
+  unique(catalog.brands.map((b) => b.id), 'Thương hiệu');
+  unique(catalog.personas.map((p) => p.id), 'Nhân vật');
+  const personas = new Set(catalog.personas.map((p) => p.id));
+  const channels = new Set<string>();
+  for (const b of catalog.brands) {
+    unique(b.channelIds, `Kênh của ${b.name}`);
+    unique(b.personaIds, `Nhân vật của ${b.name}`);
+    for (const id of b.personaIds) if (!personas.has(id)) throw new BrainError(`${b.name}: nhân vật ${id} không còn trong thư viện.`);
+    if (b.defaultPersonaId && !b.personaIds.includes(b.defaultPersonaId)) throw new BrainError('Nhân vật mặc định phải thuộc danh sách nhân vật của brand.');
+    for (const id of b.channelIds) {
+      if (channels.has(id)) throw new BrainError(`Kênh ${id} đã thuộc một thương hiệu khác. Gỡ gán cũ trước khi chuyển.`);
+      channels.add(id);
+    }
+  }
+  for (const p of catalog.personas) {
+    unique(p.looks.map((l) => l.id), `Diện mạo của ${p.name}`);
+    unique(p.voices.map((v) => v.id), `Giọng đọc của ${p.name}`);
+    if (p.defaultVoiceId && !p.voices.some((v) => v.id === p.defaultVoiceId)) {
+      throw new BrainError(`${p.name}: giọng đọc mặc định không thuộc danh sách giọng của nhân vật.`);
+    }
+  }
+}
+
+export function saveCatalog(ctx: ServerContext, folderId: string, expectHash: string | null, catalog: MarketingCatalog): MarketingWorkspace {
+  const current = workspace(ctx, folderId);
+  if (current.hash !== expectHash) throw new BrainError('Hồ sơ đã đổi trong Brain hoặc một cửa sổ khác. Tải lại trước khi lưu để giữ thay đổi của anh.', 409);
+  catalog = marketingCatalogSchema.parse(catalog);
+  validateCatalog(ctx, catalog);
+  const body = [
+    '# Hồ sơ Marketing', '',
+    'Nguồn dữ liệu cho thương hiệu, kênh đăng và nhân vật khi tạo video. Sửa trong app hoặc sửa các thuộc tính `ho_so` ở đầu ghi chú.', '',
+    ...catalog.brands.map((b) => `- **${b.name}** (${b.id}): ${b.channelIds.length} kênh, ${b.personaIds.length} nhân vật.`), '',
+    `Thư viện nhân vật: ${catalog.personas.map((p) => p.name).join(', ') || 'chưa có'}.`,
+  ].join('\n').replace(/<!--\s*aios:(begin|end)/g, '<!-- aios-$1');
+  const keys = { type: 'marketing-workspace', ho_so: catalog };
+  const old = current.hash ? readNote(ctx, folderId, CATALOG_PATH) : null;
+  const text = old ? setBlock(setKeys(old.content, keys), 'marketing', body) : buildNote(keys, `<!-- aios:begin marketing -->\n${body}\n<!-- aios:end marketing -->\n\n## Ghi chú của tôi\n\n`);
+  writeNote(ctx, folderId, CATALOG_PATH, text, { ...(expectHash ? { expectHash } : {}), message: 'Marketing: cập nhật hồ sơ thương hiệu và nhân vật' });
+  return workspace(ctx, folderId);
+}
+
+export function saveBrand(ctx: ServerContext, folderId: string, hash: string | null, brand: MarketingBrand, create: boolean): MarketingWorkspace {
+  const w = workspace(ctx, folderId);
+  const previous = w.catalog.brands.find((b) => b.id === brand.id);
+  if (create && previous) throw new BrainError('Mã thương hiệu đã tồn tại.', 409);
+  if (!create && !previous) throw new BrainError('Không tìm thấy thương hiệu.', 404);
+  const before = new Set(previous?.channelIds ?? []);
+  for (const id of brand.channelIds) {
+    // Kênh cũ có thể đang mất kết nối. Chỉ kiểm tra kênh mới được gán.
+    if (!before.has(id) && !ctx.db.prepare('SELECT id FROM mkt_channels WHERE id = ?').get(id)) throw new BrainError(`Không tìm thấy kênh ${id}. Đồng bộ kênh trước khi gán.`);
+  }
+  w.catalog.brands = create ? [...w.catalog.brands, brand] : w.catalog.brands.map((b) => b.id === brand.id ? brand : b);
+  return saveCatalog(ctx, folderId, hash, w.catalog);
+}
+
+export function savePersona(ctx: ServerContext, folderId: string, hash: string | null, persona: MarketingPersona, create: boolean): MarketingWorkspace {
+  const w = workspace(ctx, folderId);
+  const exists = w.catalog.personas.some((p) => p.id === persona.id);
+  if (create && exists) throw new BrainError('Mã nhân vật đã tồn tại.', 409);
+  if (!create && !exists) throw new BrainError('Không tìm thấy nhân vật.', 404);
+  w.catalog.personas = create ? [...w.catalog.personas, persona] : w.catalog.personas.map((p) => p.id === persona.id ? persona : p);
+  return saveCatalog(ctx, folderId, hash, w.catalog);
+}
+
+/** Không theo symlink; chỉ truy cập tệp thuộc một kho Brain đã khai báo. */
+export function resolveAsset(ctx: ServerContext, folderId: string, rel: string, allowMissing = false): string {
+  if (!rel || rel.includes('\\') || rel.includes('\0') || path.isAbsolute(rel) || rel.split('/').some((s) => !s || s === '.' || s === '..' || s.startsWith('.') || s === 'node_modules')) throw new BrainError('Đường dẫn tài sản không hợp lệ.');
+  const folder = getFolder(ctx, folderId);
+  const root = fs.realpathSync(folder.absPath);
+  let target = root;
+  for (const part of rel.split('/')) {
+    target = path.join(target, part);
+    try { if (fs.lstatSync(target).isSymbolicLink()) throw new BrainError('Không đọc tài sản qua symlink.'); }
+    catch (e) { if (e instanceof BrainError) throw e; if (allowMissing && (e as NodeJS.ErrnoException).code === 'ENOENT') continue; throw new BrainError('Tài sản không tồn tại trong Brain.', 404); }
+  }
+  if (!allowMissing && !fs.statSync(target).isFile()) throw new BrainError('Tài sản phải là một tệp.');
+  return target;
+}

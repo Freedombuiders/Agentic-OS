@@ -730,6 +730,33 @@ export class ZaloManager {
     } catch { /* bỏ */ }
   }
 
+  /**
+   * Chạy một lệnh zca-js thô (đọc nhóm, bạn bè, kết bạn, vào nhóm...) trên phiên đang kết nối của nick.
+   * Không qua bộ đếm tin (việc chống spam do nơi gọi tự lo); queue=true thì xếp hàng cùng các lệnh gửi của nick.
+   */
+  async withApi<T>(accountId: string, fn: (api: ZaloApiLike) => Promise<T>, opts: { queue?: boolean } = {}): Promise<{ ok: true; value: T } | { ok: false; code: 'NOT_CONNECTED' | 'ERROR'; message: string }> {
+    const run = async (): Promise<{ ok: true; value: T } | { ok: false; code: 'NOT_CONNECTED' | 'ERROR'; message: string }> => {
+      const l = this.live.get(accountId);
+      if (!l?.api || l.connection !== 'connected') return { ok: false, code: 'NOT_CONNECTED', message: 'Nick Zalo chưa kết nối. Chờ vài giây hoặc đăng nhập lại.' };
+      try {
+        return { ok: true, value: await fn(l.api) };
+      } catch (e) {
+        return { ok: false, code: 'ERROR', message: `Zalo báo lỗi: ${errText(e)}` };
+      }
+    };
+    if (!opts.queue) return run();
+    const l = this.liveOf(accountId);
+    const p = l.chain.then(run);
+    l.chain = p.catch(() => undefined);
+    return p;
+  }
+
+  /** Nick đang kết nối (có phiên dùng được). */
+  isConnected(accountId: string): boolean {
+    const l = this.live.get(accountId);
+    return !!l?.api && l.connection === 'connected';
+  }
+
   /** Lấy tên/ảnh (DM: + SĐT; nhóm: + số thành viên). Best effort, không ném lỗi. */
   async lookupProfile(accountId: string, peerId: string, kind: 'dm' | 'group' = 'dm'): Promise<ThreadProfile | null> {
     try {

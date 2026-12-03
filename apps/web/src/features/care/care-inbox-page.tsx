@@ -15,12 +15,17 @@ const TABS = ['inbox', 'bots', 'simulate', 'accounts', 'rules', 'activity'] as c
 type TabKey = (typeof TABS)[number]
 
 function Inbox() {
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  // ?c=<id hội thoại>: mở thẳng một hội thoại (vd từ trang Nhóm & gửi hàng loạt).
+  const [params] = useSearchParams()
+  const [selectedId, setSelectedId] = useState<number | null>(() => {
+    const c = Number(params.get('c'))
+    return Number.isInteger(c) && c > 0 ? c : null
+  })
   const [infoOpen, setInfoOpen] = useState(true)
   const [account, setAccount] = useState<string | null>(null)
   // Mobile: có chọn thì hiện chat, không thì hiện danh sách. Desktop: danh sách + chat (+ cột thông tin bật/tắt được).
   return (
-    <div className="flex h-full min-h-[28rem] flex-col overflow-hidden rounded-lg border bg-background">
+    <div className="flex h-full min-h-[28rem] flex-col overflow-hidden rounded-lg border bg-background md:min-h-0">
       <InboxAlerts />
       <div
         className={`grid min-h-0 flex-1 grid-cols-1 ${infoOpen && selectedId != null ? 'lg:grid-cols-[21rem_minmax(0,1fr)_19rem]' : 'lg:grid-cols-[21rem_minmax(0,1fr)]'}`}
@@ -48,8 +53,8 @@ export function CareInboxPage() {
   const tab: TabKey = (TABS as readonly string[]).includes(raw ?? '') ? (raw as TabKey) : 'inbox'
   const change = (v: string) => setParams(v === 'inbox' ? {} : { tab: v })
   return (
-    <Tabs value={tab} onValueChange={change} className="flex min-h-0 flex-1 flex-col gap-3 p-4 lg:px-6">
-      <TabsList className="self-start">
+    <Tabs value={tab} onValueChange={change} className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-4 lg:px-6">
+      <TabsList className="shrink-0 self-start">
         <TabsTrigger value="inbox">Hộp thư</TabsTrigger>
         <TabsTrigger value="bots">Bot & phân công</TabsTrigger>
         <TabsTrigger value="simulate">Giả lập</TabsTrigger>
@@ -57,12 +62,12 @@ export function CareInboxPage() {
         <TabsTrigger value="rules">Quy tắc</TabsTrigger>
         <TabsTrigger value="activity">Nhật ký</TabsTrigger>
       </TabsList>
-      <TabsContent value="inbox" className="min-h-0 flex-1"><Inbox /></TabsContent>
-      <TabsContent value="bots"><BotsTab /></TabsContent>
-      <TabsContent value="simulate"><SimulateTab /></TabsContent>
-      <TabsContent value="accounts"><AccountsTab /></TabsContent>
-      <TabsContent value="rules"><RulesTab /></TabsContent>
-      <TabsContent value="activity"><ActivityTab /></TabsContent>
+      <TabsContent value="inbox" className="min-h-0 flex-1 pb-4"><Inbox /></TabsContent>
+      <TabsContent value="bots" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"><BotsTab /></TabsContent>
+      <TabsContent value="simulate" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"><SimulateTab /></TabsContent>
+      <TabsContent value="accounts" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"><AccountsTab /></TabsContent>
+      <TabsContent value="rules" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"><RulesTab /></TabsContent>
+      <TabsContent value="activity" className="flex min-h-0 flex-1 flex-col"><ActivityTab /></TabsContent>
     </Tabs>
   )
 }

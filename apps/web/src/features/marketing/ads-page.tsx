@@ -329,7 +329,7 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
             <SyncButton />
           </div>
         } />
-      <div className="space-y-4 p-4 lg:px-6">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 lg:px-6">
         {!account.targetCpa ? (
           <Card size="sm">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">

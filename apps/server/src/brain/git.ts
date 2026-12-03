@@ -49,7 +49,7 @@ interface Out {
 
 function run(dir: string, args: string[], env: Record<string, string> = {}): Promise<Out> {
   return new Promise((resolve) => {
-    execFile(
+    try { execFile(
       'git',
       [...SAFE_CONFIG, ...args],
       { cwd: dir, timeout: GIT_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, ...SAFE_ENV, ...env }, windowsHide: true },
@@ -57,7 +57,11 @@ function run(dir: string, args: string[], env: Record<string, string> = {}): Pro
         const code = !err ? 0 : typeof (err as { code?: unknown }).code === 'number' ? (err as { code: number }).code : -1;
         resolve({ code, stdout: String(stdout), stderr: code === -1 && err ? `${err.message}\n${String(stderr)}` : String(stderr) });
       },
-    );
+    ); } catch (e) {
+      // spawn có thể ném đồng bộ (vd EBADF trên terminal). Lịch sử Git là bước nền,
+      // không để lỗi tiến trình biến thành unhandled rejection và tắt server sau khi file đã lưu.
+      resolve({ code: -1, stdout: '', stderr: e instanceof Error ? e.message : String(e) });
+    }
   });
 }
 
@@ -107,6 +111,7 @@ export function createBrainGit(): BrainGit {
   }
 
   async function isRepo(dir: string): Promise<boolean> {
+    if (!fs.existsSync(path.join(dir, '.git'))) return false;
     const r = await run(dir, ['rev-parse', '--show-toplevel']);
     return r.code === 0 && isTopLevel(dir, r.stdout);
   }
@@ -212,7 +217,7 @@ export function createCommitQueue(opts: { git: BrainGit; log: (msg: string) => v
 
   function track<T>(p: Promise<T>): Promise<T> {
     inflight.add(p);
-    void p.finally(() => inflight.delete(p));
+    void p.then(() => inflight.delete(p), () => inflight.delete(p));
     return p;
   }
 
@@ -223,7 +228,8 @@ export function createCommitQueue(opts: { git: BrainGit; log: (msg: string) => v
     pending.delete(dir);
     if (!p.paths.size) return;
     const authors = [...p.authors];
-    const r = await git.commit(dir, [...p.paths], combineMessages(p.messages, p.paths.size), authors.length === 1 ? authors[0]! : 'aios');
+    const r = await git.commit(dir, [...p.paths], combineMessages(p.messages, p.paths.size), authors.length === 1 ? authors[0]! : 'aios')
+      .catch((e: unknown): CommitResult => ({ status: 'failed', error: e instanceof Error ? e.message : String(e) }));
     if (r.status === 'failed') {
       log(`brain: git commit lỗi (${r.error}); file đã ghi vẫn giữ, sẽ thử lại ở lần commit sau`);
       // giữ đường dẫn cho lần commit sau trong thư mục này

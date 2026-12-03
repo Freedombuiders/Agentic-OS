@@ -107,65 +107,69 @@ export function ProductsPage() {
           </>
         }
       />
-      <div className="grid gap-3 p-4 lg:px-6">
-        {q.data ? (
-          <p className="flex min-w-0 gap-2 text-xs text-muted-foreground">
-            <span className="truncate" title={q.data.dir}>{q.data.dir}</span>
-            <span className="shrink-0">· Sửa file .md bằng Obsidian hay bất kỳ trình soạn nào, quay lại đây là thấy.</span>
-          </p>
-        ) : null}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 lg:px-6">
+        <div className="shrink-0 space-y-3">
+          {q.data ? (
+            <p className="flex min-w-0 gap-2 text-xs text-muted-foreground">
+              <span className="truncate" title={q.data.dir}>{q.data.dir}</span>
+              <span className="shrink-0">· Sửa file .md bằng Obsidian hay bất kỳ trình soạn nào, quay lại đây là thấy.</span>
+            </p>
+          ) : null}
 
-        {q.data?.errors.length ? (
-          <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-            <p className="font-medium">Không đọc được: {q.data.errors.map((e) => e.slug).join(', ')}, kiểm tra phần --- đầu file</p>
-            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-              {q.data.errors.map((e) => <li key={e.slug}><span className="font-medium text-foreground">{e.slug}</span>: {e.error}</li>)}
-            </ul>
-          </div>
-        ) : null}
+          {q.data?.errors.length ? (
+            <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+              <p className="font-medium">Không đọc được: {q.data.errors.map((e) => e.slug).join(', ')}, kiểm tra phần --- đầu file</p>
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                {q.data.errors.map((e) => <li key={e.slug}><span className="font-medium text-foreground">{e.slug}</span>: {e.error}</li>)}
+              </ul>
+            </div>
+          ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ToggleGroup type="single" variant="outline" value={loai} onValueChange={(v) => v && setLoai(v)} className="flex-wrap">
-            <ToggleGroupItem value="all" className="h-9 max-md:h-11">Tất cả ({products.length})</ToggleGroupItem>
-            {types.map(([k, v]) => (
-              <ToggleGroupItem key={k} value={k} className="h-9 max-md:h-11">{v.nhanLoai} ({v.count})</ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
-            <SelectTrigger className="w-40 max-md:h-11"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả trạng thái</SelectItem>
-              {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{PRODUCT_STATUS_LABEL[s]}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <div className="relative min-w-48 flex-1 sm:max-w-xs">
-            <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-8 max-md:h-11" placeholder="Tìm tên, mô tả, thẻ…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ToggleGroup type="single" variant="outline" value={loai} onValueChange={(v) => v && setLoai(v)} className="flex-wrap">
+              <ToggleGroupItem value="all" className="h-9 max-md:h-11">Tất cả ({products.length})</ToggleGroupItem>
+              {types.map(([k, v]) => (
+                <ToggleGroupItem key={k} value={k} className="h-9 max-md:h-11">{v.nhanLoai} ({v.count})</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
+              <SelectTrigger className="w-40 max-md:h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{PRODUCT_STATUS_LABEL[s]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="relative min-w-48 flex-1 sm:max-w-xs">
+              <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-8 max-md:h-11" placeholder="Tìm tên, mô tả, thẻ…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
           </div>
         </div>
 
-        {q.isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-80" />)}
-          </div>
-        ) : q.isError ? (
-          <p className="text-sm text-destructive">{errMsg(q.error)}</p>
-        ) : products.length === 0 ? (
-          <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
-            <p className="font-medium">Chưa có sản phẩm nào</p>
-            <p className="max-w-lg text-sm text-muted-foreground">
-              Mỗi sản phẩm là một thư mục <code className="rounded bg-muted px-1">san-pham/&lt;tên&gt;/</code> trong second brain, gồm file{' '}
-              <code className="rounded bg-muted px-1">index.md</code> (thông tin và nội dung bán hàng) và các file .md khác như FAQ, xử lý từ chối, kịch bản chốt.
-            </p>
-            <Button onClick={() => setCreateOpen(true)}><Plus /> Thêm sản phẩm</Button>
-          </div>
-        ) : filtered.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Không có sản phẩm khớp bộ lọc.</p>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} />)}
-          </div>
-        )}
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-6">
+          {q.isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-80" />)}
+            </div>
+          ) : q.isError ? (
+            <p className="text-sm text-destructive">{errMsg(q.error)}</p>
+          ) : products.length === 0 ? (
+            <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+              <p className="font-medium">Chưa có sản phẩm nào</p>
+              <p className="max-w-lg text-sm text-muted-foreground">
+                Mỗi sản phẩm là một thư mục <code className="rounded bg-muted px-1">san-pham/&lt;tên&gt;/</code> trong second brain, gồm file{' '}
+                <code className="rounded bg-muted px-1">index.md</code> (thông tin và nội dung bán hàng) và các file .md khác như FAQ, xử lý từ chối, kịch bản chốt.
+              </p>
+              <Button onClick={() => setCreateOpen(true)}><Plus /> Thêm sản phẩm</Button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Không có sản phẩm khớp bộ lọc.</p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} />)}
+            </div>
+          )}
+        </div>
       </div>
 
       <ProductSheet slug={slug} tab={tab} onTabChange={setTab} onClose={() => setSlug(null)} />

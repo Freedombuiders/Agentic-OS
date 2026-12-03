@@ -12,6 +12,7 @@
     "packages/*"
   ],
   "scripts": {
+    "scrapers:setup": "bash scripts/setup-scrapers.sh",
     "dev": "concurrently -k -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
     "dev:web": "npm run dev -w @aios/web",
     "dev:server": "npm run dev -w @aios/server",

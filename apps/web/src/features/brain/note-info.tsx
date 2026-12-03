@@ -28,13 +28,13 @@ const Empty = ({ children }: { children: React.ReactNode }) => <p className="tex
 function LocalGraph({ folder, path, onOpen }: { folder: string; path: string; onOpen: (p: string) => void }) {
   const g = useGraph(folder)
   const sub = useMemo(() => (g.data ? neighbourhood(g.data, path) : null), [g.data, path])
-  const groups = useMemo(() => (sub ? legend(sub, 'dir') : []), [sub])
+  const groups = useMemo(() => (sub ? legend(sub, 'none') : []), [sub])
   const deg = useMemo(() => (sub ? degrees(sub) : new Map<string, number>()), [sub])
   if (g.isLoading) return <Skeleton className="h-48 w-full" />
   if (!sub || sub.nodes.length <= 1) return <Empty>Ghi chú này chưa nối với ghi chú nào.</Empty>
   return (
     <div className="h-52">
-      <GraphCanvas key={`${folder}:${path}`} graph={sub} by="dir" groups={groups} degree={deg} lit={null} gap={false} selected={path}
+      <GraphCanvas key={`${folder}:${path}`} graph={sub} by="none" groups={groups} degree={deg} lit={null} gap={false} selected={path}
         onSelect={(p) => { if (p && p !== path) onOpen(p) }} compact />
     </div>
   )

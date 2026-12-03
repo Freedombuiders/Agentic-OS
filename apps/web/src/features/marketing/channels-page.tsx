@@ -235,7 +235,7 @@ function ChannelsList() {
 
 export function MarketingChannelsPage() {
   return (
-    <div className="space-y-4 p-4 lg:px-6">
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-6 lg:px-6">
       <SourceCard />
       <ChannelsList />
     </div>

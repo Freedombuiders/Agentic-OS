@@ -1,13 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
-import { GROWTH_TABS, growthHref } from '@/features/growth/routes'
+import { CRM_TABS, crmHref } from '@/features/crm/routes'
+import { OUTREACH_TABS } from '@/features/zalo-outreach/routes'
 import {
   BadgeDollarSign,
-  MessageSquareReply,
   Target,
   Cable,
-  Clapperboard,
-  Radar,
-  TrendingUp,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -15,7 +12,10 @@ import {
   AppWindow,
   BookOpen,
   Package,
-  GraduationCap,
+  Fingerprint,
+  Video,
+  Film,
+  UsersRound,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -36,18 +36,25 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   {
     label: 'Tổng quan',
-    items: [{ title: 'Hôm nay', to: '/', icon: LayoutDashboard, phase: 'P1' }],
+    items: [{ title: 'Dashboard agent', to: '/', icon: LayoutDashboard, phase: 'P1' }],
   },
   {
     label: 'Sales',
     items: [
       { title: 'Chăm sóc Zalo', to: '/care', icon: MessageCircle, phase: 'P2' },
       {
+        title: 'Nhóm & gửi hàng loạt',
+        to: '/zalo-tools',
+        icon: UsersRound,
+        phase: 'P2',
+        children: OUTREACH_TABS.map((t) => ({ title: t.label, to: `/zalo-tools?tab=${t.id}` })),
+      },
+      {
         title: 'CRM',
-        to: '/growth',
+        to: '/crm',
         icon: Target,
         phase: 'P3',
-        children: GROWTH_TABS.map((t) => ({ title: t.label, to: growthHref(t.id) })),
+        children: CRM_TABS.map((t) => ({ title: t.label, to: crmHref(t.id) })),
       },
       { title: 'Sản phẩm & dịch vụ', to: '/products', icon: Package, phase: 'P3' },
     ],
@@ -55,21 +62,36 @@ export const NAV: NavGroup[] = [
   {
     label: 'Marketing',
     items: [
-      { title: 'Social', to: '/social', icon: TrendingUp, phase: 'P5' },
-      { title: 'Nội dung', to: '/content', icon: Megaphone, phase: 'P5' },
+      { title: 'Nền móng thương hiệu', to: '/marketing/setup', icon: Fingerprint, phase: 'P5', children: [
+        { title: 'Thương hiệu', to: '/marketing/setup' },
+        { title: 'Nhân vật & giọng', to: '/marketing/setup?tab=personas' },
+        { title: 'Gán kênh', to: '/marketing/setup?tab=channels' },
+        { title: 'Nguồn Brain', to: '/marketing/setup?tab=brain' },
+      ] },
+      // to = /content (chuyển sang /content/san-xuat) để mọi tab /content/* đều sáng mục này.
+      { title: 'Kho nội dung', to: '/content', icon: Megaphone, phase: 'P5', children: [
+        { title: 'Dream 100', to: '/content/dream100' },
+        { title: 'Format', to: '/content/format' },
+        { title: 'Ý tưởng', to: '/content/y-tuong' },
+        { title: 'Sản xuất', to: '/content/san-xuat' },
+        { title: 'Kết quả & học', to: '/content/ket-qua' },
+      ] },
+      { title: 'Video Studio', to: '/studio', icon: Film, phase: 'P5', children: [
+        { title: 'Mẫu video', to: '/studio' },
+        { title: 'Việc đang làm', to: '/studio?tab=viec' },
+        { title: 'Flow Studio', to: '/studio?tab=flow' },
+        { title: 'Cài đặt', to: '/studio?tab=cai-dat' },
+      ] },
+      { title: 'Chuẩn bị video', to: '/marketing/video', icon: Video, phase: 'P5' },
       { title: 'Quảng cáo', to: '/marketing/ads', icon: BadgeDollarSign, phase: 'P5' },
-      { title: 'Bình luận AI', to: '/marketing/comments', icon: MessageSquareReply, phase: 'P5' },
-      { title: 'Học từ bài đăng', to: '/marketing/learn', icon: GraduationCap, phase: 'P5' },
-      { title: 'Dream 100', to: '/dream', icon: Clapperboard, phase: 'P4' },
-      { title: 'Theo dõi chuyên gia', to: '/experts', icon: Radar, phase: 'P4' },
-      { title: 'Kênh & kết nối', to: '/marketing/channels', icon: Cable, phase: 'P5' },
+      { title: 'Kết nối dịch vụ', to: '/marketing/channels', icon: Cable, phase: 'P5' },
     ],
   },
   {
     label: 'Đội AI · GenBot',
     items: [
-      { title: 'Kho kiến thức', to: '/brain', icon: BookOpen, phase: 'P6' },
-      { title: 'GenBot (nhúng)', to: '/genbot', icon: AppWindow, phase: 'P1' },
+      { title: 'Brains', to: '/brain', icon: BookOpen, phase: 'P6' },
+      { title: 'Agents', to: '/genbot', icon: AppWindow, phase: 'P1' },
     ],
   },
   {

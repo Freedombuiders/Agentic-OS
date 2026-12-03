@@ -31,18 +31,18 @@ export function NotesTab({ folders, folder, note, onFolder, onOpen }: Props) {
   const open = (p: string) => onOpen(folder.id, p)
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_320px]">
-      <aside className="min-w-0 space-y-3">
-        <div className="flex gap-2">
+    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_320px]">
+      <aside className="flex min-h-0 min-w-0 flex-col gap-3 pb-4">
+        <div className="flex shrink-0 gap-2">
           <FolderSelect folders={folders} value={folder.id} onChange={onFolder} className="h-11 min-w-0 flex-1 md:h-9" />
           <Button size="icon" variant="outline" className="size-11 shrink-0 md:size-9" aria-label="Ghi chú mới" disabled={!folder.exists} onClick={() => setCreating(true)}><Plus /></Button>
         </div>
-        <div className="relative">
+        <div className="relative shrink-0">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm trong ghi chú…" className="h-11 pl-8 md:h-9" aria-label="Tìm ghi chú" />
         </div>
         {q.trim().length >= 2 ? (
-          <div className="max-h-[60vh] space-y-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
             {search.isLoading ? <Skeleton className="h-20 w-full" /> : search.isError ? (
               <p className="text-sm text-destructive">{errMsg(search.error)}</p>
             ) : search.data?.length ? search.data.map((h) => (
@@ -57,11 +57,11 @@ export function NotesTab({ folders, folder, note, onFolder, onOpen }: Props) {
         ) : !folder.exists ? null : tree.isLoading ? <Skeleton className="h-40 w-full" /> : tree.isError ? (
           <p className="text-sm text-destructive">{errMsg(tree.error)}</p>
         ) : tree.data?.length ? (
-          <div className="max-h-[65vh] overflow-y-auto"><NoteTree nodes={tree.data} selected={note} onSelect={open} /></div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><NoteTree nodes={tree.data} selected={note} onSelect={open} /></div>
         ) : <p className="text-sm text-muted-foreground">Thư mục chưa có ghi chú nào. Bấm dấu + để tạo ghi chú đầu tiên.</p>}
       </aside>
 
-      <main className="min-w-0 space-y-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
         {!folder.exists ? (
           <Alert variant="destructive">
             <FolderX />
@@ -70,16 +70,16 @@ export function NotesTab({ folders, folder, note, onFolder, onOpen }: Props) {
           </Alert>
         ) : note ? (
           <>
-            <Button variant="outline" size="sm" className="h-11 xl:hidden md:h-9" onClick={() => setInfo(true)}><PanelRight /> Thông tin ghi chú</Button>
+            <Button variant="outline" size="sm" className="h-11 shrink-0 self-start xl:hidden md:h-9" onClick={() => setInfo(true)}><PanelRight /> Thông tin ghi chú</Button>
             <NoteView key={`${folder.id}:${note}`} folder={folder.id} path={note} ids={ids} onOpen={open} />
           </>
         ) : (
           <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">Chọn một ghi chú ở danh sách bên trái để xem hoặc sửa.</div>
         )}
-      </main>
+      </div>
 
       {note && folder.exists ? (
-        <aside className="hidden min-w-0 xl:block"><NoteInfo folder={folder.id} path={note} onOpen={open} /></aside>
+        <aside className="hidden min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-6 xl:block"><NoteInfo folder={folder.id} path={note} onOpen={open} /></aside>
       ) : null}
       <Sheet open={info && !!note} onOpenChange={setInfo}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-md">

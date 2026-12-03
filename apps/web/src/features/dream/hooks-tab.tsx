@@ -93,8 +93,8 @@ export function HooksTab() {
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Input aria-label="Tìm hook" placeholder="Tìm hook…" className="w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={cat} onValueChange={setCat}>
           <SelectTrigger aria-label="Lọc theo loại hook" className="w-52"><SelectValue /></SelectTrigger>
@@ -106,24 +106,26 @@ export function HooksTab() {
         <Button className="ml-auto" onClick={() => setAddOpen(true)}><Plus /> Thêm hook tay</Button>
       </div>
 
-      {q.isLoading ? (
-        <div className="grid gap-3 md:grid-cols-3"><Skeleton className="h-32" /><Skeleton className="h-32" /><Skeleton className="h-32" /></div>
-      ) : shown.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {all.length === 0
-            ? 'Kho hook đang trống. Mở phân tích một video rồi bấm phím H để lưu hook của video đó vào đây, hoặc bấm "Thêm hook tay".'
-            : 'Không có hook nào khớp.'}
-        </div>
-      ) : (
-        [...groups.entries()].map(([name, list]) => (
-          <section key={name} className="space-y-2">
-            <h3 className="text-sm font-medium">{name} <span className="text-muted-foreground">({list.length})</span></h3>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {list.map((h) => <HookCard key={h.id} h={h} onOpen={() => h.videoId && nav.openAnalysis(h.videoId)} onDelete={() => setDel(h)} />)}
-            </div>
-          </section>
-        ))
-      )}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
+        {q.isLoading ? (
+          <div className="grid gap-3 md:grid-cols-3"><Skeleton className="h-32" /><Skeleton className="h-32" /><Skeleton className="h-32" /></div>
+        ) : shown.length === 0 ? (
+          <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+            {all.length === 0
+              ? 'Kho hook đang trống. Mở phân tích một video rồi bấm phím H để lưu hook của video đó vào đây, hoặc bấm "Thêm hook tay".'
+              : 'Không có hook nào khớp.'}
+          </div>
+        ) : (
+          [...groups.entries()].map(([name, list]) => (
+            <section key={name} className="space-y-2">
+              <h3 className="text-sm font-medium">{name} <span className="text-muted-foreground">({list.length})</span></h3>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {list.map((h) => <HookCard key={h.id} h={h} onOpen={() => h.videoId && nav.openAnalysis(h.videoId)} onDelete={() => setDel(h)} />)}
+              </div>
+            </section>
+          ))
+        )}
+      </div>
 
       <AddHookDialog open={addOpen} onOpenChange={setAddOpen} onDone={refresh} />
       <AlertDialog open={!!del} onOpenChange={(o) => { if (!o) setDel(null) }}>

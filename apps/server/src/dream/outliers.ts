@@ -22,6 +22,16 @@ export function engagementScore(m: { likes?: number | null; comments?: number | 
   return (m.likes ?? 0) + 3 * (m.comments ?? 0) + 4 * (m.shares ?? 0) + 2 * (m.saves ?? 0);
 }
 
+/** Nền tảng không công khai lượt xem: dùng điểm tương tác (engagementScore) thay cho lượt xem khi chấm, cột views để NULL. */
+export const NO_VIEW_PLATFORMS: readonly string[] = ['linkedin', 'instagram', 'douyin'];
+/** Sàn tương tác cho nền tảng không có lượt xem (tương đương MIN_OUTLIER_VIEWS). */
+export const MIN_OUTLIER_ENGAGEMENT = 30;
+export const hasViews = (platform: string): boolean => !NO_VIEW_PLATFORMS.includes(platform);
+/** Số đo để chấm điểm: lượt xem, hoặc điểm tương tác khi nền tảng không có lượt xem. */
+export function scoreMetric(platform: string, m: { views?: number | null; likes?: number | null; comments?: number | null; shares?: number | null }): number | null {
+  return hasViews(platform) ? (m.views ?? null) : engagementScore(m);
+}
+
 export type AgeBucket = '2-4d' | '4-10d' | '10-30d' | '30d+';
 export const AGE_BUCKETS: readonly AgeBucket[] = ['2-4d', '4-10d', '10-30d', '30d+'];
 export const BUCKET_LABEL: Record<AgeBucket, string> = { '2-4d': '2–4 ngày tuổi', '4-10d': '4–10 ngày tuổi', '10-30d': '10–30 ngày tuổi', '30d+': 'trên 30 ngày tuổi' };
@@ -142,5 +152,5 @@ export function scoreChannel(videos: readonly TrackedVideo[], medians: Medians):
 
 /** The owner's rules for "worth analysing" (Cài đặt quét). All relative to the channel; no absolute viral bar. */
 /** Video nổi bật: hệ số từ ngưỡng này, và đủ lượt xem tối thiểu. */
-export const isOutlier = (ratio: number | null, views: number | null): boolean =>
-  ratio !== null && views !== null && ratio >= DEFAULT_THRESHOLD && views >= MIN_OUTLIER_VIEWS;
+export const isOutlier = (ratio: number | null, metric: number | null, platform = 'youtube'): boolean =>
+  ratio !== null && metric !== null && ratio >= DEFAULT_THRESHOLD && metric >= (hasViews(platform) ? MIN_OUTLIER_VIEWS : MIN_OUTLIER_ENGAGEMENT);

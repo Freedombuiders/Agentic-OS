@@ -20,6 +20,7 @@ export function GenbotWorkspacePage() {
   // ?bot=<id GenBot> mở thẳng chat của bot đó trong khung nhúng (deep link ?bot= của GenBot UI).
   const [params] = useSearchParams()
   const botId = params.get('bot')
+  const thread = params.get('thread')
   const [opening, setOpening] = useState(false)
   const openApp = async () => {
     setOpening(true)
@@ -38,9 +39,18 @@ export function GenbotWorkspacePage() {
     refetchInterval: (q) => (q.state.data?.running ? false : 3000),
   })
 
+  const sep = data?.frameUrl?.includes('?') ? '&' : '?'
+  const frameSrc = !data?.frameUrl
+    ? ''
+    : botId && thread
+      ? `${data.frameUrl}${sep}thread=${encodeURIComponent(thread)}&bot=${encodeURIComponent(botId)}`
+      : botId
+        ? `${data.frameUrl}${sep}bot=${encodeURIComponent(botId)}`
+        : data.frameUrl
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           GenBot chạy ngay trong Founder Agentic OS. Tạo bot, bật Bot API, xem luồng chạy mà không phải đổi cửa sổ.
         </p>
@@ -56,13 +66,13 @@ export function GenbotWorkspacePage() {
         </div>
       </div>
       {isLoading ? (
-        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="min-h-0 flex-1 rounded-xl" />
       ) : data?.running && data.frameUrl ? (
         <iframe
-          key={rev}
+          key={`${rev}|${frameSrc}`}
           title="GenBot"
-          src={botId ? `${data.frameUrl}${data.frameUrl.includes('?') ? '&' : '?'}bot=${encodeURIComponent(botId)}` : data.frameUrl}
-          className="min-h-[600px] flex-1 rounded-xl border bg-background"
+          src={frameSrc}
+          className="min-h-[24rem] flex-1 rounded-xl border bg-background md:min-h-0"
           allow="clipboard-read; clipboard-write; microphone"
         />
       ) : (

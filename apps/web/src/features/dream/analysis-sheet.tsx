@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, ExternalLink, FileText, Loader2, Play, RefreshCw, Sparkles, Star, Trash2, Wand2 } from 'lucide-react'
+import { Check, Clapperboard, Copy, ExternalLink, FileText, Loader2, Play, RefreshCw, Sparkles, Star, Trash2, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DreamAnalysis } from '@aios/shared'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -11,6 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { CloneVideoDialog } from './clone-video'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
 import { studioApi } from './dream-api'
 import { useDreamNav } from './dream-nav'
@@ -129,6 +130,7 @@ export function AnalysisSheet() {
   const id = nav.analysisId
   const qc = useQueryClient()
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [cloneOpen, setCloneOpen] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
   const hookSaved = saved === id
 
@@ -256,6 +258,7 @@ export function AnalysisSheet() {
                 </>
               )}
               <div className="space-y-0.5 border-t pt-3">
+                <Action icon={<Clapperboard />} label="Clone video này" onClick={() => setCloneOpen(true)} disabled={!v} />
                 <Action icon={<FileText />} label="Tạo kịch bản" k="C" onClick={() => script.mutate()} disabled={!done || script.isPending} />
                 <Action icon={<Star />} label="Chọn ý tưởng" k="S" onClick={() => shortlist.mutate()} disabled={!done || shortlist.isPending} />
                 <Action
@@ -305,6 +308,7 @@ export function AnalysisSheet() {
           </ScrollArea>
         </div>
       </SheetContent>
+      <CloneVideoDialog video={v ?? null} open={cloneOpen && !!v} onOpenChange={setCloneOpen} />
       <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
         <AlertDialogContent>
           <AlertDialogHeader>

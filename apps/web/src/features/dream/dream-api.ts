@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { DreamChannel, DreamSchedule, DreamVideo, DreamVideosQuery, ScanRun } from '@aios/shared'
+import type { AgentTask, DreamCloneBot, DreamChannel, DreamSchedule, DreamVideo, DreamVideosQuery, ScanRun } from '@aios/shared'
 import { api } from '@/lib/api'
 import type {
   BulkAddResult, DreamAnalysis, DreamChannelFull, DreamHook, DreamIdea, DreamIdeaStatus, DreamPersona, DreamRule, DreamRuleInput,
@@ -65,7 +65,7 @@ export const fmtViews = (n: number | null) => {
 export const fmtRatio = (r: number) => `x${nf.format(Math.round(r * 10) / 10)}`
 export const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
 export const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa quét')
-export const PLATFORM_LABEL: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin' }
+export const PLATFORM_LABEL: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin', linkedin: 'LinkedIn' }
 
 // ===================== Dream 100 mở rộng =====================
 // Hợp đồng API giữa web và server (apps/server/src/dream/*-routes.ts). Mọi route nằm dưới /api/dream.
@@ -74,6 +74,10 @@ const j = (body: unknown) => JSON.stringify(body)
 const enc = encodeURIComponent
 
 export const studioApi = {
+  getCloneBot: () => api<{ cloneBot: DreamCloneBot }>('/dream/clone-bot').then((r) => r.cloneBot),
+  saveCloneBot: (botId: string | null) => api<{ cloneBot: DreamCloneBot }>('/dream/clone-bot', { method: 'PUT', body: j({ botId }) }).then((r) => r.cloneBot),
+  cloneVideo: (videoId: string, note: string) => api<{ task: AgentTask }>(`/dream/videos/${enc(videoId)}/clone`, { method: 'POST', body: j({ note }) }).then((r) => r.task),
+  cloneTasks: () => api<{ tasks: AgentTask[] }>('/dream/clone-tasks').then((r) => r.tasks),
   // ---- kênh ----
   channels: () => api<{ channels: DreamChannelFull[] }>('/dream/channels').then((r) => r.channels),
   bulkAddChannels: (text: string, opts: { platform?: string; group?: string } = {}) =>

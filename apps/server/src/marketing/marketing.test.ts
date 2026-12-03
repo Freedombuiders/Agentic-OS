@@ -120,8 +120,8 @@ describe('bài đăng và Social', () => {
     targets: [{ id: 't3', socialAccountId: '1', platform: 'facebook', status: 'failed', scheduledAt: '2026-11-27T10:00:00Z', errorMessage: 'Hết quyền' }],
   }, {
     // Reel: lịch giữ mã video, feed Page trả '<pageId>_<postId>' khác hẳn.
-    id: 'p4', status: 'published', baseText: 'Reel mới', scheduledAt: '2026-11-28T08:00:00Z', createdAt: '2026-11-27T00:00:00Z',
-    targets: [{ id: 't4', socialAccountId: '1', platform: 'facebook', postType: 'reel', status: 'published', scheduledAt: '2026-11-28T08:00:00Z', publishedAt: '2026-11-28T08:02:10Z', externalPostId: '5550001', permalink: 'https://www.facebook.com/reel/5550001/' }],
+    id: 'p4', status: 'published', baseText: 'Reel mới', mediaFileIds: ['f1', 'f2'], scheduledAt: '2026-11-28T08:00:00Z', createdAt: '2026-11-27T00:00:00Z',
+    targets: [{ id: 't4', settings: { title: '  Tiêu đề reel ' }, socialAccountId: '1', platform: 'facebook', postType: 'reel', status: 'published', scheduledAt: '2026-11-28T08:00:00Z', publishedAt: '2026-11-28T08:02:10Z', externalPostId: '5550001', permalink: 'https://www.facebook.com/reel/5550001/' }],
   }];
   const tools: Record<string, Handler> = {
     ...chanTools,
@@ -146,7 +146,7 @@ describe('bài đăng và Social', () => {
     await svc.syncPosts(svc.client()!);
     const all = svc.listPosts({});
     expect(all.map((p) => p.id)).toEqual(['facebook:704#t2', 'facebook:704#t1', 'facebook:704#page:704_222', 'facebook:704#t4', 'facebook:704#t3']);
-    expect(all.find((p) => p.id.endsWith('page:704_222'))).toMatchObject({ source: 'page', status: 'published', permalink: 'https://www.facebook.com/704_222' });
+    expect(all.find((p) => p.id.endsWith('page:704_222'))).toMatchObject({ source: 'page', status: 'published', permalink: 'https://www.facebook.com/704/posts/222' });
     expect(svc.listPosts({ q: 'trực tiếp' })).toHaveLength(1);
     expect(svc.listPosts({ status: 'failed' })[0]!.errorMessage).toBe('Hết quyền');
 
@@ -160,6 +160,26 @@ describe('bài đăng và Social', () => {
     expect(o.channels.find((c) => c.channelId === 'facebook:704')).toMatchObject({ publishedInRange: 3, messagesSent: 7 });
     // ngày UTC khác ngày giờ Việt Nam
     expect(dayIn('2026-11-30T20:00:00Z', 'Asia/Ho_Chi_Minh')).toBe('2026-12-01');
+  });
+
+  it('lưu tiêu đề, số media; sync lại giữ thumbnail_url; lọc nền tảng/kênh', async () => {
+    const { svc, db } = setup(tools, {}, '2026-11-30T20:00:00Z');
+    await svc.saveConnection(TOKEN);
+    await svc.syncChannels(svc.client()!);
+    await svc.syncPosts(svc.client()!);
+    const reel = svc.listPosts({}).find((p) => p.id === 'facebook:704#t4')!;
+    expect(reel).toMatchObject({ title: 'Tiêu đề reel', mediaCount: 2, thumbnailUrl: null });
+    db.prepare("UPDATE mkt_posts SET thumbnail_url = 'https://img/x.jpg' WHERE id IN ('facebook:704#t4', 'facebook:704#page:704_222')").run();
+    await svc.syncPosts(svc.client()!);
+    const after = svc.listPosts({});
+    expect(after.find((p) => p.id === 'facebook:704#t4')!.thumbnailUrl).toBe('https://img/x.jpg');
+    expect(after.find((p) => p.id === 'facebook:704#page:704_222')!.thumbnailUrl).toBe('https://img/x.jpg');
+    expect(svc.listPosts({ platform: 'facebook' }).length).toBe(after.length);
+    expect(svc.listPosts({ platform: 'youtube' })).toEqual([]);
+    expect(svc.listPosts({ channelId: 'facebook:704' }).length).toBe(after.length);
+    expect(svc.listPosts({ channelId: 'youtube:UC1' })).toEqual([]);
+    expect(svc.socialOverview(7, { platform: 'tiktok' }).totals).toMatchObject({ channels: 0, published: 0 });
+    expect(svc.socialOverview(7, { channelId: 'facebook:704' }).totals).toMatchObject({ channels: 1, published: 3 });
   });
 
   it('chưa kết nối: rỗng và số 0', () => {

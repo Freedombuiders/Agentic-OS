@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { combineMessages } from './git.js';
+import { combineMessages, createBrainGit, createCommitQueue } from './git.js';
 import { noteHistory, readNote, revertNote, writeNote } from './notes.js';
 import { getBrainState } from './state.js';
 import { addBot, makeKit, type Kit } from './testkit.js';
@@ -28,6 +28,14 @@ describe('combineMessages', () => {
   it('giữ nguyên khi giống nhau, tóm tắt khi khác nhau', () => {
     expect(combineMessages(['a', 'a'], 2)).toBe('a');
     expect(combineMessages(['a', 'b'], 2)).toBe('AIOS ghi 2 ghi chú\n\n- a\n- b');
+  });
+  it('lỗi spawn/commit nền không làm reject lượt flush sau khi file đã lưu', async () => {
+    const logs: string[] = [];
+    const queue = createCommitQueue({ git: { ...createBrainGit(), commit: async () => { throw new Error('spawn EBADF'); } }, log: (s) => logs.push(s), windowMs: 60000 });
+    queue.add(kit.dir, ['a.md'], 'Lưu hồ sơ', 'owner');
+    await expect(queue.flush()).resolves.toBeUndefined();
+    expect(logs[0]).toContain('spawn EBADF');
+    await queue.stop();
   });
 });
 

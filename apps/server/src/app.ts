@@ -1,21 +1,33 @@
 import { execFile } from 'node:child_process';
 import { Hono } from 'hono';
 import type { GenbotFrameInfo, HealthResponse } from '@aios/shared';
-import { detectGenbotUi, externalFrameUrl, probeEmbed } from './genbot/ui.js';
+import { detectGenbotUi, ensureEmbedOrigin, externalFrameUrl, pageOrigin, probeEmbed, sameHostAs } from './genbot/ui.js';
 import type { ServerContext } from './context.js';
 import { genbotBotsRoutes } from './genbot/routes.js';
 import { zaloRoutes } from './zalo/routes.js';
+import { outreachDirectoryRoutes } from './zalo-outreach/routes-directory.js';
+import { outreachSendRoutes } from './zalo-outreach/routes-send.js';
 import { careRoutes } from './care/routes.js';
 import { dreamRoutes } from './dream/routes.js';
+import { scrapersRoutes } from './scrapers/routes.js';
+import { studioRoutes } from './studio/routes.js';
+import { flowRoutes } from './flow/routes.js';
+import { composioRoutes } from './composio/routes.js';
 import { marketingRoutes } from './marketing/routes.js';
-import { commentsRoutes } from './marketing/comments/routes.js';
+import { youtubeRoutes } from './marketing/youtube/routes.js';
+import { instagramRoutes } from './marketing/instagram/routes.js';
+import { analysisRoutes } from './marketing/analysis/routes.js';
+import { channelRoutes } from './marketing/channel/routes.js';
+import { insightsRoutes } from './marketing/insights/routes.js';
 import { productsRoutes } from './products/routes.js';
-import { growthRoutes } from './growth/routes.js';
+import { crmRoutes } from './crm/routes.js';
 import { brainRoutes } from './brain/routes.js';
 import { learnRoutes } from './learn/routes.js';
-import { expertsRoutes } from './experts/routes.js';
+import { kaneRoutes } from './kane/routes.js';
+import { contentRoutes, mcpLinkRoutes, mcpRoutes } from './mcp/routes.js';
 import { getDefaultBaseUrl } from './bots/service.js';
 import { genbotServerState } from './genbot/supervisor.js';
+import { marketingWorkspaceRoutes } from './marketing/workspace/routes.js';
 
 export const VERSION = '0.2.0';
 
@@ -30,15 +42,29 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
   if (deps.ctx) {
     app.route('/api/genbot', genbotBotsRoutes(deps.ctx));
     app.route('/api/zalo', zaloRoutes(deps.ctx));
+    app.route('/api/zalo-outreach', outreachDirectoryRoutes(deps.ctx));
+    app.route('/api/zalo-outreach', outreachSendRoutes(deps.ctx));
     app.route('/api/care', careRoutes(deps.ctx));
     app.route('/api/dream', dreamRoutes(deps.ctx));
-    app.route('/api/marketing/comments', commentsRoutes(deps.ctx));
+    app.route('/api/scrapers', scrapersRoutes(deps.ctx));
+    app.route('/api/studio', studioRoutes(deps.ctx));
+    app.route('/api/flow', flowRoutes(deps.ctx));
+    app.route('/api/composio', composioRoutes(deps.ctx));
+    app.route('/api/marketing/workspace', marketingWorkspaceRoutes(deps.ctx));
+    app.route('/api/marketing/youtube', youtubeRoutes(deps.ctx));
+    app.route('/api/marketing/instagram', instagramRoutes(deps.ctx));
+    app.route('/api/marketing/analysis', analysisRoutes(deps.ctx));
+    app.route('/api/marketing/channel', channelRoutes(deps.ctx));
+    app.route('/api/marketing/insights', insightsRoutes(deps.ctx));
     app.route('/api/marketing', marketingRoutes(deps.ctx));
     app.route('/api/products', productsRoutes(deps.ctx));
-    app.route('/api/growth', growthRoutes(deps.ctx));
+    app.route('/api/crm', crmRoutes(deps.ctx));
     app.route('/api/brain', brainRoutes(deps.ctx));
     app.route('/api/learn', learnRoutes(deps.ctx));
-    app.route('/api/experts', expertsRoutes(deps.ctx));
+    app.route('/api/kane', kaneRoutes(deps.ctx));
+    app.route('/api/mcp', mcpRoutes(deps.ctx));
+    app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));
+    app.route('/api/content', contentRoutes(deps.ctx));
   }
 
   app.get('/api/health', async (c) => {
@@ -94,7 +120,22 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
             : 'Bản GenBot đang chạy chưa hỗ trợ nhúng vào AIOS (cần bản có GB-EMBED). Tắt app GenBot cũ để AIOS bật bản mới.',
       });
     }
-    return c.json<GenbotFrameInfo>({ running: true, frameUrl: `${ui}/` });
+    // Trang AIOS đang mở phải nằm trong danh sách nhúng của GenBot, nếu không iframe chỉ hiện trang lỗi.
+    const origin = pageOrigin(c.req.header('origin'), c.req.header('referer'));
+    if (origin) {
+      const allowed = await ensureEmbedOrigin(ui, origin);
+      if (allowed !== 'ok') {
+        return c.json<GenbotFrameInfo>({
+          running: false,
+          frameUrl: null,
+          reason:
+            allowed === 'fixed'
+              ? `GenBot chỉ cho nhúng các địa chỉ đặt lúc khởi động, chưa có ${origin}. Mở AIOS bằng http://127.0.0.1:5273 hoặc thêm địa chỉ này vào OMB_EMBED_ORIGINS.`
+              : `GenBot chưa cho ${origin} nhúng. Mở AIOS bằng http://127.0.0.1:5273, hoặc thêm địa chỉ này ở GenBot › Cài đặt › Thiết bị › Nhúng.`,
+        });
+      }
+    }
+    return c.json<GenbotFrameInfo>({ running: true, frameUrl: `${sameHostAs(ui, origin)}/` });
   });
 
   return app;

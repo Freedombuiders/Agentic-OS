@@ -32,32 +32,34 @@ function ScriptList() {
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-semibold">Kịch bản</h2>
         <Button variant="outline" onClick={() => setPersonaOpen(true)}><Mic className="size-4" aria-hidden />Giọng của tôi</Button>
         <Button onClick={() => setNewOpen(true)}><Plus className="size-4" aria-hidden />Kịch bản mới</Button>
       </div>
-      {q.isLoading && <p className="text-muted-foreground text-sm">Đang tải…</p>}
-      {q.isError && <p className="text-destructive text-sm">Không tải được danh sách kịch bản.</p>}
-      {q.data?.length === 0 && (
-        <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">Chưa có kịch bản nào. Bấm &quot;Kịch bản mới&quot; để bắt đầu từ một ý tưởng.</div>
-      )}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {q.data?.map((s) => (
-          <div key={s.id} className="hover:bg-muted/40 relative flex gap-3 rounded-lg border p-3">
-            {s.idea?.thumbnail && <img src={s.idea.thumbnail} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />}
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav.openScript(s.id)}>
-              <span className="line-clamp-2 font-medium">{s.title || 'Chưa đặt tên'}</span>
-              <span className="mt-1 flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{STEP_LABEL[s.step]}</Badge>
-                <span className="text-muted-foreground text-xs">Sửa lúc {fmtTime(s.updatedAt)}</span>
-              </span>
-              {s.idea && <span className="text-muted-foreground mt-1 line-clamp-1 block text-xs">Ý tưởng: {s.idea.title}</span>}
-            </button>
-            <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Xoá kịch bản ${s.title}`} onClick={() => setDel(s)}><Trash2 className="size-4" aria-hidden /></Button>
-          </div>
-        ))}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
+        {q.isLoading && <p className="text-muted-foreground text-sm">Đang tải…</p>}
+        {q.isError && <p className="text-destructive text-sm">Không tải được danh sách kịch bản.</p>}
+        {q.data?.length === 0 && (
+          <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">Chưa có kịch bản nào. Bấm &quot;Kịch bản mới&quot; để bắt đầu từ một ý tưởng.</div>
+        )}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {q.data?.map((s) => (
+            <div key={s.id} className="hover:bg-muted/40 relative flex gap-3 rounded-lg border p-3">
+              {s.idea?.thumbnail && <img src={s.idea.thumbnail} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />}
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav.openScript(s.id)}>
+                <span className="line-clamp-2 font-medium">{s.title || 'Chưa đặt tên'}</span>
+                <span className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{STEP_LABEL[s.step]}</Badge>
+                  <span className="text-muted-foreground text-xs">Sửa lúc {fmtTime(s.updatedAt)}</span>
+                </span>
+                {s.idea && <span className="text-muted-foreground mt-1 line-clamp-1 block text-xs">Ý tưởng: {s.idea.title}</span>}
+              </button>
+              <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Xoá kịch bản ${s.title}`} onClick={() => setDel(s)}><Trash2 className="size-4" aria-hidden /></Button>
+            </div>
+          ))}
+        </div>
       </div>
       <NewScriptDialog open={newOpen} onOpenChange={setNewOpen} />
       <PersonaDialog open={personaOpen} onOpenChange={setPersonaOpen} />
