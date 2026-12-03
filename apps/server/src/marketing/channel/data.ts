@@ -1,5 +1,6 @@
 // Đọc dữ liệu thô của một kênh (bài + ảnh chụp số đo + số đo phụ + phân tích) thành PostFact để các hàm thuần tính toán.
 import type { ServerContext } from '../../context.js';
+import { milestoneFor } from '../../learn/format.js';
 
 export function median(xs: number[]): number | null {
   if (!xs.length) return null;
@@ -19,6 +20,8 @@ export interface PostFact {
   vertical: boolean | null; lengthS: number | null; mediaCount: number | null;
   snaps: Snap[]; extra: Extra | null;
   pillar: number | null; hookType: string | null; formula: string | null;
+  /** Mẫu số của ER: 'reach' (Facebook, Instagram) hoặc 'views' (YouTube, không có reach). */
+  erBase?: 'reach' | 'views';
 }
 
 export type Format = 'reel' | 'video' | 'photo' | 'text' | 'link' | 'album';
@@ -27,7 +30,7 @@ export function formatOf(p: Pick<PostFact, 'postType' | 'permalink' | 'vertical'
   if (t === 'reel' || /\/reel\//.test(p.permalink ?? '')) return 'reel';
   if (t === 'video') return 'video';
   if (t === 'link') return 'link';
-  if (t === 'album' || (t === 'photo' && (p.mediaCount ?? 0) > 1)) return 'album';
+  if (t === 'album' || t === 'carousel' || (t === 'photo' && (p.mediaCount ?? 0) > 1)) return 'album';
   if (t === 'photo' || t === 'image') return 'photo';
   if (p.lengthS && p.lengthS > 0) return p.vertical ? 'reel' : 'video';
   if ((p.mediaCount ?? 0) > 1) return 'album';
@@ -40,11 +43,21 @@ export const interactions = (s: Snap | null): number | null => {
   if (s.reactions === null && s.comments === null && s.shares === null) return null;
   return (s.reactions ?? 0) + (s.comments ?? 0) + (s.shares ?? 0);
 };
-/** ER % = (phản ứng + bình luận + chia sẻ) / reach × 100; null khi thiếu reach. */
-export const erOf = (s: Snap | null): number | null => {
+/** ER % = (phản ứng + bình luận + chia sẻ) / reach × 100; null khi thiếu reach. YouTube: chia cho lượt xem (base = 'views'). */
+export const erOf = (s: Snap | null, base: 'reach' | 'views' = 'reach'): number | null => {
   const i = interactions(s);
-  return s && i !== null && s.reach !== null && s.reach > 0 ? (i / s.reach) * 100 : null;
+  const d = s ? s[base] : null;
+  return s && i !== null && d !== null && d > 0 ? (i / d) * 100 : null;
 };
+
+/**
+ * Ảnh chụp "đúng mốc": tuổi bài lúc chụp vẫn nằm trong khoảng của mốc ghi trên ảnh (xem milestoneFor). Ảnh chụp lần đầu thấy một
+ * bài đã cũ (số cộng dồn cả đời, gắn mốc cuối) không đạt, nên không dùng để so kỳ này với kỳ trước.
+ */
+export function onTimeSnap(s: Snap): boolean {
+  return s.milestone !== null && s.ageHours !== null && milestoneFor(s.ageHours) === s.milestone;
+}
+export const hasOnTimeSnap = (p: PostFact): boolean => p.snaps.some(onTimeSnap);
 
 /** Ảnh chụp dùng để so sánh: mới nhất đã ≥24 giờ tuổi, không có thì mới nhất. */
 export function refSnap(p: PostFact): Snap | null {
@@ -79,6 +92,7 @@ export function loadFacts(ctx: ServerContext, channelId: string, fromIso: string
     return {
       id: p.id, title: (p.title?.trim() || firstLine).slice(0, 90), postType: p.post_type, permalink: p.permalink, thumb: p.thumbnail_url,
       publishedAt: p.published_at, vertical: p.is_vertical === null ? null : !!p.is_vertical, lengthS: p.length_s, mediaCount: p.media_count,
+      erBase: channelId.startsWith('youtube:') ? 'views' : 'reach',
       snaps, extra, pillar: an?.pillar ?? null, hookType: an?.hook_type ?? null, formula: an?.formula ?? null,
     };
   });

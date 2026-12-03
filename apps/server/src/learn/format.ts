@@ -1,9 +1,10 @@
+import { BRAIN_PATHS } from '@aios/shared';
 // Ánh xạ thuần từ một bài đăng (bảng mkt_posts + số đo Rocket) sang ghi chú `bai-dang`: đường dẫn, khoá viết lúc tạo,
 // danh sách `so_do` (mỗi mốc một mục, gộp, không ghi đè mốc khác) và khối máy quản lý hiện các mốc dạng bảng. Không I/O.
 
-export const NOTE_DIR = 'noi-dung/bai';
-export const LESSON_DIR = 'bai-hoc';
-export const WEEKLY_DIR = 'tong-ket-tuan';
+export const NOTE_DIR: string = BRAIN_PATHS.posts;
+export const LESSON_DIR: string = BRAIN_PATHS.lessons;
+export const WEEKLY_DIR: string = BRAIN_PATHS.weekly;
 export const BLOCK_NAME = 'so-do';
 export const DEFAULT_TZ = 'Asia/Ho_Chi_Minh';
 
@@ -118,7 +119,7 @@ export function localIso(sec: number, tz: string): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off === 'Z' ? 'Z' : off}`;
 }
 
-/** `noi-dung/bai/<ngày>-<slug>.md`; `withId` thêm mã bài khi tên đã bị bài khác dùng. */
+/** `<NOTE_DIR>/<ngày>-<slug>.md`; `withId` thêm mã bài khi tên đã bị bài khác dùng. */
 export function notePath(c: LearnPost, tz: string, withId = false): string {
   const slug = slugify(titleOf(c), 50) || 'bai';
   const suffix = withId ? `-${slugify(c.fbPostId ?? c.id, 24)}` : '';

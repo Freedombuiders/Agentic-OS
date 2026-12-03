@@ -1,3 +1,4 @@
+import { BRAIN_PATHS } from '@aios/shared';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -133,7 +134,7 @@ describe('seed', () => {
 
   it('AIOS_BRAIN_DIR được dùng', () => {
     process.env.AIOS_BRAIN_DIR = path.join(tmp, 'other');
-    expect(productsDir(ctx)).toBe(path.join(tmp, 'other', 'san-pham'));
+    expect(productsDir(ctx)).toBe(path.join(tmp, 'other', ...BRAIN_PATHS.products.split('/')));
   });
 });
 

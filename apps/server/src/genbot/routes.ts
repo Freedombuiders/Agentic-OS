@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { ServerContext } from '../context.js';
-import { GenbotLinkError, linkGenbotBot, listGenbotBots, type GenbotDeps } from './bots.js';
+import { GenbotLinkError, getGenbotBotProfile, linkGenbotBot, listGenbotBots, type GenbotDeps } from './bots.js';
+import { genbotActivity } from './activity.js';
 
 /** Mount tại /api/genbot (xem app.ts). Không bao giờ trả khoá ra ngoài. */
 export function genbotBotsRoutes(ctx: ServerContext, deps: GenbotDeps = {}): Hono {
@@ -16,6 +17,16 @@ export function genbotBotsRoutes(ctx: ServerContext, deps: GenbotDeps = {}): Hon
       return fail(c, e);
     }
   });
+  // Thẻ hover trên sơ đồ Founder Agentic OS: bot làm gì, skills đang bật, kết nối MCP.
+  r.get('/bots/:id/profile', async (c) => {
+    try {
+      return c.json(await getGenbotBotProfile(c.req.param('id'), deps));
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+  // Bot nào đang làm / chờ duyệt ngay lúc này (Bot City). Lần gọi đầu mở kết nối SSE tới GenBot.
+  r.get('/activity', (c) => c.json(genbotActivity.snapshot()));
   r.post('/bots/:id/link', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { replaceKey?: unknown } | null;
     try {

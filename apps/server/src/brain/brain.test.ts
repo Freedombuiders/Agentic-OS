@@ -232,3 +232,36 @@ describe('thư mục (brain.yaml)', () => {
     expect(() => listDirs('tuong-doi', { home })).toThrowError(BrainError);
   });
 });
+
+describe('liên kết markdown', () => {
+  it('extractLinks: tương đối, ../, mã hoá, #mục, <ngoặc>, bỏ code/ngoài/ảnh/nhúng', () => {
+    const t = [
+      '[a](b.md) [b](../x/Y.md#mục) [c](My%20Note.md) [d](<Có cách.md>) [e](sub/z.md "tiêu đề")',
+      '[ext](https://a.com/x.md) [p](//a.com/x.md) [m](mailto:a@b.md) [anchor](#h) ![img](pic.md)',
+      '[ngoài](../../../x.md) [txt](a.txt) `[in](code.md)`',
+      '```',
+      '[fence](fence.md)',
+      '```',
+      '![[x.png]] ![[../V/y.jpg|300]] [[wiki]]',
+    ].join('\n');
+    expect(extractLinks(t, 'dir/sub/n.md').sort()).toEqual(['dir/sub/b', 'dir/sub/my note', 'dir/sub/sub/z', 'dir/sub/có cách', 'dir/x/y', 'wiki'].sort());
+    expect(extractLinks('[a](b.md)', 'n.md')).toEqual(['b']);
+    expect(extractLinks('[a](../b.md)', 'n.md')).toEqual([]);
+  });
+
+  it('đồ thị có cạnh từ liên kết markdown', () => {
+    const kit = makeKit();
+    try {
+      kit.write('a/n.md', '# N\n[s](../b/m.md#h) [t](t%20u.md)');
+      kit.write('b/m.md', '# M');
+      kit.write('a/t u.md', '# TU');
+      kit.write('orphan.md', '# O');
+      reindex(kit.ctx);
+      const g = graph(kit.ctx, 'chinh');
+      expect(g.edges.map((e) => `${e.from}>${e.to}`).sort()).toEqual(['a/n.md>a/t u.md', 'a/n.md>b/m.md']);
+      expect(g.truncated).toBe(false);
+    } finally {
+      kit.cleanup();
+    }
+  });
+});

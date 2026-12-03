@@ -1,18 +1,20 @@
 import { RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { BrainBotAccess, BrainFolderView } from '@aios/shared'
+import { BRAIN_PATHS, type BrainBotAccess, type BrainFolderView } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { brainI18n } from '@/i18n/brain'
 import { brainApi, brainKeys, errMsg, useAccess } from './brain-api'
 
 const toggle = (list: string[], id: string, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id))
 
 /** Bảng quyền của từng bot: đọc / ghi thư mục nào. Mặc định = đọc hết, không ghi. */
 export function AccessTable({ folders }: { folders: BrainFolderView[] }) {
+  const t = brainI18n.useT()
   const qc = useQueryClient()
   const access = useAccess()
   const set = useMutation({
@@ -25,10 +27,10 @@ export function AccessTable({ folders }: { folders: BrainFolderView[] }) {
   })
 
   if (access.isLoading) return <Skeleton className="h-32 w-full" />
-  if (access.isError) return <p className="text-sm text-destructive">Không tải được quyền của bot: {errMsg(access.error)}</p>
+  if (access.isError) return <p className="text-sm text-destructive">{t('access.loadError', { msg: errMsg(access.error) })}</p>
   const bots = access.data ?? []
-  if (!bots.length) return <p className="text-sm text-muted-foreground">Chưa có bot nào. Tạo bot ở phần Đội AI trước.</p>
-  if (!folders.length) return <p className="text-sm text-muted-foreground">Thêm thư mục kiến thức trước khi phân quyền.</p>
+  if (!bots.length) return <p className="text-sm text-muted-foreground">{t('access.noBots')}</p>
+  if (!folders.length) return <p className="text-sm text-muted-foreground">{t('access.noFolders')}</p>
 
   const change = (b: BrainBotAccess, kind: 'read' | 'write', id: string, on: boolean) => {
     // bot đang ở mặc định thì tick lần đầu bắt đầu từ "đọc hết"
@@ -39,33 +41,33 @@ export function AccessTable({ folders }: { folders: BrainFolderView[] }) {
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">Bot chưa đặt riêng thì đọc được mọi thư mục và không ghi vào đâu cả. Thư mục con <span className="font-mono">cong-thuc/</span> luôn chỉ đọc với bot.</p>
+      <p className="text-sm text-muted-foreground">{t('access.hintPrefix')} <span className="font-mono">{BRAIN_PATHS.formulas}/</span> {t('access.hintSuffix')}</p>
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Bot</TableHead>
-              {folders.map((f) => <TableHead key={f.id} className="min-w-28 text-center">{f.name}<span className="block text-xs font-normal text-muted-foreground">Đọc · Ghi</span></TableHead>)}
+              <TableHead>{t('access.colBot')}</TableHead>
+              {folders.map((f) => <TableHead key={f.id} className="min-w-28 text-center">{f.name}<span className="block text-xs font-normal text-muted-foreground">{t('access.colReadWrite')}</span></TableHead>)}
               <TableHead className="w-32" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {bots.map((b) => (
               <TableRow key={b.botId}>
-                <TableCell className="font-medium">{b.botName} {b.isDefault ? <Badge variant="outline" className="ml-1">Mặc định</Badge> : null}</TableCell>
+                <TableCell className="font-medium">{b.botName} {b.isDefault ? <Badge variant="outline" className="ml-1">{t('access.default')}</Badge> : null}</TableCell>
                 {folders.map((f) => {
                   const canRead = b.isDefault || b.read.includes(f.id)
                   return (
                     <TableCell key={f.id}>
                       <div className="flex items-center justify-center gap-3">
-                        <Checkbox aria-label={`${b.botName} đọc ${f.name}`} checked={canRead} disabled={set.isPending} className="size-5 md:size-4" onCheckedChange={(v) => change(b, 'read', f.id, v === true)} />
-                        <Checkbox aria-label={`${b.botName} ghi ${f.name}`} checked={b.write.includes(f.id)} disabled={set.isPending} className="size-5 md:size-4" onCheckedChange={(v) => change(b, 'write', f.id, v === true)} />
+                        <Checkbox aria-label={t('access.readAria', { bot: b.botName, folder: f.name })} checked={canRead} disabled={set.isPending} className="size-5 md:size-4" onCheckedChange={(v) => change(b, 'read', f.id, v === true)} />
+                        <Checkbox aria-label={t('access.writeAria', { bot: b.botName, folder: f.name })} checked={b.write.includes(f.id)} disabled={set.isPending} className="size-5 md:size-4" onCheckedChange={(v) => change(b, 'write', f.id, v === true)} />
                       </div>
                     </TableCell>
                   )
                 })}
                 <TableCell>
-                  <Button size="sm" variant="ghost" className="h-11 md:h-9" disabled={b.isDefault || set.isPending} onClick={() => set.mutate({ botId: b.botId, read: null, write: [] })}><RotateCcw /> Mặc định</Button>
+                  <Button size="sm" variant="ghost" className="h-11 md:h-9" disabled={b.isDefault || set.isPending} onClick={() => set.mutate({ botId: b.botId, read: null, write: [] })}><RotateCcw /> {t('access.default')}</Button>
                 </TableCell>
               </TableRow>
             ))}

@@ -18,9 +18,9 @@ export function buildRows(
   gradeOfPost: (id: string) => 'A' | 'B' | 'C' | null = () => null,
 ): ChannelPostRow[] {
   const base = facts.map((p) => ({ p, s: snapFor(p, m) }));
-  const med = median(base.map((x) => erOf(x.s)).filter((x): x is number => x !== null));
+  const med = median(base.map((x) => erOf(x.s, x.p.erBase)).filter((x): x is number => x !== null));
   return base.map(({ p, s }) => {
-    const er = erOf(s);
+    const er = erOf(s, p.erBase);
     return {
       postId: p.id, title: p.title, format: formatOf(p), pillar: p.pillar,
       hookType: p.hookType ? (labels.hooks[p.hookType] ?? p.hookType) : null, formula: p.formula ? (labels.formulas[p.formula] ?? p.formula) : null,

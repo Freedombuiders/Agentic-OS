@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import type { MktPost } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Play } from 'lucide-react'
-import { PLATFORM_NAME, POST_STATUS_LABEL, useChannels } from './marketing-api'
+import type { Locale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
+import { platformName, postStatusLabel, useChannels } from './marketing-api'
 
 export const STATUS_CLASS: Record<string, string> = {
   published: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
@@ -18,7 +20,8 @@ export const STATUS_CLASS: Record<string, string> = {
 export const postTime = (p: MktPost) => p.scheduledAt ?? p.publishedAt
 
 export function StatusPill({ status }: { status: string }) {
-  return <Badge className={STATUS_CLASS[status] ?? ''}>{POST_STATUS_LABEL[status] ?? status}</Badge>
+  marketingI18n.useT()
+  return <Badge className={STATUS_CLASS[status] ?? ''}>{postStatusLabel(status)}</Badge>
 }
 
 // Mỗi kênh một màu cố định (theo thứ tự id) để nhìn lịch biết ngay bài của Page nào.
@@ -58,23 +61,30 @@ export function useChMap(): { meta: ChMap; list: ChEntry[] } {
 }
 
 export function PlatformBadge({ platform }: { platform: string }) {
-  const b = PLATFORM_BADGE[platform] ?? { short: (PLATFORM_NAME[platform] ?? platform).slice(0, 2).toUpperCase(), cls: 'bg-muted text-muted-foreground' }
-  return <span title={PLATFORM_NAME[platform] ?? platform} className={`shrink-0 rounded px-1 text-[9px] font-semibold leading-4 ${b.cls}`}>{b.short}</span>
+  marketingI18n.useT()
+  const name = platformName(platform)
+  const b = PLATFORM_BADGE[platform] ?? { short: name.slice(0, 2).toUpperCase(), cls: 'bg-muted text-muted-foreground' }
+  return <span title={name} className={`shrink-0 rounded px-1 text-[9px] font-semibold leading-4 ${b.cls}`}>{b.short}</span>
 }
 
-export function postTitle(text: string): string {
+export function postTitle(text: string, locale?: Locale): string {
   const line = text.split('\n').map((l) => l.trim()).find(Boolean)
-  return line || '(không có nội dung)'
+  return line || marketingI18n.t('common.noContent', undefined, locale)
 }
 export function postBody(text: string): string {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
   return lines.slice(1).join(' ')
 }
-export const displayTitle = (p: MktPost) => p.title?.trim() || postTitle(p.text)
+export const displayTitle = (p: MktPost, locale?: Locale) => p.title?.trim() || postTitle(p.text, locale)
 
 export const POST_TYPE_LABEL: Record<string, string> = {
-  video: 'Video', reel: 'Reel', photo: 'Ảnh', text: 'Văn bản', carousel: 'Nhiều ảnh', post: 'Bài viết',
+  video: 'Video', reel: 'Reel', photo: 'Photo', text: 'Text', carousel: 'Carousel', post: 'Post',
 }
+const POST_TYPE_KEYS = new Set(['video', 'reel', 'photo', 'text', 'carousel', 'post', 'link', 'album'])
+export const postTypeLabel = (type: string, locale?: Locale) =>
+  POST_TYPE_KEYS.has(type)
+    ? marketingI18n.t(`postType.${type}` as `postType.video`, undefined, locale)
+    : type
 export const isVideoPost = (p: MktPost) =>
   p.postType === 'video' || p.postType === 'reel' || /\/(reel|reels|videos?|watch)\b/.test(p.permalink ?? '')
 
@@ -102,11 +112,17 @@ export const GRADE_CLASS: Record<string, string> = {
   C: 'bg-red-600 text-white',
 }
 export function GradeBadge({ grade, className = '' }: { grade: 'A' | 'B' | 'C' | null | undefined; className?: string }) {
+  const t = marketingI18n.useT()
   if (!grade) return null
-  return <span title={`Nhãn ${grade}`} className={`rounded px-1.5 text-[11px] font-bold leading-5 ${GRADE_CLASS[grade]} ${className}`}>{grade}</span>
+  return <span title={t('grade.title', { grade })} className={`rounded px-1.5 text-[11px] font-bold leading-5 ${GRADE_CLASS[grade]} ${className}`}>{grade}</span>
 }
 
-export const VERDICT_LABEL: Record<string, string> = { dat: 'Đạt', 'can-sua': 'Cần sửa', 'chua-kiem': 'Chưa kiểm' }
+export const VERDICT_LABEL: Record<string, string> = { dat: 'Passed', 'can-sua': 'Needs fixes', 'chua-kiem': 'Not checked' }
+const VERDICT_KEYS = new Set(['dat', 'can-sua', 'chua-kiem'])
+export const verdictLabel = (verdict: string, locale?: Locale) =>
+  VERDICT_KEYS.has(verdict)
+    ? marketingI18n.t(`verdict.${verdict}` as `verdict.dat`, undefined, locale)
+    : verdict
 export const VERDICT_CLASS: Record<string, string> = {
   dat: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
   'can-sua': 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
@@ -115,14 +131,15 @@ export const VERDICT_CLASS: Record<string, string> = {
 export const VERDICT_DOT: Record<string, string> = { dat: 'bg-emerald-500', 'can-sua': 'bg-amber-500', 'chua-kiem': 'bg-zinc-400' }
 export const verdictOf = (p: MktPost) => p.analysis?.verdict ?? 'chua-kiem'
 export function VerdictBadge({ verdict }: { verdict: string }) {
-  return <Badge className={VERDICT_CLASS[verdict] ?? ''}>{VERDICT_LABEL[verdict] ?? verdict}</Badge>
+  marketingI18n.useT()
+  return <Badge className={VERDICT_CLASS[verdict] ?? ''}>{verdictLabel(verdict)}</Badge>
 }
 
 /** Ảnh bìa nhỏ có kích thước cố định (dùng ở lịch và Kiểm duyệt). Không có ảnh thì ô màu theo Page. */
 export function MiniThumb({ p, tint, className = 'w-12' }: { p: MktPost; tint: string; className?: string }) {
   const v = isVerticalPost(p)
   return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-md ${v ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : tint} ${className}`}>
+    <span className={`relative block shrink-0 overflow-hidden rounded-[8px] ${v ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : tint} ${className}`}>
       {p.thumbnailUrl ? <img src={p.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" /> : null}
       {isVideoPost(p) && !p.thumbnailUrl ? <Play className="absolute inset-0 m-auto size-4 fill-current text-foreground/40" /> : null}
     </span>

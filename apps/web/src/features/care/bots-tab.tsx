@@ -10,23 +10,27 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useGenbotBots } from '@/features/genbot/bots-api'
+import { useLocale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
 import { BotSelect, ModeSelect } from './bot-select'
 import { GroupAssign } from './group-assign'
-import { MODE_LABEL, useAccounts, useAssignment, useCareMutations, useOverrideThreads } from './care-api'
+import { modeLabel, useAccounts, useAssignment, useCareMutations, useOverrideThreads } from './care-api'
 
 /** Nút dẫn tới bot trong GenBot (khung nhúng đọc ?bot=). Chỉ hiện khi biết id GenBot của bot đang dùng. */
 function OpenInGenbot({ rowId }: { rowId: string | null }) {
+  const t = careI18n.useT()
   const bots = useGenbotBots()
   const g = rowId ? bots.data?.find((b) => b.linkedId === rowId) : null
   if (!g) return null
   return (
     <Button variant="link" size="sm" className="h-auto p-0" asChild>
-      <Link to={`/genbot?bot=${encodeURIComponent(g.id)}`}><ExternalLink /> Mở trong GenBot</Link>
+      <Link to={`/genbot?bot=${encodeURIComponent(g.id)}`}><ExternalLink /> {t('bots.openInGenbot')}</Link>
     </Button>
   )
 }
 
 function AccountCard({ account }: { account: ZaloAccount }) {
+  const t = careI18n.useT()
   const q = useAssignment(account.id)
   const { saveAssignment } = useCareMutations()
   const [v, setV] = useState<CareAssignment | null>(null)
@@ -38,10 +42,10 @@ function AccountCard({ account }: { account: ZaloAccount }) {
   const save = () => {
     if (!v) return
     const n = Math.round(Number(cap))
-    if (!Number.isFinite(n) || n < 1 || n > 500) { toast.error('Trần câu mỗi ngày phải từ 1 đến 500.'); return }
+    if (!Number.isFinite(n) || n < 1 || n > 500) { toast.error(t('bots.capRangeError')); return }
     saveAssignment.mutate(
       { accountId: account.id, value: { ...v, group: { ...v.group, dailyCap: n } } },
-      { onSuccess: () => toast.success('Đã lưu thiết lập bot.'), onError: (e) => toast.error(e.message) },
+      { onSuccess: () => toast.success(t('bots.saved')), onError: (e) => toast.error(e.message) },
     )
   }
 
@@ -49,83 +53,85 @@ function AccountCard({ account }: { account: ZaloAccount }) {
     <Card>
       <CardHeader>
         <CardTitle>{account.label}</CardTitle>
-        <CardDescription>Chat cá nhân: áp cho mọi khách của nick, trừ khách có bot riêng. Nhóm: giao từng nhóm ở bảng bên dưới.</CardDescription>
+        <CardDescription>{t('bots.cardDesc')}</CardDescription>
       </CardHeader>
       <CardContent>
         {!v ? (
-          <p className="py-4 text-sm text-muted-foreground">{q.isError ? 'Không tải được thiết lập.' : 'Đang tải…'}</p>
+          <p className="py-4 text-sm text-muted-foreground">{q.isError ? t('bots.loadError') : t('common.loading')}</p>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-3">
-              <h3 className="text-sm font-medium">Chat cá nhân</h3>
+              <h3 className="text-sm font-medium">{t('bots.directChats')}</h3>
               <div className="space-y-1.5">
-                <Label htmlFor={`dm-bot-${account.id}`}>Bot GenBot</Label>
-                <BotSelect id={`dm-bot-${account.id}`} value={v.dm.botId} onChange={(botId) => setV({ ...v, dm: { ...v.dm, botId } })} noneLabel="Bot CSKH mặc định" />
+                <Label htmlFor={`dm-bot-${account.id}`}>{t('bots.genbotBot')}</Label>
+                <BotSelect id={`dm-bot-${account.id}`} value={v.dm.botId} onChange={(botId) => setV({ ...v, dm: { ...v.dm, botId } })} noneLabel={t('bots.defaultSupportBot')} />
                 <OpenInGenbot rowId={v.dm.botId} />
               </div>
               <div className="space-y-1.5">
-                <Label>Bot tự trả lời</Label>
+                <Label>{t('bots.autoReply')}</Label>
                 <ModeSelect value={v.dm.mode} onChange={(m) => m && setV({ ...v, dm: { ...v.dm, mode: m } })} />
               </div>
             </section>
             <section className="space-y-3">
-              <h3 className="text-sm font-medium">Chat nhóm</h3>
+              <h3 className="text-sm font-medium">{t('bots.groupChats')}</h3>
               <div className="space-y-1.5">
-                <Label htmlFor={`gr-bot-${account.id}`}>Bot cho nhóm chưa giao</Label>
-                <BotSelect id={`gr-bot-${account.id}`} value={v.group.botId} onChange={(botId) => setV({ ...v, group: { ...v.group, botId } })} noneLabel="Không bot (chỉ nhóm đã giao)" />
+                <Label htmlFor={`gr-bot-${account.id}`}>{t('bots.unassignedGroupsBot')}</Label>
+                <BotSelect id={`gr-bot-${account.id}`} value={v.group.botId} onChange={(botId) => setV({ ...v, group: { ...v.group, botId } })} noneLabel={t('bots.noBotAssignedOnly')} />
                 <OpenInGenbot rowId={v.group.botId} />
               </div>
               <div className="space-y-1.5">
-                <Label>Bot tự trả lời</Label>
+                <Label>{t('bots.autoReply')}</Label>
                 <ModeSelect value={v.group.mode} onChange={(m) => m && setV({ ...v, group: { ...v.group, mode: m } })} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`gr-cap-${account.id}`}>Tối đa số câu bot trả lời mỗi nhóm mỗi ngày</Label>
+                <Label htmlFor={`gr-cap-${account.id}`}>{t('bots.maxGroupReplies')}</Label>
                 <Input id={`gr-cap-${account.id}`} type="number" min={1} max={500} value={cap} onChange={(e) => setCap(e.target.value)} className="w-28" />
               </div>
-              <p className="text-xs text-muted-foreground">Chỉ trả lời khi có người @nhắc nick hoặc trả lời tin của nick. Bật = bot tự trả lời lên Zalo (trong giới hạn tin/ngày, giờ nghỉ); Tắt = bot không trả lời. Mặc định là Bật.</p>
+              <p className="text-xs text-muted-foreground">{t('bots.groupHint')}</p>
             </section>
           </div>
         )}
       </CardContent>
       <CardFooter>
-        <Button disabled={!v || saveAssignment.isPending} onClick={save}>{saveAssignment.isPending ? 'Đang lưu…' : 'Lưu'}</Button>
+        <Button disabled={!v || saveAssignment.isPending} onClick={save}>{saveAssignment.isPending ? t('common.saving') : t('common.save')}</Button>
       </CardFooter>
     </Card>
   )
 }
 
 function OverrideTable() {
+  const locale = useLocale()
+  const tr = careI18n.useT()
   const q = useOverrideThreads()
   const { patchThread } = useCareMutations()
   const list = (q.data?.threads ?? []).filter((t) => t.kind === 'dm')
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Khách dùng bot riêng</CardTitle>
-        <CardDescription>Chat cá nhân bạn đã chọn bot hoặc chế độ riêng, không theo thiết lập nick. Nhóm xem ở bảng Phân nhóm cho bot.</CardDescription>
+        <CardTitle>{tr('bots.overrideTitle')}</CardTitle>
+        <CardDescription>{tr('bots.overrideDesc')}</CardDescription>
       </CardHeader>
       <CardContent>
-        {q.isLoading ? <p className="text-sm text-muted-foreground">Đang tải…</p> : list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Chưa có hội thoại nào dùng bot riêng.</p>
+        {q.isLoading ? <p className="text-sm text-muted-foreground">{tr('common.loading')}</p> : list.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{tr('bots.overrideEmpty')}</p>
         ) : (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Tên</TableHead><TableHead>Loại</TableHead><TableHead>Bot</TableHead><TableHead>Chế độ</TableHead><TableHead /></TableRow>
+              <TableRow><TableHead>{tr('bots.colName')}</TableHead><TableHead>{tr('bots.colType')}</TableHead><TableHead>{tr('bots.colBot')}</TableHead><TableHead>{tr('bots.colMode')}</TableHead><TableHead /></TableRow>
             </TableHeader>
             <TableBody>
               {list.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">{t.name}</TableCell>
-                  <TableCell><Badge variant="outline">{t.kind === 'group' ? 'Nhóm' : 'Cá nhân'}</Badge></TableCell>
-                  <TableCell><span className="mr-2">{t.effective.botName ?? 'Bot CSKH mặc định'}</span><OpenInGenbot rowId={t.effective.botId} /></TableCell>
-                  <TableCell>{MODE_LABEL[t.aiMode]}</TableCell>
+                  <TableCell><Badge variant="outline">{t.kind === 'group' ? tr('common.group') : tr('common.direct')}</Badge></TableCell>
+                  <TableCell><span className="mr-2">{t.effective.botName ?? tr('bots.defaultSupportBot')}</span><OpenInGenbot rowId={t.effective.botId} /></TableCell>
+                  <TableCell>{modeLabel(t.aiMode, locale)}</TableCell>
                   <TableCell className="text-right">
                     <Button
                       size="sm" variant="outline" disabled={patchThread.isPending}
-                      onClick={() => patchThread.mutate({ id: t.id, patch: { botId: null, aiMode: null } }, { onSuccess: () => toast.success('Đã chuyển về theo nick.'), onError: (e) => toast.error(e.message) })}
+                      onClick={() => patchThread.mutate({ id: t.id, patch: { botId: null, aiMode: null } }, { onSuccess: () => toast.success(tr('bots.resetToast')), onError: (e) => toast.error(e.message) })}
                     >
-                      Theo nick
+                      {tr('bots.followAccount')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -139,11 +145,12 @@ function OverrideTable() {
 }
 
 export function BotsTab() {
+  const t = careI18n.useT()
   const accounts = useAccounts()
   const list = accounts.data?.accounts ?? []
   return (
     <div className="space-y-4">
-      {list.length === 0 ? <p className="text-sm text-muted-foreground">{accounts.isLoading ? 'Đang tải…' : 'Chưa có nick Zalo. Thêm nick ở tab Nick Zalo.'}</p> : null}
+      {list.length === 0 ? <p className="text-sm text-muted-foreground">{accounts.isLoading ? t('common.loading') : t('bots.noAccounts')}</p> : null}
       {list.map((a) => <AccountCard key={a.id} account={a} />)}
       {list.map((a) => <GroupAssign key={`g-${a.id}`} account={a} />)}
       <OverrideTable />

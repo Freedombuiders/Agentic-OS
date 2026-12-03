@@ -26,14 +26,43 @@ export interface ZaloApiLike {
   getStickersDetail?(ids: number | number[]): Promise<{ id: number; cateId: number; type: number; stickerUrl?: string; stickerWebpUrl?: string | null; stickerSpriteUrl?: string }[]>;
   getUserInfo(id: string): Promise<{ changed_profiles?: Record<string, { displayName?: string; zaloName?: string; avatar?: string; phoneNumber?: string }> }>;
   /** Thông tin nhóm (nhận 1 id hoặc mảng id). Tuỳ chọn để lớp giả cũ vẫn biên dịch. */
-  getGroupInfo?(groupId: string | string[]): Promise<{ gridInfoMap?: Record<string, { name?: string; avt?: string; fullAvt?: string; totalMember?: number; currentMems?: { id?: string; dName?: string; zaloName?: string; avatar?: string }[]; memberIds?: string[]; memVerList?: string[] }> }>;
+  getGroupInfo?(groupId: string | string[]): Promise<{ gridInfoMap?: Record<string, { name?: string; avt?: string; fullAvt?: string; totalMember?: number; currentMems?: { id?: string; dName?: string; zaloName?: string; avatar?: string }[]; memberIds?: string[]; memVerList?: string[]; adminIds?: string[]; creatorId?: string; hasMoreMember?: number }> }>;
   /** Hồ sơ nhiều thành viên (nhận 1 id hoặc mảng id). */
   getGroupMembersInfo?(memberId: string | string[]): Promise<{ profiles?: Record<string, { displayName?: string; zaloName?: string; avatar?: string }> }>;
   /** Lịch sử một nhóm (tối đa count tin gần nhất). */
   getGroupChatHistory?(groupId: string, count?: number): Promise<{ groupMsgs?: any[]; more?: number }>;
   /** Hồ sơ của chính nick. */
   fetchAccountInfo?(): Promise<{ profile?: { displayName?: string; zaloName?: string; avatar?: string; phoneNumber?: string } }>;
+
+  // ---- Nhóm & gửi hàng loạt (zalo-outreach). Tất cả tuỳ chọn để lớp giả cũ vẫn biên dịch. ----
+  /** Mọi nhóm nick đang ở: { gridVerMap: { [groupId]: version } }. */
+  getAllGroups?(): Promise<{ gridVerMap?: Record<string, string> }>;
+  /** Xem trước nhóm qua link mời (không cần vào nhóm). memberPage bắt đầu từ 1. */
+  getGroupLinkInfo?(payload: { link: string; memberPage?: number }): Promise<ZaloGroupLinkInfo>;
+  joinGroupLink?(link: string): Promise<unknown>;
+  leaveGroup?(groupId: string, silent?: boolean): Promise<unknown>;
+  /** Bạn bè (phân trang: count mặc định 20000, page từ 1). */
+  getAllFriends?(count?: number, page?: number): Promise<ZaloFriendLike[]>;
+  sendFriendRequest?(msg: string, userId: string): Promise<unknown>;
+  getSentFriendRequest?(): Promise<Record<string, { userId: string; displayName?: string; zaloName?: string; avatar?: string; fReqInfo?: { message?: string; time?: number } }>>;
+  undoFriendRequest?(friendId: string): Promise<unknown>;
+  getFriendRequestStatus?(friendId: string): Promise<{ is_friend?: number; is_requested?: number; is_requesting?: number; addFriendPrivacy?: number }>;
+  /** Tra người theo số điện thoại. */
+  findUser?(phoneNumber: string): Promise<{ uid?: string; display_name?: string; zalo_name?: string; avatar?: string } | null>;
 }
+export interface ZaloGroupLinkInfo {
+  groupId: string;
+  name?: string;
+  desc?: string;
+  avt?: string;
+  fullAvt?: string;
+  adminIds?: string[];
+  creatorId?: string;
+  currentMems?: { id?: string; dName?: string; zaloName?: string; avatar?: string }[];
+  hasMoreMember?: number;
+  totalMember?: number;
+}
+export interface ZaloFriendLike { userId: string; displayName?: string; zaloName?: string; avatar?: string; phoneNumber?: string }
 /** Tin trích dẫn đúng dạng zca-js SendMessageQuote. */
 export interface ZaloQuote { content: unknown; msgType: string; propertyExt: unknown; uidFrom: string; msgId: string; cliMsgId: string; ts: string; ttl: number }
 export interface ZaloMention { pos: number; uid: string; len: number }
@@ -80,6 +109,17 @@ export interface NormalizedMessage {
   quote?: { ownerId: string; globalMsgId: string; cliMsgId: string; text: string; fromName: string } | null;
   /** Ảnh/tệp/sticker/video xem được. */
   media?: NormalizedMedia | null;
+  /** Thẻ xem trước liên kết / video YouTube. */
+  link?: NormalizedLink | null;
   urgency?: number;
 }
 export interface NormalizedMedia { url: string | null; thumb: string | null; name: string | null; size: number | null; width: number | null; height: number | null }
+export interface NormalizedLink {
+  url: string;
+  title: string | null;
+  desc: string | null;
+  thumb: string | null;
+  domain: string | null;
+  youtubeId: string | null;
+  youtubeStart: number | null;
+}

@@ -2,11 +2,13 @@
 import crypto from 'node:crypto';
 import type { MktAnalysisScope, MktCheck, MktPostAnalysis } from '@aios/shared';
 import type { ServerContext } from '../../context.js';
-import { runBotForRole } from '../../bots/service.js';
+import { runBotById, runBotForRole } from '../../bots/service.js';
+import { resolveBot } from '../../kane/bots.js';
 import { cleanLine, firstJsonObject, type RunBot } from '../../learn/lean.js';
 import { runChecks, verdictOf } from './checks.js';
 import { buildPrompt, validateItem, type PromptPost } from './prompt.js';
 import { loadTaxonomy, type Taxonomy } from './taxonomy.js';
+import { TAG_V, induceTopics, listTopics, needsInduction } from './topics.js';
 
 export const BATCH = 5;
 export const RECENT_DAYS = 90;
@@ -19,7 +21,7 @@ export interface PostRow {
 interface AnRow {
   post_id: string; text_hash: string | null; status: string | null; hook: string | null; hook_type: string | null; formula: string | null;
   pillar: number | null; format4a: string | null; cta: string | null; hook_score: number | null; reason: string | null;
-  checks_json: string | null; verdict: string | null; error: string | null; analyzed_at: string | null;
+  checks_json: string | null; verdict: string | null; error: string | null; analyzed_at: string | null; tag_v?: number | null;
 }
 
 export const isTonyChannel = (name: string): boolean => /tony hoang/i.test(name);
@@ -66,10 +68,21 @@ export function analysisFor(ctx: ServerContext, postIds: string[]): Map<string, 
 export interface RunDeps { runBot?: RunBot; now?: () => Date; delayMs?: number; sleep?: (ms: number) => Promise<void> }
 export interface RunResult { picked: number; analyzed: number; botCalls: number; error: string | null }
 
+/** Bot Nội dung; không có (NO_BOT/NO_KEY) thì dùng bot Chiến lược của Kho nội dung. */
 export const defaultRunBot = (ctx: ServerContext): RunBot => async (input) => {
-  const r = await runBotForRole(ctx, 'noi-dung', input);
+  let r = await runBotForRole(ctx, 'noi-dung', input);
+  if (!r.ok && (r.code === 'NO_BOT' || r.code === 'NO_KEY')) {
+    const s = resolveBot(ctx, 'strategist');
+    if ('id' in s) r = await runBotById(ctx, s.id, input);
+  }
   return r.ok ? { ok: true, text: r.text } : { ok: false, error: r.error };
 };
+
+/** Có bot dùng được cho phân tích: vai Nội dung hoặc bot Chiến lược. */
+export function contentBotAvailable(ctx: ServerContext): boolean {
+  const n = ctx.db.prepare("SELECT COUNT(*) n FROM bots WHERE role = 'noi-dung' AND paused = 0 AND key_cipher IS NOT NULL").get() as { n: number };
+  return n.n > 0 || 'id' in resolveBot(ctx, 'strategist');
+}
 
 export class Analyzer {
   running = false;
@@ -84,25 +97,31 @@ export class Analyzer {
 
   private needs(p: PostRow, force: boolean): boolean {
     if (force) return true;
-    const r = this.ctx.db.prepare('SELECT text_hash, status, analyzed_at FROM mkt_post_analysis WHERE post_id = ?').get(p.id) as Pick<AnRow, 'text_hash' | 'status' | 'analyzed_at'> | undefined;
+    const r = this.ctx.db.prepare('SELECT text_hash, status, analyzed_at, tag_v FROM mkt_post_analysis WHERE post_id = ?').get(p.id) as Pick<AnRow, 'text_hash' | 'status' | 'analyzed_at' | 'tag_v'> | undefined;
     if (!r) return true;
     if (r.text_hash !== postHash(p)) return true;
     if (r.status === 'error') return !r.analyzed_at || this.now().getTime() - Date.parse(r.analyzed_at) > RETRY_ERROR_MS;
-    return false;
+    return (r.tag_v ?? 0) < TAG_V;
   }
 
-  candidates(scope: Exclude<MktAnalysisScope, 'post'>, limit?: number): PostRow[] {
+  /** channelIds: chỉ lấy bài đã đăng của các kênh này (và bỏ bài sắp đăng), dùng cho "Gắn nhãn tất cả" theo phạm vi audit. */
+  candidates(scope: Exclude<MktAnalysisScope, 'post'>, limit?: number, channelIds?: string[]): PostRow[] {
     const db = this.ctx.db;
     const since = new Date(this.now().getTime() - RECENT_DAYS * 86400_000).toISOString();
     const up = scope === 'recent' ? [] : (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status IN ('scheduled','draft') ORDER BY sort_at`).all() as PostRow[]);
-    const rec = scope === 'upcoming' ? [] : (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL AND published_at >= ? ORDER BY published_at DESC`).all(since) as PostRow[]);
-    const all = [...up, ...rec].filter((p) => this.needs(p, false));
+    // 'all': mọi bài đã đăng. 'recent': 90 ngày + bài có tag_v cũ ở mọi tuổi (gắn lại dần), mới nhất trước.
+    const rec = scope === 'upcoming' ? []
+      : scope === 'all' ? (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL ORDER BY published_at DESC`).all() as PostRow[])
+      : (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL
+          AND (published_at >= ? OR id IN (SELECT post_id FROM mkt_post_analysis WHERE tag_v < ?)) ORDER BY published_at DESC`).all(since, TAG_V) as PostRow[]);
+    const inScope = (p: PostRow) => !channelIds || channelIds.includes(p.channel_id);
+    const all = [...(channelIds ? [] : up), ...rec.filter(inScope)].filter((p) => this.needs(p, false));
     return limit ? all.slice(0, limit) : all;
   }
 
   pendingCount(): number { return this.candidates('all').length; }
 
-  async run(o: { scope: MktAnalysisScope; postId?: string; limit?: number }): Promise<RunResult> {
+  async run(o: { scope: MktAnalysisScope; postId?: string; limit?: number; channelIds?: string[] }): Promise<RunResult> {
     if (this.running) return { picked: 0, analyzed: 0, botCalls: 0, error: 'Đang có một lượt phân tích chạy.' };
     this.running = true;
     try {
@@ -110,7 +129,7 @@ export class Analyzer {
       if (o.scope === 'post') {
         const p = this.ctx.db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE id = ?`).get(o.postId ?? '') as PostRow | undefined;
         posts = p ? [p] : [];
-      } else posts = this.candidates(o.scope, o.limit);
+      } else posts = this.candidates(o.scope, o.limit, o.channelIds);
       const res = await this.analyze(posts);
       this.lastError = res.error;
       return res;
@@ -125,13 +144,20 @@ export class Analyzer {
     const t = loadTaxonomy(this.ctx);
     const res: RunResult = { picked: posts.length, analyzed: 0, botCalls: 0, error: null };
     const todo: PostRow[] = [];
+    let inducted = false;
     for (const p of posts) {
       if (!p.text.trim()) { this.save(p, t, null, 'Không có nội dung'); res.analyzed++; } else todo.push(p);
     }
     for (let i = 0; i < todo.length; i += BATCH) {
       const batch = todo.slice(i, i + BATCH);
       const pp: PromptPost[] = batch.map((p, k) => ({ n: k + 1, text: p.text, isTony: isTonyChannel(p.channel_name) }));
-      const { system, prompt } = buildPrompt(pp, t);
+      if (!inducted) {
+        inducted = true;
+        try { if (needsInduction(this.ctx)) await induceTopics(this.ctx, this.runBot, this.now); } catch (e) { this.ctx.log(`analysis topics: ${(e as Error).message}`); }
+      }
+      const topics = listTopics(this.ctx);
+      const topicKeys = topics.map((x) => x.key);
+      const { system, prompt } = buildPrompt(pp, t, topics);
       if (i > 0 && this.deps.delayMs) await (this.deps.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms))))(this.deps.delayMs);
       res.botCalls++;
       const r = await this.runBot({ system, prompt });
@@ -141,7 +167,7 @@ export class Analyzer {
       const byId = new Map<number, ReturnType<typeof validateItem>>();
       for (const it of items) {
         const id = (it as { id?: unknown })?.id;
-        if (typeof id === 'number') byId.set(id, validateItem(it, t));
+        if (typeof id === 'number') byId.set(id, validateItem(it, t, topicKeys));
       }
       batch.forEach((p, k) => {
         const it = byId.get(k + 1);
@@ -173,10 +199,11 @@ export class Analyzer {
       : runChecks({ text: p.text, title: p.title, postType: p.post_type, source: p.source, isTony: tony, hook, hookType: it?.hook_type ?? null, cta: it?.cta ?? null, pillar, recentHooks: this.recentHooks(p) });
     const verdict = empty ? 'can-sua' : verdictOf(checks);
     this.ctx.db.prepare(
-      `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, hook, hook_type, formula, pillar, format4a, cta, hook_score, reason, checks_json, verdict, error, analyzed_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)`,
+      `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, hook, hook_type, formula, pillar, format4a, cta, hook_score, reason, checks_json, verdict, error, analyzed_at, topic, story_format, tactics_json, tag_v)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,?,?,?)`,
     ).run(p.id, postHash(p), 'done', hook, it?.hook_type ?? null, it?.formula ?? null, pillar, it?.format4a ?? null, it?.cta ? cleanLine(it.cta, 300) : null,
-      it?.hook_score ?? null, it?.reason ? cleanLine(it.reason, 400) : null, JSON.stringify(checks), verdict, this.now().toISOString());
+      it?.hook_score ?? null, it?.reason ? cleanLine(it.reason, 400) : null, JSON.stringify(checks), verdict, this.now().toISOString(),
+      it?.topic ?? null, it?.story_format ?? null, it ? JSON.stringify(it.tactics) : null, TAG_V);
     void t;
   }
 

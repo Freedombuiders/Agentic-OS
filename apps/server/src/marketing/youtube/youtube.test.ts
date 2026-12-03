@@ -7,6 +7,7 @@ import type { ServerContext } from '../../context.js';
 import type { ComposioClient } from '../../composio/client.js';
 import { MarketingService } from '../service.js';
 import { createCipher } from '../../crypto.js';
+import { readDashboard } from '../channel/dashboard.js';
 import { isShort, parseDuration, runYoutubeSync, youtubeStatus } from './sync.js';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
@@ -87,5 +88,40 @@ describe('youtube sync', () => {
     await svc.syncChannels(rocket);
     expect((ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='youtube:UCa'").get() as any).status).toBe('active');
     expect(count(ctx, 'mkt_posts')).toBe(2);
+  });
+});
+
+describe('dashboard YouTube', () => {
+  it('số theo ngày là lượt xem từ mkt_yt_channel_daily, nói rõ là lượt xem', async () => {
+    const ctx = mkCtx();
+    await run(ctx, fake());
+    ctx.db.prepare("INSERT OR REPLACE INTO mkt_yt_channel_daily (channel_id, day, views) VALUES ('UCa','2026-11-29',321)").run();
+    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    expect(d.dailyMetric).toBe('views');
+    expect(d.reachDaily.find((x) => x.day === '2026-11-29')?.reach).toBe(321);
+    expect(d.kpis.find((k) => k.key === 'reach')).toMatchObject({ label: 'Lượt xem', value: 421 });
+    expect(d.funnel.some((f) => f.key === 'reach')).toBe(false);
+    expect(d.coverage.note).toMatch(/lượt xem/);
+  });
+
+  it('ER = (like + bình luận) / lượt xem', async () => {
+    const ctx = mkCtx();
+    await run(ctx, fake());
+    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    // v1: (2+1)/10 = 30%, v2: (20+3)/500 = 4.6% -> trung vị 17,3
+    expect(d.kpis.find((k) => k.key === 'er')!.value).toBeCloseTo(17.3, 1);
+  });
+
+  it('không hiện delta khi kỳ trước chỉ có số chụp lần đầu thấy (cộng dồn cả đời)', async () => {
+    const ctx = mkCtx();
+    const old = (n: number) => ({ id: `o${n}`, snippet: { title: `Cũ ${n}`, description: '', publishedAt: ago(24 * (40 + n)) }, statistics: { viewCount: '900', likeCount: '90', commentCount: '9' }, contentDetails: { duration: 'PT10M' } });
+    const pl = { data: { items: [{ contentDetails: { videoId: 'v1', videoPublishedAt: ago(2) }, }, ...[0, 1, 2, 3].map((n) => ({ contentDetails: { videoId: `o${n}`, videoPublishedAt: ago(24 * (40 + n)) } }))] } };
+    const det = { data: { items: [
+      { id: 'v1', snippet: { title: 'Mới', description: '', publishedAt: ago(2) }, statistics: { viewCount: '10', likeCount: '1', commentCount: '1' }, contentDetails: { duration: 'PT45S' } },
+      ...[0, 1, 2, 3].map(old),
+    ] } };
+    await run(ctx, fake({ YOUTUBE_LIST_PLAYLIST_ITEMS: () => pl, YOUTUBE_GET_VIDEO_DETAILS_BATCH: () => det }));
+    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    expect(d.kpis.filter((k) => k.key !== 'followers').every((k) => k.delta === null)).toBe(true);
   });
 });

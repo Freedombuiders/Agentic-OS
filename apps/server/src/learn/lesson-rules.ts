@@ -11,8 +11,9 @@
 //     mo_dau: cau-hoi            # opening type; the only rule code cannot check (one lean run, see score-draft.ts)
 // A lesson without `ap_dung` is still a lesson; it just cannot be checked by code.
 import { DEFAULT_TZ, DINH_DANG_LABELS, MO_DAU_LABELS, VIDEO_FORMATS, slugify } from './format.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
-export const LESSON_DIR = 'bai-hoc';
+export const LESSON_DIR: string = BRAIN_PATHS.lessons;
 export const LESSON_STATES = ['gia-thuyet', 'dang-thu', 'da-kiem-chung', 'bi-bac-bo'] as const;
 export type LessonState = (typeof LESSON_STATES)[number];
 export const STATE_LABELS: Record<LessonState, string> = {

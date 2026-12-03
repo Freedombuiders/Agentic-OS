@@ -29,7 +29,7 @@ export interface SyncOpts {
 let running = false;
 export const isRunning = () => running;
 export const thumbsDir = (ctx: ServerContext) => path.join(ctx.dataDir, 'media', 'thumbs');
-const thumbName = (postId: string) => `${createHash('sha1').update(postId).digest('hex')}.jpg`;
+export const thumbName = (postId: string) => `${createHash('sha1').update(postId).digest('hex')}.jpg`;
 
 const getSet = (ctx: ServerContext, k: string): string | null =>
   (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
@@ -137,8 +137,8 @@ export function allowedThumbHost(u: string): boolean {
   } catch { return false; }
 }
 
-async function downloadThumb(url: string, dest: string, f: typeof fetch): Promise<boolean> {
-  if (!allowedThumbHost(url)) return false;
+export async function downloadThumb(url: string, dest: string, f: typeof fetch, allowed: (u: string) => boolean = allowedThumbHost): Promise<boolean> {
+  if (!allowed(url)) return false;
   const res = await f(url, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
   if (!res.ok) return false;
   if (!/^image\//i.test(res.headers.get('content-type') ?? '')) return false;

@@ -48,3 +48,61 @@ export async function detectGenbotUi(env: NodeJS.ProcessEnv = process.env): Prom
   }
   return null;
 }
+
+/** Origin http loopback có cổng của trang đang mở AIOS (lấy từ Origin hoặc Referer), null nếu không phải máy này. */
+export function pageOrigin(origin: string | undefined, referer: string | undefined): string | null {
+  for (const raw of [origin, referer]) {
+    if (!raw) continue;
+    try {
+      const u = new URL(raw);
+      if (u.protocol === 'http:' && LOOPBACK.test(u.hostname) && u.port) return u.origin;
+    } catch {
+      /* thử cái tiếp */
+    }
+  }
+  return null;
+}
+
+/**
+ * Bảo đảm GenBot cho trang `origin` nhúng nó. GenBot so origin theo chữ: mở AIOS bằng localhost:5273 khác với 127.0.0.1:5273,
+ * nên thiếu thì AIOS thêm vào danh sách nhúng của GenBot (chỉ origin loopback, GenBot chỉ nhận yêu cầu đổi từ máy này).
+ * 'ok' khi đã có hoặc vừa thêm; 'fixed' khi danh sách bị khoá bằng lệnh khởi động; 'error' khi không đổi được.
+ */
+export async function ensureEmbedOrigin(ui: string, origin: string, f: typeof fetch = fetch): Promise<'ok' | 'fixed' | 'error'> {
+  try {
+    const res = await f(`${ui}/api/genbot/embed`, { redirect: 'manual', signal: AbortSignal.timeout(2000) });
+    if (!res.ok) return 'error';
+    const cur = (await res.json()) as { enabled?: unknown; origins?: unknown; fixed?: unknown; canChange?: unknown };
+    const origins = Array.isArray(cur.origins) ? cur.origins.filter((o): o is string => typeof o === 'string') : [];
+    if (origins.includes(origin)) return 'ok';
+    if (cur.fixed === true) return 'fixed';
+    if (cur.canChange === false) return 'error';
+    const put = await f(`${ui}/api/genbot/embed`, {
+      method: 'PUT',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: cur.enabled !== false, origins: [...origins, origin] }),
+      signal: AbortSignal.timeout(3000),
+    });
+    return put.ok ? 'ok' : 'error';
+  } catch {
+    return 'error';
+  }
+}
+
+/**
+ * Địa chỉ GenBot dùng cùng tên máy với trang AIOS (tài liệu nhúng của GenBot yêu cầu vậy): trang mở ở localhost thì
+ * khung là localhost:<cổng GenBot>, để khung và trang cùng "site" và trình duyệt không tách cookie, bộ nhớ của GenBot.
+ */
+export function sameHostAs(ui: string, pageOrigin: string | null): string {
+  if (!pageOrigin) return ui;
+  try {
+    const u = new URL(ui);
+    const page = new URL(pageOrigin);
+    if (!LOOPBACK.test(u.hostname) || !LOOPBACK.test(page.hostname)) return ui;
+    u.hostname = page.hostname;
+    return u.origin;
+  } catch {
+    return ui;
+  }
+}

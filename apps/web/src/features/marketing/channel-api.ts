@@ -2,14 +2,17 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChannelCurve, ChannelDashboard, ChannelInsight, ChannelPosts } from '@aios/shared'
 import { api } from '@/lib/api'
+import type { Locale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
 import { useChannels } from './marketing-api'
 
 export type Milestone = '24h' | '7d' | '28d' | 'latest'
-export const MILESTONES: Array<[Milestone, string]> = [['24h', '24 giờ'], ['7d', '7 ngày'], ['28d', '28 ngày'], ['latest', 'Mới nhất']]
+export const MILESTONES: Array<[Milestone, string]> = [['24h', '24 hours'], ['7d', '7 days'], ['28d', '28 days'], ['latest', 'Latest']]
+export const milestoneLabel = (m: Milestone, locale?: Locale) => marketingI18n.t(`milestone.${m}`, undefined, locale)
 
 /** Nút 7/30/90 của trang -> số ngày của API kênh (7, 28, 90). */
 export const dashDays = (d: number): 7 | 28 | 90 => (d <= 7 ? 7 : d >= 90 ? 90 : 28)
-export const dayLabel = (d: number) => `${dashDays(d)} ngày`
+export const dayLabel = (d: number, locale?: Locale) => marketingI18n.t('common.daysCount', { n: dashDays(d) }, locale)
 
 const qs = (p: Record<string, string | number>) => new URLSearchParams(Object.entries(p).map(([k, v]) => [k, String(v)])).toString()
 

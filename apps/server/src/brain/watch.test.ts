@@ -58,3 +58,26 @@ describe('watch', () => {
     expect(await until(() => search(kit.ctx, 'wombat').length > 0)).toBe(true);
   });
 });
+
+describe('watch (fs.watch đệ quy, không dò định kỳ)', () => {
+  it('bắt file .md sửa ngoài app, thư mục con mới, và không mở fd cho từng file', async () => {
+    await w.stop();
+    for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(kit.dir, `anh-${i}.png`), 'x');
+    const native = createBrainWatch(kit.ctx, { debounceMs: 100, maxWaitMs: 500 });
+    await native.start();
+    await new Promise((r) => setTimeout(r, 300)); // FSEvents cần một nhịp để bắt đầu nhận sự kiện
+    try {
+      fs.writeFileSync(path.join(kit.dir, 'a.md'), '# A\n\nnative platypus');
+      expect(await until(() => search(kit.ctx, 'platypus').length > 0)).toBe(true);
+      fs.mkdirSync(path.join(kit.dir, 'con'));
+      fs.writeFileSync(path.join(kit.dir, 'con', 'c.md'), '# C\n\nnative axolotl');
+      expect(await until(() => search(kit.ctx, 'axolotl').length > 0)).toBe(true);
+      if (process.platform === 'darwin') {
+        const open = fs.readdirSync('/dev/fd').length;
+        expect(open).toBeLessThan(150); // chokidar mở ≥ 200 fd cho 200 ảnh
+      }
+    } finally {
+      await native.stop();
+    }
+  });
+});

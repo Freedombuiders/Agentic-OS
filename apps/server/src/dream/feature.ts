@@ -2,6 +2,7 @@ import type { Feature, ServerContext } from '../context.js';
 import { getAnalysisQueue } from './analyze.js';
 import { createIdeaFromAnalysis, runRules } from './library.js';
 import { getDreamService, type DreamService } from './service.js';
+import { kaneFeature } from '../kane/feature.js';
 
 let svc: DreamService | null = null;
 let started: ServerContext | null = null;
@@ -42,9 +43,12 @@ export const dreamFeature: Feature = {
     svc = wireDream(ctx);
     svc.startTimer();
     getAnalysisQueue(ctx).start();
+    // Kho nội dung Kane dùng chung nhịp lịch với Dream 100: chép skill + đề xuất ý tưởng hằng ngày.
+    void kaneFeature.start(ctx);
   },
   stop() {
     svc?.stopTimer();
+    void kaneFeature.stop();
     if (started) getAnalysisQueue(started).stop();
     svc = null;
     started = null;

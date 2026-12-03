@@ -31,18 +31,35 @@ export function resolveBrainLink(target: string, source: string, ids: ReadonlySe
 }
 
 export const WIKI_SCHEME = 'brainwiki:'
+/** Nhúng ![[tệp]] → ảnh markdown trỏ brainembed:<đích mã hoá>[@rộngxcao]; dựng phần tử ở NoteMarkdown. */
+export const EMBED_SCHEME = 'brainembed:'
 
-/** Đổi [[đích|tên]] thành liên kết markdown brainwiki:<đích mã hoá>, bỏ qua khối code. */
+const FENCE = /((?:^|\n)[ \t]*(?:```|~~~)[\s\S]*?(?:\n[ \t]*(?:```|~~~)[^\n]*(?=\n|$)|$))/g
+
+/** Đổi [[đích|tên]] thành liên kết brainwiki:<đích>, ![[tệp|cỡ]] thành brainembed:, xoá %%ghi chú%%; bỏ qua khối code. */
 export function wikiToMarkdown(text: string): string {
-  const parts = text.split(/(```[\s\S]*?```|`[^`\n]*`)/g)
-  return parts
-    .map((part, i) => {
-      if (i % 2 === 1) return part
-      return part.replace(/\[\[([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/g, (_m, target: string, alias?: string) => {
-        const t = target.trim()
-        const label = (alias?.trim() || t.split('#')[0]?.split('/').pop() || t).replace(/[[\]]/g, '')
-        return `[${label}](${WIKI_SCHEME}${encodeURIComponent(t)})`
-      })
+  return text
+    .split(FENCE)
+    .map((block, bi) => {
+      if (bi % 2 === 1) return block
+      return block
+        .replace(/%%[\s\S]*?%%/g, '')
+        .split(/(`[^`\n]*`)/g)
+        .map((part, i) => {
+          if (i % 2 === 1) return part
+          return part.replace(/(!?)\[\[([^\]\n|]+?)(?:\\?\|([^\]\n]*))?\]\]/g, (_m, bang: string, target: string, alias?: string) => {
+            const t = target.trim()
+            const opt = alias?.trim() ?? ''
+            if (bang) {
+              const size = /^\d+(?:x\d+)?$/.test(opt) ? opt : ''
+              const alt = size ? '' : opt.replace(/[[\]|]/g, ' ')
+              return `![${alt}](${EMBED_SCHEME}${encodeURIComponent(t)}${size ? `@${size}` : ''})`
+            }
+            const label = (opt || t.split('#')[0]?.split('/').pop() || t).replace(/[[\]]/g, '')
+            return `[${label}](${WIKI_SCHEME}${encodeURIComponent(t)})`
+          })
+        })
+        .join('')
     })
     .join('')
 }

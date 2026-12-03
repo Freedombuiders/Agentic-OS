@@ -76,6 +76,17 @@ export const CareMediaSchema = z.object({
 });
 export type CareMedia = z.infer<typeof CareMediaSchema>;
 
+export const CareLinkSchema = z.object({
+  url: z.string(), // đích bấm mở (https://...)
+  title: z.string().nullable(), // tiêu đề trang / video (mediaTitle của Zalo)
+  desc: z.string().nullable(), // mô tả ngắn
+  thumb: z.string().nullable(), // ảnh xem trước (Zalo CDN hoặc YouTube)
+  domain: z.string().nullable(), // tên miền hiển thị (vd www.youtube.com)
+  youtubeId: z.string().nullable(), // mã video YouTube 11 ký tự nếu là link video YouTube
+  youtubeStart: z.number().int().nullable(), // giây bắt đầu (?t=166s / ?start=166)
+});
+export type CareLink = z.infer<typeof CareLinkSchema>;
+
 export const CareMessageSchema = z.object({
   id: z.number().int(),
   sender: CareSenderSchema,
@@ -88,6 +99,7 @@ export const CareMessageSchema = z.object({
   reactions: z.array(CareReactionSchema), // cảm xúc trên tin, gộp theo emoji
   recalled: z.boolean(), // đã thu hồi (hiện "Tin nhắn đã được thu hồi")
   media: CareMediaSchema.nullable(), // ảnh/tệp/sticker/video xem được trong app
+  link: CareLinkSchema.nullable(), // thẻ xem trước liên kết / video YouTube
   urgency: z.number().int().min(0).max(2), // 0 thường, 1 quan trọng, 2 khẩn cấp
   canReact: z.boolean(), // có đủ id Zalo để thả cảm xúc / trả lời
   canRecall: z.boolean(), // tin của mình, còn trong hạn thu hồi

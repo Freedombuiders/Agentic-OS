@@ -55,7 +55,7 @@ function indexFile(ctx: ServerContext, folderId: string, rel: string, st: fs.Sta
         mtime_ms=excluded.mtime_ms, size=excluded.size, indexed_at=excluded.indexed_at`).run(folderId, rel, titleOf(text, rel), text, Math.floor(st.mtimeMs), st.size, nowIso());
     db.prepare('DELETE FROM brain_links WHERE folder_id = ? AND src_path = ?').run(folderId, rel);
     const add = db.prepare('INSERT OR IGNORE INTO brain_links (folder_id, src_path, dst_slug) VALUES (?,?,?)');
-    for (const slug of extractLinks(text)) add.run(folderId, rel, slug);
+    for (const slug of extractLinks(text, rel)) add.run(folderId, rel, slug);
   })();
 }
 
@@ -210,28 +210,33 @@ export function tree(ctx: ServerContext, folderId: string, maxDepth = 8): BrainT
 
 export function graph(ctx: ServerContext, folderId: string): BrainGraph {
   getFolder(ctx, folderId);
-  const total = (ctx.db.prepare('SELECT COUNT(*) AS n FROM brain_docs WHERE folder_id = ?').get(folderId) as { n: number }).n;
-  // đầu file là đủ để đọc `loai` trong frontmatter
-  const docs = ctx.db.prepare('SELECT path, title, substr(content, 1, 4000) AS head FROM brain_docs WHERE folder_id = ? ORDER BY path LIMIT ?').all(folderId, GRAPH_MAX_NODES) as {
-    path: string;
-    title: string;
-    head: string;
-  }[];
-  const nodes = docs.map((d) => ({ path: d.path, title: d.title, dir: d.path.includes('/') ? d.path.slice(0, d.path.indexOf('/')) : '', loai: loaiOf(d.head) }));
-  const have = new Set(nodes.map((n) => n.path));
-  const resolve = linkResolver(nodes.map((n) => n.path));
+  const allPaths = (ctx.db.prepare('SELECT path FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId) as { path: string }[]).map((r) => r.path);
+  const resolve = linkResolver(allPaths);
   const links = ctx.db.prepare('SELECT src_path, dst_slug FROM brain_links WHERE folder_id = ? ORDER BY src_path, dst_slug').all(folderId) as { src_path: string; dst_slug: string }[];
   const seen = new Set<string>();
-  const edges: BrainGraph['edges'] = [];
+  const allEdges: BrainGraph['edges'] = [];
+  const degree = new Map<string, number>();
   for (const l of links) {
-    if (!have.has(l.src_path)) continue;
     const to = resolve(l.dst_slug, l.src_path);
     if (!to || to === l.src_path) continue;
     const key = `${l.src_path}\0${to}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    edges.push({ from: l.src_path, to });
+    allEdges.push({ from: l.src_path, to });
+    degree.set(l.src_path, (degree.get(l.src_path) ?? 0) + 1);
+    degree.set(to, (degree.get(to) ?? 0) + 1);
   }
-  return { nodes, edges, truncated: total > nodes.length };
+  const truncated = allPaths.length > GRAPH_MAX_NODES;
+  // quá cỡ thì giữ ghi chú có liên kết trước (nhiều liên kết nhất), cắt ghi chú mồ côi trước
+  const keep = truncated ? [...allPaths].sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0) || a.localeCompare(b)).slice(0, GRAPH_MAX_NODES) : allPaths;
+  const keepSet = new Set(keep);
+  // đầu file là đủ để đọc `loai` trong frontmatter
+  const docs = ctx.db.prepare('SELECT path, title, substr(content, 1, 4000) AS head FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId) as {
+    path: string;
+    title: string;
+    head: string;
+  }[];
+  const nodes = docs.filter((d) => keepSet.has(d.path)).map((d) => ({ path: d.path, title: d.title, dir: d.path.includes('/') ? d.path.slice(0, d.path.indexOf('/')) : '', loai: loaiOf(d.head) }));
+  const edges = truncated ? allEdges.filter((e) => keepSet.has(e.from) && keepSet.has(e.to)) : allEdges;
+  return { nodes, edges, truncated };
 }
-

@@ -196,7 +196,7 @@ async function syncVideos(
 
 async function syncAnalytics(ctx: ServerContext, exec: (s: string, a: Record<string, unknown>) => Promise<unknown>, channelId: string, now: () => Date): Promise<AnalyticsState> {
   const end = now().toISOString().slice(0, 10);
-  const start = new Date(now().getTime() - 30 * DAY).toISOString().slice(0, 10);
+  const start = new Date(now().getTime() - 90 * DAY).toISOString().slice(0, 10);
   try {
     const d: any = await exec('YOUTUBE_QUERY_ANALYTICS', {
       ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,estimatedMinutesWatched,subscribersGained', dimensions: 'day', sort: 'day',

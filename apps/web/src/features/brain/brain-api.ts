@@ -5,6 +5,8 @@ import type {
   BrainGraph, BrainHit, BrainNoteInfo, BrainTreeNode, BrainUsage, DirListing,
 } from '@aios/shared'
 import { api } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { brainI18n } from '@/i18n/brain'
 
 const e = encodeURIComponent
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
@@ -110,8 +112,8 @@ export function useSaveFile() {
   })
 }
 
-export const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra')
-export const fmtDateTime = (iso: string) => {
+export const errMsg = (e: unknown) => (e instanceof Error ? e.message : brainI18n.t('common.somethingWrong'))
+export const fmtDateTime = (iso: string, locale?: Locale) => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(intlLocale(locale), { dateStyle: 'short', timeStyle: 'short' })
 }

@@ -72,10 +72,23 @@ Mở http://127.0.0.1:4480. Server phục vụ luôn `apps/web/dist`.
 | `AIOS_GENBOT_FRAME_PROXY_PORT` | 8798 | Cổng frame proxy nhúng GenBot |
 | `AIOS_GENBOT_UI_URL` | | Địa chỉ giao diện GenBot |
 | `AIOS_GENBOT_FRAME_URL` | | Địa chỉ iframe GenBot tuỳ chọn |
+| `AIOS_PUBLIC_URL` | | Địa chỉ công khai của AIOS khi truy cập từ xa qua Cloudflare Tunnel (vd `https://os.congty.vn`). Thiếu thì chỉ dùng được trên máy này. Dùng làm `redirect_uri` đăng nhập và Origin hợp lệ |
+| `AIOS_GENBOT_PUBLIC_URL` | | Địa chỉ công khai của GenBot (vd `https://bot.congty.vn`): nơi trình duyệt từ xa đăng nhập và nơi khung GenBot nhúng. GenBot phải khởi động với `--sso-redirect <AIOS_PUBLIC_URL>/api/auth/callback` và `--embed-origin <AIOS_PUBLIC_URL>` |
+| `AIOS_LOCAL_TRUST` | bật | `0` = tắt "tin trình duyệt chạy thẳng trên máy này" (kể cả đường hầm SSH): mọi người phải đăng nhập bằng GenBot |
+| `AIOS_PASSCODE_LOGIN` | bật | `0` = tắt đăng nhập bằng mã (Cài đặt › Mã đăng nhập). Cần `AIOS_ENCRYPTION_KEY` |
+| `AIOS_AUTH_GRACE_HOURS` | 12 | Số giờ giữ phiên khi GenBot không trả lời, tính từ lần GenBot xác nhận gần nhất |
+| `AIOS_GENBOT_PEOPLE_URL` | `https://app.genbot.io/account` | Trang quản lý người dùng GenBot, hiện ở menu người dùng của quản trị |
+
+**Đăng nhập (GB-SSO):** AIOS không có bảng người dùng hay mật khẩu; người và vai trò (Quản trị / Thành viên) lấy từ GenBot. Trình duyệt
+chạy thẳng trên máy chạy AIOS (127.0.0.1/localhost, không qua proxy) vào thẳng với quyền chủ. Truy cập từ xa qua tunnel thì phải
+đặt `AIOS_PUBLIC_URL` + `AIOS_GENBOT_PUBLIC_URL`, bấm "Đăng nhập bằng GenBot". Danh sách việc chỉ quản trị: `apps/server/src/auth/policy.ts`.
 
 App cũ trong `old/` cũng dùng cổng 8798. Chạy song song hai app thì đặt `AIOS_GENBOT_FRAME_PROXY_PORT` khác.
 
 Lệnh khác: `npm run typecheck`, `npm run test`, `npm run build`.
+
+**Cài thêm cho Video Studio** (Talking Head Editor, LumReels edit, giọng VieNeu): không nằm trong `npm install`, xem mục "Cài thêm
+sau khi clone" trong [CLAUDE.md](CLAUDE.md).
 
 ## Chạy bản cũ
 

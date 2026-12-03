@@ -5,7 +5,7 @@ import { gradeOf, metricsFor } from '../insights/index.js';
 import { addDays, dayRange } from '../util.js';
 import { loadTaxonomy } from '../analysis/taxonomy.js';
 import {
-  erOf, formatOf, interactions, latestSnap, loadFacts, localParts, median, refSnap, TZ, type Format, type PostFact,
+  erOf, formatOf, hasOnTimeSnap, interactions, latestSnap, loadFacts, localParts, median, refSnap, TZ, type Format, type PostFact,
 } from './data.js';
 
 export interface DailyRow { day: string; followers: number | null; followsGained: number | null; reach: number | null }
@@ -29,16 +29,16 @@ export const inDays = (p: PostFact, a: string, b: string): boolean => { const d 
 
 // ── ER theo kỳ ────────────────────────────────────────────────────────
 
-export const postEr = (p: PostFact): number | null => erOf(refSnap(p));
+export const postEr = (p: PostFact): number | null => erOf(refSnap(p), p.erBase);
 export const erMedianOf = (ps: PostFact[]): number | null => median(nz(ps.map(postEr)));
 
 // ── KPI ───────────────────────────────────────────────────────────────
 
 interface PeriodStats { reach: number | null; er: number | null; inter: number | null; shareRate: number | null; cpp: number | null }
-function stats(ps: PostFact[]): PeriodStats {
+function stats(ps: PostFact[], yt = false): PeriodStats {
   const snaps = ps.map(refSnap);
   const withReach = snaps.filter((s) => s && s.reach !== null && s.reach > 0);
-  const reach = sum(snaps.map((s) => s?.reach ?? null));
+  const reach = yt ? sum(snaps.map((s) => s?.views ?? null)) : sum(snaps.map((s) => s?.reach ?? null)); // YouTube không có reach: dùng lượt xem
   const sharesOnReach = sum(withReach.map((s) => s!.shares));
   const reachOnShares = sum(withReach.filter((s) => s!.shares !== null).map((s) => s!.reach));
   const comments = nz(snaps.map((s) => s?.comments ?? null));
@@ -56,22 +56,27 @@ const dayOfEach = (ps: PostFact[], days: string[], f: (x: PostFact[]) => number 
 export const MIN_DAY_COVERAGE = 0.5;
 export const MIN_PREV_POSTS = 3;
 
-export function buildKpis(a: { facts: PostFact[]; daily: DailyRow[]; win: Window }): ChannelKpi[] {
+export type Platform = 'facebook' | 'youtube' | 'instagram' | string;
+
+export function buildKpis(a: { facts: PostFact[]; daily: DailyRow[]; win: Window; platform?: Platform }): ChannelKpi[] {
   const { facts, daily, win } = a;
+  const yt = a.platform === 'youtube';
   const cur = facts.filter((p) => inDays(p, win.start, win.end));
   const prev = facts.filter((p) => inDays(p, win.prevStart, win.prevEnd));
-  const sc = stats(cur); const sp = stats(prev);
-  const prevMeasured = prev.filter((p) => refSnap(p) !== null).length;
-  const thin = prevMeasured < MIN_PREV_POSTS; // kỳ trước quá ít bài đã đo thì không so
+  const sc = stats(cur, yt); const sp = stats(prev, yt);
+  // Chỉ bài có ảnh chụp đúng mốc mới đáng so; ảnh chụp lần đầu thấy bài là số cộng dồn cả đời nên không so kỳ với kỳ.
+  const prevMeasured = prev.filter(hasOnTimeSnap).length;
+  // YouTube chỉ có số cộng dồn cả đời của từng video (chụp lúc thấy lần đầu), so kỳ với kỳ là so các video khác tuổi: không so.
+  const thin = yt || prevMeasured < MIN_PREV_POSTS;
   const days = dayRange(win.start, win.end);
 
   const byDay = new Map(daily.map((d) => [d.day, d]));
   const dailyReach = (from: string, to: string) => sum(dayRange(from, to).map((d) => byDay.get(d)?.reach ?? null));
   const coverage = (from: string, to: string) => { const ds = dayRange(from, to); return ds.filter((d) => byDay.get(d)?.reach != null).length / (ds.length || 1); };
-  const reachCur = dailyReach(win.start, win.end) ?? sc.reach; // thiếu số theo ngày của Page thì dùng tổng reach của bài
+  const reachCur = dailyReach(win.start, win.end) ?? sc.reach;
   // Chỉ so kỳ trước khi đủ số: ≥ 50% số ngày có số theo ngày (cả hai kỳ), hoặc cùng dựa trên reach bài với ≥ 3 bài đã đo.
   const dailyOk = coverage(win.prevStart, win.prevEnd) >= MIN_DAY_COVERAGE && dailyReach(win.start, win.end) !== null;
-  const postsOk = prevMeasured >= MIN_PREV_POSTS && dailyReach(win.start, win.end) === null;
+  const postsOk = !thin && dailyReach(win.start, win.end) === null;
   const reachPrev = dailyOk ? dailyReach(win.prevStart, win.prevEnd) : postsOk ? sp.reach : null;
   const reachSpark = days.map((d) => byDay.get(d)?.reach ?? null).filter((x): x is number => x !== null);
 
@@ -85,8 +90,8 @@ export function buildKpis(a: { facts: PostFact[]; daily: DailyRow[]; win: Window
   return [
     k('followers', 'Người theo dõi', folNow?.followers ?? null, 'count', folNow && folPrevEnd ? pctDelta(folNow.followers, folPrevEnd.followers) : null, 'pct',
       folNow && folBefore ? folNow.followers! - folBefore.followers! : null, days.map((d) => byDay.get(d)?.followers ?? null).filter((x): x is number => x !== null)),
-    k('reach', 'Tiếp cận', reachCur, 'count', pctDelta(reachCur, reachPrev), 'pct', null, reachSpark),
-    k('er', 'ER trung vị', sc.er, 'pct', thin ? null : diff(sc.er, sp.er), 'pt', null, dayOfEach(cur, days, erMedianOf)),
+    k('reach', yt ? 'Lượt xem' : 'Tiếp cận', reachCur, 'count', pctDelta(reachCur, reachPrev), 'pct', null, reachSpark),
+    k('er', yt ? 'ER trung vị (trên lượt xem)' : 'ER trung vị', sc.er, 'pct', thin ? null : diff(sc.er, sp.er), 'pt', null, dayOfEach(cur, days, erMedianOf)),
     k('interactions', 'Tương tác', sc.inter, 'count', thin ? null : pctDelta(sc.inter, sp.inter), 'pct', null, dayOfEach(cur, days, (x) => stats(x).inter)),
     k('shareRate', 'Tỷ lệ chia sẻ', sc.shareRate, 'permille', thin ? null : diff(sc.shareRate, sp.shareRate), 'pt', null, dayOfEach(cur, days, (x) => stats(x).shareRate)),
     k('commentsPerPost', 'Bình luận / bài', sc.cpp, 'count', thin ? null : pctDelta(sc.cpp, sp.cpp), 'pct', null, dayOfEach(cur, days, (x) => stats(x).cpp)),
@@ -207,15 +212,60 @@ export function buildFunnel(ps: PostFact[]): { funnel: ChannelDashboard['funnel'
 // ── bài tốt nhất / kém nhất ───────────────────────────────────────────
 
 export function buildTopBottom(ps: PostFact[], gradeOfPost: (id: string) => 'A' | 'B' | 'C' | null = () => null): { top: ChannelDashboard['top']; bottom: ChannelDashboard['bottom'] } {
-  const cards = ps.map((p) => ({ p, s: refSnap(p) })).filter((x) => x.s && (x.s.ageHours ?? 0) >= 24 && x.s.reach !== null && x.s.reach > 0 && erOf(x.s) !== null)
+  const cards = ps.map((p) => ({ p, s: refSnap(p) })).filter((x) => x.s && (x.s.ageHours ?? 0) >= 24 && erOf(x.s, x.p.erBase) !== null)
     .map(({ p, s }) => ({
-      postId: p.id, title: p.title, thumbnailUrl: p.thumb, publishedAt: p.publishedAt, er: erOf(s), views: s!.views, reach: s!.reach,
+      postId: p.id, title: p.title, thumbnailUrl: p.thumb, publishedAt: p.publishedAt, er: erOf(s, p.erBase), views: s!.views, reach: s!.reach,
       reactions: s!.reactions, comments: s!.comments, shares: s!.shares, grade: gradeOfPost(p.id),
     }));
   cards.sort((a, b) => b.er! - a.er!);
   const top = cards.slice(0, 3);
   const bottom = cards.slice(top.length).slice(-3).reverse();
   return { top, bottom };
+}
+
+// ── bài theo ngày, bài gần đây ────────────────────────────────────────
+
+/** Giá trị đại diện của một ảnh chụp: video/YouTube dùng lượt xem, bài khác dùng tiếp cận. */
+const valueOf = (p: PostFact, s: { views: number | null; reach: number | null } | null, yt: boolean): number | null => {
+  if (!s) return null;
+  const f = formatOf(p);
+  return yt || f === 'reel' || f === 'video' ? (s.views ?? s.reach) : (s.reach ?? s.views);
+};
+
+/** Bài nổi nhất mỗi ngày (theo giá trị của ảnh chụp tham chiếu) trong khoảng [from, to]. */
+export function buildDayPosts(ps: PostFact[], from: string, to: string, yt = false): ChannelDashboard['dayPosts'] {
+  const best = new Map<string, { p: PostFact; v: number }>();
+  for (const p of ps) {
+    const day = localParts(p.publishedAt).day;
+    if (day < from || day > to) continue;
+    const v = valueOf(p, refSnap(p), yt);
+    if (v === null) continue;
+    const b = best.get(day);
+    if (!b || v > b.v) best.set(day, { p, v });
+  }
+  return [...best].sort((a, b) => a[0].localeCompare(b[0])).map(([day, { p, v }]) => ({ day, postId: p.id, title: p.title, thumbnailUrl: p.thumb, value: v }));
+}
+
+/** Giá trị lúc `target` giờ tuổi: ảnh chụp gần nhất trong [36, 72]; không có thì nội suy theo log thời gian giữa hai ảnh kẹp; không thì null. */
+export function valueAtAge(p: PostFact, yt: boolean, target = 48): number | null {
+  const pts = p.snaps.filter((s) => s.ageHours !== null && valueOf(p, s, yt) !== null).map((s) => ({ h: s.ageHours!, v: valueOf(p, s, yt)! })).sort((a, b) => a.h - b.h);
+  const near = pts.filter((x) => x.h >= 36 && x.h <= 72).sort((a, b) => Math.abs(a.h - target) - Math.abs(b.h - target))[0];
+  if (near) return near.v;
+  const lo = [...pts].reverse().find((x) => x.h < target);
+  const hi = pts.find((x) => x.h > target);
+  if (!lo || !hi) return null;
+  const t = (Math.log(target + 1) - Math.log(lo.h + 1)) / (Math.log(hi.h + 1) - Math.log(lo.h + 1));
+  return Math.round(lo.v + (hi.v - lo.v) * t);
+}
+
+export function buildRecent(ps: PostFact[], now: Date, yt = false, limit = 8): ChannelDashboard['recent'] {
+  const picked = [...ps].filter((p) => Date.parse(p.publishedAt) <= now.getTime()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit);
+  const rows = picked.map((p, i) => ({
+    postId: p.id, title: p.title, thumbnailUrl: p.thumb, permalink: p.permalink, publishedAt: p.publishedAt,
+    ageHours: Math.max(0, (now.getTime() - Date.parse(p.publishedAt)) / 3600_000),
+    value48h: valueAtAge(p, yt), current: valueOf(p, latestSnap(p), yt), isNewest: i === 0,
+  }));
+  return rows.sort((a, b) => (a.value48h === null ? 1 : 0) - (b.value48h === null ? 1 : 0) || (b.value48h ?? 0) - (a.value48h ?? 0));
 }
 
 // ── ghép toàn bộ ──────────────────────────────────────────────────────
@@ -229,30 +279,47 @@ export interface DashboardInput {
   upcoming: ChannelDashboard['upcoming'];
   insight: ChannelInsight | null;
   gradeOfPost?: (id: string) => 'A' | 'B' | 'C' | null;
+  platform?: Platform;
 }
 
 export function buildDashboard(i: DashboardInput): ChannelDashboard {
   const win = windowOf(i.now, i.days);
   const cur = i.facts.filter((p) => inDays(p, win.start, win.end));
   const days = dayRange(win.start, win.end);
+  const pdays = dayRange(win.prevStart, win.prevEnd);
   const by = new Map(i.daily.map((d) => [d.day, d]));
-  const kpis = buildKpis({ facts: i.facts, daily: i.daily, win });
+  const platform = i.platform ?? 'facebook';
+  const yt = platform === 'youtube';
+  const fb = platform === 'facebook';
+  const kpis = buildKpis({ facts: i.facts, daily: i.daily, win, platform });
   const { pillars, winner } = i.isTony ? buildPillars(cur, i.labels.pillars) : { pillars: [], winner: null };
-  const { funnel, mix } = buildFunnel(cur);
+  const built = buildFunnel(cur);
+  const funnel = yt ? built.funnel.filter((f) => f.key !== 'reach') : built.funnel; // YouTube không có tiếp cận
+  const mix = built.mix;
   const measured = cur.filter((p) => p.snaps.length > 0);
   const last = i.facts.flatMap((p) => p.snaps.map((s) => s.capturedAt)).sort().pop() ?? null;
 
   const notes: string[] = [];
-  if (!i.connected) notes.push('Page chưa nối Facebook qua Composio nên chưa có số đo.');
+  if (fb && !i.connected) notes.push('Page chưa nối Facebook qua Composio nên chưa có số đo.');
   else if (cur.length && measured.length < cur.length) notes.push(`Mới đo ${measured.length}/${cur.length} bài, số liệu còn thiếu và sẽ đầy dần.`);
-  if (cur.length && !cur.some((p) => p.extra)) notes.push('Chưa có số click / xem 3 giây (chờ đồng bộ số đo phụ).');
-  if (!i.daily.length) notes.push('Chưa có số theo ngày của Page.');
-  if (i.isTony && !pillars.length && cur.length) notes.push('Chưa có bài nào được phân tích trụ nội dung.');
+  if (fb && cur.length && !cur.some((p) => p.extra)) notes.push('Chưa có số click / xem 3 giây (chờ đồng bộ số đo phụ).');
+  const hasDaily = i.daily.some((d) => d.reach !== null);
+  if (!hasDaily) notes.push(yt ? 'Chưa có lượt xem theo ngày (YouTube Analytics chưa cấp quyền hoặc chưa đồng bộ); thẻ Lượt xem cộng từ số đo từng video.'
+    : platform === 'instagram' ? 'Chưa có tiếp cận theo ngày của tài khoản; thẻ Tiếp cận cộng từ số đo từng bài.' : 'Chưa có số theo ngày của Page.');
+  if (yt) notes.push('Lượt xem của từng video là số cộng dồn tại lúc đo; ER = (like + bình luận) / lượt xem.');
+  const er = kpis.find((k) => k.key === 'er');
+  if (!fb && er && er.value !== null && er.delta === null) notes.push(yt ? 'Không so ER, tương tác, bình luận với kỳ trước vì đó là số cộng dồn của từng video.' : 'Chưa so với kỳ trước vì kỳ trước thiếu số đo đúng mốc.');
+  if (fb && i.isTony && !pillars.length && cur.length) notes.push('Chưa có bài nào được phân tích trụ nội dung.');
 
   return {
     page: i.page, days: i.days, posts: cur.length, kpis,
+    dailyMetric: yt ? 'views' : 'reach',
     reachDaily: days.map((day) => ({ day, reach: by.get(day)?.reach ?? null })),
     followsDaily: days.map((day) => ({ day, newFollows: by.get(day)?.followsGained ?? null, followers: by.get(day)?.followers ?? null })),
+    reachDailyPrev: pdays.map((day) => ({ day, reach: by.get(day)?.reach ?? null })),
+    followsDailyPrev: pdays.map((day) => ({ day, newFollows: by.get(day)?.followsGained ?? null, followers: by.get(day)?.followers ?? null })),
+    dayPosts: buildDayPosts(i.facts, win.prevStart, win.end, yt),
+    recent: buildRecent(i.facts, i.now, yt),
     funnel, mix, pillars, winner,
     formats: buildFormats(cur), heat: buildHeat(cur),
     hooks: buildBuckets(cur, (p) => p.hookType, (k) => i.labels.hooks[k] ?? k),
@@ -277,15 +344,27 @@ export function readDashboard(ctx: ServerContext, channelId: string, days: numbe
   if (!ch) return null;
   const win = windowOf(now, days);
   const facts = loadFacts(ctx, channelId, new Date(Date.parse(`${win.prevStart}T00:00:00Z`) - 86400_000).toISOString(), new Date(now.getTime() + 86400_000).toISOString());
-  const daily = (ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3), win.end) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
+  const platform = channelId.split(':')[0] ?? 'facebook';
+  const daily: DailyRow[] = (ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3), win.end) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
     .map((d) => ({ day: d.day, followers: d.followers, followsGained: d.follows_gained, reach: d.reach }));
+  if (platform === 'youtube') {
+    // YouTube không có reach: số theo ngày là lượt xem trong mkt_yt_channel_daily.
+    const byDay = new Map(daily.map((d) => [d.day, d]));
+    const ytRows = ctx.db.prepare('SELECT day, views, subscribers_gained FROM mkt_yt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(ch.external_id, addDays(win.prevStart, -3), win.end) as Array<{ day: string; views: number | null; subscribers_gained: number | null }>;
+    for (const r of ytRows) {
+      const d = byDay.get(r.day) ?? { day: r.day, followers: null, followsGained: null, reach: null };
+      d.reach = r.views; d.followsGained = r.subscribers_gained ?? d.followsGained;
+      if (!byDay.has(r.day)) { byDay.set(r.day, d); daily.push(d); }
+    }
+    daily.sort((a, b) => a.day.localeCompare(b.day));
+  }
   const t = loadTaxonomy(ctx);
   const m = metricsFor(ctx, facts.map((f) => f.id));
   const ups = ctx.db.prepare("SELECT p.id, p.title, p.text, p.post_type, p.permalink, p.scheduled_at, p.sort_at, a.verdict FROM mkt_posts p LEFT JOIN mkt_post_analysis a ON a.post_id = p.id WHERE p.channel_id = ? AND p.status IN ('scheduled','draft') ORDER BY p.sort_at LIMIT 5").all(channelId) as Array<{ id: string; title: string | null; text: string; post_type: string | null; permalink: string | null; scheduled_at: string | null; sort_at: string; verdict: string | null }>;
-  const connected = !!ctx.db.prepare('SELECT 1 FROM mkt_fb_page_accounts WHERE page_id = ? AND connected_account_id IS NOT NULL').get(ch.external_id);
+  const connected = platform !== 'facebook' || !!ctx.db.prepare('SELECT 1 FROM mkt_fb_page_accounts WHERE page_id = ? AND connected_account_id IS NOT NULL').get(ch.external_id);
   const lastFol = [...daily].reverse().find((d) => d.followers !== null)?.followers ?? null;
   return buildDashboard({
-    now, days, facts, daily, connected, isTony: /tony hoang/i.test(ch.name),
+    now, days, facts, daily, connected, platform, isTony: /tony hoang/i.test(ch.name),
     page: { id: ch.external_id, channelId: ch.id, name: ch.name, avatarUrl: ch.avatar_url, followers: lastFol },
     labels: { pillars: t.pillars, hooks: t.hookTypes, formulas: t.formulas },
     upcoming: ups.map((u) => ({

@@ -268,7 +268,9 @@ export class MarketingService {
       const all = this.ctx.db.prepare('SELECT id FROM mkt_channels').all() as { id: string }[];
       const dis = this.ctx.db.prepare("UPDATE mkt_channels SET status='disconnected', status_note='Rocket AI không còn trả về kênh này.', can_publish=0, can_message=0 WHERE id = ?");
       // Kênh YouTube do youtube/sync.ts (Composio) quản lý, không thuộc Rocket.
-      for (const r of all) if (!keep.has(r.id) && !r.id.startsWith('youtube:')) dis.run(r.id);
+      // Kênh Instagram chỉ được bỏ qua khi do instagram/sync.ts tạo (có trong mkt_ig_accounts); kênh IG của Rocket vẫn xử lý bình thường.
+      const igOwn = new Set((this.ctx.db.prepare('SELECT ig_user_id FROM mkt_ig_accounts').all() as { ig_user_id: string }[]).map((x) => `instagram:${x.ig_user_id}`));
+      for (const r of all) if (!keep.has(r.id) && !r.id.startsWith('youtube:') && !igOwn.has(r.id)) dis.run(r.id);
     })();
   }
 

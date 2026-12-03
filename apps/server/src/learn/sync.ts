@@ -8,6 +8,7 @@ import { folderState, type Env, type FolderState } from './env.js';
 import { BLOCK_NAME, NOTE_DIR, blockMarkdown, initialBody, milestoneFor, initialData, measuredMilestones, mergeSoDo, notePath, VIDEO_FORMATS, FORMAT_TO_DINH_DANG, type LearnPost, type SoDoEntry } from './format.js';
 import { buildNote, setBlock, setKeys } from './fm.js';
 import { snapshotFor, type Candidate, type MetricsSource, type PostMetrics } from './metrics.js';
+import { intentKeysForPost } from '../mcp/content.js';
 
 export const SYSTEM: Principal = { kind: 'system', id: 'learn' };
 const WINDOW_DAYS = 90;
@@ -67,6 +68,15 @@ function formatFromPostType(t: string): string | undefined {
   return undefined;
 }
 
+/** Ý đồ lúc tạo (Kho nội dung, MCP "aios") của bài; lỗi không được làm hỏng lượt đồng bộ. */
+function intentOf(env: Env, postId: string): Record<string, unknown> {
+  try {
+    return intentKeysForPost(env.ctx, postId) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 export async function syncPostNotes(env: Env, source: MetricsSource): Promise<SyncResult> {
   const status = folderState(env);
   const res: SyncResult = { status, created: 0, updated: 0, measured: 0, posts: 0 };
@@ -101,7 +111,7 @@ export async function syncPostNotes(env: Env, source: MetricsSource): Promise<Sy
         if (found) { path = found; note = readNoteFile(env.ctx, folder, found); }
       }
       if (!note) {
-        const data = initialData(post, tz, snap ? [snap] : []);
+        const data = { ...initialData(post, tz, snap ? [snap] : []), ...intentOf(env, post.id) };
         const body = initialBody(post, mergeSoDo([], snap ? [snap] : [], tz));
         let target = notePath(post, tz);
         const text = buildNote(data, body);
@@ -131,6 +141,7 @@ export async function syncPostNotes(env: Env, source: MetricsSource): Promise<Sy
       const empty = (k: string) => note!.data[k] === undefined || note!.data[k] === null || note!.data[k] === '';
       if (empty('ma_bai') && post.fbPostId) patch.ma_bai = post.fbPostId;
       if (empty('link') && post.permalink) patch.link = post.permalink;
+      for (const [k, v] of Object.entries(intentOf(env, post.id))) if (empty(k)) patch[k] = v;
       const dd = (note.data.dinh_dang as string | undefined) ?? (post.format ? FORMAT_TO_DINH_DANG[post.format] : undefined);
       if (empty('do_dai') && post.videoLengthS && dd && VIDEO_FORMATS.has(dd)) patch.do_dai = Math.round(post.videoLengthS);
       if (!Object.keys(patch).length) continue;

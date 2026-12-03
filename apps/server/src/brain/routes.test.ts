@@ -7,10 +7,12 @@ import { addBot, makeKit, type Kit } from './testkit.js';
 import { getBrainState } from './state.js';
 
 let kit: Kit;
-let app: ReturnType<typeof createApp>;
+let app: { request: (url: string, init?: RequestInit) => Response | Promise<Response> };
 beforeEach(() => {
   kit = makeKit();
-  app = createApp({ ctx: kit.ctx });
+  // Không có socket trong test: đánh dấu yêu cầu là từ máy này (loopback, Host loopback) để qua cổng đăng nhập.
+  const real = createApp({ ctx: kit.ctx, auth: { peerAddress: () => '127.0.0.1' } });
+  app = { request: (url, init) => real.request(url, { ...init, headers: { host: '127.0.0.1:4480', ...(init?.headers as Record<string, string> | undefined) } }) };
   kit.write('a.md', '# A\n\nđại lý [[b]]');
   kit.write('b.md', '# B\n\nxin chào');
   reindex(kit.ctx);
@@ -99,5 +101,48 @@ describe('/api/brain', () => {
     expect(chunk).toContain('event: changed');
     expect(chunk).toContain('"by":"owner"');
     await reader.cancel();
+  });
+
+  it('asset: tương đối, gốc, theo tên; chặn ../, đoạn ẩn, sai đuôi', async () => {
+    const png = Buffer.from('89504e470d0a1a0a', 'hex');
+    const put = (rel: string, data: Buffer | string = png) => {
+      const abs = path.join(kit.dir, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, data);
+    };
+    put('notes/n.md', '# n');
+    put('notes/near.png');
+    put('root.png');
+    put('_ASSETS/Attachments/Deep Pic.png');
+    put('x/dup.png');
+    put('notes/dup.png');
+    put('.obsidian/secret.png');
+    put('vector.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    put('doc.txt', 'x');
+    const get = (q: string) => app.request(`/api/brain/asset?folder=chinh&${q}`);
+    const e = encodeURIComponent;
+    const near = await get(`from=notes/n.md&src=near.png`);
+    expect(near.status).toBe(200);
+    expect(near.headers.get('content-type')).toBe('image/png');
+    expect(near.headers.get('cache-control')).toBe('private, max-age=300');
+    expect(Buffer.from(await near.arrayBuffer())).toEqual(png);
+    expect((await get(`from=notes/n.md&src=${e('../root.png')}`)).status).toBe(200);
+    expect((await get(`from=notes/n.md&src=root.png`)).status).toBe(200);
+    expect((await get(`from=notes/n.md&src=${e('deep pic.png|300')}`)).status).toBe(200);
+    const dup = await get(`from=notes/n.md&src=dup.png`);
+    expect(dup.status).toBe(200);
+    const svg = await get(`src=vector.svg`);
+    expect(svg.headers.get('content-security-policy')).toContain('sandbox');
+    expect(svg.headers.get('x-content-type-options')).toBe('nosniff');
+    expect((await get(`from=notes/n.md&src=${e('../../etc/passwd')}`)).status).toBe(400);
+    expect((await get(`from=notes/n.md&src=${e('../../../../etc/hosts.png')}`)).status).toBe(404);
+    expect((await get(`src=${e('.obsidian/secret.png')}`)).status).toBe(404);
+    expect((await get(`path=${e('.obsidian/secret.png')}`)).status).toBe(400);
+    expect((await get(`path=${e('../x.png')}`)).status).toBe(400);
+    expect((await get(`src=doc.txt`)).status).toBe(400);
+    expect((await get(`path=doc.txt`)).status).toBe(400);
+    expect((await get(`src=none.png`)).status).toBe(404);
+    expect(await (await get(`src=none.png`)).json()).toEqual({ error: expect.stringContaining('Không tìm thấy') });
+    expect((await get(`path=root.png`)).status).toBe(200);
   });
 });

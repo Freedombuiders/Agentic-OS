@@ -1,5 +1,6 @@
 // Bot CSKH trả lời Zalo. Server lọc, gọi bot, kiểm JSON rồi tự gửi lên Zalo (bot bật).
 // Gửi bị chặn (tắt gửi, giờ nghỉ, hết hạn mức…) hoặc chủ bấm "Nhờ bot soạn" thì lưu nháp để duyệt.
+import { BRAIN_PATHS } from '@aios/shared';
 import { z } from 'zod';
 import { PRODUCT_BOT_STATUSES, type CareBotImage, type CareSimulateBody, type CareSimulateResult } from '@aios/shared';
 import type { ServerContext } from '../context.js';
@@ -48,7 +49,7 @@ ${k}
 Khi khách hỏi về sản phẩm/dịch vụ: hỏi nhu cầu trước nếu chưa rõ, gợi ý đúng một sản phẩm phù hợp nhất, nói lợi ích theo đúng vấn đề của khách, báo giá đúng như danh mục, gửi link đăng ký nếu có. Chỉ được nói giá, khuyến mãi, quà tặng, cam kết có ghi trong danh mục. Sản phẩm "Sắp mở" thì mời khách để lại thông tin, không nhận chốt đơn.`;
 }
 
-/** Giọng cửa hàng: tệp `giong-noi.md` ở gốc Kho kiến thức (chủ shop viết). Không có thì giữ nguyên. */
+/** Giọng cửa hàng: tệp BRAIN_PATHS.careVoice trong Kho kiến thức (chủ shop viết); bản cũ `giong-noi.md` ở gốc vẫn đọc. Không có thì giữ nguyên. */
 export function withVoice(system: string, voice: string): string {
   const v = voice.replace(/<\/?(voice|catalog|untrusted)[^>]*>/gi, '').trim();
   if (!v) return system;
@@ -62,10 +63,12 @@ ${v}
 
 const VOICE_MAX_CHARS = 2000;
 
-/** Đọc giong-noi.md, cắt còn 2000 ký tự. Lỗi đọc thì coi như chưa có. */
+/** Đọc file giọng CSKH, cắt còn 2000 ký tự. Lỗi đọc thì coi như chưa có. */
 function safeVoice(ctx: ServerContext): string {
   try {
-    const file = path.join(brainDir(ctx), 'giong-noi.md');
+    const root = brainDir(ctx);
+    const modern = path.join(root, ...BRAIN_PATHS.careVoice.split('/'));
+    const file = fs.existsSync(modern) ? modern : path.join(root, 'giong-noi.md');
     if (!fs.existsSync(file)) return '';
     return fs.readFileSync(file, 'utf8').replace(/^---[\s\S]*?\n---\s*\n/, '').slice(0, VOICE_MAX_CHARS);
   } catch {

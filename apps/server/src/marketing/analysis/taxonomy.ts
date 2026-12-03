@@ -1,16 +1,21 @@
 // Bộ phân loại hook / công thức / trụ / 4A. Mặc định nằm trong code; chủ có thể ghi đè bằng file
-// `marketing/phan-loai-hook.md` trong Kho kiến thức (thư mục của "Học từ bài đăng", mặc định 'chinh').
+// BRAIN_PATHS.hookTaxonomy trong Kho kiến thức (thư mục của "Học từ bài đăng", mặc định 'chinh').
 // Frontmatter YAML cùng dạng: hookTypes / formulas / pillars / formats4a, mỗi khoá là { mã: "nhãn" }.
 // Mã mới được thêm, mã cũ đổi nhãn. Không có file hoặc file hỏng thì dùng mặc định.
 import type { ServerContext } from '../../context.js';
 import { readNote } from '../../brain/notes.js';
 import { parseNote } from '../../learn/fm.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
 export interface Taxonomy {
   hookTypes: Record<string, string>;
   formulas: Record<string, string>;
   pillars: Record<number, string>;
   formats4a: Record<string, string>;
+  /** Format kể chuyện (một nhãn). */
+  storyFormats: Record<string, string>;
+  /** Kỹ thuật kịch bản (0–4 nhãn). */
+  tactics: Record<string, string>;
 }
 
 export const DEFAULT_TAXONOMY: Taxonomy = {
@@ -49,9 +54,40 @@ export const DEFAULT_TAXONOMY: Taxonomy = {
     analytical: 'Analytical (nói để hiểu)',
     anthropological: 'Anthropological (lật nhận thức)',
   },
+  storyFormats: {
+    'so-sanh-a-b': 'So sánh A vs B',
+    'bac-thang': 'Bậc thang (levels)',
+    'huong-dan': 'Hướng dẫn từng bước',
+    'mo-xe': 'Mổ xẻ (breakdown)',
+    'danh-sach': 'Danh sách',
+    'cau-chuyen-ca-nhan': 'Câu chuyện cá nhân',
+    'truoc-sau': 'Trước và sau',
+    'pha-bo-quan-niem': 'Phá bỏ quan niệm',
+    'hoi-dap': 'Hỏi đáp',
+    'tin-tuc-binh-luan': 'Tin tức + bình luận',
+    'demo-truc-tiep': 'Demo trực tiếp',
+    khac: 'Khác',
+  },
+  tactics: {
+    'cau-ngan-dau-bai': 'Câu ngắn dồn dập đầu bài',
+    'an-du': 'Ẩn dụ / so sánh hình ảnh',
+    'khung-danh-so': 'Khung đánh số',
+    'chung-cu-giua-bai': 'Chứng cứ giữa bài',
+    'truoc-sau-viet-lai': 'Trước/sau viết lại',
+    'vong-lap-mo': 'Vòng lặp mở (open loop)',
+    'goi-thang-nguoi-xem': 'Gọi thẳng người xem',
+    'ke-chuyen-ban-than': 'Kể chuyện bản thân',
+    'phan-bien': 'Phản biện',
+    'dat-cuoc': 'Đặt cược (stakes)',
+    'ket-vong': 'Khép vòng (bookend)',
+    'so-lieu-cu-the': 'Số liệu cụ thể',
+    'trich-nguon-uy-tin': 'Trích nguồn uy tín',
+    'cta-sang-tai-nguyen': 'CTA sang tài nguyên',
+    'ngat-mach': 'Ngắt mạch (pattern interrupt)',
+  },
 };
 
-export const OVERRIDE_PATH = 'marketing/phan-loai-hook.md';
+export const OVERRIDE_PATH: string = BRAIN_PATHS.hookTaxonomy;
 
 function strMap(v: unknown): Record<string, string> {
   const out: Record<string, string> = {};
@@ -74,6 +110,8 @@ export function mergeTaxonomy(data: Record<string, unknown>): Taxonomy {
     formulas: { ...DEFAULT_TAXONOMY.formulas, ...strMap(data.formulas) },
     pillars,
     formats4a: { ...DEFAULT_TAXONOMY.formats4a, ...strMap(data.formats4a) },
+    storyFormats: { ...DEFAULT_TAXONOMY.storyFormats, ...strMap(data.storyFormats) },
+    tactics: { ...DEFAULT_TAXONOMY.tactics, ...strMap(data.tactics) },
   };
 }
 

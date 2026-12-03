@@ -1,5 +1,6 @@
 // Học từ bài đăng: đồng bộ bài → ghi chú (giữ chữ của chủ), trạng thái "chưa chọn thư mục", sổ bài học, chấm nháp, tổng kết tuần.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BRAIN_AREAS, BRAIN_PATHS } from '@aios/shared';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeKit, type Kit } from '../brain/testkit.js';
@@ -43,7 +44,7 @@ function addPost(id: string, ageHours: number, text: string, ext = `1_${id}`) {
 }
 
 function postNote(slug: string, data: Record<string, unknown>) {
-  const rel = `noi-dung/bai/${slug}.md`;
+  const rel = `${BRAIN_PATHS.posts}/${slug}.md`;
   const d = { loai: 'bai-dang', nen_tang: 'facebook', tieu_de: slug, dinh_dang: 'video-ngan', dang_luc: '2026-11-20T19:30:00+07:00', ...data };
   writeNote(kit.ctx, 'chinh', rel, buildNote(d, `# ${slug}\n`), {}, OWNER);
   return rel;
@@ -78,12 +79,12 @@ describe('đồng bộ bài → ghi chú', () => {
     const svc = service('');
     const r = await svc.sync();
     expect(r).toMatchObject({ status: 'no-folder', created: 0, updated: 0 });
-    expect(fs.existsSync(path.join(kit.dir, 'noi-dung'))).toBe(false);
+    expect(fs.existsSync(path.join(kit.dir, BRAIN_AREAS.content))).toBe(false);
     expect(kit.ctx.db.prepare('SELECT COUNT(*) n FROM learn_post_index').get()).toEqual({ n: 0 });
     expect(svc.status().state).toBe('no-folder');
     expect(svc.contentLab({}).stats).toBeNull();
     await svc.tick();
-    expect(fs.existsSync(path.join(kit.dir, 'noi-dung'))).toBe(false);
+    expect(fs.existsSync(path.join(kit.dir, BRAIN_AREAS.content))).toBe(false);
   });
 
   it('thư mục không còn: folder-missing', async () => {
@@ -100,9 +101,9 @@ describe('đồng bộ bài → ghi chú', () => {
     expect(a).toMatchObject({ status: 'ok', created: 1, measured: 1 });
     const b = await svc.sync();
     expect(b).toMatchObject({ created: 0, updated: 0 });
-    const files = fs.readdirSync(path.join(kit.dir, 'noi-dung/bai'));
+    const files = fs.readdirSync(path.join(kit.dir, BRAIN_PATHS.posts));
     expect(files).toHaveLength(1);
-    const text = fs.readFileSync(path.join(kit.dir, 'noi-dung/bai', files[0]!), 'utf8');
+    const text = fs.readFileSync(path.join(kit.dir, BRAIN_PATHS.posts, files[0]!), 'utf8');
     const { data } = parseNote(text);
     expect(data).toMatchObject({ loai: 'bai-dang', nen_tang: 'facebook', ma_bai: '1_p1', moc_da_do: ['24h'] });
     expect(data.so_do).toEqual([{ moc: '24h', luc_do: expect.any(String), binh_luan: 7 }]);
@@ -115,7 +116,7 @@ describe('đồng bộ bài → ghi chú', () => {
     metricsFor = new Map([['1_p1', { comments: 1 }]]);
     const svc = service();
     await svc.sync();
-    const dir = path.join(kit.dir, 'noi-dung/bai');
+    const dir = path.join(kit.dir, BRAIN_PATHS.posts);
     const file = path.join(dir, fs.readdirSync(dir)[0]!);
     // chủ sửa: thêm khoá, đổi trụ cột, viết ghi chú ngoài khối
     let text = fs.readFileSync(file, 'utf8');
@@ -208,7 +209,7 @@ describe('sổ bài học', () => {
     bot.mockResolvedValueOnce({ ok: true, text: '```json\n{"de_xuat":[{"tieu_de":"Đăng 19h tối","noi_dung":"Thử khung 19-21h"}]}\n```' });
     const r = await svc.suggest();
     expect(r.added).toBe(1);
-    expect(fs.existsSync(path.join(kit.dir, 'bai-hoc'))).toBe(false);
+    expect(fs.existsSync(path.join(kit.dir, BRAIN_PATHS.lessons))).toBe(false);
     const [p] = svc.playbook.proposals();
     svc.playbook.accept(p!.id, OWNER);
     expect(svc.playbook.list().map((l) => l.title)).toEqual(['Đăng 19h tối']);
@@ -269,7 +270,7 @@ describe('tổng kết tuần', () => {
     expect(a!.path).toBe(b!.path);
     expect(bot).toHaveBeenCalledTimes(1);
     const w = lastCompleteWeek(NOW);
-    expect(a!.path).toBe(`tong-ket-tuan/${w.year}-tuan-${w.week}.md`);
+    expect(a!.path).toBe(`${BRAIN_PATHS.weekly}/${w.year}-tuan-${w.week}.md`);
     const n = svc.weekly.get(w.year, w.week)!;
     expect(n.data.so_lieu).toMatchObject({ bai_dang: 2, bai_da_do: 2, er_trung_vi: 4 });
     expect(n.body).toContain('- Video cao');
@@ -297,6 +298,6 @@ describe('tổng kết tuần', () => {
   it('chưa chọn thư mục: không viết', async () => {
     const svc = service('');
     expect(await svc.weekly.catchUp()).toBeNull();
-    expect(fs.existsSync(path.join(kit.dir, 'tong-ket-tuan'))).toBe(false);
+    expect(fs.existsSync(path.join(kit.dir, BRAIN_PATHS.weekly))).toBe(false);
   });
 });

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { DreamChannel, DreamSchedule, DreamVideo, DreamVideosQuery, ScanRun } from '@aios/shared'
+import type { AgentTask, DreamCloneBot, DreamContentKind, DreamChannel, DreamSchedule, DreamVideo, DreamVideosQuery, ScanRun } from '@aios/shared'
 import { api } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { dreamI18n } from '@/i18n/dream'
 import type {
   BulkAddResult, DreamAnalysis, DreamChannelFull, DreamHook, DreamIdea, DreamIdeaStatus, DreamPersona, DreamRule, DreamRuleInput,
   DreamSavedFilter, DreamScript, DreamScriptStep, DreamVideoFilter, DreamVideoFull,
@@ -55,17 +57,17 @@ export function useLatestRun() {
   return q
 }
 
-const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
-export const fmtViews = (n: number | null) => {
+const fmt1 = (locale?: Locale) => new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 })
+export const fmtViews = (n: number | null, locale?: Locale) => {
   if (n === null) return '—'
-  if (n >= 1_000_000) return `${nf.format(n / 1_000_000)} Tr`
-  if (n >= 1_000) return `${nf.format(n / 1_000)} N`
+  if (n >= 1_000_000) return `${fmt1(locale).format(n / 1_000_000)}M`
+  if (n >= 1_000) return `${fmt1(locale).format(n / 1_000)}K`
   return String(n)
 }
-export const fmtRatio = (r: number) => `x${nf.format(Math.round(r * 10) / 10)}`
-export const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
-export const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa quét')
-export const PLATFORM_LABEL: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin' }
+export const fmtRatio = (r: number, locale?: Locale) => `x${fmt1(locale).format(Math.round(r * 10) / 10)}`
+export const fmtDay = (iso: string | null, locale?: Locale) => (iso ? new Date(iso).toLocaleDateString(intlLocale(locale)) : '—')
+export const fmtTime = (iso: string | null, locale?: Locale) => (iso ? new Date(iso).toLocaleString(intlLocale(locale), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : dreamI18n.t('common.notScanned', undefined, locale))
+export const PLATFORM_LABEL: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin', linkedin: 'LinkedIn' }
 
 // ===================== Dream 100 mở rộng =====================
 // Hợp đồng API giữa web và server (apps/server/src/dream/*-routes.ts). Mọi route nằm dưới /api/dream.
@@ -74,6 +76,13 @@ const j = (body: unknown) => JSON.stringify(body)
 const enc = encodeURIComponent
 
 export const studioApi = {
+  getCloneBot: () => api<{ cloneBot: DreamCloneBot }>('/dream/clone-bot').then((r) => r.cloneBot),
+  /** Bot clone theo loại nội dung: video → bot làm video, post → bot viết bài. */
+  getCloneBotFor: (kind: DreamContentKind) => api<{ cloneBot: DreamCloneBot }>(`/dream/clone-bot?kind=${kind}`).then((r) => r.cloneBot),
+  saveCloneBot: (botId: string | null, kind: DreamContentKind = 'video') =>
+    api<{ cloneBot: DreamCloneBot }>(`/dream/clone-bot?kind=${kind}`, { method: 'PUT', body: j({ botId }) }).then((r) => r.cloneBot),
+  cloneVideo: (videoId: string, note: string) => api<{ task: AgentTask }>(`/dream/videos/${enc(videoId)}/clone`, { method: 'POST', body: j({ note }) }).then((r) => r.task),
+  cloneTasks: () => api<{ tasks: AgentTask[] }>('/dream/clone-tasks').then((r) => r.tasks),
   // ---- kênh ----
   channels: () => api<{ channels: DreamChannelFull[] }>('/dream/channels').then((r) => r.channels),
   bulkAddChannels: (text: string, opts: { platform?: string; group?: string } = {}) =>
@@ -151,4 +160,4 @@ export const studioApi = {
   savePersona: (p: DreamPersona) => api<{ persona: DreamPersona }>('/dream/persona', { method: 'PUT', body: j(p) }).then((r) => r.persona),
 }
 
-export const fmtPct = (n: number | null) => (n === null ? '—' : `${nf.format(Math.round(n * 10) / 10)}%`)
+export const fmtPct = (n: number | null, locale?: Locale) => (n === null ? '—' : `${fmt1(locale).format(Math.round(n * 10) / 10)}%`)

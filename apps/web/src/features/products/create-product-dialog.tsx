@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { productsI18n } from '@/i18n/products'
 import { errMsg, productKeys, productsApi } from './products-api'
 
 export function CreateProductDialog({
@@ -17,6 +18,7 @@ export function CreateProductDialog({
   templates: ProductTemplate[]
   onCreated: (slug: string) => void
 }) {
+  const t = productsI18n.useT()
   const qc = useQueryClient()
   const [ten, setTen] = useState('')
   const [loai, setLoai] = useState('')
@@ -25,7 +27,7 @@ export function CreateProductDialog({
   const create = useMutation({
     mutationFn: () => productsApi.create({ ten: ten.trim(), loai: effectiveLoai }),
     onSuccess: (p) => {
-      toast.success('Đã tạo sản phẩm.')
+      toast.success(t('products.create.toast'))
       void qc.invalidateQueries({ queryKey: productKeys.list })
       setTen('')
       onOpenChange(false)
@@ -38,35 +40,36 @@ export function CreateProductDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Thêm sản phẩm hoặc dịch vụ</DialogTitle>
-          <DialogDescription>Tạo thư mục mới từ mẫu theo loại, sau đó điền nội dung ở tab Sửa.</DialogDescription>
+          <DialogTitle>{t('products.create.title')}</DialogTitle>
+          <DialogDescription>{t('products.create.description')}</DialogDescription>
         </DialogHeader>
         {templates.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Chưa có mẫu nào. Mẫu theo loại nằm trong thư mục <code className="rounded bg-muted px-1">_mau/</code> (mỗi loại một file .md).
-            Thêm file mẫu vào đó rồi quay lại đây.
+            {t('products.create.noTemplatesPrefix')}
+            <code className="rounded bg-muted px-1">_mau/</code>
+            {t('products.create.noTemplatesSuffix')}
           </p>
         ) : (
           <div className="grid gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="p-ten">Tên</Label>
-              <Input id="p-ten" value={ten} onChange={(e) => setTen(e.target.value)} placeholder="Ví dụ: Khoá học Content 30 ngày" />
+              <Label htmlFor="p-ten">{t('products.create.nameLabel')}</Label>
+              <Input id="p-ten" value={ten} onChange={(e) => setTen(e.target.value)} placeholder={t('products.create.namePlaceholder')} />
             </div>
             <div className="grid gap-1.5">
-              <Label>Loại</Label>
+              <Label>{t('products.create.typeLabel')}</Label>
               <Select value={effectiveLoai} onValueChange={setLoai}>
-                <SelectTrigger><SelectValue placeholder="Chọn loại" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t('products.create.typePlaceholder')} /></SelectTrigger>
                 <SelectContent>
-                  {templates.map((t) => <SelectItem key={t.loai} value={t.loai}>{t.nhanLoai}</SelectItem>)}
+                  {templates.map((tpl) => <SelectItem key={tpl.loai} value={tpl.loai}>{tpl.nhanLoai}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Huỷ</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('products.create.cancel')}</Button>
           <Button disabled={!ten.trim() || !effectiveLoai || create.isPending} onClick={() => create.mutate()}>
-            {create.isPending ? 'Đang tạo…' : 'Tạo'}
+            {create.isPending ? t('products.create.creating') : t('products.create.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

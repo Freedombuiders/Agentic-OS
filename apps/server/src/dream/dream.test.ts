@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../db.js';
 import { parseChannelInput, youtubeIdFromPage } from './links.js';
-import { parseSubscriberText, parseYoutubeFeed, parseYoutubeSubscribers, parseYtdlpListing, tiktokIdTime, type VideoIn } from './sources.js';
+import { parseSubscriberText, parseYoutubeFeed, parseYoutubeSubscribers } from '../scrapers/youtube.js';
+import { parseYtdlpListing, tiktokIdTime } from '../scrapers/ytdlp.js';
+import type { VideoIn } from './sources.js';
 import { csvCell, videosToCsv } from './core-csv.js';
 import { parseVideoUrl } from './links.js';
 import { ageBucket, channelMedians, isOutlier, median, scoreChannel, type TrackedVideo } from './outliers.js';
@@ -84,7 +86,7 @@ describe('quét với nguồn giả', () => {
   const mkSvc = (listVideos: (ch: { id: string }) => Promise<VideoIn[]>) => {
     const db = openDb(':memory:');
     const svc = new DreamService({ db, dataDir: '/tmp', log: () => {} }, {
-      source: { fetch: (async () => new Response(RSS)) as typeof fetch, ytdlp: () => null, exec: async () => '' },
+      source: { fetch: (async () => new Response(RSS)) as typeof fetch, ytdlp: () => null, exec: async () => '', scrape: async () => [] },
       listVideos, now: () => NOW, pauseMs: 0,
     });
     return { db, svc };
@@ -98,10 +100,10 @@ describe('quét với nguồn giả', () => {
     });
     await svc.addChannel(`https://youtube.com/channel/${UC}`);
     await svc.addChannel('https://tiktok.com/@hong');
-    const ig = await svc.addChannel('https://instagram.com/abc');
-    expect(ig.scannable).toBe(false);
+    const ig = await svc.addChannel('https://www.douyin.com/user/abc');
     expect(ig.lastError).toContain('Chưa hỗ trợ');
-    await expect(svc.addChannel('https://instagram.com/abc')).rejects.toBeInstanceOf(DreamError);
+    expect(ig.scannable).toBe(false);
+    await expect(svc.addChannel('https://www.douyin.com/user/abc')).rejects.toBeInstanceOf(DreamError);
 
     const run = await svc.scanAndWait();
     expect(run).toMatchObject({ status: 'partial', channelsTotal: 2, channelsDone: 2, channelsOk: 1, videosSeen: 6 });
@@ -195,7 +197,7 @@ describe('Dream mở rộng: kênh, lọc, CSV, video dán tay', () => {
   const mk = (listVideos: (ch: { id: string }) => Promise<VideoIn[]> = async () => [], exec: Exec = async () => '{}') => {
     const db = openDb(':memory:');
     const svc = new DreamService({ db, dataDir: '/tmp', log: () => {} }, {
-      source: { fetch: (async () => new Response(RSS)) as typeof fetch, ytdlp: () => '/bin/yt-dlp', exec },
+      source: { fetch: (async () => new Response(RSS)) as typeof fetch, ytdlp: () => '/bin/yt-dlp', exec, scrape: async () => [] },
       listVideos, now: () => NOW, pauseMs: 0,
     });
     return { db, svc };

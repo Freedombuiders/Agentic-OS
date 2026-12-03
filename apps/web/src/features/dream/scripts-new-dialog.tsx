@@ -6,11 +6,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { dreamI18n } from '@/i18n/dream'
 import { cn } from '@/lib/utils'
 import { studioApi } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
 export function NewScriptDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = dreamI18n.useT()
   const qc = useQueryClient()
   const nav = useDreamNav()
   const [mode, setMode] = useState('idea')
@@ -29,7 +31,7 @@ export function NewScriptDialog({ open, onOpenChange }: { open: boolean; onOpenC
       onOpenChange(false)
       nav.openScript(s.id)
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không tạo được kịch bản'),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t('scripts.new.error')),
   })
   const ready = mode === 'idea' ? ideaId !== null : body.trim().length > 0
 
@@ -37,37 +39,37 @@ export function NewScriptDialog({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Kịch bản mới</DialogTitle>
-          <DialogDescription>Bắt đầu từ một ý tưởng, hoặc dán kịch bản có sẵn để nhờ GenBot sửa.</DialogDescription>
+          <DialogTitle>{t('scripts.new.title')}</DialogTitle>
+          <DialogDescription>{t('scripts.new.desc')}</DialogDescription>
         </DialogHeader>
         <Tabs value={mode} onValueChange={setMode}>
           <TabsList>
-            <TabsTrigger value="idea">Từ ý tưởng</TabsTrigger>
-            <TabsTrigger value="paste">Sửa kịch bản có sẵn</TabsTrigger>
+            <TabsTrigger value="idea">{t('scripts.new.tabIdea')}</TabsTrigger>
+            <TabsTrigger value="paste">{t('scripts.new.tabPaste')}</TabsTrigger>
           </TabsList>
           <TabsContent value="idea" className="mt-3">
             <div className="max-h-[45vh] space-y-2 overflow-y-auto">
-              {ideas.length === 0 && <p className="text-muted-foreground text-sm">Chưa có ý tưởng nào ở Đã chọn hoặc Hộp thư.</p>}
+              {ideas.length === 0 && <p className="text-muted-foreground text-sm">{t('scripts.new.noIdeas')}</p>}
               {ideas.map((i) => (
                 <button key={i.id} type="button" onClick={() => setIdeaId(i.id)} aria-pressed={ideaId === i.id}
-                  className={cn('flex w-full gap-2 rounded-lg border p-2 text-left text-sm', ideaId === i.id ? 'border-primary ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
+                  className={cn('flex w-full gap-2 rounded-lg border p-2 text-left text-sm', ideaId === i.id ? 'border-primary bg-tint text-tint-foreground ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
                   {i.video?.thumbnail && <img src={i.video.thumbnail} alt="" className="h-14 w-10 shrink-0 rounded object-cover" />}
                   <span className="min-w-0">
                     <span className="block font-medium">{i.title}</span>
-                    <span className="text-muted-foreground line-clamp-2 text-xs">{i.status === 'shortlist' ? 'Đã chọn · ' : 'Hộp thư · '}{i.summary}</span>
+                    <span className="text-muted-foreground line-clamp-2 text-xs">{i.status === 'shortlist' ? t('scripts.new.shortlistPrefix') : t('scripts.new.inboxPrefix')}{i.summary}</span>
                   </span>
                 </button>
               ))}
             </div>
           </TabsContent>
           <TabsContent value="paste" className="mt-3 space-y-2">
-            <Input placeholder="Tiêu đề (không bắt buộc)" aria-label="Tiêu đề kịch bản" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <Textarea rows={10} placeholder="Dán kịch bản của bạn vào đây…" aria-label="Nội dung kịch bản" value={body} onChange={(e) => setBody(e.target.value)} />
+            <Input placeholder={t('scripts.new.titlePlaceholder')} aria-label={t('scripts.new.titleAria')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Textarea rows={10} placeholder={t('scripts.new.bodyPlaceholder')} aria-label={t('scripts.new.bodyAria')} value={body} onChange={(e) => setBody(e.target.value)} />
           </TabsContent>
         </Tabs>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Huỷ</Button>
-          <Button disabled={!ready || create.isPending} onClick={() => create.mutate()}>{create.isPending ? 'Đang tạo…' : 'Tạo kịch bản'}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+          <Button disabled={!ready || create.isPending} onClick={() => create.mutate()}>{create.isPending ? t('scripts.new.creating') : t('scripts.new.createBtn')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

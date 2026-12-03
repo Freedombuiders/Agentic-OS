@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { careI18n } from '@/i18n/care'
 
 // Màu nền khi không có ảnh: cùng tên → cùng màu (như Zalo Web).
 const COLORS = [
@@ -50,6 +51,7 @@ export function ZaloAvatar({
   memberCount?: number | null
   className?: string
 }) {
+  const t = careI18n.useT()
   const [failed, setFailed] = useState<string | null>(null)
   const showImg = !!src && failed !== src
   const badge = Math.max(14, Math.round(size * 0.36))
@@ -78,12 +80,12 @@ export function ZaloAvatar({
         <span
           className="absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-zalo text-white ring-2 ring-background"
           style={{ width: badge, height: badge }}
-          aria-label="Nhóm"
+          aria-label={t('avatar.group')}
         >
           <Users style={{ width: badge * 0.6, height: badge * 0.6 }} strokeWidth={2.5} />
         </span>
       ) : online ? (
-        <span className="absolute right-0 bottom-0 size-3 rounded-full bg-emerald-500 ring-2 ring-background" aria-label="Đang hoạt động" />
+        <span className="absolute right-0 bottom-0 size-3 rounded-full bg-emerald-500 ring-2 ring-background" aria-label={t('avatar.active')} />
       ) : null}
     </span>
   )

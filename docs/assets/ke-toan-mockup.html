@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng Kế toán</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    background: var(--background, #fafafa); color: var(--foreground, #171717); font-size: 13px; line-height: 1.45;
+  }
+  .kt { --kt-pos: #16a34a; --kt-warn: #f59e0b; --kt-a1: #eab308; --kt-a2: #f97316; --kt-a3: #ef4444; --kt-a4: #991b1b;
+        --kt-neg: var(--destructive, #dc2626); --kt-r: 14px; display: grid; grid-template-columns: 210px 1fr; gap: 0;
+        border: 1px solid var(--border, #e5e5e5); border-radius: 16px; overflow: hidden; background: var(--background, #fafafa); }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted-foreground, #737373); }
+
+  /* sidebar */
+  .side { background: var(--card, #fff); border-right: 1px solid var(--border, #e5e5e5); padding: 14px 10px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; padding: 4px 8px 14px; }
+  .brand i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--chart-1, #2563eb), var(--chart-2, #10b981)); display: inline-block; }
+  .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 8px 6px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; cursor: pointer; color: var(--foreground, #171717); }
+  .nav:hover { background: var(--accent, #f4f4f5); color: var(--accent-foreground, #171717); }
+  .nav.on { background: var(--secondary, #f4f4f5); font-weight: 600; }
+  .nav .dot { width: 6px; height: 6px; border-radius: 9px; background: var(--muted-foreground, #a3a3a3); opacity: .5; }
+  .nav.on .dot { background: var(--chart-1, #2563eb); opacity: 1; }
+  .nav .badge { margin-left: auto; font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: color-mix(in oklab, var(--kt-neg) 14%, transparent); color: var(--kt-neg); font-weight: 600; }
+  .nav.dim { opacity: .45; cursor: default; }
+  .nav.dim:hover { background: none; color: inherit; }
+
+  /* main */
+  .main { padding: 18px 20px 22px; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .top h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+  .demo { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px dashed var(--border, #d4d4d4); }
+  .sp { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--border, #e5e5e5); border-radius: 9px; padding: 2px; background: var(--card, #fff); }
+  .seg button { white-space: nowrap; border: 0; background: none; color: var(--muted-foreground, #737373); font: inherit; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: var(--secondary, #f4f4f5); color: var(--foreground, #171717); font-weight: 600; }
+  .btn { border: 1px solid var(--border, #e5e5e5); background: var(--card, #fff); color: var(--foreground, #171717); font: inherit; padding: 6px 11px; border-radius: 9px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .btn:hover { background: var(--accent, #f4f4f5); color: var(--accent-foreground, #171717); }
+  .btn.pri { background: var(--primary, #171717); color: var(--primary-foreground, #fff); border-color: transparent; }
+  .btn.pri:hover { opacity: .9; }
+  .btn.sm { padding: 3px 8px; font-size: 12px; border-radius: 7px; }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border, #e5e5e5); margin-bottom: 16px; overflow-x: auto; }
+  .tabs button { border: 0; background: none; font: inherit; color: var(--muted-foreground, #737373); padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs button.on { color: var(--foreground, #171717); border-bottom-color: var(--chart-1, #2563eb); font-weight: 600; }
+  .panel { display: none; }
+  .panel.on { display: block; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; }
+  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
+  .card { background: var(--card, #fff); color: var(--card-foreground, #171717); border: 1px solid var(--border, #e5e5e5); border-radius: var(--kt-r); padding: 14px 15px; min-width: 0; }
+  .ch { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .ch h3 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .ch .sub { font-size: 11.5px; }
+
+  /* KPI */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .kpi { position: relative; overflow: hidden; }
+  .kpi .lb { font-size: 11.5px; display: flex; align-items: center; gap: 6px; }
+  .kpi .v { font-size: 23px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 2px; }
+  .kpi .v small { font-size: 13px; font-weight: 600; color: var(--muted-foreground, #737373); margin-left: 2px; }
+  .kpi .d { font-size: 11.5px; }
+  .up { color: var(--kt-pos); font-weight: 600; } .dn { color: var(--kt-neg); font-weight: 600; }
+  .kpi svg.spark { position: absolute; right: 12px; top: 14px; width: 60px; height: 22px; overflow: visible; opacity: .9; }
+  .kpi.hero { background: linear-gradient(140deg, color-mix(in oklab, var(--chart-1, #2563eb) 16%, var(--card, #fff)), var(--card, #fff) 70%); }
+  .ring { display: flex; align-items: center; gap: 10px; }
+
+  /* charts */
+  svg text { fill: var(--muted-foreground, #737373); font-size: 10.5px; font-family: inherit; }
+  .gl { stroke: var(--border, #e5e5e5); stroke-width: 1; }
+  .c1s { stroke: var(--chart-1, #2563eb); } .c1f { fill: var(--chart-1, #2563eb); }
+  .c2s { stroke: var(--chart-2, #10b981); } .c2f { fill: var(--chart-2, #10b981); }
+  .c3f { fill: var(--chart-3, #f59e0b); } .c4f { fill: var(--chart-4, #8b5cf6); } .c5f { fill: var(--chart-5, #ec4899); }
+  .negs { stroke: var(--kt-neg); }
+  .tip { position: absolute; pointer-events: none; background: var(--popover, #fff); color: var(--popover-foreground, #171717); border: 1px solid var(--border, #e5e5e5);
+         border-radius: 9px; padding: 7px 9px; font-size: 11.5px; box-shadow: 0 6px 20px rgba(0,0,0,.12); opacity: 0; transition: opacity .1s; white-space: nowrap; z-index: 5; }
+  .rel { position: relative; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* risk */
+  .risk { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border, #eee); }
+  .risk:first-of-type { border-top: 0; padding-top: 2px; }
+  .lvl { flex: none; width: 8px; border-radius: 4px; }
+  .lvl.h { background: var(--kt-neg); } .lvl.m { background: var(--kt-warn); } .lvl.l { background: var(--chart-1, #2563eb); opacity: .6; }
+  .risk b { font-weight: 600; }
+  .risk .acts { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--muted, #f4f4f5); color: var(--muted-foreground, #737373); white-space: nowrap; }
+  .chip.h { background: color-mix(in oklab, var(--kt-neg) 14%, transparent); color: var(--kt-neg); font-weight: 600; }
+  .chip.m { background: color-mix(in oklab, var(--kt-warn) 18%, transparent); color: #b45309; font-weight: 600; }
+  .chip.ok { background: color-mix(in oklab, var(--kt-pos) 15%, transparent); color: var(--kt-pos); font-weight: 600; }
+
+  /* aging */
+  .aging { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 6px 0 10px; }
+  .aging div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--muted-foreground, #737373); padding: 6px 6px; border-bottom: 1px solid var(--border, #e5e5e5); }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--border, #f0f0f0); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; }
+  .acct { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 11.5px; }
+
+  /* tax / close */
+  .tl { position: relative; padding-left: 18px; }
+  .tl::before { content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; background: var(--border, #e5e5e5); }
+  .tli { position: relative; padding: 0 0 12px; }
+  .tli::before { content: ""; position: absolute; left: -17px; top: 4px; width: 10px; height: 10px; border-radius: 9px; background: var(--card, #fff); border: 2px solid var(--chart-1, #2563eb); }
+  .tli.soon::before { border-color: var(--kt-neg); background: var(--kt-neg); }
+  .tli .when { font-size: 11.5px; font-weight: 600; }
+  .steps { display: grid; gap: 8px; }
+  .step { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--border, #e5e5e5); border-radius: 10px; }
+  .step .ic { width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; border: 2px solid var(--border, #d4d4d4); color: var(--muted-foreground, #737373); }
+  .step.done .ic { background: var(--kt-pos); border-color: var(--kt-pos); color: #fff; }
+  .step.run .ic { border-color: var(--chart-1, #2563eb); color: var(--chart-1, #2563eb); }
+  .step.run { border-color: color-mix(in oklab, var(--chart-1, #2563eb) 45%, var(--border, #e5e5e5)); background: color-mix(in oklab, var(--chart-1, #2563eb) 6%, var(--card, #fff)); }
+  .bar { height: 6px; border-radius: 9px; background: var(--muted, #f0f0f0); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--chart-1, #2563eb); border-radius: 9px; }
+
+  /* agents */
+  .agents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .ag { border: 1px solid var(--border, #e5e5e5); border-radius: 12px; padding: 11px 12px; background: var(--background, #fafafa); }
+  .ag .av { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; margin-bottom: 7px; }
+  .ag .nm { font-weight: 650; }
+  .ag .st { font-size: 11.5px; margin-top: 3px; }
+  .live { display: inline-block; width: 7px; height: 7px; border-radius: 9px; background: var(--kt-pos); margin-right: 5px; box-shadow: 0 0 0 3px color-mix(in oklab, var(--kt-pos) 25%, transparent); }
+
+  .recon { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+  .recon .card .v { font-size: 20px; font-weight: 700; }
+
+  .mini { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, #eee); }
+  .mini div { font-size: 11.5px; color: var(--muted-foreground, #737373); }
+  .mini b { display: block; font-size: 15px; color: var(--foreground, #171717); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 980px) {
+    .kt { grid-template-columns: 1fr; } .side { display: none; }
+    .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .agents, .recon { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .s3,.s4,.s5,.s6,.s7,.s8 { grid-column: span 12; }
+  }
+</style>
+</head>
+<body>
+<div class="kt">
+  <aside class="side">
+    <div class="brand"><i></i> Founder Agentic OS</div>
+    <div class="grp muted">Sales · Marketing</div>
+    <div class="nav dim"><span class="dot"></span>CRM</div>
+    <div class="nav dim"><span class="dot"></span>Kho nội dung</div>
+    <div class="grp muted">Kế toán</div>
+    <div class="nav on" data-go="tong-quan"><span class="dot"></span>Tổng quan tài chính</div>
+    <div class="nav" data-go="tong-quan"><span class="dot"></span>Dòng tiền 13 tuần</div>
+    <div class="nav" data-go="cong-no"><span class="dot"></span>Công nợ<span class="badge">3</span></div>
+    <div class="nav" data-go="chung-tu"><span class="dot"></span>Chứng từ & sổ<span class="badge">5</span></div>
+    <div class="nav" data-go="chung-tu"><span class="dot"></span>Đối chiếu ngân hàng</div>
+    <div class="nav" data-go="thue"><span class="dot"></span>Thuế & khoá sổ</div>
+    <div class="grp muted">Đội AI · GenBot</div>
+    <div class="nav" data-go="tong-quan"><span class="dot"></span>Phòng Kế toán AI</div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>Kế toán</h1>
+      <span class="demo muted">Số liệu minh hoạ</span>
+      <span class="sp"></span>
+      <div class="seg" id="period"><button>Tuần</button><button class="on">Tháng 12</button><button>Quý 4</button><button>Năm</button></div>
+      <button class="btn pri">✦ Hỏi Kế toán trưởng</button>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="on" data-tab="tong-quan">Tổng quan</button>
+      <button data-tab="cong-no">Công nợ</button>
+      <button data-tab="chung-tu">Chứng từ & đối chiếu</button>
+      <button data-tab="thue">Thuế & khoá sổ</button>
+    </div>
+
+    <!-- ============ TỔNG QUAN ============ -->
+    <section class="panel on" id="p-tong-quan">
+      <div class="kpis">
+        <div class="card kpi hero">
+          <div class="lb muted">Tiền hiện có</div>
+          <div class="v num">1,28<small>tỷ</small></div>
+          <div class="d"><span class="up">▲ 5,8%</span> <span class="muted">so với 4 tuần trước</span></div>
+          <svg class="spark" viewBox="0 0 74 28"><polyline fill="none" class="c1s" stroke-width="2" stroke-linecap="round" points="0,22 18,16 37,14 55,10 74,4"/></svg>
+        </div>
+        <div class="card kpi">
+          <div class="lb muted">Doanh thu tháng</div>
+          <div class="v num">842<small>tr</small></div>
+          <div class="d"><span class="up">▲ 3,9%</span> <span class="muted">so với T11</span></div>
+          <svg class="spark" viewBox="0 0 74 28"><polyline fill="none" class="c2s" stroke-width="2" stroke-linecap="round" points="0,24 12,22 25,18 37,17 49,12 62,10 74,6"/></svg>
+        </div>
+        <div class="card kpi">
+          <div class="lb muted">Chi phí tháng</div>
+          <div class="v num">516<small>tr</small></div>
+          <div class="d"><span class="up">▼ 7,9%</span> <span class="muted">so với T11</span></div>
+          <svg class="spark" viewBox="0 0 74 28"><polyline fill="none" stroke="var(--chart-3,#f59e0b)" stroke-width="2" stroke-linecap="round" points="0,18 12,16 25,15 37,12 49,10 62,8 74,14"/></svg>
+        </div>
+        <div class="card kpi">
+          <div class="lb muted">Lợi nhuận trước thuế</div>
+          <div class="v num">326<small>tr</small></div>
+          <div class="d"><span class="muted">Biên</span> <b class="num">38,7%</b> <span class="up">▲ 8,2 điểm</span></div>
+        </div>
+        <div class="card kpi">
+          <div class="lb muted">Runway</div>
+          <div class="ring">
+            <svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" class="gl" stroke-width="6"/><circle cx="23" cy="23" r="19" fill="none" stroke="var(--kt-pos)" stroke-width="6" stroke-linecap="round" stroke-dasharray="73.6 119.4" transform="rotate(-90 23 23)"/></svg>
+            <div><div class="v num" style="margin:0">7,4<small>tháng</small></div><div class="d muted">mục tiêu ≥ 6 tháng</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card s8">
+          <div class="ch">
+            <h3>Dòng tiền 13 tuần</h3><span class="sub muted">4 tuần thực tế + 13 tuần dự báo</span>
+            <span class="sp"></span>
+            <div class="seg" id="scn"><button data-s="worst">Xấu</button><button class="on" data-s="base">Cơ sở</button><button data-s="best">Tốt</button></div>
+          </div>
+          <div class="rel" id="cashWrap"><svg id="cash" viewBox="0 0 760 330" width="100%"></svg><div class="tip" id="cashTip"></div></div>
+          <div class="legend muted" style="margin-top:6px">
+            <span><i class="sw c1f" style="background:var(--chart-1,#2563eb)"></i>Thực tế</span>
+            <span><i class="sw" style="border:2px dashed var(--chart-1,#2563eb);width:14px;height:0;border-radius:0"></i>Dự báo</span>
+            <span><i class="sw" style="background:color-mix(in oklab,var(--chart-1,#2563eb) 16%,transparent)"></i>Khoảng xấu – tốt</span>
+            <span><i class="sw" style="border-top:2px dashed var(--kt-neg);height:0;width:14px;border-radius:0"></i>Ngưỡng an toàn 400tr</span>
+          </div>
+          <div class="mini">
+            <div>Thu dự kiến 13 tuần<b class="up">+2,95 tỷ</b></div>
+            <div>Chi dự kiến 13 tuần<b class="dn">−3,62 tỷ</b></div>
+            <div>Điểm đáy (cơ sở)<b>455tr · tuần 2/2</b></div>
+            <div>Nguồn dự báo<b style="font-size:12.5px;font-weight:500">CRM đợt thanh toán, lương, Ads</b></div>
+          </div>
+        </div>
+
+        <div class="card s4">
+          <div class="ch"><h3>Radar rủi ro</h3><span class="sp"></span><span class="chip h">2 cao</span><span class="chip m">2 vừa</span></div>
+          <div class="risk"><span class="lvl h"></span><div>
+            <b>3 khách nợ quá hạn &gt; 30 ngày · 186tr</b>
+            <div class="muted">An Phát 47 ngày, Hoa Mộc 72 ngày, Minh Long 35 ngày.</div>
+            <div class="acts"><button class="btn sm">Bot soạn tin nhắc nợ</button><span class="chip">Bot Công nợ</span></div>
+          </div></div>
+          <div class="risk"><span class="lvl h"></span><div>
+            <b>Tuần 2/2 tiền có thể xuống 356tr</b>
+            <div class="muted">Kịch bản xấu: thưởng Tết + lương T1 dồn một tuần, dưới ngưỡng 400tr.</div>
+            <div class="acts"><button class="btn sm">Xem phương án</button></div>
+          </div></div>
+          <div class="risk"><span class="lvl m"></span><div>
+            <b>2 hoá đơn ≥ 5tr trả tiền mặt</b>
+            <div class="muted">Có thể không được khấu trừ GTGT / không tính chi phí được trừ.</div>
+          </div></div>
+          <div class="risk"><span class="lvl m"></span><div>
+            <b>Quảng cáo +42%, doanh thu chỉ +6%</b>
+            <div class="muted">ROAS 3,1 → 2,3 trong 30 ngày (nguồn: Quảng cáo Meta).</div>
+          </div></div>
+          <div class="risk"><span class="lvl l"></span><div>
+            <b>1 khách chiếm 34% doanh thu quý</b>
+            <div class="muted">Tập trung doanh thu cao.</div>
+          </div></div>
+        </div>
+
+        <div class="card s8">
+          <div class="ch"><h3>Doanh thu, chi phí, lợi nhuận</h3><span class="sub muted">12 tháng 2026 · triệu đồng</span><span class="sp"></span>
+            <div class="legend muted"><span><i class="sw" style="background:var(--chart-2,#10b981)"></i>Doanh thu</span><span><i class="sw" style="background:var(--chart-3,#f59e0b)"></i>Chi phí</span><span><i class="sw" style="background:var(--chart-1,#2563eb);height:3px"></i>Lợi nhuận</span></div>
+          </div>
+          <div class="rel" id="pnlWrap"><svg id="pnl" viewBox="0 0 760 230" width="100%"></svg><div class="tip" id="pnlTip"></div></div>
+          <div class="mini">
+            <div>Doanh thu 2026<b>8,07 tỷ</b></div>
+            <div>Chi phí 2026<b>5,64 tỷ</b></div>
+            <div>Lợi nhuận 2026<b class="up">2,44 tỷ</b></div>
+            <div>Biên lợi nhuận TB<b>30,2%</b></div>
+          </div>
+        </div>
+
+        <div class="card s4">
+          <div class="ch"><h3>Cơ cấu chi phí T12</h3><span class="sp"></span><span class="sub muted num">516tr</span></div>
+          <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+            <svg id="donut" viewBox="0 0 140 140" width="140" height="140"></svg>
+            <div id="donutLegend" style="width:100%;display:grid;gap:6px"></div>
+          </div>
+        </div>
+
+        <div class="card s12">
+          <div class="ch"><h3>Phòng Kế toán AI</h3><span class="sub muted">4 bot GenBot · nháp xong chờ chủ duyệt, không tự gửi hay tự ghi sổ</span><span class="sp"></span><button class="btn sm">Mở trong GenBot</button></div>
+          <div class="agents">
+            <div class="ag"><div class="av" style="background:color-mix(in oklab,var(--chart-1,#2563eb) 15%,transparent)">🧭</div><div class="nm">Kế toán trưởng</div><div class="st muted"><span class="live"></span>Báo cáo sáng 7:30 đã gửi cho bot CEO</div></div>
+            <div class="ag"><div class="av" style="background:color-mix(in oklab,var(--kt-neg) 14%,transparent)">📨</div><div class="nm">Công nợ</div><div class="st muted"><span class="live"></span>3 tin nhắc nợ Zalo chờ duyệt</div></div>
+            <div class="ag"><div class="av" style="background:color-mix(in oklab,var(--chart-2,#10b981) 15%,transparent)">🧾</div><div class="nm">Chứng từ & sổ</div><div class="st muted"><span class="live"></span>12 chứng từ mới · 9 đã gợi ý định khoản</div></div>
+            <div class="ag"><div class="av" style="background:color-mix(in oklab,var(--chart-4,#8b5cf6) 15%,transparent)">🏛️</div><div class="nm">Thuế</div><div class="st muted"><span class="live"></span>Số liệu GTGT tháng 11 xong 60%</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CÔNG NỢ ============ -->
+    <section class="panel" id="p-cong-no">
+      <div class="grid">
+        <div class="card s8">
+          <div class="ch"><h3>Phải thu theo tuổi nợ</h3><span class="sub muted">lấy tự động từ CRM › Hợp đồng › Đợt thanh toán</span><span class="sp"></span><b class="num">522tr</b></div>
+          <div class="aging" id="aging"></div>
+          <div class="legend muted" id="agingLegend"></div>
+          <table style="margin-top:12px">
+            <thead><tr><th>Khách</th><th>Hợp đồng</th><th class="r">Còn nợ</th><th class="r">Quá hạn</th><th>Bot đề xuất</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b>Spa Hoa Mộc</b></td><td class="muted">HD-2026-0031 · đợt 2/3</td><td class="r num">42tr</td><td class="r"><span class="chip h">72 ngày</span></td><td class="muted">Gọi điện + gửi biên bản đối chiếu</td><td class="r"><button class="btn sm">Xem nháp</button></td></tr>
+              <tr><td><b>Công ty TNHH An Phát</b></td><td class="muted">HD-2026-0024 · đợt 3/3</td><td class="r num">86tr</td><td class="r"><span class="chip h">47 ngày</span></td><td class="muted">Tin Zalo nhắc lần 2, lịch sự</td><td class="r"><button class="btn sm">Xem nháp</button></td></tr>
+              <tr><td><b>Minh Long Edu</b></td><td class="muted">HD-2026-0040 · đợt 1/2</td><td class="r num">58tr</td><td class="r"><span class="chip m">35 ngày</span></td><td class="muted">Tin Zalo nhắc lần 1</td><td class="r"><button class="btn sm">Xem nháp</button></td></tr>
+              <tr><td><b>Lê Thu Hà</b></td><td class="muted">HD-2026-0047 · đợt 1/1</td><td class="r num">24tr</td><td class="r"><span class="chip">12 ngày</span></td><td class="muted">Chưa cần làm gì</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card s4">
+          <div class="ch"><h3>Nháp nhắc nợ · An Phát</h3><span class="sp"></span><span class="chip">Bot Công nợ</span></div>
+          <div style="background:var(--muted,#f4f4f5);border-radius:12px;padding:11px 12px;line-height:1.55">
+            Chào anh Tuấn, em bên Freedom Builders. Đợt 3 hợp đồng HD-2026-0024 (86.000.000đ) đến hạn ngày 17/10. Anh xem giúp em lịch thanh toán nhé, nếu bên mình cần chia đợt em báo lại kế toán ạ.
+          </div>
+          <div class="muted" style="font-size:11.5px;margin:8px 0 10px">Gửi qua Chăm sóc Zalo · giọng lấy từ <span class="acct">giong-noi.md</span> · skill <span class="acct">thu-hoi-no-qua-han</span></div>
+          <div style="display:flex;gap:6px"><button class="btn pri">Duyệt & gửi</button><button class="btn">Sửa</button><button class="btn">Bỏ qua</button></div>
+          <div class="ch" style="margin-top:18px"><h3>Phải trả sắp đến hạn</h3></div>
+          <table><tbody>
+            <tr><td>Lương T12</td><td class="r num">210tr</td><td class="r muted">5/1</td></tr>
+            <tr><td>Thuê văn phòng Q1</td><td class="r num">135tr</td><td class="r muted">10/1</td></tr>
+            <tr><td>Meta Ads (thẻ)</td><td class="r num">~150tr</td><td class="r muted">hàng tuần</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CHỨNG TỪ ============ -->
+    <section class="panel" id="p-chung-tu">
+      <div class="recon">
+        <div class="card"><div class="muted">Giao dịch sao kê T11</div><div class="v num">142</div></div>
+        <div class="card"><div class="muted">Khớp tự động</div><div class="v num up">136</div></div>
+        <div class="card"><div class="muted">Bot gợi ý ghép</div><div class="v num" style="color:var(--kt-warn)">4</div></div>
+        <div class="card"><div class="muted">Chênh lệch cần xem</div><div class="v num dn">2 · 3,4tr</div></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h3>Hộp chứng từ</h3><span class="sub muted">ảnh hoá đơn gửi qua Zalo, file XML hoá đơn điện tử, sao kê Excel</span><span class="sp"></span><button class="btn sm">＋ Tải chứng từ</button><button class="btn sm">Nhập sao kê</button></div>
+        <table>
+          <thead><tr><th>Ngày</th><th>Nguồn</th><th>Nội dung</th><th class="r">Số tiền</th><th>Gợi ý định khoản</th><th>Kiểm tra</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="muted">02/12</td><td><span class="chip">XML HĐĐT</span></td><td>Phần mềm thiết kế · năm 2027</td><td class="r num">18.700.000</td><td class="acct">Nợ 242 / Có 331</td><td><span class="chip ok">Hợp lệ</span></td><td class="r"><button class="btn sm">Duyệt</button></td></tr>
+            <tr><td class="muted">02/12</td><td><span class="chip">Ảnh Zalo</span></td><td>Tiếp khách đối tác</td><td class="r num">6.200.000</td><td class="acct">Nợ 6422 / Có 1111</td><td><span class="chip m">Tiền mặt ≥ 5tr</span></td><td class="r"><button class="btn sm">Xem</button></td></tr>
+            <tr><td class="muted">01/12</td><td><span class="chip">XML HĐĐT</span></td><td>In ấn tài liệu khoá học</td><td class="r num">9.350.000</td><td class="acct">Nợ 6421 / Có 331</td><td><span class="chip h">MST ngừng hoạt động</span></td><td class="r"><button class="btn sm">Xem</button></td></tr>
+            <tr><td class="muted">01/12</td><td><span class="chip">Sao kê</span></td><td>KH An Phát chuyển khoản đợt 2</td><td class="r num up">+64.000.000</td><td class="acct">Nợ 1121 / Có 131</td><td><span class="chip ok">Khớp HD-0024</span></td><td class="r"><button class="btn sm">Duyệt</button></td></tr>
+            <tr><td class="muted">30/11</td><td><span class="chip">Sao kê</span></td><td>Thanh toán Meta Ads</td><td class="r num dn">−38.400.000</td><td class="acct">Nợ 6421 / Có 1121</td><td><span class="chip m">Thiếu hoá đơn</span></td><td class="r"><button class="btn sm">Xem</button></td></tr>
+          </tbody>
+        </table>
+        <div class="muted" style="font-size:11.5px;margin-top:8px">Skill: <span class="acct">kiem-tra-hoa-don-dau-vao</span> · <span class="acct">goi-y-dinh-khoan</span> · <span class="acct">doi-chieu-so-phu-ngan-hang</span> · <span class="acct">soat-chi-phi-duoc-tru</span>. Tài khoản theo TT133 (cần chủ chọn chế độ kế toán).</div>
+      </div>
+    </section>
+
+    <!-- ============ THUẾ & KHOÁ SỔ ============ -->
+    <section class="panel" id="p-thue">
+      <div class="grid">
+        <div class="card s7">
+          <div class="ch"><h3>Khoá sổ tháng 11</h3><span class="sub muted">skill <span class="acct">day-chuyen-khoa-so-thang</span></span><span class="sp"></span><span class="num"><b>3/7</b></span></div>
+          <div class="bar" style="margin-bottom:12px"><i style="width:43%"></i></div>
+          <div class="steps">
+            <div class="step done"><span class="ic">✓</span><div><b>Gom chứng từ</b><div class="muted">87 chứng từ, thiếu 3 hoá đơn</div></div></div>
+            <div class="step done"><span class="ic">✓</span><div><b>Đối chiếu ngân hàng</b><div class="muted">136/142 khớp</div></div></div>
+            <div class="step done"><span class="ic">✓</span><div><b>Kiểm tra hoá đơn đầu vào</b><div class="muted">1 hoá đơn MST ngừng hoạt động</div></div></div>
+            <div class="step run"><span class="ic">4</span><div style="flex:1"><b>Đối chiếu công nợ</b><div class="muted">Bot đang lập biên bản đối chiếu cho 6 khách</div></div><span class="chip">đang chạy</span></div>
+            <div class="step"><span class="ic">5</span><div><b>Rà chi phí được trừ & bút toán điều chỉnh</b></div></div>
+            <div class="step"><span class="ic">6</span><div><b>Lập P&L, bảng cân đối, dòng tiền</b></div></div>
+            <div class="step"><span class="ic">7</span><div><b>Chủ duyệt & khoá kỳ</b><div class="muted">sau khi khoá, sửa phải có bút toán điều chỉnh</div></div></div>
+          </div>
+        </div>
+        <div class="card s5">
+          <div class="ch"><h3>Lịch hạn nộp</h3><span class="sub muted">skill <span class="acct">lich-han-nop-thue</span></span></div>
+          <div class="tl">
+            <div class="tli soon"><div class="when">20/12 · còn 17 ngày</div><div>Tờ khai GTGT, TNCN tháng 11</div><div class="muted">Số liệu xong 60% · bot Thuế</div></div>
+            <div class="tli"><div class="when">05/01</div><div>Chi lương T12 · BHXH</div><div class="muted">skill tinh-luong-thue-tncn-bhxh</div></div>
+            <div class="tli"><div class="when">30/01</div><div>Tạm nộp TNDN quý 4</div></div>
+            <div class="tli"><div class="when">31/03/2027</div><div>Quyết toán TNDN, TNCN · BCTC năm 2026</div></div>
+          </div>
+          <div class="muted" style="font-size:11.5px;margin-top:4px">Lịch mẫu. App tính theo kỳ kê khai (tháng/quý) chủ đặt ở Cài đặt.</div>
+          <div class="ch" style="margin-top:14px"><h3>Ước tính thuế phải nộp</h3></div>
+          <table><tbody>
+            <tr><td>GTGT tháng 11</td><td class="r num">48,2tr</td></tr>
+            <tr><td>TNCN khấu trừ tháng 11</td><td class="r num">11,6tr</td></tr>
+            <tr><td>TNDN tạm tính Q4</td><td class="r num">~62tr</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  // ---------- tabs ----------
+  const tabs = document.querySelectorAll('#tabs button');
+  function go(id) {
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + id));
+  }
+  tabs.forEach(b => b.onclick = () => go(b.dataset.tab));
+  document.querySelectorAll('.nav[data-go]').forEach(n => n.onclick = () => {
+    document.querySelectorAll('.nav').forEach(x => x.classList.remove('on')); n.classList.add('on'); go(n.dataset.go);
+  });
+  document.querySelectorAll('#period button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#period button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const fmt = v => v >= 1000 ? (v / 1000).toFixed(2).replace('.', ',') + ' tỷ' : Math.round(v) + 'tr';
+  function tip(wrap, tipEl, html, x, y) {
+    tipEl.innerHTML = html; tipEl.style.opacity = 1;
+    const w = wrap.clientWidth, tw = tipEl.offsetWidth;
+    tipEl.style.left = Math.min(Math.max(x - tw / 2, 0), w - tw) + 'px'; tipEl.style.top = Math.max(y - 58, 0) + 'px';
+  }
+
+  // ---------- cash 13 weeks ----------
+  const past = [['10/11', 1120], ['17/11', 1185], ['24/11', 1210], ['1/12', 1280]];
+  const fLabels = ['8/12','15/12','22/12','29/12','5/1','12/1','19/1','26/1','2/2','9/2','16/2','23/2','2/3'];
+  const base = [1240, 1190, 1015, 1050, 880, 820, 700, 560, 455, 490, 530, 575, 610];
+  const notes = { 2: 'Nộp thuế T11 + trả NCC', 4: 'Lương T12', 7: 'Thưởng Tết', 8: 'Lương T1 + nghỉ Tết' };
+  const S = { base, worst: base.map((v, i) => Math.round(v - (i + 1) * 11)), best: base.map((v, i) => Math.round(v + (i + 1) * 10)) };
+  const W = 760, H = 330, L = 44, R = 10, T = 12, B = 26, maxY = 1500, n = past.length + base.length;
+  const X = i => L + i * (W - L - R) / (n - 1), Y = v => T + (1 - v / maxY) * (H - T - B);
+  const cash = document.getElementById('cash');
+  let scn = 'base';
+  function drawCash() {
+    cash.innerHTML = '';
+    const defs = el('defs', {}, cash);
+    const g = el('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: '0', 'stop-color': 'var(--chart-1,#2563eb)', 'stop-opacity': '.28' }, g);
+    el('stop', { offset: '1', 'stop-color': 'var(--chart-1,#2563eb)', 'stop-opacity': '0' }, g);
+    for (let v = 0; v <= maxY; v += 300) {
+      el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'gl' }, cash);
+      el('text', { x: L - 6, y: Y(v) + 3.5, 'text-anchor': 'end' }, cash).textContent = v >= 1000 ? (v / 1000).toString().replace('.', ',') + ' tỷ' : v;
+    }
+    const all = past.map(p => p[0]).concat(fLabels);
+    all.forEach((lb, i) => { if (i % 2 === 0 || i === n - 1) el('text', { x: X(i), y: H - 8, 'text-anchor': 'middle' }, cash).textContent = lb; });
+    // band
+    const o = past.length - 1;
+    let band = `M${X(o)},${Y(past[o][1])} ` + S.best.map((v, i) => `L${X(o + 1 + i)},${Y(v)}`).join(' ') + ' ' +
+      S.worst.slice().reverse().map((v, i) => `L${X(n - 1 - i)},${Y(v)}`).join(' ') + ` L${X(o)},${Y(past[o][1])}Z`;
+    el('path', { d: band, fill: 'var(--chart-1,#2563eb)', 'fill-opacity': '.1' }, cash);
+    // actual area + line
+    const pa = past.map((p, i) => `${X(i)},${Y(p[1])}`);
+    el('path', { d: `M${X(0)},${Y(0)} L${pa.join(' L')} L${X(o)},${Y(0)}Z`, fill: 'url(#ga)' }, cash);
+    el('polyline', { points: pa.join(' '), fill: 'none', class: 'c1s', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, cash);
+    // forecast
+    const fs = [`${X(o)},${Y(past[o][1])}`].concat(S[scn].map((v, i) => `${X(o + 1 + i)},${Y(v)}`));
+    el('polyline', { points: fs.join(' '), fill: 'none', class: 'c1s', 'stroke-width': 2.2, 'stroke-dasharray': '6 5', 'stroke-linejoin': 'round' }, cash);
+    // threshold
+    el('line', { x1: L, x2: W - R, y1: Y(400), y2: Y(400), class: 'negs', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, cash);
+    el('text', { x: W - R - 2, y: Y(400) - 5, 'text-anchor': 'end', style: 'fill:var(--kt-neg)' }, cash).textContent = 'Ngưỡng an toàn';
+    // today
+    el('line', { x1: X(o), x2: X(o), y1: T, y2: H - B, class: 'gl', 'stroke-dasharray': '2 3' }, cash);
+    el('text', { x: X(o) + 5, y: T + 10 }, cash).textContent = 'Hôm nay';
+    // dots under threshold
+    S[scn].forEach((v, i) => { if (v < 400) el('circle', { cx: X(o + 1 + i), cy: Y(v), r: 4.5, fill: 'var(--kt-neg)' }, cash); });
+    // hover
+    const wrap = document.getElementById('cashWrap'), t = document.getElementById('cashTip');
+    const dot = el('circle', { r: 5, fill: 'var(--card,#fff)', class: 'c1s', 'stroke-width': 2.5, opacity: 0 }, cash);
+    for (let i = 0; i < n; i++) {
+      const r = el('rect', { x: X(i) - (W - L - R) / (n - 1) / 2, y: T, width: (W - L - R) / (n - 1), height: H - T - B, fill: 'transparent' }, cash);
+      r.onmousemove = () => {
+        const isPast = i <= o, v = isPast ? past[i][1] : S[scn][i - o - 1];
+        dot.setAttribute('cx', X(i)); dot.setAttribute('cy', Y(v)); dot.setAttribute('opacity', 1);
+        const sx = wrap.clientWidth / W, fi = i - o - 1;
+        let h = `<b>Tuần ${all[i]}</b> · ${isPast ? 'thực tế' : 'dự báo'}<br><span class="num">${fmt(v)}</span>`;
+        if (!isPast) h += `<span class="muted"> (xấu ${fmt(S.worst[fi])} · tốt ${fmt(S.best[fi])})</span>`;
+        if (!isPast && notes[fi]) h += `<br><span class="muted">${notes[fi]}</span>`;
+        tip(wrap, t, h, X(i) * sx, Y(v) * sx);
+      };
+      r.onmouseleave = () => { t.style.opacity = 0; dot.setAttribute('opacity', 0); };
+    }
+  }
+  document.querySelectorAll('#scn button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#scn button').forEach(x => x.classList.remove('on')); b.classList.add('on'); scn = b.dataset.s; drawCash();
+  });
+  drawCash();
+
+  // ---------- P&L 12 months ----------
+  const rev = [520, 410, 580, 610, 640, 700, 690, 720, 760, 790, 810, 842];
+  const cost = [390, 360, 420, 430, 450, 480, 470, 500, 520, 540, 560, 516];
+  const pnl = document.getElementById('pnl');
+  (function () {
+    const W = 760, H = 230, L = 36, R = 8, T = 10, B = 24, mx = 900;
+    const Y = v => T + (1 - v / mx) * (H - T - B), step = (W - L - R) / 12, bw = step * .3;
+    for (let v = 0; v <= mx; v += 300) {
+      el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'gl' }, pnl);
+      el('text', { x: L - 6, y: Y(v) + 3.5, 'text-anchor': 'end' }, pnl).textContent = v;
+    }
+    const pts = [];
+    const wrap = document.getElementById('pnlWrap'), t = document.getElementById('pnlTip');
+    rev.forEach((r, i) => {
+      const cx = L + step * i + step / 2;
+      el('rect', { x: cx - bw - 1, y: Y(r), width: bw, height: Y(0) - Y(r), rx: 3, class: 'c2f' }, pnl);
+      el('rect', { x: cx + 1, y: Y(cost[i]), width: bw, height: Y(0) - Y(cost[i]), rx: 3, class: 'c3f' }, pnl);
+      el('text', { x: cx, y: H - 7, 'text-anchor': 'middle' }, pnl).textContent = 'T' + (i + 1);
+      pts.push(`${cx},${Y(r - cost[i])}`);
+      const hit = el('rect', { x: L + step * i, y: T, width: step, height: H - T - B, fill: 'transparent' }, pnl);
+      hit.onmousemove = () => {
+        const sx = wrap.clientWidth / W, p = r - cost[i];
+        tip(wrap, t, `<b>Tháng ${i + 1}</b><br>Doanh thu <b class="num">${r}tr</b> · Chi phí <b class="num">${cost[i]}tr</b><br>Lợi nhuận <b class="num">${p}tr</b> <span class="muted">(biên ${(p / r * 100).toFixed(1).replace('.', ',')}%)</span>`, cx * sx, Y(r) * sx);
+      };
+      hit.onmouseleave = () => t.style.opacity = 0;
+    });
+    el('polyline', { points: pts.join(' '), fill: 'none', class: 'c1s', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'pointer-events': 'none' }, pnl);
+    pts.forEach(p => { const [x, y] = p.split(','); el('circle', { cx: x, cy: y, r: 3, fill: 'var(--card,#fff)', class: 'c1s', 'stroke-width': 2, 'pointer-events': 'none' }, pnl); });
+  })();
+
+  // ---------- donut ----------
+  const parts = [['Lương & nhân sự', 210, 'var(--chart-1,#2563eb)'], ['Quảng cáo', 148, 'var(--chart-5,#ec4899)'], ['Công cụ & AI', 62, 'var(--chart-4,#8b5cf6)'],
+                 ['Thuê văn phòng', 45, 'var(--chart-2,#10b981)'], ['Đối tác, giá vốn', 38, 'var(--chart-3,#f59e0b)'], ['Khác', 13, 'var(--muted-foreground,#a3a3a3)']];
+  const tot = parts.reduce((s, p) => s + p[1], 0), dn = document.getElementById('donut'), lg = document.getElementById('donutLegend');
+  const C = 2 * Math.PI * 52; let off = 0;
+  parts.forEach(p => {
+    const len = p[1] / tot * C;
+    el('circle', { cx: 70, cy: 70, r: 52, fill: 'none', stroke: p[2], 'stroke-width': 18, 'stroke-dasharray': `${Math.max(len - 2, 0)} ${C - len + 2}`, 'stroke-dashoffset': -off, transform: 'rotate(-90 70 70)' }, dn);
+    off += len;
+    lg.insertAdjacentHTML('beforeend', `<div style="display:flex;align-items:center;gap:7px"><i class="sw" style="background:${p[2]}"></i><span style="flex:1">${p[0]}</span><b class="num">${p[1]}tr</b><span class="muted num" style="width:34px;text-align:right">${Math.round(p[1] / tot * 100)}%</span></div>`);
+  });
+  el('text', { x: 70, y: 66, 'text-anchor': 'middle', style: 'font-size:9.5px' }, dn).textContent = 'Ads / doanh thu';
+  el('text', { x: 70, y: 84, 'text-anchor': 'middle', style: 'font-size:17px;font-weight:700;fill:var(--foreground,#171717)' }, dn).textContent = '17,6%';
+
+  // ---------- aging ----------
+  const ag = [['Trong hạn', 240, 'var(--chart-2,#10b981)'], ['1–30 ngày', 96, 'var(--kt-a1)'], ['31–60', 120, 'var(--kt-a2)'], ['61–90', 42, 'var(--kt-a3)'], ['> 90', 24, 'var(--kt-a4)']];
+  const at = ag.reduce((s, a) => s + a[1], 0);
+  ag.forEach(a => {
+    document.getElementById('aging').insertAdjacentHTML('beforeend', `<div style="width:${a[1] / at * 100}%;background:${a[2]}" title="${a[0]}: ${a[1]}tr">${a[1] / at > .08 ? a[1] + 'tr' : ''}</div>`);
+    document.getElementById('agingLegend').insertAdjacentHTML('beforeend', `<span><i class="sw" style="background:${a[2]}"></i>${a[0]} · <b class="num">${a[1]}tr</b></span>`);
+  });
+})();
+</script>
+</body>
+</html>

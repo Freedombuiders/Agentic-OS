@@ -3,7 +3,9 @@ import { ArrowLeft, Bot, CheckCircle2, MessagesSquare, PanelRight, RotateCcw, Up
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { MODE_LABEL, useCareMutations, useThreadDetail } from './care-api'
+import { useLocale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
+import { modeLabel, useCareMutations, useThreadDetail } from './care-api'
 import { ThreadBotControls } from './thread-bot-controls'
 import { DraftReview } from './draft-review'
 import { ChatComposer, type ChatComposerHandle } from './chat-composer'
@@ -45,6 +47,8 @@ export function ChatPanel({
   infoOpen: boolean
   onToggleInfo: () => void
 }) {
+  const locale = useLocale()
+  const tr = careI18n.useT()
   const detail = useThreadDetail(conversationId)
   const nicks = useNickMap()
   const { markRead, patchThread } = useCareMutations()
@@ -69,13 +73,13 @@ export function ChatPanel({
         <span className="flex size-16 items-center justify-center rounded-full bg-zalo-soft text-zalo">
           <MessagesSquare className="size-8" />
         </span>
-        <div className="font-medium">Chào mừng đến hộp thư Zalo</div>
-        <p className="max-w-xs text-sm text-muted-foreground">Chọn một hội thoại bên trái để bắt đầu nhắn tin. Bot bật thì tự trả lời, bạn vẫn có thể nhắn tay hoặc nhờ bot soạn.</p>
+        <div className="font-medium">{tr('chat.welcomeTitle')}</div>
+        <p className="max-w-xs text-sm text-muted-foreground">{tr('chat.welcomeDesc')}</p>
       </div>
     )
   }
   if (!data) {
-    return <div className="flex h-full items-center justify-center bg-zalo-chat p-6 text-sm text-muted-foreground">{detail.isError ? 'Không tải được hội thoại.' : 'Đang tải…'}</div>
+    return <div className="flex h-full items-center justify-center bg-zalo-chat p-6 text-sm text-muted-foreground">{detail.isError ? tr('chat.loadError') : tr('common.loading')}</div>
   }
   const t = data.thread
   const e = t.effective
@@ -92,8 +96,8 @@ export function ChatPanel({
         composerRef.current?.addFiles([...ev.dataTransfer.files])
       }}
     >
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-background px-3">
-        <button type="button" className="rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={onBack} aria-label="Quay lại danh sách">
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-3">
+        <button type="button" className="rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={onBack} aria-label={tr('chat.backToList')}>
           <ArrowLeft className="size-5" />
         </button>
         <button type="button" onClick={onToggleInfo} className="flex min-w-0 items-center gap-3 text-left">
@@ -101,39 +105,39 @@ export function ChatPanel({
           <span className="min-w-0">
             <span className="block truncate text-base font-semibold">{t.name}</span>
             <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-              {t.kind === 'group' ? (t.memberCount ? `${t.memberCount} thành viên` : 'Nhóm Zalo') : t.phone ?? 'Khách Zalo'}
-              {nick && nicks.list.length > 1 ? <><span>·</span>qua nick {nickName(nick)}</> : null}
+              {t.kind === 'group' ? (t.memberCount ? tr('chat.membersCount', { count: t.memberCount }) : tr('chat.zaloGroup')) : t.phone ?? tr('chat.zaloCustomer')}
+              {nick && nicks.list.length > 1 ? <><span>·</span>{tr('chat.viaNick', { name: nickName(nick) })}</> : null}
               <span>·</span>
               <Bot className="size-3" />
-              {e.botName ?? 'chưa có bot'} · Bot: {MODE_LABEL[e.mode]}
+              {tr('chat.autoReplyStatus', { bot: e.botName ?? tr('chat.noBot'), mode: modeLabel(e.mode, locale) })}
             </span>
           </span>
         </button>
-        {t.needsHuman ? <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">Cần bạn</span> : null}
+        {t.needsHuman ? <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">{tr('list.needsYou')}</span> : null}
         <div className="ml-auto flex items-center gap-0.5">
           <Popover>
             <Tooltip>
               <TooltipTrigger asChild>
                 <PopoverTrigger asChild>
-                  <button type="button" aria-label="Bot cho hội thoại này" className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                  <button type="button" aria-label={tr('chat.botForConversation')} className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                     <Bot className="size-5" />
                   </button>
                 </PopoverTrigger>
               </TooltipTrigger>
-              <TooltipContent>Bot cho hội thoại này</TooltipContent>
+              <TooltipContent>{tr('chat.botForConversation')}</TooltipContent>
             </Tooltip>
             <PopoverContent align="end" className="w-96 p-0">
               <ThreadBotControls thread={t} />
             </PopoverContent>
           </Popover>
           <HeaderButton
-            label={t.status === 'done' ? 'Mở lại hội thoại' : 'Đánh dấu đã xong'}
+            label={t.status === 'done' ? tr('chat.reopen') : tr('chat.markDone')}
             onClick={() => patchThread.mutate({ id: t.id, patch: { status: t.status === 'done' ? 'reply' : 'done' } })}
           >
             {t.status === 'done' ? <RotateCcw className="size-5" /> : <CheckCircle2 className="size-5" />}
           </HeaderButton>
           <span className="hidden lg:block">
-            <HeaderButton label="Thông tin hội thoại" active={infoOpen} onClick={onToggleInfo}>
+            <HeaderButton label={tr('chat.info')} active={infoOpen} onClick={onToggleInfo}>
               <PanelRight className="size-5" />
             </HeaderButton>
           </span>
@@ -151,7 +155,7 @@ export function ChatPanel({
       {dragging ? (
         <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zalo bg-zalo-soft/90 text-zalo">
           <Upload className="size-8" />
-          <span className="text-sm font-medium">Thả ảnh hoặc tệp vào đây để gửi</span>
+          <span className="text-sm font-medium">{tr('chat.dropFiles')}</span>
         </div>
       ) : null}
     </div>

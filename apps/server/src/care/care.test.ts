@@ -1,3 +1,4 @@
+import { BRAIN_PATHS } from '@aios/shared';
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDb } from '../db.js';
@@ -468,6 +469,58 @@ describe('chat kiểu Zalo Web', () => {
     expect(await (await app.request('/threads/1/members')).json()).toEqual([]);
     expect(await (await app.request('/threads/2/members')).json()).toEqual([{ uid: 'u7', name: 'An', avatar: 'https://a/1.jpg' }]);
   });
+
+  it('xem trước video YouTube và link: từ gói chat.recommended, tin cũ kind=other, và chữ thường', async () => {
+    const { ctx, mgr } = await loggedIn();
+    const ytContent = {
+      title: 'https://www.youtube.com/watch?v=s_1GPN-NXA0&t=166s',
+      description: 'Get the ARMS Agentic OS Guide PDF for free',
+      href: 'https://www.youtube.com/watch?v=s_1GPN-NXA0&t=166s',
+      thumb: 'https://photo-stal-29.zdn.vn/yt-thumb.jpg',
+      childnumber: 0,
+      action: 'recommened.link',
+      params: JSON.stringify({ mediaTitle: 'A NEW Agentic OS Standard for Claude 5.5 is here', src: 'www.youtube.com', tWidth: 1280, tHeight: 720 }),
+      type: '',
+    };
+    mgr.feed('u-self', {
+      ...rich('', 'yt1', 'cyt1'),
+      data: { msgId: 'yt1', cliMsgId: 'cyt1', msgType: 'chat.recommended', uidFrom: 'peer1', ts: String(Date.now()), dName: 'Khách Thử', content: ytContent },
+    });
+    // Giả lập dòng tin cũ đã lưu kind='other' và text bị nối description ở bản trước: API vẫn tách sạch chữ + link YouTube
+    ctx.db.prepare("UPDATE zalo_messages SET kind='other', text=? WHERE ext_id='yt1'").run(`${ytContent.title} ${ytContent.description}`);
+    // Tin chữ thường dán link rút gọn youtu.be + mốc thời gian 2m10s, và link kênh (không phải video)
+    mgr.feed('u-self', rich('Xem thử nhé https://youtu.be/8NSyI-npJCU?t=2m10s!', 'yt2', 'cyt2'));
+    mgr.feed('u-self', rich('Kênh đây https://www.youtube.com/@RoboNuggets', 'yt3', 'cyt3'));
+
+    const det = (await (await careRoutes(ctx).request('/threads/1')).json()) as any;
+    const [m1, m2, m3] = det.messages;
+    expect(m1).toMatchObject({
+      kind: 'link',
+      text: 'https://www.youtube.com/watch?v=s_1GPN-NXA0&t=166s',
+      link: {
+        url: 'https://www.youtube.com/watch?v=s_1GPN-NXA0&t=166s',
+        title: 'A NEW Agentic OS Standard for Claude 5.5 is here',
+        desc: 'Get the ARMS Agentic OS Guide PDF for free',
+        thumb: 'https://photo-stal-29.zdn.vn/yt-thumb.jpg',
+        domain: 'www.youtube.com',
+        youtubeId: 's_1GPN-NXA0',
+        youtubeStart: 166,
+      },
+    });
+    expect(m2).toMatchObject({
+      kind: 'text',
+      text: 'Xem thử nhé https://youtu.be/8NSyI-npJCU?t=2m10s!',
+      link: {
+        url: 'https://youtu.be/8NSyI-npJCU?t=2m10s',
+        title: null,
+        thumb: 'https://i.ytimg.com/vi/8NSyI-npJCU/hqdefault.jpg',
+        domain: 'www.youtube.com',
+        youtubeId: '8NSyI-npJCU',
+        youtubeStart: 130,
+      },
+    });
+    expect(m3.link).toBeNull();
+  });
 });
 
 describe('đồng bộ tin cũ (history)', () => {
@@ -537,7 +590,7 @@ describe('withVoice: giọng cửa hàng từ giong-noi.md', () => {
 describe('ảnh sản phẩm kèm nháp', () => {
   let brain = '';
   const mk = (slug: string, status: string, cover: boolean) => {
-    const d = path.join(brain, 'san-pham', slug);
+    const d = path.join(brain, ...BRAIN_PATHS.products.split('/'), slug);
     fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, 'index.md'), `---\nten: SP ${slug}\nloai: san-pham\ntrang_thai: ${status}\n---\nMô tả.\n`);
     if (cover) fs.writeFileSync(path.join(d, 'anh-bia.png'), Buffer.from([1, 2, 3]));

@@ -34,7 +34,7 @@ export interface WatchOptions {
 interface FolderWatch {
   id: string;
   path: string;
-  watcher: FSWatcher;
+  watcher: { close(): void | Promise<void> };
   paths: Set<string>;
   rescan: boolean;
   timer?: NodeJS.Timeout;
@@ -104,10 +104,55 @@ export function createBrainWatch(ctx: ServerContext, opts: WatchOptions = {}): B
     emitChanged(ctx, { folderId: f.id, paths, by: 'external' });
   }
 
+  /**
+   * Theo dõi cả cây bằng fs.watch đệ quy (macOS: FSEvents, Windows: ReadDirectoryChangesW): một handle cho cả thư mục.
+   * chokidar v4 trên macOS mở một file descriptor cho MỖI file (vault có hơn 15.000 file, gồm ảnh/video trong _ASSETS),
+   * làm tiến trình cạn fd và mọi lệnh spawn (yt-dlp, GenBot) lỗi EBADF. chokidar chỉ còn dùng khi dò định kỳ (test)
+   * hoặc khi hệ điều hành không hỗ trợ fs.watch đệ quy.
+   */
+  function watchNative(f: FolderWatch, dir: string): boolean {
+    let w: fs.FSWatcher;
+    try {
+      w = fs.watch(dir, { recursive: true, persistent: true });
+    } catch {
+      return false;
+    }
+    w.on('change', (_event, name) => {
+      if (name === null || name === undefined) {
+        f.rescan = true;
+        schedule(f);
+        return;
+      }
+      const rel = String(name).split(path.sep).join('/');
+      if (!rel || hasSkippedSegment(rel)) return;
+      if (rel.toLowerCase().endsWith('.md')) {
+        f.paths.add(rel);
+        schedule(f);
+        return;
+      }
+      // Thư mục thêm/xoá/đổi tên thì quét lại cả thư mục; file khác (.png, .mp4…) không vào chỉ mục nên bỏ qua.
+      let isDir: boolean;
+      try {
+        isDir = fs.statSync(path.join(dir, String(name))).isDirectory();
+      } catch {
+        isDir = !path.extname(rel); // đã xoá: đoán là thư mục khi không có đuôi
+      }
+      if (isDir) {
+        f.rescan = true;
+        schedule(f);
+      }
+    });
+    w.on('error', (err) => ctx.log(`brain: theo dõi thư mục ${f.id} lỗi (${err instanceof Error ? err.message : err})`));
+    f.watcher = w;
+    return true;
+  }
+
   async function watchFolder(id: string, dir: string): Promise<void> {
-    const w = watch(dir, { ignoreInitial: true, followSymlinks: false, ignored: ignoredUnder(dir), ...poll });
-    const f: FolderWatch = { id, path: dir, watcher: w, paths: new Set(), rescan: false, running: Promise.resolve() };
+    const f: FolderWatch = { id, path: dir, watcher: { close() {} }, paths: new Set(), rescan: false, running: Promise.resolve() };
     folders.set(id, f);
+    if (!opts.usePolling && watchNative(f, dir)) return;
+    const w = watch(dir, { ignoreInitial: true, followSymlinks: false, ignored: ignoredUnder(dir), ...poll });
+    f.watcher = w;
     const relOf = (abs: string) => {
       const rel = path.relative(dir, abs);
       return !rel || rel.startsWith('..') || path.isAbsolute(rel) ? null : rel.split(path.sep).join('/');

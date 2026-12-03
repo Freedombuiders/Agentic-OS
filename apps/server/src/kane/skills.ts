@@ -1,0 +1,45 @@
+// Bộ skill Kane đi kèm app (src/kane/skills → dist/kane/skills) được chép vào Kho kiến thức "chinh" tại KANE_BRAIN_DIR (90 BỘ NÃO AI/91 Công thức/kane/).
+// Chỉ chép file CHƯA có: không bao giờ ghi đè bản chủ đã sửa. Thư mục công thức chỉ chủ sửa, bot chỉ đọc.
+import fs from 'node:fs';
+import path from 'node:path';
+import { KANE_BRAIN_DIR } from '@aios/shared';
+import type { ServerContext } from '../context.js';
+import { getFolder } from '../brain/folders.js';
+import { writeNote } from '../brain/notes.js';
+
+export const SKILLS_SRC = path.join(import.meta.dirname, 'skills');
+const FOLDER_ID = 'chinh';
+
+function walk(dir: string, base = ''): string[] {
+  const out: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = base ? `${base}/${e.name}` : e.name;
+    if (e.isDirectory()) out.push(...walk(path.join(dir, e.name), rel));
+    else if (e.isFile()) out.push(rel);
+  }
+  return out;
+}
+
+/** Trả số file đã chép. Không ném lỗi: thiếu thư mục nguồn hoặc kho "chinh" thì bỏ qua. */
+export function seedKaneSkills(ctx: ServerContext, src = SKILLS_SRC): number {
+  let copied = 0;
+  try {
+    if (!fs.existsSync(src)) return 0;
+    const root = getFolder(ctx, FOLDER_ID).absPath;
+    for (const rel of walk(src)) {
+      const dest = path.join(root, ...KANE_BRAIN_DIR.split('/'), ...rel.split('/'));
+      if (fs.existsSync(dest)) continue;
+      const text = fs.readFileSync(path.join(src, ...rel.split('/')), 'utf8');
+      try {
+        writeNote(ctx, FOLDER_ID, `${KANE_BRAIN_DIR}/${rel}`, text, { message: `Kane: thêm skill ${rel}` }, { kind: 'system', id: 'kane' });
+      } catch {
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, text, { flag: 'wx' });
+      }
+      copied += 1;
+    }
+  } catch (e) {
+    ctx.log(`kane: không chép được skill (${e instanceof Error ? e.message : e})`);
+  }
+  return copied;
+}

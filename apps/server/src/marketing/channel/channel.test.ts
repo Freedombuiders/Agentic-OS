@@ -5,7 +5,7 @@ import type { ServerContext } from '../../context.js';
 import type { ComposioClient } from '../../composio/client.js';
 import type { RunBot } from '../../learn/lean.js';
 import { AnalystError, analystDue, buildAnalystPrompt, runAnalyst } from './analyst.js';
-import { buildHeat, buildKpis, buildPillars, erMedianOf, pillarVerdict, readDashboard, slotOf, windowOf } from './dashboard.js';
+import { buildDayPosts, buildRecent, buildDashboard, valueAtAge, buildHeat, buildKpis, buildPillars, erMedianOf, pillarVerdict, readDashboard, slotOf, windowOf } from './dashboard.js';
 import { erOf, localParts, loadFacts, type PostFact, type Snap } from './data.js';
 import { collectPost, runExtraSync, videoIdOf } from './extra-sync.js';
 import { buildCurve, buildRows, csvCell, readPosts, rowsToCsv } from './posts.js';
@@ -302,3 +302,42 @@ describe('số đo phụ', () => {
   });
 });
 
+
+describe('Biểu đồ tổng quan: kỳ trước, bài theo ngày, bài gần đây', () => {
+  it('kỳ trước căn theo chỉ số ngày', () => {
+    const daily = [{ day: '2026-11-18', followers: 1, followsGained: 2, reach: 10 }, { day: '2026-11-25', followers: 5, followsGained: 4, reach: 50 }];
+    const d = buildDashboard({
+      now: NOW, days: 7, page: { id: '1', channelId: 'facebook:1', name: 'x', avatarUrl: null, followers: null }, facts: [], daily, isTony: false, connected: true,
+      labels: { pillars: {}, hooks: {}, formulas: {} }, upcoming: [], insight: null,
+    });
+    expect(d.reachDailyPrev).toHaveLength(7);
+    expect(d.reachDaily).toHaveLength(7);
+    expect(d.reachDailyPrev[0]).toEqual({ day: '2026-11-18', reach: 10 });
+    expect(d.reachDaily[0]).toEqual({ day: '2026-11-25', reach: 50 });
+    expect(d.followsDailyPrev[0]).toMatchObject({ newFollows: 2, followers: 1 });
+  });
+  it('dayPosts chọn bài cao nhất mỗi ngày, gồm cả kỳ trước', () => {
+    const a = fact('a', '2026-11-28T03:00:00Z', {}, { reach: 100 });
+    const b = fact('b', '2026-11-28T05:00:00Z', {}, { reach: 300 });
+    const c = fact('c', '2026-11-20T03:00:00Z', {}, { reach: 70 });
+    const out = buildDayPosts([a, b, c], '2026-11-18', '2026-12-01');
+    expect(out.map((x) => [x.day, x.postId, x.value])).toEqual([['2026-11-20', 'c', 70], ['2026-11-28', 'b', 300]]);
+  });
+  it('recent: sắp theo giá trị 48h, bài mới nhất có cờ, nội suy log', () => {
+    const old = fact('old', '2026-11-25T00:00:00Z', {}, { ageHours: 48, views: 900 });
+    const mid = fact('mid', '2026-11-26T00:00:00Z', {}, null);
+    mid.postType = 'video';
+    mid.snaps = [snap({ ageHours: 24, views: 100 }), snap({ ageHours: 168, views: 1000 })];
+    const fresh = fact('fresh', '2026-12-01T01:00:00Z', {}, { ageHours: 4, views: 50 });
+    fresh.postType = 'video';
+    const out = buildRecent([old, mid, fresh], NOW);
+    expect(out.map((r) => r.postId)).toEqual(['old', 'mid', 'fresh']); // old (reach 500) > mid (views nội suy ~406)
+    expect(out.at(-1)!.postId).toBe('fresh');
+    expect(out.at(-1)).toMatchObject({ isNewest: true, value48h: null, current: 50 });
+    expect(out.filter((r) => r.isNewest)).toHaveLength(1);
+    const t = (Math.log(49) - Math.log(25)) / (Math.log(169) - Math.log(25));
+    expect(valueAtAge(mid, false)).toBe(Math.round(100 + 900 * t));
+    const o = out.find((r) => r.postId === 'old')!;
+    expect(o.value48h).toBe(500); // ảnh, dùng reach
+  });
+});

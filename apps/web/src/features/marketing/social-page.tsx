@@ -2,15 +2,17 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import type { MktPost } from '@aios/shared'
-import { PageHeader } from '@/components/page-header'
+import { Page, PageTitle } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { intlLocale, useLocale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
 import {
-  MiniThumb, PlatformBadge, StatusPill, STATUS_CLASS, VERDICT_DOT, VERDICT_LABEL, verdictOf, postBody, postTime, postTitle, useChMap,
+  MiniThumb, PlatformBadge, StatusPill, STATUS_CLASS, VERDICT_DOT, verdictLabel, verdictOf, postBody, postTime, postTitle, useChMap,
   type ChMeta,
 } from './post-ui'
 import { PostSheet } from './post-sheet'
@@ -19,7 +21,7 @@ import { NeedsYouButton, PostsTab } from './posts-grid'
 import { ReviewTab } from './review-tab'
 import { ConnectionGate, ErrorCard, PlatformAvatar, SyncButton } from './mkt-common'
 import {
-  PLATFORM_NAME, fmtClock, usePosts, useChannels,
+  platformName, fmtClock, usePosts, useChannels,
 } from './marketing-api'
 
 const TABS = ['overview', 'calendar', 'review', 'posts'] as const
@@ -28,16 +30,18 @@ const DAYS = ['7', '30', '90']
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 function VerdictDot({ p }: { p: MktPost }) {
+  const t = marketingI18n.useT()
   if (p.status !== 'scheduled' && p.status !== 'draft') return null
   const v = verdictOf(p)
-  return <span title={`Kiểm duyệt: ${VERDICT_LABEL[v]}`} className={`size-2 shrink-0 rounded-full ${VERDICT_DOT[v]}`} />
+  return <span title={t('social.reviewTitle', { label: verdictLabel(v) })} className={`size-2 shrink-0 rounded-full ${VERDICT_DOT[v]}`} />
 }
 
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const WEEKDAY_KEYS = ['weekday.0', 'weekday.1', 'weekday.2', 'weekday.3', 'weekday.4', 'weekday.5', 'weekday.6'] as const
 
 function Pill({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPost) => void }) {
+  marketingI18n.useT()
   return (
-    <button type="button" onClick={() => onOpen(p)} title={`${meta.name} · ${PLATFORM_NAME[p.platform] ?? p.platform}\n${p.text}`}
+    <button type="button" onClick={() => onOpen(p)} title={`${meta.name} · ${platformName(p.platform)}\n${p.text}`}
       className={`block w-full min-w-0 rounded border-l-[3px] px-1 py-0.5 text-left text-[11px] leading-tight ${meta.color.bar} ${STATUS_CLASS[p.status] ?? ''}`}>
       <span className="flex min-w-0 items-center gap-1">
         <PlatformAvatar url={meta.avatarUrl} name={meta.name} size="size-3.5" />
@@ -52,6 +56,7 @@ function Pill({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
 }
 
 function FullCard({ p, meta, onOpen, lines = 3 }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPost) => void; lines?: 2 | 3 }) {
+  const t = marketingI18n.useT()
   const body = postBody(p.text)
   return (
     <div className={`relative rounded-lg border border-l-4 bg-card ${meta.color.bar}`}>
@@ -69,7 +74,7 @@ function FullCard({ p, meta, onOpen, lines = 3 }: { p: MktPost; meta: ChMeta; on
         {body ? <span className={`break-words text-xs text-muted-foreground ${lines === 2 ? 'line-clamp-2' : 'line-clamp-3'}`}>{body}</span> : null}
       </button>
       {p.permalink ? (
-        <a href={p.permalink} target="_blank" rel="noreferrer" aria-label="Mở bài" className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"><ExternalLink className="size-4" /></a>
+        <a href={p.permalink} target="_blank" rel="noreferrer" aria-label={t('social.openPost')} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"><ExternalLink className="size-4" /></a>
       ) : null}
     </div>
   )
@@ -80,6 +85,8 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
   channel: string; platform: string; setChannel: (id: string) => void; view: 'month' | 'week'; setView: (v: 'month' | 'week') => void; onOpen: (p: MktPost) => void
 }) {
+  const t = marketingI18n.useT()
+  const locale = useLocale()
   const [cursor, setCursor] = useState(() => new Date())
   const [dayKey, setDayKey] = useState<string | null>(null)
   const { meta, list: chList } = useChMap()
@@ -104,27 +111,28 @@ function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
   const byDay = useMemo(() => {
     const m = new Map<string, MktPost[]>()
     for (const p of visible) {
-      const t = postTime(p)
-      if (!t) continue
-      const k = ymd(new Date(t))
+      const t0 = postTime(p)
+      if (!t0) continue
+      const k = ymd(new Date(t0))
       m.set(k, [...(m.get(k) ?? []), p].sort((a, b) => (postTime(a) ?? '').localeCompare(postTime(b) ?? '')))
     }
     return m
   }, [visible])
   const today = ymd(new Date())
   const step = (n: number) => setCursor(isWeek ? addDays(cursor, 7 * n) : new Date(cursor.getFullYear(), cursor.getMonth() + n, 1))
+  const loc = intlLocale(locale)
   const title = isWeek
     ? `${shown[0].getDate()}/${shown[0].getMonth() + 1} – ${shown[6].getDate()}/${shown[6].getMonth() + 1}/${shown[6].getFullYear()}`
-    : `Tháng ${first.getMonth() + 1}, ${first.getFullYear()}`
+    : first.toLocaleDateString(loc, { month: 'long', year: 'numeric' })
   const nav = (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="icon" className="size-9" aria-label="Trước" onClick={() => step(-1)}><ChevronLeft /></Button>
-      <Button variant="outline" size="icon" className="size-9" aria-label="Sau" onClick={() => step(1)}><ChevronRight /></Button>
-      <Button variant="outline" className="h-9" onClick={() => setCursor(new Date())}>Hôm nay</Button>
+      <Button variant="outline" size="icon" className="size-9" aria-label={t('social.cal.prev')} onClick={() => step(-1)}><ChevronLeft /></Button>
+      <Button variant="outline" size="icon" className="size-9" aria-label={t('social.cal.next')} onClick={() => step(1)}><ChevronRight /></Button>
+      <Button variant="outline" className="h-9" onClick={() => setCursor(new Date())}>{t('social.cal.today')}</Button>
       <span className="font-medium">{title}</span>
-      <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as 'month' | 'week')} className="ml-auto">
-        <ToggleGroupItem value="month" className="h-9 px-3">Tháng</ToggleGroupItem>
-        <ToggleGroupItem value="week" className="h-9 px-3">Tuần</ToggleGroupItem>
+      <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as 'month' | 'week')} className="ml-auto rounded-[10px] border bg-muted p-[3px]">
+        <ToggleGroupItem value="month" className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('social.cal.month')}</ToggleGroupItem>
+        <ToggleGroupItem value="week" className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('social.cal.week')}</ToggleGroupItem>
       </ToggleGroup>
     </div>
   )
@@ -156,9 +164,9 @@ function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
         {q.isPending ? <Skeleton className="h-96" /> : (
           <>
-            <div className="hidden overflow-hidden rounded-lg border md:block">
+            <div className="hidden overflow-hidden rounded-[14px] border bg-card shadow-xs md:block">
               <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs text-muted-foreground">
-                {WEEKDAYS.map((w, i) => <div key={w} className="py-1.5">{w}{isWeek ? ` ${shown[i].getDate()}` : ''}</div>)}
+                {WEEKDAY_KEYS.map((wk, i) => <div key={wk} className="py-1.5">{t(wk)}{isWeek ? ` ${shown[i].getDate()}` : ''}</div>)}
               </div>
               <div className="grid grid-cols-7">
                 {shown.map((d) => {
@@ -173,7 +181,7 @@ function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
                         ? list.map((p) => <FullCard key={p.id} p={p} meta={meta(p)} onOpen={onOpen} lines={2} />)
                         : list.slice(0, 3).map((p) => <Pill key={p.id} p={p} meta={meta(p)} onOpen={onOpen} />)}
                       {!isWeek && list.length > 3 ? (
-                        <button type="button" onClick={() => setDayKey(k)} className="rounded px-1 text-[11px] text-primary hover:underline">+{list.length - 3} bài nữa</button>
+                        <button type="button" onClick={() => setDayKey(k)} className="rounded px-1 text-[11px] text-primary hover:underline">{t('social.cal.more', { n: list.length - 3 })}</button>
                       ) : null}
                     </div>
                   )
@@ -181,10 +189,10 @@ function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
               </div>
             </div>
             <div className="space-y-3 md:hidden">
-              {agenda.length === 0 ? <p className="text-sm text-muted-foreground">Không có bài nào trong {isWeek ? 'tuần' : 'tháng'} này.</p> : null}
+              {agenda.length === 0 ? <p className="text-sm text-muted-foreground">{isWeek ? t('social.cal.noPostsWeek') : t('social.cal.noPostsMonth')}</p> : null}
               {agenda.map(([k, list]) => (
                 <div key={k} className="space-y-1">
-                  <div className="text-xs font-medium text-muted-foreground">{new Date(k + 'T00:00').toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' })}</div>
+                  <div className="text-xs font-medium text-muted-foreground">{new Date(k + 'T00:00').toLocaleDateString(loc, { weekday: 'long', day: '2-digit', month: '2-digit' })}</div>
                   {list.map((p) => {
                     const m = meta(p)
                     return (
@@ -210,8 +218,8 @@ function Calendar({ channel, platform, setChannel, view, setView, onOpen }: {
       <Sheet open={!!dayKey} onOpenChange={(o) => { if (!o) setDayKey(null) }}>
         <SheetContent className="overflow-y-auto sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>{dayKey ? new Date(dayKey + 'T00:00').toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' }) : ''}</SheetTitle>
-            <SheetDescription>{dayList.length} bài</SheetDescription>
+            <SheetTitle>{dayKey ? new Date(dayKey + 'T00:00').toLocaleDateString(loc, { weekday: 'long', day: '2-digit', month: '2-digit' }) : ''}</SheetTitle>
+            <SheetDescription>{t('social.cal.postsCount', { n: dayList.length })}</SheetDescription>
           </SheetHeader>
           <div className="space-y-2 px-4 pb-4">
             {dayList.map((p) => <FullCard key={p.id} p={p} meta={meta(p)} onOpen={(x) => { setDayKey(null); onOpen(x) }} />)}
@@ -227,6 +235,7 @@ const PLATFORM_ORDER = ['facebook', 'instagram', 'youtube', 'tiktok', 'zalo']
 function FilterBar({ channel, platform, setChannel, setPlatform }: {
   channel: string; platform: string; setChannel: (id: string) => void; setPlatform: (p: string) => void
 }) {
+  const t = marketingI18n.useT()
   const { list } = useChMap()
   if (list.length === 0) return null
   const platforms = PLATFORM_ORDER.filter((x) => list.some((c) => c.platform === x))
@@ -234,9 +243,9 @@ function FilterBar({ channel, platform, setChannel, setPlatform }: {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={channel || 'all'} onValueChange={(v) => setChannel(v === 'all' ? '' : v)}>
-        <SelectTrigger className="h-9 w-full sm:w-72" aria-label="Fanpage hoặc kênh"><SelectValue placeholder="Fanpage/kênh" /></SelectTrigger>
+        <SelectTrigger className="h-9 w-full sm:w-72" aria-label={t('social.filter.pageChannelAria')}><SelectValue placeholder={t('social.filter.pageChannelPlaceholder')} /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">Tất cả fanpage/kênh</SelectItem>
+          <SelectItem value="all">{t('social.filter.allChannels')}</SelectItem>
           {shown.map((c) => (
             <SelectItem key={c.id} value={c.id}>
               <span className="flex min-w-0 items-center gap-1.5">
@@ -249,19 +258,20 @@ function FilterBar({ channel, platform, setChannel, setPlatform }: {
         </SelectContent>
       </Select>
       {platforms.length > 1 ? (
-        <ToggleGroup type="single" variant="outline" value={platform || 'all'} onValueChange={(v) => v && setPlatform(v === 'all' ? '' : v)} className="flex-wrap">
-          <ToggleGroupItem value="all" className="h-9 px-3">Tất cả</ToggleGroupItem>
-          {platforms.map((x) => <ToggleGroupItem key={x} value={x} className="h-9 px-3">{PLATFORM_NAME[x] ?? x}</ToggleGroupItem>)}
+        <ToggleGroup type="single" value={platform || 'all'} onValueChange={(v) => v && setPlatform(v === 'all' ? '' : v)} className="flex-wrap rounded-[10px] border bg-muted p-[3px]">
+          <ToggleGroupItem value="all" className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('common.all')}</ToggleGroupItem>
+          {platforms.map((x) => <ToggleGroupItem key={x} value={x} className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{platformName(x)}</ToggleGroupItem>)}
         </ToggleGroup>
       ) : null}
       {channel || platform ? (
-        <Button variant="ghost" className="h-9 px-2" onClick={() => { setChannel(''); setPlatform('') }}><X />Bỏ lọc</Button>
+        <Button variant="ghost" className="h-9 px-2" onClick={() => { setChannel(''); setPlatform('') }}><X />{t('social.filter.clear')}</Button>
       ) : null}
     </div>
   )
 }
 
 export function SocialPage() {
+  const t = marketingI18n.useT()
   const [params, setParams] = useSearchParams()
   const rawTab = params.get('tab')
   const tab = (TABS as readonly string[]).includes(rawTab ?? '') ? (rawTab as (typeof TABS)[number]) : 'overview'
@@ -275,17 +285,18 @@ export function SocialPage() {
     setParams((p) => { const n = new URLSearchParams(p); if (!v || v === def) n.delete(k); else n.set(k, v); return n }, { replace: true })
   return (
     <>
-      <PageHeader title="Social" description="Social Analytics: số liệu kênh, lịch và bài đăng."
+    <Page>
+      <PageTitle title={t('social.title')} description={t('social.description')}
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <ToggleGroup type="single" variant="outline" value={String(days)} onValueChange={(v) => v && set('days', v, '30')}>
-              {DAYS.map((d) => <ToggleGroupItem key={d} value={d} className="h-9 px-3">{d} ngày</ToggleGroupItem>)}
+            <ToggleGroup type="single" value={String(days)} onValueChange={(v) => v && set('days', v, '30')} className="rounded-[10px] border bg-muted p-[3px]">
+              {DAYS.map((d) => <ToggleGroupItem key={d} value={d} className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('common.daysCount', { n: d })}</ToggleGroupItem>)}
             </ToggleGroup>
             <NeedsYouButton days={days} onOpen={setPost} />
-            <SyncButton label="Lấy số liệu mới" />
+            <SyncButton label={t('social.fetchLatest')} />
           </div>
         } />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 lg:px-6">
+      <div className="flex flex-col gap-3">
         <ConnectionGate>
           <div className="shrink-0">
             <FilterBar channel={channel} platform={platform} setChannel={(id) => set('channel', id)}
@@ -297,12 +308,12 @@ export function SocialPage() {
                 return n
               }, { replace: true })} />
           </div>
-          <Tabs value={tab} onValueChange={(v) => set('tab', v, 'overview')} className="flex min-h-0 flex-1 flex-col gap-3">
-            <TabsList className="shrink-0 self-start">
-              <TabsTrigger value="overview">Tổng quan</TabsTrigger>
-              <TabsTrigger value="calendar">Lịch</TabsTrigger>
-              <TabsTrigger value="review">Kiểm duyệt</TabsTrigger>
-              <TabsTrigger value="posts">Bài đăng</TabsTrigger>
+          <Tabs value={tab} onValueChange={(v) => set('tab', v, 'overview')} className="flex flex-col gap-3">
+            <TabsList className="shrink-0 self-start rounded-[10px] border bg-muted p-[3px]">
+              <TabsTrigger value="overview">{t('social.tab.overview')}</TabsTrigger>
+              <TabsTrigger value="calendar">{t('social.tab.calendar')}</TabsTrigger>
+              <TabsTrigger value="review">{t('social.tab.review')}</TabsTrigger>
+              <TabsTrigger value="posts">{t('social.tab.posts')}</TabsTrigger>
             </TabsList>
             <TabsContent value="overview" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6"><OverviewTab days={days} channel={channel} platform={platform} setChannel={(id) => set('channel', id)} onOpen={setPost} /></TabsContent>
             <TabsContent value="calendar" className="flex min-h-0 flex-1 flex-col"><Calendar channel={channel} platform={platform} setChannel={(id) => set('channel', id)} view={view} setView={(v) => set('view', v, 'month')} onOpen={setPost} /></TabsContent>
@@ -311,6 +322,7 @@ export function SocialPage() {
           </Tabs>
         </ConnectionGate>
       </div>
+    </Page>
       <PostSheet post={post} onClose={() => setPost(null)} />
     </>
   )

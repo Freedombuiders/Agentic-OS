@@ -10,6 +10,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { brainI18n } from '@/i18n/brain'
+import { useLocale } from '@/lib/i18n'
 import { brainApi, brainKeys, errMsg, fmtDateTime, useGraph, useNoteInfo } from './brain-api'
 import { degrees, legend, neighbourhood } from './brain-graph'
 import { noteName } from './brain-links'
@@ -26,15 +28,16 @@ function Section({ icon: Icon, title, children }: { icon: typeof Link2; title: s
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>
 
 function LocalGraph({ folder, path, onOpen }: { folder: string; path: string; onOpen: (p: string) => void }) {
+  const t = brainI18n.useT()
   const g = useGraph(folder)
   const sub = useMemo(() => (g.data ? neighbourhood(g.data, path) : null), [g.data, path])
-  const groups = useMemo(() => (sub ? legend(sub, 'dir') : []), [sub])
+  const groups = useMemo(() => (sub ? legend(sub, 'none') : []), [sub])
   const deg = useMemo(() => (sub ? degrees(sub) : new Map<string, number>()), [sub])
   if (g.isLoading) return <Skeleton className="h-48 w-full" />
-  if (!sub || sub.nodes.length <= 1) return <Empty>Ghi chú này chưa nối với ghi chú nào.</Empty>
+  if (!sub || sub.nodes.length <= 1) return <Empty>{t('noteInfo.localGraphEmpty')}</Empty>
   return (
     <div className="h-52">
-      <GraphCanvas key={`${folder}:${path}`} graph={sub} by="dir" groups={groups} degree={deg} lit={null} gap={false} selected={path}
+      <GraphCanvas key={`${folder}:${path}`} graph={sub} by="none" groups={groups} degree={deg} lit={null} gap={false} selected={path}
         onSelect={(p) => { if (p && p !== path) onOpen(p) }} compact />
     </div>
   )
@@ -42,6 +45,8 @@ function LocalGraph({ folder, path, onOpen }: { folder: string; path: string; on
 
 /** Cột phải của màn Ghi chú: liên kết ngược, bot dùng hôm nay, lịch sử (hoàn tác), câu hỏi chưa trả lời, đồ thị nhỏ. */
 export function NoteInfo({ folder, path, onOpen }: { folder: string; path: string; onOpen: (p: string) => void }) {
+  const t = brainI18n.useT()
+  const locale = useLocale()
   const qc = useQueryClient()
   const info = useNoteInfo(folder, path)
   const [revert, setRevert] = useState<BrainCommit | null>(null)
@@ -50,7 +55,7 @@ export function NoteInfo({ folder, path, onOpen }: { folder: string; path: strin
     onSuccess: (f) => {
       qc.setQueryData(brainKeys.file(folder, path), f)
       void qc.invalidateQueries({ queryKey: brainKeys.noteInfo(folder, path) })
-      toast.success('Đã hoàn tác ghi chú')
+      toast.success(t('noteInfo.reverted'))
       setRevert(null)
     },
     onError: (e) => { toast.error(errMsg(e)); setRevert(null) },
@@ -58,64 +63,64 @@ export function NoteInfo({ folder, path, onOpen }: { folder: string; path: strin
 
   return (
     <div className="space-y-5">
-      <Section icon={Link2} title="Đồ thị quanh ghi chú"><LocalGraph folder={folder} path={path} onOpen={onOpen} /></Section>
+      <Section icon={Link2} title={t('noteInfo.localGraphTitle')}><LocalGraph folder={folder} path={path} onOpen={onOpen} /></Section>
       {info.isLoading ? <Skeleton className="h-40 w-full" /> : info.isError || !info.data ? (
-        <Empty>Không tải được thông tin ghi chú. {errMsg(info.error)}</Empty>
+        <Empty>{t('noteInfo.loadError', { msg: errMsg(info.error) })}</Empty>
       ) : (
         <>
-          <Section icon={ArrowDownToLine} title="Ghi chú trỏ tới đây">
+          <Section icon={ArrowDownToLine} title={t('noteInfo.backlinksTitle')}>
             {info.data.backlinks.length ? (
               <ul className="space-y-1">
                 {info.data.backlinks.map((b) => (
                   <li key={b}><Button variant="link" className="h-auto min-h-11 justify-start px-0 text-left md:min-h-0" onClick={() => onOpen(b)}>{noteName(b)}</Button></li>
                 ))}
               </ul>
-            ) : <Empty>Chưa có ghi chú nào trỏ tới.</Empty>}
+            ) : <Empty>{t('noteInfo.backlinksEmpty')}</Empty>}
           </Section>
 
-          <Section icon={Link2} title="Bot dùng hôm nay">
+          <Section icon={Link2} title={t('noteInfo.botsTitle')}>
             {info.data.bots.length ? (
               <ul className="space-y-2">
                 {info.data.bots.map((b) => (
                   <li key={b.id} className="flex flex-wrap items-center gap-1.5 text-sm">
                     <span className="font-medium">{b.name}</span>
-                    {b.paused ? <Badge variant="outline">Tạm dừng</Badge> : null}
-                    {b.read ? <Badge variant="secondary">Đọc</Badge> : null}
-                    {b.write ? <Badge variant="secondary">Ghi</Badge> : null}
-                    <span className="ml-auto text-xs text-muted-foreground">{b.hitsToday} trúng · {b.missesToday} hụt</span>
+                    {b.paused ? <Badge variant="outline">{t('noteInfo.botPaused')}</Badge> : null}
+                    {b.read ? <Badge variant="secondary">{t('noteInfo.botRead')}</Badge> : null}
+                    {b.write ? <Badge variant="secondary">{t('noteInfo.botWrite')}</Badge> : null}
+                    <span className="ml-auto text-xs text-muted-foreground">{t('noteInfo.botUsage', { hits: b.hitsToday, misses: b.missesToday })}</span>
                   </li>
                 ))}
               </ul>
-            ) : <Empty>Chưa bot nào có quyền với thư mục này.</Empty>}
+            ) : <Empty>{t('noteInfo.botsEmpty')}</Empty>}
           </Section>
 
-          <Section icon={History} title="Lịch sử">
+          <Section icon={History} title={t('noteInfo.historyTitle')}>
             {info.data.history.length ? (
               <ul className="space-y-2">
                 {info.data.history.map((c, i) => (
                   <li key={c.hash} className="flex items-start gap-2 text-sm">
                     <div className="min-w-0 flex-1">
                       <p className="break-words">{c.message}</p>
-                      <p className="text-xs text-muted-foreground">{fmtDateTime(c.at)} · {c.author}</p>
+                      <p className="text-xs text-muted-foreground">{fmtDateTime(c.at, locale)} · {c.author}</p>
                     </div>
-                    {i > 0 ? <Button size="sm" variant="outline" className="h-11 shrink-0 md:h-9" onClick={() => setRevert(c)}><Undo2 /> Hoàn tác</Button> : <Badge variant="outline">Hiện tại</Badge>}
+                    {i > 0 ? <Button size="sm" variant="outline" className="h-11 shrink-0 md:h-9" onClick={() => setRevert(c)}><Undo2 /> {t('noteInfo.revert')}</Button> : <Badge variant="outline">{t('noteInfo.current')}</Badge>}
                   </li>
                 ))}
               </ul>
-            ) : <Empty>Chưa có lịch sử. Lịch sử chỉ có khi thư mục là một kho git.</Empty>}
+            ) : <Empty>{t('noteInfo.historyEmpty')}</Empty>}
           </Section>
 
-          <Section icon={MessageCircleQuestion} title="Câu bot chưa trả lời được">
+          <Section icon={MessageCircleQuestion} title={t('noteInfo.questionsTitle')}>
             {info.data.questions.length ? (
               <ul className="space-y-1.5">
                 {info.data.questions.map((q) => (
                   <li key={q.question} className="text-sm">
                     <span className="break-words">{q.question}</span>
-                    <span className="ml-1 text-xs text-muted-foreground">({q.count} lần · {fmtDateTime(q.lastAt)})</span>
+                    <span className="ml-1 text-xs text-muted-foreground">({q.count}x · {fmtDateTime(q.lastAt, locale)})</span>
                   </li>
                 ))}
               </ul>
-            ) : <Empty>7 ngày qua không có câu nào bị thiếu kiến thức.</Empty>}
+            ) : <Empty>{t('noteInfo.questionsEmpty')}</Empty>}
           </Section>
         </>
       )}
@@ -123,15 +128,15 @@ export function NoteInfo({ folder, path, onOpen }: { folder: string; path: strin
       <AlertDialog open={!!revert} onOpenChange={(o) => { if (!o) setRevert(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Hoàn tác ghi chú về bản này?</AlertDialogTitle>
+            <AlertDialogTitle>{t('noteInfo.revertTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Nội dung ghi chú sẽ quay về bản &quot;{revert?.message}&quot; ({revert ? fmtDateTime(revert.at) : ''}). Việc hoàn tác cũng được ghi vào lịch sử nên có thể hoàn tác lại.
+              {t('noteInfo.revertDesc', { message: revert?.message ?? '', date: revert ? fmtDateTime(revert.at, locale) : '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Huỷ</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction disabled={doRevert.isPending} onClick={(e) => { e.preventDefault(); if (revert) doRevert.mutate(revert) }}>
-              {doRevert.isPending ? 'Đang hoàn tác…' : 'Hoàn tác'}
+              {doRevert.isPending ? t('noteInfo.reverting') : t('noteInfo.revert')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

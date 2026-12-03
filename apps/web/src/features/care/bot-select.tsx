@@ -10,7 +10,9 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import type { CareAiMode } from '@aios/shared'
-import { MODE_LABEL } from './care-api'
+import { useLocale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
+import { modeLabel } from './care-api'
 
 const NONE = '__none__'
 const GONE = '__gone__'
@@ -24,6 +26,7 @@ function Dot({ b }: { b: GenbotBot }) {
 
 /** Chọn bot GenBot; value = id hàng bảng bots (hoặc null = mặc định, nhãn do nơi gọi đặt). Bot chưa liên kết được liên kết khi chọn. */
 export function BotSelect({ value, onChange, noneLabel, id }: { value: string | null; onChange: (v: string | null) => void; noneLabel: string; id?: string }) {
+  const t = careI18n.useT()
   const bots = useGenbotBots()
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
@@ -39,7 +42,7 @@ export function BotSelect({ value, onChange, noneLabel, id }: { value: string | 
       onChange(r.id)
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setConfirm(b)
-      else toast.error(e instanceof Error ? e.message : 'Không liên kết được bot.')
+      else toast.error(e instanceof Error ? e.message : t('botSelect.linkError'))
     } finally {
       setBusy(false)
     }
@@ -61,22 +64,22 @@ export function BotSelect({ value, onChange, noneLabel, id }: { value: string | 
           <SelectItem value={NONE}>{noneLabel}</SelectItem>
           {list.map((b) => (
             <SelectItem key={b.id} value={b.id}>
-              <span className="flex items-center gap-2"><Dot b={b} />{b.name}{b.linked ? <Check className="size-3 text-muted-foreground" aria-label="Đã liên kết" /> : null}</span>
+              <span className="flex items-center gap-2"><Dot b={b} />{b.name}{b.linked ? <Check className="size-3 text-muted-foreground" aria-label={t('botSelect.linked')} /> : null}</span>
             </SelectItem>
           ))}
-          {current === GONE ? <SelectItem value={GONE}>Bot không còn trong GenBot</SelectItem> : null}
+          {current === GONE ? <SelectItem value={GONE}>{t('botSelect.gone')}</SelectItem> : null}
         </SelectContent>
       </Select>
-      {bots.isError ? <p className="mt-1 text-xs text-muted-foreground">{bots.error instanceof Error ? bots.error.message : 'Không lấy được danh sách bot GenBot.'}</p> : null}
+      {bots.isError ? <p className="mt-1 text-xs text-muted-foreground">{bots.error instanceof Error ? bots.error.message : t('botSelect.loadError')}</p> : null}
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Tạo khoá mới cho Founder Agentic OS?</AlertDialogTitle>
-            <AlertDialogDescription>Bot này đã bật Bot API cho app khác. Tạo khoá mới cho Founder Agentic OS? Khoá cũ sẽ ngừng chạy.</AlertDialogDescription>
+            <AlertDialogTitle>{t('botSelect.newKeyTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('botSelect.newKeyDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Huỷ</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { const b = confirm; setConfirm(null); if (b) void link(b, true) }}>Tạo khoá mới</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { const b = confirm; setConfirm(null); if (b) void link(b, true) }}>{t('botSelect.newKeyAction')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -85,13 +88,15 @@ export function BotSelect({ value, onChange, noneLabel, id }: { value: string | 
 }
 
 export function ModeSelect({ value, onChange, noneLabel, id }: { value: CareAiMode | null; onChange: (v: CareAiMode | null) => void; noneLabel?: string; id?: string }) {
+  const locale = useLocale()
+  const t = careI18n.useT()
   return (
     <Select value={value ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : (v as CareAiMode))}>
       <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         {noneLabel ? <SelectItem value={NONE}>{noneLabel}</SelectItem> : null}
-        <SelectItem value="on">Bot: {MODE_LABEL.on}</SelectItem>
-        <SelectItem value="off">Bot: {MODE_LABEL.off}</SelectItem>
+        <SelectItem value="on">{t('botSelect.modePrefix', { mode: modeLabel('on', locale) })}</SelectItem>
+        <SelectItem value="off">{t('botSelect.modePrefix', { mode: modeLabel('off', locale) })}</SelectItem>
       </SelectContent>
     </Select>
   )
