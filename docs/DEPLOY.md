@@ -1,6 +1,6 @@
 # Deploy Founder Agentic OS lên máy chạy 24/7 (Mac mini, Windows, VPS Ubuntu)
 
-Trạng thái: **G1, D1–D3 đã xong và đã commit; D7 (đăng nhập bằng mã) xong, chưa commit; D4–D6 chưa làm** (03/12/2026): đăng nhập qua GenBot (GB-SSO) hoặc bằng mã. Phần "Hướng dẫn" ghi rõ bước nào
+Trạng thái: **G1, D1–D3 đã xong và đã commit; D7 (đăng nhập bằng mã) xong, đã commit; D4–D6 chưa làm** (03/12/2026): đăng nhập qua GenBot (GB-SSO) hoặc bằng mã. Phần "Hướng dẫn" ghi rõ bước nào
 cần code mới **(sau G1/D1)**.
 
 ## 1. Mục tiêu
@@ -146,7 +146,7 @@ Cho người muốn vào nhanh bằng một mã kiểu `123456`, không cần t�
 
 | Mã | Việc | Chỗ chính | Trạng thái |
 |---|---|---|---|
-| **D7** | Đăng nhập bằng mã (mục 4.4) | `apps/server/src/auth/passcode*.ts`, web `/dang-nhap`, Cài đặt › Mã đăng nhập | xong 03/12 (chưa commit) |
+| **D7** | Đăng nhập bằng mã (mục 4.4) | `apps/server/src/auth/passcode*.ts`, web `/dang-nhap`, Cài đặt › Mã đăng nhập | xong 03/12, đã commit |
 | **G1** | GenBot GB-SSO: trang `/sso/authorize`, `/api/genbot/sso/{authorize,token,session,logout}`, danh sách redirect (`--sso-redirect`, `OMB_SSO_REDIRECTS`), quay lại đúng chỗ sau đăng nhập; GB-EMBED nhận origin https qua `--embed-origin` | GenBot `desktop/server/genbot-sso.ts`, `genbot-embed.ts`, `src/pair/*`, `docs/sso.md` | xong 03/12, đã commit |
 | **D1** | AIOS đăng nhập qua GenBot: `/api/auth/{login,callback,me,logout}`, bảng `auth_sessions`, middleware mọi `/api/*` trừ `health`, `auth`, `mcp`; hỏi lại GenBot 5 phút/lần; phân quyền 2 vai trò. Web: tự chuyển sang đăng nhập, menu người dùng, ẩn menu Quản trị, trang `/dang-nhap` | `apps/server/src/auth/*`, `app.ts`; `apps/web` | xong 03/12, đã commit |
 | **D2** | `AIOS_PUBLIC_URL`, chống CSRF theo `Origin`, header bảo mật, nhận diện "gọi thẳng trên máy" | `apps/server/src/auth/*` | xong cùng D1 |
