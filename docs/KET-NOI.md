@@ -58,6 +58,7 @@ Cộng thêm: kiểm tra sức khoẻ định kỳ (30 phút), thẻ đỏ có n
 | Apify | `https://mcp.apify.com` | 401 → API token (Bearer) |
 | Rocket AI | `https://aios.rocketai.dev/api/mcp` | 401 → token `cbx_key_…` (Bearer). Để trống ô token thì dùng lại token đã lưu ở Marketing (`marketing.rocket.token`). 93 tool, phân loại tay đủ cả 93 |
 | 79AI (Gommo) | `https://api.gommo.net/api/v2/gommo-mcp/5435bvbv435` | 200 cả khi không key: `initialize`, `tools/list` mở; `tools/call` thiếu key trả `isError` "Authorization required". Key dán vào ô → `Authorization: Bearer …`. Mẫu khai `checkTool: gommo.credit_balance` để key sai báo lỗi ngay. 14 tool; tạo ảnh/video/nhạc tốn credit → nguy hiểm |
+| ElevenLabs | stdio `uvx elevenlabs-mcp` (bản 1.30.0, 27 tool) | Key dán vào ô → biến `ELEVENLABS_API_KEY`; ô tuỳ chọn `ELEVENLABS_MCP_BASE_PATH` (mặc định file ra `~/Desktop`). `checkTool: check_subscription`. Máy chủ online `https://api.us.elevenlabs.io/v1/mcp` có OAuth nhưng **không DCR** (chỉ client_id cấp sẵn hoặc client_id metadata document) nên AIOS chưa dùng. Giọng đọc gắn ở nhân vật Marketing theo ngôn ngữ (`voiceByLang`), `video_context {language:"en"}` trả voice_id và dặn bot gọi `elevenlabs__text_to_speech` |
 
 Ghi chú: AS có path (Higgsfield `…/_clerk`) phải thử cả `https://host/.well-known/oauth-authorization-server/_clerk`
 (RFC 8414) lẫn `https://host/_clerk/.well-known/oauth-authorization-server`, rồi `openid-configuration` cùng hai kiểu đó.

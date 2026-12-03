@@ -111,6 +111,41 @@ export const CATALOG: ConnectorTemplate[] = [
     risk: 'Mỗi lần tạo ảnh/video tốn credit TopView của bạn. Bot có thể tạo nhiều bản liên tiếp.',
   },
   {
+    // Máy chủ chính thức elevenlabs-mcp (Python, chạy bằng uvx), kiểm 03/12/2026 bản 1.30.0: 27 tool.
+    id: 'elevenlabs', name: 'ElevenLabs', domain: 'elevenlabs.io', color: '#000000', category: 'sang-tao',
+    tagline: 'Bot đọc thoại, chép lời, tạo hiệu ứng âm thanh, nhạc nền và tìm giọng bằng tài khoản ElevenLabs của bạn.',
+    description: 'Nối ElevenLabs để bot chuyển chữ thành giọng nói, chép lời từ file ghi âm, tách giọng khỏi tạp âm, đổi giọng, tạo SFX và nhạc nền cho video. File âm thanh lưu trên máy này (mặc định ~/Desktop, đổi ở ô Thư mục lưu file). Mặc định ở mức Ghi nháp vì tạo âm thanh là việc chính.',
+    status: 'ready', transport: 'stdio', command: 'uvx', args: ['elevenlabs-mcp'],
+    auth: {
+      type: 'apikey',
+      fields: [
+        { key: 'api_key', label: 'API key ElevenLabs', placeholder: 'sk_…', secret: true, env: 'ELEVENLABS_API_KEY' },
+        { key: 'base_path', label: 'Thư mục lưu file', placeholder: '~/Desktop (mặc định), vd ~/Movies/elevenlabs', secret: false, optional: true, env: 'ELEVENLABS_MCP_BASE_PATH' },
+      ],
+    },
+    requires: 'uv (lệnh uvx)',
+    steps: [
+      { text: 'Tạo API key trong ElevenLabs › Developers › API Keys (chọn quyền cần dùng).', link: 'https://elevenlabs.io/app/developers/api-keys', linkLabel: 'Mở trang API key' },
+      { text: 'Dán key vào ô bên dưới rồi bấm Kết nối. Máy cần uv; lần đầu uvx tải gói elevenlabs-mcp mất chừng một phút. AIOS gọi thử xem gói cước để chắc key đúng.' },
+    ],
+    docsUrl: 'https://github.com/elevenlabs/elevenlabs-mcp', defaultPerm: 'draft',
+    checkTool: 'check_subscription',
+    toolMeta: {
+      read: [
+        'check_subscription', 'list_models', 'search_voices', 'get_voice', 'search_voice_library', 'list_agents', 'get_agent',
+        'list_conversations', 'get_conversation', 'list_phone_numbers', 'create_composition_plan',
+      ],
+      // Tạo âm thanh tốn credit nhưng là việc chính (như Higgsfield): mở từ Ghi nháp.
+      write: [
+        'text_to_speech', 'speech_to_text', 'text_to_sound_effects', 'speech_to_speech', 'isolate_audio', 'text_to_voice',
+        'compose_music', 'video_to_music', 'upload_music_for_inpainting', 'simulate_conversation', 'play_audio',
+      ],
+      // Nhân bản giọng, thêm giọng vào thư viện, tạo agent, gọi điện thật: chỉ Toàn quyền.
+      danger: ['voice_clone', 'create_voice_from_preview', 'create_agent', 'add_knowledge_base_to_agent', 'make_outbound_call'],
+    },
+    risk: 'Mỗi lần đọc thoại, chép lời, tạo SFX/nhạc trừ credit ElevenLabs của bạn. Ở mức Toàn quyền bot còn nhân bản giọng, tạo agent và gọi điện thật tới số khách.',
+  },
+  {
     id: 'webflow', name: 'Webflow', domain: 'webflow.com', color: '#146EF5', category: 'marketing',
     tagline: 'Bot xem và chỉnh nội dung (CMS, trang) của website Webflow.',
     description: 'Nối Webflow để bot đọc site, bộ sưu tập và soạn bài. Còn mới nên một số công cụ có thể đổi.',

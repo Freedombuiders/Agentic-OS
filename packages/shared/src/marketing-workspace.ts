@@ -14,6 +14,17 @@ export const VOICE_PROVIDER_LABELS: Record<VoiceProvider, string> = {
   heygen: 'HeyGen',
   other: 'Khác',
 };
+/** Ngôn ngữ video: mỗi nhân vật chọn một giọng mặc định cho từng ngôn ngữ (vd VieNeu cho tiếng Việt, ElevenLabs cho tiếng Anh). */
+export const VOICE_LANGUAGES = ['vi', 'en'] as const;
+export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number];
+export const VOICE_LANGUAGE_LABELS: Record<VoiceLanguage, string> = { vi: 'Tiếng Việt', en: 'Tiếng Anh' };
+/** Mã ngôn ngữ ghi tay ("vi-VN", "English") → vi/en; không nhận ra thì null. */
+export function voiceLang(raw: string | null | undefined): VoiceLanguage | null {
+  const s = (raw ?? '').trim().toLowerCase();
+  if (/^(vi|vn|viet|tiếng việt|tieng viet)/.test(s)) return 'vi';
+  if (/^(en|eng|english|tiếng anh|tieng anh)/.test(s)) return 'en';
+  return null;
+}
 export const personaLookSchema = z.object({
   id: workspaceIdSchema, name: text(120).min(1, 'Nhập tên diện mạo'), kind: z.enum(['cartoon', 'comic', 'heygen', 'photo']),
   aspect: z.enum(['9:16', '16:9', '1:1', '4:5']), description: text(),
@@ -32,6 +43,8 @@ export const marketingPersonaSchema = z.object({
   photos: z.array(brainRefSchema).max(60).default([]),
   looks: z.array(personaLookSchema).max(30).default([]), voices: z.array(personaVoiceSchema).max(30).default([]),
   defaultVoiceId: workspaceIdSchema.nullable().default(null),
+  /** Giọng mặc định theo ngôn ngữ video. Trống thì lấy giọng đầu tiên cùng ngôn ngữ, rồi tới defaultVoiceId. */
+  voiceByLang: z.object({ vi: workspaceIdSchema.nullable().default(null), en: workspaceIdSchema.nullable().default(null) }).default({ vi: null, en: null }),
 });
 export type MarketingPersona = z.infer<typeof marketingPersonaSchema>;
 export type PersonaLook = z.infer<typeof personaLookSchema>;
@@ -131,6 +144,8 @@ export const workspaceWriteSchema = z.object({ folderId: workspaceIdSchema, expe
 export const videoSelectionSchema = z.object({
   folderId: workspaceIdSchema, brandId: workspaceIdSchema,
   channelId: text(200).optional(), personaId: workspaceIdSchema.nullable().optional(), lookId: workspaceIdSchema.optional(), voiceId: workspaceIdSchema.optional(),
+  /** Ngôn ngữ lời thoại. Chưa chọn giọng thì lấy giọng mặc định của nhân vật cho ngôn ngữ này. */
+  language: z.enum(VOICE_LANGUAGES).optional(),
   aspect: z.enum(['9:16', '16:9', '1:1', '4:5']).default('9:16'),
 });
 export type VideoSelection = z.infer<typeof videoSelectionSchema>;
