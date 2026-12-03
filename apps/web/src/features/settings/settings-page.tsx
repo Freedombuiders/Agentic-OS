@@ -1,26 +1,59 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Palette, Plug, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Page, PageTitle } from '@/components/page-header'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { shellI18n } from '@/i18n/shell'
 import { api } from '@/lib/api'
 import type { HealthResponse } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { ComposioCard } from './composio-card'
-import { ThemeCard } from './theme-card'
+import { SubscriptionsSection } from './subscriptions-section'
 
-const TABS = ['integrations', 'system', 'appearance'] as const
-type SettingsTab = (typeof TABS)[number]
+const GROUPS = [
+  { titleKey: 'settings.group.you', items: [{ id: 'general', labelKey: 'settings.tab.general' }] },
+  {
+    titleKey: 'settings.group.workspace',
+    items: [
+      { id: 'engine', labelKey: 'settings.tab.engine' },
+      { id: 'integrations', labelKey: 'settings.tab.integrations' },
+    ],
+  },
+  {
+    titleKey: 'settings.group.accountData',
+    items: [
+      { id: 'subscriptions', labelKey: 'settings.tab.subscriptions' },
+      { id: 'data', labelKey: 'settings.tab.data' },
+    ],
+  },
+] as const
+const IDS: string[] = GROUPS.flatMap((g) => g.items.map((i) => i.id))
+const LEGACY: Record<string, string> = { system: 'engine' }
+
+const CARD = 'rounded-[14px] border bg-card shadow-xs'
+
+function Block({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
+  return (
+    <div className={cn(CARD, 'space-y-3 p-5')}>
+      <div>
+        <p className="font-semibold">{title}</p>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+      {children}
+    </div>
+  )
+}
 
 export function SettingsPage() {
+  const t = shellI18n.useT()
   const [params, setParams] = useSearchParams()
-  const raw = params.get('tab')
-  const tab: SettingsTab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as SettingsTab) : 'integrations'
-  const changeTab = (next: string) => setParams(next === 'integrations' ? {} : { tab: next })
+  const raw = LEGACY[params.get('tab') ?? ''] ?? params.get('tab') ?? ''
+  const tab = IDS.includes(raw) ? raw : 'general'
+  const pick = (id: string) => setParams(id === 'general' ? {} : { tab: id })
 
   const [url, setUrl] = useState('http://127.0.0.1:8800')
   const [checking, setChecking] = useState(false)
@@ -29,81 +62,99 @@ export function SettingsPage() {
     setChecking(true)
     try {
       const h = await api<HealthResponse>('/health')
-      if (h.genbot.reachable) toast.success(`GenBot đang chạy tại ${h.genbot.baseUrl}`)
-      else toast.error(h.genbot.error ?? 'Chưa gọi được GenBot')
+      if (h.genbot.reachable) toast.success(t('settings.engine.ok', { url: h.genbot.baseUrl }))
+      else toast.error(h.genbot.error ?? t('settings.engine.unreachable'))
     } catch (e) {
-      toast.error(e instanceof Error ? `Server Founder Agentic OS chưa trả lời: ${e.message}` : 'Server Founder Agentic OS chưa trả lời')
+      toast.error(e instanceof Error ? t('settings.engine.serverDownMsg', { msg: e.message }) : t('settings.engine.serverDown'))
     } finally {
       setChecking(false)
     }
   }
 
   return (
-    <Tabs value={tab} onValueChange={changeTab} className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-4 lg:px-6">
-      <TabsList aria-label="Danh mục cài đặt" className="h-9 max-w-full shrink-0 self-start overflow-x-auto">
-        <TabsTrigger value="integrations" className="px-3">
-          <Plug aria-hidden />
-          Kết nối kênh
-        </TabsTrigger>
-        <TabsTrigger value="system" className="px-3">
-          <Server aria-hidden />
-          GenBot & Dữ liệu
-        </TabsTrigger>
-        <TabsTrigger value="appearance" className="px-3">
-          <Palette aria-hidden />
-          Giao diện
-        </TabsTrigger>
-      </TabsList>
+    <Page>
+      <PageTitle title={t('settings.title')} description={t('settings.description')} />
+      <div className="flex flex-wrap items-start gap-[22px]">
+        <nav aria-label={t('settings.navAria')} className={cn(CARD, 'w-full shrink-0 space-y-4 p-3 md:w-[220px]')}>
+          {GROUPS.map((g) => (
+            <div key={g.titleKey} className="space-y-0.5">
+              <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{t(g.titleKey)}</p>
+              {g.items.map((it) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  onClick={() => pick(it.id)}
+                  aria-current={tab === it.id ? 'page' : undefined}
+                  className={cn('block w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors', tab === it.id ? 'bg-tint font-semibold text-tint-foreground' : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground')}
+                >
+                  {t(it.labelKey)}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
 
-      <TabsContent value="integrations" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
-        <div className="grid max-w-3xl gap-4">
-          <Card>
-            <CardHeader><CardTitle>Thương hiệu, kênh & nhân vật</CardTitle><CardDescription>Thiết lập nguồn Marketing trong Brain để dùng khi viết nội dung và tạo video.</CardDescription></CardHeader>
-            <CardContent><Button variant="outline" asChild><Link to="/marketing/setup">Mở thiết lập Marketing</Link></Button></CardContent>
-          </Card>
-          <ComposioCard />
-          <Card>
-            <CardHeader>
-              <CardTitle>Zalo</CardTitle>
-              <CardDescription>Sẽ làm ở giai đoạn P2.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center gap-3">
-              <Switch id="zalo-consent" disabled />
-              <Label htmlFor="zalo-consent">Đồng ý điều khoản thư viện Zalo không chính thức (AGPL)</Label>
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent>
-
-      <TabsContent value="system" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
-        <div className="grid max-w-3xl gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Kết nối GenBot</CardTitle>
-              <CardDescription>Địa chỉ Bot API của GenBot trên máy này.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Label htmlFor="genbot-url">Địa chỉ</Label>
-              <div className="flex gap-2">
-                <Input id="genbot-url" value={url} onChange={(e) => setUrl(e.target.value)} />
-                <Button onClick={check} disabled={checking}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra'}</Button>
+        <div className="min-w-0 flex-[1_1_480px] space-y-4">
+          {tab === 'general' && (
+            <>
+              <div>
+                <h2 className="text-lg font-semibold">{t('settings.tab.general')}</h2>
+                <p className="text-sm text-muted-foreground">{t('settings.general.sub')}</p>
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Dữ liệu</CardTitle>
-              <CardDescription>Dữ liệu cũ ở old/data, sẽ chuyển ở P2.</CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
-      </TabsContent>
+              <Block title={t('settings.general.languageTitle')} description={t('settings.general.languageDesc')}>
+                <LanguageSwitcher className="w-fit" />
+              </Block>
+              <Block title={t('settings.general.brandTitle')} description={t('settings.general.brandDesc')}>
+                <Button variant="outline" asChild><Link to="/marketing/setup">{t('settings.general.brandBtn')}</Link></Button>
+              </Block>
+            </>
+          )}
 
-      <TabsContent value="appearance" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
-        <div className="max-w-5xl">
-          <ThemeCard />
+          {tab === 'engine' && (
+            <>
+              <div>
+                <h2 className="text-lg font-semibold">{t('settings.tab.engine')}</h2>
+                <p className="text-sm text-muted-foreground">{t('settings.engine.sub')}</p>
+              </div>
+              <Block title={t('settings.engine.connTitle')} description={t('settings.engine.connDesc')}>
+                <Label htmlFor="genbot-url">{t('settings.engine.address')}</Label>
+                <div className="flex gap-2">
+                  <Input id="genbot-url" value={url} onChange={(e) => setUrl(e.target.value)} />
+                  <Button onClick={check} disabled={checking}>{checking ? t('settings.engine.checking') : t('settings.engine.check')}</Button>
+                </div>
+              </Block>
+            </>
+          )}
+
+          {tab === 'integrations' && (
+            <>
+              <div>
+                <h2 className="text-lg font-semibold">{t('settings.tab.integrations')}</h2>
+                <p className="text-sm text-muted-foreground">{t('settings.int.sub')}</p>
+              </div>
+              <Block title={t('settings.int.toolsTitle')} description={t('settings.int.toolsDesc')}>
+                <Button variant="outline" asChild><Link to="/connections">{t('settings.int.toolsBtn')}</Link></Button>
+              </Block>
+              <ComposioCard />
+              <Block title="Zalo" description={t('settings.int.zaloDesc')}>
+                <div className="flex items-center gap-3">
+                  <Switch id="zalo-consent" disabled />
+                  <Label htmlFor="zalo-consent">{t('settings.int.zaloTerms')}</Label>
+                </div>
+              </Block>
+            </>
+          )}
+
+          {tab === 'subscriptions' && <SubscriptionsSection />}
+
+          {tab === 'data' && (
+            <>
+              <div><h2 className="text-lg font-semibold">{t('settings.tab.data')}</h2></div>
+              <Block title={t('settings.tab.data')} description={t('settings.data.desc')} />
+            </>
+          )}
         </div>
-      </TabsContent>
-    </Tabs>
+      </div>
+    </Page>
   )
 }

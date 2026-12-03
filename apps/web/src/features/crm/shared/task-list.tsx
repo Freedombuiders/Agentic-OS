@@ -1,8 +1,10 @@
-// Danh sách việc cần làm + thêm nhanh, tích xong, sửa hạn. Truyền TaskQuery; id trong query được gắn vào việc mới.
+// List việc cần làm + thêm nhanh, tích xong, sửa hạn. Truyền TaskQuery; id trong query được gắn vào việc mới.
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CrmTask } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -13,17 +15,18 @@ import { Empty, useConfirm } from '../ui/common'
 import { errMsg } from './util'
 
 export function TaskList({ query, canAdd = true, showContact = false }: { query: TaskQuery; canAdd?: boolean; showContact?: boolean }) {
+  const t = crmI18n.useT()
   const { settings } = useCrmSettings()
   const list = useTasks({ scope: 'all', ...query })
   const [title, setTitle] = useState('')
   const [due, setDue] = useState(() => today())
   const confirm = useConfirm()
-  const add = useCrmMutation(crmApi.createTask, { success: 'Đã thêm việc.' })
+  const add = useCrmMutation(crmApi.createTask, { success: t('tasks.added') })
   const upd = useCrmMutation(crmApi.updateTask)
   const del = useCrmMutation(crmApi.deleteTask)
 
   const submit = () => {
-    if (!title.trim()) return toast.error('Nhập tên việc.')
+    if (!title.trim()) return toast.error(t('tasks.enterTitle'))
     add.mutate([{ title: title.trim(), dueAt: due, owner: query.owner ?? settings.userName, contactId: query.contactId ?? null, companyId: query.companyId ?? null, dealId: query.dealId ?? null }], {
       onSuccess: () => setTitle(''),
     })
@@ -35,31 +38,31 @@ export function TaskList({ query, canAdd = true, showContact = false }: { query:
     <div className="space-y-2">
       {canAdd && (
         <div className="flex flex-wrap gap-1.5">
-          <Input className="min-w-40 flex-1" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="Việc cần làm, VD: gọi lại báo giá" />
+          <Input className="min-w-40 flex-1" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder={t('tasks.quickPlaceholder')} />
           <Input className="w-36" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           <Button size="sm" className="h-9" disabled={add.isPending} onClick={submit}>
-            Thêm
+            {t('common.add')}
           </Button>
         </div>
       )}
       {list.isLoading ? (
-        <p className="text-sm text-muted-foreground">Đang tải…</p>
+        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : list.isError ? (
-        <p className="text-sm text-destructive">Không tải được việc: {errMsg(list.error)}</p>
+        <p className="text-sm text-destructive">{t('tasks.loadError', { error: errMsg(list.error) })}</p>
       ) : !items.length ? (
-        <Empty>Chưa có việc nào.</Empty>
+        <Empty>{t('tasks.empty')}</Empty>
       ) : (
         <ul className="divide-y rounded-lg border">
-          {items.map((t) => (
+          {items.map((item) => (
             <TaskRow
-              key={t.id}
-              t={t}
-              overdue={!t.doneAt && !!t.dueAt && t.dueAt.slice(0, 10) < t0}
+              key={item.id}
+              task={item}
+              overdue={!item.doneAt && !!item.dueAt && item.dueAt.slice(0, 10) < t0}
               showContact={showContact}
-              onToggle={() => upd.mutate([t.id, { doneAt: t.doneAt ? null : nowIso() }])}
-              onDue={(v) => upd.mutate([t.id, { dueAt: v }])}
+              onToggle={() => upd.mutate([item.id, { doneAt: item.doneAt ? null : nowIso() }])}
+              onDue={(v) => upd.mutate([item.id, { dueAt: v }])}
               onDelete={async () => {
-                if (await confirm.ask({ title: 'Xoá việc này?', description: t.title, danger: true, confirmText: 'Xoá' })) del.mutate([t.id])
+                if (await confirm.ask({ title: t('tasks.deleteTitle'), description: item.title, danger: true, confirmText: t('common.delete') })) del.mutate([item.id])
               }}
             />
           ))}
@@ -70,26 +73,28 @@ export function TaskList({ query, canAdd = true, showContact = false }: { query:
   )
 }
 
-function TaskRow({ t, overdue, showContact, onToggle, onDue, onDelete }: { t: CrmTask; overdue: boolean; showContact: boolean; onToggle: () => void; onDue: (v: string) => void; onDelete: () => void }) {
+function TaskRow({ task, overdue, showContact, onToggle, onDue, onDelete }: { task: CrmTask; overdue: boolean; showContact: boolean; onToggle: () => void; onDue: (v: string) => void; onDelete: () => void }) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   return (
     <li className="flex items-center gap-2 px-2.5 py-1.5 text-sm">
-      <Checkbox checked={!!t.doneAt} onCheckedChange={onToggle} aria-label="Xong" />
+      <Checkbox checked={!!task.doneAt} onCheckedChange={onToggle} aria-label={task.doneAt ? t('tasks.undoDone') : t('tasks.markDone')} />
       <div className="min-w-0 flex-1">
-        <p className={cn('truncate', t.doneAt && 'text-muted-foreground line-through')}>{t.title}</p>
-        {showContact && t.contactName && <p className="text-[11px] text-muted-foreground">{t.contactName}</p>}
+        <p className={cn('truncate', task.doneAt && 'text-muted-foreground line-through')}>{task.title}</p>
+        {showContact && task.contactName && <p className="text-[11px] text-muted-foreground">{task.contactName}</p>}
       </div>
-      {t.doneAt ? (
-        <span className="text-xs text-muted-foreground">{dateVi(t.dueAt)}</span>
+      {task.doneAt ? (
+        <span className="text-xs text-muted-foreground">{dateVi(task.dueAt, locale)}</span>
       ) : (
         <input
           type="date"
-          value={t.dueAt.slice(0, 10)}
+          value={task.dueAt.slice(0, 10)}
           onChange={(e) => e.target.value && onDue(e.target.value)}
           className={cn('w-32 rounded border bg-transparent px-1.5 py-0.5 text-xs', overdue && 'border-destructive/50 font-medium text-destructive')}
-          title={overdue ? 'Quá hạn' : 'Hạn'}
+          title={overdue ? t('tasks.overdue') : t('tasks.due')}
         />
       )}
-      <Button variant="ghost" size="icon-xs" aria-label="Xoá" onClick={onDelete}>
+      <Button variant="ghost" size="icon-xs" aria-label={t('common.delete')} onClick={onDelete}>
         <Trash2 />
       </Button>
     </li>

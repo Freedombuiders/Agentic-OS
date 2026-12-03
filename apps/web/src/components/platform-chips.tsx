@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { shellI18n } from '@/i18n/shell'
 import { PlatformIcon, PLATFORM_META, type SocialPlatform } from '@/components/social-icons'
 
 export const PLATFORM_ORDER: SocialPlatform[] = ['youtube', 'tiktok', 'facebook', 'linkedin', 'instagram', 'douyin']
@@ -28,14 +29,15 @@ interface Props {
 
 /** Nhóm nút icon mạng xã hội để lọc: chọn nhiều, không chọn gì = tất cả. */
 export function PlatformChips({ value, onChange, onToggle, counts, labelSelected = true, className }: Props) {
+  const t = shellI18n.useT()
   const base = 'inline-flex h-9 items-center gap-1.5 px-2.5 text-sm font-medium outline-none transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring'
   const toggle = onToggle ?? ((p: SocialPlatform) => onChange(togglePlatform(value, p)))
   const shown = PLATFORM_ORDER
   const total = counts ? Object.values(counts).reduce((a, b) => a + (b ?? 0), 0) : null
   return (
-    <div role="group" aria-label="Lọc theo mạng xã hội" className={cn('flex items-center divide-x overflow-hidden rounded-md border bg-background', className)}>
+    <div role="group" aria-label={t('platform.filterAria')} className={cn('flex items-center divide-x overflow-hidden rounded-md border bg-background', className)}>
       <button type="button" aria-pressed={value.length === 0} onClick={() => onChange([])} className={cn(base, value.length === 0 ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent')}>
-        Tất cả{total !== null ? <span className="tabular-nums opacity-70">{total}</span> : null}
+        {t('platform.all')}{total !== null ? <span className="tabular-nums opacity-70">{total}</span> : null}
       </button>
       {shown.map((p) => {
         const on = value.includes(p)

@@ -1,6 +1,8 @@
 // Trang CRM: một trang nhiều tab (?tab=), chọn tab bằng mục con "CRM" trên thanh bên. Dữ liệu ở SQLite (crm_*).
 import type { ComponentType } from 'react'
 import { useSearchParams } from 'react-router'
+import { PageTitle } from '@/components/page-header'
+import { crmI18n } from '@/i18n/crm'
 import { CRM_TABS, type CrmTab } from './routes'
 import { OverviewScreen } from './screens/overview'
 import { ContactsScreen } from './screens/contacts'
@@ -23,12 +25,14 @@ const SCREENS: Record<CrmTab, ComponentType> = {
 }
 
 export function CrmPage() {
+  const t = crmI18n.useT()
   const [params] = useSearchParams()
   const raw = params.get('tab')
-  const tab: CrmTab = CRM_TABS.some((t) => t.id === raw) ? (raw as CrmTab) : 'tong-quan'
+  const tab: CrmTab = CRM_TABS.some((item) => item.id === raw) ? (raw as CrmTab) : 'tong-quan'
   const Screen = SCREENS[tab]
   return (
-    <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 lg:px-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 px-3 pt-2.5 pb-2.5 lg:px-5">
+      <PageTitle title={t(`tab.${tab}`)} description={t(`desc.${tab}`)} />
       <Screen key={tab} />
     </div>
   )

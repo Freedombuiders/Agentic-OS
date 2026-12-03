@@ -1,19 +1,24 @@
 // Định dạng số/tiền/ngày — port từ plugin 10X Tony Business Growth OS (ze, Fe, Nt, Ri, De, rt, Ot, Ne, _i…).
+import { getLocale, intlLocale, type Locale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
 
-export const NOT_ENOUGH = 'Chưa đủ dữ liệu'
+export const NOT_ENOUGH = 'Not enough data'
 
-/** 1.234.567 ₫ */
-export function money(v: number | null | undefined, empty = NOT_ENOUGH): string {
-  return v == null || !Number.isFinite(v) ? empty : `${Math.round(v).toLocaleString('vi-VN')} ₫`
+/** 1.234.567 ₫ (VI) / 1,234,567 ₫ (EN) */
+export function money(v: number | null | undefined, empty?: string, locale: Locale = getLocale()): string {
+  if (v == null || !Number.isFinite(v)) return empty ?? crmI18n.t('common.notEnoughData', undefined, locale)
+  return `${Math.round(v).toLocaleString(intlLocale(locale))} ₫`
 }
 
-export function num(v: number | null | undefined, digits = 0, empty = NOT_ENOUGH): string {
-  return v == null || !Number.isFinite(v) ? empty : v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: digits })
+export function num(v: number | null | undefined, digits = 0, empty?: string, locale: Locale = getLocale()): string {
+  if (v == null || !Number.isFinite(v)) return empty ?? crmI18n.t('common.notEnoughData', undefined, locale)
+  return v.toLocaleString(intlLocale(locale), { minimumFractionDigits: 0, maximumFractionDigits: digits })
 }
 
-/** 0.125 → 12,5% */
-export function pct(v: number | null | undefined, digits = 1, empty = NOT_ENOUGH): string {
-  return v == null || !Number.isFinite(v) ? empty : `${(v * 100).toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`
+/** 0.125 → 12,5% (VI) / 12.5% (EN) */
+export function pct(v: number | null | undefined, digits = 1, empty?: string, locale: Locale = getLocale()): string {
+  if (v == null || !Number.isFinite(v)) return empty ?? crmI18n.t('common.notEnoughData', undefined, locale)
+  return `${(v * 100).toLocaleString(intlLocale(locale), { maximumFractionDigits: digits })}%`
 }
 
 /** Đọc số tiền gõ tay: "3 tỷ", "150tr", "2.500.000", "1,5 triệu", "500k". null = trống, NaN = không hiểu. */
@@ -37,7 +42,7 @@ export function parseMoney(v: string | number | null | undefined): number | null
   const commas = (t.match(/,/g) ?? []).length
   let s: string
   if (dots && commas) s = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')
-  else if (commas) s = commas === 1 ? t.replace(',', '.') : t.replace(/,/g, '')
+  else if (commas) s = commas > 1 || /^\d{1,3},\d{3}$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.')
   else if (dots) s = dots > 1 || /^\d{1,3}\.\d{3}$/.test(t) ? t.replace(/\./g, '') : t
   else s = t
   const n = Number(s)
@@ -64,19 +69,23 @@ export function inRange(v: string | null | undefined, from?: string, to?: string
   return (!from || d >= from) && (!to || d <= to)
 }
 
-/** 2026-11-26 → 26/11/2026 */
-export function dateVi(v: string | null | undefined): string {
+/** 2026-11-26 → 26/11/2026 (VI) / Nov 26, 2026 (EN) */
+export function dateVi(v: string | null | undefined, locale: Locale = getLocale()): string {
   if (!v) return ''
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v)
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : v
+  if (!m) return v
+  if (locale === 'vi') return `${m[3]}/${m[2]}/${m[1]}`
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString(intlLocale(locale), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export function dateTimeVi(v: string | null | undefined): string {
+export function dateTimeVi(v: string | null | undefined, locale: Locale = getLocale()): string {
   if (!v) return ''
   const d = new Date(v)
-  return Number.isNaN(d.getTime())
-    ? v
-    : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+  if (Number.isNaN(d.getTime())) return v
+  return locale === 'vi'
+    ? d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+    : d.toLocaleString(intlLocale(locale), { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /** 75 → 01:15 */

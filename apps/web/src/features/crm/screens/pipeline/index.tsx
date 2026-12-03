@@ -4,6 +4,8 @@ import { useSearchParams } from 'react-router'
 import { CalendarClock, LayoutGrid, List, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CrmDeal, CrmStage } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -14,10 +16,13 @@ import { dateVi, money, norm, today } from '../../lib/format'
 import { Empty, Stat, useConfirm } from '../../ui/common'
 import { DealSheet } from './deal-sheet'
 import { NewDealDialog, StageSelect, WonDialog, type WonResult } from './deal-dialogs'
+import { stageLabel } from '../../lib/labels'
 
 type Status = 'open' | 'won' | 'lost' | 'all'
 
 export function PipelineScreen() {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const { settings } = useCrmSettings()
   const [params, setParams] = useSearchParams()
   const [status, setStatus] = useState<Status>('all')
@@ -84,7 +89,12 @@ export function PipelineScreen() {
     if (stage === stageOf(d)) return
     const kind = kindOf(stage)
     if (kind === 'lost') {
-      const reason = await ask<string>({ title: `Thua cơ hội "${d.title}"`, description: 'Cho biết lý do thua để rút kinh nghiệm.', input: { label: 'Lý do thua *', required: true }, confirmText: 'Ghi nhận thua' })
+      const reason = await ask<string>({
+        title: t('pipeline.lostTitle', { title: d.title }),
+        description: t('pipeline.lostDesc'),
+        input: { label: t('pipeline.lostReasonRequired'), required: true },
+        confirmText: t('pipeline.markAsLost'),
+      })
       if (!reason) return
       commit(d, stage, { lostReason: reason })
     } else if (kind === 'won') setWon(d)
@@ -102,11 +112,11 @@ export function PipelineScreen() {
         await crmApi.createContract({
           title: d.title, contactId: d.contactId, companyId: d.companyId, dealId: d.id, status: 'da-ky',
           signedAt: r.closedAt, valueVnd: r.valueVnd, seller: settings.userName,
-          payments: r.valueVnd ? [{ label: 'Thanh toán 1 lần', dueDate: r.closedAt, amountVnd: r.valueVnd }] : [],
+          payments: r.valueVnd ? [{ label: t('contracts.singlePayment'), dueDate: r.closedAt, amountVnd: r.valueVnd }] : [],
         })
-        toast.success('Đã tạo hợp đồng')
+        toast.success(t('contracts.created'))
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Không tạo được hợp đồng.')
+        toast.error(e instanceof Error ? e.message : t('contracts.createError'))
       }
     })
   }
@@ -117,43 +127,43 @@ export function PipelineScreen() {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="shrink-0 space-y-3">
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Đang theo" value={money(stats.open, '0 ₫')} />
-          <Stat label="Dự báo (× xác suất)" value={money(stats.weighted, '0 ₫')} />
-          <Stat label="Thắng tháng này" value={stats.wonCount} tone="good" />
+          <Stat label={t('pipeline.stat.open')} value={money(stats.open, '0 ₫', locale)} />
+          <Stat label={t('pipeline.stat.forecast')} value={money(stats.weighted, '0 ₫', locale)} />
+          <Stat label={t('pipeline.stat.wonMonth')} value={stats.wonCount} tone="good" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-40 flex-1 sm:max-w-xs">
             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input className="pl-8" placeholder="Tìm cơ hội, khách…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input className="pl-8" placeholder={t('pipeline.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <Select value={status} onValueChange={(v) => setStatus(v as Status)}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
-              <SelectItem value="open">Đang theo</SelectItem>
-              <SelectItem value="won">Đã thắng</SelectItem>
-              <SelectItem value="lost">Đã thua</SelectItem>
+              <SelectItem value="all">{t('common.all')}</SelectItem>
+              <SelectItem value="open">{t('pipeline.status.open')}</SelectItem>
+              <SelectItem value="won">{t('pipeline.status.won')}</SelectItem>
+              <SelectItem value="lost">{t('pipeline.status.lost')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-40"><SelectValue placeholder="Người phụ trách" /></SelectTrigger>
+            <SelectTrigger className="w-40"><SelectValue placeholder={t('field.owner')} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Mọi người phụ trách</SelectItem>
+              <SelectItem value="all">{t('contacts.allOwners')}</SelectItem>
               {owners.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
             </SelectContent>
           </Select>
           <div className="ml-auto flex gap-1.5">
-            <Button variant={view === 'kanban' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('kanban')} aria-label="Kanban"><LayoutGrid className="size-4" /></Button>
-            <Button variant={view === 'list' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('list')} aria-label="Danh sách"><List className="size-4" /></Button>
-            <Button onClick={() => setCreating('')}><Plus className="size-4" /> Cơ hội</Button>
+            <Button variant={view === 'kanban' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('kanban')} aria-label={t('pipeline.viewKanban')}><LayoutGrid className="size-4" /></Button>
+            <Button variant={view === 'list' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('list')} aria-label={t('pipeline.viewList')}><List className="size-4" /></Button>
+            <Button onClick={() => setCreating('')}><Plus className="size-4" /> {t('field.deal')}</Button>
           </div>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Đang tải…</p>
+        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : dealsQ.isError ? (
-        <Empty>Không tải được danh sách cơ hội.</Empty>
+        <Empty>{t('pipeline.loadError')}</Empty>
       ) : view === 'kanban' ? (
         <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-4">
           {stages.map((s) => (
@@ -179,15 +189,15 @@ export function PipelineScreen() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <Empty>Chưa có cơ hội nào khớp.</Empty>
+        <Empty>{t('pipeline.empty')}</Empty>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
           <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cơ hội</TableHead><TableHead>Khách / công ty</TableHead><TableHead>Giai đoạn</TableHead>
-                  <TableHead className="text-right">Giá trị</TableHead><TableHead>Dự kiến chốt</TableHead><TableHead>Phụ trách</TableHead><TableHead>Việc kế tiếp</TableHead>
+                  <TableHead>{t('field.deal')}</TableHead><TableHead>{t('pipeline.col.contactCompany')}</TableHead><TableHead>{t('field.stage')}</TableHead>
+                  <TableHead className="text-right">{t('field.value')}</TableHead><TableHead>{t('field.expectedClose')}</TableHead><TableHead>{t('field.ownerShort')}</TableHead><TableHead>{t('contacts.col.nextTask')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -196,10 +206,10 @@ export function PipelineScreen() {
                     <TableCell className="font-medium">{d.title}</TableCell>
                     <TableCell>{[d.contactName, d.companyName].filter(Boolean).join(' · ')}</TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}><StageSelect value={d.stage} stages={stages} onChange={(v) => void move(d, v)} className="h-8 w-36" /></TableCell>
-                    <TableCell className="text-right tabular-nums">{money(d.valueVnd, '—')}</TableCell>
-                    <TableCell className={cn(isLate(d, stages) && 'font-medium text-destructive')}>{dateVi(d.expectedClose)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{money(d.valueVnd, '—', locale)}</TableCell>
+                    <TableCell className={cn(isLate(d, stages) && 'font-medium text-destructive')}>{dateVi(d.expectedClose, locale)}</TableCell>
                     <TableCell>{d.owner}</TableCell>
-                    <TableCell className={cn(d.nextTaskDue && d.nextTaskDue.slice(0, 10) < today() && 'text-destructive')}>{dateVi(d.nextTaskDue)}</TableCell>
+                    <TableCell className={cn(d.nextTaskDue && d.nextTaskDue.slice(0, 10) < today() && 'text-destructive')}>{dateVi(d.nextTaskDue, locale)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -235,7 +245,10 @@ interface ColProps {
 }
 
 function Column({ stage, deals, stages, highlight, dragging, onOver, onDrop, onDragStart, onOpen, onMove, onAdd }: ColProps) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const total = deals.reduce((s, d) => s + (d.valueVnd ?? 0), 0)
+  const label = stageLabel(stage.label, locale)
   return (
     <div
       className={cn('flex max-h-full w-72 shrink-0 flex-col overflow-hidden rounded-lg border bg-muted/30', highlight && 'border-primary bg-primary/5')}
@@ -246,23 +259,25 @@ function Column({ stage, deals, stages, highlight, dragging, onOver, onDrop, onD
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
         <div className="min-w-0">
           <p className={cn('truncate text-sm font-medium', stage.kind === 'won' && 'text-emerald-600 dark:text-emerald-400', stage.kind === 'lost' && 'text-muted-foreground')}>
-            {stage.label} <span className="text-xs font-normal text-muted-foreground">({deals.length})</span>
+            {label} <span className="text-xs font-normal text-muted-foreground">({deals.length})</span>
           </p>
-          <p className="text-[11px] tabular-nums text-muted-foreground">{money(total, '0 ₫')}</p>
+          <p className="text-[11px] tabular-nums text-muted-foreground">{money(total, '0 ₫', locale)}</p>
         </div>
-        <Button size="icon" variant="ghost" className="size-7" onClick={onAdd} aria-label={`Thêm vào ${stage.label}`}><Plus className="size-4" /></Button>
+        <Button size="icon" variant="ghost" className="size-7" onClick={onAdd} aria-label={t('pipeline.addToStageAria', { stage: label })}><Plus className="size-4" /></Button>
       </div>
       <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-2 md:min-h-0">
         {deals.map((d) => (
           <Card key={d.id} deal={d} stages={stages} late={isLate(d, stages)} fade={dragging === d.id} onDragStart={onDragStart} onOpen={onOpen} onMove={onMove} />
         ))}
-        {deals.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Trống</p>}
+        {deals.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">{t('pipeline.col.empty')}</p>}
       </div>
     </div>
   )
 }
 
 function Card({ deal: d, stages, late, fade, onDragStart, onOpen, onMove }: { deal: CrmDeal; stages: CrmStage[]; late: boolean; fade: boolean; onDragStart: (id: number | null) => void; onOpen: (d: CrmDeal) => void; onMove: (d: CrmDeal, s: string) => void }) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const who = [d.contactName, d.companyName].filter(Boolean).join(' · ')
   const taskLate = !!d.nextTaskDue && d.nextTaskDue.slice(0, 10) < today()
   return (
@@ -275,11 +290,11 @@ function Card({ deal: d, stages, late, fade, onDragStart, onOpen, onMove }: { de
     >
       <p className="font-medium leading-snug">{d.title}</p>
       {who && <p className="truncate text-xs text-muted-foreground">{who}</p>}
-      <p className="font-semibold tabular-nums">{money(d.valueVnd, '—')}</p>
+      <p className="font-semibold tabular-nums">{money(d.valueVnd, '—', locale)}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-        {d.expectedClose && <span className={cn('inline-flex items-center gap-1', late && 'font-medium text-destructive')}><CalendarClock className="size-3" />{dateVi(d.expectedClose)}</span>}
+        {d.expectedClose && <span className={cn('inline-flex items-center gap-1', late && 'font-medium text-destructive')}><CalendarClock className="size-3" />{dateVi(d.expectedClose, locale)}</span>}
         {d.owner && <span>{d.owner}</span>}
-        {d.nextTaskDue && <span className={cn(taskLate && 'font-medium text-destructive')}>Việc: {dateVi(d.nextTaskDue)}</span>}
+        {d.nextTaskDue && <span className={cn(taskLate && 'font-medium text-destructive')}>{t('pipeline.taskDue', { date: dateVi(d.nextTaskDue, locale) })}</span>}
       </div>
       <div onClick={(e) => e.stopPropagation()}>
         <StageSelect value={d.stage} stages={stages} onChange={(s) => onMove(d, s)} className="h-7 w-full text-xs" />

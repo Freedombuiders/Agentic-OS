@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, ZaloAccount, ZaloLoginSession } from '@aios/shared'
+import type { CareAiMode, CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, ZaloAccount, ZaloLoginSession } from '@aios/shared'
 import { api, ApiError } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
 
 const POLL = 3000 // cập nhật bằng polling 3 giây: đơn giản và chắc chắn
 
@@ -138,19 +140,35 @@ async function sendAttachment(v: { id: number; file: File; caption?: string; req
   return body
 }
 
-export function formatTime(iso: string | null): string {
+export function formatTime(iso: string | null, locale?: Locale): string {
   if (!iso) return ''
   const d = new Date(iso)
   const now = new Date()
-  const hm = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  const tag = intlLocale(locale)
+  const hm = d.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' })
   if (d.toDateString() === now.toDateString()) return hm
   const y = new Date(now.getTime() - 86_400_000)
-  if (d.toDateString() === y.toDateString()) return 'Hôm qua'
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+  if (d.toDateString() === y.toDateString()) return careI18n.t('time.yesterday', undefined, locale)
+  return d.toLocaleDateString(tag, { day: '2-digit', month: '2-digit' })
 }
 
-export const MODE_LABEL = { off: 'Tắt', on: 'Bật' } as const
-export const SOURCE_LABEL = { conversation: 'riêng hội thoại', 'nick-dm': 'theo nick', 'nick-group': 'theo nick', default: 'mặc định' } as const
+export const MODE_LABEL = { off: 'Off', on: 'On' } as const
+export const SOURCE_LABEL = { conversation: 'this conversation', 'nick-dm': 'account setting', 'nick-group': 'account setting', default: 'default' } as const
+
+export function modeLabel(mode: CareAiMode, locale?: Locale): string {
+  return careI18n.t(mode === 'on' ? 'mode.on' : 'mode.off', undefined, locale)
+}
+
+const SOURCE_KEY = {
+  conversation: 'source.conversation',
+  'nick-dm': 'source.nickDm',
+  'nick-group': 'source.nickGroup',
+  default: 'source.default',
+} as const satisfies Record<keyof typeof SOURCE_LABEL, keyof typeof careI18n.messages>
+
+export function sourceLabel(source: keyof typeof SOURCE_LABEL, locale?: Locale): string {
+  return careI18n.t(SOURCE_KEY[source], undefined, locale)
+}
 
 export const useRules = () => useQuery({ queryKey: ['care', 'rules'], queryFn: () => api<CareRules>('/care/rules') })
 
@@ -159,7 +177,20 @@ export const useOverrideThreads = () =>
   useQuery({ queryKey: ['care', 'threads', 'override'], queryFn: () => api<{ threads: CareThread[] }>('/care/threads?override=1') })
 
 export type ActivityFilter = 'all' | CareAction
-export const ACTION_LABEL: Record<CareAction, string> = { sent: 'Đã trả lời', draft: 'Soạn nháp', skip: 'Bỏ qua', handoff: 'Chuyển người', error: 'Lỗi', other: 'Khác' }
+export const ACTION_LABEL: Record<CareAction, string> = { sent: 'Replied', draft: 'Drafted', skip: 'Skipped', handoff: 'Handed off', error: 'Error', other: 'Other' }
+
+const ACTION_KEY = {
+  sent: 'action.sent',
+  draft: 'action.draft',
+  skip: 'action.skip',
+  handoff: 'action.handoff',
+  error: 'action.error',
+  other: 'action.other',
+} as const satisfies Record<CareAction, keyof typeof careI18n.messages>
+
+export function actionLabel(action: CareAction, locale?: Locale): string {
+  return careI18n.t(ACTION_KEY[action], undefined, locale)
+}
 
 export const useActivity = (action: ActivityFilter) =>
   useInfiniteQuery({

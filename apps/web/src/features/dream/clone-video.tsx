@@ -10,14 +10,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { BotSelect } from '@/features/care/bot-select'
+import { dreamI18n } from '@/i18n/dream'
 import { studioApi } from './dream-api'
 
-const STATUS_LABEL: Record<AgentTaskStatus, string> = {
-  sent: 'Bot đang làm',
-  needs_approval: 'Chờ anh duyệt',
-  done: 'Đã có nội dung',
-  error: 'Lỗi giao việc',
-}
+const STATUS_KEY = {
+  sent: 'clone.status.sent',
+  needs_approval: 'clone.status.needs_approval',
+  done: 'clone.status.done',
+  error: 'clone.status.error',
+} as const satisfies Record<AgentTaskStatus, keyof typeof dreamI18n.messages>
 
 export function chatUrl(task: AgentTask): string {
   const q = new URLSearchParams({ bot: task.genbotBotId })
@@ -32,12 +33,13 @@ export function useCloneTasks(): Map<string, AgentTask> {
 }
 
 export function CloneStatusBadge({ task }: { task: AgentTask }) {
+  const t = dreamI18n.useT()
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <Badge variant={task.status === 'error' ? 'destructive' : task.status === 'done' ? 'default' : 'secondary'}>{STATUS_LABEL[task.status]}</Badge>
+      <Badge variant={task.status === 'error' ? 'destructive' : task.status === 'done' ? 'default' : 'secondary'}>{t(STATUS_KEY[task.status])}</Badge>
       {task.status !== 'error' ? (
         <Link to={chatUrl(task)} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
-          <MessageSquare className="size-3" /> Mở chat
+          <MessageSquare className="size-3" /> {t('clone.openChat')}
         </Link>
       ) : null}
     </div>
@@ -45,33 +47,38 @@ export function CloneStatusBadge({ task }: { task: AgentTask }) {
 }
 
 export function CloneVideoDialog({ video, open, onOpenChange }: { video: DreamVideoFull | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = dreamI18n.useT()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const tasks = useCloneTasks()
   const existing = video ? tasks.get(video.id) : undefined
-  const bot = useQuery({ queryKey: ['dream', 'clone-bot'], queryFn: studioApi.getCloneBot, enabled: open })
+  // bài viết giao bot viết bài, video giao bot làm video (mỗi loại chọn bot riêng)
+  const kind = video?.kind ?? 'video'
+  const post = kind === 'post'
+  const botKey = kind === 'post' ? ['dream', 'clone-bot', 'post'] : ['dream', 'clone-bot']
+  const bot = useQuery({ queryKey: botKey, queryFn: () => studioApi.getCloneBotFor(kind), enabled: open })
   const cloneBot = bot.data
 
   const saveBot = useMutation({
-    mutationFn: (id: string | null) => studioApi.saveCloneBot(id),
-    onSuccess: (b) => qc.setQueryData(['dream', 'clone-bot'], b),
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không lưu được bot.'),
+    mutationFn: (id: string | null) => studioApi.saveCloneBot(id, kind),
+    onSuccess: (b) => qc.setQueryData(botKey, b),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t('bot.saveError')),
   })
   const send = useMutation({
     mutationFn: () => studioApi.cloneVideo((video as DreamVideoFull).id, note.trim()),
     onSuccess: (task) => {
       void qc.invalidateQueries({ queryKey: ['dream', 'clone-tasks'] })
       if (task.status === 'error') {
-        toast.error(task.error ?? 'Không giao được việc cho bot.')
+        toast.error(task.error ?? t('clone.handoffError'))
         return
       }
-      toast.success(`Đã giao ${task.botName}. Đang mở ô chat…`)
+      toast.success(t('clone.handoffSuccess', { bot: task.botName }))
       setNote('')
       onOpenChange(false)
       navigate(chatUrl(task))
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Không giao được việc cho bot.'),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t('clone.handoffError')),
   })
 
   const hasBot = !!cloneBot?.botId
@@ -79,8 +86,8 @@ export function CloneVideoDialog({ video, open, onOpenChange }: { video: DreamVi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Clone video này</DialogTitle>
-          <DialogDescription>Giao video cho bot làm lại thành nội dung của anh.</DialogDescription>
+          <DialogTitle>{t(post ? 'clone.titlePost' : 'clone.title')}</DialogTitle>
+          <DialogDescription>{t(post ? 'clone.descPost' : 'clone.desc')}</DialogDescription>
         </DialogHeader>
         {video ? (
           <div className="flex gap-3">
@@ -92,27 +99,27 @@ export function CloneVideoDialog({ video, open, onOpenChange }: { video: DreamVi
           </div>
         ) : null}
         <div className="space-y-1.5">
-          <Label htmlFor="clone-bot">Bot làm video</Label>
-          <BotSelect id="clone-bot" value={cloneBot?.botId ?? null} onChange={(id) => saveBot.mutate(id)} noneLabel="Chưa chọn bot" />
-          <p className="text-xs text-muted-foreground">Bot sẽ được bật "Acts as me" để dùng skill, trình duyệt khi nhận việc từ AIOS.</p>
+          <Label htmlFor="clone-bot">{t(post ? 'clone.botLabelPost' : 'clone.botLabel')}</Label>
+          <BotSelect id="clone-bot" value={cloneBot?.botId ?? null} onChange={(id) => saveBot.mutate(id)} noneLabel={t('clone.noBot')} />
+          <p className="text-xs text-muted-foreground">{t('clone.actsHint')}</p>
           {hasBot && cloneBot?.actsAsOwner === false ? (
-            <p className="text-xs text-destructive">Bot này chưa bật "Acts as me", có thể không dùng được skill và trình duyệt.</p>
+            <p className="text-xs text-destructive">{t('clone.actsWarn')}</p>
           ) : null}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="clone-note">Yêu cầu thêm (không bắt buộc)</Label>
-          <Textarea id="clone-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: giọng vui, dưới 60 giây, đổi sang chủ đề của mình" />
+          <Label htmlFor="clone-note">{t('clone.noteLabel')}</Label>
+          <Textarea id="clone-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(post ? 'clone.notePlaceholderPost' : 'clone.notePlaceholder')} />
         </div>
         {existing && existing.status !== 'error' ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border p-2">
+          <div className="flex items-center justify-between gap-2 rounded-[10px] border bg-inner p-2">
             <CloneStatusBadge task={existing} />
-            <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); navigate(chatUrl(existing)) }}>Mở chat</Button>
+            <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); navigate(chatUrl(existing)) }}>{t('clone.openChat')}</Button>
           </div>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Huỷ</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
           <Button onClick={() => send.mutate()} disabled={!hasBot || !video || send.isPending || saveBot.isPending}>
-            {send.isPending ? <Loader2 className="animate-spin" /> : null} {existing && existing.status !== 'error' ? 'Giao lại' : 'Giao bot clone'}
+            {send.isPending ? <Loader2 className="animate-spin" /> : null} {existing && existing.status !== 'error' ? t('clone.handoffAgain') : t('clone.handoffBtn')}
           </Button>
         </DialogFooter>
       </DialogContent>

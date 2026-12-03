@@ -5,8 +5,6 @@ import { toast } from 'sonner'
 import {
   VIENEU_CLOUD_MODEL,
   VIENEU_CLOUD_URL,
-  VOICE_PROVIDER_LABELS,
-  formatVoiceBadge,
   lookReferences,
   personaPhotos,
   type BrainRef,
@@ -22,26 +20,28 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { SelectField } from './fields'
+import { marketingI18n } from '@/i18n/marketing'
+import { SelectField, fmtVoice, providerLabel } from './fields'
 import { assetUrl, slug, useWorkspaceVoices, workspaceApi } from './workspace-api'
 
-const KIND_LABELS: Record<PersonaLook['kind'], string> = {
-  cartoon: 'Hoạt hình',
-  comic: 'Truyện tranh',
-  heygen: 'Người dẫn HeyGen',
-  photo: 'Ảnh thật',
+const KIND_KEYS: Record<PersonaLook['kind'], `persona.kind.${PersonaLook['kind']}`> = {
+  cartoon: 'persona.kind.cartoon',
+  comic: 'persona.kind.comic',
+  heygen: 'persona.kind.heygen',
+  photo: 'persona.kind.photo',
 }
 
 const isImageRef = (r: BrainRef) => /\.(png|jpe?g|webp)$/i.test(r.path)
 
-function formatOptionText(v: VoiceCatalogItem): string {
+function formatOptionText(v: VoiceCatalogItem, t: ReturnType<typeof marketingI18n.useT>): string {
   const prefix = v.custom ? '★ ' : ''
-  const meta = v.description || (v.gender ? `Giọng ${v.gender}` : '')
+  const meta = v.description || (v.gender ? t('persona.genderVoice', { gender: v.gender }) : '')
   return meta ? `${prefix}${v.name} — ${meta}` : `${prefix}${v.name}`
 }
 
 /** Nút nghe thử: gọi server đọc một câu mẫu bằng giọng đang chọn rồi phát ngay. */
 function VoicePreviewButton({ input, disabled }: { input: { provider: 'vieneu' | 'vieneu-local'; voiceId: string; apiBaseUrl?: string; model?: string }; disabled?: boolean }) {
+  const t = marketingI18n.useT()
   const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle')
   const audio = useRef<HTMLAudioElement | null>(null)
   const url = useRef<string | null>(null)
@@ -72,17 +72,17 @@ function VoicePreviewButton({ input, disabled }: { input: { provider: 'vieneu' |
   }
   return (
     <Button type="button" size="sm" variant="outline" disabled={disabled || state === 'loading' || !input.voiceId} onClick={() => void play()}
-      aria-label={state === 'playing' ? 'Dừng nghe thử' : `Nghe thử giọng ${input.voiceId}`}>
+      aria-label={state === 'playing' ? t('persona.stopPreviewAria') : t('persona.previewVoiceAria', { id: input.voiceId })}>
       {state === 'loading' ? <Loader2 className="animate-spin" aria-hidden /> : state === 'playing' ? <Square aria-hidden /> : <Play aria-hidden />}
-      {state === 'playing' ? 'Dừng' : 'Nghe thử'}
+      {state === 'playing' ? t('persona.stop') : t('persona.preview')}
     </Button>
   )
 }
 
-function withCurrentOption(items: VoiceCatalogItem[], voiceId?: string): VoiceCatalogItem[] {
+function withCurrentOption(items: VoiceCatalogItem[], voiceId: string | undefined, fallbackDesc: string): VoiceCatalogItem[] {
   const id = voiceId?.trim()
   if (!id || items.some((x) => x.id === id)) return items
-  return [{ id, name: id, description: 'Đang cấu hình trong hồ sơ', custom: true }, ...items]
+  return [{ id, name: id, description: fallbackDesc, custom: true }, ...items]
 }
 
 export function PersonaCard({
@@ -96,46 +96,47 @@ export function PersonaCard({
   onEdit: () => void
   onSaved: (next: MarketingWorkspace) => void
 }) {
+  const t = marketingI18n.useT()
   const [lightbox, setLightbox] = useState<{ title: string; items: BrainRef[]; index: number } | null>(null)
   const photos = personaPhotos(p).filter(isImageRef)
   const usedBy = w.catalog.brands.filter((b) => b.personaIds.includes(p.id)).map((b) => b.name).join(', ')
 
   return (
     <>
-      <Card>
+      <Card className="rounded-[14px] shadow-xs">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <CardTitle className="text-xl">{p.name}</CardTitle>
-            <p className="text-sm text-muted-foreground">{p.description || 'Chưa thêm mô tả.'}</p>
+            <p className="text-sm text-muted-foreground">{p.description || t('persona.noDesc')}</p>
             {p.identity && <p className="text-xs leading-relaxed text-muted-foreground">{p.identity}</p>}
-            <p className="text-xs text-muted-foreground">Dùng bởi: {usedBy || 'chưa gán thương hiệu'}</p>
+            <p className="text-xs text-muted-foreground">{t('persona.usedBy', { brands: usedBy || t('persona.noBrandAssigned') })}</p>
           </div>
-          <Button variant="outline" onClick={onEdit}>Chỉnh nhân vật</Button>
+          <Button variant="outline" onClick={onEdit}>{t('persona.editBtn')}</Button>
         </CardHeader>
 
         <CardContent className="space-y-6">
           {/* 1. Toàn bộ ảnh gốc / ảnh người thật tạo nên nhân vật */}
-          <section className="space-y-2.5" aria-label={`Ảnh gốc của ${p.name}`}>
+          <section className="space-y-2.5" aria-label={t('persona.sourcePhotosAria', { name: p.name })}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Images className="size-4 text-muted-foreground" aria-hidden />
-                <h3 className="text-sm font-semibold">Ảnh gốc & ảnh thật tạo nhân vật</h3>
-                <Badge variant="secondary">{photos.length} ảnh</Badge>
+                <h3 className="text-sm font-semibold">{t('persona.sourcePhotosTitle')}</h3>
+                <Badge variant="secondary">{t('persona.photosCount', { n: photos.length })}</Badge>
               </div>
               {photos.length === 0 && (
-                <Button type="button" variant="ghost" size="sm" onClick={onEdit}>Thêm ảnh gốc</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={onEdit}>{t('persona.addSourcePhotos')}</Button>
               )}
             </div>
             {photos.length > 0 ? (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {photos.map((img, idx) => {
                   const isMain = !!p.portrait && p.portrait.folderId === img.folderId && p.portrait.path === img.path
-                  const title = img.label || img.path.split('/').pop() || 'Ảnh nhân vật'
+                  const title = img.label || img.path.split('/').pop() || t('persona.photoFallback')
                   return (
                     <button
                       key={`${img.folderId}:${img.path}`}
                       type="button"
-                      onClick={() => setLightbox({ title: `${p.name} · Ảnh gốc`, items: photos, index: idx })}
+                      onClick={() => setLightbox({ title: t('persona.lightboxSourceTitle', { name: p.name }), items: photos, index: idx })}
                       className={`group relative flex flex-col overflow-hidden rounded-lg border p-1.5 text-left transition-colors hover:border-primary/60 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-ring ${isMain ? 'border-primary/50 bg-primary/5' : 'bg-card'}`}
                     >
                       <div className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded bg-muted/60">
@@ -147,7 +148,7 @@ export function PersonaCard({
                         />
                         {isMain && (
                           <span className="absolute top-1 left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">
-                            Ảnh chuẩn
+                            {t('ws.mainPhoto')}
                           </span>
                         )}
                       </div>
@@ -158,17 +159,17 @@ export function PersonaCard({
               </div>
             ) : (
               <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-                Chưa gắn ảnh gốc cho nhân vật này. Bấm Chỉnh nhân vật để tải ảnh chân dung và bộ ảnh tham chiếu.
+                {t('persona.noSourcePhotos')}
               </p>
             )}
           </section>
 
           {/* 2. Các diện mạo và toàn bộ tờ nhân vật / tư thế / cảnh mẫu */}
           {p.looks.length > 0 && (
-            <section className="space-y-4" aria-label={`Diện mạo của ${p.name}`}>
+            <section className="space-y-4" aria-label={t('persona.looksAria', { name: p.name })}>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">Các diện mạo & toàn bộ ảnh tham chiếu</h3>
-                <Badge variant="secondary">{p.looks.length} diện mạo</Badge>
+                <h3 className="text-sm font-semibold">{t('persona.looksTitle')}</h3>
+                <Badge variant="secondary">{t('persona.looksCount', { n: p.looks.length })}</Badge>
               </div>
               <div className="space-y-4">
                 {p.looks.map((l) => {
@@ -179,8 +180,8 @@ export function PersonaCard({
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-sm font-semibold">{l.name}</h4>
-                            <Badge variant="outline">{KIND_LABELS[l.kind]} · {l.aspect}</Badge>
-                            <Badge variant="secondary">{refs.length} ảnh</Badge>
+                            <Badge variant="outline">{t(KIND_KEYS[l.kind])} · {l.aspect}</Badge>
+                            <Badge variant="secondary">{t('persona.photosCount', { n: refs.length })}</Badge>
                           </div>
                           {l.description && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{l.description}</p>}
                         </div>
@@ -206,7 +207,7 @@ export function PersonaCard({
                                   />
                                   {isMain && (
                                     <span className="absolute top-1 left-1 rounded bg-primary/90 px-1 py-0.5 text-[9px] font-medium text-primary-foreground">
-                                      Chính
+                                      {t('persona.mainShort')}
                                     </span>
                                   )}
                                 </div>
@@ -218,7 +219,7 @@ export function PersonaCard({
                           })}
                         </div>
                       ) : (
-                        <p className="text-xs text-muted-foreground">Chưa có ảnh cho diện mạo này.</p>
+                        <p className="text-xs text-muted-foreground">{t('persona.noLookPhotos')}</p>
                       )}
                     </div>
                   )
@@ -254,6 +255,7 @@ function PersonaVoicePanel({
   w: MarketingWorkspace
   onSaved: (next: MarketingWorkspace) => void
 }) {
+  const t = marketingI18n.useT()
   const apiVoice = p.voices.find((v) => v.provider === 'vieneu')
   const localVoice = p.voices.find((v) => v.provider === 'vieneu-local')
   const otherVoices = p.voices.filter((v) => v.provider !== 'vieneu' && v.provider !== 'vieneu-local')
@@ -273,7 +275,7 @@ function PersonaVoicePanel({
     onSuccess: (r) => {
       setApiKey('')
       void qc.invalidateQueries({ queryKey: ['marketing-workspace-voices'] })
-      toast.success(r.hasKey ? 'Đã lưu khoá VieNeu Cloud (mã hoá trên máy)' : 'Đã xoá khoá VieNeu Cloud')
+      toast.success(r.hasKey ? t('persona.voice.keySaved') : t('persona.voice.keyRemoved'))
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -295,13 +297,13 @@ function PersonaVoicePanel({
       workspaceApi.savePersona({ folderId: w.folderId, hash: w.hash }, nextPersona, false),
     onSuccess: (r) => {
       onSaved(r.workspace)
-      toast.success('Đã lưu cài đặt giọng nói vào Brain')
+      toast.success(t('persona.voice.savedToast'))
     },
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const apiVoices = withCurrentOption(catalog?.vieneuApi.voices ?? [], apiVoice?.voiceId)
-  const localVoices = withCurrentOption(catalog?.vieneuLocal.voices ?? [], localVoice?.voiceId)
+  const apiVoices = withCurrentOption(catalog?.vieneuApi.voices ?? [], apiVoice?.voiceId, t('persona.setInProfile'))
+  const localVoices = withCurrentOption(catalog?.vieneuLocal.voices ?? [], localVoice?.voiceId, t('persona.setInProfile'))
   const selectedApiVoiceId = apiVoice?.voiceId || apiVoices[0]?.id || 'Hoàng'
   const selectedLocalVoiceId = localVoice?.voiceId || localVoices[0]?.id || 'Hoàng'
 
@@ -349,10 +351,10 @@ function PersonaVoicePanel({
   const isCloudUrl = /vieneu\.io/i.test(apiBaseUrl)
   const apiStatus = !catalog ? null
     : catalog.vieneuApi.cloud
-      ? catalog.vieneuApi.online && catalog.vieneuApi.hasKey ? { label: 'Cloud đã kết nối', on: true }
-        : !catalog.vieneuApi.hasKey ? { label: 'Cloud · cần khoá API', on: false }
-        : { label: catalog.vieneuApi.error ?? 'Không kết nối được cloud', on: false }
-      : catalog.vieneuApi.online ? { label: 'Server đang chạy', on: true } : { label: 'Server đang tắt · chọn sẵn được', on: false }
+      ? catalog.vieneuApi.online && catalog.vieneuApi.hasKey ? { label: t('persona.voice.cloudConnected'), on: true }
+        : !catalog.vieneuApi.hasKey ? { label: t('persona.voice.cloudNeedsKey'), on: false }
+        : { label: catalog.vieneuApi.error ?? t('persona.voice.cloudUnreachable'), on: false }
+      : catalog.vieneuApi.online ? { label: t('persona.voice.serverRunning'), on: true } : { label: t('persona.voice.serverOff'), on: false }
 
   const isApiActive = activeVoice?.provider === 'vieneu'
   const isLocalActive = activeVoice?.provider === 'vieneu-local'
@@ -362,15 +364,15 @@ function PersonaVoicePanel({
   const localConfigDirty = localModel.trim() !== (localVoice?.model || 'vieneu-v3-turbo')
 
   return (
-    <section className="space-y-3 rounded-lg border bg-muted/20 p-4" aria-label={`Cài đặt giọng nói của ${p.name}`}>
+    <section className="space-y-3 rounded-[14px] border bg-muted/20 p-4" aria-label={t('persona.voice.sectionAria', { name: p.name })}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Volume2 className="size-4 text-muted-foreground" aria-hidden />
-          <h3 className="text-sm font-semibold">Giọng nói & thiết lập đọc</h3>
+          <h3 className="text-sm font-semibold">{t('persona.voice.sectionTitle')}</h3>
           {activeVoice ? (
-            <Badge variant="default">Đang chọn: {formatVoiceBadge(activeVoice)}</Badge>
+            <Badge variant="default">{t('persona.voice.selected', { voice: fmtVoice(activeVoice) })}</Badge>
           ) : (
-            <Badge variant="outline">Chưa chọn giọng mặc định</Badge>
+            <Badge variant="outline">{t('persona.voice.noDefault')}</Badge>
           )}
         </div>
         <Button
@@ -381,7 +383,7 @@ function PersonaVoicePanel({
           onClick={() => void voicesQuery.refetch()}
         >
           <RefreshCw className={voicesQuery.isFetching ? 'animate-spin' : ''} aria-hidden />
-          Kiểm tra giọng
+          {t('persona.voice.checkVoices')}
         </Button>
       </div>
 
@@ -407,33 +409,33 @@ function PersonaVoicePanel({
                   : upsertProviderVoice('vieneu', { voiceId: selectedApiVoiceId, makeActive: true })
               }
             >
-              {isApiActive ? <><Check aria-hidden />Đang dùng</> : 'Dùng VieNeu API'}
+              {isApiActive ? <><Check aria-hidden />{t('persona.voice.inUse')}</> : t('persona.voice.useApi')}
             </Button>
           </div>
 
           <SelectField
-            label="Chọn giọng (VieNeu API)"
+            label={t('persona.voice.apiSelectLabel')}
             value={selectedApiVoiceId}
             disabled={saveMutation.isPending}
             onChange={(voiceId) => upsertProviderVoice('vieneu', { voiceId, makeActive: true })}
           >
             {apiVoices.map((v) => (
-              <option key={v.id} value={v.id}>{formatOptionText(v)}</option>
+              <option key={v.id} value={v.id}>{formatOptionText(v, t)}</option>
             ))}
           </SelectField>
           <div className="flex flex-wrap items-center gap-2">
             <VoicePreviewButton input={{ provider: 'vieneu', voiceId: selectedApiVoiceId, apiBaseUrl: apiVoice?.apiBaseUrl || apiBaseUrl, model: apiVoice?.model || apiModel }} />
             {!isCloudUrl && (
               <Button type="button" size="sm" variant="ghost" onClick={() => { setApiBaseUrl(VIENEU_CLOUD_URL); setApiModel(VIENEU_CLOUD_MODEL) }}>
-                <Globe aria-hidden />Chuyển sang VieNeu Cloud
+                <Globe aria-hidden />{t('persona.voice.switchCloud')}
               </Button>
             )}
-            {catalog?.vieneuApi.cloud && <span className="text-xs text-muted-foreground">Cloud tính phí theo ký tự, mỗi lần nghe thử khoảng 80 ký tự.</span>}
+            {catalog?.vieneuApi.cloud && <span className="text-xs text-muted-foreground">{t('persona.voice.cloudBillingHint')}</span>}
           </div>
 
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
             <div className="space-y-1">
-              <Label htmlFor={apiUrlInputId} className="text-xs text-muted-foreground">Địa chỉ API</Label>
+              <Label htmlFor={apiUrlInputId} className="text-xs text-muted-foreground">{t('persona.voice.apiAddress')}</Label>
               <Input
                 id={apiUrlInputId}
                 value={apiBaseUrl}
@@ -446,7 +448,7 @@ function PersonaVoicePanel({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor={apiModelInputId} className="text-xs text-muted-foreground">Model</Label>
+              <Label htmlFor={apiModelInputId} className="text-xs text-muted-foreground">{t('persona.voice.model')}</Label>
               <Input
                 id={apiModelInputId}
                 value={apiModel}
@@ -462,8 +464,8 @@ function PersonaVoicePanel({
           {(isCloudUrl || catalog?.vieneuApi.cloud) && (
             <div className="space-y-1">
               <Label htmlFor={keyInputId} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <KeyRound className="size-3.5" aria-hidden />Khoá API VieNeu Cloud
-                {catalog?.vieneuApi.hasKey ? <Badge variant="secondary" className="text-[10px]">Đã lưu</Badge> : null}
+                <KeyRound className="size-3.5" aria-hidden />{t('persona.voice.cloudKeyLabel')}
+                {catalog?.vieneuApi.hasKey ? <Badge variant="secondary" className="text-[10px]">{t('common.saved')}</Badge> : null}
               </Label>
               <div className="flex gap-2">
                 <Input
@@ -471,19 +473,19 @@ function PersonaVoicePanel({
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={catalog?.vieneuApi.hasKey ? '•••••••• (dán khoá mới để thay)' : 'vn_sk_…'}
+                  placeholder={catalog?.vieneuApi.hasKey ? t('persona.voice.keyPlaceholderReplace') : 'vn_sk_…'}
                   autoComplete="off"
                   spellCheck={false}
                   className="h-8 text-xs"
                 />
                 <Button type="button" size="sm" variant="outline" disabled={!apiKey.trim() || keyMutation.isPending} onClick={() => keyMutation.mutate(apiKey.trim())}>
-                  {keyMutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}Lưu khoá
+                  {keyMutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}{t('persona.voice.saveKey')}
                 </Button>
                 {catalog?.vieneuApi.hasKey && (
-                  <Button type="button" size="sm" variant="ghost" disabled={keyMutation.isPending} onClick={() => keyMutation.mutate(null)}>Xoá</Button>
+                  <Button type="button" size="sm" variant="ghost" disabled={keyMutation.isPending} onClick={() => keyMutation.mutate(null)}>{t('common.remove')}</Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">Tạo khoá ở vieneu.io › Developer. Khoá chỉ lưu mã hoá trên máy này, không ghi vào Brain.</p>
+              <p className="text-xs text-muted-foreground">{t('persona.voice.cloudKeyGuide')}</p>
             </div>
           )}
           {apiConfigDirty && (
@@ -495,7 +497,7 @@ function PersonaVoicePanel({
               onClick={() => upsertProviderVoice('vieneu', { apiBaseUrl, model: apiModel, makeActive: isApiActive })}
             >
               {saveMutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              Lưu cấu hình VieNeu API
+              {t('persona.voice.saveApiSettings')}
             </Button>
           )}
         </div>
@@ -508,7 +510,7 @@ function PersonaVoicePanel({
               <span className="text-sm font-semibold">VieNeu Local</span>
               {catalog ? (
                 <Badge variant={catalog.vieneuLocal.available ? 'secondary' : 'outline'} className="text-[11px]">
-                  {catalog.vieneuLocal.available ? 'Có sẵn trên máy' : 'Chưa cài local'}
+                  {catalog.vieneuLocal.available ? t('persona.voice.localAvailable') : t('persona.voice.localMissing')}
                 </Badge>
               ) : null}
             </div>
@@ -523,34 +525,34 @@ function PersonaVoicePanel({
                   : upsertProviderVoice('vieneu-local', { voiceId: selectedLocalVoiceId, makeActive: true })
               }
             >
-              {isLocalActive ? <><Check aria-hidden />Đang dùng</> : 'Dùng VieNeu Local'}
+              {isLocalActive ? <><Check aria-hidden />{t('persona.voice.inUse')}</> : t('persona.voice.useLocal')}
             </Button>
           </div>
 
           <SelectField
-            label="Chọn giọng (VieNeu Local)"
+            label={t('persona.voice.localSelectLabel')}
             value={selectedLocalVoiceId}
             disabled={saveMutation.isPending}
             onChange={(voiceId) => upsertProviderVoice('vieneu-local', { voiceId, makeActive: true })}
           >
             {localVoices.map((v) => (
-              <option key={v.id} value={v.id}>{formatOptionText(v)}</option>
+              <option key={v.id} value={v.id}>{formatOptionText(v, t)}</option>
             ))}
           </SelectField>
           <div className="flex flex-wrap items-center gap-2">
             <VoicePreviewButton input={{ provider: 'vieneu-local', voiceId: selectedLocalVoiceId, model: localVoice?.model || localModel }} />
-            <span className="text-xs text-muted-foreground">Cần server VieNeu trên máy đang chạy (127.0.0.1:8000).</span>
+            <span className="text-xs text-muted-foreground">{t('persona.voice.localServerHint')}</span>
           </div>
 
           <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
             <div className="space-y-1 text-xs text-muted-foreground">
-              <span className="block font-medium">Nguồn trên máy</span>
+              <span className="block font-medium">{t('persona.voice.localSource')}</span>
               <span className="block truncate rounded border bg-muted/40 px-2.5 py-1.5" title={catalog?.vieneuLocal.source ?? 'pip install vieneu'}>
-                {catalog?.vieneuLocal.source ?? 'VieNeu Python cục bộ'}
+                {catalog?.vieneuLocal.source ?? t('persona.voice.localPython')}
               </span>
             </div>
             <div className="space-y-1">
-              <Label htmlFor={localModelInputId} className="text-xs text-muted-foreground">Model</Label>
+              <Label htmlFor={localModelInputId} className="text-xs text-muted-foreground">{t('persona.voice.model')}</Label>
               <Input
                 id={localModelInputId}
                 value={localModel}
@@ -572,7 +574,7 @@ function PersonaVoicePanel({
               onClick={() => upsertProviderVoice('vieneu-local', { model: localModel, makeActive: isLocalActive })}
             >
               {saveMutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              Lưu cấu hình VieNeu Local
+              {t('persona.voice.saveLocalSettings')}
             </Button>
           )}
         </div>
@@ -580,7 +582,7 @@ function PersonaVoicePanel({
 
       {otherVoices.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs text-muted-foreground">Giọng khác của nhân vật:</span>
+          <span className="text-xs text-muted-foreground">{t('persona.voice.otherVoices')}</span>
           {otherVoices.map((v) => {
             const active = activeVoice?.id === v.id
             return (
@@ -593,7 +595,7 @@ function PersonaVoicePanel({
                 onClick={() => selectActiveVoice(v.id)}
               >
                 {active ? <Check aria-hidden /> : null}
-                {v.name} · {VOICE_PROVIDER_LABELS[v.provider] ?? v.provider}
+                {v.name} · {providerLabel(v.provider)}
               </Button>
             )
           })}
@@ -616,6 +618,7 @@ function ImageLightbox({
   onIndex: (index: number) => void
   onClose: () => void
 }) {
+  const t = marketingI18n.useT()
   const current = items[index]
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -634,7 +637,7 @@ function ImageLightbox({
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
           <DialogDescription>
-            {title} · Ảnh {index + 1}/{items.length} · <code className="text-xs">{current.folderId}/{current.path}</code>
+            {t('persona.lightbox.counter', { title, i: index + 1, total: items.length })}<code className="text-xs">{current.folderId}/{current.path}</code>
           </DialogDescription>
         </DialogHeader>
         <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border bg-muted/50 p-3">
@@ -645,7 +648,7 @@ function ImageLightbox({
                 type="button"
                 size="icon"
                 variant="secondary"
-                aria-label="Ảnh trước"
+                aria-label={t('persona.lightbox.prevAria')}
                 className="absolute left-2 top-1/2 -translate-y-1/2"
                 onClick={() => onIndex((index - 1 + items.length) % items.length)}
               >
@@ -655,7 +658,7 @@ function ImageLightbox({
                 type="button"
                 size="icon"
                 variant="secondary"
-                aria-label="Ảnh tiếp theo"
+                aria-label={t('persona.lightbox.nextAria')}
                 className="absolute right-2 top-1/2 -translate-y-1/2"
                 onClick={() => onIndex((index + 1) % items.length)}
               >

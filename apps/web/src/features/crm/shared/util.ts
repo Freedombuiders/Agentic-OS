@@ -1,5 +1,6 @@
 // Tiện ích nhỏ dùng chung trong khối CRM "khách".
 import type { CrmLifecycle } from '@aios/shared'
+import { crmI18n } from '@/i18n/crm'
 
 /** ISO → giá trị cho <input type="datetime-local"> (giờ máy). */
 export function toLocalInput(iso: string | null | undefined): string {
@@ -24,5 +25,5 @@ export const LIFECYCLE_TONE: Record<CrmLifecycle, string> = {
 }
 
 export function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : 'Lỗi không rõ.'
+  return e instanceof Error ? e.message : crmI18n.t('common.unknownError')
 }

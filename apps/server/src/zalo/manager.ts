@@ -5,7 +5,7 @@ import type { ZaloAccount, ZaloConnection, ZaloLoginSession, ZaloSendCode } from
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { checkAction, checkSend, dailyCap, recordAction, isQuietHour, recordReject, recordSent, sentToday, warmupWeek, type AccountLimitRow, type SendActor } from './limits.js';
-import { EMOJI_TO_ICON, extractMedia, quoteSummary, stickerUrl } from './chat-util.js';
+import { EMOJI_TO_ICON, extractMedia, extractRichLink, extractYoutubeFromText, quoteSummary, stickerUrl } from './chat-util.js';
 import type { CareStickerItem } from '@aios/shared';
 import { imageSize } from './image-size.js';
 import type { NormalizedMessage, QrHandle, ThreadProfile, ZaloApiLike, ZaloCredentials, ZaloLibLike, ZaloMention, ZaloQuote } from './types.js';
@@ -781,13 +781,27 @@ export function normalize(accountId: string, m: any): NormalizedMessage | null {
   let text = '';
   let msgKind = 'text';
   const msgType = String(d.msgType ?? '');
-  if (typeof content === 'string') text = content;
-  else if (content && typeof content === 'object') {
-    const t = msgType;
-    msgKind = t.includes('photo') || t.includes('gif') ? 'image' : t.includes('file') ? 'file' : t.includes('sticker') ? 'sticker' : t.includes('video') ? 'video' : 'other';
-    text = [content.title, content.description].filter((x: unknown) => typeof x === 'string' && x).join(' ').slice(0, 500);
-    if (msgKind === 'sticker') text = '';
-    if (msgKind === 'file' && typeof content.title === 'string') text = content.title.slice(0, 500);
+  let link = null;
+  if (typeof content === 'string') {
+    text = content;
+    link = extractYoutubeFromText(text);
+  } else if (content && typeof content === 'object') {
+    const rich = extractRichLink(msgType, content);
+    if (rich) {
+      msgKind = 'link';
+      text = rich.text.slice(0, 2000);
+      link = rich.link;
+    } else if (content.action === 'rtf' && typeof content.title === 'string') {
+      msgKind = 'text';
+      text = content.title.slice(0, 2000);
+      link = extractYoutubeFromText(text);
+    } else {
+      const t = msgType;
+      msgKind = t.includes('photo') || t.includes('gif') ? 'image' : t.includes('file') ? 'file' : t.includes('sticker') ? 'sticker' : t.includes('video') ? 'video' : 'other';
+      text = [content.title, content.description].filter((x: unknown) => typeof x === 'string' && x).join(' ').slice(0, 500);
+      if (msgKind === 'sticker') text = '';
+      if (msgKind === 'file' && typeof content.title === 'string') text = content.title.slice(0, 500);
+    }
   }
   const ts = Number(d.ts);
   let contentJson: string | null = null;
@@ -815,6 +829,7 @@ export function normalize(accountId: string, m: any): NormalizedMessage | null {
       ? { ownerId: String(q.ownerId ?? ''), globalMsgId: String(q.globalMsgId ?? ''), cliMsgId: String(q.cliMsgId ?? ''), text: quoteSummary(q.msg, q.attach, q.cliMsgType), fromName: String(q.fromD ?? '') }
       : null,
     media: extractMedia(msgType, msgKind, content),
+    link,
     urgency: urg === 1 || urg === 2 ? urg : 0,
   };
 }

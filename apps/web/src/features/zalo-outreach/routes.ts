@@ -1,10 +1,10 @@
-// Nhóm & gửi hàng loạt Zalo là MỘT trang (/zalo-tools) nhiều tab (?tab=), nick chọn ở ?nick=.
+// Nhóm & gửi hàng loạt Zalo là tab Broadcasts trong Zalo Care (/care?tab=broadcasts&sub=...&nick=...).
 export const OUTREACH_TABS = [
-  { id: 'nhom', label: 'Nhóm' },
-  { id: 'thanh-vien', label: 'Quét thành viên' },
-  { id: 'gui-nhom', label: 'Gửi vào nhóm' },
-  { id: 'chien-dich', label: 'Gửi 1-1 & kết bạn' },
-  { id: 'ban-be', label: 'Bạn bè' },
+  { id: 'nhom', labelKey: 'tab.groups' },
+  { id: 'thanh-vien', labelKey: 'tab.members' },
+  { id: 'gui-nhom', labelKey: 'tab.broadcasts' },
+  { id: 'chien-dich', labelKey: 'tab.campaigns' },
+  { id: 'ban-be', labelKey: 'tab.friends' },
 ] as const
 
 export type OutreachTab = (typeof OUTREACH_TABS)[number]['id']

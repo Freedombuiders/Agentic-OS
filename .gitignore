@@ -17,3 +17,6 @@ __pycache__/
 vendor/lumreels/jobs/
 # flow-mcp là repo git riêng (GTAI-1/flow-mcp), tải về theo docs/FLOW.md
 vendor/flow-mcp/
+
+# Ghost Editor: ảnh xem trước cắt từ demo của tác giả (chỉ để trên máy, tác giả không cho dùng lại clip demo)
+vendor/ghost-editor/aios-thumbs/

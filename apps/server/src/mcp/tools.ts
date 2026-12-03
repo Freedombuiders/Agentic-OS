@@ -1,4 +1,5 @@
 // Công cụ của MCP "aios". Mô tả là thứ duy nhất bot GenBot đọc để biết khi nào dùng, nên viết rõ thời điểm và thứ tự.
+import { BRAIN_PATHS } from '@aios/shared';
 import { z } from 'zod';
 import { contentCreateSchema, contentListQuerySchema, contentUpdateSchema, CONTENT_STATUS_LABELS, workspaceIdSchema, videoSelectionSchema, videoBriefInputSchema } from '@aios/shared';
 import type { ServerContext } from '../context.js';
@@ -14,8 +15,16 @@ import { STUDIO_JOB_STATUSES, studioJobUpdateSchema, studioKindSchema } from '@a
 import { applyBotUpdate, getJob as getStudioJob, listJobs as listStudioJobs } from '../studio/service.js';
 import { listTemplates as listStudioTemplates, templateDetail as studioTemplateDetail } from '../studio/templates.js';
 import { StudioError } from '../studio/errors.js';
+import { ghostStyleBrief } from '../studio/ghost.js';
 import { KANE_TOOLS } from '../kane/tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
+import { JARVIS_TOOLS } from '../jarvis/tools.js';
+import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
+import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
+import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
+import { BMC_TOOLS } from '../business/tools.js';
+import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
+import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 
 export interface Tool {
   name: string;
@@ -27,7 +36,7 @@ export interface Tool {
 const tool = <S extends z.ZodType>(name: string, description: string, schema: S, run: (ctx: ServerContext, args: z.infer<S>) => unknown | Promise<unknown>): Tool =>
   ({ name, description, schema, run: run as Tool['run'] });
 
-const DRAFT_DIR_NOTE = 'Bản thảo nằm trong Kho kiến thức ở noi-dung/ban-thao/.';
+const DRAFT_DIR_NOTE = `Bản thảo nằm trong Kho kiến thức ở ${BRAIN_PATHS.drafts}/.`;
 
 export const TOOLS: Tool[] = [
   tool('marketing_workspace',
@@ -41,7 +50,7 @@ export const TOOLS: Tool[] = [
     (ctx, a) => videoContext(ctx, a)),
 
   tool('video_brief_create',
-    'Lưu bản chuẩn bị video vào Brain (marketing/video/*.md): mục tiêu, kịch bản, lựa chọn brand/nhân vật/giọng và bản chụp nguồn tại lúc tạo. Chỉ lưu bản nháp chờ chủ duyệt, không render hay đăng bài. Sau đó content_create với source {kind:"other",ref:"brain://<folderId>/<path>"} và assets để liên kết với Kho nội dung.',
+    `Lưu bản chuẩn bị video vào Brain (${BRAIN_PATHS.videoBriefs}/*.md): mục tiêu, kịch bản, lựa chọn brand/nhân vật/giọng và bản chụp nguồn tại lúc tạo. Chỉ lưu bản nháp chờ chủ duyệt, không render hay đăng bài. Sau đó content_create với source {kind:"other",ref:"brain://<folderId>/<path>"} và assets để liên kết với Kho nội dung.`,
     videoBriefInputSchema,
     (ctx, a) => createVideoBrief(ctx, a)),
 
@@ -58,7 +67,7 @@ export const TOOLS: Tool[] = [
   tool('marketing_taxonomy',
     'Bộ mã dùng khi ghi ý đồ nội dung: hookTypes (kiểu hook), formulas (công thức hook), pillars (trụ cột nội dung, số), formats4a, scriptTypes (loại kịch bản), formats (định dạng đăng). Gọi trước content_create để chọn đúng mã; mã lạ vẫn lưu nhưng bị đánh dấu.',
     z.object({}),
-    (ctx) => ({ ...contentTaxonomy(ctx), statuses: CONTENT_STATUS_LABELS, folder: learnFolder(ctx) || null, draftDir: 'noi-dung/ban-thao' })),
+    (ctx) => ({ ...contentTaxonomy(ctx), statuses: CONTENT_STATUS_LABELS, folder: learnFolder(ctx) || null, draftDir: BRAIN_PATHS.drafts })),
 
   tool('marketing_channels',
     'Danh sách kênh Marketing đang bật (Facebook Page, YouTube…): id kênh AIOS (dùng cho channels/channelId), tên, nền tảng, có đăng được không.',
@@ -144,12 +153,14 @@ export const TOOLS: Tool[] = [
     async (ctx, a) => {
       const job = getStudioJob(ctx, a.id);
       const d = await studioTemplateDetail(job.kind, job.templateRef);
-      const next = job.kind === 'motion'
+      const next = job.kind === 'ghost'
+        ? `Skill ghost-editor: đọc SKILL.md + README/SYSTEM của kiểu, làm trong projectDir (${job.projectDir}) → studio_job_update {status:"working"} → chỗ cần anh duyệt: studio_job_update {status:"review", note, outputPath bản xem thử} rồi hỏi trong chat → bản cuối: studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
+        : job.kind === 'motion'
         ? 'Chia nội dung theo ô của mẫu (rewrite_script nếu cần) → mcp__lumreels__create_video → studio_job_update {engineJobId, status:"working"} → dựng xong thì studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.'
         : 'mcp__lumreels__edit_video với sourcePath + style → studio_job_update {engineJobId, status:"working"} → get_edit tới khi xong → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.';
       return {
         job,
-        template: d ? { name: d.template.name, kind: d.template.kind, ref: d.template.ref, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.summary } : null,
+        template: d ? { name: d.template.name, kind: d.template.kind, ref: d.template.ref, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.summary, ...(job.kind === 'ghost' ? ghostStyleBrief(job.templateRef) : {}) } : null,
         next,
       };
     }),
@@ -169,7 +180,7 @@ export const TOOLS: Tool[] = [
       .map((j) => ({ id: j.id, batchId: j.batchId, kind: j.kind, title: j.title, templateRef: j.templateRef, templateName: j.templateName, status: j.status, error: j.error, outputPath: j.outputPath, contentId: j.contentId, updatedAt: j.updatedAt }))),
 
   tool('studio_templates',
-    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
+    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
     z.object({ kind: studioKindSchema.optional(), category: z.string().max(30).optional(), q: z.string().max(100).optional(), limit: z.number().int().min(1).max(60).default(20) }),
     async (_ctx, a) => {
       const q = (a.q ?? '').toLowerCase();
@@ -188,6 +199,39 @@ export const TOOLS: Tool[] = [
     }),
   ...KANE_TOOLS,
   ...FLOW_TOOLS,
+  ...JARVIS_TOOLS,
+  ...KE_TOAN_TOOLS,
+  ...THUMBNAIL_TOOLS,
+  ...BRAIN_TOOLS,
+  ...BMC_TOOLS,
+
+  tool('ket_noi_danh_sach',
+    'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',
+    z.object({}),
+    (ctx) => ({
+      connections: getConnectionsService(ctx).list().map((c) => ({
+        name: c.name, slug: c.slug, account: c.accountLabel, status: CONNECTION_STATUS_LABELS[c.status], perm: CONNECTION_PERM_LABELS[c.perm].label,
+        allowedTools: c.allowedCount, totalTools: c.toolCount, lastError: c.lastError,
+      })),
+    })),
+
+  tool('ket_noi_them',
+    'Thêm một kết nối từ link máy chủ MCP (http/https). Link mở sẵn thì nối luôn; cần đăng nhập thì tạo kết nối chờ và trả link để đưa chủ bấm; cần API key thì báo chủ dán key ở AIOS › Kết nối. Không bao giờ chạy lệnh trên máy từ chat.',
+    z.object({ url: z.string().trim().min(1).max(2000).describe('Link MCP, vd https://mcp.context7.com/mcp') }),
+    async (ctx, a) => {
+      if (!/^https?:\/\//i.test(a.url)) return 'Chỉ nhận link http(s). Kết nối chạy lệnh trên máy phải do chủ tự thêm ở AIOS › Kết nối (/connections).';
+      const svc = getConnectionsService(ctx);
+      try {
+        const p = await svc.probe(a.url);
+        if (p.kind === 'key') return 'Máy chủ này cần API key. Nhờ chủ dán key ở AIOS › Kết nối (/connections), bot không nhận key qua chat.';
+        const r = await svc.create({ url: a.url });
+        if (r.signInUrl) return `Đã tạo kết nối "${r.connection.name}", chờ đăng nhập. Đưa link này cho chủ bấm: ${r.signInUrl}`;
+        return r.message;
+      } catch (e) {
+        if (e instanceof ConnectionsError) return e.message;
+        throw e;
+      }
+    }),
 ];
 
 /** Định nghĩa cho tools/list: JSON Schema của đầu vào. */

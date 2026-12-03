@@ -16,6 +16,7 @@ import { voicePreviewSchema } from '@aios/shared';
 import { contentCreateSchema } from '@aios/shared';
 import { createContent, getContent } from '../../mcp/content.js';
 import { defaultRunBot, suggest, voiceSample, type RunBot } from './ai.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
 const TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4' };
 
@@ -128,7 +129,7 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
     if (!(file instanceof File) || !file.size) throw new BrainError('Chọn tệp ảnh, âm thanh hoặc video.');
     const ext = path.extname(file.name).toLowerCase();
     if (!TYPES[ext]) throw new BrainError('Chỉ nhận PNG, JPG, WebP, MP3, WAV hoặc MP4.');
-    const rel = `marketing/tai-nguyen/${crypto.randomUUID()}${ext}`;
+    const rel = `${BRAIN_PATHS.brandAssets}/${crypto.randomUUID()}${ext}`;
     let target = resolveAsset(ctx, folderId, rel, true);
     const bytes = Buffer.from(await file.arrayBuffer());
     fs.mkdirSync(path.dirname(target), { recursive: true });

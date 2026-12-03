@@ -3,30 +3,36 @@ import { FileText, Image as ImageIcon, Search, Sparkles, Users, X } from 'lucide
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import type { CareThread, ZaloAccount } from '@aios/shared'
 import { cn } from '@/lib/utils'
+import { useLocale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
 import { formatTime, useThreads, type Tab } from './care-api'
 import { ZaloAvatar } from './zalo-avatar'
 import { nickName, useNickMap } from './nick-utils'
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'reply', label: 'Cần trả lời' },
-  { key: 'waiting', label: 'Chờ khách' },
-  { key: 'done', label: 'Đã xong' },
+const TABS: { key: Tab; labelKey: 'list.tab.reply' | 'list.tab.waiting' | 'list.tab.done' }[] = [
+  { key: 'reply', labelKey: 'list.tab.reply' },
+  { key: 'waiting', labelKey: 'list.tab.waiting' },
+  { key: 'done', labelKey: 'list.tab.done' },
 ]
 
 /** Dòng xem trước kiểu Zalo: tin ảnh/tệp có icon nhỏ phía trước. */
 function Preview({ text }: { text: string }) {
-  const m = /^\[(Ảnh|Tệp)\]\s*(.*)$/.exec(text)
-  if (!m) return <>{text || 'Chưa có tin nhắn'}</>
-  const Icon = m[1] === 'Ảnh' ? ImageIcon : FileText
+  const t = careI18n.useT()
+  const m = /^\[(Ảnh|Tệp|Image|File)\]\s*(.*)$/.exec(text)
+  if (!m) return <>{text || t('list.noMessages')}</>
+  const isImg = m[1] === 'Ảnh' || m[1] === 'Image'
+  const Icon = isImg ? ImageIcon : FileText
   return (
     <>
       <Icon className="mr-1 inline size-3.5 align-[-2px]" />
-      {m[2] || m[1]}
+      {m[2] || (isImg ? t('media.image') : t('media.file'))}
     </>
   )
 }
 
 function Row({ c, nick, active, onSelect }: { c: CareThread; nick?: ZaloAccount; active: boolean; onSelect: () => void }) {
+  const locale = useLocale()
+  const t = careI18n.useT()
   const unread = c.unread > 0
   return (
     <button
@@ -34,7 +40,7 @@ function Row({ c, nick, active, onSelect }: { c: CareThread; nick?: ZaloAccount;
       onClick={onSelect}
       className={cn(
         'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
-        active ? 'bg-zalo-soft' : 'hover:bg-muted/70',
+        active ? 'bg-tint' : 'hover:bg-muted/70',
       )}
     >
       <ZaloAvatar src={c.avatar} name={c.name} isGroup={c.kind === 'group'} collage={c.memberAvatars} memberCount={c.memberCount} size={48} />
@@ -42,23 +48,23 @@ function Row({ c, nick, active, onSelect }: { c: CareThread; nick?: ZaloAccount;
         <span className="flex items-center gap-2">
           <span className={cn('min-w-0 flex-1 truncate text-[15px]', unread ? 'font-semibold' : 'font-medium')}>{c.name}</span>
           {nick ? (
-            <span className="flex max-w-24 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground" title={`Nick ${nickName(nick)}`}>
+            <span className="flex max-w-24 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground" title={t('list.accountTitle', { name: nickName(nick) })}>
               <ZaloAvatar src={nick.avatar} name={nickName(nick)} size={12} />
               <span className="truncate">{nickName(nick)}</span>
             </span>
           ) : null}
-          <span className={cn('shrink-0 text-xs', unread ? 'font-medium text-foreground' : 'text-muted-foreground')}>{formatTime(c.lastMessageAt)}</span>
+          <span className={cn('shrink-0 text-xs', unread ? 'font-medium text-foreground' : 'text-muted-foreground')}>{formatTime(c.lastMessageAt, locale)}</span>
         </span>
         <span className="flex items-center gap-2">
           <span className={cn('min-w-0 flex-1 truncate text-[13px]', unread ? 'font-medium text-foreground' : 'text-muted-foreground')}>
             <Preview text={c.preview} />
           </span>
           {c.needsHuman ? (
-            <span className="shrink-0 rounded-full bg-red-500/10 px-1.5 py-px text-[11px] font-medium text-red-600 dark:text-red-400">Cần bạn</span>
+            <span className="shrink-0 rounded-full border border-warn-border bg-warn px-1.5 py-px text-[11px] font-medium text-warn-foreground">{t('list.needsYou')}</span>
           ) : c.hasDraft ? (
-            <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-zalo-soft px-1.5 py-px text-[11px] font-medium text-zalo">
+            <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-tint px-1.5 py-px text-[11px] font-medium text-tint-foreground">
               <Sparkles className="size-3" />
-              Nháp
+              {t('list.draft')}
             </span>
           ) : null}
           {unread ? (
@@ -76,17 +82,18 @@ const ALL = '__all__'
 
 /** Lọc hội thoại theo nick: một ô chọn nhỏ cạnh ô tìm kiếm. */
 function NickFilter({ value, onChange, nicks }: { value: string | null; onChange: (id: string | null) => void; nicks: ZaloAccount[] }) {
+  const t = careI18n.useT()
   const cur = nicks.find((a) => a.id === value)
   return (
     <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? null : v)}>
-      <SelectTrigger size="sm" className="h-9 max-w-40 shrink-0 gap-1.5 rounded-lg border-none bg-muted px-2 shadow-none" aria-label="Lọc theo nick Zalo">
-        {cur ? <ZaloAvatar src={cur.avatar} name={nickName(cur)} size={20} /> : <Users className="size-4 text-muted-foreground" />}
-        <span className="truncate text-[13px]">{cur ? nickName(cur) : 'Tất cả nick'}</span>
+      <SelectTrigger size="sm" className="h-8 max-w-36 shrink-0 gap-1.5 rounded-[8px] border bg-inner px-2 shadow-none" aria-label={t('list.filterAccountAria')}>
+        {cur ? <ZaloAvatar src={cur.avatar} name={nickName(cur)} size={18} /> : <Users className="size-3.5 text-muted-foreground" />}
+        <span className="truncate text-[12.5px]">{cur ? nickName(cur) : t('list.allAccounts')}</span>
       </SelectTrigger>
       <SelectContent align="end" position="popper">
         <SelectItem value={ALL}>
           <Users className="size-4" />
-          Tất cả nick
+          {t('list.allAccounts')}
         </SelectItem>
         {nicks.map((a) => (
           <SelectItem key={a.id} value={a.id}>
@@ -111,6 +118,7 @@ export function ConversationList({
   selectedId: number | null
   onSelect: (id: number) => void
 }) {
+  const tr = careI18n.useT()
   const [tab, setTab] = useState<Tab>('reply')
   const [query, setQuery] = useState('')
   const [unread, setUnread] = useState(false)
@@ -120,53 +128,55 @@ export function ConversationList({
   const showNick = account == null && nicks.list.length > 1
   const shown = threads.data?.threads ?? []
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex gap-2 px-3 pt-3 pb-2">
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 focus-within:ring-2 focus-within:ring-zalo/40">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex gap-1.5 px-2.5 pt-2 pb-2">
+        <label className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-[8px] border bg-inner px-2.5 focus-within:ring-2 focus-within:ring-violet-500/30">
+          <Search className="size-3.5 shrink-0 text-muted-foreground" />
           <input
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-            placeholder="Tìm kiếm"
+            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+            placeholder={tr('list.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           {query ? (
-            <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQuery('')} className="text-muted-foreground hover:text-foreground">
-              <X className="size-4" />
+            <button type="button" aria-label={tr('list.clearSearch')} onClick={() => setQuery('')} className="text-muted-foreground hover:text-foreground">
+              <X className="size-3.5" />
             </button>
           ) : null}
         </label>
         {nicks.list.length > 0 ? <NickFilter value={account} onChange={onAccountChange} nicks={nicks.list} /> : null}
       </div>
-      <div className="flex items-center gap-4 border-b px-3">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={cn(
-              '-mb-px border-b-2 py-2 text-[13px] font-medium transition-colors',
-              tab === t.key ? 'border-zalo text-zalo' : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex items-center gap-1.5 border-b px-2.5 pb-2">
+        <div className="flex gap-0.5 rounded-[9px] border bg-muted p-[2px]">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={cn(
+                'h-[26px] rounded-[6px] px-2 text-[12px] font-medium transition-colors',
+                tab === t.key ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {tr(t.labelKey)}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={() => setUnread((v) => !v)}
           aria-pressed={unread}
           className={cn(
-            'ml-auto rounded-full px-2 py-0.5 text-xs transition-colors',
-            unread ? 'bg-zalo text-white' : 'text-muted-foreground hover:bg-muted',
+            'ml-auto h-[26px] rounded-full border px-2 text-[11.5px] transition-colors',
+            unread ? 'border-tint-border bg-tint text-tint-foreground' : 'text-muted-foreground hover:bg-muted',
           )}
         >
-          Chưa đọc
+          {tr('list.unread')}
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {shown.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">{threads.isLoading ? 'Đang tải…' : 'Không có hội thoại nào.'}</p>
+          <p className="p-8 text-center text-sm text-muted-foreground">{threads.isLoading ? tr('common.loading') : tr('list.empty')}</p>
         ) : (
           <ul className="py-1">
             {shown.map((c) => (

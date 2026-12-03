@@ -109,6 +109,17 @@ export interface NormalizedMessage {
   quote?: { ownerId: string; globalMsgId: string; cliMsgId: string; text: string; fromName: string } | null;
   /** Ảnh/tệp/sticker/video xem được. */
   media?: NormalizedMedia | null;
+  /** Thẻ xem trước liên kết / video YouTube. */
+  link?: NormalizedLink | null;
   urgency?: number;
 }
 export interface NormalizedMedia { url: string | null; thumb: string | null; name: string | null; size: number | null; width: number | null; height: number | null }
+export interface NormalizedLink {
+  url: string;
+  title: string | null;
+  desc: string | null;
+  thumb: string | null;
+  domain: string | null;
+  youtubeId: string | null;
+  youtubeStart: number | null;
+}

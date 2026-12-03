@@ -1,11 +1,13 @@
 // Vẽ đồ thị ghi chú bằng canvas; layout lực chạy trong Web Worker. Kéo nền để di chuyển, kéo chấm để dời chấm,
 // lăn chuột hoặc nút để thu phóng, bấm chấm để chọn. Phím: + / − thu phóng, mũi tên di chuyển, 0 xem toàn bộ.
+// Mở đồ thị: ghi chú "mọc" dần từ các ghi chú trung tâm lan ra theo liên kết (revealOrder), chấm nảy ra, đường nối vẽ dài dần.
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { PointerEvent as RPointerEvent, KeyboardEvent as RKeyboardEvent } from 'react'
-import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize2, Sparkles, ZoomIn, ZoomOut } from 'lucide-react'
 import type { BrainGraph } from '@aios/shared'
 import { Button } from '@/components/ui/button'
+import { brainI18n } from '@/i18n/brain'
 import { GAP_COLOR, groupKey, layoutInput, type ColorBy, type Legend } from './brain-graph'
 import { DEFAULT_FORCES, type ForceParams } from './graph-layout'
 import { startLayout, type LayoutHandle } from './graph-layout-client'
@@ -39,6 +41,39 @@ const EDGE_CHUNK = 2 * 32
 const TEXT_K0 = 0.5
 const TEXT_K1 = 1.3
 const DIM_MS = 150
+/** hiệu ứng mọc: một chấm nảy ra trong NODE_MS, vòng sáng loé trong PULSE_MS, đường nối vẽ dài trong EDGE_MS */
+const NODE_MS = 420
+const PULSE_MS = 650
+const EDGE_MS = 380
+/** tổng thời gian mọc cả đồ thị: đồ thị to không làm người xem chờ lâu */
+const revealSpan = (n: number) => clamp(900 + n * 7, 1200, 4000)
+const easeOutBack = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Thứ tự mọc: BFS từ ghi chú nhiều liên kết nhất, mỗi cụm bắt đầu từ trung tâm của nó; ghi chú mồ côi cuối cùng. */
+function revealOrder(neighbours: number[][]): Int32Array {
+  const n = neighbours.length
+  const seen = new Uint8Array(n)
+  const out = new Int32Array(n)
+  let w = 0
+  const byDeg = Array.from({ length: n }, (_, i) => i).sort((a, b) => neighbours[b]!.length - neighbours[a]!.length)
+  for (const start of byDeg) {
+    if (seen[start]) continue
+    seen[start] = 1
+    out[w++] = start
+    for (let r = w - 1; r < w; r++) {
+      const cur = out[r]!
+      const nb = [...neighbours[cur]!].sort((a, b) => neighbours[b]!.length - neighbours[a]!.length)
+      for (const b of nb) {
+        if (seen[b]) continue
+        seen[b] = 1
+        out[w++] = b
+      }
+    }
+  }
+  return out
+}
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const short = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 const cssVar = (el: Element, name: string, fallback: string) => getComputedStyle(el).getPropertyValue(name).trim() || fallback
@@ -46,6 +81,7 @@ const cssVar = (el: Element, name: string, fallback: string) => getComputedStyle
 interface Gesture { kind: 'pan' | 'node'; i: number; sx: number; sy: number; vx: number; vy: number; moved: boolean }
 
 export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onSelect, forces, display, extra, compact = false }: GraphCanvasProps) {
+  const t = brainI18n.useT()
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const pos = useRef<Float32Array | null>(null)
@@ -61,6 +97,12 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
   const dim = useRef(0)
   const lastFocus = useRef(-1)
   const lastDraw = useRef(0)
+  /** lúc (performance.now) từng chấm bắt đầu mọc; -Infinity = đã có sẵn */
+  const born = useRef<Float64Array>(new Float64Array(0))
+  const revealEnd = useRef(0)
+  /** thời điểm mọc theo ghi chú: đồ thị đổi (thêm ghi chú, hay React chạy lại effect) thì ghi chú cũ giữ lịch cũ,
+   *  chỉ ghi chú mới mọc ra; không phát lại cả đồ thị */
+  const bornByPath = useRef<Map<string, number> | null>(null)
 
   const index = useMemo(() => new Map(graph.nodes.map((n, i) => [n.path, i])), [graph])
   const pairs = useMemo(() => {
@@ -96,6 +138,38 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
       })
     }
   }, [])
+
+  /** Đặt lịch mọc. all = phát lại cả đồ thị (nút Phát lại); lần mở đầu tiên cũng mọc cả đồ thị. */
+  const startReveal = useCallback((all: boolean) => {
+    const n = graph.nodes.length
+    const now = performance.now()
+    if (reducedMotion() || !n) {
+      born.current = new Float64Array(n).fill(-Infinity)
+      revealEnd.current = 0
+      bornByPath.current = new Map(graph.nodes.map((x) => [x.path, -Infinity]))
+      return
+    }
+    const tail = Math.max(NODE_MS, PULSE_MS, EDGE_MS)
+    const order = revealOrder(neighbours)
+    const prev = all ? null : bornByPath.current
+    const b = new Float64Array(n)
+    if (!prev) {
+      const span = revealSpan(n)
+      // nhịp chậm ở đầu (thấy từng ghi chú trung tâm) rồi tràn nhanh: thời điểm = span · (hạng/n)^0.62
+      for (let r = 0; r < n; r++) b[order[r]!] = now + 120 + span * Math.pow(r / Math.max(n - 1, 1), 0.62)
+      revealEnd.current = now + 120 + span + tail
+    } else {
+      let j = 0
+      for (const i of order) {
+        const old = prev.get(graph.nodes[i]!.path)
+        b[i] = old ?? now + 150 + 90 * j++
+      }
+      revealEnd.current = Math.max(revealEnd.current, j ? now + 150 + 90 * j + tail : 0)
+    }
+    born.current = b
+    bornByPath.current = new Map(graph.nodes.map((x, i) => [x.path, b[i]!]))
+    schedule()
+  }, [graph, neighbours, schedule])
 
   fitRef.current = () => {
     const p = pos.current
@@ -138,6 +212,15 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
     const hoverI = hover.current
     // làm mờ dần (~150ms) khi rê chuột vào/ra một chấm
     const now = performance.now()
+    const bornAt = born.current.length === n ? born.current : null
+    const revealing = !!bornAt && now < revealEnd.current
+    /** 0 = chưa mọc, 1 = xong (có thể vượt 1 một chút lúc nảy) */
+    const grow = (i: number) => {
+      if (!revealing) return 1
+      const t = (now - bornAt![i]!) / NODE_MS
+      return t <= 0 ? 0 : t >= 1 ? 1 : easeOutBack(t)
+    }
+    const shown = (i: number) => !revealing || now >= bornAt![i]!
     const dt = now - lastDraw.current > 100 ? 16 : now - lastDraw.current
     lastDraw.current = now
     const target = hoverI >= 0 ? 1 : 0
@@ -160,9 +243,16 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
     ctx.lineWidth = Math.max(0.6, 0.8 * lw) / k
     ctx.strokeStyle = muted
     ctx.globalAlpha = (litSet ? 0.07 : n > 3000 ? 0.1 : n > 800 ? 0.16 : 0.3) * fade
+    const edgeAlpha = ctx.globalAlpha
+    const growing: number[] = []
     ctx.beginPath()
     for (let e = 0; e < pairs.length; e += 2) {
       const a = pairs[e]!, b = pairs[e + 1]!
+      if (revealing) {
+        const t = now - Math.max(bornAt![a]!, bornAt![b]!)
+        if (t < 0) continue
+        if (t < EDGE_MS) { growing.push(a, b); continue }
+      }
       ctx.moveTo(p[2 * a]!, p[2 * a + 1]!)
       ctx.lineTo(p[2 * b]!, p[2 * b + 1]!)
       if (e % EDGE_CHUNK === EDGE_CHUNK - 2) {
@@ -171,13 +261,28 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
       }
     }
     ctx.stroke()
+    // đường nối đang mọc: vẽ dài dần từ ghi chú có trước tới ghi chú vừa mọc, đậm hơn một chút cho dễ thấy
+    if (growing.length) {
+      ctx.strokeStyle = accent
+      for (let g = 0; g < growing.length; g += 2) {
+        let a = growing[g]!, b = growing[g + 1]!
+        if (bornAt![a]! > bornAt![b]!) [a, b] = [b, a]
+        const t = easeOutCubic(clamp((now - bornAt![b]!) / EDGE_MS, 0, 1))
+        ctx.globalAlpha = Math.min(1, edgeAlpha * 2.5) * (1 - 0.5 * t) + edgeAlpha * 0.5 * t
+        ctx.beginPath()
+        ctx.moveTo(p[2 * a]!, p[2 * a + 1]!)
+        ctx.lineTo(p[2 * a]! + (p[2 * b]! - p[2 * a]!) * t, p[2 * a + 1]! + (p[2 * b + 1]! - p[2 * a + 1]!) * t)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = muted
+    }
     if (litSet && litSet.size) {
       ctx.globalAlpha = 0.3 * fade
       ctx.beginPath()
       let inPath = 0
       for (let e = 0; e < pairs.length; e += 2) {
         const a = pairs[e]!, b = pairs[e + 1]!
-        if (!isLit(a) || !isLit(b)) continue
+        if (!isLit(a) || !isLit(b) || !shown(a) || !shown(b)) continue
         ctx.moveTo(p[2 * a]!, p[2 * a + 1]!)
         ctx.lineTo(p[2 * b]!, p[2 * b + 1]!)
         if (++inPath * 2 >= EDGE_CHUNK) {
@@ -203,7 +308,10 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
     const minR = 1.4 / k
     const buckets = new Map<string, number[]>()
     const glow: number[] = []
+    const pulses: number[] = []
     for (let i = 0; i < n; i++) {
+      if (!shown(i)) continue
+      if (revealing && now - bornAt![i]! < PULSE_MS) pulses.push(i)
       const node = graph.nodes[i]!
       const on = isLit(i)
       const orphan = !neighbours[i]!.length
@@ -215,6 +323,7 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
         color = accent
         alpha = alpha + (1 - alpha) * d
       } else alpha *= fade
+      if (revealing) alpha *= clamp((now - bornAt![i]!) / (NODE_MS * 0.6), 0, 1)
       const key = `${color}|${alpha.toFixed(2)}`
       let list = buckets.get(key)
       if (!list) buckets.set(key, (list = []))
@@ -237,7 +346,7 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
       ctx.globalAlpha = Number(alpha)
       ctx.beginPath()
       for (const i of list) {
-        const r = Math.max(rad(i), minR)
+        const r = Math.max(rad(i), minR) * grow(i)
         if (r * k < 1.5) ctx.rect(p[2 * i]! - r, p[2 * i + 1]! - r, 2 * r, 2 * r)
         else {
           ctx.moveTo(p[2 * i]! + r, p[2 * i + 1]!)
@@ -245,6 +354,18 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
         }
       }
       ctx.fill()
+    }
+    // vòng sáng loé khi một ghi chú vừa mọc
+    if (pulses.length) {
+      ctx.strokeStyle = accent
+      ctx.lineWidth = 1.6 / k
+      for (const i of pulses) {
+        const t = (now - bornAt![i]!) / PULSE_MS
+        ctx.globalAlpha = 0.55 * (1 - t)
+        ctx.beginPath()
+        ctx.arc(p[2 * i]!, p[2 * i + 1]!, Math.max(rad(i), minR) * (1 + 2.2 * easeOutCubic(t)) + 2 / k, 0, Math.PI * 2)
+        ctx.stroke()
+      }
     }
     ctx.globalAlpha = 1
     for (const i of [selI, hoverI]) {
@@ -267,6 +388,7 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
     const taBase = compact ? 1 : clamp((k - TEXT_K0) / (TEXT_K1 - TEXT_K0), 0, 1)
     const boxes: number[] = []
     const tryLabel = (i: number, alpha: number, strong: boolean): void => {
+      if (revealing) alpha *= clamp((now - bornAt![i]! - NODE_MS * 0.5) / NODE_MS, 0, 1)
       if (alpha <= 0.02) return
       const node = graph.nodes[i]!
       const t = short(node.title || node.path)
@@ -301,12 +423,14 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
       for (const i of cands.slice(0, compact ? 12 : 500)) order(i, taBase * (fade < 1 && !inFocus[i] ? fade : 1), false)
     }
     ctx.globalAlpha = 1
+    if (revealing) schedule()
   }
 
   // layout: chạy lại khi đồ thị hoặc cách tô nhóm đổi
   useEffect(() => {
     touched.current = false
     pos.current = null
+    startReveal(false)
     const input = layoutInput(graph, forcesRef.current)
     let first = true
     layout.current = startLayout(input, (p) => {
@@ -370,7 +494,10 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
     const wy = (sy - y) / k
     let best = -1
     let bestD = Infinity
+    const b = born.current
+    const now = performance.now()
     for (let i = 0; i < graph.nodes.length; i++) {
+      if (b.length === graph.nodes.length && now < b[i]!) continue
       const d = (p[2 * i]! - wx) ** 2 + (p[2 * i + 1]! - wy) ** 2
       const r = Math.max(radius[i]! * live.current.sz + 2, 8 / k)
       if (d < r * r && d < bestD) {
@@ -471,7 +598,7 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
         ref={canvas}
         className="block h-full w-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
         tabIndex={0}
-        aria-label="Đồ thị ghi chú. Phím + và − để phóng to, thu nhỏ, mũi tên để di chuyển, 0 để xem toàn bộ."
+        aria-label={t('graphCanvas.aria')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -485,11 +612,12 @@ export function GraphCanvas({ graph, by, groups, degree, lit, gap, selected, onS
         onKeyDown={onKeyDown}
       />
       {!compact && (
-        <div className="absolute right-2 top-2 flex flex-col gap-1" role="group" aria-label="Thu phóng đồ thị">
+        <div className="absolute right-2 top-2 flex flex-col gap-1" role="group" aria-label={t('graphCanvas.zoomGroupAria')}>
           {extra}
-          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label="Phóng to" onClick={() => zoomAt(1.4, size.current.w / 2, size.current.h / 2)}><ZoomIn /></Button>
-          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label="Thu nhỏ" onClick={() => zoomAt(1 / 1.4, size.current.w / 2, size.current.h / 2)}><ZoomOut /></Button>
-          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label="Xem toàn bộ đồ thị" onClick={() => { touched.current = false; fitRef.current() }}><Maximize2 /></Button>
+          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label={t('graphCanvas.zoomIn')} onClick={() => zoomAt(1.4, size.current.w / 2, size.current.h / 2)}><ZoomIn /></Button>
+          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label={t('graphCanvas.zoomOut')} onClick={() => zoomAt(1 / 1.4, size.current.w / 2, size.current.h / 2)}><ZoomOut /></Button>
+          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label={t('graphCanvas.fit')} onClick={() => { touched.current = false; fitRef.current() }}><Maximize2 /></Button>
+          <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label={t('graphCanvas.replay')} title={t('graphCanvas.replay')} onClick={() => { touched.current = false; fitRef.current(); startReveal(true) }}><Sparkles /></Button>
         </div>
       )}
     </div>

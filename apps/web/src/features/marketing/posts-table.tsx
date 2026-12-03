@@ -6,26 +6,27 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useChannelPosts, useChannelStrip, postsCsvUrl, MILESTONES, dayLabel, type Milestone } from './channel-api'
+import { marketingI18n } from '@/i18n/marketing'
+import { useChannelPosts, useChannelStrip, postsCsvUrl, MILESTONES, milestoneLabel, dayLabel, type Milestone } from './channel-api'
 import { ChannelStrip } from './channel-strip'
 import { KpiCard, Empty, mult, pct1, dec1 } from './overview-parts'
 import { ErrorCard } from './mkt-common'
-import { GradeBadge } from './post-ui'
+import { GradeBadge, postTypeLabel } from './post-ui'
 import { fmtCompact, fmtDateTime, fmtInt, usePosts } from './marketing-api'
 
 /** Mốc cố định theo ngày để khoá truy vấn không đổi mỗi lần vẽ lại. */
 const LOOKBACK_FROM = new Date(new Date().setHours(0, 0, 0, 0) - 100 * 86400000).toISOString()
-const FMT: Record<string, string> = { reel: 'Reel', video: 'Video', photo: 'Ảnh', text: 'Văn bản', link: 'Liên kết', album: 'Album' }
 type Key = 'title' | 'format' | 'pillar' | 'hookType' | 'publishedAt' | 'views' | 'reach' | 'er' | 'index' | 'reactions' | 'comments' | 'shares' | 'clicks' | 'avgWatchS' | 'grade'
-const COLS: Array<[Key, string, boolean]> = [
-  ['format', 'Định dạng', false], ['pillar', 'Trụ', false], ['hookType', 'Kiểu hook', false], ['publishedAt', 'Đăng lúc', false], ['views', 'View', true], ['reach', 'Reach', true], ['er', 'ER', true],
-  ['index', 'So trung vị', true], ['reactions', 'Cảm xúc', true], ['comments', 'Bình luận', true], ['shares', 'Chia sẻ', true], ['clicks', 'Click', true], ['avgWatchS', 'Xem TB (s)', true], ['grade', 'Nhãn', false],
+const COLS: Array<[Key, `postsTable.col.${Exclude<Key, 'title'>}`, boolean]> = [
+  ['format', 'postsTable.col.format', false], ['pillar', 'postsTable.col.pillar', false], ['hookType', 'postsTable.col.hookType', false], ['publishedAt', 'postsTable.col.publishedAt', false], ['views', 'postsTable.col.views', true], ['reach', 'postsTable.col.reach', true], ['er', 'postsTable.col.er', true],
+  ['index', 'postsTable.col.index', true], ['reactions', 'postsTable.col.reactions', true], ['comments', 'postsTable.col.comments', true], ['shares', 'postsTable.col.shares', true], ['clicks', 'postsTable.col.clicks', true], ['avgWatchS', 'postsTable.col.avgWatchS', true], ['grade', 'postsTable.col.grade', false],
 ]
 
 export function PostsTable({ channel, days, platform, setChannel, onOpen, params }: {
   channel: string; days: number; platform: string; setChannel: (id: string) => void; onOpen: (p: MktPost) => void
   params: { milestone: Milestone; setMilestone: (m: Milestone) => void }
 }) {
+  const t = marketingI18n.useT()
   const strip = useChannelStrip()
   const q = useChannelPosts(channel || undefined, days, params.milestone)
   const pq = usePosts({ channelId: channel || undefined, status: 'published', from: LOOKBACK_FROM, limit: 500 })
@@ -42,10 +43,11 @@ export function PostsTable({ channel, days, platform, setChannel, onOpen, params
     })
   }, [q.data, sort])
   const items = strip.items.filter((x) => !platform || x.channel.platform === platform)
+  const dl = dayLabel(days)
   if (!channel) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">Chọn một kênh để xem bảng bài theo mốc.</p>
+        <p className="text-sm text-muted-foreground">{t('postsTable.chooseChannel')}</p>
         <ChannelStrip items={items} value="" onChange={setChannel} />
       </div>
     )
@@ -62,24 +64,24 @@ export function PostsTable({ channel, days, platform, setChannel, onOpen, params
       <div className="shrink-0"><ChannelStrip items={items} value={channel} onChange={setChannel} /></div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Select value={params.milestone} onValueChange={(v) => params.setMilestone(v as Milestone)}>
-          <SelectTrigger className="h-9 w-44" aria-label="Mốc"><SelectValue /></SelectTrigger>
-          <SelectContent>{MILESTONES.map(([k, l]) => <SelectItem key={k} value={k}>Mốc: {l}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="h-9 w-44" aria-label={t('postsTable.milestoneAria')}><SelectValue /></SelectTrigger>
+          <SelectContent>{MILESTONES.map(([k]) => <SelectItem key={k} value={k}>{t('postsTable.milestoneItem', { label: milestoneLabel(k) })}</SelectItem>)}</SelectContent>
         </Select>
-        <span className="text-xs text-muted-foreground">Bài đăng trong {dayLabel(days)}</span>
-        <Button asChild variant="outline" className="ml-auto h-9"><a href={postsCsvUrl(channel, days, params.milestone)} download><Download />Xuất CSV</a></Button>
+        <span className="text-xs text-muted-foreground">{t('postsTable.postsIn', { days: dl })}</span>
+        <Button asChild variant="outline" className="ml-auto h-9"><a href={postsCsvUrl(channel, days, params.milestone)} download><Download />{t('postsTable.exportCsv')}</a></Button>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-6">
         {q.isPending ? <Skeleton className="h-64" /> : q.isError ? <ErrorCard error={q.error} onRetry={() => void q.refetch()} /> : (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Card size="sm"><CardContent className="space-y-1.5"><div className="text-xs text-muted-foreground">Bài</div><div className="text-2xl font-semibold tabular-nums">{rows.length}</div><div className="text-xs text-muted-foreground">trong {dayLabel(days)}</div></CardContent></Card>
-              {q.data.kpis.filter((k) => k.key === 'reach' || k.key === 'er' || k.key === 'interactions').map((k) => <KpiCard key={k.key} k={k} />)}
+              <Card size="sm" className="rounded-[14px] border bg-card shadow-xs"><CardContent className="space-y-1.5"><div className="text-xs text-muted-foreground">{t('postsTable.postsCard')}</div><div className="text-2xl font-semibold tabular-nums">{rows.length}</div><div className="text-xs text-muted-foreground">{t('common.inDays', { days: dl })}</div></CardContent></Card>
+              {q.data.kpis.filter((k) => k.key === 'reach' || k.key === 'er' || k.key === 'interactions').map((k) => <KpiCard key={k.key} k={k} yt={channel.startsWith('youtube:')} />)}
             </div>
-            {rows.length === 0 ? <Empty>Chưa có bài nào trong kỳ này.</Empty> : (
-              <div className="rounded-xl border bg-card">
+            {rows.length === 0 ? <Empty>{t('overview.noPostsPeriod')}</Empty> : (
+              <div className="rounded-[14px] border bg-card shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[68rem] text-sm">
-                    <thead className="border-b text-xs text-muted-foreground"><tr>{th('title', 'Bài', false)}{COLS.map(([k, l, n]) => th(k, l, n))}</tr></thead>
+                    <thead className="border-b text-xs text-muted-foreground"><tr>{th('title', t('postsTable.col.title'), false)}{COLS.map(([k, lk, n]) => th(k, t(lk), n))}</tr></thead>
                     <tbody>
                       {rows.map((r) => {
                         const mp = thumbs.get(r.postId)
@@ -90,11 +92,11 @@ export function PostsTable({ channel, days, platform, setChannel, onOpen, params
                                 <span className="relative block aspect-[9/16] w-8 shrink-0 overflow-hidden rounded bg-muted">
                                   {mp?.thumbnailUrl ? <img src={mp.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" /> : <Play className="absolute inset-0 m-auto size-3 text-muted-foreground" />}
                                 </span>
-                                <span className="line-clamp-2 min-w-0 font-medium">{r.title || '(không có nội dung)'}</span>
+                                <span className="line-clamp-2 min-w-0 font-medium">{r.title || t('common.noContent')}</span>
                               </button>
                             </td>
-                            <td className="px-2">{FMT[r.format] ?? r.format}</td>
-                            <td className="px-2">{r.pillar ? `Trụ ${r.pillar}` : '—'}</td>
+                            <td className="px-2">{postTypeLabel(r.format)}</td>
+                            <td className="px-2">{r.pillar ? t('common.pillarN', { n: r.pillar }) : '—'}</td>
                             <td className="max-w-[8rem] truncate px-2">{r.hookType ?? '—'}</td>
                             <td className="whitespace-nowrap px-2 text-xs text-muted-foreground">{fmtDateTime(r.publishedAt)}</td>
                             <td className="px-2 text-right tabular-nums">{fmtCompact(r.views)}</td>

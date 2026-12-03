@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { dreamI18n } from '@/i18n/dream'
+import { useLocale } from '@/lib/i18n'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
 import { studioApi } from './dream-api'
 import { useDreamNav } from './dream-nav'
@@ -21,26 +23,28 @@ import { useDreamNav } from './dream-nav'
 type Sort = 'ratio' | 'views' | 'newest'
 
 function IdeaDetail({ idea, onPatch, onRegen, regenBusy }: { idea: DreamIdea; onPatch: (p: { title?: string; notes?: string }) => void; onRegen: () => void; regenBusy: boolean }) {
+  const t = dreamI18n.useT()
+  const locale = useLocale()
   const [title, setTitle] = useState(idea.title)
   const [notes, setNotes] = useState(idea.notes)
   const v = idea.video
   return (
     <div className="space-y-5 p-5">
       <Input
-        aria-label="Tiêu đề ý tưởng"
+        aria-label={t('ideas.titleAria')}
         className="h-auto border-transparent px-1 text-lg font-semibold shadow-none focus-visible:border-input"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        onBlur={() => { const t = title.trim(); if (t && t !== idea.title) onPatch({ title: t }); else setTitle(idea.title) }}
+        onBlur={() => { const s = title.trim(); if (s && s !== idea.title) onPatch({ title: s }); else setTitle(idea.title) }}
       />
       {v && <MetricBadges ratio={v.ratio} views={v.views} engagement={v.engagement} />}
-      <p className="text-sm leading-relaxed">{idea.summary || 'Chưa có tóm tắt.'}</p>
+      <p className="text-sm leading-relaxed">{idea.summary || t('ideas.noSummary')}</p>
       <div className="space-y-1.5">
-        <Label htmlFor={`notes-${idea.id}`}>Ghi chú của bạn</Label>
+        <Label htmlFor={`notes-${idea.id}`}>{t('ideas.yourNotes')}</Label>
         <Textarea
           id={`notes-${idea.id}`}
           rows={4}
-          placeholder="Ghi suy nghĩ, góc làm riêng của bạn… (tự lưu khi bạn bấm ra ngoài)"
+          placeholder={t('ideas.notesPlaceholder')}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => { if (notes !== idea.notes) onPatch({ notes }) }}
@@ -48,25 +52,25 @@ function IdeaDetail({ idea, onPatch, onRegen, regenBusy }: { idea: DreamIdea; on
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-medium">Góc khai thác</h4>
+          <h4 className="text-sm font-medium">{t('ideas.angles')}</h4>
           <Button size="sm" variant="outline" onClick={onRegen} disabled={regenBusy}>
-            {regenBusy ? <Loader2 className="animate-spin" /> : <RefreshCw />} Đề xuất góc khác
+            {regenBusy ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t('ideas.suggestAngles')}
           </Button>
         </div>
         {idea.angles.length ? (
           <ul className="list-disc space-y-1.5 pl-5 text-sm">{idea.angles.map((g, i) => <li key={i}>{g}</li>)}</ul>
         ) : (
-          <p className="text-sm text-muted-foreground">Chưa có góc nào. Bấm "Đề xuất góc khác" để AI gợi ý.</p>
+          <p className="text-sm text-muted-foreground">{t('ideas.noAngles')}</p>
         )}
       </div>
       {v && (
         <div className="space-y-1.5">
-          <h4 className="text-sm font-medium">Video nguồn</h4>
-          <a href={v.url} target="_blank" rel="noreferrer" className="flex gap-3 rounded-md border p-2 hover:bg-muted/50">
+          <h4 className="text-sm font-medium">{t('ideas.sourceVideo')}</h4>
+          <a href={v.url} target="_blank" rel="noreferrer" className="flex gap-3 rounded-[10px] border bg-inner p-2 hover:bg-muted/50">
             {v.thumbnail && <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="h-16 w-28 rounded object-cover" />}
             <div className="min-w-0 text-sm">
               <p className="line-clamp-2 font-medium">{v.title}</p>
-              <p className="text-xs text-muted-foreground">{channelLine(v.channelName, v.postedAt)}</p>
+              <p className="text-xs text-muted-foreground">{channelLine(v.channelName, v.postedAt, locale)}</p>
             </div>
           </a>
         </div>
@@ -76,26 +80,28 @@ function IdeaDetail({ idea, onPatch, onRegen, regenBusy }: { idea: DreamIdea; on
 }
 
 function AddIdeaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const t = dreamI18n.useT()
+  const locale = useLocale()
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const add = useMutation({
     mutationFn: () => studioApi.createIdea({ title: title.trim(), summary }),
-    onSuccess: () => { setTitle(''); setSummary(''); onOpenChange(false); onDone(); toast.success('Đã thêm ý tưởng.') },
-    onError: (e) => toast.error(errMsg(e)),
+    onSuccess: () => { setTitle(''); setSummary(''); onOpenChange(false); onDone(); toast.success(t('ideas.addedToast')) },
+    onError: (e) => toast.error(errMsg(e, locale)),
   })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Thêm ý tưởng</DialogTitle>
-          <DialogDescription>Ghi một ý tưởng của riêng bạn vào hộp thư.</DialogDescription>
+          <DialogTitle>{t('ideas.addTitle')}</DialogTitle>
+          <DialogDescription>{t('ideas.addDesc')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5"><Label htmlFor="idea-title">Tiêu đề</Label><Input id="idea-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="idea-summary">Tóm tắt</Label><Textarea id="idea-summary" rows={4} value={summary} onChange={(e) => setSummary(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="idea-title">{t('ideas.fieldTitle')}</Label><Input id="idea-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="idea-summary">{t('ideas.fieldSummary')}</Label><Textarea id="idea-summary" rows={4} value={summary} onChange={(e) => setSummary(e.target.value)} /></div>
         </div>
         <DialogFooter>
-          <Button onClick={() => add.mutate()} disabled={!title.trim() || add.isPending}>Thêm</Button>
+          <Button onClick={() => add.mutate()} disabled={!title.trim() || add.isPending}>{t('common.add')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -103,6 +109,8 @@ function AddIdeaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenCh
 }
 
 export function IdeasTab() {
+  const t = dreamI18n.useT()
+  const locale = useLocale()
   const nav = useDreamNav()
   const qc = useQueryClient()
   const [status, setStatus] = useState<DreamIdeaStatus>('inbox')
@@ -123,7 +131,7 @@ export function IdeasTab() {
   }, [q.data])
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ['dream', 'ideas'] })
-  const onError = (e: unknown) => toast.error(errMsg(e))
+  const onError = (e: unknown) => toast.error(errMsg(e, locale))
   const patch = useMutation({
     mutationFn: (a: { id: number; p: { status?: DreamIdeaStatus; notes?: string; title?: string } }) => studioApi.patchIdea(a.id, a.p),
     onSuccess: refresh,
@@ -137,7 +145,7 @@ export function IdeasTab() {
   })
   const discardAll = useMutation({
     mutationFn: studioApi.discardInbox,
-    onSuccess: (r) => { refresh(); toast.success(`Đã bỏ ${r.discarded} ý tưởng trong hộp thư.`) },
+    onSuccess: (r) => { refresh(); toast.success(t('ideas.discardedAllToast', { count: r.discarded })) },
     onError,
   })
 
@@ -159,8 +167,8 @@ export function IdeasTab() {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (nav.analysisId) return
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
       if (document.querySelector('[role="dialog"],[role="alertdialog"]')) return
       keyRef.current(e)
     }
@@ -173,47 +181,45 @@ export function IdeasTab() {
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Tabs value={status === 'discarded' ? '' : status} onValueChange={(v) => setStatus(v as DreamIdeaStatus)}>
           <TabsList>
-            <TabsTrigger value="inbox">Hộp thư{counts ? ` (${counts.inbox})` : ''}</TabsTrigger>
-            <TabsTrigger value="shortlist">Đã chọn{counts ? ` (${counts.shortlist})` : ''}</TabsTrigger>
+            <TabsTrigger value="inbox">{t('ideas.tab.inbox')}{counts ? ` (${counts.inbox})` : ''}</TabsTrigger>
+            <TabsTrigger value="shortlist">{t('ideas.tab.shortlist')}{counts ? ` (${counts.shortlist})` : ''}</TabsTrigger>
           </TabsList>
         </Tabs>
         <Button size="sm" variant={status === 'discarded' ? 'secondary' : 'ghost'} onClick={() => setStatus(status === 'discarded' ? 'inbox' : 'discarded')}>
-          <Archive /> Đã bỏ{counts ? ` (${counts.discarded})` : ''}
+          <Archive /> {t('ideas.tab.discarded')}{counts ? ` (${counts.discarded})` : ''}
         </Button>
         <div className="ml-auto flex items-center gap-2">
           <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-            <SelectTrigger size="sm" aria-label="Sắp xếp" className="w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger size="sm" aria-label={t('ideas.sortAria')} className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="ratio">Theo hệ số ×</SelectItem>
-              <SelectItem value="views">Theo lượt xem</SelectItem>
-              <SelectItem value="newest">Mới nhất</SelectItem>
+              <SelectItem value="ratio">{t('ideas.sort.ratio')}</SelectItem>
+              <SelectItem value="views">{t('ideas.sort.views')}</SelectItem>
+              <SelectItem value="newest">{t('ideas.sort.newest')}</SelectItem>
             </SelectContent>
           </Select>
           {status === 'inbox' && (
-            <Button size="sm" variant="outline" disabled={!counts?.inbox} onClick={() => setConfirmDiscard(true)}><Trash2 /> Bỏ hết hộp thư</Button>
+            <Button size="sm" variant="outline" disabled={!counts?.inbox} onClick={() => setConfirmDiscard(true)}><Trash2 /> {t('ideas.discardInboxBtn')}</Button>
           )}
-          <Button size="sm" onClick={() => setAddOpen(true)}><Plus /> Thêm ý tưởng</Button>
+          <Button size="sm" onClick={() => setAddOpen(true)}><Plus /> {t('ideas.addTitle')}</Button>
         </div>
       </div>
 
       {q.isLoading ? (
         <div className="grid gap-2"><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
       ) : ideas.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {status === 'inbox'
-            ? 'Hộp thư đang trống. Hãy phân tích một video ở tab Video, hoặc bật quy tắc ở tab Tự động để ý tưởng tự về đây.'
-            : status === 'shortlist' ? 'Chưa chọn ý tưởng nào. Bấm S ở một ý tưởng trong hộp thư để chọn.' : 'Chưa bỏ ý tưởng nào.'}
+        <div className="rounded-[14px] border border-dashed bg-card p-10 text-center text-sm text-muted-foreground">
+          {status === 'inbox' ? t('ideas.emptyInbox') : status === 'shortlist' ? t('ideas.emptyShortlist') : t('ideas.emptyDiscarded')}
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[360px_minmax(0,1fr)]">
-          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-lg border">
+          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-[14px] border bg-card shadow-xs">
             <ul className="space-y-1 p-2">
               {ideas.map((i) => (
                 <li key={i.id}>
                   <button
                     type="button"
                     onClick={() => setSelId(i.id)}
-                    className={`flex w-full gap-2 rounded-md border p-2 text-left ${i.id === selId ? 'border-primary bg-muted' : 'border-transparent hover:bg-muted/50'}`}
+                    className={`flex w-full gap-2 rounded-[10px] border p-2 text-left ${i.id === selId ? 'border-primary bg-tint text-tint-foreground' : 'border-transparent hover:bg-muted/50'}`}
                   >
                     {i.video?.thumbnail ? (
                       <img src={i.video.thumbnail} alt="" referrerPolicy="no-referrer" className="h-14 w-10 shrink-0 rounded object-cover" />
@@ -222,8 +228,8 @@ export function IdeasTab() {
                       <p className="line-clamp-2 text-sm font-medium">{i.title}</p>
                       {i.video && <MetricBadges ratio={i.video.ratio} views={i.video.views} engagement={i.video.engagement} />}
                       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        {i.video ? channelLine(i.video.channelName, i.video.postedAt) : 'Ý tưởng tự ghi'}
-                        {i.source === 'auto' && <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">Tự động</Badge>}
+                        {i.video ? channelLine(i.video.channelName, i.video.postedAt, locale) : t('ideas.ownIdea')}
+                        {i.source === 'auto' && <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">{t('ideas.autoBadge')}</Badge>}
                       </p>
                     </div>
                   </button>
@@ -231,22 +237,22 @@ export function IdeasTab() {
               ))}
             </ul>
           </div>
-          <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border">
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-[14px] border bg-card shadow-xs">
             {sel ? (
               <>
                 <div className="flex shrink-0 flex-wrap items-center gap-1 border-b p-2">
-                  <Button size="sm" variant="ghost" onClick={() => setSelId(null)}>Bỏ chọn <Kbd>Esc</Kbd></Button>
-                  <Button size="sm" variant="ghost" aria-label="Ý tưởng trước" onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.max(i - 1, 0)].id) }}><ArrowUp /></Button>
-                  <Button size="sm" variant="ghost" aria-label="Ý tưởng sau" onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.min(i + 1, ideas.length - 1)].id) }}><ArrowDown /></Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSelId(null)}>{t('ideas.deselect')} <Kbd>Esc</Kbd></Button>
+                  <Button size="sm" variant="ghost" aria-label={t('ideas.prevAria')} onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.max(i - 1, 0)].id) }}><ArrowUp /></Button>
+                  <Button size="sm" variant="ghost" aria-label={t('ideas.nextAria')} onClick={() => { const i = ideas.findIndex((x) => x.id === sel.id); setSelId(ideas[Math.min(i + 1, ideas.length - 1)].id) }}><ArrowDown /></Button>
                   <div className="ml-auto flex flex-wrap gap-1">
                     <Button size="sm" variant="outline" onClick={() => patch.mutate({ id: sel.id, p: { status: sel.status === 'shortlist' ? 'inbox' : 'shortlist' } })}>
-                      <Star /> {sel.status === 'shortlist' ? 'Bỏ chọn' : 'Chọn'} <Kbd>S</Kbd>
+                      <Star /> {sel.status === 'shortlist' ? t('ideas.unshortlist') : t('ideas.shortlist')} <Kbd>S</Kbd>
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => patch.mutate({ id: sel.id, p: { status: sel.status === 'discarded' ? 'inbox' : 'discarded' } })}>
-                      {sel.status === 'discarded' ? <Undo2 /> : <Trash2 />} {sel.status === 'discarded' ? 'Khôi phục' : 'Bỏ'} <Kbd>D</Kbd>
+                      {sel.status === 'discarded' ? <Undo2 /> : <Trash2 />} {sel.status === 'discarded' ? t('ideas.restore') : t('ideas.discard')} <Kbd>D</Kbd>
                     </Button>
-                    <Button size="sm" variant="outline" disabled={!sel.videoId} onClick={() => sel.videoId && nav.openAnalysis(sel.videoId)}><Eye /> Xem phân tích <Kbd>A</Kbd></Button>
-                    <Button size="sm" onClick={() => script.mutate(sel.id)} disabled={script.isPending}><FileText /> Tạo kịch bản <Kbd>C</Kbd></Button>
+                    <Button size="sm" variant="outline" disabled={!sel.videoId} onClick={() => sel.videoId && nav.openAnalysis(sel.videoId)}><Eye /> {t('ideas.viewAnalysis')} <Kbd>A</Kbd></Button>
+                    <Button size="sm" onClick={() => script.mutate(sel.id)} disabled={script.isPending}><FileText /> {t('ideas.createScript')} <Kbd>C</Kbd></Button>
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -254,7 +260,7 @@ export function IdeasTab() {
                 </div>
               </>
             ) : (
-              <div className="p-10 text-center text-sm text-muted-foreground">Chọn một ý tưởng ở bên trái để xem chi tiết.</div>
+              <div className="p-10 text-center text-sm text-muted-foreground">{t('ideas.selectHint')}</div>
             )}
           </div>
         </div>
@@ -264,12 +270,12 @@ export function IdeasTab() {
       <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Bỏ hết ý tưởng trong hộp thư?</AlertDialogTitle>
-            <AlertDialogDescription>Các ý tưởng sẽ chuyển sang mục Đã bỏ. Bạn vẫn khôi phục lại được.</AlertDialogDescription>
+            <AlertDialogTitle>{t('ideas.confirmDiscardTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('ideas.confirmDiscardDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Giữ lại</AlertDialogCancel>
-            <AlertDialogAction onClick={() => discardAll.mutate()}>Bỏ hết</AlertDialogAction>
+            <AlertDialogCancel>{t('common.keep')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => discardAll.mutate()}>{t('ideas.discardAllBtn')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

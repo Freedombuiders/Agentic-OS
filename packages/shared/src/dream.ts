@@ -134,6 +134,18 @@ export const patchChannelFullRequestSchema = z.object({
   group: z.string().trim().max(60).nullable().optional(),
 });
 
+/** Loại nội dung của một mục Dream 100: video hoặc bài viết (chữ, ảnh, album). */
+export const DREAM_CONTENT_KINDS = ['video', 'post'] as const;
+export type DreamContentKind = (typeof DREAM_CONTENT_KINDS)[number];
+/** Nền tảng mà mọi bài lấy về đều là video (YouTube, TikTok, Douyin; Facebook chỉ giữ video). */
+const VIDEO_ONLY_PLATFORMS: readonly string[] = ['youtube', 'tiktok', 'douyin', 'facebook'];
+/** Đoán loại: ưu tiên cờ isVideo lúc cào; bản cũ (null) thì nhìn thời lượng rồi nền tảng. */
+export function contentKindOf(platform: string | null | undefined, isVideo: boolean | number | null | undefined, durationS?: number | null): DreamContentKind {
+  if (isVideo !== null && isVideo !== undefined) return isVideo ? 'video' : 'post';
+  if (durationS && durationS > 0) return 'video';
+  return VIDEO_ONLY_PLATFORMS.includes(platform ?? '') ? 'video' : 'post';
+}
+
 export const DREAM_ANALYSIS_STATUSES = ['queued', 'running', 'done', 'error'] as const;
 export type DreamAnalysisStatus = (typeof DREAM_ANALYSIS_STATUSES)[number];
 
@@ -145,6 +157,8 @@ export const dreamVideoExtraSchema = z.object({
   analysisStatus: z.enum(DREAM_ANALYSIS_STATUSES).nullable(),
   channelHandle: z.string(),
   followers: z.number().nullable(),
+  /** Video hay bài viết: quyết định cách phân tích và cách clone. */
+  kind: z.enum(DREAM_CONTENT_KINDS),
 });
 export type DreamVideoFull = DreamVideo & z.infer<typeof dreamVideoExtraSchema>;
 

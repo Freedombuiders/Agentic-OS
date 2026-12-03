@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Search } from 'lucide-react'
-import { CONTENT_STATUS_LABELS, CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy } from '@aios/shared'
+import { CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { marketingI18n } from '@/i18n/marketing'
 import { ErrorCard } from '../mkt-common'
-import { fmtEr, fmtInt, fmtShort, label, useContentList, useMcpLink, useTaxonomy } from './content-api'
+import { contentStatusLabel, fmtEr, fmtInt, fmtShort, label, useContentList, useMcpLink, useTaxonomy } from './content-api'
 import { useMcpConnect } from './use-mcp-connect'
 import { ContentSheet } from './content-sheet'
 
@@ -17,10 +18,10 @@ const STATUS_TONE: Record<ContentStatus, 'default' | 'secondary' | 'outline'> = 
   draft: 'outline', ready: 'secondary', scheduled: 'secondary', published: 'default', discarded: 'outline',
 }
 
-function resultText(c: ContentItem): string {
+function resultText(c: ContentItem, t: ReturnType<typeof marketingI18n.useT>): string {
   if (c.status === 'discarded') return '—'
-  if (!c.result || c.result.reach == null && c.result.er == null) return c.status === 'published' ? 'Chưa đo' : 'Chưa đăng'
-  return `${fmtInt(c.result.reach)} reach · ER ${fmtEr(c.result.er)}${c.result.moc ? ` (${c.result.moc})` : ''}`
+  if (!c.result || c.result.reach == null && c.result.er == null) return c.status === 'published' ? t('content.result.notMeasured') : t('content.result.notPublished')
+  return `${t('content.result.summary', { reach: fmtInt(c.result.reach), er: fmtEr(c.result.er) })}${c.result.moc ? ` (${c.result.moc})` : ''}`
 }
 
 function useDebounced(v: string, ms = 350) {
@@ -32,30 +33,33 @@ function useDebounced(v: string, ms = 350) {
 const opts = (m: Record<string, string> | undefined) => Object.entries(m ?? {})
 
 function Empty() {
+  const t = marketingI18n.useT()
   const link = useMcpLink()
   const { connect, pending } = useMcpConnect()
   return (
-    <div className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
-      <p>Chưa có nội dung nào. Bot GenBot tạo nội dung qua công cụ <code>content_create</code> của MCP, kèm hook và loại kịch bản.</p>
+    <div className="rounded-[14px] border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+      <p>{t('content.emptyBefore')}<code>content_create</code>{t('content.emptyAfter')}</p>
       {link.data && !link.data.registered && (
-        <Button className="mt-3 h-9" disabled={pending} onClick={connect}>{pending && <Loader2 className="animate-spin" />}Kết nối GenBot</Button>
+        <Button className="mt-3 h-9" disabled={pending} onClick={connect}>{pending && <Loader2 className="animate-spin" />}{t('content.connectGenbot')}</Button>
       )}
     </div>
   )
 }
 
 function Badges({ c }: { c: ContentItem }) {
+  const t = marketingI18n.useT()
   return (
     <>
-      <Badge variant={STATUS_TONE[c.status]}>{CONTENT_STATUS_LABELS[c.status]}</Badge>
+      <Badge variant={STATUS_TONE[c.status]}>{contentStatusLabel(c.status)}</Badge>
       {c.unknownCodes.length > 0 && (
-        <Badge variant="outline" className="border-amber-500/60 text-amber-700 dark:text-amber-400" title={`Mã lạ: ${c.unknownCodes.join(', ')}`}>Mã lạ</Badge>
+        <Badge variant="outline" className="border-warn-border bg-warn text-warn-foreground" title={t('content.unknownCodeTitle', { codes: c.unknownCodes.join(', ') })}>{t('content.unknownCodeBadge')}</Badge>
       )}
     </>
   )
 }
 
 export function ContentListTab() {
+  const t = marketingI18n.useT()
   const [status, setStatus] = useState(ALL)
   const [scriptType, setScriptType] = useState(ALL)
   const [hookType, setHookType] = useState(ALL)
@@ -63,7 +67,7 @@ export function ContentListTab() {
   const q = useDebounced(text.trim())
   const [openId, setOpenId] = useState<string | null>(null)
   const tax = useTaxonomy()
-  const t: ContentTaxonomy | undefined = tax.data
+  const taxonomy: ContentTaxonomy | undefined = tax.data
   const list = useContentList({
     status: status === ALL ? undefined : status, scriptType: scriptType === ALL ? undefined : scriptType,
     hookType: hookType === ALL ? undefined : hookType, q: q || undefined, limit: 100,
@@ -81,29 +85,29 @@ export function ContentListTab() {
   )
 
   return (
-    <div className="space-y-3 pb-6">
+    <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {sel(status, setStatus, 'Trạng thái', 'Mọi trạng thái', CONTENT_STATUSES.map((s) => [s, CONTENT_STATUS_LABELS[s]]))}
-        {sel(scriptType, setScriptType, 'Loại kịch bản', 'Mọi loại kịch bản', opts(t?.scriptTypes))}
-        {sel(hookType, setHookType, 'Kiểu hook', 'Mọi kiểu hook', opts(t?.hookTypes))}
+        {sel(status, setStatus, t('content.filter.status'), t('posts.allStatuses'), CONTENT_STATUSES.map((s) => [s, contentStatusLabel(s)]))}
+        {sel(scriptType, setScriptType, t('content.filter.scriptType'), t('content.filter.allScriptTypes'), opts(taxonomy?.scriptTypes))}
+        {sel(hookType, setHookType, t('content.filter.hookType'), t('content.filter.allHookTypes'), opts(taxonomy?.hookTypes))}
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input className="h-9 pl-8" value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm tiêu đề, hook" aria-label="Tìm nội dung" />
+          <Input className="h-9 pl-8" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('content.searchPlaceholder')} aria-label={t('content.searchAria')} />
         </div>
       </div>
 
       {list.isPending ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
         : list.isError ? <ErrorCard error={list.error} onRetry={() => void list.refetch()} />
         : !items.length ? (text || status !== ALL || scriptType !== ALL || hookType !== ALL
-          ? <p className="py-8 text-center text-sm text-muted-foreground">Không có nội dung khớp bộ lọc.</p> : <Empty />)
+          ? <p className="py-8 text-center text-sm text-muted-foreground">{t('content.emptyFiltered')}</p> : <Empty />)
         : (
           <>
-            <div className="hidden md:block">
+            <div className="hidden overflow-hidden rounded-[14px] border bg-card shadow-xs md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Tiêu đề</TableHead><TableHead>Trạng thái</TableHead><TableHead>Loại kịch bản</TableHead><TableHead>Kiểu hook</TableHead>
-                    <TableHead>Trụ cột</TableHead><TableHead>Kênh</TableHead><TableHead>Tạo bởi</TableHead><TableHead>Ngày</TableHead><TableHead>Kết quả</TableHead>
+                    <TableHead>{t('content.col.title')}</TableHead><TableHead>{t('content.col.status')}</TableHead><TableHead>{t('content.col.scriptType')}</TableHead><TableHead>{t('content.col.hookType')}</TableHead>
+                    <TableHead>{t('content.col.pillar')}</TableHead><TableHead>{t('content.col.channels')}</TableHead><TableHead>{t('content.col.createdBy')}</TableHead><TableHead>{t('content.col.date')}</TableHead><TableHead>{t('content.col.result')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -114,13 +118,13 @@ export function ContentListTab() {
                         {c.intent.hook && <p className="truncate text-xs text-muted-foreground">{c.intent.hook}</p>}
                       </TableCell>
                       <TableCell><div className="flex flex-wrap gap-1"><Badges c={c} /></div></TableCell>
-                      <TableCell>{label(t?.scriptTypes, c.intent.scriptType)}</TableCell>
-                      <TableCell>{label(t?.hookTypes, c.intent.hookType)}</TableCell>
-                      <TableCell>{c.intent.pillar ? label(t?.pillars, String(c.intent.pillar)) : '—'}</TableCell>
+                      <TableCell>{label(taxonomy?.scriptTypes, c.intent.scriptType)}</TableCell>
+                      <TableCell>{label(taxonomy?.hookTypes, c.intent.hookType)}</TableCell>
+                      <TableCell>{c.intent.pillar ? label(taxonomy?.pillars, String(c.intent.pillar)) : '—'}</TableCell>
                       <TableCell className="max-w-32 truncate">{c.channels.join(', ') || '—'}</TableCell>
                       <TableCell>{c.createdBy.replace(/^bot:/, 'Bot ')}</TableCell>
                       <TableCell className="whitespace-nowrap">{fmtShort(c.publishedAt ?? c.createdAt)}</TableCell>
-                      <TableCell className="whitespace-nowrap">{resultText(c)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{resultText(c, t)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -128,21 +132,21 @@ export function ContentListTab() {
             </div>
             <div className="space-y-2 md:hidden">
               {items.map((c) => (
-                <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="w-full space-y-1.5 rounded-md border p-3 text-left">
+                <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="w-full space-y-1.5 rounded-[14px] border bg-card p-3 text-left shadow-xs">
                   <p className="font-medium">{c.title}</p>
                   {c.intent.hook && <p className="truncate text-xs text-muted-foreground">{c.intent.hook}</p>}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     <Badges c={c} />
-                    <span>{label(t?.scriptTypes, c.intent.scriptType)}</span>
+                    <span>{label(taxonomy?.scriptTypes, c.intent.scriptType)}</span>
                     <span>{fmtShort(c.publishedAt ?? c.createdAt)}</span>
                   </div>
-                  <p className="text-xs">{resultText(c)}</p>
+                  <p className="text-xs">{resultText(c, t)}</p>
                 </button>
               ))}
             </div>
           </>
         )}
-      <ContentSheet item={open} taxonomy={t} onClose={() => setOpenId(null)} />
+      <ContentSheet item={open} taxonomy={taxonomy} onClose={() => setOpenId(null)} />
     </div>
   )
 }

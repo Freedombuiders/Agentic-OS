@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { BrainRef, MarketingBrand, MarketingPersona, MarketingWorkspace, VideoBrief, VideoBriefInput, VideoContext, VideoSelection, WorkspaceVoiceCatalog } from '@aios/shared'
 import { api } from '@/lib/api'
+import { marketingI18n } from '@/i18n/marketing'
 
 export interface BrandSuggestion { positioning?: string; audience?: string; voice?: string; cta?: string; pillars?: string[]; lastDabs?: string[]; keepEnglish?: string[] }
 const base = '/marketing/workspace'
@@ -29,7 +30,7 @@ export const workspaceApi = {
     const r = await fetch(`/api${base}/voices/preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body(input) })
     if (!r.ok) {
       const data = await r.json().catch(() => ({})) as { error?: string }
-      throw new Error(data.error ?? 'Không đọc thử được giọng này')
+      throw new Error(data.error ?? marketingI18n.t('ws.previewError'))
     }
     return r.blob()
   },
@@ -38,7 +39,7 @@ export const workspaceApi = {
     form.set('folderId', folderId); form.set('file', file)
     const r = await fetch(`/api${base}/asset`, { method: 'POST', body: form })
     const data = await r.json() as { ref: BrainRef; error?: string }
-    if (!r.ok) throw new Error(data.error ?? 'Không tải tệp lên được')
+    if (!r.ok) throw new Error(data.error ?? marketingI18n.t('ws.uploadError'))
     return data.ref
   },
 }

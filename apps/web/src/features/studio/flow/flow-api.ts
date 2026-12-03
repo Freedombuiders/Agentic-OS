@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { FlowVoicePreset, FlowMethod, FlowOutputs, FlowSession, FlowStatus } from '@aios/shared'
 import { api } from '@/lib/api'
+import { studioI18n } from '@/i18n/studio'
 
 export const flowApi = {
   status: () => api<FlowStatus>('/flow/status'),
@@ -29,22 +30,23 @@ export async function uploadFlowFile(file: File, onProgress?: (pct: number) => v
       let body: { path?: string; error?: string } | null = null
       try { body = JSON.parse(x.responseText) } catch { /* bỏ qua */ }
       if (x.status >= 200 && x.status < 300 && body?.path) resolve(body.path)
-      else reject(new Error(body?.error ?? `Tải lên lỗi (HTTP ${x.status})`))
+      else reject(new Error(body?.error ?? studioI18n.t('upload.failedHttp', { status: x.status })))
     }
-    x.onerror = () => reject(new Error('Không tải lên được, kiểm tra kết nối.'))
+    x.onerror = () => reject(new Error(studioI18n.t('upload.failedNetwork')))
     x.send(file)
   })
 }
 
-/** Lời lỗi hay gặp của flow-mcp (tiếng Anh) → tiếng Việt; lỗi khác giữ nguyên. */
-const KNOWN: [RegExp, string][] = [
-  [/^A generation is running in the Flow tab/, 'Flow đang tạo một việc khác. Đợi việc đó xong (xem cột Kết quả) rồi thử lại.'],
-  [/^Not signed in/, 'Chưa đăng nhập Google trong cửa sổ Flow. Vào tab Kết nối để kiểm tra.'],
-  [/^Signed in, but no project is open/, 'Chưa mở dự án Flow. Vào tab Kết nối › Dự án mới, hoặc mở một dự án trong cửa sổ Flow.'],
+/** Lời lỗi hay gặp của flow-mcp → bản dịch dễ hiểu; lỗi khác giữ nguyên. */
+const KNOWN: [RegExp, 'flow.err.busy' | 'flow.err.notSignedIn' | 'flow.err.noProject'][] = [
+  [/^A generation is running in the Flow tab/, 'flow.err.busy'],
+  [/^Not signed in/, 'flow.err.notSignedIn'],
+  [/^Signed in, but no project is open/, 'flow.err.noProject'],
 ]
 export const errText = (e: unknown) => {
-  const m = e instanceof Error ? e.message : 'Có lỗi xảy ra.'
-  return KNOWN.find(([re]) => re.test(m))?.[1] ?? m
+  const m = e instanceof Error ? e.message : studioI18n.t('common.error')
+  const hit = KNOWN.find(([re]) => re.test(m))
+  return hit ? studioI18n.t(hit[1]) : m
 }
 
 export const FLOW_KEYS = {

@@ -98,6 +98,23 @@ describe('lời giao việc', () => {
     expect(m).toContain('Yêu cầu thêm của anh Hoàng: đừng dài quá');
     expect(m).toContain('ref:"youtube:v1"');
     expect(m.length).toBeLessThan(3500);
+    expect(v.kind).toBe('video');
+    expect(m).toContain('re-short');
+  });
+
+  it('bài viết LinkedIn: viết lại bài theo brand, format ảnh, bot viết bài dùng chung bot video khi chưa chọn', async () => {
+    const ctx = setup();
+    ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('linkedin:in/a','linkedin','in/a','Tác giả','https://www.linkedin.com/in/a/')").run();
+    ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, captured_at, platform, is_video) VALUES ('linkedin:1','linkedin:in/a','Đừng ngạc nhiên','https://www.linkedin.com/feed/update/urn:li:activity:1/','https://media.licdn.com/x.jpg',1,'linkedin',0)").run();
+    const p = getDreamService(ctx).getVideo('linkedin:1')!;
+    expect(p.kind).toBe('post');
+    const m = buildCloneMessage(ctx, p, '');
+    expect(m).toContain('clone BÀI VIẾT');
+    expect(m).toContain('re-post');
+    expect(m).toContain('format "anh"');
+    expect(m).not.toContain('re-short');
+    await setCloneBot(ctx, 'b1', { ui: null });
+    expect((await getCloneBot(ctx, { ui: null }, 'post')).botId).toBe('b1');
   });
 });
 

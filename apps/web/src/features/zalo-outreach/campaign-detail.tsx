@@ -8,12 +8,16 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { zaloOutreachI18n } from '@/i18n/zalo-outreach'
+import { useLocale } from '@/lib/i18n'
 import { useAddTargets, useCampaign } from './outreach-api'
-import { errText, fmtDateTime, Pager, StateBadge, TARGET_STATE } from './shared-ui'
+import { errText, fmtDateTime, Pager, TARGET_STATE, TargetStateBadge } from './shared-ui'
 
 const PAGE = 50
 
 export function CampaignDetail({ id, onClose }: { id: number; onClose: () => void }) {
+  const tr = zaloOutreachI18n.useT()
+  const locale = useLocale()
   const d = useCampaign(id)
   const add = useAddTargets()
   const [state, setState] = useState('all')
@@ -30,47 +34,47 @@ export function CampaignDetail({ id, onClose }: { id: number; onClose: () => voi
     <Sheet open onOpenChange={(o) => { if (!o) onClose() }}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle>{item?.name ?? 'Chi tiết chiến dịch'}</SheetTitle>
-          <SheetDescription>{item?.pausedReason ? `Đang dừng: ${item.pausedReason}` : item ? `Khung giờ ${item.windowStart}–${item.windowEnd}` : ''}</SheetDescription>
+          <SheetTitle>{item?.name ?? tr('camp.detail.titleFallback')}</SheetTitle>
+          <SheetDescription>{item?.pausedReason ? tr('camp.detail.paused', { reason: item.pausedReason }) : item ? tr('camp.detail.window', { start: item.windowStart, end: item.windowEnd }) : ''}</SheetDescription>
         </SheetHeader>
         {!d.data || !c ? <Skeleton className="m-4 h-48" /> : (
           <div className="space-y-4 px-4 pb-4">
             <div className="space-y-1.5">
               <Progress value={c.total ? Math.round(((c.sent + c.failed + c.skipped) / c.total) * 100) : 0} />
               <p className="text-xs text-muted-foreground">
-                Đã gửi {c.sent}/{c.total} · chờ {c.pending} · lỗi {c.failed} · bỏ qua {c.skipped} · hôm nay {c.sentToday}/{item.dailyCap}
+                {tr('camp.detail.stats', { sent: c.sent, total: c.total, pending: c.pending, failed: c.failed, skipped: c.skipped, today: c.sentToday, cap: item.dailyCap })}
               </p>
             </div>
 
             <div className="space-y-2">
-              <p className="text-sm font-medium">Thêm người nhận</p>
-              <Textarea value={phones} onChange={(e) => setPhones(e.target.value)} rows={3} placeholder={'Mỗi dòng một số: 0901234567, Lan'} />
+              <p className="text-sm font-medium">{tr('camp.detail.addRecipients')}</p>
+              <Textarea value={phones} onChange={(e) => setPhones(e.target.value)} rows={3} placeholder={tr('camp.detail.addPlaceholder')} />
               <Button
                 size="sm"
                 disabled={!phones.trim() || add.isPending}
                 onClick={() => add.mutate(
                   { id, body: { phones: phones.split('\n').map((l) => l.trim()).filter(Boolean) } },
-                  { onSuccess: (r) => { toast.success(`Đã thêm ${r.added} người, ${r.duplicate} người trùng`); setPhones('') }, onError: (e) => toast.error(errText(e)) },
+                  { onSuccess: (r) => { toast.success(tr('camp.detail.addedToast', { added: r.added, duplicate: r.duplicate })); setPhones('') }, onError: (e) => toast.error(errText(e)) },
                 )}
               >
-                {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}Thêm
+                {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}{tr('camp.detail.addBtn')}
               </Button>
-              <p className="text-xs text-muted-foreground">Muốn thêm người từ kết quả quét: vào tab Quét thành viên, chọn người rồi bấm Nhắn 1-1 hoặc Kết bạn hàng loạt.</p>
+              <p className="text-xs text-muted-foreground">{tr('camp.detail.addFromScanHint')}</p>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">Danh sách người nhận</p>
+              <p className="text-sm font-medium">{tr('camp.editor.recipients')}</p>
               <Select value={state} onValueChange={setState}>
                 <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  {(Object.keys(TARGET_STATE) as (keyof typeof TARGET_STATE)[]).map((k) => <SelectItem key={k} value={k}>{TARGET_STATE[k][0]}</SelectItem>)}
+                  <SelectItem value="all">{tr('common.all')}</SelectItem>
+                  {(Object.keys(TARGET_STATE) as (keyof typeof TARGET_STATE)[]).map((k) => <SelectItem key={k} value={k}>{tr(TARGET_STATE[k][0])}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-[14px] border bg-card shadow-xs">
               <Table>
-                <TableHeader><TableRow><TableHead>Người nhận</TableHead><TableHead>Trạng thái</TableHead><TableHead>Lúc gửi</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>{tr('friends.colRecipient')}</TableHead><TableHead>{tr('bc.colStatus')}</TableHead><TableHead>{tr('friends.colSentAt')}</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {shown.map((t) => (
                     <TableRow key={t.id}>
@@ -79,17 +83,17 @@ export function CampaignDetail({ id, onClose }: { id: number; onClose: () => voi
                         {t.phone ? <p className="text-xs text-muted-foreground">{t.phone}</p> : null}
                       </TableCell>
                       <TableCell>
-                        <StateBadge label={TARGET_STATE[t.state][0]} tone={TARGET_STATE[t.state][1]} />
+                        <TargetStateBadge state={t.state} />
                         {t.error ? <p className="mt-0.5 max-w-48 text-xs text-destructive">{t.error}</p> : null}
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{fmtDateTime(t.sentAt)}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{fmtDateTime(t.sentAt, locale)}</TableCell>
                     </TableRow>
                   ))}
-                  {!shown.length ? <TableRow><TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">Chưa có người nhận</TableCell></TableRow> : null}
+                  {!shown.length ? <TableRow><TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">{tr('camp.detail.noRecipients')}</TableCell></TableRow> : null}
                 </TableBody>
               </Table>
             </div>
-            {d.data.targetsTotal > all.length ? <p className="text-xs text-muted-foreground">Đang hiện {all.length} trong {d.data.targetsTotal} người.</p> : null}
+            {d.data.targetsTotal > all.length ? <p className="text-xs text-muted-foreground">{tr('camp.detail.showingOf', { shown: all.length, total: d.data.targetsTotal })}</p> : null}
             <Pager page={page} pageSize={PAGE} total={rows.length} onPage={setPage} />
           </div>
         )}

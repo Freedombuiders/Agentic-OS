@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ContentItem, ContentLearnings, ContentTaxonomy, ContentUpdateInput, McpLinkStatus } from '@aios/shared'
 import { api } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
 
 export interface ContentFilter { status?: string; scriptType?: string; hookType?: string; q?: string; limit?: number }
 
@@ -50,13 +52,19 @@ export function useContentDelete() {
 }
 
 // ---- định dạng ----
-export const fmtInt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('vi-VN'))
-export const fmtEr = (n: number | null | undefined) =>
-  n == null ? '—' : `${n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+export const STATUS_EN: Record<string, string> = { draft: 'Draft', ready: 'Ready to post', scheduled: 'Scheduled', published: 'Published', discarded: 'Discarded' }
+const STATUS_KEYS = new Set(Object.keys(STATUS_EN))
+export const contentStatusLabel = (status: string, locale?: Locale) =>
+  STATUS_KEYS.has(status)
+    ? marketingI18n.t(`contentStatus.${status}` as `contentStatus.draft`, undefined, locale)
+    : status
+export const fmtInt = (n: number | null | undefined, locale?: Locale) => (n == null ? '—' : n.toLocaleString(intlLocale(locale)))
+export const fmtEr = (n: number | null | undefined, locale?: Locale) =>
+  n == null ? '—' : `${n.toLocaleString(intlLocale(locale), { maximumFractionDigits: 1 })}%`
 export const fmtShort = (iso: string | null) => {
   if (!iso) return '—'
   const d = new Date(iso)
   const p = (n: number) => String(n).padStart(2, '0')
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 export const label = (map: Record<string, string> | undefined, code: string | undefined) => (code ? (map?.[code] ?? code) : '—')

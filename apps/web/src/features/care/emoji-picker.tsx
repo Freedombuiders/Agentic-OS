@@ -2,18 +2,20 @@ import { useState } from 'react'
 import { Smile } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { careI18n } from '@/i18n/care'
 
 const GROUPS = [
-  { icon: '😀', label: 'Cảm xúc', list: '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🥵 🥶 😵 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😡 😠 🤬' },
-  { icon: '👍', label: 'Cử chỉ', list: '👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👋 🤚 🖐️ ✋ 👏 🙌 👐 🤲 🤝 🙏 💪 ✍️ 💅 🫶 👀 🙋 🙆 🙅 🤷 🤦 🙇 💁' },
-  { icon: '❤️', label: 'Trái tim', list: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 ✨ ⭐ 🌟 🔥 💥 🎉 🎊 🎁 🏆 🥇' },
-  { icon: '🌸', label: 'Thiên nhiên', list: '🌸 🌹 🌺 🌻 🌼 🌷 🌱 🌿 🍀 🍁 🌈 ☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ 🌊 🐶 🐱 🐰 🐻 🐼 🐨 🐯 🦁 🐷 🐸 🐵 🐔 🐧 🦋' },
-  { icon: '☕', label: 'Đồ ăn', list: '☕ 🍵 🧋 🥤 🍺 🍻 🥂 🍷 🍰 🎂 🧁 🍩 🍪 🍫 🍬 🍭 🍎 🍊 🍋 🍉 🍇 🍓 🥭 🍍 🥥 🍜 🍲 🍛 🍣 🍱 🥟 🍕 🍔 🍟' },
-  { icon: '📦', label: 'Đồ vật', list: '📦 🛒 💰 💵 💳 🧾 📱 💻 📞 📩 📧 📌 📍 📅 ⏰ ⌛ 🔔 📢 ✅ ☑️ ❌ ⚠️ ❓ ❗ 🆗 🆕 🆓 🔝 🚚 🏠 🏢 🚗 ✈️' },
+  { icon: '😀', labelKey: 'emoji.group.emotions' as const, list: '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🥵 🥶 😵 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😡 😠 🤬' },
+  { icon: '👍', labelKey: 'emoji.group.gestures' as const, list: '👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👋 🤚 🖐️ ✋ 👏 🙌 👐 🤲 🤝 🙏 💪 ✍️ 💅 🫶 👀 🙋 🙆 🙅 🤷 🤦 🙇 💁' },
+  { icon: '❤️', labelKey: 'emoji.group.hearts' as const, list: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 ✨ ⭐ 🌟 🔥 💥 🎉 🎊 🎁 🏆 🥇' },
+  { icon: '🌸', labelKey: 'emoji.group.nature' as const, list: '🌸 🌹 🌺 🌻 🌼 🌷 🌱 🌿 🍀 🍁 🌈 ☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ 🌊 🐶 🐱 🐰 🐻 🐼 🐨 🐯 🦁 🐷 🐸 🐵 🐔 🐧 🦋' },
+  { icon: '☕', labelKey: 'emoji.group.food' as const, list: '☕ 🍵 🧋 🥤 🍺 🍻 🥂 🍷 🍰 🎂 🧁 🍩 🍪 🍫 🍬 🍭 🍎 🍊 🍋 🍉 🍇 🍓 🥭 🍍 🥥 🍜 🍲 🍛 🍣 🍱 🥟 🍕 🍔 🍟' },
+  { icon: '📦', labelKey: 'emoji.group.objects' as const, list: '📦 🛒 💰 💵 💳 🧾 📱 💻 📞 📩 📧 📌 📍 📅 ⏰ ⌛ 🔔 📢 ✅ ☑️ ❌ ⚠️ ❓ ❗ 🆗 🆕 🆓 🔝 🚚 🏠 🏢 🚗 ✈️' },
 ].map((g) => ({ ...g, items: g.list.split(' ') }))
 
 /** Bảng emoji: bấm chọn không đóng (chọn nhiều liên tiếp như Zalo). */
 export function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; disabled?: boolean }) {
+  const t = careI18n.useT()
   const [group, setGroup] = useState(0)
   return (
     <Popover>
@@ -21,8 +23,8 @@ export function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => v
         <button
           type="button"
           disabled={disabled}
-          aria-label="Biểu tượng cảm xúc"
-          title="Biểu tượng cảm xúc"
+          aria-label={t('emoji.label')}
+          title={t('emoji.label')}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-zalo disabled:opacity-40"
         >
           <Smile className="size-5" />
@@ -44,9 +46,9 @@ export function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => v
         <div className="flex border-t p-1">
           {GROUPS.map((g, i) => (
             <button
-              key={g.label}
+              key={g.labelKey}
               type="button"
-              title={g.label}
+              title={t(g.labelKey)}
               onClick={() => setGroup(i)}
               className={cn('flex-1 rounded-md py-1 text-lg hover:bg-muted', i === group && 'bg-zalo-soft')}
             >

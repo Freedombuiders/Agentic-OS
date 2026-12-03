@@ -1,5 +1,5 @@
 // Bộ phân loại dùng khi bot ghi ý đồ nội dung: kiểu hook / công thức / trụ cột / 4A lấy từ marketing (có ghi đè của chủ),
-// thêm loại kịch bản (scriptTypes, ghi đè bằng cùng file marketing/phan-loai-hook.md) và định dạng của Học từ bài đăng.
+// thêm loại kịch bản (scriptTypes, ghi đè bằng cùng file BRAIN_PATHS.hookTaxonomy) và định dạng của Học từ bài đăng.
 import type { ContentIntent, ContentTaxonomy } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { readNote } from '../brain/notes.js';
@@ -18,6 +18,7 @@ export const DEFAULT_SCRIPT_TYPES: Record<string, string> = {
   'hau-truong': 'Hậu trường',
   'so-sanh': 'Review / so sánh',
   're-short': 'Làm lại từ video chuyên gia',
+  're-post': 'Viết lại từ bài chuyên gia',
   'hoi-dap': 'Hỏi đáp / trả lời bình luận',
   'ban-hang': 'Bán hàng / ưu đãi',
   khac: 'Khác',

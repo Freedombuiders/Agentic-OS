@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { CreateProductRequest, ProductCoverJob, Product, ProductKnowledgeResponse, ProductListResponse } from '@aios/shared'
+import { productsI18n } from '@/i18n/products'
 import { ApiError, api } from '@/lib/api'
+import { getLocale, intlLocale, type Locale } from '@/lib/i18n'
 
 export const productsApi = {
   list: () => api<ProductListResponse>('/products'),
@@ -17,7 +19,7 @@ export const productsApi = {
   open: (slug?: string) => api<{ ok: true }>('/products/open', { method: 'POST', body: JSON.stringify({ slug }) }),
 }
 
-export const errMsg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Có lỗi xảy ra.')
+export const errMsg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : productsI18n.t('products.errorGeneric'))
 
 export const productKeys = {
   all: ['products'] as const,
@@ -58,11 +60,11 @@ export function useCoverJob(slug: string | null, always = false) {
       const was = qc.getQueryData<ProductCoverJob>(key)?.status
       const job = await productsApi.coverJob(slug as string)
       if (was === 'running' && job.status === 'done') {
-        toast.success('Đã có ảnh bìa mới')
+        toast.success(productsI18n.t('products.coverReady'))
         void qc.invalidateQueries({ queryKey: productKeys.list })
         void qc.invalidateQueries({ queryKey: productKeys.one(slug as string) })
       } else if (was === 'running' && job.status === 'error') {
-        toast.error(job.error ?? 'Không tạo được ảnh bìa.')
+        toast.error(job.error ?? productsI18n.t('products.coverError'))
       }
       return job
     },
@@ -85,5 +87,5 @@ export function useStartCover() {
 export const discountPct = (gia: number | null, giaGoc: number | null) =>
   gia !== null && giaGoc !== null && giaGoc > gia ? Math.round((1 - gia / giaGoc) * 100) : 0
 
-const vnd = new Intl.NumberFormat('vi-VN')
-export const fmtVnd = (n: number | null) => (n === null ? '—' : `${vnd.format(n)}đ`)
+export const fmtVnd = (n: number | null, locale: Locale = getLocale()) =>
+  n === null ? '—' : `${new Intl.NumberFormat(intlLocale(locale)).format(n)}đ`

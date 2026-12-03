@@ -8,6 +8,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { studioI18n } from '@/i18n/studio'
 import { errText, fileName, isAudio, isVideo, mediaUrl, uploadFlowFile, useFlowOutputs } from './flow-api'
 
 /** Tiêu đề tab: biểu tượng + tên + một dòng giải thích + nhãn (vd "Miễn phí"). */
@@ -16,14 +17,14 @@ export function PanelHead({ icon, title, desc, tag, tagTone = 'muted', right }: 
 }) {
   return (
     <div className="flex flex-wrap items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-4.5">{icon}</div>
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-tint text-tint-foreground [&_svg]:size-4.5">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold leading-tight">{title}</h2>
           {tag ? (
             <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium',
-              tagTone === 'free' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-              tagTone === 'paid' && 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+              tagTone === 'free' && 'bg-ok text-ok-foreground',
+              tagTone === 'paid' && 'bg-warn text-warn-foreground',
               tagTone === 'muted' && 'bg-muted text-muted-foreground')}>{tag}</span>
           ) : null}
         </div>
@@ -37,7 +38,7 @@ export function PanelHead({ icon, title, desc, tag, tagTone = 'muted', right }: 
 /** Một nhóm nội dung phẳng (viền mảnh), tiêu đề nhỏ tuỳ chọn. Không lồng Card trong Card. */
 export function Block({ title, aside, children, className }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('space-y-3 rounded-xl border bg-card p-4', className)}>
+    <section className={cn('space-y-3 rounded-[14px] border bg-card p-4 shadow-xs', className)}>
       {title || aside ? (
         <div className="flex items-center justify-between gap-2">
           {title ? <h3 className="text-sm font-semibold">{title}</h3> : <span />}
@@ -68,14 +69,14 @@ export function Seg<T extends string>({ label, value, options, onChange, hint, c
 }) {
   const id = useId()
   const group = (
-    <div role="radiogroup" aria-labelledby={label ? id : undefined} className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-muted/60 p-1">
+    <div role="radiogroup" aria-labelledby={label ? id : undefined} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[10px] border bg-muted p-[3px]">
       {options.map((o) => {
         const on = o.value === value
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} title={o.title} disabled={o.disabled}
             onClick={() => onChange(o.value)}
-            className={cn('h-7 min-w-9 rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40',
-              on ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+            className={cn('h-7 min-w-9 rounded-[8px] px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40',
+              on ? 'bg-card font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
             {o.label}
           </button>
         )
@@ -93,13 +94,14 @@ export function Seg<T extends string>({ label, value, options, onChange, hint, c
 }
 
 /** Phần tuỳ chọn ít dùng, đóng sẵn. */
-export function More({ title = 'Tuỳ chọn thêm', children, defaultOpen = false }: { title?: string; children: ReactNode; defaultOpen?: boolean }) {
+export function More({ title, children, defaultOpen = false }: { title?: string; children: ReactNode; defaultOpen?: boolean }) {
+  const t = studioI18n.useT()
   const [open, setOpen] = useState(defaultOpen)
   return (
     <div>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-        <ChevronDown className={cn('size-4 transition-transform', open ? '' : '-rotate-90')} /> {title}
+        <ChevronDown className={cn('size-4 transition-transform', open ? '' : '-rotate-90')} /> {title ?? t('flow.ui.moreOptions')}
       </button>
       {open ? <div className="mt-3 space-y-3">{children}</div> : null}
     </div>
@@ -143,6 +145,7 @@ function Thumb({ path, className }: { path: string; className?: string }) {
 export function MediaSlot({ label, value, onChange, kinds = ['image'], allowAsset = false, size = 'md' }: {
   label: string; value: string; onChange: (v: string) => void; kinds?: SlotKind[]; allowAsset?: boolean; size?: 'md' | 'lg'
 }) {
+  const t = studioI18n.useT()
   const [open, setOpen] = useState(false)
   const [asset, setAsset] = useState('')
   const [pct, setPct] = useState<number | null>(null)
@@ -162,7 +165,7 @@ export function MediaSlot({ label, value, onChange, kinds = ['image'], allowAsse
       <div className="relative">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <button type="button" aria-label={value ? `${label}: ${value.startsWith('asset:') ? value.slice(6) : fileName(value)}. Bấm để đổi` : `Chọn ${label.toLowerCase()}`}
+            <button type="button" aria-label={value ? t('flow.ui.slotChangeAria', { label, name: value.startsWith('asset:') ? value.slice(6) : fileName(value) }) : t('flow.ui.slotChooseAria', { label: label.toLowerCase() })}
               className={cn(box, 'overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 value ? 'border' : 'flex flex-col items-center justify-center gap-0.5 border border-dashed text-muted-foreground hover:border-primary hover:text-primary')}>
               {pct !== null ? <span className="flex size-full items-center justify-center text-xs"><Loader2 className="mr-1 size-3.5 animate-spin" />{pct}%</span>
@@ -172,17 +175,17 @@ export function MediaSlot({ label, value, onChange, kinds = ['image'], allowAsse
           </PopoverTrigger>
           <PopoverContent align="start" className="w-80 space-y-3">
             <input ref={input} type="file" hidden accept={kinds.map((k) => ACCEPT[k]).join(',')} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} />
-            <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => input.current?.click()}><Upload /> Tải lên từ máy</Button>
+            <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => input.current?.click()}><Upload /> {t('flow.ui.uploadFromComputer')}</Button>
             {allowAsset ? (
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (asset.trim()) { pick(`asset:${asset.trim()}`); setAsset('') } }}>
-                <Input value={asset} onChange={(e) => setAsset(e.target.value)} placeholder="Tên trong dự án Flow (vd Pip)" className="h-8" />
-                <Button type="submit" size="sm" variant="secondary" disabled={!asset.trim()}>Dùng</Button>
+                <Input value={asset} onChange={(e) => setAsset(e.target.value)} placeholder={t('flow.ui.assetPlaceholder')} className="h-8" />
+                <Button type="submit" size="sm" variant="secondary" disabled={!asset.trim()}>{t('flow.ui.use')}</Button>
               </form>
             ) : null}
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">File đã làm gần đây</p>
-              {outputs.isLoading ? <p className="text-xs text-muted-foreground">Đang tải…</p> : null}
-              {outputs.data && !files.length ? <p className="text-xs text-muted-foreground">Chưa có file phù hợp.</p> : null}
+              <p className="text-xs font-medium text-muted-foreground">{t('flow.ui.recentFiles')}</p>
+              {outputs.isLoading ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p> : null}
+              {outputs.data && !files.length ? <p className="text-xs text-muted-foreground">{t('flow.ui.noMatchingFiles')}</p> : null}
               <div className="grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto">
                 {files.map((f) => (
                   <button key={f.path} type="button" title={`${f.project}/${f.name}`} onClick={() => pick(f.path)}
@@ -195,7 +198,7 @@ export function MediaSlot({ label, value, onChange, kinds = ['image'], allowAsse
           </PopoverContent>
         </Popover>
         {value ? (
-          <button type="button" aria-label={`Bỏ ${label.toLowerCase()}`} onClick={() => onChange('')}
+          <button type="button" aria-label={t('flow.ui.slotRemoveAria', { label: label.toLowerCase() })} onClick={() => onChange('')}
             className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground">
             <X className="size-3" />
           </button>

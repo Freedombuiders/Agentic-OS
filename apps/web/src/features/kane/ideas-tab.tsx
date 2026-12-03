@@ -2,10 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AlertTriangle, ExternalLink, Loader2, Pencil, Send, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  KANE_AFTER, KANE_ANGLES, KANE_ANGLE_LABELS, KANE_EOVS, KANE_EOV_LABELS, KANE_MEDIA, KANE_MEDIA_LABELS, KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_VIDEO_MODES, KANE_VIDEO_MODE_LABELS,
-  type KaneAfter, type KaneIdea, type KaneIdeaStatus, type KanePlatform, type KaneVideoMode,
-} from '@aios/shared'
+import { KANE_AFTER, KANE_ANGLES, KANE_EOVS, KANE_MEDIA, KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_VIDEO_MODES, type KaneAfter, type KaneIdea, type KaneIdeaStatus, type KanePlatform, type KaneVideoMode } from '@aios/shared'
+import { useKaneLabels } from './labels-en'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,11 +15,18 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { PlatformIcon } from '@/components/social-icons'
+import { kaneI18n } from '@/i18n/kane'
+import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { errMsg, kaneApi, rankLabel, useFormats, useIdeas, useKaneMutation, useKaneSettings } from './kane-api'
 import { Chip, EmptyState } from './kane-ui'
 
-const STATUS_TABS: [KaneIdeaStatus, string][] = [['inbox', 'Mới'], ['shortlist', 'Đã chọn'], ['assigned', 'Đã giao'], ['discarded', 'Đã bỏ']]
+const STATUS_TABS = [
+  ['inbox', 'ideas.status.inbox'],
+  ['shortlist', 'ideas.status.shortlist'],
+  ['assigned', 'ideas.status.assigned'],
+  ['discarded', 'ideas.status.discarded'],
+] as const
 const NONE = '_none'
 
 function Pick({ id, value, onChange, items, placeholder }: { id?: string; value: string; onChange: (v: string) => void; items: [string, string][]; placeholder: string }) {
@@ -34,6 +39,8 @@ function Pick({ id, value, onChange, items, placeholder }: { id?: string; value:
 }
 
 function IdeaDialog({ idea, onClose }: { idea: KaneIdea | null; onClose: () => void }) {
+  const t = kaneI18n.useT()
+  const labels = useKaneLabels()
   const formats = useFormats()
   const [f, setF] = useState<Record<string, string>>({})
   const [seed, setSeed] = useState<number | null>(null)
@@ -58,21 +65,21 @@ function IdeaDialog({ idea, onClose }: { idea: KaneIdea | null; onClose: () => v
     <Dialog open={!!idea} onOpenChange={(o) => { if (!o) { onClose(); setSeed(null) } }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <form onSubmit={(e) => { e.preventDefault(); if (f.title?.trim()) save.mutate(undefined) }} className="space-y-3">
-          <DialogHeader><DialogTitle>Sửa ý tưởng</DialogTitle></DialogHeader>
-          <div className="space-y-1.5"><Label htmlFor="i-title">Tiêu đề</Label><Input id="i-title" value={f.title ?? ''} onChange={(e) => set('title')(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="i-sum">Mô tả</Label><Textarea id="i-sum" rows={3} value={f.summary ?? ''} onChange={(e) => set('summary')(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="i-dab">Câu chốt (last dab)</Label><Input id="i-dab" value={f.lastDab ?? ''} onChange={(e) => set('lastDab')(e.target.value)} /></div>
+          <DialogHeader><DialogTitle>{t('ideas.dlg.title')}</DialogTitle></DialogHeader>
+          <div className="space-y-1.5"><Label htmlFor="i-title">{t('ideas.dlg.fieldTitle')}</Label><Input id="i-title" value={f.title ?? ''} onChange={(e) => set('title')(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="i-sum">{t('ideas.dlg.summary')}</Label><Textarea id="i-sum" rows={3} value={f.summary ?? ''} onChange={(e) => set('summary')(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="i-dab">{t('ideas.dlg.lastDab')}</Label><Input id="i-dab" value={f.lastDab ?? ''} onChange={(e) => set('lastDab')(e.target.value)} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label htmlFor="i-fmt">Format</Label><Pick id="i-fmt" value={f.formatId ?? NONE} onChange={set('formatId')} placeholder="Format" items={withNone((formats.data ?? []).map((x) => [x.id, x.name]), 'Chưa gán format')} /></div>
-            <div className="space-y-1.5"><Label htmlFor="i-media">Loại nội dung</Label><Pick id="i-media" value={f.media ?? NONE} onChange={set('media')} placeholder="Loại" items={withNone(KANE_MEDIA.map((m) => [m, KANE_MEDIA_LABELS[m]]), 'Chưa chọn')} /></div>
-            <div className="space-y-1.5"><Label htmlFor="i-eov">EOV</Label><Pick id="i-eov" value={f.eov ?? NONE} onChange={set('eov')} placeholder="EOV" items={withNone(KANE_EOVS.map((m) => [m, KANE_EOV_LABELS[m]]), 'Chưa chọn')} /></div>
-            <div className="space-y-1.5"><Label htmlFor="i-angle">Góc generalist</Label><Pick id="i-angle" value={f.angle ?? NONE} onChange={set('angle')} placeholder="Góc" items={withNone(KANE_ANGLES.map((m) => [m, KANE_ANGLE_LABELS[m]]), 'Chưa chọn')} /></div>
-            <div className="space-y-1.5"><Label htmlFor="i-rank">Hạng (1 mạnh nhất)</Label><Pick id="i-rank" value={f.rank ?? NONE} onChange={set('rank')} placeholder="Hạng" items={withNone([1, 2, 3, 4, 5].map((n) => [String(n), `Hạng ${n}`]), 'Chưa chấm')} /></div>
-            <div className="space-y-1.5"><Label htmlFor="i-hyp">Giả thuyết kiểm</Label><Input id="i-hyp" placeholder="H2" value={f.hypothesis ?? ''} onChange={(e) => set('hypothesis')(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-fmt">{t('ideas.dlg.format')}</Label><Pick id="i-fmt" value={f.formatId ?? NONE} onChange={set('formatId')} placeholder={t('ideas.dlg.format')} items={withNone((formats.data ?? []).map((x) => [x.id, x.name]), t('ideas.dlg.noFormat'))} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-media">{t('ideas.dlg.media')}</Label><Pick id="i-media" value={f.media ?? NONE} onChange={set('media')} placeholder={t('ideas.dlg.mediaPlaceholder')} items={withNone(KANE_MEDIA.map((m) => [m, labels.media[m]]), t('ideas.dlg.notSet'))} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-eov">{t('ideas.dlg.eov')}</Label><Pick id="i-eov" value={f.eov ?? NONE} onChange={set('eov')} placeholder={t('ideas.dlg.eov')} items={withNone(KANE_EOVS.map((m) => [m, labels.eov[m]]), t('ideas.dlg.notSet'))} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-angle">{t('ideas.dlg.angle')}</Label><Pick id="i-angle" value={f.angle ?? NONE} onChange={set('angle')} placeholder={t('ideas.dlg.anglePlaceholder')} items={withNone(KANE_ANGLES.map((m) => [m, labels.angle[m]]), t('ideas.dlg.notSet'))} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-rank">{t('ideas.dlg.rank')}</Label><Pick id="i-rank" value={f.rank ?? NONE} onChange={set('rank')} placeholder={t('ideas.dlg.rankPlaceholder')} items={withNone([1, 2, 3, 4, 5].map((n) => [String(n), t('ideas.rankN', { n })]), t('ideas.unscored'))} /></div>
+            <div className="space-y-1.5"><Label htmlFor="i-hyp">{t('ideas.dlg.hypothesis')}</Label><Input id="i-hyp" placeholder="H2" value={f.hypothesis ?? ''} onChange={(e) => set('hypothesis')(e.target.value)} /></div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Huỷ</Button>
-            <Button type="submit" disabled={!f.title?.trim() || save.isPending}>{save.isPending ? <Loader2 className="animate-spin" /> : null} Lưu</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={!f.title?.trim() || save.isPending}>{save.isPending ? <Loader2 className="animate-spin" /> : null} {t('common.save')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -81,6 +88,9 @@ function IdeaDialog({ idea, onClose }: { idea: KaneIdea | null; onClose: () => v
 }
 
 export function IdeasTab() {
+  const t = kaneI18n.useT()
+  const labels = useKaneLabels()
+  const locale = useLocale()
   const navigate = useNavigate()
   const ideas = useIdeas()
   const formats = useFormats()
@@ -101,7 +111,7 @@ export function IdeasTab() {
   const rows = all.filter((i) => i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
   const chosen = all.filter((i) => sel.has(i.id) && (i.status === 'inbox' || i.status === 'shortlist'))
 
-  const generate = useKaneMutation(() => kaneApi.generateIdeas(), { keys: [], ok: () => toast.success('Đã giao bot Chiến lược đề xuất thêm ý tưởng cho mọi format đã xác nhận.') })
+  const generate = useKaneMutation(() => kaneApi.generateIdeas(), { keys: [], ok: () => toast.success(t('ideas.genToast')) })
   const discard = useKaneMutation((id: number) => kaneApi.patchIdea(id, { status: 'discarded' }), { keys: [['kane', 'ideas']] })
   const dispatch = useKaneMutation(
     () => kaneApi.dispatch({ ideaIds: chosen.map((i) => i.id), steps, videoMode, after, platforms }),
@@ -109,7 +119,7 @@ export function IdeasTab() {
       keys: [['kane']],
       ok: (r) => {
         for (const e of r.errors ?? []) toast.error(e)
-        if (r.jobs?.length) { toast.success(`Đã giao ${r.jobs.length} việc cho GenBot.`); setSel(new Set()); navigate('/content/san-xuat') }
+        if (r.jobs?.length) { toast.success(t('ideas.dispatchToast', { count: r.jobs.length })); setSel(new Set()); navigate('/content/san-xuat') }
       },
     },
   )
@@ -121,54 +131,54 @@ export function IdeasTab() {
   return (
     <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-[14px] border bg-tint px-3 py-2 text-sm text-tint-foreground">
           <Sparkles className="size-4 text-primary" aria-hidden />
-          <span>{s?.ideasTime ? <>Bot Chiến lược đề xuất mỗi ngày lúc <b>{s.ideasTime}</b> ({s.ideasPerDay} ý tưởng)</> : 'Đề xuất tự động đang tắt'}</span>
-          <Button size="sm" variant="outline" className="ml-auto" disabled={generate.isPending} onClick={() => generate.mutate(undefined)}>{generate.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Đề xuất thêm</Button>
+          <span>{s?.ideasTime ? <>{t('ideas.bannerBefore')}<b>{s.ideasTime}</b>{t('ideas.bannerAfter', { count: s.ideasPerDay })}</> : t('ideas.autoSuggestOff')}</span>
+          <Button size="sm" variant="outline" className="ml-auto" disabled={generate.isPending} onClick={() => generate.mutate(undefined)}>{generate.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('ideas.suggestMore')}</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Lọc theo trạng thái ý tưởng" className="flex overflow-hidden rounded-md border">
-            {STATUS_TABS.map(([k, l]) => (
-              <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={cn('h-9 border-r px-3 text-sm outline-none last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring', status === k ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-accent')}>
-                {l} <span className="text-xs">{counts[k]}</span>
+          <div role="group" aria-label={t('ideas.filterStatusAria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
+            {STATUS_TABS.map(([k, labelKey]) => (
+              <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={cn('h-9 rounded-[8px] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', status === k ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
+                {t(labelKey)} <span className="text-xs">{counts[k]}</span>
               </button>
             ))}
           </div>
-          <div className="w-44"><Pick value={fFormat} onChange={setFFormat} placeholder="Format" items={[[NONE, 'Mọi format'], ...(formats.data ?? []).map((f): [string, string] => [f.id, f.name])]} /></div>
-          <div className="w-36"><Pick value={fEov} onChange={setFEov} placeholder="EOV" items={[[NONE, 'Mọi EOV'], ...KANE_EOVS.map((e): [string, string] => [e, KANE_EOV_LABELS[e]])]} /></div>
-          <div className="w-36"><Pick value={fMedia} onChange={setFMedia} placeholder="Loại" items={[[NONE, 'Mọi loại'], ...KANE_MEDIA.map((e): [string, string] => [e, KANE_MEDIA_LABELS[e]])]} /></div>
+          <div className="w-44"><Pick value={fFormat} onChange={setFFormat} placeholder={t('ideas.dlg.format')} items={[[NONE, t('ideas.allFormats')], ...(formats.data ?? []).map((f): [string, string] => [f.id, f.name])]} /></div>
+          <div className="w-36"><Pick value={fEov} onChange={setFEov} placeholder={t('ideas.dlg.eov')} items={[[NONE, t('ideas.allEov')], ...KANE_EOVS.map((e): [string, string] => [e, labels.eov[e]])]} /></div>
+          <div className="w-36"><Pick value={fMedia} onChange={setFMedia} placeholder={t('ideas.dlg.mediaPlaceholder')} items={[[NONE, t('ideas.allTypes')], ...KANE_MEDIA.map((e): [string, string] => [e, labels.media[e]])]} /></div>
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-4">
           {ideas.isLoading ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24" />) : ideas.isError ? (
-            <p className="text-sm text-destructive">Không tải được ý tưởng: {errMsg(ideas.error)}</p>
+            <p className="text-sm text-destructive">{t('ideas.loadError', { msg: errMsg(ideas.error, locale) })}</p>
           ) : rows.length === 0 ? (
-            <EmptyState title={status === 'inbox' ? 'Chưa có ý tưởng mới.' : 'Không có ý tưởng nào ở mục này.'}>
-              {status === 'inbox' ? <p>Bấm "Đề xuất thêm" để bot Chiến lược gợi ý, hoặc "→ Ý tưởng" trên video ở tab Dream 100.</p> : null}
+            <EmptyState title={status === 'inbox' ? t('ideas.emptyInboxTitle') : t('ideas.emptyOtherTitle')}>
+              {status === 'inbox' ? <p>{t('ideas.emptyInboxHint')}</p> : null}
             </EmptyState>
           ) : rows.map((i) => {
             const selectable = i.status === 'inbox' || i.status === 'shortlist'
             return (
-              <div key={i.id} className={cn('flex gap-3 rounded-lg border bg-card p-3', sel.has(i.id) && 'border-primary')}>
-                <Checkbox className="mt-1" disabled={!selectable} checked={sel.has(i.id)} onCheckedChange={() => toggle(i.id)} aria-label={`Chọn ý tưởng ${i.title}`} />
+              <div key={i.id} className={cn('flex gap-3 rounded-[14px] border bg-card p-3 shadow-xs', sel.has(i.id) && 'border-tint-border bg-tint')}>
+                <Checkbox className="mt-1" disabled={!selectable} checked={sel.has(i.id)} onCheckedChange={() => toggle(i.id)} aria-label={t('ideas.selectAria', { title: i.title })} />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-start gap-2">
-                    <Chip tone={i.rank === 1 ? 'ok' : 'muted'}>{rankLabel(i.rank)}</Chip>
+                    <Chip tone={i.rank === 1 ? 'ok' : 'muted'}>{rankLabel(i.rank, locale)}</Chip>
                     <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">{i.title}</p>
-                    <Button size="icon-xs" variant="ghost" aria-label={`Sửa ý tưởng ${i.title}`} onClick={() => setEdit(i)}><Pencil /></Button>
-                    {i.status !== 'discarded' && i.status !== 'assigned' ? <Button size="xs" variant="ghost" disabled={discard.isPending} onClick={() => discard.mutate(i.id)}><X /> Bỏ</Button> : null}
+                    <Button size="icon-xs" variant="ghost" aria-label={t('ideas.editAria', { title: i.title })} onClick={() => setEdit(i)}><Pencil /></Button>
+                    {i.status !== 'discarded' && i.status !== 'assigned' ? <Button size="xs" variant="ghost" disabled={discard.isPending} onClick={() => discard.mutate(i.id)}><X /> {t('common.discard')}</Button> : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {i.formatName ? <Chip>{i.formatName}</Chip> : null}
-                    {i.formatStatus && i.formatStatus !== 'confirmed' ? <Chip tone="warn" title="Chỉ được tự đăng khi format đã xác nhận"><AlertTriangle className="size-3" /> Format chưa xác nhận</Chip> : null}
-                    {i.eov ? <Chip tone="info">EOV: {KANE_EOV_LABELS[i.eov]}</Chip> : null}
-                    {i.angle ? <Chip>Góc {KANE_ANGLE_LABELS[i.angle]}</Chip> : null}
-                    {i.media ? <Chip>{KANE_MEDIA_LABELS[i.media]}</Chip> : null}
+                    {i.formatStatus && i.formatStatus !== 'confirmed' ? <Chip tone="warn" title={t('ideas.unconfirmedTitle')}><AlertTriangle className="size-3" /> {t('ideas.unconfirmedFormat')}</Chip> : null}
+                    {i.eov ? <Chip tone="info">EOV: {labels.eov[i.eov]}</Chip> : null}
+                    {i.angle ? <Chip>{t('ideas.angleChip', { angle: labels.angle[i.angle] })}</Chip> : null}
+                    {i.media ? <Chip>{labels.media[i.media]}</Chip> : null}
                     {i.hypothesis ? <Chip>{i.hypothesis}</Chip> : null}
                   </div>
                   {i.lastDab ? <p className="text-sm italic text-muted-foreground">“{i.lastDab}”</p> : null}
                   {i.video ? (
                     <a href={i.video.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
-                      <ExternalLink className="size-3 shrink-0" /><span className="truncate">Từ video: {i.video.title} · {i.video.channelName}</span>
+                      <ExternalLink className="size-3 shrink-0" /><span className="truncate">{t('ideas.fromVideo', { title: i.video.title, channel: i.video.channelName })}</span>
                     </a>
                   ) : null}
                 </div>
@@ -179,40 +189,40 @@ export function IdeasTab() {
       </div>
 
       <aside className="min-h-0 overflow-y-auto overscroll-contain pb-4">
-        <Card><CardContent className="space-y-4 p-4">
-          <h3 className="text-base font-semibold">Giao cho GenBot</h3>
+        <Card className="rounded-[14px] shadow-xs"><CardContent className="space-y-4 p-4">
+          <h3 className="text-base font-semibold">{t('ideas.sendHeading')}</h3>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Các bước</legend>
-            {([['write', 'Viết kịch bản'], ['review', 'Kiểm duyệt (bot khác chấm)'], ['video', 'Làm video']] as const).map(([k, l]) => (
+            <legend className="text-sm font-medium">{t('ideas.stepsLegend')}</legend>
+            {([['write', t('ideas.stepWrite')], ['review', t('ideas.stepReview')], ['video', t('ideas.stepVideo')]] as const).map(([k, l]) => (
               <label key={k} className="flex items-center gap-2 text-sm"><Switch checked={steps[k]} onCheckedChange={(v) => setSteps((x) => ({ ...x, [k]: v }))} /> {l}</label>
             ))}
           </fieldset>
           <div className="space-y-1.5">
-            <Label htmlFor="d-mode">Cách làm video</Label>
-            <Pick id="d-mode" value={videoMode} onChange={(v) => setVideoMode(v as KaneVideoMode)} placeholder="Cách làm video" items={KANE_VIDEO_MODES.map((m): [string, string] => [m, KANE_VIDEO_MODE_LABELS[m]])} />
+            <Label htmlFor="d-mode">{t('ideas.videoMethod')}</Label>
+            <Pick id="d-mode" value={videoMode} onChange={(v) => setVideoMode(v as KaneVideoMode)} placeholder={t('ideas.videoMethod')} items={KANE_VIDEO_MODES.map((m): [string, string] => [m, labels.videoMode[m]])} />
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Sau khi xong</legend>
+            <legend className="text-sm font-medium">{t('ideas.whenDone')}</legend>
             {KANE_AFTER.map((a) => (
               <label key={a} className="flex items-start gap-2 text-sm">
                 <input type="radio" name="kane-after" className="mt-1" checked={after === a} onChange={() => setAfter(a)} />
-                <span>{a === 'review' ? 'Chờ tôi duyệt' : 'Tự đăng không cần duyệt'}</span>
+                <span>{a === 'review' ? t('ideas.afterReview') : t('ideas.afterAuto')}</span>
               </label>
             ))}
             {after === 'auto' ? (
-              <p className="rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">
-                Chỉ tự đăng khi công tắc "Tự đăng" ở tab Sản xuất đang bật{s ? <>, điểm kiểm duyệt từ <b>{s.autoMinScore}</b> trở lên</> : null} và format đã xác nhận. Không đủ điều kiện thì bài về mục Chờ duyệt.
-                {unconfirmed ? <span className="mt-1 block text-amber-700 dark:text-amber-400">{unconfirmed} ý tưởng đã chọn thuộc format chưa xác nhận, sẽ không tự đăng.</span> : null}
+              <p className="rounded-[10px] bg-inner p-2 text-xs text-muted-foreground">
+                {t('ideas.autoHintStart')}{s ? <>{t('ideas.autoHintScoreBefore')}<b>{s.autoMinScore}</b>{t('ideas.autoHintScoreAfter')}</> : null}{t('ideas.autoHintEnd')}
+                {unconfirmed ? <span className="mt-1 block text-warn-foreground">{t('ideas.unconfirmedWarn', { count: unconfirmed })}</span> : null}
               </p>
             ) : null}
           </fieldset>
           <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">Nền tảng</legend>
+            <legend className="text-sm font-medium">{t('ideas.platformsLegend')}</legend>
             <div className="flex flex-wrap gap-1.5">
               {KANE_PLATFORMS.map((p) => {
                 const on = platforms.includes(p)
                 return (
-                  <button key={p} type="button" aria-pressed={on} onClick={() => togglePlatform(p)} className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent')}>
+                  <button key={p} type="button" aria-pressed={on} onClick={() => togglePlatform(p)} className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-tint-border bg-tint text-tint-foreground' : 'text-muted-foreground hover:bg-accent')}>
                     <PlatformIcon platform={p} colored={on} className="size-3.5" />{KANE_PLATFORM_LABELS[p]}
                   </button>
                 )
@@ -220,9 +230,9 @@ export function IdeasTab() {
             </div>
           </fieldset>
           <Button className="w-full" disabled={chosen.length === 0 || dispatch.isPending} onClick={() => dispatch.mutate(undefined)}>
-            {dispatch.isPending ? <Loader2 className="animate-spin" /> : <Send />} Giao {chosen.length} việc cho GenBot
+            {dispatch.isPending ? <Loader2 className="animate-spin" /> : <Send />} {t('ideas.sendBtn', { count: chosen.length })}
           </Button>
-          {chosen.length === 0 ? <p className="text-xs text-muted-foreground">Tick các ý tưởng ở bên trái rồi giao.</p> : null}
+          {chosen.length === 0 ? <p className="text-xs text-muted-foreground">{t('ideas.tickHint')}</p> : null}
         </CardContent></Card>
       </aside>
       <IdeaDialog idea={edit} onClose={() => setEdit(null)} />

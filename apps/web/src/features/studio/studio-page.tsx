@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PageHeader } from '@/components/page-header'
+import { Page, PageTitle } from '@/components/page-header'
+import { studioI18n } from '@/i18n/studio'
+import { cn } from '@/lib/utils'
 import { Gallery } from './gallery'
 import { JobsTab } from './jobs-tab'
 import { SettingsTab } from './settings-tab'
@@ -14,26 +15,40 @@ import type { StudioKind } from '@aios/shared'
 export interface Picked { kind: StudioKind; refs: string[] }
 
 export function StudioPage() {
+  const t = studioI18n.useT()
   const { tab, goTab } = useStudioTab()
   const qc = useQueryClient()
   const [picked, setPicked] = useState<Picked | null>(null)
   const jobs = useJobs()
   const active = (jobs.data ?? []).filter((j) => ['sent', 'working', 'review'].includes(j.status)).length
+  const TABS: { id: StudioTab; label: string }[] = [
+    { id: 'mau', label: t('tab.templates') },
+    { id: 'viec', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
+    { id: 'flow', label: t('tab.flow') },
+    { id: 'cai-dat', label: t('tab.settings') },
+  ]
   return (
     <>
-      <PageHeader description={tab === 'flow' ? 'Thiết lập Google Flow cho bot GenBot: kết nối, nhân vật, giọng nhân vật.' : 'Chọn mẫu, nhập nội dung, giao bot GenBot dựng video.'} actions={<span />} />
-      <Tabs value={tab} onValueChange={(t) => goTab(t as StudioTab)} className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4 lg:px-6">
-        <TabsList className="shrink-0">
-          <TabsTrigger value="mau">Mẫu video</TabsTrigger>
-          <TabsTrigger value="viec">Việc đang làm{active ? ` (${active})` : ''}</TabsTrigger>
-          <TabsTrigger value="flow">Flow Studio</TabsTrigger>
-          <TabsTrigger value="cai-dat">Cài đặt</TabsTrigger>
-        </TabsList>
-        <TabsContent value="mau" className="mt-0 flex min-h-0 flex-1 flex-col"><Gallery onPick={setPicked} /></TabsContent>
-        <TabsContent value="viec" className="mt-0 min-h-0 flex-1 overflow-auto"><JobsTab onGallery={() => goTab('mau')} /></TabsContent>
-        <TabsContent value="flow" className="mt-0 min-h-0 flex-1 overflow-auto"><FlowStudio /></TabsContent>
-        <TabsContent value="cai-dat" className="mt-0 min-h-0 flex-1 overflow-auto"><SettingsTab /></TabsContent>
-      </Tabs>
+      <Page>
+        <PageTitle
+          title={t('page.title')}
+          description={tab === 'flow' ? t('page.descFlow') : t('page.desc')}
+          actions={
+            <div className="flex w-fit gap-0.5 rounded-[9px] border bg-muted p-[2px]">
+              {TABS.map((item) => (
+                <button key={item.id} type="button" onClick={() => goTab(item.id)}
+                  className={cn('h-[26px] rounded-[6px] px-3 text-[12px] font-medium text-muted-foreground', tab === item.id && 'bg-card text-foreground shadow-xs')}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
+        {tab === 'mau' ? <Gallery onPick={setPicked} /> : null}
+        {tab === 'viec' ? <JobsTab onGallery={() => goTab('mau')} /> : null}
+        {tab === 'flow' ? <FlowStudio /> : null}
+        {tab === 'cai-dat' ? <SettingsTab /> : null}
+      </Page>
       <CreateSheet
         picked={picked}
         onClose={() => setPicked(null)}

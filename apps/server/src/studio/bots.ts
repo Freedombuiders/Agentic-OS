@@ -3,6 +3,7 @@ import { STUDIO_KINDS, type StudioBot, type StudioKind } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { StudioError } from './errors.js';
+import { ensureGhostSkillLink, ghostBotSkill } from './ghost.js';
 
 export interface BotDeps {
   fetch?: typeof fetch;
@@ -44,6 +45,13 @@ async function one(ctx: ServerContext, kind: StudioKind, deps: BotDeps): Promise
   return { kind, botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActs(row.bot_id, deps) };
 }
 
+/** Bot đã chọn cho một loại mẫu: id hàng bảng bots + id bên GenBot. */
+export function studioBotRow(ctx: ServerContext, kind: StudioKind): BotRef | null {
+  const id = getStudioBotId(ctx, kind);
+  return id ? ((ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) ?? null) : null;
+}
+export const studioUi = resolveUi;
+
 export async function getStudioBots(ctx: ServerContext, deps: BotDeps = {}): Promise<StudioBot[]> {
   return Promise.all(STUDIO_KINDS.map((k) => one(ctx, k, deps)));
 }
@@ -68,6 +76,11 @@ export async function setStudioBot(ctx: ServerContext, kind: StudioKind, botId: 
     }
   } catch {
     acts = null;
+  }
+  if (kind === 'ghost') {
+    // bot Talking Head Editor cần skill "ghost-editor": liên kết skill về vendor rồi bật nó trên bot (lỗi thì Settings báo, không chặn)
+    ensureGhostSkillLink();
+    await ghostBotSkill(await resolveUi(deps).catch(() => null), row.bot_id, true, deps).catch(() => null);
   }
   return { kind, botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: acts };
 }

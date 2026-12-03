@@ -20,11 +20,11 @@ function Node({ node, depth, open, toggle, selected, onSelect }: {
   onSelect: (p: string) => void
 }) {
   const pad = { paddingLeft: 8 + depth * 14 }
-  const row = 'flex min-h-11 w-full items-center gap-1.5 rounded-md pr-2 text-left text-sm hover:bg-accent md:min-h-8'
+  const row = 'flex min-h-11 w-full items-center gap-1.5 rounded-[8px] pr-2 text-left text-sm hover:bg-muted md:min-h-8'
   if (node.type === 'file') {
     return (
       <button type="button" style={pad} onClick={() => onSelect(node.path)} aria-current={selected === node.path ? 'true' : undefined}
-        className={cn(row, selected === node.path && 'bg-accent font-medium')}>
+        className={cn(row, selected === node.path && 'bg-tint font-medium text-tint-foreground hover:bg-tint')}>
         <FileText className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 truncate">{node.name.replace(/\.md$/i, '')}</span>
       </button>

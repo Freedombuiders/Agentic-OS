@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
+import { brainI18n } from '@/i18n/brain'
 import { resolveBrainLink } from './brain-links'
 
 export type FmValue = string | string[]
@@ -70,6 +71,7 @@ interface Props {
 
 /** Chữ có [[liên kết]] bấm được. */
 function Rich({ value, source, ids, onOpen }: { value: string } & Omit<Props, 'fm'>): ReactNode {
+  const t = brainI18n.useT()
   const parts = value.split(/(\[\[[^\]]+\]\])/g)
   return parts.map((p, i) => {
     const m = /^\[\[([^\]|]+)(?:\|([^\]]*))?\]\]$/.exec(p)
@@ -79,13 +81,14 @@ function Rich({ value, source, ids, onOpen }: { value: string } & Omit<Props, 'f
     return target ? (
       <button key={i} type="button" onClick={() => onOpen(target)} className="cursor-pointer text-primary underline underline-offset-2">{label}</button>
     ) : (
-      <span key={i} className="text-muted-foreground" title="Chưa có ghi chú này">{label}</span>
+      <span key={i} className="text-muted-foreground" title={t('markdown.noteMissing')}>{label}</span>
     )
   })
 }
 
 /** Khối "Thuộc tính" giống Properties của Obsidian. */
 export function NoteFrontmatter({ fm, source, ids, onOpen }: Props) {
+  const t = brainI18n.useT()
   const [open, setOpen] = useState(true)
   if (!fm.entries.length) return null
   const rich = { source, ids, onOpen }
@@ -93,7 +96,7 @@ export function NoteFrontmatter({ fm, source, ids, onOpen }: Props) {
     <section className="mb-4 rounded-md border bg-muted/30 text-[13px]">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-medium text-muted-foreground">
         <ChevronRight className={`size-3.5 transition-transform ${open ? 'rotate-90' : ''}`} />
-        Thuộc tính
+        {t('markdown.properties')}
       </button>
       {open && (
         <dl className="grid grid-cols-[minmax(5rem,9rem)_1fr] gap-x-3 gap-y-1 px-3 pb-2.5">

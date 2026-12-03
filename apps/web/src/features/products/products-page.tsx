@@ -1,29 +1,33 @@
 import { useMemo, useState } from 'react'
 import { Bot, BookOpen, FolderOpen, Plus, Search, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { PRODUCT_BOT_STATUSES, PRODUCT_STATUSES, PRODUCT_STATUS_LABEL, type ProductStatus, type ProductSummary } from '@aios/shared'
-import { PageHeader } from '@/components/page-header'
+import { BRAIN_PATHS, PRODUCT_BOT_STATUSES, PRODUCT_STATUSES, type ProductStatus, type ProductSummary } from '@aios/shared'
+import { Page, PageTitle } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { productsI18n } from '@/i18n/products'
+import { useLocale } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { CreateProductDialog } from './create-product-dialog'
 import { KnowledgeDialog } from './knowledge-dialog'
 import { ProductSheet } from './product-sheet'
 import { ProductCover } from './product-cover'
 import { discountPct, errMsg, fmtVnd, productsApi, useProducts } from './products-api'
-import { StatusBadge } from './status-badge'
+import { StatusBadge, statusLabel } from './status-badge'
 
 function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
+  const locale = useLocale()
+  const t = productsI18n.useT()
   const inBot = PRODUCT_BOT_STATUSES.includes(p.trangThai)
   const pct = discountPct(p.gia, p.giaGoc)
   return (
     <Card role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
-      className="group h-full min-w-0 cursor-pointer gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md">
+      className="group h-full min-w-0 cursor-pointer gap-0 overflow-hidden rounded-[14px] py-0 shadow-xs transition-shadow hover:shadow-sm">
       <ProductCover slug={p.slug} loai={p.loai} anh={p.anh} ten={p.ten} showAction>
         <div className="absolute top-2 left-2 rounded-md bg-background/80 backdrop-blur-sm"><StatusBadge status={p.trangThai} /></div>
         <Badge variant="outline" className="absolute top-2 right-2 border-transparent bg-background/85 backdrop-blur-sm">{p.nhanLoai}</Badge>
@@ -34,7 +38,7 @@ function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
           {p.warnings.length ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="flex shrink-0 items-center gap-0.5 text-amber-600"><TriangleAlert className="size-4" />{p.warnings.length}</span>
+                <span className="flex shrink-0 items-center gap-0.5 text-warn-foreground"><TriangleAlert className="size-4" />{p.warnings.length}</span>
               </TooltipTrigger>
               <TooltipContent>{p.warnings.join(' · ')}</TooltipContent>
             </Tooltip>
@@ -42,16 +46,16 @@ function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
         </div>
         {p.gia !== null ? (
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-lg font-semibold text-foreground">{fmtVnd(p.gia)}{p.donVi ? `/${p.donVi}` : ''}</span>
-            {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm text-muted-foreground line-through">{fmtVnd(p.giaGoc)}</span> : null}
+            <span className="text-lg font-semibold text-foreground">{fmtVnd(p.gia, locale)}{p.donVi ? `/${p.donVi}` : ''}</span>
+            {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm text-muted-foreground line-through">{fmtVnd(p.giaGoc, locale)}</span> : null}
             {pct > 0 ? <Badge className="h-4 px-1.5 text-[11px]">-{pct}%</Badge> : null}
           </p>
         ) : null}
         {p.moTaNgan ? <p className="line-clamp-2 text-sm text-muted-foreground">{p.moTaNgan}</p> : null}
-        {p.doiTuong ? <p className="line-clamp-1 text-xs text-muted-foreground">Dành cho: {p.doiTuong}</p> : null}
+        {p.doiTuong ? <p className="line-clamp-1 text-xs text-muted-foreground">{t('products.card.for', { audience: p.doiTuong })}</p> : null}
         <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
-          {p.tags.map((t) => <Badge key={t} variant="outline" className="font-normal">{t}</Badge>)}
-          {inBot ? <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"><Bot className="size-3.5" /> Bot dùng</span> : null}
+          {p.tags.map((tag) => <Badge key={tag} variant="outline" className="font-normal">{tag}</Badge>)}
+          {inBot ? <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"><Bot className="size-3.5" /> {t('products.card.usedByBots')}</span> : null}
         </div>
       </CardContent>
     </Card>
@@ -59,6 +63,8 @@ function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
 }
 
 export function ProductsPage() {
+  const locale = useLocale()
+  const t = productsI18n.useT()
   const q = useProducts()
   const [loai, setLoai] = useState('all')
   const [status, setStatus] = useState<'all' | ProductStatus>('all')
@@ -73,7 +79,7 @@ export function ProductsPage() {
 
   const types = useMemo(() => {
     const m = new Map<string, { nhanLoai: string; count: number }>()
-    for (const t of templates) m.set(t.loai, { nhanLoai: t.nhanLoai, count: 0 })
+    for (const tpl of templates) m.set(tpl.loai, { nhanLoai: tpl.nhanLoai, count: 0 })
     for (const p of products) {
       const cur = m.get(p.loai)
       m.set(p.loai, { nhanLoai: cur?.nhanLoai ?? p.nhanLoai, count: (cur?.count ?? 0) + 1 })
@@ -94,83 +100,92 @@ export function ProductsPage() {
   const openFolder = async () => {
     try { await productsApi.open() } catch (e) { toast.error(errMsg(e)) }
   }
-  const show = (s: string, t = 'overview') => { setSlug(s); setTab(t) }
+  const show = (s: string, nextTab = 'overview') => { setSlug(s); setTab(nextTab) }
+
+  const tiles = [
+    { label: t('products.tile.products'), value: products.length, tone: '' },
+    { label: t('products.tile.onSale'), value: products.filter((p) => p.trangThai === 'dang-ban').length, tone: 'text-ok-foreground' },
+    { label: t('products.tile.usedByBots'), value: products.filter((p) => PRODUCT_BOT_STATUSES.includes(p.trangThai)).length, tone: '' },
+    { label: t('products.tile.needAttention'), value: products.filter((p) => p.warnings.length > 0).length + (q.data?.errors.length ?? 0), tone: 'text-warn-foreground' },
+  ]
+  const seg = (on: boolean) => cn('h-7 rounded-[6px] px-2.5 text-[12.5px] font-medium text-muted-foreground', on && 'bg-card text-foreground shadow-xs')
 
   return (
     <>
-      <PageHeader
-        actions={
-          <>
-            <Button variant="outline" onClick={() => setKnowledgeOpen(true)}><BookOpen /> Kiến thức cho bot</Button>
-            <Button variant="outline" onClick={() => void openFolder()}><FolderOpen /> Mở thư mục</Button>
-            <Button onClick={() => setCreateOpen(true)}><Plus /> Thêm</Button>
-          </>
-        }
-      />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 lg:px-6">
-        <div className="shrink-0 space-y-3">
-          {q.data ? (
-            <p className="flex min-w-0 gap-2 text-xs text-muted-foreground">
-              <span className="truncate" title={q.data.dir}>{q.data.dir}</span>
-              <span className="shrink-0">· Sửa file .md bằng Obsidian hay bất kỳ trình soạn nào, quay lại đây là thấy.</span>
-            </p>
-          ) : null}
-
-          {q.data?.errors.length ? (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-              <p className="font-medium">Không đọc được: {q.data.errors.map((e) => e.slug).join(', ')}, kiểm tra phần --- đầu file</p>
-              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-                {q.data.errors.map((e) => <li key={e.slug}><span className="font-medium text-foreground">{e.slug}</span>: {e.error}</li>)}
-              </ul>
+      <Page>
+        <PageTitle title={t('products.title')}
+          description={t('products.description')}
+          actions={
+            <>
+              <Button size="sm" variant="outline" className="h-8" onClick={() => setKnowledgeOpen(true)}><BookOpen /> {t('products.btnKnowledge')}</Button>
+              <Button size="sm" variant="outline" className="h-8" title={q.data?.dir} onClick={() => void openFolder()}><FolderOpen /> {t('products.btnOpenFolder')}</Button>
+              <Button size="sm" className="h-8" onClick={() => setCreateOpen(true)}><Plus /> {t('products.btnAdd')}</Button>
+            </>
+          } />
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {tiles.map((tile) => (
+            <div key={tile.label} className="flex items-baseline justify-between gap-2 rounded-[12px] border bg-card px-3.5 py-2.5 shadow-xs">
+              <span className="text-[12.5px] text-muted-foreground">{tile.label}</span>
+              <b className={cn('text-xl leading-none font-semibold tabular-nums', tile.tone)}>{q.isLoading ? '–' : tile.value}</b>
             </div>
-          ) : null}
+          ))}
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup type="single" variant="outline" value={loai} onValueChange={(v) => v && setLoai(v)} className="flex-wrap">
-              <ToggleGroupItem value="all" className="h-9 max-md:h-11">Tất cả ({products.length})</ToggleGroupItem>
-              {types.map(([k, v]) => (
-                <ToggleGroupItem key={k} value={k} className="h-9 max-md:h-11">{v.nhanLoai} ({v.count})</ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
-              <SelectTrigger className="w-40 max-md:h-11"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{PRODUCT_STATUS_LABEL[s]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <div className="relative min-w-48 flex-1 sm:max-w-xs">
-              <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-8 max-md:h-11" placeholder="Tìm tên, mô tả, thẻ…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
+        {q.data?.errors.length ? (
+          <div className="rounded-[12px] border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            <p className="font-medium">{t('products.readError', { slugs: q.data.errors.map((e) => e.slug).join(', ') })}</p>
+            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+              {q.data.errors.map((e) => <li key={e.slug}><span className="font-medium text-foreground">{e.slug}</span>: {e.error}</li>)}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-0.5 rounded-[9px] border bg-muted p-[2px]">
+            <button type="button" onClick={() => setLoai('all')} className={seg(loai === 'all')}>{t('products.filterAll', { count: products.length })}</button>
+            {types.map(([k, v]) => (
+              <button key={k} type="button" onClick={() => setLoai(k)} className={seg(loai === k)}>{v.nhanLoai} ({v.count})</button>
+            ))}
+          </div>
+          <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
+            <SelectTrigger className="h-8 w-40 bg-card text-[13px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('products.allStatuses')}</SelectItem>
+              {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(s, locale)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="relative min-w-48 flex-1">
+            <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input className="h-8 bg-card pl-8 text-[13px]" placeholder={t('products.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
         </div>
 
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-6">
-          {q.isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-80" />)}
-            </div>
-          ) : q.isError ? (
-            <p className="text-sm text-destructive">{errMsg(q.error)}</p>
-          ) : products.length === 0 ? (
-            <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
-              <p className="font-medium">Chưa có sản phẩm nào</p>
-              <p className="max-w-lg text-sm text-muted-foreground">
-                Mỗi sản phẩm là một thư mục <code className="rounded bg-muted px-1">san-pham/&lt;tên&gt;/</code> trong second brain, gồm file{' '}
-                <code className="rounded bg-muted px-1">index.md</code> (thông tin và nội dung bán hàng) và các file .md khác như FAQ, xử lý từ chối, kịch bản chốt.
-              </p>
-              <Button onClick={() => setCreateOpen(true)}><Plus /> Thêm sản phẩm</Button>
-            </div>
-          ) : filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Không có sản phẩm khớp bộ lọc.</p>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} />)}
-            </div>
-          )}
-        </div>
-      </div>
+        {q.isLoading ? (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-80" />)}
+          </div>
+        ) : q.isError ? (
+          <p className="text-sm text-destructive">{errMsg(q.error)}</p>
+        ) : products.length === 0 ? (
+          <div className="grid justify-items-center gap-3 rounded-[14px] border border-dashed bg-card p-8 text-center">
+            <p className="font-medium">{t('products.emptyTitle')}</p>
+            <p className="max-w-lg text-sm text-muted-foreground">
+              {t('products.emptyDescPrefix')}
+              <code className="rounded bg-muted px-1">{BRAIN_PATHS.products}/&lt;name&gt;/</code>
+              {t('products.emptyDescMid')}
+              <code className="rounded bg-muted px-1">index.md</code>
+              {t('products.emptyDescSuffix')}
+            </p>
+            <Button onClick={() => setCreateOpen(true)}><Plus /> {t('products.emptyAddBtn')}</Button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('products.noMatch')}</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} />)}
+          </div>
+        )}
+      </Page>
 
       <ProductSheet slug={slug} tab={tab} onTabChange={setTab} onClose={() => setSlug(null)} />
       <CreateProductDialog open={createOpen} onOpenChange={setCreateOpen} templates={templates} onCreated={(s) => show(s, 'edit')} />

@@ -6,6 +6,7 @@ import { Children, useMemo, useState, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { brainI18n } from '@/i18n/brain'
 import { EMBED_SCHEME, resolveBrainLink, WIKI_SCHEME, wikiToMarkdown } from './brain-links'
 import { NoteFrontmatter, splitFrontmatter } from './note-frontmatter'
 import { remarkObsidian } from './note-remark'
@@ -80,15 +81,17 @@ const decode = (v: string) => {
 }
 
 function Lightbox({ src, alt }: { src: string; alt: string }) {
+  const t = brainI18n.useT()
   return (
     <DialogContent className="max-h-[92vh] max-w-[92vw] sm:max-w-[92vw] w-fit overflow-auto p-2">
-      <DialogTitle className="sr-only">{alt || 'Ảnh'}</DialogTitle>
+      <DialogTitle className="sr-only">{alt || t('markdown.imageAlt')}</DialogTitle>
       <img src={src} alt={alt} className="max-h-[85vh] max-w-full object-contain" />
     </DialogContent>
   )
 }
 
 function Embed({ src, alt, folder, source, ids, onOpen }: { src: string; alt: string; folder?: string; source: string; ids: ReadonlySet<string>; onOpen: (p: string) => void }) {
+  const t = brainI18n.useT()
   const [failed, setFailed] = useState(false)
   const [zoom, setZoom] = useState(false)
   let target = src
@@ -96,8 +99,8 @@ function Embed({ src, alt, folder, source, ids, onOpen }: { src: string; alt: st
   let label = alt
   const embed = src.startsWith(EMBED_SCHEME)
   if (embed) {
-    const [t, sz] = src.slice(EMBED_SCHEME.length).split('@')
-    target = decode(t ?? '')
+    const [rawTarget, sz] = src.slice(EMBED_SCHEME.length).split('@')
+    target = decode(rawTarget ?? '')
     size = sz
     label = alt || target
   } else {
@@ -122,7 +125,7 @@ function Embed({ src, alt, folder, source, ids, onOpen }: { src: string; alt: st
   const missing = (
     <span className="my-1 inline-flex items-center gap-1.5 rounded-md border border-dashed px-2 py-1 text-xs text-muted-foreground">
       <FileText className="size-3.5" />
-      Không tìm thấy ảnh: {name}
+      {t('markdown.imageNotFound', { name })}
     </span>
   )
   if (IMG.test(ext) || (external && !VIDEO.test(ext) && !AUDIO.test(ext) && !FILE.test(ext) && !embed)) {
@@ -150,7 +153,7 @@ function Embed({ src, alt, folder, source, ids, onOpen }: { src: string; alt: st
       <a href={url} target="_blank" rel="noreferrer" className="my-1 flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm no-underline hover:bg-muted">
         <FileText className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        <span className="text-xs text-muted-foreground">Mở tệp</span>
+        <span className="text-xs text-muted-foreground">{t('markdown.openFile')}</span>
       </a>
     ) : missing
   }
@@ -159,14 +162,14 @@ function Embed({ src, alt, folder, source, ids, onOpen }: { src: string; alt: st
   const heading = target.includes('#') ? target.slice(target.indexOf('#') + 1) : ''
   return (
     <span className="my-2 block rounded-md border-l-4 border-primary/40 bg-muted/40 px-3 py-2 text-sm">
-      <span className="block text-xs text-muted-foreground">Ghi chú nhúng</span>
+      <span className="block text-xs text-muted-foreground">{t('markdown.embeddedNote')}</span>
       {note ? (
         <button type="button" onClick={() => onOpen(note)} className="cursor-pointer font-medium text-primary underline underline-offset-2">
           {note.split('/').pop()?.replace(/\.md$/i, '')}
           {heading && <span className="font-normal text-muted-foreground"> › {heading}</span>}
         </button>
       ) : (
-        <span className="text-muted-foreground" title="Chưa có ghi chú này">{name}</span>
+        <span className="text-muted-foreground" title={t('markdown.noteMissing')}>{name}</span>
       )}
     </span>
   )
@@ -206,6 +209,7 @@ const base: Components = {
 
 /** Markdown của ghi chú giống chế độ đọc của Obsidian: thuộc tính, callout, ảnh nhúng, [[liên kết]]… */
 export function NoteMarkdown({ text, source, ids, onOpen, folder }: Props) {
+  const t = brainI18n.useT()
   const { fm, md } = useMemo(() => {
     const s = splitFrontmatter(text)
     return { fm: s.fm, md: wikiToMarkdown(s.body) }
@@ -231,7 +235,7 @@ export function NoteMarkdown({ text, source, ids, onOpen, folder }: Props) {
         const target = resolveBrainLink(raw, source, ids, wiki)
         if (!target) {
           return (
-            <span className="cursor-help text-muted-foreground underline decoration-dotted underline-offset-2" title="Chưa có ghi chú này">
+            <span className="cursor-help text-muted-foreground underline decoration-dotted underline-offset-2" title={t('markdown.noteMissing')}>
               {children}
             </span>
           )
@@ -243,7 +247,7 @@ export function NoteMarkdown({ text, source, ids, onOpen, folder }: Props) {
         )
       },
     }),
-    [source, ids, onOpen, folder],
+    [source, ids, onOpen, folder, t],
   )
   return (
     <div className="text-[15px] leading-7 break-words">

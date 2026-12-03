@@ -11,6 +11,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { PlatformChips, PLATFORM_ORDER } from '@/components/platform-chips'
+import { dreamI18n } from '@/i18n/dream'
+import { useLocale } from '@/lib/i18n'
+import { errMsg as msg } from './analysis-common'
 import { CloneVideoDialog, useCloneTasks } from './clone-video'
 import { dreamApi, fmtTime, studioApi, useLatestRun } from './dream-api'
 import { useDreamNav } from './dream-nav'
@@ -19,8 +22,13 @@ import { VideoCard } from './video-card'
 import { useVideoFilter } from './videos-filter'
 import { FilterPanel } from './videos-filters'
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.')
-const SORTS = [['ratio', 'Hệ số ×'], ['views', 'Lượt xem'], ['newest', 'Mới nhất'], ['likes', 'Lượt thích'], ['engagement', 'Tương tác']] as const
+const SORTS = [
+  ['ratio', 'videos.sort.ratio'],
+  ['views', 'videos.sort.views'],
+  ['newest', 'videos.sort.newest'],
+  ['likes', 'videos.sort.likes'],
+  ['engagement', 'videos.sort.engagement'],
+] as const
 
 
 /** `platform` trong bộ lọc là chuỗi cách nhau bằng dấu phẩy (bộ lọc cũ chỉ có một giá trị vẫn đọc được). */
@@ -28,6 +36,8 @@ const parsePlatforms = (p: string | undefined): string[] => (p ? p.split(',').ma
 
 
 export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
+  const t = dreamI18n.useT()
+  const locale = useLocale()
   const qc = useQueryClient()
   const nav = useDreamNav()
   const { filter, setFilter, patchFilter } = useVideoFilter()
@@ -53,34 +63,34 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   const run = useLatestRun()
   const scan = useMutation({
     mutationFn: dreamApi.scanNow,
-    onSuccess: (r) => { toast.success(r.alreadyRunning ? 'Đang có một lượt quét chạy.' : 'Bắt đầu quét.'); void qc.invalidateQueries({ queryKey: ['dream', 'run'] }) },
-    onError: (e) => toast.error(msg(e)),
+    onSuccess: (r) => { toast.success(r.alreadyRunning ? t('channels.scanAlreadyRunning') : t('channels.scanStarted')); void qc.invalidateQueries({ queryKey: ['dream', 'run'] }) },
+    onError: (e) => toast.error(msg(e, locale)),
   })
   const addVideo = useMutation({
     mutationFn: () => studioApi.addVideo(link.trim(), analyzeNow),
     onSuccess: (v) => {
       setLink(''); setLinkOpen(false)
-      toast.success(analyzeNow ? 'Đã thêm video, đang phân tích.' : 'Đã thêm video.')
+      toast.success(analyzeNow ? t('videos.addedAnalyzingToast') : t('videos.addedToast'))
       void qc.invalidateQueries({ queryKey: ['dream', 'videos'] })
       nav.openAnalysis(v.id)
     },
-    onError: (e) => toast.error(msg(e)),
+    onError: (e) => toast.error(msg(e, locale)),
   })
   const analyze = useMutation({
     mutationFn: (id: string) => { setBusyId(id); return studioApi.analyze(id) },
     onSuccess: (_a, id) => { void qc.invalidateQueries({ queryKey: ['dream', 'videos'] }); nav.openAnalysis(id) },
-    onError: (e) => toast.error(msg(e)),
+    onError: (e) => toast.error(msg(e, locale)),
     onSettled: () => setBusyId(null),
   })
   const saveFilter = useMutation({
     mutationFn: () => studioApi.saveFilter(saveName.trim(), filter),
-    onSuccess: () => { setSaveOpen(false); setSaveName(''); toast.success('Đã lưu bộ lọc.'); void qc.invalidateQueries({ queryKey: ['dream', 'filters'] }) },
-    onError: (e) => toast.error(msg(e)),
+    onSuccess: () => { setSaveOpen(false); setSaveName(''); toast.success(t('videos.filterSavedToast')); void qc.invalidateQueries({ queryKey: ['dream', 'filters'] }) },
+    onError: (e) => toast.error(msg(e, locale)),
   })
   const delFilter = useMutation({
     mutationFn: (id: number) => studioApi.deleteFilter(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['dream', 'filters'] }),
-    onError: (e) => toast.error(msg(e)),
+    onError: (e) => toast.error(msg(e, locale)),
   })
 
   const patch = patchFilter
@@ -105,12 +115,12 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Button onClick={() => setLinkOpen(true)}><Link2 /> Dán link video</Button>
-        <Button variant="outline" className="hidden lg:inline-flex" aria-pressed={showFilters} onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal /> Bộ lọc</Button>
-        <Button variant="outline" className="lg:hidden" onClick={() => setSheetOpen(true)}><SlidersHorizontal /> Bộ lọc</Button>
+        <Button onClick={() => setLinkOpen(true)}><Link2 /> {t('videos.pasteLinkBtn')}</Button>
+        <Button variant="outline" className="hidden lg:inline-flex" aria-pressed={showFilters} onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal /> {t('videos.filtersBtn')}</Button>
+        <Button variant="outline" className="lg:hidden" onClick={() => setSheetOpen(true)}><SlidersHorizontal /> {t('videos.filtersBtn')}</Button>
         <Select value={filter.sort ?? 'ratio'} onValueChange={(v) => patch({ sort: v as DreamVideoFilter['sort'] })}>
-          <SelectTrigger className="w-44" aria-label="Sắp xếp"><span className="text-muted-foreground">Sắp xếp:</span><SelectValue /></SelectTrigger>
-          <SelectContent>{SORTS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-44" aria-label={t('ideas.sortAria')}><span className="text-muted-foreground">{t('videos.sortPrefix')}</span><SelectValue /></SelectTrigger>
+          <SelectContent>{SORTS.map(([k, key]) => <SelectItem key={k} value={k}>{t(key)}</SelectItem>)}</SelectContent>
         </Select>
         <PlatformChips
           value={parsePlatforms(filter.platform)}
@@ -122,14 +132,14 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
           onChange={(ps) => patch({ platform: (ps.length ? ps.join(',') : undefined) as DreamVideoFilter['platform'] })}
         />
         <Button variant="outline" asChild>
-          <a href={studioApi.exportCsvUrl(filter)} download><Download /> Xuất CSV</a>
+          <a href={studioApi.exportCsvUrl(filter)} download><Download /> {t('videos.exportCsv')}</a>
         </Button>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>
-            {!r ? 'Chưa có lượt quét nào.' : running ? `Đang quét: ${r.channelsDone}/${r.channelsTotal} kênh` : `Quét gần nhất ${fmtTime(r.finishedAt ?? r.startedAt)}`}
+            {!r ? t('channels.noScans') : running ? t('videos.scanning', { done: r.channelsDone, total: r.channelsTotal }) : t('videos.lastScan', { time: fmtTime(r.finishedAt ?? r.startedAt, locale) })}
           </span>
           <Button variant="outline" onClick={() => scan.mutate()} disabled={running || scan.isPending}>
-            {running ? <Loader2 className="animate-spin" /> : <Play />} Quét ngay
+            {running ? <Loader2 className="animate-spin" /> : <Play />} {t('channels.scanNow')}
           </Button>
         </div>
       </div>
@@ -140,22 +150,22 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
           {videos.isLoading ? (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-72" />)}</div>
           ) : videos.isError ? (
-            <p className="text-sm text-destructive">Không tải được video: {msg(videos.error)}</p>
+            <p className="text-sm text-destructive">{t('videos.loadError', { msg: msg(videos.error, locale) })}</p>
           ) : noChannels && list?.length === 0 ? (
-            <div className="space-y-3 rounded-lg border py-12 text-center text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">Chưa có kênh nào để lấy video.</p>
-              <p>Thêm vài kênh mẫu rồi quét, hoặc dán thẳng link một video.</p>
-              <Button onClick={() => nav.goTab('channels')}>Sang tab Kênh theo dõi</Button>
+            <div className="space-y-3 rounded-[14px] border bg-card py-12 text-center text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">{t('videos.noChannelsTitle')}</p>
+              <p>{t('videos.noChannelsDesc')}</p>
+              <Button onClick={() => nav.goTab('channels')}>{t('videos.goChannelsBtn')}</Button>
             </div>
           ) : list && list.length === 0 ? (
-            <div className="space-y-3 rounded-lg border py-12 text-center text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">Không có video nào khớp bộ lọc.</p>
-              <p>Thử nới bộ lọc để thấy nhiều video hơn.</p>
-              <Button variant="outline" onClick={() => patch({ minRatio: 0, days: 0 })}>Nới bộ lọc</Button>
+            <div className="space-y-3 rounded-[14px] border bg-card py-12 text-center text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">{t('videos.emptyFilteredTitle')}</p>
+              <p>{t('videos.emptyFilteredDesc')}</p>
+              <Button variant="outline" onClick={() => patch({ minRatio: 0, days: 0 })}>{t('videos.loosenBtn')}</Button>
             </div>
           ) : (
             <>
-              <p className="mb-3 text-sm text-muted-foreground">{list?.length} video</p>
+              <p className="mb-3 text-sm text-muted-foreground">{t('videos.count', { count: list?.length ?? 0 })}</p>
               <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {list?.map((v) => (
                   <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} />
@@ -170,7 +180,7 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="left" className="w-80 overflow-y-auto p-4">
-          <SheetHeader className="p-0"><SheetTitle>Bộ lọc</SheetTitle></SheetHeader>
+          <SheetHeader className="p-0"><SheetTitle>{t('videos.filtersBtn')}</SheetTitle></SheetHeader>
           {panel}
         </SheetContent>
       </Sheet>
@@ -179,14 +189,14 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
         <DialogContent>
           <form onSubmit={(e) => { e.preventDefault(); if (link.trim()) addVideo.mutate() }} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>Dán link video</DialogTitle>
-              <DialogDescription>Thêm một video lẻ (YouTube, TikTok, Instagram…) để xem và phân tích.</DialogDescription>
+              <DialogTitle>{t('videos.pasteLinkBtn')}</DialogTitle>
+              <DialogDescription>{t('videos.linkDialogDesc')}</DialogDescription>
             </DialogHeader>
-            <Input autoFocus aria-label="Link video" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
-            <label className="flex items-center gap-2 text-sm"><Switch checked={analyzeNow} onCheckedChange={setAnalyzeNow} /> Phân tích ngay</label>
+            <Input autoFocus aria-label={t('videos.linkAria')} placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
+            <label className="flex items-center gap-2 text-sm"><Switch checked={analyzeNow} onCheckedChange={setAnalyzeNow} /> {t('videos.analyzeNow')}</label>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setLinkOpen(false)}>Huỷ</Button>
-              <Button type="submit" disabled={!link.trim() || addVideo.isPending}>{addVideo.isPending ? <Loader2 className="animate-spin" /> : null} Thêm video</Button>
+              <Button type="button" variant="outline" onClick={() => setLinkOpen(false)}>{t('common.cancel')}</Button>
+              <Button type="submit" disabled={!link.trim() || addVideo.isPending}>{addVideo.isPending ? <Loader2 className="animate-spin" /> : null} {t('videos.addVideoBtn')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -196,13 +206,13 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
         <DialogContent>
           <form onSubmit={(e) => { e.preventDefault(); if (saveName.trim()) saveFilter.mutate() }} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>Lưu bộ lọc</DialogTitle>
-              <DialogDescription>Đặt tên để áp lại bộ lọc này chỉ bằng một lần bấm.</DialogDescription>
+              <DialogTitle>{t('filters.saveBtn')}</DialogTitle>
+              <DialogDescription>{t('videos.saveFilterDesc')}</DialogDescription>
             </DialogHeader>
-            <Input autoFocus aria-label="Tên bộ lọc" placeholder="Ví dụ: Video dọc nổi trong tuần" value={saveName} onChange={(e) => setSaveName(e.target.value)} />
+            <Input autoFocus aria-label={t('videos.filterNameAria')} placeholder={t('videos.filterNamePlaceholder')} value={saveName} onChange={(e) => setSaveName(e.target.value)} />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setSaveOpen(false)}>Huỷ</Button>
-              <Button type="submit" disabled={!saveName.trim() || saveFilter.isPending}>Lưu</Button>
+              <Button type="button" variant="outline" onClick={() => setSaveOpen(false)}>{t('common.cancel')}</Button>
+              <Button type="submit" disabled={!saveName.trim() || saveFilter.isPending}>{t('common.save')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

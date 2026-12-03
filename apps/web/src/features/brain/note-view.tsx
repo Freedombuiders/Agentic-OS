@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { brainI18n } from '@/i18n/brain'
 import { ApiError } from '@/lib/api'
 import { brainKeys, errMsg, useFile, useSaveFile } from './brain-api'
 import { NoteMarkdown } from './note-markdown'
@@ -19,6 +20,7 @@ interface Props {
 
 /** Xem ghi chú dạng markdown hoặc sửa bằng textarea. Lưu lệch (409) thì giữ bản nháp và cho tải lại. */
 export function NoteView({ folder, path, ids, onOpen }: Props) {
+  const t = brainI18n.useT()
   const qc = useQueryClient()
   const file = useFile(folder, path)
   const save = useSaveFile()
@@ -34,8 +36,8 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
     return (
       <Alert variant="destructive">
         <TriangleAlert />
-        <AlertTitle>{notFound ? 'Không tìm thấy ghi chú' : 'Không mở được ghi chú'}</AlertTitle>
-        <AlertDescription>{notFound ? 'Ghi chú đã bị xoá hoặc đổi tên.' : errMsg(file.error)}</AlertDescription>
+        <AlertTitle>{notFound ? t('noteView.notFoundTitle') : t('noteView.openErrorTitle')}</AlertTitle>
+        <AlertDescription>{notFound ? t('noteView.notFoundDesc') : errMsg(file.error)}</AlertDescription>
       </Alert>
     )
   }
@@ -49,7 +51,7 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
         onSuccess: () => {
           setDraft(null)
           setConflict(false)
-          toast.success('Đã lưu ghi chú')
+          toast.success(t('noteView.saved'))
         },
         onError: (e) => {
           if (e instanceof ApiError && e.status === 409) setConflict(true)
@@ -66,24 +68,24 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
   const copyDraft = async () => {
     try {
       await navigator.clipboard.writeText(draft ?? '')
-      toast.success('Đã chép bản của bạn')
+      toast.success(t('noteView.copied'))
     } catch {
-      toast.error('Không chép được, hãy bôi đen và chép thủ công')
+      toast.error(t('noteView.copyError'))
     }
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 pb-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-[14px] border bg-card p-4 shadow-xs">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-all font-mono text-xs text-muted-foreground">{path}</p>
         <div className="flex items-center gap-2">
           {editing ? (
             <>
-              <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={() => { setDraft(null); setConflict(false) }}><X /> Huỷ</Button>
-              <Button size="sm" className="h-11 md:h-9" disabled={!dirty || save.isPending} onClick={doSave}><Save /> {save.isPending ? 'Đang lưu…' : 'Lưu'}</Button>
+              <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={() => { setDraft(null); setConflict(false) }}><X /> {t('common.cancel')}</Button>
+              <Button size="sm" className="h-11 md:h-9" disabled={!dirty || save.isPending} onClick={doSave}><Save /> {save.isPending ? t('common.saving') : t('common.save')}</Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={() => setDraft(f.content)}><Pencil /> Sửa</Button>
+            <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={() => setDraft(f.content)}><Pencil /> {t('common.edit')}</Button>
           )}
         </div>
       </div>
@@ -91,12 +93,12 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
       {conflict ? (
         <Alert variant="destructive" className="shrink-0">
           <TriangleAlert />
-          <AlertTitle>Ghi chú vừa được sửa ở nơi khác</AlertTitle>
+          <AlertTitle>{t('noteView.conflictTitle')}</AlertTitle>
           <AlertDescription className="space-y-2">
-            <p>Chưa lưu để không ghi đè bản mới. Bản bạn đang soạn vẫn nằm bên dưới. Hãy chép lại rồi bấm Tải lại để lấy bản mới nhất.</p>
+            <p>{t('noteView.conflictDesc')}</p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={copyDraft}><Copy /> Chép bản của tôi</Button>
-              <Button size="sm" className="h-11 md:h-9" onClick={() => void reload()}><RefreshCw /> Tải lại</Button>
+              <Button size="sm" variant="outline" className="h-11 md:h-9" onClick={copyDraft}><Copy /> {t('noteView.copyDraft')}</Button>
+              <Button size="sm" className="h-11 md:h-9" onClick={() => void reload()}><RefreshCw /> {t('noteView.reload')}</Button>
             </div>
           </AlertDescription>
         </Alert>
@@ -104,9 +106,9 @@ export function NoteView({ folder, path, ids, onOpen }: Props) {
 
       {editing ? (
         <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false}
-          className="min-h-[50vh] flex-1 resize-none font-mono text-sm md:min-h-0" aria-label="Nội dung ghi chú (markdown)" />
+          className="min-h-[50vh] flex-1 resize-none font-mono text-sm md:min-h-0" aria-label={t('noteView.editorAria')} />
       ) : (
-        <article className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md border p-4"><NoteMarkdown text={f.content} source={path} ids={ids} onOpen={onOpen} folder={folder} /></article>
+        <article className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[10px] border bg-inner p-4"><NoteMarkdown text={f.content} source={path} ids={ids} onOpen={onOpen} folder={folder} /></article>
       )}
     </div>
   )

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { marketingBrandSchema, marketingPersonaSchema, videoBriefInputSchema } from '@aios/shared';
+import { BRAIN_PATHS, marketingBrandSchema, marketingPersonaSchema, videoBriefInputSchema } from '@aios/shared';
 import { makeKit, type Kit } from '../../brain/testkit.js';
 import { readNote, writeNote } from '../../brain/notes.js';
 import { buildNote, parseNote } from '../../learn/fm.js';
@@ -82,7 +82,7 @@ describe('hồ sơ Marketing trong Brain', () => {
     const saved = await app.request('/asset', { method: 'POST', body: form });
     expect(saved.status).toBe(201);
     const { ref } = await saved.json() as { ref: { folderId: string; path: string } };
-    expect(ref.path).toMatch(/^marketing\/tai-nguyen\/[^/]+\.png$/);
+    expect(ref.path).toMatch(new RegExp(`^${BRAIN_PATHS.brandAssets}/[^/]+\\.png$`));
     expect(fs.readFileSync(path.join(kit.dir, ref.path))).toEqual(bytes);
     const image = await app.request(`/asset?folderId=chinh&path=${encodeURIComponent(ref.path)}`);
     expect(image.headers.get('content-type')).toBe('image/png');

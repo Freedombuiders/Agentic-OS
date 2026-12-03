@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { brainI18n } from '@/i18n/brain'
 import type { ColorBy } from './brain-graph'
 import { DEFAULT_FORCES, type ForceParams } from './graph-layout'
 
@@ -60,43 +61,44 @@ function Slider({ label, value, min, max, step, onChange }: { label: string; val
 }
 
 export function GraphSettingsPanel({ s, set, reset }: { s: GraphSettings; set: (p: Partial<GraphSettings>) => void; reset: () => void }) {
+  const t = brainI18n.useT()
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label="Cài đặt đồ thị"><SlidersHorizontal /></Button>
+        <Button type="button" size="icon" variant="secondary" className="size-11 md:size-9" aria-label={t('graphSettings.aria')}><SlidersHorizontal /></Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[80vh] w-72 space-y-4 overflow-y-auto">
         <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Bộ lọc</h4>
-          <Input value={s.filter} onChange={(e) => set({ filter: e.target.value })} placeholder="Tìm theo tên hoặc đường dẫn…" aria-label="Tìm trong đồ thị" />
-          <div className="flex items-center justify-between text-sm"><Label htmlFor="g-nb">Kèm ghi chú liên quan</Label><Switch id="g-nb" checked={s.withNeighbours} onCheckedChange={(v) => set({ withNeighbours: v })} /></div>
-          <div className="flex items-center justify-between text-sm"><Label htmlFor="g-or">Hiện ghi chú mồ côi</Label><Switch id="g-or" checked={s.showOrphans} onCheckedChange={(v) => set({ showOrphans: v })} /></div>
+          <h4 className="text-sm font-semibold">{t('graphSettings.filters')}</h4>
+          <Input value={s.filter} onChange={(e) => set({ filter: e.target.value })} placeholder={t('graphSettings.searchPlaceholder')} aria-label={t('graphSettings.searchAria')} />
+          <div className="flex items-center justify-between text-sm"><Label htmlFor="g-nb">{t('graphSettings.withNeighbours')}</Label><Switch id="g-nb" checked={s.withNeighbours} onCheckedChange={(v) => set({ withNeighbours: v })} /></div>
+          <div className="flex items-center justify-between text-sm"><Label htmlFor="g-or">{t('graphSettings.showOrphans')}</Label><Switch id="g-or" checked={s.showOrphans} onCheckedChange={(v) => set({ showOrphans: v })} /></div>
           <div className="space-y-1">
-            <Label htmlFor="g-ig" className="text-xs">Bỏ qua thư mục (cách nhau bằng dấu phẩy)</Label>
+            <Label htmlFor="g-ig" className="text-xs">{t('graphSettings.ignoreLabel')}</Label>
             <Input id="g-ig" value={s.ignore} onChange={(e) => set({ ignore: e.target.value })} placeholder="_ASSETS, archive" />
           </div>
         </section>
         <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Tô màu</h4>
-          <ToggleGroup type="single" variant="outline" size="sm" value={s.by} onValueChange={(v) => v && set({ by: v as ColorBy })} aria-label="Tô màu theo" className="w-full">
-            <ToggleGroupItem value="none" className="flex-1 px-2 text-xs">Không tô màu</ToggleGroupItem>
-            <ToggleGroupItem value="dir" className="flex-1 px-2 text-xs">Thư mục</ToggleGroupItem>
-            <ToggleGroupItem value="loai" className="flex-1 px-2 text-xs">Loại</ToggleGroupItem>
+          <h4 className="text-sm font-semibold">{t('graphSettings.colouring')}</h4>
+          <ToggleGroup type="single" variant="outline" size="sm" value={s.by} onValueChange={(v) => v && set({ by: v as ColorBy })} aria-label={t('graphSettings.colourByAria')} className="w-full">
+            <ToggleGroupItem value="none" className="flex-1 px-2 text-xs">{t('graphSettings.colourNone')}</ToggleGroupItem>
+            <ToggleGroupItem value="dir" className="flex-1 px-2 text-xs">{t('graphSettings.colourFolder')}</ToggleGroupItem>
+            <ToggleGroupItem value="loai" className="flex-1 px-2 text-xs">{t('graphSettings.colourType')}</ToggleGroupItem>
           </ToggleGroup>
         </section>
         <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Hiển thị</h4>
-          <Slider label="Kích thước chấm" value={s.nodeSize} min={0.4} max={3} step={0.1} onChange={(v) => set({ nodeSize: v })} />
-          <Slider label="Độ dày đường nối" value={s.linkWidth} min={0.3} max={4} step={0.1} onChange={(v) => set({ linkWidth: v })} />
+          <h4 className="text-sm font-semibold">{t('graphSettings.display')}</h4>
+          <Slider label={t('graphSettings.dotSize')} value={s.nodeSize} min={0.4} max={3} step={0.1} onChange={(v) => set({ nodeSize: v })} />
+          <Slider label={t('graphSettings.linkThickness')} value={s.linkWidth} min={0.3} max={4} step={0.1} onChange={(v) => set({ linkWidth: v })} />
         </section>
         <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Lực</h4>
-          <Slider label="Lực hút tâm" value={s.center} min={0} max={1} step={0.01} onChange={(v) => set({ center: v })} />
-          <Slider label="Lực đẩy" value={s.repel} min={0} max={20} step={0.5} onChange={(v) => set({ repel: v })} />
-          <Slider label="Lực liên kết" value={s.linkStrength} min={0} max={2} step={0.05} onChange={(v) => set({ linkStrength: v })} />
-          <Slider label="Khoảng cách liên kết" value={s.linkDistance} min={20} max={250} step={5} onChange={(v) => set({ linkDistance: v })} />
+          <h4 className="text-sm font-semibold">{t('graphSettings.forces')}</h4>
+          <Slider label={t('graphSettings.centreForce')} value={s.center} min={0} max={1} step={0.01} onChange={(v) => set({ center: v })} />
+          <Slider label={t('graphSettings.repelForce')} value={s.repel} min={0} max={20} step={0.5} onChange={(v) => set({ repel: v })} />
+          <Slider label={t('graphSettings.linkForce')} value={s.linkStrength} min={0} max={2} step={0.05} onChange={(v) => set({ linkStrength: v })} />
+          <Slider label={t('graphSettings.linkDistance')} value={s.linkDistance} min={20} max={250} step={5} onChange={(v) => set({ linkDistance: v })} />
         </section>
-        <Button type="button" variant="outline" size="sm" className="w-full" onClick={reset}>Đặt lại mặc định</Button>
+        <Button type="button" variant="outline" size="sm" className="w-full" onClick={reset}>{t('graphSettings.reset')}</Button>
       </PopoverContent>
     </Popover>
   )

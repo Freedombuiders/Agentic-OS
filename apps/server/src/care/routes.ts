@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { botExists, getAssignment, modeFromDb, modeToDb, resolveEffective, setAssignment } from './assignment.js';
 import { sendImagesInConversation, sendInConversation, sendStickerInConversation } from './outbox.js';
-import { RECALL_WINDOW_MS } from '../zalo/chat-util.js';
+import { RECALL_WINDOW_MS, resolveMessageContent } from '../zalo/chat-util.js';
 import { getBotStatus, getCareRules, setCareRules, logActivity } from './settings.js';
 import { wireCare } from './wire.js';
 
@@ -33,7 +33,7 @@ function memberAvatars(ctx: ServerContext, accountId: string, threadId: number):
 
 function toThread(ctx: ServerContext, r: any, withAvatars = true): CareThread {
   const { droppedBotId: _d, ...effective } = resolveEffective(ctx, r, r.account_id, r.kind);
-  const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : r.preview_kind === 'sticker' ? 'Sticker' : r.preview_kind === 'video' ? 'Video' : 'Tin đính kèm'}]` : '');
+  const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : r.preview_kind === 'sticker' ? 'Sticker' : r.preview_kind === 'video' ? 'Video' : r.preview_kind === 'link' ? 'Liên kết' : 'Tin đính kèm'}]` : '');
   return {
     id: r.id, accountId: r.account_id, kind: r.kind, name: r.name || (r.kind === 'group' ? `Nhóm ${String(r.id)}` : `Khách ${String(r.id)}`), avatar: r.avatar, phone: r.phone, memberCount: r.member_count ?? null,
     preview, lastMessageAt: r.last_message_at, unread: r.unread, status: r.status, aiMode: effective.mode, botId: r.bot_id, aiModeOverride: modeFromDb(r.ai_mode_override), effective,
@@ -104,10 +104,11 @@ function buildMessage(ctx: ServerContext, thread: any, m: any, reactionMap: Map<
     quote = { messageId: target?.id ?? null, senderName: name, fromMe, text: q.text ?? '' };
   }
   const media = recalled ? null : parseJson<CareMessage['media']>(m.media_json);
+  const resolved = recalled ? { kind: m.kind, text: '', link: null } : resolveMessageContent(m.kind, m.msg_type, m.text, parseJson<unknown>(m.content_json));
   const ids = hasZaloIds(m) && !recalled;
   return {
-    id: m.id, sender: m.sender, kind: m.kind, text: recalled ? '' : m.text, sentAt: m.sent_at, senderName: m.sender_name ?? '', senderAvatar: m.sender_avatar ?? null,
-    quote, reactions: recalled ? [] : reactionMap.get(m.id) ?? [], recalled, media, urgency: m.urgency === 1 || m.urgency === 2 ? m.urgency : 0,
+    id: m.id, sender: m.sender, kind: resolved.kind, text: resolved.text, sentAt: m.sent_at, senderName: m.sender_name ?? '', senderAvatar: m.sender_avatar ?? null,
+    quote, reactions: recalled ? [] : reactionMap.get(m.id) ?? [], recalled, media, link: resolved.link, urgency: m.urgency === 1 || m.urgency === 2 ? m.urgency : 0,
     canReact: ids, canRecall: canRecallRow(m),
   };
 }
@@ -168,7 +169,7 @@ export function careRoutes(ctx: ServerContext): Hono {
     const id = Number(c.req.param('id'));
     const row = loadThread(id);
     if (!row) return c.json({ error: 'Không tìm thấy hội thoại.' }, 404);
-    const rows = (db.prepare(`SELECT m.id, m.sender, m.kind, m.text, m.sent_at, m.sender_name, m.account_id, m.ext_id, m.cli_msg_id, m.ts_ms, m.quote_json, m.media_json, m.urgency, m.recalled,
+    const rows = (db.prepare(`SELECT m.id, m.sender, m.kind, m.text, m.sent_at, m.sender_name, m.account_id, m.ext_id, m.cli_msg_id, m.msg_type, m.ts_ms, m.content_json, m.quote_json, m.media_json, m.urgency, m.recalled,
         CASE WHEN m.sender<>'customer' THEN NULL ELSE COALESCE(
           NULLIF((SELECT p.avatar FROM zalo_people p WHERE p.account_id=m.account_id AND p.uid=m.sender_uid AND m.sender_uid<>''), ''),
           NULLIF((SELECT p.avatar FROM zalo_group_members g JOIN zalo_people p ON p.account_id=g.account_id AND p.uid=g.uid WHERE m.sender_uid='' AND m.sender_name<>'' AND g.account_id=m.account_id AND g.thread_id=m.thread_id AND p.name=m.sender_name AND p.avatar IS NOT NULL AND p.avatar<>'' LIMIT 1), '')

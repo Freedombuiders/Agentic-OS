@@ -1,7 +1,10 @@
 // Ô nhập nhỏ dùng chung: LifecycleBadge, LifecycleSelect, OptionSelect, ComboInput, OwnerPicker, TagsInput, MoneyInput, CustomFieldsForm.
 import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
-import { CRM_LIFECYCLES, CRM_LIFECYCLE_LABEL, type CrmLifecycle } from '@aios/shared'
+import { CRM_LIFECYCLES, type CrmLifecycle } from '@aios/shared'
+import { intlLocale, useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
+import { lifecycleLabel } from '../lib/labels'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,9 +15,10 @@ import { money, parseMoney } from '../lib/format'
 import { LIFECYCLE_TONE } from './util'
 
 export function LifecycleBadge({ lifecycle, className }: { lifecycle: CrmLifecycle; className?: string }) {
+  const locale = useLocale()
   return (
     <Badge variant="secondary" className={cn(LIFECYCLE_TONE[lifecycle] ?? '', className)}>
-      {CRM_LIFECYCLE_LABEL[lifecycle] ?? lifecycle}
+      {lifecycleLabel(lifecycle, locale)}
     </Badge>
   )
 }
@@ -26,7 +30,7 @@ export function OptionSelect({
   value,
   onChange,
   options,
-  placeholder = 'Chọn…',
+  placeholder,
   emptyLabel,
   className,
 }: {
@@ -37,10 +41,11 @@ export function OptionSelect({
   emptyLabel?: string
   className?: string
 }) {
+  const t = crmI18n.useT()
   return (
     <Select value={value === '' ? (emptyLabel ? NONE : undefined) : value} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
       <SelectTrigger className={cn('w-full', className)}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder ?? t('common.select')} />
       </SelectTrigger>
       <SelectContent>
         {emptyLabel && <SelectItem value={NONE}>{emptyLabel}</SelectItem>}
@@ -55,11 +60,12 @@ export function OptionSelect({
 }
 
 export function LifecycleSelect({ value, onChange, className }: { value: CrmLifecycle; onChange: (v: CrmLifecycle) => void; className?: string }) {
+  const locale = useLocale()
   return (
     <OptionSelect
       value={value}
       onChange={(v) => onChange(v as CrmLifecycle)}
-      options={CRM_LIFECYCLES.map((l) => ({ value: l, label: CRM_LIFECYCLE_LABEL[l] }))}
+      options={CRM_LIFECYCLES.map((l) => ({ value: l, label: lifecycleLabel(l, locale) }))}
       className={className}
     />
   )
@@ -80,30 +86,32 @@ export function ComboInput({ value, onChange, options, placeholder, className }:
   )
 }
 
-/** Người phụ trách: gợi ý từ cài đặt (owners + userName), vẫn gõ tự do được. */
-export function OwnerPicker({ value, onChange, placeholder = 'Người phụ trách', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+/** Owner: gợi ý từ cài đặt (owners + userName), vẫn gõ tự do được. */
+export function OwnerPicker({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const t = crmI18n.useT()
   const { settings } = useCrmSettings()
   const opts = [...new Set([settings.userName, ...settings.owners].filter(Boolean))]
-  return <ComboInput value={value} onChange={onChange} options={opts} placeholder={placeholder} className={className} />
+  return <ComboInput value={value} onChange={onChange} options={opts} placeholder={placeholder ?? t('field.owner')} className={className} />
 }
 
-/** Nhãn: bấm gợi ý từ cài đặt hoặc gõ nhãn mới rồi Enter / dấu phẩy. */
+/** Tags: bấm gợi ý từ cài đặt hoặc gõ nhãn mới rồi Enter / dấu phẩy. */
 export function TagsInput({ value, onChange, className }: { value: string[]; onChange: (v: string[]) => void; className?: string }) {
+  const t = crmI18n.useT()
   const { settings } = useCrmSettings()
   const [text, setText] = useState('')
   const add = (raw: string) => {
-    const t = raw.trim()
-    if (t && !value.includes(t)) onChange([...value, t])
+    const tag = raw.trim()
+    if (tag && !value.includes(tag)) onChange([...value, tag])
     setText('')
   }
-  const suggestions = settings.tags.filter((t) => !value.includes(t)).slice(0, 12)
+  const suggestions = settings.tags.filter((tag) => !value.includes(tag)).slice(0, 12)
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex flex-wrap items-center gap-1 rounded-md border px-2 py-1">
-        {value.map((t) => (
-          <Badge key={t} variant="outline" className="gap-1">
-            {t}
-            <button type="button" aria-label={`Bỏ nhãn ${t}`} onClick={() => onChange(value.filter((x) => x !== t))}>
+        {value.map((tag) => (
+          <Badge key={tag} variant="outline" className="gap-1">
+            {tag}
+            <button type="button" aria-label={t('tags.removeAria', { tag })} onClick={() => onChange(value.filter((x) => x !== tag))}>
               <X />
             </button>
           </Badge>
@@ -118,15 +126,15 @@ export function TagsInput({ value, onChange, className }: { value: string[]; onC
             } else if (e.key === 'Backspace' && !text && value.length) onChange(value.slice(0, -1))
           }}
           onBlur={() => text.trim() && add(text)}
-          placeholder={value.length ? '' : 'Gõ nhãn, Enter để thêm'}
+          placeholder={value.length ? '' : t('tags.placeholder')}
           className="min-w-24 flex-1 bg-transparent py-0.5 text-sm outline-none"
         />
       </div>
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {suggestions.map((t) => (
-            <button key={t} type="button" onClick={() => add(t)} className="rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-muted">
-              + {t}
+          {suggestions.map((tag) => (
+            <button key={tag} type="button" onClick={() => add(tag)} className="rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-muted">
+              + {tag}
             </button>
           ))}
         </div>
@@ -136,12 +144,14 @@ export function TagsInput({ value, onChange, className }: { value: string[]; onC
 }
 
 /** Tiền VND: gõ "150tr", "3 tỷ", "2.500.000"; rời ô thì chuẩn hoá. */
-export function MoneyInput({ value, onChange, placeholder = 'VD 150tr', className, disabled }: { value: number | null; onChange: (v: number | null) => void; placeholder?: string; className?: string; disabled?: boolean }) {
+export function MoneyInput({ value, onChange, placeholder, className, disabled }: { value: number | null; onChange: (v: number | null) => void; placeholder?: string; className?: string; disabled?: boolean }) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const [text, setText] = useState(value == null ? '' : String(value))
   const [focus, setFocus] = useState(false)
   useEffect(() => {
-    if (!focus) setText(value == null ? '' : value.toLocaleString('vi-VN'))
-  }, [value, focus])
+    if (!focus) setText(value == null ? '' : value.toLocaleString(intlLocale(locale)))
+  }, [value, focus, locale])
   const parsed = parseMoney(text)
   const bad = text.trim() !== '' && Number.isNaN(parsed)
   return (
@@ -150,7 +160,7 @@ export function MoneyInput({ value, onChange, placeholder = 'VD 150tr', classNam
         value={text}
         disabled={disabled}
         inputMode="text"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('money.placeholder')}
         aria-invalid={bad}
         onFocus={() => setFocus(true)}
         onChange={(e) => {
@@ -161,14 +171,15 @@ export function MoneyInput({ value, onChange, placeholder = 'VD 150tr', classNam
         }}
         onBlur={() => setFocus(false)}
       />
-      {focus && parsed != null && !Number.isNaN(parsed) && <p className="mt-0.5 text-[11px] text-muted-foreground">= {money(parsed)}</p>}
-      {bad && <p className="mt-0.5 text-[11px] text-destructive">Chưa hiểu số tiền này.</p>}
+      {focus && parsed != null && !Number.isNaN(parsed) && <p className="mt-0.5 text-[11px] text-muted-foreground">= {money(parsed, undefined, locale)}</p>}
+      {bad && <p className="mt-0.5 text-[11px] text-destructive">{t('money.invalid')}</p>}
     </div>
   )
 }
 
-/** Trường riêng theo cài đặt (settings.customFields) cho khách hoặc công ty. */
+/** Custom fields theo cài đặt (settings.customFields) cho khách hoặc công ty. */
 export function CustomFieldsForm({ entity, value, onChange }: { entity: 'contact' | 'company'; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+  const t = crmI18n.useT()
   const { settings } = useCrmSettings()
   const fields = settings.customFields.filter((f) => f.entity === entity)
   if (!fields.length) return null
@@ -179,7 +190,7 @@ export function CustomFieldsForm({ entity, value, onChange }: { entity: 'contact
         <div key={f.key} className="space-y-1">
           <Label className="text-xs">{f.label}</Label>
           {f.type === 'select' ? (
-            <OptionSelect value={value[f.key] ?? ''} onChange={(v) => set(f.key, v)} options={(f.options ?? []).map((o) => ({ value: o, label: o }))} emptyLabel="— Trống —" />
+            <OptionSelect value={value[f.key] ?? ''} onChange={(v) => set(f.key, v)} options={(f.options ?? []).map((o) => ({ value: o, label: o }))} emptyLabel={t('common.noneDash')} />
           ) : (
             <Input type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={value[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
           )}
@@ -189,7 +200,7 @@ export function CustomFieldsForm({ entity, value, onChange }: { entity: 'contact
   )
 }
 
-/** Nhãn + ô nhập trong lưới form 2 cột (wide = chiếm cả hàng). */
+/** Tags + ô nhập trong lưới form 2 cột (wide = chiếm cả hàng). */
 export function FormField({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <div className={wide ? 'space-y-1 sm:col-span-2' : 'space-y-1'}>

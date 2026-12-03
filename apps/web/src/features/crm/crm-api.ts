@@ -24,6 +24,7 @@ import {
   type CrmTaskInput,
 } from '@aios/shared'
 import { api } from '@/lib/api'
+import { crmI18n } from '@/i18n/crm'
 
 const qs = (p: Record<string, string | number | boolean | null | undefined>) => {
   const q = new URLSearchParams()
@@ -126,7 +127,7 @@ export const crmApi = {
   updateContract: (id: number, b: CrmContractInput) => api<CrmContract>(`/crm/contracts/${id}`, json('PATCH', b)),
   deleteContract: (id: number) => api<{ ok: true }>(`/crm/contracts/${id}`, json('DELETE')),
   restoreContract: (id: number) => api<CrmContract>(`/crm/contracts/${id}/restore`, json('POST')),
-  /** Ghi nhận đã thu một đợt (paidVnd mặc định = số phải thu). */
+  /** Ghi nhận collected một đợt (paidVnd mặc định = số phải thu). */
   payPayment: (paymentId: number, b: { paidAt?: string; paidVnd?: number | null } = {}) => api<CrmContract>(`/crm/payments/${paymentId}/pay`, json('POST', b)),
   unpayPayment: (paymentId: number) => api<CrmContract>(`/crm/payments/${paymentId}/unpay`, json('POST')),
 
@@ -182,7 +183,7 @@ export function useCrmMutation<A extends unknown[], R>(fn: (...args: A) => Promi
       if (opts.success) toast.success(opts.success)
       void qc.invalidateQueries({ queryKey: CRM_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Lỗi không rõ.'),
+    onError: (e) => toast.error(e instanceof Error ? e.message : crmI18n.t('common.unknownError')),
   })
 }
 

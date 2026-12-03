@@ -1,35 +1,71 @@
 import { useMemo, useState } from 'react'
-import { Check, Search } from 'lucide-react'
-import { STUDIO_CATEGORY_LABELS, type StudioCategory, type StudioKind, type StudioTemplate } from '@aios/shared'
+import { Check, Play, Search } from 'lucide-react'
+import { toast } from 'sonner'
+import { type StudioCategory, type StudioKind, type StudioTemplate } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { studioI18n } from '@/i18n/studio'
 import { cn } from '@/lib/utils'
 import type { Picked } from './studio-page'
 import { useTemplates } from './studio-api'
+import { RunsOn, useBotNames } from './runs-on'
+import { Preview } from './thumb'
 
 const MAX = 12
+const CATEGORY_KEYS = {
+  faceless: 'gallery.cat.faceless', ads: 'gallery.cat.ads', 'multi-style': 'gallery.cat.multi-style', 'viet-nam': 'gallery.cat.viet-nam', edit: 'gallery.cat.edit',
+  ghost: 'gallery.cat.ghost', 'ghost-preset': 'gallery.cat.ghost-preset',
+} as const satisfies Record<StudioCategory, string>
+/**
+ * Tab của thư viện. "footage" gộp mọi kiểu edit clip tự quay (Talking Head Editor + edit đơn giản của LumReels): dùng nhiều
+ * nhất nên đứng đầu và mở mặc định; video chuyển động (motion) để cuối. Mỗi kind vẫn giao cho bot riêng.
+ */
+type Tab = 'footage' | 'motion'
+const TABS = [
+  { id: 'footage', key: 'gallery.kind.footage', kinds: ['ghost', 'edit'] },
+  { id: 'motion', key: 'gallery.kind.motion', kinds: ['motion'] },
+] as const satisfies readonly { id: Tab; key: string; kinds: readonly StudioKind[] }[]
+/** Nhóm lọc trong từng tab, theo thứ tự hiện. */
+const CATS_OF: Record<Tab, StudioCategory[]> = {
+  footage: ['ghost', 'ghost-preset', 'edit'],
+  motion: ['faceless', 'ads', 'multi-style', 'viet-nam'],
+}
+const KIND_ORDER: Record<StudioKind, number> = { ghost: 0, edit: 1, motion: 2 }
+const CAT_ORDER = (c: StudioCategory) => (c === 'ghost' ? 0 : c === 'ghost-preset' ? 1 : 2)
+const keyOf = (t: StudioTemplate) => `${t.kind}:${t.ref}`
 type Level = 'all' | 'easy' | 'mid' | 'hard'
-const LEVELS: { id: Level; label: string }[] = [{ id: 'all', label: 'Mọi độ khó' }, { id: 'easy', label: 'Dễ' }, { id: 'mid', label: 'Vừa' }, { id: 'hard', label: 'Khó' }]
+const LEVELS: { id: Level; key: 'gallery.level.all' | 'gallery.level.easy' | 'gallery.level.mid' | 'gallery.level.hard' }[] = [
+  { id: 'all', key: 'gallery.level.all' }, { id: 'easy', key: 'gallery.level.easy' }, { id: 'mid', key: 'gallery.level.mid' }, { id: 'hard', key: 'gallery.level.hard' },
+]
 const levelOf = (d: number | null): Level => (d == null ? 'mid' : d <= 2 ? 'easy' : d === 3 ? 'mid' : 'hard')
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase()
 
 function Dots({ n }: { n: number }) {
+  const tr = studioI18n.useT()
   return (
-    <span className="inline-flex items-center gap-0.5" title={`Độ khó ${n}/5`}>
+    <span className="inline-flex items-center gap-0.5" title={tr('gallery.difficultyTitle', { n })}>
       {[1, 2, 3, 4, 5].map((i) => <span key={i} className={cn('size-1.5 rounded-full', i <= n ? 'bg-primary' : 'bg-muted-foreground/25')} />)}
     </span>
   )
 }
 
-function Card({ t, selected, multi, onClick }: { t: StudioTemplate; selected: boolean; multi: boolean; onClick: () => void }) {
+function Card({ t, selected, multi, botName, onClick }: { t: StudioTemplate; selected: boolean; multi: boolean; botName?: string; onClick: () => void }) {
+  const tr = studioI18n.useT()
+  const [play, setPlay] = useState(false)
   return (
-    <button type="button" onClick={onClick} className={cn('group relative flex flex-col overflow-hidden rounded-lg border bg-card text-left transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring', selected && 'ring-2 ring-primary')}>
+    <button type="button" onClick={onClick} onMouseEnter={() => setPlay(true)} onMouseLeave={() => setPlay(false)} onFocus={() => setPlay(true)} onBlur={() => setPlay(false)}
+      className={cn('group relative flex flex-col overflow-hidden rounded-[14px] border bg-card text-left shadow-xs transition hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring', selected && 'ring-2 ring-primary')}>
       <div className="relative aspect-[9/16] w-full bg-muted">
-        <img src={t.thumbUrl} alt="" loading="lazy" className="size-full object-cover" />
+        <Preview src={t.thumbUrl} video={t.previewUrl} name={t.name} play={play} className="size-full" />
+        {t.previewUrl && !play ? (
+          <span className="absolute bottom-2 left-2 flex size-6 items-center justify-center rounded-full bg-black/55 text-white" title={tr('gallery.hasPreview')}>
+            <Play className="size-3 fill-current" />
+          </span>
+        ) : null}
         {multi ? (
           <span className={cn('absolute right-2 top-2 flex size-6 items-center justify-center rounded-full border bg-background/90', selected && 'border-primary bg-primary text-primary-foreground')}>
             {selected ? <Check className="size-4" /> : null}
@@ -38,30 +74,38 @@ function Card({ t, selected, multi, onClick }: { t: StudioTemplate; selected: bo
       </div>
       <div className="space-y-1.5 p-2.5">
         <p className="line-clamp-1 text-sm font-medium">{t.name}</p>
-        {t.kind === 'edit'
+        {t.kind !== 'motion'
           ? <p className="line-clamp-2 text-xs text-muted-foreground">{t.blurb}</p>
-          : <p className="line-clamp-1 text-xs text-muted-foreground">{t.genre || STUDIO_CATEGORY_LABELS[t.category]}</p>}
+          : <p className="line-clamp-1 text-xs text-muted-foreground">{t.genre || tr(CATEGORY_KEYS[t.category])}</p>}
         <div className="flex flex-wrap items-center gap-1.5">
           {t.difficulty != null ? <Dots n={t.difficulty} /> : null}
-          {t.narration ? <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">Có lời đọc</Badge> : null}
-          {!t.ready ? <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">Cần cài thêm</Badge> : null}
+          {t.narration ? <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">{tr(t.kind === 'ghost' ? 'gallery.noCamera' : 'gallery.voiceover')}</Badge> : null}
+          {!t.ready ? <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">{tr('gallery.needsSetup')}</Badge> : null}
         </div>
+        <RunsOn t={t} botName={botName} compact />
       </div>
     </button>
   )
 }
 
 export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
+  const tr = studioI18n.useT()
   const all = useTemplates()
-  const [kind, setKind] = useState<StudioKind>('motion')
+  const botNames = useBotNames()
+  const [tab, setTab] = useState<Tab>('footage')
   const [cat, setCat] = useState<StudioCategory | 'all'>('all')
   const [text, setText] = useState('')
   const [narr, setNarr] = useState(false)
   const [level, setLevel] = useState<Level>('all')
   const [multi, setMulti] = useState(false)
-  const [sel, setSel] = useState<string[]>([])
+  const [sel, setSel] = useState<StudioTemplate[]>([])
 
-  const ofKind = useMemo(() => (all.data ?? []).filter((t) => t.kind === kind), [all.data, kind])
+  const kindsOf = (id: Tab): readonly StudioKind[] => TABS.find((x) => x.id === id)!.kinds
+  const ofKind = useMemo(() => {
+    const kinds = kindsOf(tab)
+    return (all.data ?? []).filter((t) => kinds.includes(t.kind))
+      .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || CAT_ORDER(a.category) - CAT_ORDER(b.category))
+  }, [all.data, tab])
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const t of ofKind) c[t.category] = (c[t.category] ?? 0) + 1
@@ -70,74 +114,81 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
   const list = useMemo(() => {
     const s = norm(text.trim())
     return ofKind.filter((t) =>
-      (kind === 'edit' || cat === 'all' || t.category === cat) &&
+      (cat === 'all' || t.category === cat) &&
       (!narr || t.narration) && (level === 'all' || levelOf(t.difficulty) === level) &&
       (!s || norm(`${t.name} ${t.blurb} ${t.genre}`).includes(s)))
-  }, [ofKind, kind, cat, text, narr, level])
+  }, [ofKind, cat, text, narr, level])
 
-  const cats = (Object.keys(STUDIO_CATEGORY_LABELS) as StudioCategory[]).filter((c) => c !== 'edit')
+  const cats = CATS_OF[tab].filter((c) => counts[c])
   const click = (t: StudioTemplate) => {
     if (!multi) return onPick({ kind: t.kind, refs: [t.ref] })
-    setSel((p) => (p.includes(t.ref) ? p.filter((r) => r !== t.ref) : p.length >= MAX ? p : [...p, t.ref]))
+    // chọn nhiều: chỉ trong cùng một loại (mỗi loại một bot); chọn sang loại khác thì bắt đầu lại
+    if (sel.length && sel[0]!.kind !== t.kind) {
+      toast.info(tr('gallery.oneKindAtATime'))
+      return setSel([t])
+    }
+    setSel((p) => (p.some((x) => keyOf(x) === keyOf(t)) ? p.filter((x) => keyOf(x) !== keyOf(t)) : p.length >= MAX ? p : [...p, t]))
   }
-  const switchKind = (k: StudioKind) => { setKind(k); setSel([]); setCat('all') }
+  const switchTab = (id: Tab) => { setTab(id); setSel([]); setCat('all'); setNarr(false); setLevel('all') }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border p-0.5">
-          {([['motion', 'Video đồ hoạ'], ['edit', 'Edit video tự quay']] as const).map(([k, label]) => (
-            <Button key={k} size="sm" variant={kind === k ? 'default' : 'ghost'} onClick={() => switchKind(k)}>
-              {label} <span className="ml-1 opacity-70">{(all.data ?? []).filter((t) => t.kind === k).length || ''}</span>
+        <div className="inline-flex gap-0.5 rounded-[10px] border bg-muted p-[3px]">
+          {TABS.map(({ id, key, kinds }) => (
+            <Button key={id} size="sm" variant={tab === id ? 'default' : 'ghost'} onClick={() => switchTab(id)}>
+              {tr(key)} <span className="ml-1 opacity-70">{(all.data ?? []).filter((t) => (kinds as readonly StudioKind[]).includes(t.kind)).length || ''}</span>
             </Button>
           ))}
         </div>
         <div className="relative min-w-48 flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm mẫu…" className="pl-8" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('gallery.searchPlaceholder')} className="pl-8" />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Switch id="multi" checked={multi} onCheckedChange={(v) => { setMulti(v); setSel([]) }} />
-          <Label htmlFor="multi" className="text-sm">Chọn nhiều mẫu</Label>
+          <Label htmlFor="multi" className="text-sm">{tr('gallery.selectMultiple')}</Label>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {kind === 'motion' ? (
+        {cats.length ? (
           <>
-            <Button size="sm" variant={cat === 'all' ? 'secondary' : 'outline'} onClick={() => setCat('all')}>Tất cả {ofKind.length}</Button>
+            <Button size="sm" variant={cat === 'all' ? 'secondary' : 'outline'} onClick={() => setCat('all')}>{tr('gallery.all', { count: ofKind.length })}</Button>
             {cats.map((c) => (
-              <Button key={c} size="sm" variant={cat === c ? 'secondary' : 'outline'} onClick={() => setCat(c)}>{STUDIO_CATEGORY_LABELS[c]} {counts[c] ?? 0}</Button>
+              <Button key={c} size="sm" variant={cat === c ? 'secondary' : 'outline'} onClick={() => setCat(c)}>{tr(CATEGORY_KEYS[c])} {counts[c] ?? 0}</Button>
             ))}
-            <span className="mx-1 h-5 w-px bg-border" />
+            {tab === 'motion' ? <span className="mx-1 h-5 w-px bg-border" /> : null}
           </>
         ) : null}
-        <Button size="sm" variant={narr ? 'secondary' : 'outline'} onClick={() => setNarr(!narr)}>Có lời đọc</Button>
-        {kind === 'motion' ? LEVELS.map((l) => (
-          <Button key={l.id} size="sm" variant={level === l.id ? 'secondary' : 'outline'} onClick={() => setLevel(l.id)}>{l.label}</Button>
+        {tab === 'motion' ? <Button size="sm" variant={narr ? 'secondary' : 'outline'} onClick={() => setNarr(!narr)}>{tr('gallery.voiceover')}</Button> : null}
+        {tab === 'motion' ? LEVELS.map((l) => (
+          <Button key={l.id} size="sm" variant={level === l.id ? 'secondary' : 'outline'} onClick={() => setLevel(l.id)}>{tr(l.key)}</Button>
         )) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto pb-16">
+      {tab === 'footage' ? <p className="text-sm text-muted-foreground">{tr('gallery.ghostHint')}</p> : null}
+
+      <div className="pb-4">
         {all.isLoading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="aspect-[9/18]" />)}</div>
         ) : all.isError ? (
-          <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">Chưa lấy được danh sách mẫu: {all.error instanceof Error ? all.error.message : 'lỗi không rõ'}. Xem tab Cài đặt để kiểm tra bộ dựng video.</p>
+          <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">{tr('gallery.loadError', { msg: all.error instanceof Error ? all.error.message : tr('common.unknownError') })}</p>
         ) : list.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Không có mẫu nào khớp.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{tr('gallery.empty')}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-            {list.map((t) => <Card key={`${t.kind}:${t.ref}`} t={t} multi={multi} selected={sel.includes(t.ref)} onClick={() => click(t)} />)}
+            {list.map((t) => <Card key={`${t.kind}:${t.ref}`} t={t} botName={botNames[t.kind]} multi={multi} selected={sel.some((x) => keyOf(x) === keyOf(t))} onClick={() => click(t)} />)}
           </div>
         )}
       </div>
 
       {multi && sel.length > 0 ? (
-        <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-lg border bg-background p-3 shadow-lg">
-          <span className="text-sm">Đã chọn {sel.length}/{MAX} mẫu</span>
+        <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-[14px] border bg-card p-3 shadow-sm">
+          <span className="text-sm">{tr('gallery.selectedCount', { count: sel.length, max: MAX })}</span>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSel([])}>Bỏ chọn</Button>
-            <Button size="sm" onClick={() => onPick({ kind, refs: sel })}>Tạo video từ {sel.length} mẫu</Button>
+            <Button variant="ghost" size="sm" onClick={() => setSel([])}>{tr('gallery.clear')}</Button>
+            <Button size="sm" onClick={() => onPick({ kind: sel[0]!.kind, refs: sel.map((x) => x.ref) })}>{tr('gallery.createFromSelected', { count: sel.length })}</Button>
           </div>
         </div>
       ) : null}

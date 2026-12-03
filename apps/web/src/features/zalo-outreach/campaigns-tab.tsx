@@ -11,6 +11,8 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { zaloOutreachI18n } from '@/i18n/zalo-outreach'
+import { useLocale } from '@/lib/i18n'
 import { CampaignDetail } from './campaign-detail'
 import { CampaignEditor, SafetyNote } from './campaign-editor'
 import type { CampaignPrefill } from './members-tab'
@@ -29,6 +31,8 @@ function IconBtn({ tip, onClick, children, danger }: { tip: string; onClick: () 
 }
 
 export function CampaignsTab({ accountId, connected, prefill, onPrefillUsed }: { accountId: string; connected: boolean; prefill: CampaignPrefill | null; onPrefillUsed: () => void }) {
+  const t = zaloOutreachI18n.useT()
+  const locale = useLocale()
   const list = useCampaigns()
   const act = useCampaignAction()
   const del = useDeleteCampaign()
@@ -44,20 +48,20 @@ export function CampaignsTab({ accountId, connected, prefill, onPrefillUsed }: {
     <div className="space-y-4">
       <SafetyNote />
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">Nhắn tin hoặc kết bạn lần lượt từng người, trong khung giờ và mức tối đa mỗi ngày.</p>
-        <Button className="h-9" disabled={!connected} onClick={() => { setPre(null); setEditor(null) }}><Plus />Chiến dịch mới</Button>
+        <p className="text-xs text-muted-foreground">{t('camp.subtitle')}</p>
+        <Button className="h-9" disabled={!connected} onClick={() => { setPre(null); setEditor(null) }}><Plus />{t('camp.newBtn')}</Button>
       </div>
       {!connected ? <NotConnected /> : null}
 
       {list.isLoading ? <Skeleton className="h-40 w-full" /> : !items.length ? (
-        connected ? <EmptyState icon={<UserRoundPlus className="size-8" />} title="Chưa có chiến dịch nào" hint="Tạo chiến dịch mới, hoặc chọn người ở tab Quét thành viên rồi bấm Nhắn 1-1 / Kết bạn hàng loạt." /> : null
+        connected ? <EmptyState icon={<UserRoundPlus className="size-8" />} title={t('camp.emptyTitle')} hint={t('camp.emptyHint')} /> : null
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-[14px] border bg-card shadow-xs">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Tên</TableHead><TableHead>Loại</TableHead><TableHead className="w-48">Tiến độ</TableHead><TableHead>Hôm nay</TableHead>
-                <TableHead>Trạng thái</TableHead><TableHead>Lần gửi tới</TableHead><TableHead className="w-36" />
+                <TableHead>{t('bc.colName')}</TableHead><TableHead>{t('camp.colType')}</TableHead><TableHead className="w-48">{t('camp.colProgress')}</TableHead><TableHead>{t('camp.colToday')}</TableHead>
+                <TableHead>{t('bc.colStatus')}</TableHead><TableHead>{t('bc.colNextSend')}</TableHead><TableHead className="w-36" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -66,24 +70,24 @@ export function CampaignsTab({ accountId, connected, prefill, onPrefillUsed }: {
                 return (
                   <TableRow key={c.id}>
                     <TableCell className="max-w-48 truncate text-sm font-medium">{c.name}</TableCell>
-                    <TableCell><Badge variant="outline">{c.kind === 'message' ? 'Nhắn tin' : 'Kết bạn'}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{c.kind === 'message' ? t('camp.kind.message') : t('camp.kind.friendRequest')}</Badge></TableCell>
                     <TableCell>
                       <Progress value={pct} />
-                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">{c.counts.sent}/{c.counts.total}{c.counts.failed ? ` · lỗi ${c.counts.failed}` : ''}</p>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">{c.counts.sent}/{c.counts.total}{c.counts.failed ? t('camp.failedSuffix', { count: c.counts.failed }) : ''}</p>
                     </TableCell>
                     <TableCell className="text-sm tabular-nums">{c.counts.sentToday}/{c.dailyCap}</TableCell>
                     <TableCell>
                       <BroadcastStateBadge state={c.state} />
                       {c.pausedReason ? <p className="mt-0.5 max-w-40 text-xs text-destructive">{c.pausedReason}</p> : null}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{fmtDateTime(c.nextSendAt)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{fmtDateTime(c.nextSendAt, locale)}</TableCell>
                     <TableCell>
                       <div className="flex justify-end">
-                        {c.state === 'active' ? <IconBtn tip="Tạm dừng" onClick={() => run(c.id, 'pause', 'Đã tạm dừng')}><Pause /></IconBtn>
-                          : c.state !== 'completed' && c.state !== 'cancelled' ? <IconBtn tip="Bật" onClick={() => run(c.id, 'activate', 'Đã bật')}><Play /></IconBtn> : null}
-                        <IconBtn tip="Xem người nhận" onClick={() => setDetail(c.id)}><Eye /></IconBtn>
-                        <IconBtn tip="Sửa" onClick={() => { setPre(null); setEditor(c) }}><Pencil /></IconBtn>
-                        <IconBtn tip="Xoá" danger onClick={() => setDeleting(c)}><Trash2 /></IconBtn>
+                        {c.state === 'active' ? <IconBtn tip={t('common.pause')} onClick={() => run(c.id, 'pause', t('common.paused'))}><Pause /></IconBtn>
+                          : c.state !== 'completed' && c.state !== 'cancelled' ? <IconBtn tip={t('common.activate')} onClick={() => run(c.id, 'activate', t('common.activated'))}><Play /></IconBtn> : null}
+                        <IconBtn tip={t('camp.viewRecipientsTip')} onClick={() => setDetail(c.id)}><Eye /></IconBtn>
+                        <IconBtn tip={t('common.edit')} onClick={() => { setPre(null); setEditor(c) }}><Pencil /></IconBtn>
+                        <IconBtn tip={t('common.delete')} danger onClick={() => setDeleting(c)}><Trash2 /></IconBtn>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -102,12 +106,12 @@ export function CampaignsTab({ accountId, connected, prefill, onPrefillUsed }: {
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xoá "{deleting?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>Chiến dịch dừng lại và danh sách người nhận bị xoá.</AlertDialogDescription>
+            <AlertDialogTitle>{t('bc.deleteTitle', { name: deleting?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('camp.deleteDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Không</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleting && del.mutate(deleting.id, { onSuccess: () => toast.success('Đã xoá'), onError: (e) => toast.error(errText(e)) })}>Xoá</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleting && del.mutate(deleting.id, { onSuccess: () => toast.success(t('common.deleted')), onError: (e) => toast.error(errText(e)) })}>{t('common.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { zaloOutreachI18n } from '@/i18n/zalo-outreach'
+import { useLocale } from '@/lib/i18n'
 import { BroadcastDetail } from './broadcast-detail'
 import { BroadcastEditor } from './broadcast-editor'
 import { useDeleteGroupBroadcast, useGroupBroadcastAction, useGroupBroadcasts } from './outreach-api'
@@ -29,6 +31,8 @@ function IconBtn({ tip, onClick, children, danger }: { tip: string; onClick: () 
 
 /** editor: undefined = đóng; null = tin mới; object = sửa. */
 export function BroadcastsTab({ accountId, connected, prefill, onPrefillUsed }: { accountId: string; connected: boolean; prefill: string[] | null; onPrefillUsed: () => void }) {
+  const t = zaloOutreachI18n.useT()
+  const locale = useLocale()
   const list = useGroupBroadcasts()
   const act = useGroupBroadcastAction()
   const del = useDeleteGroupBroadcast()
@@ -43,20 +47,20 @@ export function BroadcastsTab({ accountId, connected, prefill, onPrefillUsed }: 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">Một tin gửi vào nhiều nhóm, gửi ngay hoặc theo lịch.</p>
-        <Button className="h-9" disabled={!connected} onClick={() => setEditor(null)}><Plus />Tin mới</Button>
+        <p className="text-xs text-muted-foreground">{t('bc.subtitle')}</p>
+        <Button className="h-9" disabled={!connected} onClick={() => setEditor(null)}><Plus />{t('bc.newBtn')}</Button>
       </div>
       {!connected ? <NotConnected /> : null}
 
       {list.isLoading ? <Skeleton className="h-40 w-full" /> : !items.length ? (
-        connected ? <EmptyState icon={<Send className="size-8" />} title="Chưa có tin nào" hint="Bấm Tin mới để soạn tin và chọn các nhóm cần gửi." /> : null
+        connected ? <EmptyState icon={<Send className="size-8" />} title={t('bc.emptyTitle')} hint={t('bc.emptyHint')} /> : null
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-[14px] border bg-card shadow-xs">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Tên</TableHead><TableHead>Nick</TableHead><TableHead className="text-right">Nhóm</TableHead><TableHead>Lịch</TableHead>
-                <TableHead>Trạng thái</TableHead><TableHead>Lần gửi tới</TableHead><TableHead>Lần gần nhất</TableHead><TableHead className="w-44" />
+                <TableHead>{t('bc.colName')}</TableHead><TableHead>{t('bc.colAccount')}</TableHead><TableHead className="text-right">{t('bc.colGroups')}</TableHead><TableHead>{t('bc.colSchedule')}</TableHead>
+                <TableHead>{t('bc.colStatus')}</TableHead><TableHead>{t('bc.colNextSend')}</TableHead><TableHead>{t('bc.colLastRun')}</TableHead><TableHead className="w-44" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -67,25 +71,25 @@ export function BroadcastsTab({ accountId, connected, prefill, onPrefillUsed }: 
                     <TableCell className="max-w-48 truncate text-sm font-medium">{b.name}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{nick ? nickName(nick) : b.accountId}</TableCell>
                     <TableCell className="text-right tabular-nums">{b.groups.length}</TableCell>
-                    <TableCell className="text-xs">{scheduleSummary(b)}</TableCell>
+                    <TableCell className="text-xs">{scheduleSummary(b, locale)}</TableCell>
                     <TableCell><BroadcastStateBadge state={b.state} /></TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{fmtDateTime(b.nextRunAt)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{fmtDateTime(b.nextRunAt, locale)}</TableCell>
                     <TableCell className="text-xs">
                       {b.lastRun ? (
                         <div className="flex flex-col gap-0.5">
                           <RunStateBadge state={b.lastRun.state} />
-                          <span className="text-muted-foreground">Gửi {b.lastRun.sent}, lỗi {b.lastRun.failed}</span>
+                          <span className="text-muted-foreground">{t('bc.lastRunSummary', { sent: b.lastRun.sent, failed: b.lastRun.failed })}</span>
                         </div>
                       ) : '—'}
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end">
-                        {b.state === 'active' ? <IconBtn tip="Tạm dừng" onClick={() => run(b.id, 'pause', 'Đã tạm dừng')}><Pause /></IconBtn>
-                          : b.state !== 'completed' && b.state !== 'cancelled' ? <IconBtn tip="Bật" onClick={() => run(b.id, 'activate', 'Đã bật')}><Play /></IconBtn> : null}
-                        <IconBtn tip="Gửi ngay một lượt" onClick={() => run(b.id, 'run-now', 'Đã bắt đầu gửi')}><Rocket /></IconBtn>
-                        <IconBtn tip="Xem các lượt gửi" onClick={() => setDetail(b.id)}><Eye /></IconBtn>
-                        <IconBtn tip="Sửa" onClick={() => setEditor(b)}><Pencil /></IconBtn>
-                        <IconBtn tip="Xoá" danger onClick={() => setDeleting(b)}><Trash2 /></IconBtn>
+                        {b.state === 'active' ? <IconBtn tip={t('common.pause')} onClick={() => run(b.id, 'pause', t('common.paused'))}><Pause /></IconBtn>
+                          : b.state !== 'completed' && b.state !== 'cancelled' ? <IconBtn tip={t('common.activate')} onClick={() => run(b.id, 'activate', t('common.activated'))}><Play /></IconBtn> : null}
+                        <IconBtn tip={t('bc.runNowTip')} onClick={() => run(b.id, 'run-now', t('bc.runNowToast'))}><Rocket /></IconBtn>
+                        <IconBtn tip={t('bc.viewRunsTip')} onClick={() => setDetail(b.id)}><Eye /></IconBtn>
+                        <IconBtn tip={t('common.edit')} onClick={() => setEditor(b)}><Pencil /></IconBtn>
+                        <IconBtn tip={t('common.delete')} danger onClick={() => setDeleting(b)}><Trash2 /></IconBtn>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -110,12 +114,12 @@ export function BroadcastsTab({ accountId, connected, prefill, onPrefillUsed }: 
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xoá "{deleting?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>Tin này sẽ không gửi nữa và lịch sử gửi cũng mất.</AlertDialogDescription>
+            <AlertDialogTitle>{t('bc.deleteTitle', { name: deleting?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('bc.deleteDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Không</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleting && del.mutate(deleting.id, { onSuccess: () => toast.success('Đã xoá'), onError: (e) => toast.error(errText(e)) })}>Xoá</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleting && del.mutate(deleting.id, { onSuccess: () => toast.success(t('common.deleted')), onError: (e) => toast.error(errText(e)) })}>{t('common.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

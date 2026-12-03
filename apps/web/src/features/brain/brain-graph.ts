@@ -5,9 +5,9 @@ import type { ForceParams, LayoutInput } from './graph-layout'
 export type HighlightMode = 'all' | 'used' | 'gap'
 
 export const MODES: { id: HighlightMode; label: string; hint: string }[] = [
-  { id: 'all', label: 'Tất cả', hint: 'Mỗi chấm là một ghi chú, chấm càng to càng nhiều liên kết. Bật tô màu trong phần Cài đặt đồ thị để phân biệt theo thư mục hoặc loại.' },
-  { id: 'used', label: 'AI dùng hôm nay', hint: 'Chấm sáng là ghi chú các bot đã đưa vào câu trả lời hôm nay.' },
-  { id: 'gap', label: 'Còn thiếu', hint: 'Chấm đỏ là ghi chú bot tìm tới nhưng không đủ ý để trả lời hôm nay.' },
+  { id: 'all', label: 'All', hint: 'Each dot is a note; bigger dots have more links. Turn on colouring in Graph settings to tell folders or types apart.' },
+  { id: 'used', label: 'Used by AI today', hint: 'Bright dots are notes the bots used in answers today.' },
+  { id: 'gap', label: 'Gaps', hint: 'Red dots are notes the bots looked up but that did not have enough to answer today.' },
 ]
 
 export const COLORS = ['#6d8dff', '#46c28a', '#f0b24a', '#c79bff', '#5fd3e0', '#ff8f6b', '#e57ab8', '#a3c95a', '#8fb3c9', '#d9a066']

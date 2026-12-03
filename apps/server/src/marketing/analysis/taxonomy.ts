@@ -1,10 +1,11 @@
 // Bộ phân loại hook / công thức / trụ / 4A. Mặc định nằm trong code; chủ có thể ghi đè bằng file
-// `marketing/phan-loai-hook.md` trong Kho kiến thức (thư mục của "Học từ bài đăng", mặc định 'chinh').
+// BRAIN_PATHS.hookTaxonomy trong Kho kiến thức (thư mục của "Học từ bài đăng", mặc định 'chinh').
 // Frontmatter YAML cùng dạng: hookTypes / formulas / pillars / formats4a, mỗi khoá là { mã: "nhãn" }.
 // Mã mới được thêm, mã cũ đổi nhãn. Không có file hoặc file hỏng thì dùng mặc định.
 import type { ServerContext } from '../../context.js';
 import { readNote } from '../../brain/notes.js';
 import { parseNote } from '../../learn/fm.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
 export interface Taxonomy {
   hookTypes: Record<string, string>;
@@ -51,7 +52,7 @@ export const DEFAULT_TAXONOMY: Taxonomy = {
   },
 };
 
-export const OVERRIDE_PATH = 'marketing/phan-loai-hook.md';
+export const OVERRIDE_PATH: string = BRAIN_PATHS.hookTaxonomy;
 
 function strMap(v: unknown): Record<string, string> {
   const out: Record<string, string> = {};

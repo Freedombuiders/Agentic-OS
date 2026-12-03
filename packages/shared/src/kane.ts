@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BRAIN_PATHS } from './brain-layout.js';
 
 // Kho nội dung theo Viral Content Model của Brendan Kane (docs/CONTENT-KANE.md).
 // Vòng: Dream 100 → Format (Gold/Silver/Bronze) → Ý tưởng → Sản xuất (GenBot) → Đăng (lưu URL) → Đo & học.
@@ -339,7 +340,7 @@ export const KANE_WRITING_SKILLS = [
 export const KANE_REVIEW_SKILLS = ['mkt-kane-anti-pattern-auditor', 'mkt-kane-triple-f-boost', 'mkt-kane-cta-non-autocratic-rewriter', 'mkt-kane-gold-comparison-reviewer'] as const;
 export const KANE_RESEARCH_SKILLS = ['mkt-kane-gsb-research-builder', 'mkt-kane-viral-format-identifier', 'mkt-kane-cross-industry-viral-scout', 'mkt-kane-eov-reverse-engineer', 'mkt-kane-generalist-repackager'] as const;
 /** Thư mục Brain (kho chinh) chứa bộ skill Kane; cong-thuc/ chỉ chủ sửa, bot chỉ đọc. */
-export const KANE_BRAIN_DIR = 'cong-thuc/kane';
+export const KANE_BRAIN_DIR = `${BRAIN_PATHS.formulas}/kane`;
 
 /** GET /api/kane/board */
 export const kaneBoardSchema = z.object({ jobs: z.array(kaneJobSchema), settings: kaneSettingsSchema });

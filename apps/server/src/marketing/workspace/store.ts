@@ -6,8 +6,9 @@ import { BrainError } from '../../brain/errors.js';
 import { getFolder, loadFolders, folderExists } from '../../brain/folders.js';
 import { readNote, writeNote } from '../../brain/notes.js';
 import { buildNote, parseNote, setBlock, setKeys } from '../../learn/fm.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
-export const CATALOG_PATH = 'marketing/ho-so.md';
+export const CATALOG_PATH: string = BRAIN_PATHS.brandProfile;
 const KEY = 'marketing.brain_folder';
 export const storageFolder = (ctx: ServerContext): string =>
   (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as { value: string } | undefined)?.value || 'chinh';

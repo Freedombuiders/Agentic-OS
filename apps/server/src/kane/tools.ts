@@ -1,4 +1,5 @@
 // Công cụ MCP "aios" cho Kho nội dung Kane. Mô tả là thứ duy nhất bot đọc để biết khi nào dùng, nên nêu rõ thời điểm và thứ tự.
+import { KANE_BRAIN_DIR } from '@aios/shared';
 import { z } from 'zod';
 import {
   kaneFormatInputSchema, kaneGsbInputSchema, kaneHypothesisInputSchema, kaneIdeaCreateSchema, kaneJobBotUpdateSchema, kanePublicationInputSchema,
@@ -32,7 +33,7 @@ const formatPatch = noDefaults(kaneFormatInputSchema);
 
 export const KANE_TOOLS: Tool[] = [
   tool('kane_guide',
-    'Kho nội dung Kane: GỌI ĐẦU TIÊN khi nhận việc có mã kj_… hoặc việc đề xuất ý tưởng/format. Trả vòng 6 bước, đường dẫn skill Kane trong Kho kiến thức (cong-thuc/kane/<skill>/SKILL.md, chỉ đọc), luật giọng của brand (brand.style: xưng hô, năng lượng, mix cảm xúc/dữ kiện/vui, CTA, từ tránh) và ngưỡng điểm. Truyền jobId để nhận brand và skill của việc đó.',
+    `Kho nội dung Kane: GỌI ĐẦU TIÊN khi nhận việc có mã kj_… hoặc việc đề xuất ý tưởng/format. Trả vòng 6 bước, đường dẫn skill Kane trong Kho kiến thức (${KANE_BRAIN_DIR}/<skill>/SKILL.md, chỉ đọc), luật giọng của brand (brand.style: xưng hô, năng lượng, mix cảm xúc/dữ kiện/vui, CTA, từ tránh) và ngưỡng điểm. Truyền jobId để nhận brand và skill của việc đó.`,
     z.object({ jobId: z.string().max(40).optional() }),
     (ctx, a) => kaneGuide(ctx, a.jobId)),
 

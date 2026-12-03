@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { zaloOutreachI18n } from '@/i18n/zalo-outreach'
 import { membersCsvUrl, useGroups, useMembers, useToCrm } from './outreach-api'
 import { ScansPanel } from './scans-panel'
 import { EmptyState, errText, NotConnected, Pager } from './shared-ui'
@@ -19,6 +20,7 @@ export interface CampaignPrefill { kind: ZgCampaignKind; uids: string[]; fromSca
 type Tri = 'all' | 'yes' | 'no'
 
 export function MembersTab({ accountId, connected, onCampaign }: { accountId: string; connected: boolean; onCampaign: (p: CampaignPrefill) => void }) {
+  const t = zaloOutreachI18n.useT()
   const groups = useGroups(accountId)
   const toCrm = useToCrm()
   const [groupId, setGroupId] = useState('all')
@@ -51,71 +53,71 @@ export function MembersTab({ accountId, connected, onCampaign }: { accountId: st
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={groupId} onValueChange={setGroupId}>
-          <SelectTrigger className="h-9 w-56"><SelectValue placeholder="Tất cả nhóm" /></SelectTrigger>
+          <SelectTrigger className="h-9 w-56"><SelectValue placeholder={t('members.allGroupsPlaceholder')} /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả nhóm đã quét</SelectItem>
+            <SelectItem value="all">{t('members.allScannedGroups')}</SelectItem>
             {(groups.data?.groups ?? []).filter((g) => g.scannedMembers > 0).map((g) => <SelectItem key={g.groupId} value={g.groupId}>{g.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="relative w-56">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên" className="h-9 pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('members.searchPlaceholder')} className="h-9 pl-8" />
         </div>
         <Select value={friend} onValueChange={(v) => setFriend(v as Tri)}>
           <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Bạn bè: tất cả</SelectItem>
-            <SelectItem value="yes">Đã là bạn</SelectItem>
-            <SelectItem value="no">Chưa là bạn</SelectItem>
+            <SelectItem value="all">{t('members.friendAll')}</SelectItem>
+            <SelectItem value="yes">{t('members.friendYes')}</SelectItem>
+            <SelectItem value="no">{t('members.friendNo')}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={admin} onValueChange={(v) => setAdmin(v as Tri)}>
           <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Quản trị: tất cả</SelectItem>
-            <SelectItem value="yes">Là quản trị</SelectItem>
-            <SelectItem value="no">Không quản trị</SelectItem>
+            <SelectItem value="all">{t('members.adminAll')}</SelectItem>
+            <SelectItem value="yes">{t('members.adminYes')}</SelectItem>
+            <SelectItem value="no">{t('members.adminNo')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">{picked.length ? `Đã chọn ${picked.length} người` : 'Chưa chọn ai'}</span>
+        <span className="text-xs text-muted-foreground">{picked.length ? t('members.selectedCount', { count: picked.length }) : t('members.nobodySelected')}</span>
         <Button
           size="sm"
           disabled={!picked.length || toCrm.isPending}
-          onClick={() => toCrm.mutate({ accountId, uids: picked, tags: [] }, { onSuccess: (r) => { toast.success(`Đã thêm ${r.created} người vào CRM, ${r.skipped} người đã có`); setSel(new Set()) }, onError: (e) => toast.error(errText(e)) })}
+          onClick={() => toCrm.mutate({ accountId, uids: picked, tags: [] }, { onSuccess: (r) => { toast.success(t('members.toCrmToast', { created: r.created, skipped: r.skipped })); setSel(new Set()) }, onError: (e) => toast.error(errText(e)) })}
         >
-          {toCrm.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}Thêm vào CRM
+          {toCrm.isPending ? <Loader2 className="animate-spin" /> : <UserPlus />}{t('members.addToCrm')}
         </Button>
         <Button size="sm" variant="outline" asChild>
-          <a href={membersCsvUrl(filter)} download><Download />Tải CSV</a>
+          <a href={membersCsvUrl(filter)} download><Download />{t('members.downloadCsv')}</a>
         </Button>
-        <Button size="sm" variant="outline" disabled={!canLaunch} onClick={() => launch('friend_request')}><UserRoundPlus />Kết bạn hàng loạt</Button>
-        <Button size="sm" variant="outline" disabled={!canLaunch} onClick={() => launch('message')}><MessageSquare />Nhắn 1-1 hàng loạt</Button>
-        {!canLaunch ? <span className="text-xs text-muted-foreground">Chọn người, hoặc chọn một nhóm để gửi cho cả nhóm</span> : null}
+        <Button size="sm" variant="outline" disabled={!canLaunch} onClick={() => launch('friend_request')}><UserRoundPlus />{t('members.bulkFriendReq')}</Button>
+        <Button size="sm" variant="outline" disabled={!canLaunch} onClick={() => launch('message')}><MessageSquare />{t('members.bulkMessages')}</Button>
+        {!canLaunch ? <span className="text-xs text-muted-foreground">{t('members.launchHint')}</span> : null}
       </div>
 
       {members.isLoading ? (
         <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
       ) : !rows.length ? (
-        <EmptyState icon={<Search className="size-8" />} title="Chưa có thành viên nào" hint="Vào tab Nhóm, chọn nhóm rồi bấm Quét thành viên. Kết quả sẽ hiện ở đây." />
+        <EmptyState icon={<Search className="size-8" />} title={t('members.emptyTitle')} hint={t('members.emptyHint')} />
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-[14px] border bg-card shadow-xs">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-10"><Checkbox checked={pageAll} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); for (const m of rows) { if (v) n.add(m.uid); else n.delete(m.uid) } return n })} aria-label="Chọn cả trang" /></TableHead>
-                  <TableHead>Thành viên</TableHead>
-                  <TableHead>Nhóm</TableHead>
-                  <TableHead>Trạng thái</TableHead>
+                  <TableHead className="w-10"><Checkbox checked={pageAll} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); for (const m of rows) { if (v) n.add(m.uid); else n.delete(m.uid) } return n })} aria-label={t('members.selectPageAria')} /></TableHead>
+                  <TableHead>{t('members.colMember')}</TableHead>
+                  <TableHead>{t('members.colGroup')}</TableHead>
+                  <TableHead>{t('members.colStatus')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((m) => (
                   <TableRow key={m.uid} data-state={sel.has(m.uid) ? 'selected' : undefined}>
-                    <TableCell><Checkbox checked={sel.has(m.uid)} onCheckedChange={() => toggle(m.uid)} aria-label={`Chọn ${m.name}`} /></TableCell>
+                    <TableCell><Checkbox checked={sel.has(m.uid)} onCheckedChange={() => toggle(m.uid)} aria-label={t('groups.selectRowAria', { name: m.name })} /></TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <ZaloAvatar src={m.avatar} name={m.name} size={32} />
@@ -130,9 +132,9 @@ export function MembersTab({ accountId, connected, onCampaign }: { accountId: st
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {m.isFriend ? <Badge variant="secondary">Là bạn</Badge> : <Badge variant="outline">Chưa là bạn</Badge>}
-                        {m.isAdmin ? <Badge variant="secondary">Quản trị</Badge> : null}
-                        {m.inCrm ? <Badge variant="outline">Đã có trong CRM</Badge> : null}
+                        {m.isFriend ? <Badge variant="secondary">{t('members.badgeFriend')}</Badge> : <Badge variant="outline">{t('members.badgeNotFriend')}</Badge>}
+                        {m.isAdmin ? <Badge variant="secondary">{t('common.admin')}</Badge> : null}
+                        {m.inCrm ? <Badge variant="outline">{t('members.badgeInCrm')}</Badge> : null}
                       </div>
                     </TableCell>
                   </TableRow>

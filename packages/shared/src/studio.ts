@@ -5,13 +5,15 @@ import { z } from 'zod';
 // Hai loại mẫu:
 //   motion: 143 mẫu video chữ/đồ hoạ (AI viết cảnh HTML rồi render MP4), mã "001"…"144" hoặc "tac-gia.goi/slug".
 //   edit:   14 kiểu edit video tự quay (cắt ngập ngừng, phụ đề, zoom, đồ hoạ), mã "sach-gon", "review-san-pham"…
+//   ghost:  Talking Head Editor (mã gốc ghost-editor, MIT, ở vendor/ghost-editor): 19 kiểu + 7 preset edit clip nói chuyện thành reel 9:16. Bot GenBot
+//           làm theo skill "ghost-editor" (~/.claude/skills/ghost-editor trỏ về vendor), không có bộ dựng chạy nền.
 
-export const STUDIO_KINDS = ['motion', 'edit'] as const;
+export const STUDIO_KINDS = ['motion', 'edit', 'ghost'] as const;
 export const studioKindSchema = z.enum(STUDIO_KINDS);
 export type StudioKind = z.infer<typeof studioKindSchema>;
 
 /** Nhóm mẫu: 4 nhóm của LumReels cho motion, 'edit' cho kiểu edit. */
-export const STUDIO_CATEGORIES = ['faceless', 'ads', 'multi-style', 'viet-nam', 'edit'] as const;
+export const STUDIO_CATEGORIES = ['faceless', 'ads', 'multi-style', 'viet-nam', 'edit', 'ghost', 'ghost-preset'] as const;
 export type StudioCategory = (typeof STUDIO_CATEGORIES)[number];
 export const STUDIO_CATEGORY_LABELS: Record<StudioCategory, string> = {
   faceless: 'Không người dẫn',
@@ -19,7 +21,14 @@ export const STUDIO_CATEGORY_LABELS: Record<StudioCategory, string> = {
   'multi-style': 'Đa phong cách',
   'viet-nam': 'Việt Nam',
   edit: 'Edit video tự quay',
+  ghost: 'Talking Head Editor · kiểu',
+  'ghost-preset': 'Talking Head Editor · preset nhanh',
 };
+
+/** Ngôn ngữ lời nói trong clip (Talking Head Editor chép lời bằng Whisper theo ngôn ngữ này). */
+export const STUDIO_LANGS = ['vi', 'en', 'ru'] as const;
+export const studioLangSchema = z.enum(STUDIO_LANGS);
+export type StudioLang = z.infer<typeof studioLangSchema>;
 
 export const STUDIO_RATIOS = ['9:16', '16:9', '4:3', '3:4'] as const;
 export const studioRatioSchema = z.enum(STUDIO_RATIOS);
@@ -49,6 +58,13 @@ export interface StudioTemplate {
   narration: boolean;
   /** Ảnh xem trước qua AIOS: /api/studio/thumb?kind=<kind>&ref=<ref> (ref đã encodeURIComponent). */
   thumbUrl: string;
+  /**
+   * Video xem trước của mẫu (MP4 9:16, câm khi rê chuột). Mẫu motion gốc: /api/studio/preview?… khi đã tải về máy
+   * (npm run studio:demos), không thì link thẳng site LumReels. null = mẫu không có video demo (edit, Talking Head Editor, gói).
+   */
+  previewUrl: string | null;
+  /** Bot nhận việc dùng gì để dựng mẫu này: skill/MCP + công cụ + file mẫu (vd "ghost-editor › recipes/clean-os"). */
+  skill: string;
   /** Có guidance (motion) / đã cài đủ phần edit (edit). */
   ready: boolean;
 }
@@ -101,8 +117,10 @@ export const studioJobCreateSchema = z.object({
   folderId: z.string().trim().max(64).optional(),
   brandId: z.string().trim().max(64).optional(),
   personaId: z.string().trim().max(64).optional(),
-  /** edit: đường dẫn clip đã tải lên (từ POST /api/studio/uploads). */
+  /** edit/ghost: đường dẫn clip đã tải lên (từ POST /api/studio/uploads). */
   sourcePath: z.string().trim().max(1000).optional(),
+  /** ghost: ngôn ngữ lời nói trong clip. */
+  lang: studioLangSchema.default('vi'),
   /** Nguồn ý tưởng (vd {kind:"dream-idea", ref:"12"}). */
   source: z.object({ kind: z.string().trim().max(40), ref: z.string().trim().max(300).optional() }).optional(),
   /** Lời dặn thêm cho bot. */
@@ -110,6 +128,7 @@ export const studioJobCreateSchema = z.object({
 }).superRefine((v, ctx) => {
   if (v.kind === 'motion' && v.content.length < 10) ctx.addIssue({ code: 'custom', path: ['content'], message: 'Nhập nội dung video (ít nhất 10 ký tự)' });
   if (v.kind === 'edit' && !v.sourcePath) ctx.addIssue({ code: 'custom', path: ['sourcePath'], message: 'Tải lên clip cần edit' });
+  if (v.kind === 'ghost' && !v.sourcePath && v.content.length < 10) ctx.addIssue({ code: 'custom', path: ['sourcePath'], message: 'Tải lên clip cần edit (hoặc nhập kịch bản với kiểu không cần clip)' });
 });
 export type StudioJobCreate = z.infer<typeof studioJobCreateSchema>;
 
@@ -147,6 +166,9 @@ export interface StudioJob {
   brandId: string | null;
   personaId: string | null;
   sourcePath: string | null;
+  lang: StudioLang;
+  /** ghost: thư mục dự án reel trên máy (bot làm việc ở đây). null với motion/edit. */
+  projectDir: string | null;
   source: { kind: string; ref?: string } | null;
   note: string;
   status: StudioJobStatus;
@@ -231,3 +253,18 @@ export const studioJobUpdateSchema = z.object({
   contentId: z.string().trim().max(40).optional(),
 });
 export type StudioJobUpdate = z.infer<typeof studioJobUpdateSchema>;
+
+/** Talking Head Editor: tình trạng cài đặt trên máy. */
+export interface GhostCheck { id: string; ok: boolean | 'opt'; label: string; detail: string }
+export interface GhostStatus {
+  /** vendor/ghost-editor có mặt. */
+  installed: boolean;
+  dir: string;
+  upstreamCommit: string | null;
+  /** ~/.claude/skills/ghost-editor trỏ về vendor (GenBot đọc skill ở đây). */
+  skill: { path: string; linked: boolean; note: string | null };
+  /** Skill đã bật trên bot Talking Head Editor bên GenBot; null = không đọc được / chưa chọn bot. */
+  botSkillEnabled: boolean | null;
+  /** Kết quả doctor.sh lần gần nhất (null = chưa chạy). */
+  doctor: { at: string; missing: number; checks: GhostCheck[]; raw: string } | null;
+}

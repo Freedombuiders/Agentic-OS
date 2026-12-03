@@ -4,6 +4,7 @@ import type { GenbotFrameInfo, HealthResponse } from '@aios/shared';
 import { detectGenbotUi, ensureEmbedOrigin, externalFrameUrl, pageOrigin, probeEmbed, sameHostAs } from './genbot/ui.js';
 import type { ServerContext } from './context.js';
 import { genbotBotsRoutes } from './genbot/routes.js';
+import { genbotRoutinesRoutes } from './genbot/routines.js';
 import { zaloRoutes } from './zalo/routes.js';
 import { outreachDirectoryRoutes } from './zalo-outreach/routes-directory.js';
 import { outreachSendRoutes } from './zalo-outreach/routes-send.js';
@@ -13,6 +14,7 @@ import { scrapersRoutes } from './scrapers/routes.js';
 import { studioRoutes } from './studio/routes.js';
 import { flowRoutes } from './flow/routes.js';
 import { composioRoutes } from './composio/routes.js';
+import { connectionsRoutes } from './connections/routes.js';
 import { marketingRoutes } from './marketing/routes.js';
 import { youtubeRoutes } from './marketing/youtube/routes.js';
 import { instagramRoutes } from './marketing/instagram/routes.js';
@@ -22,12 +24,23 @@ import { insightsRoutes } from './marketing/insights/routes.js';
 import { productsRoutes } from './products/routes.js';
 import { crmRoutes } from './crm/routes.js';
 import { brainRoutes } from './brain/routes.js';
+import { subscriptionsRoutes } from './subscriptions/routes.js';
+import { memoryRoutes } from './brain/memory-routes.js';
+import { jarvisRoutes } from './jarvis/routes.js';
 import { learnRoutes } from './learn/routes.js';
 import { kaneRoutes } from './kane/routes.js';
+import { missionControlRoutes } from './mission-control/routes.js';
+import { keToanRoutes } from './ke-toan/routes.js';
+import { thumbnailsRoutes } from './thumbnails/routes.js';
+import { businessRoutes } from './business/routes.js';
 import { contentRoutes, mcpLinkRoutes, mcpRoutes } from './mcp/routes.js';
 import { getDefaultBaseUrl } from './bots/service.js';
 import { genbotServerState } from './genbot/supervisor.js';
 import { marketingWorkspaceRoutes } from './marketing/workspace/routes.js';
+import { agentTasksRoutes } from './agent-tasks/routes.js';
+import { createAuth } from './auth/index.js';
+import { authRoutes } from './auth/routes.js';
+import type { AuthDeps, AuthVars } from './auth/types.js';
 
 export const VERSION = '0.2.0';
 
@@ -35,12 +48,27 @@ export function genbotBaseUrl(): string {
   return (process.env.GENBOT_BASE_URL?.trim() || 'http://127.0.0.1:8800').replace(/\/+$/, '');
 }
 
-export function createApp(deps: { ctx?: ServerContext }): Hono {
-  const app = new Hono();
+export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono {
+  const app = new Hono<{ Variables: AuthVars }>();
+
+  // Đăng nhập bằng GenBot (GB-SSO). Phải đăng ký TRƯỚC mọi route để chạy trước chúng. Không có ctx (không có DB) thì bỏ qua.
+  const auth = deps.ctx ? createAuth(deps.ctx.db, deps.auth) : null;
+  app.use('*', async (c, next) => {
+    if (auth) return auth.securityHeaders(c, next);
+    return next();
+  });
+  if (auth) {
+    app.use('/api/*', auth.classify);
+    app.use('/api/*', auth.originCheck);
+    app.use('/api/*', auth.guard);
+    app.route('/api/auth', authRoutes(auth));
+  }
 
   // Mỗi tính năng một router riêng, sở hữu thư mục src/<tên>/ của nó.
   if (deps.ctx) {
     app.route('/api/genbot', genbotBotsRoutes(deps.ctx));
+    app.route('/api/genbot', genbotRoutinesRoutes());
+    app.route('/api/agent-tasks', agentTasksRoutes(deps.ctx));
     app.route('/api/zalo', zaloRoutes(deps.ctx));
     app.route('/api/zalo-outreach', outreachDirectoryRoutes(deps.ctx));
     app.route('/api/zalo-outreach', outreachSendRoutes(deps.ctx));
@@ -50,6 +78,7 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
     app.route('/api/studio', studioRoutes(deps.ctx));
     app.route('/api/flow', flowRoutes(deps.ctx));
     app.route('/api/composio', composioRoutes(deps.ctx));
+    app.route('/api/connections', connectionsRoutes(deps.ctx));
     app.route('/api/marketing/workspace', marketingWorkspaceRoutes(deps.ctx));
     app.route('/api/marketing/youtube', youtubeRoutes(deps.ctx));
     app.route('/api/marketing/instagram', instagramRoutes(deps.ctx));
@@ -59,9 +88,16 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
     app.route('/api/marketing', marketingRoutes(deps.ctx));
     app.route('/api/products', productsRoutes(deps.ctx));
     app.route('/api/crm', crmRoutes(deps.ctx));
+    app.route('/api/memory', memoryRoutes(deps.ctx));
     app.route('/api/brain', brainRoutes(deps.ctx));
+    app.route('/api/subscriptions', subscriptionsRoutes(deps.ctx));
+    app.route('/api/jarvis', jarvisRoutes(deps.ctx));
     app.route('/api/learn', learnRoutes(deps.ctx));
     app.route('/api/kane', kaneRoutes(deps.ctx));
+    app.route('/api/mission-control', missionControlRoutes(deps.ctx));
+    app.route('/api/ke-toan', keToanRoutes(deps.ctx));
+    app.route('/api/thumbnails', thumbnailsRoutes(deps.ctx));
+    app.route('/api/business', businessRoutes(deps.ctx));
     app.route('/api/mcp', mcpRoutes(deps.ctx));
     app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));
     app.route('/api/content', contentRoutes(deps.ctx));
@@ -96,6 +132,16 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
   // GenBot tự cho nhúng (GB-EMBED): trình duyệt trên máy này vào thẳng với quyền chủ, frame-ancestors có origin của AIOS.
   // AIOS chỉ trỏ iframe vào GenBot; bản GenBot cũ chưa có GB-EMBED thì báo rõ thay vì hiện màn đăng nhập genbot.io.
   app.get('/api/genbot/frame', async (c) => {
+    // Truy cập từ xa (qua tunnel): khung dùng địa chỉ GenBot công khai, GenBot cho nhúng qua --embed-origin.
+    if (auth && !c.get('localDirect')) {
+      const pub = auth.config.genbotPublicOrigin;
+      if (pub) return c.json<GenbotFrameInfo>({ running: true, frameUrl: `${pub}/` });
+      return c.json<GenbotFrameInfo>({
+        running: false,
+        frameUrl: null,
+        reason: 'Chủ máy chưa đặt AIOS_GENBOT_PUBLIC_URL (ví dụ https://bot.congty.vn) nên chưa nhúng GenBot khi truy cập từ xa được.',
+      });
+    }
     const external = externalFrameUrl();
     if (external) return c.json<GenbotFrameInfo>({ running: true, frameUrl: external });
     const ui = await detectGenbotUi();
@@ -138,5 +184,5 @@ export function createApp(deps: { ctx?: ServerContext }): Hono {
     return c.json<GenbotFrameInfo>({ running: true, frameUrl: `${sameHostAs(ui, origin)}/` });
   });
 
-  return app;
+  return app as unknown as Hono;
 }

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { StudioJob, StudioJobCreate, StudioJobStatus, StudioJobUpdate, StudioKind, StudioRatio, StudioAudio, StudioWriter } from '@aios/shared';
+import type { StudioJob, StudioJobCreate, StudioJobStatus, StudioJobUpdate, StudioKind, StudioLang, StudioRatio, StudioAudio, StudioWriter } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { dispatchAgentTask, followUpAgentTask, AgentTaskError, type AgentTaskDeps } from '../agent-tasks/service.js';
 import { getStudioBotId } from './bots.js';
@@ -10,6 +10,7 @@ import { engineJson } from './engine.js';
 import { StudioError } from './errors.js';
 import { buildReviseMessage, buildStudioMessage } from './message.js';
 import { findTemplate } from './templates.js';
+import { ghostNeedsClip, ghostProjectDir } from './ghost.js';
 
 export type StudioDeps = AgentTaskDeps;
 
@@ -21,7 +22,10 @@ interface Row {
   t_bot_name?: string | null; t_genbot_bot_id?: string | null; t_thread?: string | null;
 }
 
-interface Options { durationS?: number; ratio?: StudioRatio; audio?: StudioAudio; writer?: StudioWriter; folderId?: string | null; brandId?: string | null; personaId?: string | null }
+interface Options {
+  durationS?: number; ratio?: StudioRatio; audio?: StudioAudio; writer?: StudioWriter; folderId?: string | null; brandId?: string | null; personaId?: string | null;
+  lang?: StudioLang; projectDir?: string | null;
+}
 
 const SELECT = `SELECT j.*, t.bot_name AS t_bot_name, t.genbot_bot_id AS t_genbot_bot_id, t.thread AS t_thread
   FROM studio_jobs j LEFT JOIN agent_tasks t ON t.id = j.task_id`;
@@ -51,6 +55,7 @@ export function toJob(r: Row): StudioJob {
     id: r.id, batchId: r.batch_id, kind: r.kind as StudioKind, templateRef: r.template_ref, templateName: r.template_name, title: r.title, content: r.content,
     durationS: o.durationS ?? 30, ratio: o.ratio ?? '9:16', audio: o.audio ?? { music: 'auto', voice: 'auto', sfx: true }, writer: o.writer ?? 'agent',
     folderId: o.folderId ?? null, brandId: o.brandId ?? null, personaId: o.personaId ?? null, sourcePath: r.source_path,
+    lang: o.lang ?? 'vi', projectDir: o.projectDir ?? null,
     source: json<{ kind: string; ref?: string } | null>(r.source_json, null), note: r.note, status: r.status as StudioJobStatus,
     taskId: r.task_id, botName: r.t_bot_name ?? null, genbotBotId: r.t_genbot_bot_id ?? null, thread: r.t_thread ?? null,
     engineJobId: r.engine_job_id, engineStatus: r.engine_status,
@@ -109,15 +114,17 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
   const found: { ref: string; name: string }[] = [];
   for (const ref of refs) {
     const t = await findTemplate(input.kind, ref);
-    if (!t) throw new StudioError(`Không thấy mẫu "${ref}" (${input.kind === 'motion' ? 'video chữ/đồ hoạ' : 'edit video'}).`, 400);
+    if (!t) throw new StudioError(`Không thấy mẫu "${ref}" (${input.kind === 'motion' ? 'video chữ/đồ hoạ' : input.kind === 'ghost' ? 'Talking Head Editor' : 'edit video'}).`, 400);
+    if (input.kind === 'ghost' && !input.sourcePath && ghostNeedsClip(ref)) throw new StudioError(`Kiểu "${t.name}" cần clip: tải clip lên trước.`, 400);
     found.push({ ref, name: t.name });
   }
-  if (input.kind === 'edit' && input.sourcePath && !isFile(input.sourcePath)) throw new StudioError('Không thấy clip đã tải lên. Tải lại clip.', 400);
+  if (input.kind !== 'motion' && input.sourcePath && !isFile(input.sourcePath)) throw new StudioError('Không thấy clip đã tải lên. Tải lại clip.', 400);
   const batchId = `sb_${hex(6)}`;
   const at = now();
   const options: Options = {
     durationS: input.durationS, ratio: input.ratio, audio: input.audio, writer: input.writer,
     folderId: input.folderId ?? null, brandId: input.brandId ?? null, personaId: input.personaId ?? null,
+    ...(input.kind === 'ghost' ? { lang: input.lang } : {}),
   };
   const ins = ctx.db.prepare(
     `INSERT INTO studio_jobs (id, batch_id, kind, template_ref, template_name, title, content, options_json, source_path, source_json, note, status, created_at, updated_at)
@@ -128,7 +135,9 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
       const title = found.length > 1 ? `${input.title} (${t.name})` : input.title;
       // created_at tăng dần theo thứ tự chọn để danh sách giữ đúng thứ tự
       const stamp = new Date(Date.parse(at) + i).toISOString();
-      ins.run(`sj_${hex(6)}`, batchId, input.kind, t.ref, t.name, title.slice(0, 200), input.content, JSON.stringify(options), input.sourcePath ?? null,
+      const id = `sj_${hex(6)}`;
+      const opts: Options = input.kind === 'ghost' ? { ...options, projectDir: ghostProjectDir(ctx.dataDir, id) } : options;
+      ins.run(id, batchId, input.kind, t.ref, t.name, title.slice(0, 200), input.content, JSON.stringify(opts), input.sourcePath ?? null,
         input.source ? JSON.stringify(input.source) : null, input.note, stamp, stamp);
     });
   })();
@@ -170,6 +179,7 @@ export function deleteJob(ctx: ServerContext, id: string): void {
 
 /** Tìm file MP4 của job bên bộ dựng (motion: out.mp4 trong thư mục job; edit: files.out). */
 async function engineView(kind: StudioKind, engineJobId: string) {
+  if (kind === 'ghost') return null; // Talking Head Editor không có bộ dựng chạy nền: bot tự báo outputPath
   const v = await engineJson<Record<string, unknown>>(`/api/${kind === 'motion' ? 'jobs' : 'edits'}/${encodeURIComponent(engineJobId)}`, 6000);
   if (!v) return null;
   const status = String(v.status ?? '');
@@ -214,7 +224,7 @@ export async function applyBotUpdate(ctx: ServerContext, id: string, u: StudioJo
 /** Theo dõi bộ dựng cho các việc có engine_job_id + ghép với nội dung trong Kho nội dung. Không ném. */
 export async function pollStudioJobs(ctx: ServerContext): Promise<void> {
   try {
-    const open = ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL").all() as
+    const open = ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL AND kind != 'ghost'").all() as
       Array<{ id: string; kind: StudioKind; engine_job_id: string; engine_status: string | null; status: string; updated_at: string }>;
     for (const r of open) {
       try {

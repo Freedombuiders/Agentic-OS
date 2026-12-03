@@ -1,8 +1,10 @@
 import { AlertCircle, Bot, FileText, Image as ImageIcon, Smartphone, Sticker, Video } from 'lucide-react'
 import type { CareMessage, CareThread } from '@aios/shared'
 import { cn } from '@/lib/utils'
+import { intlLocale, useLocale, type Locale } from '@/lib/i18n'
+import { careI18n } from '@/i18n/care'
 import { ZaloAvatar } from './zalo-avatar'
-import { FileCard, ImageMedia, StickerMedia, VideoMedia } from './media-view'
+import { FileCard, ImageMedia, LinkifiedText, LinkPreviewCard, StickerMedia, VideoMedia, YoutubePreviewCard } from './media-view'
 import { MessageActions } from './message-actions'
 import { QuoteBlock } from './quote-block'
 import { ReactionPill } from './reaction-bar'
@@ -17,21 +19,32 @@ function jumpTo(id: number) {
   setTimeout(() => el.classList.remove('bg-zalo-soft'), 1500)
 }
 
-const URGENCY = { 1: { label: 'Quan trọng', cls: 'text-orange-600 dark:text-orange-400' }, 2: { label: 'Khẩn cấp', cls: 'text-red-600 dark:text-red-400' } } as const
+const URGENCY = {
+  1: { key: 'composer.important' as const, cls: 'text-orange-600 dark:text-orange-400' },
+  2: { key: 'composer.urgent' as const, cls: 'text-red-600 dark:text-red-400' },
+} as const
 
 function MessageBody({ m, mine }: { m: CareMessage; mine: boolean }) {
   const media = m.media
   const caption = m.text && !(m.kind === 'file' && mine) ? m.text : ''
   if (media && m.kind === 'image' && (media.url || media.thumb)) {
-    return <div className="flex flex-col gap-1.5"><ImageMedia media={media} />{caption ? <span className="whitespace-pre-wrap">{caption}</span> : null}</div>
+    return <div className="flex flex-col gap-1.5"><ImageMedia media={media} />{caption ? <LinkifiedText text={caption} /> : null}</div>
   }
   if (media && m.kind === 'video' && (media.url || media.thumb)) {
-    return <div className="flex flex-col gap-1.5"><VideoMedia media={media} />{caption ? <span className="whitespace-pre-wrap">{caption}</span> : null}</div>
+    return <div className="flex flex-col gap-1.5"><VideoMedia media={media} />{caption ? <LinkifiedText text={caption} /> : null}</div>
   }
   if (media && m.kind === 'file') {
-    return <div className="flex flex-col gap-1.5"><FileCard media={media} mine={mine} fallbackName={mine ? m.text : undefined} />{caption ? <span className="whitespace-pre-wrap">{caption}</span> : null}</div>
+    return <div className="flex flex-col gap-1.5"><FileCard media={media} mine={mine} fallbackName={mine ? m.text : undefined} />{caption ? <LinkifiedText text={caption} /> : null}</div>
   }
-  if (m.kind === 'text') return <span className="whitespace-pre-wrap">{m.text}</span>
+  if (m.link) {
+    return (
+      <div className="flex flex-col gap-2">
+        {m.text ? <LinkifiedText text={m.text} /> : null}
+        {m.link.youtubeId ? <YoutubePreviewCard link={m.link} /> : <LinkPreviewCard link={m.link} />}
+      </div>
+    )
+  }
+  if (m.kind === 'text' || m.kind === 'link') return <LinkifiedText text={m.text} />
   return <Attachment m={m} mine={mine} />
 }
 
@@ -39,14 +52,15 @@ function MessageBody({ m, mine }: { m: CareMessage; mine: boolean }) {
 const GROUP_GAP_MS = 5 * 60_000 // tin cùng phía cách nhau dưới 5 phút gộp một cụm
 const DIVIDER_GAP_MS = 60 * 60_000 // cách nhau quá 1 giờ thì chèn mốc thời gian
 
-const hm = (d: Date) => d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+const hm = (d: Date, locale: Locale) => d.toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' })
 
-function dividerLabel(d: Date): string {
+function dividerLabel(d: Date, locale: Locale): string {
   const now = new Date()
   const y = new Date(now.getTime() - 86_400_000)
-  if (d.toDateString() === now.toDateString()) return `${hm(d)} Hôm nay`
-  if (d.toDateString() === y.toDateString()) return `${hm(d)} Hôm qua`
-  return `${hm(d)} ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+  const time = hm(d, locale)
+  if (d.toDateString() === now.toDateString()) return careI18n.t('time.dividerToday', { time }, locale)
+  if (d.toDateString() === y.toDateString()) return careI18n.t('time.dividerYesterday', { time }, locale)
+  return `${time} ${d.toLocaleDateString(intlLocale(locale), { day: '2-digit', month: '2-digit', year: 'numeric' })}`
 }
 
 /** Chỉ có emoji (≤ 3): hiện to, không bong bóng — như Zalo. */
@@ -56,8 +70,9 @@ const isBigEmoji = (s: string) => {
 }
 
 function Attachment({ m, mine }: { m: CareMessage; mine: boolean }) {
+  const tr = careI18n.useT()
   const Icon = m.kind === 'image' ? ImageIcon : m.kind === 'sticker' ? Sticker : m.kind === 'video' ? Video : FileText
-  const label = m.kind === 'image' ? 'Hình ảnh' : m.kind === 'sticker' ? 'Sticker' : m.kind === 'video' ? 'Video' : m.kind === 'file' ? 'Tệp' : 'Tin đính kèm'
+  const label = m.kind === 'image' ? tr('media.image') : m.kind === 'sticker' ? tr('media.sticker') : m.kind === 'video' ? tr('media.video') : m.kind === 'file' ? tr('media.file') : tr('media.attachment')
   // Tệp do mình gửi lưu tên tệp ở text; ảnh lưu chú thích (có thể rỗng).
   const name = m.kind === 'file' && mine ? m.text : ''
   const caption = m.kind === 'file' && mine ? '' : m.text
@@ -69,7 +84,7 @@ function Attachment({ m, mine }: { m: CareMessage; mine: boolean }) {
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{name || label}</span>
-          <span className="block text-xs text-muted-foreground">{mine ? 'Đã gửi qua Zalo' : 'Mở Zalo trên điện thoại để xem'}</span>
+          <span className="block text-xs text-muted-foreground">{mine ? tr('msg.sentViaZalo') : tr('msg.openOnPhone')}</span>
         </span>
       </div>
       {caption ? <span className="whitespace-pre-wrap">{caption}</span> : null}
@@ -78,18 +93,21 @@ function Attachment({ m, mine }: { m: CareMessage; mine: boolean }) {
 }
 
 function SourceTag({ sender }: { sender: CareMessage['sender'] }) {
-  if (sender === 'agent') return <span className="inline-flex items-center gap-0.5"><Bot className="size-3" />Bot</span>
-  if (sender === 'self') return <span className="inline-flex items-center gap-0.5"><Smartphone className="size-3" />Điện thoại</span>
+  const tr = careI18n.useT()
+  if (sender === 'agent') return <span className="inline-flex items-center gap-0.5"><Bot className="size-3" />{tr('common.bot')}</span>
+  if (sender === 'self') return <span className="inline-flex items-center gap-0.5"><Smartphone className="size-3" />{tr('msg.sourcePhone')}</span>
   return null
 }
 
 export function MessageList({ thread: t, messages, onReply }: { thread: CareThread; messages: CareMessage[]; onReply: (r: ReplyTarget) => void }) {
+  const locale = useLocale()
+  const tr = careI18n.useT()
   if (messages.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <ZaloAvatar src={t.avatar} name={t.name} isGroup={t.kind === 'group'} collage={t.memberAvatars} memberCount={t.memberCount} size={72} />
         <div className="font-medium">{t.name}</div>
-        <p className="text-sm text-muted-foreground">Chưa có tin nhắn. Gửi lời chào đầu tiên nhé 👋</p>
+        <p className="text-sm text-muted-foreground">{tr('msg.empty')}</p>
       </div>
     )
   }
@@ -112,14 +130,14 @@ export function MessageList({ thread: t, messages, onReply }: { thread: CareThre
         const last = !next || !sameSide(next) || gapNext > GROUP_GAP_MS || gapNext > DIVIDER_GAP_MS
         const recalled = m.recalled
         const sticker = !recalled && m.kind === 'sticker' && !!m.media?.url
-        const big = !recalled && (sticker || (m.kind === 'text' && isBigEmoji(m.text)))
+        const big = !recalled && !m.link && (sticker || (m.kind === 'text' && isBigEmoji(m.text)))
         const urgency = !recalled && (m.urgency === 1 || m.urgency === 2) ? URGENCY[m.urgency] : null
-        const preview = m.text || (m.kind === 'image' ? '[Ảnh]' : m.kind === 'sticker' ? '[Sticker]' : m.kind === 'video' ? '[Video]' : m.kind === 'file' ? '[Tệp]' : '')
+        const preview = m.text || m.link?.title || m.link?.url || (m.kind === 'image' ? tr('msg.preview.image') : m.kind === 'sticker' ? tr('msg.preview.sticker') : m.kind === 'video' ? tr('msg.preview.video') : m.kind === 'file' ? tr('msg.preview.file') : m.kind === 'link' ? tr('msg.preview.link') : '')
         return (
           <div key={m.id} className="flex flex-col">
             {divider ? (
               <div className="my-3 flex justify-center">
-                <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium text-white dark:bg-white/15">{dividerLabel(at)}</span>
+                <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium text-white dark:bg-white/15">{dividerLabel(at, locale)}</span>
               </div>
             ) : null}
             <div id={`msg-${m.id}`} className={cn('group/msg flex items-end gap-2 rounded-md transition-colors duration-700', mine ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5', m.reactions.length > 0 && 'mb-3')}>
@@ -128,7 +146,7 @@ export function MessageList({ thread: t, messages, onReply }: { thread: CareThre
                   {first ? (isGroup && m.senderName ? <ZaloAvatar src={m.senderAvatar} name={who} size={36} /> : <ZaloAvatar src={t.avatar} name={t.name} isGroup={isGroup} collage={t.memberAvatars} memberCount={t.memberCount} size={36} />) : null}
                 </span>
               ) : null}
-              {mine && !recalled ? <MessageActions m={m} onReply={() => onReply({ id: m.id, name: 'Bạn', text: preview })} /> : null}
+              {mine && !recalled ? <MessageActions m={m} onReply={() => onReply({ id: m.id, name: tr('common.you'), text: preview })} /> : null}
               <div
                 className={cn(
                   'relative max-w-[75%] text-[15px] leading-[1.4] break-words',
@@ -144,11 +162,11 @@ export function MessageList({ thread: t, messages, onReply }: { thread: CareThre
               >
                 {!mine && isGroup && first && m.senderName && !big ? <div className="mb-0.5 text-xs font-medium text-muted-foreground">{m.senderName}</div> : null}
                 {recalled ? (
-                  'Tin nhắn đã được thu hồi'
+                  tr('msg.recalled')
                 ) : (
                   <>
                     {urgency && m.urgency ? (
-                      <div className={cn('mb-1 flex items-center gap-1 text-xs font-semibold', urgency.cls)}><AlertCircle className="size-3.5" />{urgency.label}</div>
+                      <div className={cn('mb-1 flex items-center gap-1 text-xs font-semibold', urgency.cls)}><AlertCircle className="size-3.5" />{tr(urgency.key)}</div>
                     ) : null}
                     {m.quote ? <QuoteBlock quote={m.quote} onJump={jumpTo} /> : null}
                     {sticker && m.media ? <StickerMedia media={m.media} /> : <MessageBody m={m} mine={mine} />}
@@ -156,7 +174,7 @@ export function MessageList({ thread: t, messages, onReply }: { thread: CareThre
                 )}
                 {last && !big && !recalled ? (
                   <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    {hm(at)}
+                    {hm(at, locale)}
                     {m.sender === 'agent' || m.sender === 'self' ? <span className="opacity-80">·</span> : null}
                     <SourceTag sender={m.sender} />
                   </div>
@@ -166,10 +184,10 @@ export function MessageList({ thread: t, messages, onReply }: { thread: CareThre
               {!mine && !recalled ? <MessageActions m={m} onReply={() => onReply({ id: m.id, name: isGroup && m.senderName ? m.senderName : t.name, text: preview })} /> : null}
             </div>
             {big && last ? (
-              <div className={cn('mt-0.5 text-[11px] text-muted-foreground', mine ? 'self-end' : 'ml-11')}>{hm(at)}</div>
+              <div className={cn('mt-0.5 text-[11px] text-muted-foreground', mine ? 'self-end' : 'ml-11')}>{hm(at, locale)}</div>
             ) : null}
             {i === lastMineIdx && i === messages.length - 1 ? (
-              <span className="mt-1 self-end rounded-full bg-black/20 px-2 py-px text-[11px] text-white dark:bg-white/15">Đã gửi</span>
+              <span className="mt-1 self-end rounded-full bg-black/20 px-2 py-px text-[11px] text-white dark:bg-white/15">{tr('msg.sent')}</span>
             ) : null}
           </div>
         )

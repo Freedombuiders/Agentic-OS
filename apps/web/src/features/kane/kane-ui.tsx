@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { KANE_PLATFORMS, KANE_TIER_LABELS, type KanePlatform, type KaneTier } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { PlatformIcon } from '@/components/social-icons'
+import { kaneI18n } from '@/i18n/kane'
 import { cn } from '@/lib/utils'
 import { TIER_CLASS } from './kane-api'
 
@@ -10,8 +11,9 @@ export function TierChip({ tier, className }: { tier: KaneTier; className?: stri
 }
 
 export function PlatformDots({ platforms }: { platforms: KanePlatform[] }) {
+  const t = kaneI18n.useT()
   return (
-    <div className="flex flex-wrap gap-1" aria-label={`Nền tảng: ${platforms.join(', ')}`}>
+    <div className="flex flex-wrap gap-1" aria-label={t('common.platformsAria', { list: platforms.join(', ') })}>
       {KANE_PLATFORMS.filter((p) => platforms.includes(p)).map((p) => (
         <span key={p} title={p} className="inline-flex size-6 items-center justify-center rounded bg-muted"><PlatformIcon platform={p} colored className="size-3.5" /></span>
       ))}
@@ -22,16 +24,16 @@ export function PlatformDots({ platforms }: { platforms: KanePlatform[] }) {
 export function Chip({ children, tone = 'muted', title }: { children: ReactNode; tone?: 'muted' | 'warn' | 'ok' | 'info'; title?: string }) {
   const t = {
     muted: '',
-    warn: 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
-    ok: 'border-transparent bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200',
-    info: 'border-transparent bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200',
+    warn: 'border-warn-border bg-warn text-warn-foreground',
+    ok: 'border-transparent bg-ok text-ok-foreground',
+    info: 'border-transparent bg-tint text-tint-foreground',
   }[tone]
   return <Badge variant={tone === 'muted' ? 'secondary' : 'outline'} title={title} className={cn('font-normal', t)}>{children}</Badge>
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+    <div className="space-y-2 rounded-[14px] border border-dashed bg-card px-4 py-10 text-center text-sm text-muted-foreground">
       <p className="font-medium text-foreground">{title}</p>
       {children}
     </div>
@@ -44,4 +46,4 @@ export function scoreClass(total: number, min: number | undefined) {
   return 'text-red-700 dark:text-red-400'
 }
 
-export const ControlClass = 'h-9 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
+export const ControlClass = 'h-9 rounded-[10px] border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'

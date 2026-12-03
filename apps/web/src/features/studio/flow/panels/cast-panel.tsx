@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { studioI18n } from '@/i18n/studio'
 import { FLOW_KEYS, errText, flowApi, mediaUrl, useFlowOutputs } from '../flow-api'
 import { ActionBar, Block, Field, MediaSlot, More, PanelHead, Seg } from '../ui'
 import { readVoicePref } from './voices-panel'
@@ -28,13 +29,14 @@ function useCast() {
 }
 
 function EditDialog({ name, onClose }: { name: string | null; onClose: () => void }) {
+  const t = studioI18n.useT()
   const qc = useQueryClient()
   const [change, setChange] = useState('')
   const [look, setLook] = useState('')
   const edit = useMutation({
     mutationFn: () => flowApi.call('character_edit', { name, change: change.trim() || undefined, look: look.trim() || undefined }),
     onSuccess: () => {
-      toast.success('Đã cập nhật nhân vật.')
+      toast.success(t('flow.cast.updatedToast'))
       setChange(''); setLook(''); onClose()
       void qc.invalidateQueries({ queryKey: FLOW_KEYS.characters }); void qc.invalidateQueries({ queryKey: FLOW_KEYS.outputs })
     },
@@ -44,22 +46,22 @@ function EditDialog({ name, onClose }: { name: string | null; onClose: () => voi
     <Dialog open={!!name} onOpenChange={(o) => { if (!o && !edit.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Sửa ngoại hình: {name}</DialogTitle>
-          <DialogDescription>Flow vẽ lại chân dung, miễn phí, có thể mất vài phút.</DialogDescription>
+          <DialogTitle>{t('flow.cast.editTitle', { name: name ?? '' })}</DialogTitle>
+          <DialogDescription>{t('flow.cast.editDesc')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="cast-edit-change">Muốn đổi gì</Label>
-            <Textarea id="cast-edit-change" value={change} onChange={(e) => setChange(e.target.value)} maxLength={600} rows={3} placeholder="Ví dụ: đổi áo khoác thành màu đỏ, giữ nguyên mọi thứ khác" />
+            <Label htmlFor="cast-edit-change">{t('flow.cast.editChangeLabel')}</Label>
+            <Textarea id="cast-edit-change" value={change} onChange={(e) => setChange(e.target.value)} maxLength={600} rows={3} placeholder={t('flow.cast.editChangePlaceholder')} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cast-edit-look">Mô tả mới đầy đủ (không bắt buộc)</Label>
-            <Textarea id="cast-edit-look" value={look} onChange={(e) => setLook(e.target.value)} maxLength={1500} rows={3} placeholder="Tả cả nhân vật sau khi đổi" />
+            <Label htmlFor="cast-edit-look">{t('flow.cast.editLookLabel')}</Label>
+            <Textarea id="cast-edit-look" value={look} onChange={(e) => setLook(e.target.value)} maxLength={1500} rows={3} placeholder={t('flow.cast.editLookPlaceholder')} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" disabled={edit.isPending} onClick={onClose}>Thôi</Button>
-          <Button disabled={edit.isPending} onClick={() => edit.mutate()}>{edit.isPending ? <><Loader2 className="animate-spin" /> Đang vẽ lại…</> : 'Lưu thay đổi'}</Button>
+          <Button variant="outline" disabled={edit.isPending} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button disabled={edit.isPending} onClick={() => edit.mutate()}>{edit.isPending ? <><Loader2 className="animate-spin" /> {t('flow.cast.redrawing')}</> : t('flow.cast.saveChanges')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -67,6 +69,7 @@ function EditDialog({ name, onClose }: { name: string | null; onClose: () => voi
 }
 
 export function CastPanel() {
+  const t = studioI18n.useT()
   const qc = useQueryClient()
   const { chars, portrait } = useCast()
   const voices = useQuery({ queryKey: FLOW_KEYS.voices, queryFn: () => flowApi.call<Voices>('voices'), retry: false })
@@ -90,29 +93,29 @@ export function CastPanel() {
       voice: voice === NO_VOICE ? undefined : voice,
     }),
     onSuccess: (r) => {
-      toast.success(`Đã tạo nhân vật ${r.name}.`)
+      toast.success(t('flow.cast.createdToast', { name: r.name }))
       setName(''); setDescribe(''); setImage(''); setLook(''); setPersonality('')
       void qc.invalidateQueries({ queryKey: FLOW_KEYS.characters }); void qc.invalidateQueries({ queryKey: FLOW_KEYS.outputs })
     },
     onError: (e) => toast.error(errText(e)),
   })
   const submit = () => {
-    if (!name.trim()) return toast.error('Hãy đặt tên cho nhân vật.')
-    if (byImage ? !image : !describe.trim()) return toast.error(byImage ? 'Hãy chọn một ảnh.' : 'Hãy mô tả nhân vật.')
+    if (!name.trim()) return toast.error(t('flow.cast.needName'))
+    if (byImage ? !image : !describe.trim()) return toast.error(byImage ? t('flow.cast.needImage') : t('flow.cast.needDescribe'))
     create.mutate()
   }
 
   const list = chars.data ?? []
   return (
     <div className="space-y-4">
-      <PanelHead icon={<Users />} title="Nhân vật" tag="Miễn phí" tagTone="free"
-        desc="Nhân vật thuộc dự án Flow đang mở, dùng lại giữa các cảnh."
-        right={<Button type="button" size="icon" variant="ghost" aria-label="Tải lại danh sách" onClick={() => void chars.refetch()} disabled={chars.isFetching}><RefreshCw className={chars.isFetching ? 'animate-spin' : ''} /></Button>} />
+      <PanelHead icon={<Users />} title={t('flow.cast.title')} tag={t('flow.cast.free')} tagTone="free"
+        desc={t('flow.cast.desc')}
+        right={<Button type="button" size="icon" variant="ghost" aria-label={t('flow.cast.reloadAria')} onClick={() => void chars.refetch()} disabled={chars.isFetching}><RefreshCw className={chars.isFetching ? 'animate-spin' : ''} /></Button>} />
 
-      <Block title="Nhân vật đã có">
-        {chars.isLoading ? <p className="text-sm text-muted-foreground">Đang tải…</p> : null}
+      <Block title={t('flow.cast.existing')}>
+        {chars.isLoading ? <p className="text-sm text-muted-foreground">{t('common.loading')}</p> : null}
         {chars.isError ? <p className="text-sm text-destructive">{errText(chars.error)}</p> : null}
-        {chars.data && !list.length ? <p className="text-sm text-muted-foreground">Chưa có nhân vật nào.</p> : null}
+        {chars.data && !list.length ? <p className="text-sm text-muted-foreground">{t('flow.cast.empty')}</p> : null}
         {list.length ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {list.map((c) => {
@@ -123,7 +126,7 @@ export function CastPanel() {
                     : <div className="aspect-square w-full rounded-lg border bg-muted" aria-hidden />}
                   <div className="flex items-center gap-1">
                     <p className="min-w-0 flex-1 truncate text-sm font-medium" title={c.use_as}>{c.name}</p>
-                    <Button size="icon" variant="ghost" className="size-7" aria-label={`Sửa ${c.name}`} onClick={() => setEditing(c.name)}><Pencil /></Button>
+                    <Button size="icon" variant="ghost" className="size-7" aria-label={t('flow.cast.editAria', { name: c.name })} onClick={() => setEditing(c.name)}><Pencil /></Button>
                   </div>
                 </li>
               )
@@ -132,30 +135,30 @@ export function CastPanel() {
         ) : null}
       </Block>
 
-      <Block title="Tạo nhân vật"
-        aside={<Seg value={from} onChange={setFrom} options={[{ value: 'describe', label: 'Từ mô tả' }, { value: 'image', label: 'Từ ảnh' }]} />}>
+      <Block title={t('flow.cast.createTitle')}
+        aside={<Seg value={from} onChange={setFrom} options={[{ value: 'describe', label: t('flow.cast.fromDescribe') }, { value: 'image', label: t('flow.cast.fromImage') }]} />}>
         {byImage ? (
           <div className="flex flex-wrap items-start gap-3">
-            <MediaSlot label="Ảnh nhân vật" size="lg" allowAsset value={image} onChange={setImage} />
-            <Textarea rows={3} value={look} onChange={(e) => setLook(e.target.value)} maxLength={1200} aria-label="Người trong ảnh trông thế nào"
-              placeholder="Tả những gì thấy trong ảnh: mặt, tóc, quần áo" className="min-w-0 flex-1 basis-48" />
+            <MediaSlot label={t('flow.cast.imageSlot')} size="lg" allowAsset value={image} onChange={setImage} />
+            <Textarea rows={3} value={look} onChange={(e) => setLook(e.target.value)} maxLength={1200} aria-label={t('flow.cast.lookAria')}
+              placeholder={t('flow.cast.lookPlaceholder')} className="min-w-0 flex-1 basis-48" />
           </div>
         ) : (
-          <Textarea rows={3} value={describe} onChange={(e) => setDescribe(e.target.value)} maxLength={1200} aria-label="Mô tả ngoại hình"
-            placeholder="Cô gái 25 tuổi, tóc dài đen, áo len màu kem" />
+          <Textarea rows={3} value={describe} onChange={(e) => setDescribe(e.target.value)} maxLength={1200} aria-label={t('flow.cast.describeAria')}
+            placeholder={t('flow.cast.describePlaceholder')} />
         )}
-        <Field label="Tên" htmlFor="cast-name">
-          <Input id="cast-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Ví dụ: Maya" />
+        <Field label={t('flow.cast.nameLabel')} htmlFor="cast-name">
+          <Input id="cast-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={t('flow.cast.namePlaceholder')} />
         </Field>
         <More>
-          <Field label="Tính cách" htmlFor="cast-personality">
-            <Input id="cast-personality" value={personality} onChange={(e) => setPersonality(e.target.value)} maxLength={500} placeholder="Vui tính, hay nói nhanh" />
+          <Field label={t('flow.cast.personalityLabel')} htmlFor="cast-personality">
+            <Input id="cast-personality" value={personality} onChange={(e) => setPersonality(e.target.value)} maxLength={500} placeholder={t('flow.cast.personalityPlaceholder')} />
           </Field>
-          <Field label="Giọng của Flow" htmlFor="cast-voice">
+          <Field label={t('flow.cast.voiceLabel')} htmlFor="cast-voice">
             <Select value={voice} onValueChange={setVoice}>
               <SelectTrigger id="cast-voice" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_VOICE}>Không chọn</SelectItem>
+                <SelectItem value={NO_VOICE}>{t('common.none')}</SelectItem>
                 {(voices.data?.gemini ?? []).map((v) => <SelectItem key={v.name} value={v.name}>{v.name} ({v.description})</SelectItem>)}
               </SelectContent>
             </Select>
@@ -163,9 +166,9 @@ export function CastPanel() {
         </More>
       </Block>
 
-      <ActionBar big="0 credit" sub={create.isPending ? 'Flow đang vẽ, có thể mất vài phút…' : 'Flow vẽ chân dung miễn phí.'}>
+      <ActionBar big={t('flow.cast.zeroCredit')} sub={create.isPending ? t('flow.cast.drawingSub') : t('flow.cast.freeSub')}>
         <Button type="button" onClick={submit} disabled={create.isPending}>
-          {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />} Tạo nhân vật
+          {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />} {t('flow.cast.createBtn')}
         </Button>
       </ActionBar>
 

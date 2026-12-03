@@ -18,6 +18,8 @@ export interface VideoIn {
   shares?: number | null;
   description?: string | null;
   durationS?: number | null;
+  /** Bài là video (true) hay chữ/ảnh (false); undefined = nguồn không nói. */
+  isVideo?: boolean;
   /** Số người theo dõi của kênh (nếu nguồn có kèm). */
   channelFollowers?: number | null;
   /** Tên hiển thị của kênh/trang (nếu nguồn có kèm). */

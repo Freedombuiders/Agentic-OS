@@ -62,6 +62,9 @@ tay** (công cụ không bao giờ gõ mật khẩu), mở hoặc tạo một d�
 - **Không** mở thêm kết nối CDP vào Chrome của Flow (cổng 9333) trong lúc đang tải file: kết nối thứ hai làm hỏng thư mục tải
   của Chrome (xem `vendor/flow-mcp/CLAUDE.md`). Lần test 03/12 một ảnh lỗi bước tải có lẽ vì vậy; `flow_download` lấy lại miễn phí.
 - Clip đã tạo mà chưa về máy thì **không tạo lại**: bot dùng `flow_download` để tải lại miễn phí.
+- Giọng Google (nghe thử, `flow_narrate` engine gemini) dùng khung prompt đạo diễn (hồ sơ giọng · ghi chú đạo diễn · lời thoại),
+  mặc định nhịp video ngắn (bản vá `[AIOS]` trong `vendor/flow-mcp/src/gemini.ts`). Đo 03/12 trên câu mẫu 22 âm tiết: từ ~2 lên
+  3,8–4,8 âm tiết/giây; khung tiêu đề không bị đọc thành tiếng.
 - Lỡ đóng cửa sổ Chrome của Flow: flow-mcp tự mở lại trang Flow (bản vá `[AIOS]` trong `vendor/flow-mcp/src/chrome.ts`), nhưng
   ở trang chủ: mở lại dự án (hoặc tạo mới ở tab Kết nối) trước khi bot tạo tiếp.
 - Cập nhật flow-mcp: `git pull` trong `vendor/flow-mcp` (giữ các chỗ `[AIOS]`), `npm install && npm run build`, ghi commit vào `UPSTREAM_COMMIT`,

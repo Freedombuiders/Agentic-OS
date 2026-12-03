@@ -57,6 +57,7 @@ function setup(o: Opts = {}) {
       if (cmd === 'tesseract') return { code: 0, stdout: args[0] === '--list-langs' ? 'List\neng\nvie\n' : 'CHỮ TRÊN HÌNH\nx\n', stderr: '' };
       return { code: 1, stdout: '', stderr: '' };
     },
+    fetchImage: async (_url, file) => { fs.writeFileSync(file, 'img'); return true },
     runBot: async (_c, input) => {
       o.onBotPrompt?.(input.prompt);
       if (o.botFail) return { ok: false, code: 'DAILY_CAP', error: 'Hết lượt' };
@@ -103,6 +104,25 @@ describe('AnalysisQueue', () => {
     expect(s.q.get('youtube:a')).toMatchObject({ status: 'done', transcript: 'Nội dung bài chữ', transcriptSource: 'none', cuts: null, ocrText: null });
     expect(s.calls).not.toContain('yt-dlp');
     expect(s.calls).not.toContain('ffmpeg');
+  });
+
+  it('bài viết có ảnh: lời hệ thống kiểu bài viết, đọc chữ trên ảnh', async () => {
+    let prompt = '';
+    const s = setup({ onBotPrompt: (p) => { prompt = p } });
+    s.db.prepare("UPDATE dream_videos SET platform='linkedin', is_video=0, thumbnail='https://media.licdn.com/a.jpg', description='Bài có ảnh' WHERE id='youtube:a'").run();
+    s.q.enqueue('youtube:a', 'manual');
+    await s.q.waitIdle();
+    expect(s.q.get('youtube:a')).toMatchObject({ status: 'done', transcript: 'Bài có ảnh', ocrText: 'CHỮ TRÊN HÌNH' });
+    expect(prompt).toContain('Phân tích bài viết sau');
+    expect(s.calls).not.toContain('yt-dlp');
+  });
+
+  it('video LinkedIn (is_video=1) thì tải video như thường', async () => {
+    const s = setup();
+    s.db.prepare("UPDATE dream_videos SET platform='linkedin', is_video=1 WHERE id='youtube:a'").run();
+    s.q.enqueue('youtube:a', 'manual');
+    await s.q.waitIdle();
+    expect(s.calls).toContain('yt-dlp');
   });
 
   it('không phụ đề thì dùng whisper', async () => {

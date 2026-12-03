@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { ArrowLeft, Building2, Mail, MessageCircle, Phone, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CrmContact, CrmContactInput, CrmLifecycle } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -12,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { crmApi, useContact, useCrmMutation, useCrmSettings } from '../../crm-api'
 import { crmHref } from '../../routes'
 import { normPhone } from '../../lib/format'
+import { sourceLabel } from '../../lib/labels'
 import {
   ActivityTimeline,
   CompanyPicker,
@@ -32,6 +35,8 @@ type Draft = Pick<CrmContact, 'name' | 'phone' | 'email' | 'zalo' | 'position' |
 const draftOf = (c: CrmContact): Draft => ({ name: c.name, phone: c.phone, email: c.email, zalo: c.zalo, position: c.position, companyId: c.companyId, source: c.source, owner: c.owner, tags: c.tags, address: c.address, birthday: c.birthday, gender: c.gender, website: c.website, notes: c.notes, custom: c.custom })
 
 export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number | null) => void }) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const q = useContact(id)
   const { settings } = useCrmSettings()
   const confirm = useConfirm()
@@ -40,9 +45,9 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
   const [merge, setMerge] = useState<CrmContact | null>(null)
   const [keep, setKeep] = useState<'this' | 'other'>('this')
   const upd = useCrmMutation(crmApi.updateContact)
-  const del = useCrmMutation(crmApi.deleteContact, { success: 'Đã xoá khách (có thể khôi phục).' })
-  const restore = useCrmMutation(crmApi.restoreContact, { success: 'Đã khôi phục.' })
-  const mergeM = useCrmMutation(crmApi.mergeContacts, { success: 'Đã gộp khách.' })
+  const del = useCrmMutation(crmApi.deleteContact, { success: t('contacts.deletedToast') })
+  const restore = useCrmMutation(crmApi.restoreContact, { success: t('common.restored') })
+  const mergeM = useCrmMutation(crmApi.mergeContacts, { success: t('contacts.mergedToast') })
 
   const d = q.data
   const version = d?.contact.updatedAt
@@ -53,20 +58,20 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
 
   const back = (
     <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => onOpen(null)}>
-      <ArrowLeft /> Danh sách
+      <ArrowLeft /> {t('common.list')}
     </Button>
   )
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Đang tải hồ sơ…</p>
-  if (q.isError || !d || !draft) return <div className="space-y-2">{back}<Callout tone="danger">Không tải được hồ sơ khách{q.error instanceof Error ? `: ${q.error.message}` : '.'}</Callout></div>
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">{t('contacts.loadingProfile')}</p>
+  if (q.isError || !d || !draft) return <div className="space-y-2">{back}<Callout tone="danger">{t('contacts.loadOneError')}{q.error instanceof Error ? `: ${q.error.message}` : '.'}</Callout></div>
 
   const c = d.contact
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(c))
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v })
   const save = () => {
-    if (!draft.name.trim()) return toast.error('Tên không được để trống.')
-    upd.mutate([id, draft as CrmContactInput], { onSuccess: () => toast.success('Đã lưu.') })
+    if (!draft.name.trim()) return toast.error(t('contacts.nameRequiredToast'))
+    upd.mutate([id, draft as CrmContactInput], { onSuccess: () => toast.success(t('common.saved')) })
   }
-  const setLifecycle = (lifecycle: CrmLifecycle) => upd.mutate([id, { lifecycle }], { onSuccess: () => toast.success('Đã đổi vòng đời.') })
+  const setLifecycle = (lifecycle: CrmLifecycle) => upd.mutate([id, { lifecycle }], { onSuccess: () => toast.success(t('contacts.lifecycleUpdated')) })
   const zaloNum = normPhone(c.zalo || c.phone)
   const deleted = !!c.deletedAt
 
@@ -87,9 +92,9 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       {back}
       {deleted && (
         <Callout tone="warn" className="flex items-center justify-between gap-2">
-          <span>Khách này đã bị xoá.</span>
+          <span>{t('contacts.deletedBanner')}</span>
           <Button size="sm" variant="outline" onClick={() => restore.mutate([id])}>
-            <RotateCcw /> Khôi phục
+            <RotateCcw /> {t('common.restore')}
           </Button>
         </Callout>
       )}
@@ -122,41 +127,41 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
             </div>
           </div>
           <div className="w-40 shrink-0 space-y-1">
-            <Label className="text-xs">Vòng đời</Label>
+            <Label className="text-xs">{t('field.lifecycle')}</Label>
             <LifecycleSelect value={c.lifecycle} onChange={setLifecycle} />
           </div>
         </div>
       </Section>
 
       <Section
-        title="Thông tin"
+        title={t('common.details')}
         actions={
           <>
-            {dirty && <span className="self-center text-xs text-amber-600">Có thay đổi chưa lưu</span>}
+            {dirty && <span className="self-center text-xs text-amber-600">{t('common.unsavedChanges')}</span>}
             <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => setDraft(draftOf(c))}>
-              Hoàn tác
+              {t('common.undo')}
             </Button>
             <Button size="sm" disabled={!dirty || upd.isPending} onClick={save}>
-              Lưu
+              {t('common.save')}
             </Button>
           </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Tên *"><Input value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
-          <FormField label="Chức vụ"><Input value={draft.position} onChange={(e) => set('position', e.target.value)} /></FormField>
-          <FormField label="Số điện thoại"><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" /></FormField>
-          <FormField label="Email"><Input value={draft.email} onChange={(e) => set('email', e.target.value)} type="email" /></FormField>
-          <FormField label="Zalo"><Input value={draft.zalo} onChange={(e) => set('zalo', e.target.value)} placeholder="Trống = dùng SĐT" /></FormField>
-          <FormField label="Công ty"><CompanyPicker value={draft.companyId} onChange={(v) => set('companyId', v)} /></FormField>
-          <FormField label="Nguồn"><ComboInput value={draft.source} onChange={(v) => set('source', v)} options={settings.sources} /></FormField>
-          <FormField label="Người phụ trách"><OwnerPicker value={draft.owner} onChange={(v) => set('owner', v)} placeholder="" /></FormField>
-          <FormField label="Ngày sinh (YYYY-MM-DD hoặc năm)"><Input value={draft.birthday} onChange={(e) => set('birthday', e.target.value)} /></FormField>
-          <FormField label="Giới tính"><ComboInput value={draft.gender} onChange={(v) => set('gender', v)} options={['Nam', 'Nữ', 'Khác']} /></FormField>
-          <FormField label="Website"><Input value={draft.website} onChange={(e) => set('website', e.target.value)} /></FormField>
-          <FormField label="Địa chỉ"><Input value={draft.address} onChange={(e) => set('address', e.target.value)} /></FormField>
-          <FormField label="Nhãn" wide><TagsInput value={draft.tags} onChange={(v) => set('tags', v)} /></FormField>
-          <FormField label="Ghi chú chung" wide><Textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} /></FormField>
+          <FormField label={t('field.nameRequired')}><Input value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
+          <FormField label={t('field.position')}><Input value={draft.position} onChange={(e) => set('position', e.target.value)} /></FormField>
+          <FormField label={t('field.phone')}><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" /></FormField>
+          <FormField label={t('field.email')}><Input value={draft.email} onChange={(e) => set('email', e.target.value)} type="email" /></FormField>
+          <FormField label={t('field.zalo')}><Input value={draft.zalo} onChange={(e) => set('zalo', e.target.value)} placeholder={t('contacts.zaloEmptyPhone')} /></FormField>
+          <FormField label={t('field.company')}><CompanyPicker value={draft.companyId} onChange={(v) => set('companyId', v)} /></FormField>
+          <FormField label={t('field.source')}><ComboInput value={draft.source} onChange={(v) => set('source', v)} options={settings.sources.map((s) => sourceLabel(s, locale))} /></FormField>
+          <FormField label={t('field.owner')}><OwnerPicker value={draft.owner} onChange={(v) => set('owner', v)} placeholder="" /></FormField>
+          <FormField label={t('field.birthdayHint')}><Input value={draft.birthday} onChange={(e) => set('birthday', e.target.value)} /></FormField>
+          <FormField label={t('field.gender')}><ComboInput value={draft.gender} onChange={(v) => set('gender', v)} options={[t('field.genderMale'), t('field.genderFemale'), t('field.genderOther')]} /></FormField>
+          <FormField label={t('field.website')}><Input value={draft.website} onChange={(e) => set('website', e.target.value)} /></FormField>
+          <FormField label={t('field.address')}><Input value={draft.address} onChange={(e) => set('address', e.target.value)} /></FormField>
+          <FormField label={t('field.tags')} wide><TagsInput value={draft.tags} onChange={(v) => set('tags', v)} /></FormField>
+          <FormField label={t('field.notes')} wide><Textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} /></FormField>
         </div>
         <div className="mt-3">
           <CustomFieldsForm entity="contact" value={draft.custom} onChange={(v) => set('custom', v)} />
@@ -164,14 +169,14 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       </Section>
 
       <Section
-        title={`Cơ hội (${d.deals.length})`}
+        title={t('contacts.dealsSection', { count: d.deals.length })}
         actions={
           <>
             <Button size="sm" variant="outline" onClick={() => setQuickDeal(true)}>
-              <Plus /> Cơ hội
+              <Plus /> {t('field.deal')}
             </Button>
             <Button size="sm" variant="ghost" asChild>
-              <Link to={crmHref('pipeline')}>Pipeline</Link>
+              <Link to={crmHref('pipeline')}>{t('tab.pipeline')}</Link>
             </Button>
           </>
         }
@@ -183,26 +188,26 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       </Section>
 
       <Section
-        title={`Hợp đồng (${d.contracts.length})`}
+        title={t('contacts.contractsSection', { count: d.contracts.length })}
         actions={
           <Button size="sm" variant="ghost" asChild>
-            <Link to={crmHref('hop-dong')}>Tab Hợp đồng</Link>
+            <Link to={crmHref('hop-dong')}>{t('contacts.contractsTab')}</Link>
           </Button>
         }
       >
         <ContractList contracts={d.contracts} />
       </Section>
 
-      <Section title="Việc cần làm">
+      <Section title={t('common.todos')}>
         <TaskList query={{ contactId: id }} />
       </Section>
 
-      <Section title="Dòng thời gian">
+      <Section title={t('common.timeline')}>
         <ActivityTimeline contactId={id} />
       </Section>
 
       {d.duplicates.length > 0 && (
-        <Section title="Có thể trùng" description="Cùng SĐT hoặc email với khách khác.">
+        <Section title={t('contacts.duplicatesTitle')} description={t('contacts.duplicatesDesc')}>
           <ul className="divide-y rounded-lg border text-sm">
             {d.duplicates.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
@@ -210,7 +215,7 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
                   {o.name} <span className="text-xs text-muted-foreground">{[o.phone, o.email].filter(Boolean).join(' · ')}</span>
                 </button>
                 <Button size="sm" variant="outline" onClick={() => { setKeep('this'); setMerge(o) }}>
-                  Gộp
+                  {t('contacts.merge')}
                 </Button>
               </li>
             ))}
@@ -224,11 +229,11 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
             variant="outline"
             className="text-destructive"
             onClick={async () => {
-              if (await confirm.ask({ title: `Xoá khách “${c.name}”?`, description: 'Khách được xoá mềm, có thể khôi phục từ bộ lọc “Đã xoá”.', danger: true, confirmText: 'Xoá' }))
+              if (await confirm.ask({ title: t('contacts.deleteTitle', { name: c.name }), description: t('contacts.deleteDesc'), danger: true, confirmText: t('common.delete') }))
                 del.mutate([id], { onSuccess: () => onOpen(null) })
             }}
           >
-            <Trash2 /> Xoá khách
+            <Trash2 /> {t('contacts.deleteBtn')}
           </Button>
         </div>
       )}
@@ -236,8 +241,8 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       <Dialog open={!!merge} onOpenChange={(o) => !o && setMerge(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Gộp hai khách</DialogTitle>
-            <DialogDescription>Chọn hồ sơ giữ lại. Hoạt động, cơ hội, hợp đồng, việc của khách còn lại sẽ chuyển sang hồ sơ giữ.</DialogDescription>
+            <DialogTitle>{t('contacts.mergeTitle')}</DialogTitle>
+            <DialogDescription>{t('contacts.mergeDesc')}</DialogDescription>
           </DialogHeader>
           {merge && (
             <div className="space-y-2 text-sm">
@@ -245,16 +250,16 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
                 <label key={k} className="flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 has-[:checked]:border-primary">
                   <input type="radio" name="keep" checked={keep === k} onChange={() => setKeep(k)} className="mt-1" />
                   <span>
-                    <span className="font-medium">Giữ {x.name}</span>
-                    <span className="block text-xs text-muted-foreground">{[x.phone, x.email, x.companyName].filter(Boolean).join(' · ') || 'Chưa có liên hệ'}</span>
+                    <span className="font-medium">{t('contacts.keepProfile', { name: x.name })}</span>
+                    <span className="block text-xs text-muted-foreground">{[x.phone, x.email, x.companyName].filter(Boolean).join(' · ') || t('contacts.noContactInfo')}</span>
                   </span>
                 </label>
               ))}
             </div>
           )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setMerge(null)}>Huỷ</Button>
-            <Button disabled={mergeM.isPending} onClick={doMerge}>Xác nhận gộp</Button>
+            <Button variant="ghost" onClick={() => setMerge(null)}>{t('common.cancel')}</Button>
+            <Button disabled={mergeM.isPending} onClick={doMerge}>{t('contacts.confirmMerge')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

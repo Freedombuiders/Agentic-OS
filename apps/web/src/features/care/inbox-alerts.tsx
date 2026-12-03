@@ -1,45 +1,39 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangle } from 'lucide-react'
+import { careI18n } from '@/i18n/care'
 import { useAccounts, useOverview } from './care-api'
-import { CONNECTION, nickName } from './nick-utils'
+import { nickName } from './nick-utils'
 import { ZaloLoginDialog } from './zalo-login-dialog'
 
 /** Dòng cảnh báo mảnh trên hộp thư: chỉ hiện khi có việc cần làm (nick rớt, khoá gửi, chưa có bot, chưa có nick). */
 export function InboxAlerts() {
+  const t = careI18n.useT()
   const accounts = useAccounts()
   const overview = useOverview()
   const [loginOpen, setLoginOpen] = useState(false)
   const list = accounts.data?.accounts ?? []
-  const down = list.filter((a) => a.connection === 'need-login' || a.connection === 'disconnected')
   const locked = list.filter((a) => a.lockedReason)
   const none = accounts.isSuccess && list.length === 0
-  if (!none && down.length === 0 && locked.length === 0 && !overview.data?.botMissing) return null
+  if (!none && locked.length === 0 && !overview.data?.botMissing) return null
   return (
-    <div className="space-y-1 border-b bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
+    <div className="shrink-0 space-y-1 rounded-[14px] border border-warn-border bg-warn px-4 py-2 text-xs text-warn-foreground">
       {none ? (
         <p className="flex items-center gap-1.5">
           <AlertTriangle className="size-3.5" />
-          Chưa có nick Zalo nào. <button type="button" className="font-medium underline" onClick={() => setLoginOpen(true)}>Quét QR đăng nhập</button>
+          {t('alert.noAccount')} <button type="button" className="font-medium underline" onClick={() => setLoginOpen(true)}>{t('alert.scanQr')}</button>
         </p>
       ) : null}
-      {down.map((a) => (
-        <p key={a.id} className="flex items-center gap-1.5 text-red-700 dark:text-red-300">
-          <AlertTriangle className="size-3.5" />
-          {nickName(a)}: {CONNECTION[a.connection].text}.
-          {a.connection === 'need-login' ? <button type="button" className="font-medium underline" onClick={() => setLoginOpen(true)}>Quét QR lại</button> : null}
-        </p>
-      ))}
       {locked.map((a) => (
-        <p key={a.id} className="flex items-center gap-1.5 text-red-700 dark:text-red-300">
+        <p key={a.id} className="flex items-center gap-1.5 text-destructive">
           <AlertTriangle className="size-3.5" />
-          {nickName(a)} đã khoá gửi: {a.lockedReason}
+          {t('alert.sendingLocked', { name: nickName(a), reason: a.lockedReason ?? '' })}
         </p>
       ))}
       {overview.data?.botMissing ? (
         <p className="flex items-center gap-1.5">
           <AlertTriangle className="size-3.5" />
-          Chưa có Bot CSKH nên chưa soạn nháp được. <Link to="/care?tab=bots" className="font-medium underline">Chọn bot</Link>
+          {t('alert.noBot')} <Link to="/care?tab=bots" className="font-medium underline">{t('alert.pickBot')}</Link>
         </p>
       ) : null}
       <ZaloLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />

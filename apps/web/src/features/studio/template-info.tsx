@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { StudioTemplate, StudioTemplateDetail } from '@aios/shared'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Thumb } from './thumb'
+import { RunsOn, useBotNames } from './runs-on'
+import { studioI18n } from '@/i18n/studio'
 
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -17,13 +20,24 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 
 /** Tóm tắt mẫu + gợi ý nội dung (hợp với gì, các ô, mô tả đầy đủ). */
 export function TemplateInfo({ t, detail, loading, count }: { t: StudioTemplate; detail?: StudioTemplateDetail; loading: boolean; count: number }) {
+  const tr = studioI18n.useT()
+  const botName = useBotNames()[t.kind]
   return (
     <div className="space-y-3">
       <div className="flex gap-3">
-        <img src={t.thumbUrl} alt="" className="h-28 w-16 shrink-0 rounded-md border object-cover" />
-        <div className="min-w-0">
-          <p className="font-medium">{count > 1 ? `${count} mẫu đã chọn` : t.name}</p>
-          <p className="text-sm text-muted-foreground">{count > 1 ? `Mỗi mẫu ra một video. Mẫu đầu: ${t.name}.` : t.blurb}</p>
+        {t.previewUrl && count === 1 ? (
+          // video demo: bấm để có tiếng/tua; poster là ảnh mẫu
+          <video key={t.previewUrl} src={t.previewUrl} poster={t.thumbUrl} autoPlay muted loop playsInline controls preload="metadata" className="aspect-[9/16] w-36 shrink-0 rounded-md border bg-black object-cover" />
+        ) : (
+          <Thumb src={t.thumbUrl} name={t.name} compact className="h-28 w-16 shrink-0 rounded-md border" />
+        )}
+        <div className="min-w-0 space-y-2">
+          <p className="font-medium">{count > 1 ? tr('tpl.selectedCount', { count }) : t.name}</p>
+          <p className="text-sm text-muted-foreground">{count > 1 ? tr('tpl.multiHint', { name: t.name }) : t.blurb}</p>
+          <div>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{tr('tpl.runsOn')}</p>
+            <RunsOn t={t} botName={botName} />
+          </div>
         </div>
       </div>
       {count === 1 && loading ? <Skeleton className="h-16 w-full" /> : null}
@@ -31,24 +45,24 @@ export function TemplateInfo({ t, detail, loading, count }: { t: StudioTemplate;
         <>
           {detail.fits.length ? (
             <div>
-              <p className="mb-1 text-sm font-medium">Hợp với</p>
+              <p className="mb-1 text-sm font-medium">{tr('tpl.goodFor')}</p>
               <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">{detail.fits.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
           ) : null}
           {detail.slots.length ? (
-            <Fold title="Các ô nội dung của mẫu">
+            <Fold title={tr('tpl.slots')}>
               <ul className="space-y-1.5">
                 {detail.slots.map((s) => (
                   <li key={s.name}>
                     <span className="font-medium">{s.name}</span>
-                    <span className="text-xs text-muted-foreground"> · {s.required ? 'bắt buộc' : 'không bắt buộc'}{s.limit ? ` · ${s.limit}` : ''}</span>
-                    {s.example ? <p className="text-xs text-muted-foreground">Ví dụ: {s.example}</p> : null}
+                    <span className="text-xs text-muted-foreground"> · {s.required ? tr('tpl.required') : tr('tpl.optional')}{s.limit ? ` · ${s.limit}` : ''}</span>
+                    {s.example ? <p className="text-xs text-muted-foreground">{tr('tpl.example', { example: s.example })}</p> : null}
                   </li>
                 ))}
               </ul>
             </Fold>
           ) : null}
-          {detail.guidance ? <Fold title="Xem mô tả mẫu đầy đủ"><pre className="max-h-80 overflow-auto whitespace-pre-wrap text-xs">{detail.guidance}</pre></Fold> : null}
+          {detail.guidance ? <Fold title={tr('tpl.fullDesc')}><pre className="max-h-80 overflow-auto whitespace-pre-wrap text-xs">{detail.guidance}</pre></Fold> : null}
         </>
       ) : null}
     </div>

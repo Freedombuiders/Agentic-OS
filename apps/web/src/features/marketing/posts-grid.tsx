@@ -8,12 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { intlLocale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
 import { GradeBadge, PlatformBadge, fbHref, isVerticalPost, isVideoPost, displayTitle, postTime, useChMap, type ChMeta } from './post-ui'
 import { ErrorCard, PlatformAvatar } from './mkt-common'
 import { PostsTable } from './posts-table'
 import type { Milestone } from './channel-api'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { POST_STATUS_LABEL, fmtCompact, fmtDateTime, fmtDuration, useChannels, usePosts } from './marketing-api'
+import { POST_STATUS_LABEL, postStatusLabel, fmtCompact, fmtDateTime, fmtDuration, useChannels, usePosts } from './marketing-api'
 
 export const isBad = (p: MktPost) => p.status === 'failed' || p.status === 'missed'
 
@@ -24,6 +26,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: 'star' }) 
 }
 
 function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPost) => void }) {
+  const t = marketingI18n.useT()
   const vertical = isVerticalPost(p)
   const video = isVideoPost(p) || vertical
   const a = p.analysis?.status === 'done' ? p.analysis : null
@@ -31,12 +34,12 @@ function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
   const href = p.permalink ? fbHref(p) ?? p.permalink : null
   return (
     <div className="group min-w-0">
-      <div className={`relative overflow-hidden rounded-lg border ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : meta.color.tint}`}>
-        <button type="button" onClick={() => onOpen(p)} aria-label="Xem bài" className="absolute inset-0 text-left">
+      <div className={`relative overflow-hidden rounded-[10px] border ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : meta.color.tint}`}>
+        <button type="button" onClick={() => onOpen(p)} aria-label={t('posts.viewPostAria')} className="absolute inset-0 text-left">
           {p.thumbnailUrl ? (
             <img src={p.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform group-hover:scale-[1.02]" />
           ) : !video ? (
-            <span className="line-clamp-8 block whitespace-pre-wrap break-words p-3 pt-9 text-xs text-foreground/80">{p.text || '(Không có nội dung)'}</span>
+            <span className="line-clamp-8 block whitespace-pre-wrap break-words p-3 pt-9 text-xs text-foreground/80">{p.text || t('common.noContentCap')}</span>
           ) : null}
           {video ? (
             <span className="absolute inset-0 flex items-center justify-center">
@@ -62,7 +65,7 @@ function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
             <span className="line-clamp-2 break-words">{displayTitle(p)}</span>
           </button>
           {href ? (
-            <a href={href} target="_blank" rel="noreferrer" aria-label="Mở trên Facebook" className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"><ExternalLink className="size-3.5" /></a>
+            <a href={href} target="_blank" rel="noreferrer" aria-label={t('posts.openFbAria')} className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"><ExternalLink className="size-3.5" /></a>
           ) : null}
         </div>
         <div className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -70,12 +73,12 @@ function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
           <span className="min-w-0 truncate">{meta.name}</span>
           <span className="shrink-0">· {fmtShort(postTime(p))}</span>
         </div>
-        {p.status !== 'published' ? <div className="text-[11px] text-muted-foreground">{POST_STATUS_LABEL[p.status] ?? p.status}</div> : null}
+        {p.status !== 'published' ? <div className="text-[11px] text-muted-foreground">{postStatusLabel(p.status)}</div> : null}
         {a ? (
           <div className="flex flex-wrap gap-1">
             {a.hookTypeLabel ? <Chip>{a.hookTypeLabel}</Chip> : null}
             {a.formulaLabel ? <Chip>{a.formulaLabel}</Chip> : null}
-            {a.pillar ? <Chip>Trụ {a.pillar}</Chip> : null}
+            {a.pillar ? <Chip>{t('common.pillarN', { n: a.pillar })}</Chip> : null}
             {a.hookScore != null ? <Chip tone="star"><Star className="size-2.5 fill-current" />{a.hookScore}/5</Chip> : null}
           </div>
         ) : null}
@@ -85,12 +88,13 @@ function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
 }
 
 const fmtShort = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : ''
+  iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit' }) : ''
 
-const SORTS = { new: 'Mới nhất', views: 'Nhiều view nhất', outlier: 'Vượt nền cao nhất' } as const
-type SortKey = keyof typeof SORTS
+const SORT_KEYS = { new: 'posts.sort.new', views: 'posts.sort.views', outlier: 'posts.sort.outlier' } as const
+type SortKey = keyof typeof SORT_KEYS
 
 export function PostsTab({ channel, platform, days, setChannel, onOpen }: { channel: string; platform: string; days: number; setChannel: (id: string) => void; onOpen: (p: MktPost) => void }) {
+  const t = marketingI18n.useT()
   const [params, setParams] = useSearchParams()
   const layout = params.get('layout') === 'table' ? 'table' : 'grid'
   const rawM = params.get('milestone')
@@ -103,7 +107,7 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
   const formula = params.get('formula') ?? ''
   const pillar = params.get('pillar') ?? ''
   const grade = params.get('grade') ?? ''
-  const sort: SortKey = (params.get('sort') as SortKey) in SORTS ? (params.get('sort') as SortKey) : 'new'
+  const sort: SortKey = (params.get('sort') as SortKey) in SORT_KEYS ? (params.get('sort') as SortKey) : 'new'
   const set = (k: string, v: string) =>
     setParams((p) => { const n = new URLSearchParams(p); if (!v || v === 'all' || (k === 'sort' && v === 'new')) n.delete(k); else n.set(k, v); return n }, { replace: true })
 
@@ -135,16 +139,16 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
     <Select value={value || 'all'} onValueChange={(v) => set(key, v)}>
       <SelectTrigger className={`h-9 ${w}`} aria-label={label}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">{label}: tất cả</SelectItem>
+        <SelectItem value="all">{t('posts.filterAll', { label })}</SelectItem>
         {items.map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
       </SelectContent>
     </Select>
   )
   const setP = (k: string, v: string, def: string) => setParams((p) => { const n = new URLSearchParams(p); if (v === def) n.delete(k); else n.set(k, v); return n }, { replace: true })
   const toggle = (
-    <ToggleGroup type="single" variant="outline" value={layout} onValueChange={(v) => v && setP('layout', v, 'grid')}>
-      <ToggleGroupItem value="grid" className="h-9 px-3">Dạng lưới</ToggleGroupItem>
-      <ToggleGroupItem value="table" className="h-9 px-3">Dạng bảng</ToggleGroupItem>
+    <ToggleGroup type="single" value={layout} onValueChange={(v) => v && setP('layout', v, 'grid')} className="rounded-[10px] border bg-muted p-[3px]">
+      <ToggleGroupItem value="grid" className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('posts.layout.grid')}</ToggleGroupItem>
+      <ToggleGroupItem value="table" className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('posts.layout.table')}</ToggleGroupItem>
     </ToggleGroup>
   )
   if (layout === 'table') {
@@ -163,23 +167,23 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Mọi trạng thái</SelectItem>
-            {Object.entries(POST_STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            <SelectItem value="all">{t('posts.allStatuses')}</SelectItem>
+            {Object.keys(POST_STATUS_LABEL).map((k) => <SelectItem key={k} value={k}>{postStatusLabel(k)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input className="h-9 w-full sm:w-56" placeholder="Tìm trong nội dung" value={search} onChange={(e) => setSearch(e.target.value)} />
-        {opts.hooks.length > 0 ? sel(hook, 'hook', 'Kiểu hook', opts.hooks) : null}
-        {opts.formulas.length > 0 ? sel(formula, 'formula', 'Công thức', opts.formulas) : null}
-        {opts.pillars.length > 0 ? sel(pillar, 'pillar', 'Trụ', opts.pillars.map((n) => [String(n), `Trụ ${n}`]), 'w-40') : null}
-        {hasMetrics ? sel(grade, 'grade', 'Nhãn', [['A', 'A · vượt nền'], ['B', 'B · trung bình'], ['C', 'C · thấp']], 'w-40') : null}
+        <Input className="h-9 w-full sm:w-56" placeholder={t('posts.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        {opts.hooks.length > 0 ? sel(hook, 'hook', t('posts.filter.hookType'), opts.hooks) : null}
+        {opts.formulas.length > 0 ? sel(formula, 'formula', t('posts.filter.formula'), opts.formulas) : null}
+        {opts.pillars.length > 0 ? sel(pillar, 'pillar', t('posts.filter.pillar'), opts.pillars.map((n) => [String(n), t('common.pillarN', { n })]), 'w-40') : null}
+        {hasMetrics ? sel(grade, 'grade', t('posts.filter.grade'), [['A', t('grade.A')], ['B', t('grade.B')], ['C', t('grade.C')]], 'w-40') : null}
         <Select value={sort} onValueChange={(v) => set('sort', v)}>
-          <SelectTrigger className="h-9 w-44 sm:ml-auto" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(SORTS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="h-9 w-44 sm:ml-auto" aria-label={t('posts.sortAria')}><SelectValue /></SelectTrigger>
+          <SelectContent>{(Object.keys(SORT_KEYS) as SortKey[]).map((k) => <SelectItem key={k} value={k}>{t(SORT_KEYS[k])}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-6">
         {q.isPending ? <Skeleton className="h-64" /> : q.isError ? <ErrorCard error={q.error} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
-          <Card><CardContent className="text-sm text-muted-foreground">{filtered ? 'Không có bài khớp bộ lọc.' : 'Không có bài nào khớp.'}</CardContent></Card>
+          <Card className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{filtered ? t('posts.emptyFiltered') : t('posts.empty')}</CardContent></Card>
         ) : (
           <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {list.map((p) => <Tile key={p.id} p={p} meta={meta(p)} onOpen={onOpen} />)}
@@ -192,6 +196,7 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
 
 /** Nút gọn ở thanh đầu trang: bài lỗi và kênh cần nối lại (thay cho thẻ "Cần bạn" to). */
 export function NeedsYouButton({ days, onOpen }: { days: number; onOpen: (p: MktPost) => void }) {
+  const t = marketingI18n.useT()
   const from = useMemo(() => new Date(Date.now() - days * 86400000).toISOString(), [days])
   const posts = usePosts({ from, limit: 100 })
   const channels = useChannels()
@@ -211,23 +216,23 @@ export function NeedsYouButton({ days, onOpen }: { days: number; onOpen: (p: Mkt
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-9 border-amber-500/50 text-amber-700 dark:text-amber-400">
-          <AlertTriangle />{n} cần xử lý
+        <Button variant="outline" className="h-9 border-warn-border bg-warn text-warn-foreground">
+          <AlertTriangle />{t('posts.needsAttention', { n })}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(92vw,26rem)] space-y-1 p-2 text-sm">
-        <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">Cần bạn xử lý</div>
+        <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t('posts.needsYou')}</div>
         <div className="max-h-80 space-y-0.5 overflow-y-auto">
           {bad.map(({ post: p, count }) => (
             <button key={p.id} type="button" onClick={() => { setOpen(false); onOpen(p) }} className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-muted">
-              <span className="block truncate font-medium">{p.text.split('\n').find((l) => l.trim())?.slice(0, 70) || 'không có nội dung'}</span>
-              <span className="block truncate text-xs text-muted-foreground">{POST_STATUS_LABEL[p.status]}{count > 1 ? ` (${count} lần)` : ''} · {p.channelName} · {fmtDateTime(postTime(p))}</span>
+              <span className="block truncate font-medium">{p.text.split('\n').find((l) => l.trim())?.slice(0, 70) || t('common.noContentPlain')}</span>
+              <span className="block truncate text-xs text-muted-foreground">{postStatusLabel(p.status)}{count > 1 ? t('posts.times', { count }) : ''} · {p.channelName} · {fmtDateTime(postTime(p))}</span>
             </button>
           ))}
           {recon.map((c) => (
             <Link key={c.id} to="/marketing/channels" onClick={() => setOpen(false)} className="block rounded-md px-2 py-1.5 hover:bg-muted">
               <span className="block truncate font-medium">{c.name}</span>
-              <span className="block text-xs text-muted-foreground">{c.status === 'needs_reconnect' ? 'Cần kết nối lại' : 'Mất kết nối'}</span>
+              <span className="block text-xs text-muted-foreground">{c.status === 'needs_reconnect' ? t('channels.status.needsReconnect') : t('channels.status.disconnected')}</span>
             </Link>
           ))}
         </div>

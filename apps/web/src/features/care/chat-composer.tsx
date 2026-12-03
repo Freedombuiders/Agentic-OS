@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { CareMember, CareThread } from '@aios/shared'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { careI18n } from '@/i18n/care'
 import { ALL_MEMBER, newRequestId, useCareMutations, useMembers, type CareMention } from './care-api'
 import { MentionList } from './mention-popover'
 import { ReplyBar, type ReplyTarget } from './reply-bar'
@@ -41,7 +42,11 @@ function ToolButton({ label, onClick, disabled, children }: { label: string; onC
 const sizeText = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
 
 /** Ô soạn kiểu Zalo Web: thanh công cụ (ảnh, tệp, tin nhanh, nhờ bot) + ô nhập + emoji + nút gửi/👍. */
-const URGENCY_CHIP = [null, { label: 'Quan trọng', cls: 'bg-orange-500/15 text-orange-600 dark:text-orange-400' }, { label: 'Khẩn cấp', cls: 'bg-red-500/15 text-red-600 dark:text-red-400' }] as const
+const URGENCY_CHIP = [
+  null,
+  { key: 'composer.important' as const, cls: 'bg-orange-500/15 text-orange-600 dark:text-orange-400' },
+  { key: 'composer.urgent' as const, cls: 'bg-red-500/15 text-red-600 dark:text-red-400' },
+] as const
 const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase()
 
 /** Tìm lại vị trí các @tên đã chọn theo thứ tự trong chữ cuối cùng; tên bị xoá thì bỏ. */
@@ -59,6 +64,7 @@ function resolveMentions(body: string, picked: CareMember[]): CareMention[] {
 }
 
 export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: Ref<ChatComposerHandle>; thread: CareThread; replyTo: ReplyTarget | null; onClearReply: () => void }) {
+  const tr = careI18n.useT()
   const { send, sendAttachment, askBot, sendSticker } = useCareMutations()
   const isGroup = t.kind === 'group'
   const [urgency, setUrgency] = useState<0 | 1 | 2>(0)
@@ -88,12 +94,12 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
     const ok: Pending[] = []
     for (const f of list) {
       if (f.size === 0) continue
-      if (f.size > MAX_BYTES) { toast.error(`${f.name}: quá 25 MB.`); continue }
+      if (f.size > MAX_BYTES) { toast.error(tr('composer.fileTooBig', { name: f.name })); continue }
       ok.push({ key: crypto.randomUUID(), file: f, url: IMAGE_RE.test(f.type) ? URL.createObjectURL(f) : null, requestId: newRequestId() })
     }
     setFiles((prev) => {
       const next = [...prev, ...ok]
-      if (next.length > MAX_FILES) toast.info(`Mỗi lần gửi tối đa ${MAX_FILES} tệp.`)
+      if (next.length > MAX_FILES) toast.info(tr('composer.maxFiles', { max: MAX_FILES }))
       next.slice(MAX_FILES).forEach((p) => p.url && URL.revokeObjectURL(p.url))
       return next.slice(0, MAX_FILES)
     })
@@ -163,7 +169,7 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
         try {
           await sendAttachment.mutateAsync({ id: t.id, file: p.file, caption: last ? body : undefined, requestId: p.requestId })
         } catch (e) {
-          toast.error(`${p.file.name}: ${e instanceof Error ? e.message : 'gửi lỗi'}`)
+          toast.error(`${p.file.name}: ${e instanceof Error ? e.message : tr('composer.sendFailed')}`)
           // Tệp lỗi và các tệp sau giữ lại, mỗi tệp một requestId mới để bấm gửi lại.
           setFiles((prev) => prev.map((x) => ({ ...x, requestId: newRequestId() })))
           return
@@ -181,7 +187,7 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
   if (locked) {
     return (
       <div className="border-t bg-background px-4 py-4 text-center text-sm text-muted-foreground">
-        Khách đã nhờ không nhắn nữa. Bỏ chọn “Khách không nhận tin” ở cột thông tin nếu cần nhắn lại.
+        {tr('composer.lockedBanner')}
       </div>
     )
   }
@@ -189,10 +195,10 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
   return (
     <div className="border-t bg-background">
       <div className="flex items-center gap-0.5 border-b px-2 py-1">
-        <ToolButton label="Gửi hình ảnh" disabled={busy} onClick={() => imageRef.current?.click()}>
+        <ToolButton label={tr('composer.sendImage')} disabled={busy} onClick={() => imageRef.current?.click()}>
           <ImageIcon className="size-[18px]" />
         </ToolButton>
-        <ToolButton label="Đính kèm tệp" disabled={busy} onClick={() => fileRef.current?.click()}>
+        <ToolButton label={tr('composer.attachFile')} disabled={busy} onClick={() => fileRef.current?.click()}>
           <Paperclip className="size-[18px]" />
         </ToolButton>
         <QuickReplies disabled={busy} onPick={insert} />
@@ -200,7 +206,11 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
           disabled={busy}
           onPick={(sticker) => sendSticker.mutate({ id: t.id, sticker, requestId: newRequestId() }, { onError: (e) => toast.error(e.message) })}
         />
-        <ToolButton label={urgency === 0 ? 'Đánh dấu quan trọng / khẩn cấp' : `Tin kế tiếp: ${URGENCY_CHIP[urgency]?.label}`} disabled={busy} onClick={() => setUrgency(((urgency + 1) % 3) as 0 | 1 | 2)}>
+        <ToolButton
+          label={urgency === 0 ? tr('composer.markUrgency') : tr('composer.nextMessageUrgency', { label: tr(URGENCY_CHIP[urgency]!.key) })}
+          disabled={busy}
+          onClick={() => setUrgency(((urgency + 1) % 3) as 0 | 1 | 2)}
+        >
           {urgency === 2 ? <AlertCircle className="size-[18px] text-red-600 dark:text-red-400" /> : <Bell className={cn('size-[18px]', urgency === 1 && 'text-orange-600 dark:text-orange-400')} />}
         </ToolButton>
         <div className="mx-1 h-5 w-px bg-border" />
@@ -211,17 +221,17 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
               disabled={askBot.isPending || t.kind === 'group'}
               onClick={() =>
                 askBot.mutate(t.id, {
-                  onSuccess: (r) => (r.ok ? (r.action === 'reply' ? toast.success('Bot đã soạn nháp.') : toast.info(r.reason ?? 'Bot không soạn nháp.')) : toast.error(r.reason ?? 'Bot chưa soạn được.')),
+                  onSuccess: (r) => (r.ok ? (r.action === 'reply' ? toast.success(tr('composer.botDrafted')) : toast.info(r.reason ?? tr('composer.botDidNotDraft'))) : toast.error(r.reason ?? tr('composer.botDraftFailed'))),
                   onError: (e) => toast.error(e.message),
                 })
               }
               className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-zalo transition-colors hover:bg-zalo-soft disabled:pointer-events-none disabled:opacity-40"
             >
               {askBot.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              {askBot.isPending ? 'Bot đang soạn…' : 'Nhờ bot soạn'}
+              {askBot.isPending ? tr('composer.botDrafting') : tr('composer.askBotDraft')}
             </button>
           </TooltipTrigger>
-          <TooltipContent>{t.kind === 'group' ? 'Trong nhóm, bot chỉ soạn khi có người @nhắc nick' : 'Bot soạn nháp, bạn duyệt rồi mới gửi'}</TooltipContent>
+          <TooltipContent>{t.kind === 'group' ? tr('composer.askBotGroupTip') : tr('composer.askBotDmTip')}</TooltipContent>
         </Tooltip>
         <input ref={imageRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
@@ -230,8 +240,8 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
       {replyTo ? <ReplyBar target={replyTo} onClear={onClearReply} /> : null}
       {urgency > 0 && URGENCY_CHIP[urgency] ? (
         <div className="px-3 pt-2">
-          <button type="button" onClick={() => setUrgency(0)} title="Bấm để bỏ" className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', URGENCY_CHIP[urgency].cls)}>
-            <AlertCircle className="size-3" />{URGENCY_CHIP[urgency].label}<X className="size-3" />
+          <button type="button" onClick={() => setUrgency(0)} title={tr('composer.clickToRemove')} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', URGENCY_CHIP[urgency].cls)}>
+            <AlertCircle className="size-3" />{tr(URGENCY_CHIP[urgency].key)}<X className="size-3" />
           </button>
         </div>
       ) : null}
@@ -253,7 +263,7 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
               )}
               <button
                 type="button"
-                aria-label={`Bỏ ${p.file.name}`}
+                aria-label={tr('composer.removeFile', { name: p.file.name })}
                 disabled={uploading}
                 onClick={() => removeFile(p.key)}
                 className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground/80 text-background shadow hover:bg-foreground"
@@ -271,7 +281,7 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
           ref={inputRef}
           rows={1}
           value={text}
-          placeholder={`Nhập tin nhắn tới ${t.name}`}
+          placeholder={tr('composer.placeholder', { name: t.name })}
           onChange={(e) => { setText(e.target.value); detectMention(e.target.value, e.target.selectionStart) }}
           onClick={(e) => detectMention(text, e.currentTarget.selectionStart)}
           onBlur={() => setMention(null)}
@@ -300,7 +310,7 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Gửi"
+                aria-label={tr('common.send')}
                 disabled={busy}
                 onClick={() => void submit()}
                 className={cn(
@@ -310,13 +320,13 @@ export function ChatComposer({ ref, thread: t, replyTo, onClearReply }: { ref?: 
                 {busy ? <LoaderCircle className="size-5 animate-spin" /> : <SendHorizontal className="size-5" />}
               </button>
             </TooltipTrigger>
-            <TooltipContent>Enter để gửi · Shift+Enter xuống dòng</TooltipContent>
+            <TooltipContent>{tr('composer.sendTip')}</TooltipContent>
           </Tooltip>
         ) : (
           <button
             type="button"
-            aria-label="Gửi biểu tượng thích"
-            title="Gửi 👍"
+            aria-label={tr('composer.sendLikeAria')}
+            title={tr('composer.sendLikeTitle')}
             disabled={busy}
             onClick={() => sendText('👍', requestId)}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-[22px] leading-none transition-transform hover:scale-110 hover:bg-muted disabled:opacity-50"

@@ -1,0 +1,125 @@
+// /api/auth/*: đăng nhập bằng GenBot (OAuth code + PKCE S256 rút gọn, xem GB-SSO-SPEC).
+import crypto from 'node:crypto';
+import { Hono } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { sameHostAs } from '../genbot/ui.js';
+import { isLocalDirect } from './local.js';
+import { createPending, createSession, deleteSessionById, findSession, PENDING_TTL_MS, randomToken, takePending } from './store.js';
+import { SESSION_COOKIE, STATE_COOKIE, type AuthInstance } from './index.js';
+import { SESSION_TTL_MS } from './store.js';
+
+/** `next` chỉ được là đường dẫn tương đối của chính AIOS; khác đi thì về "/". */
+export function sanitizeNext(raw: string | undefined | null): string {
+  if (!raw || raw.length > 2000) return '/';
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/';
+  if (/[\u0000-\u001f\u007f\\]/.test(raw)) return '/';
+  return raw;
+}
+
+export const pkceChallenge = (verifier: string): string => crypto.createHash('sha256').update(verifier).digest('base64url');
+
+export function authRoutes(auth: AuthInstance): Hono {
+  const r = new Hono();
+  const { config, db, now } = auth;
+  const fail = (code: 'state_invalid' | 'genbot_down' | 'invalid_grant' | 'failed') => `/dang-nhap?error=${code}`;
+
+  r.get('/login', async (c) => {
+    const next = sanitizeNext(c.req.query('next'));
+    const local = isLocalDirect(c, auth.deps);
+    if (local && config.localTrust) return c.redirect(next, 302);
+
+    // Địa chỉ trang AIOS: yêu cầu qua proxy thì CHỈ dùng AIOS_PUBLIC_URL (không dựng từ Host); loopback thì dùng Host loopback đã kiểm.
+    let origin: string;
+    if (!local) {
+      if (!config.publicOrigin) {
+        return c.json({ error: 'Muốn mở AIOS từ xa phải đặt AIOS_PUBLIC_URL (ví dụ https://os.congty.vn) trong .env rồi khởi động lại server.', code: 'public_url_missing' }, 503);
+      }
+      origin = config.publicOrigin;
+    } else {
+      origin = `http://${c.req.header('host')}`;
+    }
+
+    let genbotBase: string;
+    if (!local) {
+      if (!config.genbotPublicOrigin) {
+        return c.json({ error: 'Chưa đặt AIOS_GENBOT_PUBLIC_URL (ví dụ https://bot.congty.vn) nên không chuyển sang GenBot để đăng nhập được.', code: 'genbot_public_url_missing' }, 503);
+      }
+      genbotBase = config.genbotPublicOrigin;
+    } else {
+      const ui = await auth.detectUi();
+      if (!ui) return c.json({ error: 'Chưa thấy GenBot chạy trên máy này. Mở app GenBot rồi thử lại.', code: 'genbot_down' }, 503);
+      genbotBase = sameHostAs(ui, origin);
+    }
+
+    const state = randomToken();
+    const verifier = randomToken(48); // 64 ký tự base64url
+    const redirectUri = `${origin}/api/auth/callback`;
+    createPending(db, { state, verifier, next, redirect_uri: redirectUri, genbot_base: genbotBase }, now());
+    setCookie(c, STATE_COOKIE, state, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/api/auth',
+      maxAge: PENDING_TTL_MS / 1000,
+      secure: auth.secureCookie(c),
+    });
+    const q = new URLSearchParams({ redirect_uri: redirectUri, state, code_challenge: pkceChallenge(verifier), code_challenge_method: 'S256' });
+    return c.redirect(`${genbotBase}/sso/authorize?${q.toString()}`, 302);
+  });
+
+  r.get('/callback', async (c) => {
+    const code = c.req.query('code') ?? '';
+    const state = c.req.query('state') ?? '';
+    const cookieState = getCookie(c, STATE_COOKIE) ?? '';
+    deleteCookie(c, STATE_COOKIE, { path: '/api/auth' });
+    const a = Buffer.from(state);
+    const b = Buffer.from(cookieState);
+    const same = a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+    // Đọc là xoá: state chỉ dùng được một lần, kể cả khi cookie sai.
+    const pending = state ? takePending(db, state, now()) : null;
+    if (!same || !pending || !code || code.length > 512) return c.redirect(fail('state_invalid'), 302);
+
+    const res = await auth.client.exchange(code, pending.redirect_uri, pending.verifier);
+    if (!res.ok) return c.redirect(fail(res.reason), 302);
+
+    const token = createSession(
+      db,
+      {
+        kind: res.identity.kind,
+        email: res.identity.email,
+        name: res.identity.name,
+        role: res.identity.role,
+        handle: res.handle,
+        ip: c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+        userAgent: c.req.header('user-agent') ?? null,
+      },
+      now(),
+    );
+    setCookie(c, SESSION_COOKIE, token, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_MS / 1000, secure: auth.secureCookie(c) });
+    return c.redirect(sanitizeNext(pending.next), 302);
+  });
+
+  r.get('/me', async (c) => {
+    const res = await auth.resolve(c);
+    if (!res.ok) return auth.unauthorized(c, res);
+    const p = res.principal;
+    return c.json({
+      user: { kind: p.kind, email: p.email, name: p.name, role: p.role },
+      local: p.local,
+      ...(p.role === 'admin' ? { genbotPeopleUrl: config.genbotPeopleUrl } : {}),
+    });
+  });
+
+  r.post('/logout', async (c) => {
+    const local = isLocalDirect(c, auth.deps) && config.localTrust;
+    const token = getCookie(c, SESSION_COOKIE);
+    const row = token ? findSession(db, token, now()) : null;
+    if (row) {
+      deleteSessionById(db, row.id);
+      await auth.client.logout(row.sso_handle);
+    }
+    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    return c.json({ ok: true, local });
+  });
+
+  return r;
+}

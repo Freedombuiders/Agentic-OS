@@ -8,8 +8,9 @@ import { getFolder } from '../../brain/folders.js';
 import { readNote, writeNote } from '../../brain/notes.js';
 import { buildNote, parseNote } from '../../learn/fm.js';
 import { workspace } from './store.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
-export const BRIEFS_DIR = 'marketing/video';
+export const BRIEFS_DIR: string = BRAIN_PATHS.videoBriefs;
 const safe = (s: string) => s.replace(/<!--\s*aios:(begin|end)/g, '<!-- aios-$1');
 
 export function videoContext(ctx: ServerContext, raw: VideoSelection): VideoContext {

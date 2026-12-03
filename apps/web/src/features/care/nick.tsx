@@ -1,11 +1,12 @@
 import type { ZaloAccount } from '@aios/shared'
 import { cn } from '@/lib/utils'
-import { CONNECTION, nickName } from './nick-utils'
+import { careI18n } from '@/i18n/care'
+import { nickName, useConnectionMeta } from './nick-utils'
 import { ZaloAvatar } from './zalo-avatar'
 
 /** Avatar nick có chấm trạng thái kết nối ở góc. */
 export function NickAvatar({ a, size = 44 }: { a: ZaloAccount; size?: number }) {
-  const st = CONNECTION[a.connection] ?? CONNECTION.connecting
+  const st = useConnectionMeta(a.connection)
   const dot = Math.max(10, Math.round(size * 0.26))
   return (
     <span className="relative inline-flex shrink-0">
@@ -17,11 +18,12 @@ export function NickAvatar({ a, size = 44 }: { a: ZaloAccount; size?: number }) 
 
 /** Thanh tiến độ "đã gửi hôm nay / trần". */
 export function SendMeter({ a }: { a: ZaloAccount }) {
+  const t = careI18n.useT()
   const pct = a.dailyCap > 0 ? Math.min(100, Math.round((a.sentToday / a.dailyCap) * 100)) : 0
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-[11px] text-muted-foreground">
-        <span>Đã gửi hôm nay</span>
+        <span>{t('nick.sentToday')}</span>
         <span className="tabular-nums">{a.sentToday}/{a.dailyCap}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">

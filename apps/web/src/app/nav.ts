@@ -1,110 +1,223 @@
 import type { LucideIcon } from 'lucide-react'
-import { CRM_TABS, crmHref } from '@/features/crm/routes'
-import { OUTREACH_TABS } from '@/features/zalo-outreach/routes'
+import { crmHref } from '@/features/crm/routes'
+import { shellI18n } from '@/i18n/shell'
+import type { Locale } from '@/lib/i18n'
 import {
+  AudioLines,
   BadgeDollarSign,
-  Target,
-  Cable,
-  LayoutDashboard,
+  Bot,
+  Brain,
+  Building2,
+  Calculator,
+  CalendarClock,
+  Clapperboard,
+  Fingerprint,
+  Gauge,
+  Film,
+  House,
+  Image,
+  LayoutGrid,
+  List,
   Megaphone,
   MessageCircle,
-  Settings,
-  AppWindow,
-  BookOpen,
+  Network,
   Package,
-  Fingerprint,
-  Video,
-  Film,
-  UsersRound,
+  Plug,
+  Send,
+  ShieldCheck,
+  SlidersHorizontal,
+  Target,
 } from 'lucide-react'
+
+/** Khoá số đếm hiện cạnh mục menu (lấy từ useSystemSummary). */
+export type NavBadge = 'approvals' | 'zalo' | 'settings'
+
+export type ShellKey = keyof typeof shellI18n.messages
 
 export interface NavItem {
   title: string
+  titleKey: ShellKey
   to: string
   icon: LucideIcon
-  /** Giai đoạn trong docs/KE-HOACH.md mà màn này được làm thật. */
-  phase: string
-  /** Mục con (hiện khi đang ở trang cha). to có thể kèm ?tab=. */
-  children?: { title: string; to: string }[]
+  badge?: NavBadge
+  /** Chỉ quản trị thấy và mở được (khoá API, kết nối, tiền, cài đặt hệ thống). Khớp danh sách ở apps/server/src/auth/policy.ts. */
+  adminOnly?: boolean
+  /** Mục con (hiện khi mở). to có thể kèm ?tab=. */
+  children?: { title: string; titleKey: ShellKey; to: string }[]
 }
 
 export interface NavGroup {
+  /** Nhãn nhóm hiện làm tiêu đề phân khu/phòng ban trên sidebar và breadcrumb. */
   label: string
+  labelKey: ShellKey
   items: NavItem[]
 }
 
 export const NAV: NavGroup[] = [
   {
-    label: 'Tổng quan',
-    items: [{ title: 'Dashboard agent', to: '/', icon: LayoutDashboard, phase: 'P1' }],
+    label: 'Workspace',
+    labelKey: 'nav.group.workspace',
+    items: [
+      { title: 'Hub', titleKey: 'nav.hub', to: '/', icon: House },
+      { title: 'Mission Control', titleKey: 'nav.missionControl', to: '/mission-control', icon: Gauge },
+      { title: 'Agents', titleKey: 'nav.agents', to: '/genbot', icon: Bot },
+      { title: 'Bot City', titleKey: 'nav.botCity', to: '/bot-city', icon: Building2 },
+      { title: 'Brain', titleKey: 'nav.brain', to: '/brain', icon: Brain },
+      { title: 'Business model', titleKey: 'nav.business', to: '/business', icon: Network },
+    ],
   },
   {
-    label: 'Sales',
+    label: 'Work',
+    labelKey: 'nav.group.work',
     items: [
-      { title: 'Chăm sóc Zalo', to: '/care', icon: MessageCircle, phase: 'P2' },
-      {
-        title: 'Nhóm & gửi hàng loạt',
-        to: '/zalo-tools',
-        icon: UsersRound,
-        phase: 'P2',
-        children: OUTREACH_TABS.map((t) => ({ title: t.label, to: `/zalo-tools?tab=${t.id}` })),
-      },
-      {
-        title: 'CRM',
-        to: '/crm',
-        icon: Target,
-        phase: 'P3',
-        children: CRM_TABS.map((t) => ({ title: t.label, to: crmHref(t.id) })),
-      },
-      { title: 'Sản phẩm & dịch vụ', to: '/products', icon: Package, phase: 'P3' },
+      { title: 'Approvals', titleKey: 'nav.approvals', to: '/approvals', icon: ShieldCheck, badge: 'approvals' },
+      { title: 'Runs', titleKey: 'nav.runs', to: '/runs', icon: List },
+      { title: 'Routines', titleKey: 'nav.routines', to: '/routines', icon: CalendarClock },
+      { title: 'Skills Library', titleKey: 'nav.skills', to: '/skills', icon: LayoutGrid },
     ],
   },
   {
     label: 'Marketing',
+    labelKey: 'nav.group.marketing',
     items: [
-      { title: 'Nền móng thương hiệu', to: '/marketing/setup', icon: Fingerprint, phase: 'P5', children: [
-        { title: 'Thương hiệu', to: '/marketing/setup' },
-        { title: 'Nhân vật & giọng', to: '/marketing/setup?tab=personas' },
-        { title: 'Gán kênh', to: '/marketing/setup?tab=channels' },
-        { title: 'Nguồn Brain', to: '/marketing/setup?tab=brain' },
-      ] },
       // to = /content (chuyển sang /content/san-xuat) để mọi tab /content/* đều sáng mục này.
-      { title: 'Kho nội dung', to: '/content', icon: Megaphone, phase: 'P5', children: [
-        { title: 'Dream 100', to: '/content/dream100' },
-        { title: 'Format', to: '/content/format' },
-        { title: 'Ý tưởng', to: '/content/y-tuong' },
-        { title: 'Sản xuất', to: '/content/san-xuat' },
-        { title: 'Kết quả & học', to: '/content/ket-qua' },
-      ] },
-      { title: 'Video Studio', to: '/studio', icon: Film, phase: 'P5', children: [
-        { title: 'Mẫu video', to: '/studio' },
-        { title: 'Việc đang làm', to: '/studio?tab=viec' },
-        { title: 'Flow Studio', to: '/studio?tab=flow' },
-        { title: 'Cài đặt', to: '/studio?tab=cai-dat' },
-      ] },
-      { title: 'Chuẩn bị video', to: '/marketing/video', icon: Video, phase: 'P5' },
-      { title: 'Quảng cáo', to: '/marketing/ads', icon: BadgeDollarSign, phase: 'P5' },
-      { title: 'Kết nối dịch vụ', to: '/marketing/channels', icon: Cable, phase: 'P5' },
+      {
+        title: 'Content',
+        titleKey: 'nav.content',
+        to: '/content',
+        icon: Megaphone,
+        children: [
+          { title: 'Dream 100', titleKey: 'nav.content.dream100', to: '/content/dream100' },
+          { title: 'Formats', titleKey: 'nav.content.formats', to: '/content/format' },
+          { title: 'Ideas', titleKey: 'nav.content.ideas', to: '/content/y-tuong' },
+          { title: 'Production', titleKey: 'nav.content.production', to: '/content/san-xuat' },
+          { title: 'Results', titleKey: 'nav.content.results', to: '/content/ket-qua' },
+        ],
+      },
+      {
+        title: 'Video Studio',
+        titleKey: 'nav.videoStudio',
+        to: '/studio',
+        icon: Film,
+        children: [
+          { title: 'Templates', titleKey: 'nav.videoStudio.templates', to: '/studio' },
+          { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=viec' },
+          { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
+          { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },
+          { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=cai-dat' },
+        ],
+      },
+      { title: 'AI Thumbnail Studio', titleKey: 'nav.thumbnails', to: '/thumbnails', icon: Image },
+      { title: 'Ads', titleKey: 'nav.ads', to: '/marketing/ads', icon: BadgeDollarSign },
+      {
+        title: 'Brand setup',
+        titleKey: 'nav.brandSetup',
+        to: '/marketing/setup',
+        icon: Fingerprint,
+        children: [
+          { title: 'Brand', titleKey: 'nav.brandSetup.brand', to: '/marketing/setup' },
+          { title: 'Personas & voice', titleKey: 'nav.brandSetup.personas', to: '/marketing/setup?tab=personas' },
+          { title: 'Channels', titleKey: 'nav.brandSetup.channels', to: '/marketing/setup?tab=channels' },
+          { title: 'Brain sources', titleKey: 'nav.brandSetup.brain', to: '/marketing/setup?tab=brain' },
+        ],
+      },
     ],
   },
   {
-    label: 'Đội AI · GenBot',
+    label: 'Sales',
+    labelKey: 'nav.group.sales',
     items: [
-      { title: 'Brains', to: '/brain', icon: BookOpen, phase: 'P6' },
-      { title: 'Agents', to: '/genbot', icon: AppWindow, phase: 'P1' },
+      { title: 'Zalo Care', titleKey: 'nav.zaloCare', to: '/care', icon: MessageCircle, badge: 'zalo' },
+      {
+        title: 'CRM',
+        titleKey: 'nav.crm',
+        to: '/crm',
+        icon: Target,
+        children: [
+          { title: 'Overview', titleKey: 'nav.crm.overview', to: crmHref('tong-quan') },
+          { title: 'Customers', titleKey: 'nav.crm.customers', to: crmHref('khach-hang') },
+          { title: 'Companies', titleKey: 'nav.crm.companies', to: crmHref('cong-ty') },
+          { title: 'Pipeline', titleKey: 'nav.crm.pipeline', to: crmHref('pipeline') },
+          { title: 'To-dos', titleKey: 'nav.crm.todos', to: crmHref('viec-can-lam') },
+          { title: 'Contracts & payments', titleKey: 'nav.crm.contracts', to: crmHref('hop-dong') },
+          { title: 'Import / Export', titleKey: 'nav.crm.io', to: crmHref('nhap-xuat') },
+          { title: 'Settings', titleKey: 'nav.crm.settings', to: crmHref('cai-dat') },
+        ],
+      },
+      { title: 'Products', titleKey: 'nav.products', to: '/products', icon: Package },
     ],
   },
   {
-    label: 'Hệ thống',
-    items: [{ title: 'Cài đặt', to: '/settings', icon: Settings, phase: 'P1' }],
+    label: 'Finance',
+    labelKey: 'nav.group.finance',
+    items: [
+      // to = /ke-toan (chuyển sang /ke-toan/tong-quan) để mọi tab /ke-toan/* đều sáng mục này.
+      {
+        title: 'Accounting',
+        titleKey: 'nav.accounting',
+        to: '/ke-toan',
+        icon: Calculator,
+        adminOnly: true,
+        children: [
+          { title: 'Overview', titleKey: 'nav.accounting.overview', to: '/ke-toan/tong-quan' },
+          { title: 'Receivables', titleKey: 'nav.accounting.receivables', to: '/ke-toan/cong-no' },
+          { title: 'Ledger', titleKey: 'nav.accounting.ledger', to: '/ke-toan/so-thu-chi' },
+          { title: 'Settings', titleKey: 'nav.accounting.settings', to: '/ke-toan/cai-dat' },
+        ],
+      },
+    ],
+  },
+  {
+    label: 'System',
+    labelKey: 'nav.group.system',
+    items: [
+      {
+        title: 'Connections',
+        titleKey: 'nav.connections',
+        to: '/connections',
+        icon: Plug,
+        adminOnly: true,
+        children: [
+          { title: 'Services', titleKey: 'nav.connections.services', to: '/connections' },
+          { title: 'Social channels', titleKey: 'nav.connections.social', to: '/marketing/channels' },
+        ],
+      },
+      { title: 'Settings', titleKey: 'nav.settings', to: '/settings', icon: SlidersHorizontal, badge: 'settings', adminOnly: true },
+    ],
   },
 ]
 
-export function findNavEntry(pathname: string): { group: string; item: NavItem } | undefined {
-  const all = NAV.flatMap((g) => g.items.map((item) => ({ group: g.label, item })))
+/** Trang không có trong menu nhưng cần tên cho breadcrumb / ⌘K. */
+export const EXTRA_PAGES: { title: string; titleKey: ShellKey; to: string; parent?: string; parentKey?: ShellKey; icon: LucideIcon }[] = [
+  { title: 'Jarvis', titleKey: 'nav.extra.jarvis', to: '/jarvis', parent: 'Workspace', parentKey: 'nav.group.workspace', icon: AudioLines },
+  { title: 'Broadcasts', titleKey: 'nav.broadcasts', to: '/care?tab=broadcasts', parent: 'Zalo Care', parentKey: 'nav.zaloCare', icon: Send },
+  { title: 'Video Studio', titleKey: 'nav.videoStudio', to: '/content/bai', parent: 'Content', parentKey: 'nav.content', icon: Clapperboard },
+  { title: 'All content', titleKey: 'nav.extra.allContent', to: '/content/tat-ca', parent: 'Content', parentKey: 'nav.content', icon: Megaphone },
+  { title: 'Learn from posts', titleKey: 'nav.extra.learnFromPosts', to: '/marketing/learn', parent: 'Marketing', parentKey: 'nav.group.marketing', icon: Megaphone },
+  { title: 'Social', titleKey: 'nav.extra.social', to: '/social', parent: 'Marketing', parentKey: 'nav.group.marketing', icon: Megaphone },
+]
+
+export function navText(key: ShellKey, locale?: Locale): string {
+  return shellI18n.t(key, undefined, locale)
+}
+
+export function findNavEntry(pathname: string): { group: string; groupKey: ShellKey; item: NavItem } | undefined {
+  const all = NAV.flatMap((g) => g.items.map((item) => ({ group: g.label, groupKey: g.labelKey, item })))
   return (
     all.find((e) => e.item.to === pathname) ??
+    all.find((e) => e.item.children?.some((c) => c.to.split('?')[0] === pathname)) ??
     all.filter((e) => e.item.to !== '/' && pathname.startsWith(e.item.to)).sort((a, b) => b.item.to.length - a.item.to.length)[0]
+  )
+}
+
+/** Đường dẫn thuộc mục menu chỉ-quản-trị (kể cả mục con như /marketing/channels). */
+export function isAdminOnlyPath(pathname: string): boolean {
+  return NAV.some((g) =>
+    g.items.some(
+      (it) =>
+        it.adminOnly === true &&
+        (pathname === it.to || pathname.startsWith(`${it.to}/`) || (it.children ?? []).some((c) => c.to.split('?')[0] === pathname)),
+    ),
   )
 }
 

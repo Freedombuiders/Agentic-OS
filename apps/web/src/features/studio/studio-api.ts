@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import type {
-  StudioAudioOptions, StudioBot, StudioEngineStatus, StudioJob, StudioJobCreate, StudioKind,
+  AgentTask, GhostStatus, StudioAudioOptions, StudioBot, StudioEngineStatus, StudioJob, StudioJobCreate, StudioKind,
   StudioRewriteResult, StudioTemplate, StudioTemplateDetail, StudioUpload,
 } from '@aios/shared'
 import { api } from '@/lib/api'
+import { studioI18n } from '@/i18n/studio'
 
 const json = (v: unknown) => JSON.stringify(v)
 const q = (kind: string, ref: string) => `kind=${kind}&ref=${encodeURIComponent(ref)}`
@@ -25,6 +26,9 @@ export const studioApi = {
   engine: () => api<StudioEngineStatus>('/studio/engine'),
   restart: () => api<StudioEngineStatus>('/studio/engine/restart', { method: 'POST' }),
   link: () => api<StudioEngineStatus>('/studio/engine/link', { method: 'POST' }),
+  ghost: () => api<GhostStatus>('/studio/ghost'),
+  ghostDoctor: () => api<GhostStatus>('/studio/ghost/doctor', { method: 'POST' }),
+  ghostSetup: () => api<AgentTask>('/studio/ghost/setup', { method: 'POST' }),
 }
 
 export const thumbUrl = (kind: StudioKind, ref: string) => `/api/studio/thumb?${q(kind, ref)}`
@@ -41,6 +45,7 @@ export const useTemplateDetail = (kind: StudioKind, ref: string | null) =>
 export const useAudioOptions = () => useQuery({ queryKey: ['studio', 'audio'], queryFn: studioApi.audio, staleTime: 5 * 60_000 })
 export const useJobs = () => useQuery({ queryKey: ['studio', 'jobs'], queryFn: studioApi.jobs, refetchInterval: 10_000 })
 export const useStudioBots = () => useQuery({ queryKey: ['studio', 'bots'], queryFn: studioApi.bots })
+export const useGhost = () => useQuery({ queryKey: ['studio', 'ghost'], queryFn: studioApi.ghost })
 export const useEngine = () => useQuery({ queryKey: ['studio', 'engine'], queryFn: studioApi.engine })
 
 /** Tải clip lên bằng XHR để có thanh tiến độ. */
@@ -53,12 +58,20 @@ export function uploadClip(file: File, onProgress: (pct: number) => void): Promi
       let body: unknown = null
       try { body = JSON.parse(x.responseText) } catch { /* bỏ qua */ }
       if (x.status >= 200 && x.status < 300 && body) resolve(body as StudioUpload)
-      else reject(new Error((body as { error?: string } | null)?.error ?? `Tải lên lỗi (HTTP ${x.status})`))
+      else reject(new Error((body as { error?: string } | null)?.error ?? studioI18n.t('upload.failedHttp', { status: x.status })))
     }
-    x.onerror = () => reject(new Error('Không tải lên được, kiểm tra kết nối.'))
+    x.onerror = () => reject(new Error(studioI18n.t('upload.failedNetwork')))
     x.send(file)
   })
 }
 
 export const fmtSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
-export const RATIO_LABELS: Record<string, string> = { '9:16': '9:16 · Reels/TikTok', '16:9': '16:9 · YouTube', '4:3': '4:3', '3:4': '3:4 · Feed' }
+export function ratioLabel(ratio: string): string {
+  switch (ratio) {
+    case '9:16': return studioI18n.t('ratio.9:16')
+    case '16:9': return studioI18n.t('ratio.16:9')
+    case '4:3': return studioI18n.t('ratio.4:3')
+    case '3:4': return studioI18n.t('ratio.3:4')
+    default: return ratio
+  }
+}

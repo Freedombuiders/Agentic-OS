@@ -1,5 +1,5 @@
 // Kho nội dung (bảng mkt_content): ý đồ lúc tạo của từng nội dung + ghi chú bản thảo trong Kho kiến thức
-// (noi-dung/ban-thao/…), ghép với bài đã đăng (mkt_posts) rồi chép ý đồ sang ghi chú bai-dang để vòng học so được.
+// (BRAIN_PATHS.drafts/…), ghép với bài đã đăng (mkt_posts) rồi chép ý đồ sang ghi chú bai-dang để vòng học so được.
 import crypto from 'node:crypto';
 import type { ContentCreateInput, ContentIntent, ContentItem, ContentListQuery, ContentResult, ContentSource, ContentStatus, ContentUpdateInput } from '@aios/shared';
 import { contentIntentSchema, contentSourceSchema, CONTENT_STATUSES } from '@aios/shared';
@@ -10,8 +10,9 @@ import { buildNote, parseNote, setBlock, setKeys } from '../learn/fm.js';
 import { DEFAULT_TZ, MILESTONES, MO_DAU_LABELS, localDate, localIso, slugify } from '../learn/format.js';
 import { getSetting, learnFolder } from './settings.js';
 import { contentTaxonomy, unknownCodes } from './taxonomy.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
-export const DRAFT_DIR = 'noi-dung/ban-thao';
+export const DRAFT_DIR: string = BRAIN_PATHS.drafts;
 export const BLOCK = 'noi-dung';
 const MCP: Principal = { kind: 'system', id: 'mcp' };
 const LEARN: Principal = { kind: 'system', id: 'learn' };

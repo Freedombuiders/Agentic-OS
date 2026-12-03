@@ -1,8 +1,11 @@
-// Tab "Tổng quan": số liệu chính, biểu đồ, việc hôm nay, khách mới, cơ hội sắp đến hạn.
+// Tab "Tổng quan": số liệu chính, biểu đồ, việc hôm nay, khách new, cơ hội sắp đến hạn.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { CRM_LIFECYCLES, CRM_LIFECYCLE_LABEL } from '@aios/shared'
+import { CRM_LIFECYCLES } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
+import { lifecycleLabel, sourceLabel, stageLabel } from '../../lib/labels'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -33,10 +36,9 @@ function range(p: Period, cf: string, ct: string): { from?: string; to?: string 
   return { from: cf || undefined, to: ct || undefined }
 }
 
-const chartConfig = { valueVnd: { label: 'Giá trị', color: 'var(--chart-1)' } } satisfies ChartConfig
-const srcConfig = { count: { label: 'Khách', color: 'var(--chart-2)' } } satisfies ChartConfig
-
 export function OverviewScreen() {
+  const tr = crmI18n.useT()
+  const locale = useLocale()
   const [period, setPeriod] = useState<Period>('month')
   const [cf, setCf] = useState('')
   const [ct, setCt] = useState('')
@@ -46,6 +48,15 @@ export function OverviewScreen() {
   const recent = useContacts({ sort: 'created', limit: 6 })
   const deals = useDeals({ status: 'open' })
   const done = useCrmMutation(crmApi.updateTask)
+
+  const chartConfig = useMemo(
+    () => ({ valueVnd: { label: tr('field.value'), color: 'var(--chart-1)' } }) satisfies ChartConfig,
+    [tr],
+  )
+  const srcConfig = useMemo(
+    () => ({ count: { label: tr('overview.chart.customersLabel'), color: 'var(--chart-2)' } }) satisfies ChartConfig,
+    [tr],
+  )
 
   const s = stats.data
   const t = today()
@@ -61,33 +72,33 @@ export function OverviewScreen() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <ToggleGroup type="single" variant="outline" size="sm" value={period} onValueChange={(v) => v && setPeriod(v as Period)}>
-          <ToggleGroupItem value="month">Tháng này</ToggleGroupItem>
-          <ToggleGroupItem value="last">Tháng trước</ToggleGroupItem>
-          <ToggleGroupItem value="90">90 ngày</ToggleGroupItem>
-          <ToggleGroupItem value="year">Năm nay</ToggleGroupItem>
-          <ToggleGroupItem value="custom">Tuỳ chọn</ToggleGroupItem>
+          <ToggleGroupItem value="month">{tr('overview.period.month')}</ToggleGroupItem>
+          <ToggleGroupItem value="last">{tr('overview.period.last')}</ToggleGroupItem>
+          <ToggleGroupItem value="90">{tr('overview.period.90')}</ToggleGroupItem>
+          <ToggleGroupItem value="year">{tr('overview.period.year')}</ToggleGroupItem>
+          <ToggleGroupItem value="custom">{tr('overview.period.custom')}</ToggleGroupItem>
         </ToggleGroup>
         {period === 'custom' && (
           <div className="flex items-center gap-1.5 text-xs">
             <Input type="date" className="h-8 w-36" value={cf} onChange={(e) => setCf(e.target.value)} />
-            <span>đến</span>
+            <span>{tr('overview.to')}</span>
             <Input type="date" className="h-8 w-36" value={ct} onChange={(e) => setCt(e.target.value)} />
           </div>
         )}
-        {s && <span className="text-xs text-muted-foreground">{dateVi(s.from)} – {dateVi(s.to)}</span>}
+        {s && <span className="text-xs text-muted-foreground">{dateVi(s.from, locale)} – {dateVi(s.to, locale)}</span>}
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
         {stats.isLoading && <Skeleton className="h-24 w-full" />}
-        {stats.isError && <Empty>Không tải được số liệu CRM.</Empty>}
+        {stats.isError && <Empty>{tr('overview.loadError')}</Empty>}
 
       {empty && (
-        <Section title="Bắt đầu với CRM" description="Chưa có dữ liệu. Chọn một cách để đưa khách vào:">
+        <Section title={tr('overview.startTitle')} description={tr('overview.startDesc')}>
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm"><Link to={crmHref('khach-hang')}>Thêm khách đầu tiên</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>Nhập từ file CSV</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>Nhập từ 10X Tony Business Growth OS</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link to={crmHref('cai-dat')}>Chỉnh giai đoạn, nguồn khách</Link></Button>
+            <Button asChild size="sm"><Link to={crmHref('khach-hang')}>{tr('overview.addFirstContact')}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>{tr('overview.importCsv')}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>{tr('overview.import10x')}</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link to={crmHref('cai-dat')}>{tr('overview.editStages')}</Link></Button>
           </div>
         </Section>
       )}
@@ -95,37 +106,49 @@ export function OverviewScreen() {
       {s && (
         <>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Stat label="Khách mới trong kỳ" value={num(s.contacts.newInPeriod)} hint={`Tổng ${num(s.contacts.total)} khách`} />
-            <Stat label="Pipeline đang theo" value={money(s.openValueVnd)} />
-            <Stat label="Giá trị dự báo" value={money(s.weightedValueVnd)} hint="Theo xác suất giai đoạn" />
-            <Stat label="Thắng trong kỳ" value={`${num(s.wonInPeriod.count)} · ${money(s.wonInPeriod.valueVnd)}`} tone="good" />
-            <Stat label="Tỷ lệ thắng" value={pct(s.winRate)} hint={`Thua ${num(s.lostInPeriod.count)}`} />
-            <Stat label="Đã thu trong kỳ" value={money(s.contracts.collectedInPeriodVnd)} tone="good" />
-            <Stat label="Còn phải thu" value={money(s.contracts.receivableVnd)} tone={s.contracts.receivableVnd > 0 ? 'warn' : undefined} />
-            <Stat label="Đợt quá hạn" value={num(s.contracts.overduePayments)} tone={s.contracts.overduePayments > 0 ? 'bad' : undefined} />
+            <Stat label={tr('overview.stat.newContacts')} value={num(s.contacts.newInPeriod, 0, undefined, locale)} hint={tr('overview.stat.totalHint', { count: num(s.contacts.total, 0, undefined, locale) })} />
+            <Stat label={tr('overview.stat.openPipeline')} value={money(s.openValueVnd, undefined, locale)} />
+            <Stat label={tr('overview.stat.forecast')} value={money(s.weightedValueVnd, undefined, locale)} hint={tr('overview.stat.forecastHint')} />
+            <Stat label={tr('overview.stat.wonInPeriod')} value={`${num(s.wonInPeriod.count, 0, undefined, locale)} · ${money(s.wonInPeriod.valueVnd, undefined, locale)}`} tone="good" />
+            <Stat label={tr('overview.stat.winRate')} value={pct(s.winRate, 1, undefined, locale)} hint={tr('overview.stat.lostHint', { count: num(s.lostInPeriod.count, 0, undefined, locale) })} />
+            <Stat label={tr('overview.stat.collected')} value={money(s.contracts.collectedInPeriodVnd, undefined, locale)} tone="good" />
+            <Stat label={tr('overview.stat.outstanding')} value={money(s.contracts.receivableVnd, undefined, locale)} tone={s.contracts.receivableVnd > 0 ? 'warn' : undefined} />
+            <Stat label={tr('overview.stat.overdue')} value={num(s.contracts.overduePayments, 0, undefined, locale)} tone={s.contracts.overduePayments > 0 ? 'bad' : undefined} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Section title="Pipeline theo giai đoạn" actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('pipeline')}>Mở pipeline</Link></Button>}>
+            <Section title={tr('overview.chart.pipeline')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('pipeline')}>{tr('overview.chart.openPipeline')}</Link></Button>}>
               <ChartContainer config={chartConfig} className="h-56 w-full">
-                <BarChart data={s.pipeline}>
+                <BarChart data={s.pipeline.map((p) => ({ ...p, label: stageLabel(p.label, locale) }))}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} fontSize={11} />
                   <YAxis hide />
-                  <ChartTooltip content={<ChartTooltipContent formatter={(v, _n, item) => `${money(Number(v))} (${(item.payload as { count: number }).count} cơ hội)`} />} />
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(v, _n, item) => {
+                          const count = (item.payload as { count: number }).count
+                          return tr(count === 1 ? 'overview.chart.dealCountOne' : 'overview.chart.dealCountMany', {
+                            value: money(Number(v), undefined, locale),
+                            count,
+                          })
+                        }}
+                      />
+                    }
+                  />
                   <Bar dataKey="valueVnd" fill="var(--color-valueVnd)" radius={4} />
                 </BarChart>
               </ChartContainer>
             </Section>
 
-            <Section title="Khách theo vòng đời" actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>Xem khách</Link></Button>}>
+            <Section title={tr('overview.chart.byLifecycle')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>{tr('overview.chart.viewContacts')}</Link></Button>}>
               <div className="space-y-1.5">
                 {CRM_LIFECYCLES.map((l) => {
                   const n = s.contacts.byLifecycle[l] ?? 0
                   const max = Math.max(1, ...CRM_LIFECYCLES.map((k) => s.contacts.byLifecycle[k] ?? 0))
                   return (
                     <Link key={l} to={crmHref('khach-hang', { lifecycle: l })} className="flex items-center gap-2 text-xs hover:underline">
-                      <span className="w-20 shrink-0">{CRM_LIFECYCLE_LABEL[l]}</span>
+                      <span className="w-24 shrink-0">{lifecycleLabel(l, locale)}</span>
                       <span className="h-2 rounded bg-primary/70" style={{ width: `${(n / max) * 100}%`, minWidth: n ? 4 : 0 }} />
                       <span className="tabular-nums text-muted-foreground">{n}</span>
                     </Link>
@@ -134,12 +157,12 @@ export function OverviewScreen() {
               </div>
             </Section>
 
-            <Section title="Khách theo nguồn">
+            <Section title={tr('overview.chart.bySource')}>
               {s.contacts.bySource.length === 0 ? (
-                <Empty>Chưa có khách.</Empty>
+                <Empty>{tr('contacts.empty')}</Empty>
               ) : (
                 <ChartContainer config={srcConfig} className="h-48 w-full">
-                  <BarChart data={s.contacts.bySource.slice(0, 8)} layout="vertical">
+                  <BarChart data={s.contacts.bySource.slice(0, 8).map((x) => ({ ...x, source: sourceLabel(x.source, locale) }))} layout="vertical">
                     <CartesianGrid horizontal={false} />
                     <YAxis dataKey="source" type="category" tickLine={false} axisLine={false} width={80} fontSize={11} />
                     <XAxis type="number" hide />
@@ -151,20 +174,20 @@ export function OverviewScreen() {
             </Section>
 
             <Section
-              title={`Việc hôm nay & quá hạn (${s.tasks.today + s.tasks.overdue})`}
-              actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('viec-can-lam')}>Tất cả việc</Link></Button>}
+              title={tr('overview.urgentTitle', { count: s.tasks.today + s.tasks.overdue })}
+              actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('viec-can-lam')}>{tr('overview.allTasks')}</Link></Button>}
             >
               {urgent.length === 0 ? (
-                <Empty>Không có việc nào đến hạn.</Empty>
+                <Empty>{tr('overview.nothingDue')}</Empty>
               ) : (
                 <ul className="space-y-1.5">
                   {urgent.map((x) => (
                     <li key={x.id} className="flex items-start gap-2 text-sm">
-                      <Checkbox className="mt-0.5" checked={false} onCheckedChange={() => done.mutate([x.id, { doneAt: new Date().toISOString() }])} />
+                      <Checkbox className="mt-0.5" checked={false} aria-label={tr('tasks.markDone')} onCheckedChange={() => done.mutate([x.id, { doneAt: new Date().toISOString() }])} />
                       <div className="min-w-0">
                         <p className="truncate">{x.title}</p>
                         <p className={`text-xs ${x.dueAt.slice(0, 10) < t ? 'text-destructive' : 'text-muted-foreground'}`}>
-                          {x.dueAt.length > 10 ? dateTimeVi(x.dueAt) : dateVi(x.dueAt)}
+                          {x.dueAt.length > 10 ? dateTimeVi(x.dueAt, locale) : dateVi(x.dueAt, locale)}
                           {x.contactName && x.contactId && <> · <Link className="hover:underline" to={crmHref('khach-hang', { id: x.contactId })}>{x.contactName}</Link></>}
                         </p>
                       </div>
@@ -174,31 +197,31 @@ export function OverviewScreen() {
               )}
             </Section>
 
-            <Section title="Khách mới gần đây" actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>Tất cả</Link></Button>}>
+            <Section title={tr('overview.recentContacts')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>{tr('common.all')}</Link></Button>}>
               {(recent.data?.items ?? []).length === 0 ? (
-                <Empty>Chưa có khách.</Empty>
+                <Empty>{tr('contacts.empty')}</Empty>
               ) : (
                 <ul className="space-y-1.5">
                   {recent.data!.items.map((c) => (
                     <li key={c.id} className="flex justify-between gap-2 text-sm">
                       <Link className="truncate hover:underline" to={crmHref('khach-hang', { id: c.id })}>{c.name}</Link>
-                      <span className="shrink-0 text-xs text-muted-foreground">{CRM_LIFECYCLE_LABEL[c.lifecycle]} · {dateVi(c.createdAt)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{lifecycleLabel(c.lifecycle, locale)} · {dateVi(c.createdAt, locale)}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </Section>
 
-            <Section title="Cơ hội sắp đến hạn chốt" actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('pipeline')}>Pipeline</Link></Button>}>
+            <Section title={tr('overview.closingSoon')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('pipeline')}>{tr('tab.pipeline')}</Link></Button>}>
               {closing.length === 0 ? (
-                <Empty>Chưa có cơ hội nào có ngày dự kiến chốt.</Empty>
+                <Empty>{tr('overview.noClosing')}</Empty>
               ) : (
                 <ul className="space-y-1.5">
                   {closing.map((d) => (
                     <li key={d.id} className="flex justify-between gap-2 text-sm">
                       <Link className="truncate hover:underline" to={crmHref('pipeline', { id: d.id })}>{d.title}</Link>
                       <span className={`shrink-0 text-xs ${d.expectedClose < t ? 'text-destructive' : 'text-muted-foreground'}`}>
-                        {money(d.valueVnd, '—')} · {dateVi(d.expectedClose)}
+                        {money(d.valueVnd, '—', locale)} · {dateVi(d.expectedClose, locale)}
                       </span>
                     </li>
                   ))}

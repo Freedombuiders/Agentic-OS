@@ -2,14 +2,14 @@
 // Mở bản ghi: crmHref('khach-hang', { id: '12' }) · navigate(crmHref('pipeline')).
 
 export const CRM_TABS = [
-  { id: 'tong-quan', label: 'Tổng quan' },
-  { id: 'khach-hang', label: 'Khách hàng' },
-  { id: 'cong-ty', label: 'Công ty' },
+  { id: 'tong-quan', label: 'Overview' },
+  { id: 'khach-hang', label: 'Customers' },
+  { id: 'cong-ty', label: 'Companies' },
   { id: 'pipeline', label: 'Pipeline' },
-  { id: 'viec-can-lam', label: 'Việc cần làm' },
-  { id: 'hop-dong', label: 'Hợp đồng & thanh toán' },
-  { id: 'nhap-xuat', label: 'Nhập / Xuất' },
-  { id: 'cai-dat', label: 'Cài đặt' },
+  { id: 'viec-can-lam', label: 'To-dos' },
+  { id: 'hop-dong', label: 'Contracts & payments' },
+  { id: 'nhap-xuat', label: 'Import / Export' },
+  { id: 'cai-dat', label: 'Settings' },
 ] as const
 
 export type CrmTab = (typeof CRM_TABS)[number]['id']

@@ -6,12 +6,16 @@ import { ZodError } from 'zod';
 import { studioBotSetSchema, studioJobCreateSchema, studioKindSchema, studioReviseSchema, studioRewriteSchema } from '@aios/shared';
 import type { StudioAudioOptions, StudioRewriteResult } from '@aios/shared';
 import type { ServerContext } from '../context.js';
-import { getStudioBots, setStudioBot, type BotDeps } from './bots.js';
+import { getStudioBots, setStudioBot, studioBotRow, studioUi, type BotDeps } from './bots.js';
+import { dispatchAgentTask, AgentTaskError } from '../agent-tasks/service.js';
+import type { GhostStatus } from '@aios/shared';
+import { ensureGhostSkillLink, ghostBotSkill, ghostDir, ghostUpstreamCommit, lastGhostDoctor, runGhostDoctor } from './ghost.js';
+import { buildGhostSetupMessage } from './message.js';
 import { engineFetch, engineJson, engineStatus, restartEngine } from './engine.js';
 import { StudioError } from './errors.js';
 import { ensureLumreelsMcp, type McpDeps } from './genbot-mcp.js';
 import { cancelJob, createJobs, deleteJob, getJob, listJobs, pollStudioJobs, redispatch, reviseJob, type StudioDeps } from './service.js';
-import { listTemplates, templateDetail, thumbFile } from './templates.js';
+import { demoFile, listTemplates, templateDetail, thumbFile } from './templates.js';
 import { saveUpload } from './uploads.js';
 
 export interface StudioRouteDeps extends StudioDeps, BotDeps, McpDeps {}
@@ -62,7 +66,7 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
   const parse = async <T>(c: Context, schema: { parse(x: unknown): T }): Promise<T> => schema.parse(await c.req.json().catch(() => ({})));
   const kindOf = (c: Context) => {
     const k = studioKindSchema.safeParse(c.req.query('kind'));
-    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion hoặc edit).');
+    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion, edit hoặc ghost).');
     return k.data;
   };
 
@@ -87,8 +91,16 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
     const t = await thumbFile(kindOf(c), c.req.query('ref') ?? '');
     if (!t) throw new StudioError('Không thấy ảnh mẫu.', 404);
     const headers = { 'Cache-Control': 'public, max-age=86400' };
-    if ('file' in t) return new Response(Readable.toWeb(fs.createReadStream(t.file)) as ReadableStream, { headers: { ...headers, 'Content-Type': 'image/webp' } });
+    if ('file' in t) return new Response(Readable.toWeb(fs.createReadStream(t.file)) as ReadableStream, { headers: { ...headers, 'Content-Type': t.type ?? 'image/webp' } });
     return new Response(t.res.body, { headers: { ...headers, 'Content-Type': t.res.headers.get('content-type') ?? 'image/webp' } });
+  });
+
+  // video demo của mẫu motion gốc (đã tải về bằng npm run studio:demos); demoFile chỉ nhận mã 3 chữ số
+  r.get('/preview', (c) => {
+    const f = kindOf(c) === 'motion' ? demoFile(c.req.query('ref') ?? '') : null;
+    const st = regularFile(f);
+    if (!f || !st) throw new StudioError('Không có video demo của mẫu này.', 404);
+    return serveRanged(c, f, st.size, 'video/mp4');
   });
 
   r.get('/audio-options', async (c) => {
@@ -148,6 +160,35 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
   r.put('/bots', async (c) => {
     const b = await parse(c, studioBotSetSchema);
     return c.json(await setStudioBot(ctx, b.kind, b.botId, deps));
+  });
+
+  // ─── Talking Head Editor: cài đặt + skill trên bot ───
+  const ghostStatus = async (): Promise<GhostStatus> => {
+    const skill = ensureGhostSkillLink();
+    const bot = studioBotRow(ctx, 'ghost');
+    const ui = bot ? await studioUi(deps).catch(() => null) : null;
+    return {
+      installed: fs.existsSync(path.join(ghostDir(), 'SKILL.md')), dir: ghostDir(), upstreamCommit: ghostUpstreamCommit(), skill,
+      botSkillEnabled: bot ? await ghostBotSkill(ui, bot.bot_id, skill.linked, deps) : null, doctor: lastGhostDoctor(ctx),
+    };
+  };
+  r.get('/ghost', async (c) => c.json(await ghostStatus()));
+  r.post('/ghost/doctor', async (c) => {
+    await runGhostDoctor(ctx);
+    return c.json(await ghostStatus());
+  });
+  r.post('/ghost/setup', async (c) => {
+    const bot = studioBotRow(ctx, 'ghost');
+    if (!bot) throw new StudioError('Chưa chọn bot cho Talking Head Editor (Settings › Video bot).', 409);
+    const missing = (lastGhostDoctor(ctx)?.checks ?? []).filter((x) => x.ok === false).map((x) => `${x.label}${x.detail ? ` -> ${x.detail}` : ''}`);
+    try {
+      const task = await dispatchAgentTask(ctx, { kind: 'studio-setup', subjectId: 'ghost-editor', botId: bot.id, note: '', message: buildGhostSetupMessage(missing) }, deps);
+      if (task.status === 'error') throw new StudioError(task.error ?? 'Gửi cho bot không được.', 502);
+      return c.json(task);
+    } catch (e) {
+      if (e instanceof AgentTaskError) throw new StudioError(e.message, 409);
+      throw e;
+    }
   });
 
   r.get('/engine', async (c) => c.json(await engineStatus()));

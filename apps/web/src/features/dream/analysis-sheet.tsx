@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Clapperboard, Copy, ExternalLink, FileText, Loader2, Play, RefreshCw, Sparkles, Star, Trash2, Wand2 } from 'lucide-react'
+import { Check, Clapperboard, Copy, ExternalLink, FileText, Loader2, PenLine, Play, RefreshCw, Sparkles, Star, Trash2, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DreamAnalysis } from '@aios/shared'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -11,19 +11,25 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { dreamI18n } from '@/i18n/dream'
+import { useLocale } from '@/lib/i18n'
 import { CloneVideoDialog } from './clone-video'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
 import { studioApi } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
-const SOURCE_LABEL = { subtitles: 'phụ đề có sẵn', whisper: 'nhận dạng giọng nói (whisper)', none: 'không có lời thoại' } as const
+const SOURCE_KEY = {
+  subtitles: 'analysis.source.subtitles',
+  whisper: 'analysis.source.whisper',
+  none: 'analysis.source.none',
+} as const
 
 function youtubeId(url: string): string | null {
   return /(?:v=|youtu\.be\/|\/shorts\/)([\w-]{6,})/.exec(url)?.[1] ?? null
 }
 
-function copy(text: string, ok: string) {
-  navigator.clipboard.writeText(text).then(() => toast.success(ok), () => toast.error('Không chép được vào bộ nhớ tạm.'))
+function copy(text: string, ok: string, err: string) {
+  navigator.clipboard.writeText(text).then(() => toast.success(ok), () => toast.error(err))
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -35,81 +41,86 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function ResultTabs({ a }: { a: DreamAnalysis }) {
+function ResultTabs({ a, post }: { a: DreamAnalysis; post: boolean }) {
+  const t = dreamI18n.useT()
   const r = a.result
   if (!r) return null
   const words = a.transcript ? a.transcript.trim().split(/\s+/).filter(Boolean).length : 0
   const cuts = a.cuts
   return (
     <div className="space-y-4">
-      <Section title="Tóm tắt">{r.summary}</Section>
+      <Section title={t('analysis.summary')}>{r.summary}</Section>
       <Tabs defaultValue="transcript">
         <TabsList className="flex flex-wrap justify-start group-data-horizontal/tabs:h-auto">
-          <TabsTrigger value="transcript">Lời thoại</TabsTrigger>
-          <TabsTrigger value="why">Vì sao thắng</TabsTrigger>
-          <TabsTrigger value="hook">Hook</TabsTrigger>
-          <TabsTrigger value="story">Kiểu kể chuyện</TabsTrigger>
-          <TabsTrigger value="visual">Bố cục hình ảnh</TabsTrigger>
-          <TabsTrigger value="angles">Góc khai thác</TabsTrigger>
+          <TabsTrigger value="transcript">{t(post ? 'analysis.tab.postText' : 'analysis.tab.transcript')}</TabsTrigger>
+          <TabsTrigger value="why">{t('analysis.tab.why')}</TabsTrigger>
+          <TabsTrigger value="hook">{t('analysis.tab.hook')}</TabsTrigger>
+          <TabsTrigger value="story">{t(post ? 'analysis.tab.storyPost' : 'analysis.tab.story')}</TabsTrigger>
+          <TabsTrigger value="visual">{t(post ? 'analysis.tab.visualPost' : 'analysis.tab.visual')}</TabsTrigger>
+          <TabsTrigger value="angles">{t('analysis.tab.angles')}</TabsTrigger>
         </TabsList>
         <TabsContent value="transcript" className="mt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {words} từ · nguồn: {a.transcriptSource ? SOURCE_LABEL[a.transcriptSource] : SOURCE_LABEL.none}
+              {post ? t('analysis.postWords', { words }) : t('analysis.wordsMeta', { words, source: t(a.transcriptSource ? SOURCE_KEY[a.transcriptSource] : SOURCE_KEY.none) })}
             </span>
             {a.transcript && (
-              <Button size="sm" variant="outline" onClick={() => copy(a.transcript ?? '', 'Đã chép lời thoại.')}>
-                <Copy /> Chép
+              <Button size="sm" variant="outline" onClick={() => copy(a.transcript ?? '', t(post ? 'analysis.postCopied' : 'analysis.transcriptCopied'), t('common.clipboardError'))}>
+                <Copy /> {t('common.copy')}
               </Button>
             )}
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{a.transcript || 'Video này không có lời thoại.'}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">{a.transcript || t(post ? 'analysis.noPostText' : 'analysis.noSpeech')}</p>
         </TabsContent>
         <TabsContent value="why" className="mt-3 space-y-4">
-          <Section title="Vì sao ý tưởng này thắng">{r.ideaAnalysis || '—'}</Section>
-          <Section title="Góc độc đáo">{r.positioning.uniqueAngle || '—'}</Section>
-          <Section title="Khán giả">{r.positioning.audience || '—'}</Section>
+          <Section title={t('analysis.whyWon')}>{r.ideaAnalysis || '—'}</Section>
+          <Section title={t('analysis.uniqueAngle')}>{r.positioning.uniqueAngle || '—'}</Section>
+          <Section title={t('analysis.audience')}>{r.positioning.audience || '—'}</Section>
         </TabsContent>
         <TabsContent value="hook" className="mt-3 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge>{r.hook.category || 'Chưa rõ loại'}</Badge>
+            <Badge>{r.hook.category || t('analysis.typeUnknown')}</Badge>
           </div>
-          <Section title="Công thức"><span className="font-medium">{r.hook.formula || '—'}</span></Section>
-          <Section title="Hook nói"><span className="italic">{r.hook.spoken || '—'}</span></Section>
-          <Section title="Hook chữ trên hình">
+          <Section title={t('analysis.formula')}><span className="font-medium">{r.hook.formula || '—'}</span></Section>
+          <Section title={t(post ? 'analysis.openingLine' : 'analysis.spokenHook')}><span className="italic">{r.hook.spoken || '—'}</span></Section>
+          <Section title={t(post ? 'analysis.imageText' : 'analysis.textHook')}>
             {r.hook.text || '—'}
             {a.ocrText && (
               <details className="mt-1 text-xs text-muted-foreground">
-                <summary className="cursor-pointer">Chữ đọc thô từ hình</summary>
+                <summary className="cursor-pointer">{t('analysis.ocrRaw')}</summary>
                 <p className="mt-1 whitespace-pre-wrap">{a.ocrText}</p>
               </details>
             )}
           </Section>
-          <Section title="Hook hình ảnh">{r.hook.visual || '—'}</Section>
+          <Section title={t(post ? 'analysis.imageHook' : 'analysis.visualHook')}>{r.hook.visual || '—'}</Section>
         </TabsContent>
         <TabsContent value="story" className="mt-3 space-y-3">
-          <Badge variant="secondary">{r.storyFormat.name || 'Chưa đặt tên'}</Badge>
+          <Badge variant="secondary">{r.storyFormat.name || t('analysis.unnamed')}</Badge>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm">
             {r.storyFormat.beats.map((b, i) => <li key={i}>{b}</li>)}
           </ol>
-          {r.storyFormat.notes && <Section title="Ghi chú">{r.storyFormat.notes}</Section>}
+          {r.storyFormat.notes && <Section title={t('analysis.notes')}>{r.storyFormat.notes}</Section>}
         </TabsContent>
         <TabsContent value="visual" className="mt-3 space-y-4">
-          <Section title="Phong cách">{r.visualLayout.style || '—'}</Section>
-          <Section title="Ghi chú">{r.visualLayout.notes || '—'}</Section>
-          <Section title="Nhịp cắt">
+          <Section title={t('analysis.style')}>{r.visualLayout.style || '—'}</Section>
+          <Section title={t('analysis.notes')}>{r.visualLayout.notes || '—'}</Section>
+          {!post && <Section title={t('analysis.cutPace')}>
             {cuts ? (
               <span>
-                {cuts.cuts.length} cảnh · trung bình {cuts.avgShotS !== null ? `${cuts.avgShotS.toFixed(1)} giây` : '—'} mỗi cảnh · dài {cuts.durationS !== null ? `${Math.round(cuts.durationS)} giây` : '—'}
+                {t('analysis.cutStats', {
+                  shots: cuts.cuts.length,
+                  avg: cuts.avgShotS !== null ? t('analysis.seconds', { n: cuts.avgShotS.toFixed(1) }) : '—',
+                  dur: cuts.durationS !== null ? t('analysis.seconds', { n: Math.round(cuts.durationS) }) : '—',
+                })}
               </span>
-            ) : 'Chưa đo được.'}
-          </Section>
+            ) : t('analysis.notMeasured')}
+          </Section>}
         </TabsContent>
         <TabsContent value="angles" className="mt-3">
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
             {r.angles.map((g, i) => <li key={i}>{g}</li>)}
           </ul>
-          {r.angles.length === 0 && <p className="text-sm text-muted-foreground">Chưa có góc khai thác.</p>}
+          {r.angles.length === 0 && <p className="text-sm text-muted-foreground">{t('analysis.noAngles')}</p>}
         </TabsContent>
       </Tabs>
     </div>
@@ -126,6 +137,8 @@ function Action({ icon, label, k, onClick, disabled, danger }: { icon: React.Rea
 }
 
 export function AnalysisSheet() {
+  const t = dreamI18n.useT()
+  const locale = useLocale()
   const nav = useDreamNav()
   const id = nav.analysisId
   const qc = useQueryClient()
@@ -160,12 +173,12 @@ export function AnalysisSheet() {
     void qc.invalidateQueries({ queryKey: ['dream', 'videos'] })
     void qc.invalidateQueries({ queryKey: ['dream', 'video', id] })
   }
-  const onError = (e: unknown) => toast.error(errMsg(e))
+  const onError = (e: unknown) => toast.error(errMsg(e, locale))
 
   const analyze = useMutation({ mutationFn: (force: boolean) => studioApi.analyze(id as string, force), onSuccess: refresh, onError })
   const remove = useMutation({
     mutationFn: () => studioApi.removeAnalysis(id as string),
-    onSuccess: () => { refresh(); toast.success('Đã xoá phân tích.') },
+    onSuccess: () => { refresh(); toast.success(t('analysis.deletedToast')) },
     onError,
   })
   const makeIdea = async () => studioApi.createIdea({ videoId: id as string })
@@ -176,17 +189,17 @@ export function AnalysisSheet() {
   })
   const shortlist = useMutation({
     mutationFn: async () => studioApi.patchIdea((await makeIdea()).id, { status: 'shortlist' }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['dream', 'ideas'] }); toast.success('Đã chọn ý tưởng.') },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['dream', 'ideas'] }); toast.success(t('analysis.shortlistedToast')) },
     onError,
   })
   const saveHook = useMutation({
     mutationFn: () => studioApi.saveHookFromVideo(id as string),
-    onSuccess: () => { setSaved(id); void qc.invalidateQueries({ queryKey: ['dream', 'hooks'] }); toast.success('Đã lưu hook vào kho.') },
+    onSuccess: () => { setSaved(id); void qc.invalidateQueries({ queryKey: ['dream', 'hooks'] }); toast.success(t('analysis.hookSavedToast')) },
     onError,
   })
   const exportLlm = useMutation({
     mutationFn: () => studioApi.exportForLlm(id as string),
-    onSuccess: (md) => copy(md, 'Đã chép nội dung phân tích để dán cho AI.'),
+    onSuccess: (md) => copy(md, t('analysis.exportedToast'), t('common.clipboardError')),
     onError,
   })
 
@@ -211,8 +224,8 @@ export function AnalysisSheet() {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
       if (document.querySelector('[role="alertdialog"]')) return
       keyRef.current(e.key.toLowerCase())
     }
@@ -221,13 +234,15 @@ export function AnalysisSheet() {
   }, [open])
 
   const yt = v?.platform === 'youtube' && v ? youtubeId(v.url) : null
+  // bài viết (chữ/ảnh) và video phân tích, clone theo hai cách khác nhau
+  const post = v?.kind === 'post'
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) nav.closeAnalysis() }}>
       <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-5xl">
         <SheetHeader className="border-b">
-          <SheetTitle className="line-clamp-2 pr-8">{v?.title ?? 'Phân tích video'}</SheetTitle>
-          <SheetDescription>Mổ xẻ vì sao video này thắng.</SheetDescription>
+          <SheetTitle className="line-clamp-2 pr-8">{v?.title ?? t(post ? 'analysis.sheetTitlePost' : 'analysis.sheetTitle')}</SheetTitle>
+          <SheetDescription>{t(post ? 'analysis.sheetDescPost' : 'analysis.sheetDesc')}</SheetDescription>
         </SheetHeader>
         <div className="grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)]">
           <ScrollArea className="min-h-0 border-b md:border-r md:border-b-0">
@@ -238,40 +253,40 @@ export function AnalysisSheet() {
                 <>
                   {yt ? (
                     <iframe
-                      title="Video"
+                      title={t('analysis.videoTitle')}
                       src={`https://www.youtube-nocookie.com/embed/${yt}`}
-                      className="aspect-video w-full rounded-md border"
+                      className="aspect-video w-full rounded-[10px] border"
                       allow="encrypted-media; picture-in-picture"
                       allowFullScreen
                     />
                   ) : v.thumbnail ? (
-                    <a href={v.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border bg-muted">
+                    <a href={v.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[10px] border bg-muted">
                       <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="w-full object-cover" />
                     </a>
                   ) : (
-                    <div className="flex aspect-video items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">Không có ảnh bìa</div>
+                    <div className="flex aspect-video items-center justify-center rounded-[10px] bg-muted text-xs text-muted-foreground">{t('analysis.noThumbnail')}</div>
                   )}
                   <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">{channelLine(v.channelHandle || v.channelName, v.postedAt)}</p>
+                    <p className="text-xs text-muted-foreground">{channelLine(v.channelHandle || v.channelName, v.postedAt, locale)}</p>
                     <MetricBadges ratio={v.ratio} views={v.views} engagement={v.engagement} />
                   </div>
                 </>
               )}
               <div className="space-y-0.5 border-t pt-3">
-                <Action icon={<Clapperboard />} label="Clone video này" onClick={() => setCloneOpen(true)} disabled={!v} />
-                <Action icon={<FileText />} label="Tạo kịch bản" k="C" onClick={() => script.mutate()} disabled={!done || script.isPending} />
-                <Action icon={<Star />} label="Chọn ý tưởng" k="S" onClick={() => shortlist.mutate()} disabled={!done || shortlist.isPending} />
+                <Action icon={post ? <PenLine /> : <Clapperboard />} label={t(post ? 'analysis.act.clonePost' : 'analysis.act.cloneVideo')} onClick={() => setCloneOpen(true)} disabled={!v} />
+                <Action icon={<FileText />} label={t('analysis.act.script')} k="C" onClick={() => script.mutate()} disabled={!done || script.isPending} />
+                <Action icon={<Star />} label={t('analysis.act.shortlist')} k="S" onClick={() => shortlist.mutate()} disabled={!done || shortlist.isPending} />
                 <Action
                   icon={hookSaved ? <Check /> : <Sparkles />}
-                  label={hookSaved ? 'Đã lưu hook' : 'Lưu mẫu hook'}
+                  label={hookSaved ? t('analysis.act.hookSaved') : t('analysis.act.saveHook')}
                   k="H"
                   onClick={() => saveHook.mutate()}
                   disabled={!done || hookSaved || saveHook.isPending}
                 />
-                <Action icon={<Wand2 />} label="Xuất cho AI" k="E" onClick={() => exportLlm.mutate()} disabled={!done || exportLlm.isPending} />
-                <Action icon={<ExternalLink />} label="Mở tab mới" k="O" onClick={() => v && window.open(v.url, '_blank', 'noopener')} disabled={!v} />
-                <Action icon={<RefreshCw />} label="Phân tích lại" onClick={() => analyze.mutate(true)} disabled={!a || busy || analyze.isPending} />
-                <Action icon={<Trash2 />} label="Xoá phân tích" k="R" onClick={() => setConfirmRemove(true)} disabled={!a || busy} danger />
+                <Action icon={<Wand2 />} label={t('analysis.act.exportLlm')} k="E" onClick={() => exportLlm.mutate()} disabled={!done || exportLlm.isPending} />
+                <Action icon={<ExternalLink />} label={t('analysis.act.openTab')} k="O" onClick={() => v && window.open(v.url, '_blank', 'noopener')} disabled={!v} />
+                <Action icon={<RefreshCw />} label={t('analysis.act.reanalyze')} onClick={() => analyze.mutate(true)} disabled={!a || busy || analyze.isPending} />
+                <Action icon={<Trash2 />} label={t('analysis.act.delete')} k="R" onClick={() => setConfirmRemove(true)} disabled={!a || busy} danger />
               </div>
             </div>
           </ScrollArea>
@@ -282,26 +297,34 @@ export function AnalysisSheet() {
               ) : busy ? (
                 <div className="space-y-3 py-10 text-center">
                   <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground" />
-                  <p className="text-sm font-medium">{a?.status === 'queued' ? 'Đang xếp hàng phân tích…' : 'Đang phân tích…'}</p>
-                  <p className="text-xs text-muted-foreground">{a?.step ?? 'Chuẩn bị'}</p>
-                  <div className="mx-auto h-1.5 w-64 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Đang phân tích">
+                  <p className="text-sm font-medium">{a?.status === 'queued' ? t('analysis.queued') : t('analysis.running')}</p>
+                  <p className="text-xs text-muted-foreground">{a?.step ?? t('analysis.preparing')}</p>
+                  <div className="mx-auto h-1.5 w-64 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={t('analysis.progressAria')}>
                     <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
                   </div>
                 </div>
               ) : a?.status === 'error' ? (
-                <div className="space-y-3 rounded-md border border-destructive/40 p-4">
-                  <p className="text-sm font-medium text-destructive">Phân tích chưa xong</p>
-                  <p className="text-sm text-muted-foreground">{a.error ?? 'Có lỗi xảy ra.'}</p>
-                  <Button onClick={() => analyze.mutate(true)} disabled={analyze.isPending}><RefreshCw /> Thử lại</Button>
+                <div className="space-y-3 rounded-[10px] border border-destructive/40 p-4">
+                  <p className="text-sm font-medium text-destructive">{t('analysis.failedTitle')}</p>
+                  <p className="text-sm text-muted-foreground">{a.error ?? t('common.error')}</p>
+                  <Button onClick={() => analyze.mutate(true)} disabled={analyze.isPending}><RefreshCw /> {t('analysis.tryAgain')}</Button>
                 </div>
               ) : done && a ? (
-                <ResultTabs a={a} />
+                <ResultTabs a={a} post={post} />
               ) : (
                 <div className="space-y-3 py-16 text-center">
-                  <p className="text-sm text-muted-foreground">Video này chưa được phân tích.</p>
+                  <p className="text-sm text-muted-foreground">{t(post ? 'analysis.notAnalyzedPost' : 'analysis.notAnalyzed')}</p>
                   <Button size="lg" onClick={() => analyze.mutate(false)} disabled={analyze.isPending || !v}>
-                    {analyze.isPending ? <Loader2 className="animate-spin" /> : <Play />} Phân tích video này
+                    {analyze.isPending ? <Loader2 className="animate-spin" /> : <Play />} {t(post ? 'analysis.analyzeBtnPost' : 'analysis.analyzeBtn')}
                   </Button>
+                  {v ? <p className="mx-auto max-w-sm text-xs text-muted-foreground">{t(post ? 'analysis.analyzeHintPost' : 'analysis.analyzeHintVideo')}</p> : null}
+                  {v ? (
+                    <div>
+                      <Button variant="outline" onClick={() => setCloneOpen(true)}>
+                        {post ? <PenLine /> : <Clapperboard />} {t(post ? 'analysis.act.clonePost' : 'analysis.act.cloneVideo')}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -312,12 +335,12 @@ export function AnalysisSheet() {
       <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xoá phân tích này?</AlertDialogTitle>
-            <AlertDialogDescription>Kết quả phân tích sẽ bị xoá. Bạn có thể phân tích lại sau.</AlertDialogDescription>
+            <AlertDialogTitle>{t('analysis.confirmDeleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('analysis.confirmDeleteDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Giữ lại</AlertDialogCancel>
-            <AlertDialogAction onClick={() => remove.mutate()}>Xoá</AlertDialogAction>
+            <AlertDialogCancel>{t('common.keep')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => remove.mutate()}>{t('common.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

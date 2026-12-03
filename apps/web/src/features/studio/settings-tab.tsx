@@ -1,89 +1,169 @@
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import { Check, Loader2, Minus, X } from 'lucide-react'
 import { toast } from 'sonner'
-import type { StudioKind } from '@aios/shared'
+import type { GhostStatus, StudioKind } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { BotSelect } from '@/features/care/bot-select'
-import { studioApi, useEngine, useStudioBots } from './studio-api'
+import { studioI18n } from '@/i18n/studio'
+import { intlLocale, useLocale } from '@/lib/i18n'
+import { chatLink, studioApi, useEngine, useGhost, useStudioBots } from './studio-api'
 
-const ROWS: { kind: StudioKind; label: string }[] = [
-  { kind: 'motion', label: 'Video đồ hoạ' },
-  { kind: 'edit', label: 'Edit video tự quay' },
+const ROWS: { kind: StudioKind; key: 'settings.row.motion' | 'settings.row.edit' | 'settings.row.ghost' }[] = [
+  { kind: 'motion', key: 'settings.row.motion' },
+  { kind: 'edit', key: 'settings.row.edit' },
+  { kind: 'ghost', key: 'settings.row.ghost' },
 ]
-const onErr = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Có lỗi xảy ra.')
+const onErr = (e: unknown) => toast.error(e instanceof Error ? e.message : studioI18n.t('common.error'))
 
 function BotCard() {
+  const t = studioI18n.useT()
   const qc = useQueryClient()
   const bots = useStudioBots()
   const save = useMutation({
     mutationFn: ({ kind, id }: { kind: StudioKind; id: string | null }) => studioApi.setBot(kind, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['studio', 'bots'] }), onError: onErr,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['studio', 'bots'] }); void qc.invalidateQueries({ queryKey: ['studio', 'ghost'] }) }, onError: onErr,
   })
   return (
-    <Card>
-      <CardHeader><CardTitle>Bot làm video</CardTitle><CardDescription>Bot GenBot nhận việc và dựng video. Bot được bật "Acts as me" để dùng công cụ trên máy.</CardDescription></CardHeader>
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader><CardTitle>{t('settings.botTitle')}</CardTitle><CardDescription>{t('settings.botDesc')}</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         {ROWS.map((r) => {
           const b = bots.data?.find((x) => x.kind === r.kind)
           return (
             <div key={r.kind} className="space-y-1.5">
-              <Label htmlFor={`bot-${r.kind}`}>{r.label}</Label>
-              <BotSelect id={`bot-${r.kind}`} value={b?.botId ?? null} onChange={(id) => save.mutate({ kind: r.kind, id })} noneLabel="Chưa chọn bot" />
-              {b?.botId && b.actsAsOwner === false ? <p className="text-xs text-destructive">Bot này chưa bật "Acts as me", có thể không dùng được công cụ dựng video.</p> : null}
+              <Label htmlFor={`bot-${r.kind}`}>{t(r.key)}</Label>
+              <BotSelect id={`bot-${r.kind}`} value={b?.botId ?? null} onChange={(id) => save.mutate({ kind: r.kind, id })} noneLabel={t('settings.noBotSelected')} />
+              {b?.botId && b.actsAsOwner === false ? <p className="text-xs text-destructive">{t('settings.actsAsOwnerWarn')}</p> : null}
             </div>
           )
         })}
-        {bots.isError ? <p className="text-xs text-muted-foreground">Chưa lấy được cấu hình bot: {bots.error instanceof Error ? bots.error.message : ''}</p> : null}
+        {bots.isError ? <p className="text-xs text-muted-foreground">{t('settings.botLoadError', { msg: bots.error instanceof Error ? bots.error.message : '' })}</p> : null}
       </CardContent>
     </Card>
   )
 }
 
 function EngineCard() {
+  const t = studioI18n.useT()
   const qc = useQueryClient()
   const q = useEngine()
   const set = (s: unknown) => qc.setQueryData(['studio', 'engine'], s)
-  const restart = useMutation({ mutationFn: studioApi.restart, onSuccess: (s) => { set(s); toast.success('Đã khởi động lại bộ dựng.') }, onError: onErr })
-  const link = useMutation({ mutationFn: studioApi.link, onSuccess: (s) => { set(s); toast.success('Đã đăng ký lại với GenBot.') }, onError: onErr })
+  const restart = useMutation({ mutationFn: studioApi.restart, onSuccess: (s) => { set(s); toast.success(t('settings.engineRestarted')) }, onError: onErr })
+  const link = useMutation({ mutationFn: studioApi.link, onSuccess: (s) => { set(s); toast.success(t('settings.engineLinked')) }, onError: onErr })
   const e = q.data
   const mcp = e?.genbotMcp
   return (
-    <Card>
-      <CardHeader><CardTitle className="flex items-center gap-2">Bộ dựng video (LumReels)
-        {e ? <Badge variant={e.running ? 'default' : 'destructive'}>{e.running ? 'Đang chạy' : 'Đã dừng'}</Badge> : null}</CardTitle>
-      <CardDescription>Phần mềm dựng video chạy ngay trên máy này.</CardDescription></CardHeader>
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader><CardTitle className="flex items-center gap-2">{t('settings.engineTitle')}
+        {e ? <Badge variant={e.running ? 'default' : 'destructive'}>{e.running ? t('settings.engineRunning') : t('settings.engineStopped')}</Badge> : null}</CardTitle>
+      <CardDescription>{t('settings.engineDesc')}</CardDescription></CardHeader>
       <CardContent className="space-y-4 text-sm">
-        {q.isError ? <Alert variant="destructive"><AlertDescription>{q.error instanceof Error ? q.error.message : 'Không đọc được tình trạng bộ dựng.'}</AlertDescription></Alert> : null}
+        {q.isError ? <Alert variant="destructive"><AlertDescription>{q.error instanceof Error ? q.error.message : t('settings.engineReadError')}</AlertDescription></Alert> : null}
         {e ? (
           <>
-            <p className="text-muted-foreground">{e.url}{e.version ? ` · bản ${e.version}` : ''}{e.upstreamCommit ? ` (${e.upstreamCommit.slice(0, 7)})` : ''}</p>
+            <p className="text-muted-foreground">{e.url}{e.version ? ` · v${e.version}` : ''}{e.upstreamCommit ? ` (${e.upstreamCommit.slice(0, 7)})` : ''}</p>
             {e.error ? <p className="text-destructive">{e.error}</p> : null}
             <ul className="space-y-1.5">
               {e.checks.map((c) => (
                 <li key={c.id} className="flex items-start gap-2">
-                  {c.ok === 'off' ? <Minus className="mt-0.5 size-4 text-muted-foreground" aria-label="Tắt" /> : c.ok ? <Check className="mt-0.5 size-4 text-green-600" aria-label="Tốt" /> : <X className="mt-0.5 size-4 text-destructive" aria-label="Lỗi" />}
+                  {c.ok === 'off' ? <Minus className="mt-0.5 size-4 text-muted-foreground" aria-label={t('settings.checkOff')} /> : c.ok ? <Check className="mt-0.5 size-4 text-green-600" aria-label={t('settings.checkOk')} /> : <X className="mt-0.5 size-4 text-destructive" aria-label={t('settings.checkError')} />}
                   <span><span className="font-medium">{c.label}</span>{c.detail ? <span className="text-muted-foreground"> · {c.detail}</span> : null}</span>
                 </li>
               ))}
             </ul>
             <div className="rounded-md border p-3">
-              <p className="font-medium">Edit video tự quay: {e.editReady ? 'đã sẵn sàng' : 'chưa cài'}</p>
+              <p className="font-medium">{t('settings.editStatus', { state: e.editReady ? t('settings.editReady') : t('settings.editNotInstalled') })}</p>
               {e.editNote ? <p className="text-muted-foreground">{e.editNote}</p> : null}
-              {!e.editReady ? <p className="mt-1 text-xs text-muted-foreground">Cần Python 3.10 đến 3.12 và khoảng 6 GB trống. Cài bằng lệnh <code className="rounded bg-muted px-1">node edit/setup.mjs</code> trong thư mục vendor/lumreels.</p> : null}
+              {!e.editReady ? <p className="mt-1 text-xs text-muted-foreground">{t('settings.editInstallBefore')} <code className="rounded bg-muted px-1">node edit/setup.mjs</code> {t('settings.editInstallAfter')}</p> : null}
             </div>
-            {e.vieneuUrl ? <p className="text-muted-foreground">Giọng đọc trên máy (VieNeu): {e.vieneuUrl}</p> : null}
+            {e.vieneuUrl ? <p className="text-muted-foreground">{t('settings.localVoice', { url: e.vieneuUrl })}</p> : null}
             <p className="text-muted-foreground">
-              Liên kết với GenBot: {mcp?.registered ? 'đã đăng ký' : 'chưa đăng ký'}{mcp?.enabled === false ? ' (đang tắt)' : ''}{mcp?.error ? ` · ${mcp.error}` : ''}
+              {t('settings.genbotLink', { status: mcp?.registered ? t('settings.registered') : t('settings.notRegistered') })}{mcp?.enabled === false ? t('settings.disabledSuffix') : ''}{mcp?.error ? ` · ${mcp.error}` : ''}
             </p>
           </>
-        ) : !q.isError ? <p className="text-muted-foreground">Đang kiểm tra…</p> : null}
+        ) : !q.isError ? <p className="text-muted-foreground">{t('common.checking')}</p> : null}
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => restart.mutate()} disabled={restart.isPending}>{restart.isPending ? <Loader2 className="animate-spin" /> : null} Khởi động lại</Button>
-          <Button variant="outline" onClick={() => link.mutate()} disabled={link.isPending}>{link.isPending ? <Loader2 className="animate-spin" /> : null} Đăng ký lại với GenBot</Button>
+          <Button variant="outline" onClick={() => restart.mutate()} disabled={restart.isPending}>{restart.isPending ? <Loader2 className="animate-spin" /> : null} {t('settings.restart')}</Button>
+          <Button variant="outline" onClick={() => link.mutate()} disabled={link.isPending}>{link.isPending ? <Loader2 className="animate-spin" /> : null} {t('settings.registerAgain')}</Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Mark({ ok }: { ok: boolean | 'opt' | null }) {
+  const t = studioI18n.useT()
+  if (ok === true) return <Check className="mt-0.5 size-4 shrink-0 text-green-600" aria-label={t('settings.checkOk')} />
+  if (ok === false) return <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label={t('settings.checkMissing')} />
+  return <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label={t('settings.checkOptional')} />
+}
+
+/** Talking Head Editor: liên kết skill, skill trên bot, kết quả doctor.sh, giao bot cài phần còn thiếu. */
+function GhostCard() {
+  const t = studioI18n.useT()
+  const locale = useLocale()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const q = useGhost()
+  const [all, setAll] = useState(false)
+  const set = (s: GhostStatus) => qc.setQueryData(['studio', 'ghost'], s)
+  const doctor = useMutation({ mutationFn: studioApi.ghostDoctor, onSuccess: set, onError: onErr })
+  const setup = useMutation({
+    mutationFn: studioApi.ghostSetup,
+    onSuccess: (task) => {
+      toast.success(t('settings.ghostSetupSent'))
+      const link = chatLink(task)
+      if (link) navigate(link)
+    },
+    onError: onErr,
+  })
+  const g = q.data
+  const d = g?.doctor
+  const shown = d ? (all ? d.checks : d.checks.filter((c) => c.ok === false)) : []
+  return (
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">{t('settings.ghostTitle')}
+          {d ? <Badge variant={d.missing ? 'destructive' : 'default'}>{d.missing ? t('settings.ghostMissing', { n: d.missing }) : t('settings.ghostReady')}</Badge> : g ? <Badge variant="secondary">{t('settings.ghostUnchecked')}</Badge> : null}
+        </CardTitle>
+        <CardDescription>{t('settings.ghostDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {q.isError ? <Alert variant="destructive"><AlertDescription>{q.error instanceof Error ? q.error.message : t('common.error')}</AlertDescription></Alert> : null}
+        {g ? (
+          <>
+            <p className="break-all text-muted-foreground">{t('settings.ghostVendor', { dir: g.dir })}{g.upstreamCommit ? ` (${g.upstreamCommit.slice(0, 7)})` : ''}</p>
+            <ul className="space-y-1.5">
+              <li className="flex items-start gap-2"><Mark ok={g.skill.linked} /><span><span className="font-medium">{t('settings.ghostSkill')}</span><span className="break-all text-muted-foreground"> · {g.skill.note ?? g.skill.path}</span></span></li>
+              <li className="flex items-start gap-2"><Mark ok={g.botSkillEnabled} /><span><span className="font-medium">{t('settings.ghostBotSkill')}</span>{g.botSkillEnabled === null ? <span className="text-muted-foreground"> · {t('settings.ghostBotSkillUnknown')}</span> : null}</span></li>
+            </ul>
+            {d ? (
+              <div className="space-y-1.5 rounded-md border p-3">
+                <p className="font-medium">{t('settings.ghostChecks', { at: new Date(d.at).toLocaleString(intlLocale(locale)) })}</p>
+                <ul className="space-y-1">
+                  {shown.map((c) => (
+                    <li key={c.id} className="flex items-start gap-2">
+                      <Mark ok={c.ok} />
+                      <span><span>{c.label}</span>{c.detail ? <code className="ml-1 break-all rounded bg-muted px-1 text-xs">{c.detail}</code> : null}</span>
+                    </li>
+                  ))}
+                </ul>
+                {!all && d.checks.length > shown.length ? <button type="button" className="text-xs text-primary underline" onClick={() => setAll(true)}>{t('settings.ghostShowAll', { n: d.checks.length })}</button> : null}
+              </div>
+            ) : null}
+            <p className="text-xs text-muted-foreground">{t('settings.ghostSetupHint')}</p>
+          </>
+        ) : !q.isError ? <p className="text-muted-foreground">{t('common.checking')}</p> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => doctor.mutate()} disabled={doctor.isPending}>{doctor.isPending ? <Loader2 className="animate-spin" /> : null} {t('settings.ghostCheck')}</Button>
+          <Button onClick={() => setup.mutate()} disabled={setup.isPending || !g?.installed}>{setup.isPending ? <Loader2 className="animate-spin" /> : null} {t('settings.ghostSetup')}</Button>
+          {doctor.isPending ? <span className="text-xs text-muted-foreground">{t('settings.ghostChecking')}</span> : null}
         </div>
       </CardContent>
     </Card>
@@ -91,5 +171,5 @@ function EngineCard() {
 }
 
 export function SettingsTab() {
-  return <div className="mx-auto grid max-w-3xl gap-4"><BotCard /><EngineCard /></div>
+  return <div className="grid w-full gap-4"><BotCard /><GhostCard /><EngineCard /></div>
 }

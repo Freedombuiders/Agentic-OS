@@ -1,5 +1,5 @@
-// Bộ skill Kane đi kèm app (src/kane/skills → dist/kane/skills) được chép vào Kho kiến thức "chinh" tại cong-thuc/kane/.
-// Chỉ chép file CHƯA có: không bao giờ ghi đè bản chủ đã sửa. cong-thuc/ chỉ chủ sửa, bot chỉ đọc.
+// Bộ skill Kane đi kèm app (src/kane/skills → dist/kane/skills) được chép vào Kho kiến thức "chinh" tại KANE_BRAIN_DIR (90 BỘ NÃO AI/91 Công thức/kane/).
+// Chỉ chép file CHƯA có: không bao giờ ghi đè bản chủ đã sửa. Thư mục công thức chỉ chủ sửa, bot chỉ đọc.
 import fs from 'node:fs';
 import path from 'node:path';
 import { KANE_BRAIN_DIR } from '@aios/shared';

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router'
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router'
+import { Bot, ChevronDown, ChevronRight, Search } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -11,29 +11,41 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
-import { NAV } from '@/app/nav'
-import { NavStatus } from '@/components/nav-status'
+import { NAV, type NavBadge } from '@/app/nav'
+import { useSystemSummary } from '@/lib/system-summary'
+import { openCommandPalette } from '@/components/command-palette'
+import { shellI18n } from '@/i18n/shell'
+import { cn } from '@/lib/utils'
+import { useRole } from '@/lib/auth'
+import { UserMenu } from '@/features/auth/user-menu'
 
 const OPEN_KEY = 'aios.sidebar.open'
+const GROUP_OPEN_KEY = 'aios.sidebar.groups'
 
-function readOpen(): Record<string, boolean> {
+function readMap(key: string): Record<string, boolean> {
   try {
-    return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, boolean>
+    return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, boolean>
   } catch {
     return {}
   }
 }
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
-  // Mục có mục con (CRM) đóng/mở bằng mũi tên; nhớ lựa chọn. Chưa chọn lần nào = mở khi đang ở trang đó.
-  const [open, setOpen] = useState<Record<string, boolean>>(readOpen)
+  // Mục có mục con đóng/mở bằng mũi tên; nhớ lựa chọn. Chưa chọn lần nào = mở khi đang ở trang đó.
+  const [open, setOpen] = useState<Record<string, boolean>>(() => readMap(OPEN_KEY))
+  // Nhóm phòng ban đóng/mở được; mặc định mở tất cả để thấy rõ cấu trúc.
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>(() => readMap(GROUP_OPEN_KEY))
+  const { state: sidebarState } = useSidebar()
+  const iconOnly = sidebarState === 'collapsed'
   const toggle = (to: string, next: boolean) =>
     setOpen((prev) => {
       const v = { ...prev, [to]: next }
@@ -44,79 +56,209 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       }
       return v
     })
+  const toggleGroup = (label: string, next: boolean) =>
+    setGroupOpen((prev) => {
+      const v = { ...prev, [label]: next }
+      try {
+        localStorage.setItem(GROUP_OPEN_KEY, JSON.stringify(v))
+      } catch {
+        /* bỏ qua */
+      }
+      return v
+    })
   const { pathname, search } = useLocation()
-  const isActive = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to))
-  // Mục con dạng /growth?tab=x: khớp đúng tham số tab (không có tab = mục đầu tiên).
+  const sys = useSystemSummary()
+  const role = useRole()
+  const t = shellI18n.useT()
+  const isActive = (to: string, children?: { to: string }[]) =>
+    to === '/' ? pathname === '/' : pathname.startsWith(to) || !!children?.some((c) => c.to.split('?')[0] === pathname)
+  // Mục con dạng /x?tab=y: khớp đúng tham số tab (không có tab = mục đầu tiên).
   const subActive = (to: string) => {
     const [p, q = ''] = to.split('?')
     if (pathname !== p) return false
     return (new URLSearchParams(search).get('tab') ?? '') === (new URLSearchParams(q).get('tab') ?? '')
   }
+  const badge = (b?: NavBadge): { n: number; warn: boolean } | null => {
+    if (b === 'approvals') return sys.tasks.needsApproval ? { n: sys.tasks.needsApproval, warn: true } : null
+    if (b === 'zalo') return sys.zalo.needReply ? { n: sys.zalo.needReply, warn: false } : null
+    if (b === 'settings') return sys.needsAttention.length ? { n: sys.needsAttention.length, warn: false } : null
+    return null
+  }
+
+  const gb = sys.genbot.checking
+    ? { text: t('sidebar.checking'), cls: 'text-muted-foreground', dot: 'bg-muted-foreground/50' }
+    : sys.genbot.serverDown
+      ? { text: t('sidebar.serverOff'), cls: 'text-destructive', dot: 'bg-destructive' }
+      : sys.genbot.ok
+        ? { text: t('sidebar.connectedBots', { count: sys.genbot.bots }), cls: 'text-ok-foreground', dot: 'bg-emerald-500' }
+        : { text: t('sidebar.notOpen'), cls: 'text-warn-foreground', dot: 'bg-amber-500' }
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="px-3 pt-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
               <NavLink to="/">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Sparkles className="size-4" />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-violet-500 to-violet-700 text-[13px] font-extrabold tracking-tight text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)]">
+                  FO
                 </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Founder Agentic OS</span>
-                  <span className="truncate text-xs text-muted-foreground">Agent Stack OS cho founder</span>
+                <div className="grid flex-1 text-left leading-tight">
+                  <span className="truncate text-sm font-semibold text-foreground">Founder OS</span>
+                  <span className="truncate text-xs text-muted-foreground">Tony Hoang</span>
                 </div>
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        {NAV.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton asChild isActive={isActive(item.to)} tooltip={item.title}>
-                      <NavLink to={item.to}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                    {item.children && (
-                      <SidebarMenuAction
-                        aria-label={(open[item.to] ?? isActive(item.to)) ? `Thu gọn ${item.title}` : `Mở ${item.title}`}
-                        aria-expanded={open[item.to] ?? isActive(item.to)}
-                        onClick={() => toggle(item.to, !(open[item.to] ?? isActive(item.to)))}
+      <SidebarContent className="gap-0 px-1 pb-2">
+        {NAV.map((g) => ({ ...g, items: g.items.filter((it) => !it.adminOnly || role === 'admin') }))
+          .filter((g) => g.items.length > 0)
+          .map((group, gi) => {
+          const groupTitle = t(group.labelKey)
+          const isGroupOpen = iconOnly || (groupOpen[group.label] ?? true)
+          const groupBadge = group.items.reduce<{ n: number; warn: boolean } | null>((acc, it) => {
+            const b = badge(it.badge)
+            if (!b) return acc
+            return { n: (acc?.n ?? 0) + b.n, warn: (acc?.warn ?? false) || b.warn }
+          }, null)
+          return (
+            <SidebarGroup
+              key={group.label}
+              className={cn(
+                'px-2 py-1.5',
+                gi > 0 && 'mt-1 border-t border-sidebar-border/70 pt-2.5 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:pt-1.5',
+              )}
+            >
+              <SidebarGroupLabel asChild className="h-6 px-2">
+                <button
+                  type="button"
+                  aria-expanded={isGroupOpen}
+                  aria-label={isGroupOpen ? t('sidebar.collapse', { title: groupTitle }) : t('sidebar.expand', { title: groupTitle })}
+                  onClick={() => toggleGroup(group.label, !isGroupOpen)}
+                  className="group/label flex w-full items-center justify-between gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground/85 uppercase transition-colors hover:text-sidebar-foreground"
+                >
+                  <span className="truncate">{groupTitle}</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {!isGroupOpen && groupBadge && (
+                      <span
+                        className={cn(
+                          'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold normal-case tracking-normal',
+                          groupBadge.warn ? 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' : 'bg-muted text-muted-foreground',
+                        )}
                       >
-                        <ChevronRight className={(open[item.to] ?? isActive(item.to)) ? 'rotate-90 transition-transform' : 'transition-transform'} />
-                      </SidebarMenuAction>
+                        {groupBadge.n}
+                      </span>
                     )}
-                    {item.children && (open[item.to] ?? isActive(item.to)) && (
-                      <SidebarMenuSub>
-                        {item.children.map((sub) => (
-                          <SidebarMenuSubItem key={sub.to}>
-                            <SidebarMenuSubButton asChild isActive={subActive(sub.to)}>
-                              <NavLink to={sub.to}>
-                                <span>{sub.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    )}
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+                    <ChevronDown
+                      className={cn(
+                        'size-3.5 text-muted-foreground/60 transition-transform group-hover/label:text-sidebar-foreground',
+                        !isGroupOpen && '-rotate-90',
+                      )}
+                    />
+                  </span>
+                </button>
+              </SidebarGroupLabel>
+              {isGroupOpen && (
+                <SidebarGroupContent className="mt-0.5">
+                  <SidebarMenu className="gap-px">
+                    {group.items.map((item) => {
+                      const active = isActive(item.to, item.children)
+                      const expanded = open[item.to] ?? active
+                      const b = badge(item.badge)
+                      const itemTitle = t(item.titleKey)
+                      return (
+                        <SidebarMenuItem key={item.to}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={active}
+                            tooltip={itemTitle}
+                            className="relative h-[34px] px-2.5 font-medium text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-nav-active [&_svg]:opacity-80"
+                          >
+                            <NavLink to={item.to}>
+                              {active && <span aria-hidden className="absolute top-2 left-0 h-[18px] w-[3px] rounded-r-[3px] bg-violet-500 group-data-[collapsible=icon]:hidden" />}
+                              <item.icon />
+                              <span>{itemTitle}</span>
+                            </NavLink>
+                          </SidebarMenuButton>
+                          {b && !item.children && (
+                            <SidebarMenuBadge
+                              className={cn(
+                                'h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold',
+                                b.warn ? 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' : 'bg-muted text-muted-foreground',
+                              )}
+                            >
+                              {b.n}
+                            </SidebarMenuBadge>
+                          )}
+                          {item.children && (
+                            <SidebarMenuAction
+                              aria-label={expanded ? t('sidebar.collapse', { title: itemTitle }) : t('sidebar.expand', { title: itemTitle })}
+                              aria-expanded={expanded}
+                              onClick={() => toggle(item.to, !expanded)}
+                            >
+                              <ChevronRight className={expanded ? 'rotate-90 transition-transform' : 'transition-transform'} />
+                            </SidebarMenuAction>
+                          )}
+                          {item.children && expanded && (
+                            <SidebarMenuSub>
+                              {item.children.map((sub) => (
+                                <SidebarMenuSubItem key={sub.to}>
+                                  <SidebarMenuSubButton asChild isActive={subActive(sub.to)}>
+                                    <NavLink to={sub.to}>
+                                      <span>{t(sub.titleKey)}</span>
+                                    </NavLink>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          )}
+                        </SidebarMenuItem>
+                      )
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              )}
+            </SidebarGroup>
+          )
+        })}
       </SidebarContent>
-      <SidebarFooter>
-        <NavStatus />
+      <SidebarFooter className="gap-3.5 border-t border-sidebar-border px-4 pt-3.5 pb-3.5 group-data-[collapsible=icon]:hidden">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>{t('sidebar.engine')}</span>
+            <span>{t('sidebar.pluggedIn', { n: sys.genbot.ok ? 1 : 0 })}</span>
+          </div>
+          <Link to="/genbot" className="flex items-center gap-2.5">
+            <span className="flex size-[34px] items-center justify-center rounded-[9px] bg-ink-tile text-white">
+              <Bot className="size-4" />
+            </span>
+            <span className="flex flex-col text-[12.5px] leading-snug">
+              <b className="font-semibold">GenBot</b>
+              <span className={cn('inline-flex items-center gap-1.5', gb.cls)}>
+                <span className={cn('size-1.5 rounded-full', gb.dot)} />
+                {gb.text}
+              </span>
+            </span>
+          </Link>
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>{t('sidebar.skillsLibrary')}</span>
+            <span>{t('sidebar.servicesCount', { count: sys.total })}</span>
+          </div>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="flex h-[34px] items-center gap-2 rounded-[9px] border border-input bg-card px-2.5 text-[12.5px] text-muted-foreground hover:border-ring/50"
+          >
+            <Search className="size-3.5" />
+            <span className="flex-1 text-left">{t('sidebar.findSkill')}</span>
+            <kbd className="rounded border border-input px-1 text-[10.5px]">⌘K</kbd>
+          </button>
+        </div>
+        <UserMenu />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

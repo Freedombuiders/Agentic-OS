@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ArrowLeft, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CrmCompany, CrmCompanyInput } from '@aios/shared'
+import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,14 +17,15 @@ type Draft = Pick<CrmCompany, 'name' | 'taxCode' | 'industry' | 'size' | 'websit
 const draftOf = (c: CrmCompany): Draft => ({ name: c.name, taxCode: c.taxCode, industry: c.industry, size: c.size, website: c.website, phone: c.phone, email: c.email, address: c.address, owner: c.owner, tags: c.tags, notes: c.notes, custom: c.custom })
 
 export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number | null) => void }) {
+  const t = crmI18n.useT()
   const q = useCompany(id)
   const confirm = useConfirm()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [addContact, setAddContact] = useState(false)
   const [quickDeal, setQuickDeal] = useState(false)
   const upd = useCrmMutation(crmApi.updateCompany)
-  const del = useCrmMutation(crmApi.deleteCompany, { success: 'Đã xoá công ty (có thể khôi phục).' })
-  const restore = useCrmMutation(crmApi.restoreCompany, { success: 'Đã khôi phục.' })
+  const del = useCrmMutation(crmApi.deleteCompany, { success: t('companies.deletedToast') })
+  const restore = useCrmMutation(crmApi.restoreCompany, { success: t('common.restored') })
   const d = q.data
   const version = d?.company.updatedAt
   useEffect(() => {
@@ -33,18 +35,18 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
 
   const back = (
     <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => onOpen(null)}>
-      <ArrowLeft /> Danh sách
+      <ArrowLeft /> {t('common.list')}
     </Button>
   )
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Đang tải…</p>
-  if (q.isError || !d || !draft) return <div className="space-y-2">{back}<Callout tone="danger">Không tải được công ty{q.error instanceof Error ? `: ${q.error.message}` : '.'}</Callout></div>
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (q.isError || !d || !draft) return <div className="space-y-2">{back}<Callout tone="danger">{t('companies.loadOneError')}{q.error instanceof Error ? `: ${q.error.message}` : '.'}</Callout></div>
 
   const c = d.company
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(c))
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v })
   const save = () => {
-    if (!draft.name.trim()) return toast.error('Tên công ty không được để trống.')
-    upd.mutate([id, draft as CrmCompanyInput], { onSuccess: () => toast.success('Đã lưu.') })
+    if (!draft.name.trim()) return toast.error(t('companies.nameRequiredToast'))
+    upd.mutate([id, draft as CrmCompanyInput], { onSuccess: () => toast.success(t('common.saved')) })
   }
 
   return (
@@ -52,40 +54,40 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       {back}
       {c.deletedAt && (
         <Callout tone="warn" className="flex items-center justify-between gap-2">
-          <span>Công ty này đã bị xoá.</span>
+          <span>{t('companies.deletedBanner')}</span>
           <Button size="sm" variant="outline" onClick={() => restore.mutate([id])}>
-            <RotateCcw /> Khôi phục
+            <RotateCcw /> {t('common.restore')}
           </Button>
         </Callout>
       )}
       <h2 className="text-lg font-semibold">{c.name}</h2>
 
       <Section
-        title="Thông tin"
+        title={t('common.details')}
         actions={
           <>
-            {dirty && <span className="self-center text-xs text-amber-600">Có thay đổi chưa lưu</span>}
+            {dirty && <span className="self-center text-xs text-amber-600">{t('common.unsavedChanges')}</span>}
             <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => setDraft(draftOf(c))}>
-              Hoàn tác
+              {t('common.undo')}
             </Button>
             <Button size="sm" disabled={!dirty || upd.isPending} onClick={save}>
-              Lưu
+              {t('common.save')}
             </Button>
           </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Tên công ty *" wide><Input value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
-          <FormField label="Mã số thuế"><Input value={draft.taxCode} onChange={(e) => set('taxCode', e.target.value)} /></FormField>
-          <FormField label="Ngành"><Input value={draft.industry} onChange={(e) => set('industry', e.target.value)} /></FormField>
-          <FormField label="Quy mô"><Input value={draft.size} onChange={(e) => set('size', e.target.value)} /></FormField>
-          <FormField label="Người phụ trách"><OwnerPicker value={draft.owner} onChange={(v) => set('owner', v)} placeholder="" /></FormField>
-          <FormField label="Điện thoại"><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} /></FormField>
-          <FormField label="Email"><Input value={draft.email} onChange={(e) => set('email', e.target.value)} /></FormField>
-          <FormField label="Website"><Input value={draft.website} onChange={(e) => set('website', e.target.value)} /></FormField>
-          <FormField label="Địa chỉ"><Input value={draft.address} onChange={(e) => set('address', e.target.value)} /></FormField>
-          <FormField label="Nhãn" wide><TagsInput value={draft.tags} onChange={(v) => set('tags', v)} /></FormField>
-          <FormField label="Ghi chú" wide><Textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} /></FormField>
+          <FormField label={t('field.companyNameRequired')} wide><Input value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
+          <FormField label={t('field.taxId')}><Input value={draft.taxCode} onChange={(e) => set('taxCode', e.target.value)} /></FormField>
+          <FormField label={t('field.industry')}><Input value={draft.industry} onChange={(e) => set('industry', e.target.value)} /></FormField>
+          <FormField label={t('field.size')}><Input value={draft.size} onChange={(e) => set('size', e.target.value)} /></FormField>
+          <FormField label={t('field.owner')}><OwnerPicker value={draft.owner} onChange={(v) => set('owner', v)} placeholder="" /></FormField>
+          <FormField label={t('field.phone')}><Input value={draft.phone} onChange={(e) => set('phone', e.target.value)} /></FormField>
+          <FormField label={t('field.email')}><Input value={draft.email} onChange={(e) => set('email', e.target.value)} /></FormField>
+          <FormField label={t('field.website')}><Input value={draft.website} onChange={(e) => set('website', e.target.value)} /></FormField>
+          <FormField label={t('field.address')}><Input value={draft.address} onChange={(e) => set('address', e.target.value)} /></FormField>
+          <FormField label={t('field.tags')} wide><TagsInput value={draft.tags} onChange={(v) => set('tags', v)} /></FormField>
+          <FormField label={t('field.notes')} wide><Textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} /></FormField>
         </div>
         <div className="mt-3">
           <CustomFieldsForm entity="company" value={draft.custom} onChange={(v) => set('custom', v)} />
@@ -93,15 +95,15 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       </Section>
 
       <Section
-        title={`Người liên hệ (${d.contacts.length})`}
+        title={t('companies.peopleSection', { count: d.contacts.length })}
         actions={
           <Button size="sm" variant="outline" onClick={() => setAddContact(true)}>
-            <Plus /> Thêm khách
+            <Plus /> {t('contacts.add')}
           </Button>
         }
       >
         {!d.contacts.length ? (
-          <p className="text-sm text-muted-foreground">Chưa có người liên hệ.</p>
+          <p className="text-sm text-muted-foreground">{t('companies.noPeople')}</p>
         ) : (
           <ul className="divide-y rounded-lg border text-sm">
             {d.contacts.map((p) => (
@@ -120,10 +122,10 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
       </Section>
 
       <Section
-        title={`Cơ hội (${d.deals.length})`}
+        title={t('contacts.dealsSection', { count: d.deals.length })}
         actions={
           <Button size="sm" variant="outline" onClick={() => setQuickDeal(true)}>
-            <Plus /> Cơ hội
+            <Plus /> {t('field.deal')}
           </Button>
         }
       >
@@ -133,15 +135,15 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
         </div>
       </Section>
 
-      <Section title={`Hợp đồng (${d.contracts.length})`}>
+      <Section title={t('contacts.contractsSection', { count: d.contracts.length })}>
         <ContractList contracts={d.contracts} />
       </Section>
 
-      <Section title="Việc cần làm">
+      <Section title={t('common.todos')}>
         <TaskList query={{ companyId: id }} showContact />
       </Section>
 
-      <Section title="Dòng thời gian">
+      <Section title={t('common.timeline')}>
         <ActivityTimeline companyId={id} />
       </Section>
 
@@ -151,10 +153,10 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
             variant="outline"
             className="text-destructive"
             onClick={async () => {
-              if (await confirm.ask({ title: `Xoá công ty “${c.name}”?`, description: 'Xoá mềm, có thể khôi phục. Khách thuộc công ty vẫn giữ.', danger: true, confirmText: 'Xoá' })) del.mutate([id], { onSuccess: () => onOpen(null) })
+              if (await confirm.ask({ title: t('companies.deleteTitle', { name: c.name }), description: t('companies.deleteDesc'), danger: true, confirmText: t('common.delete') })) del.mutate([id], { onSuccess: () => onOpen(null) })
             }}
           >
-            <Trash2 /> Xoá công ty
+            <Trash2 /> {t('companies.deleteBtn')}
           </Button>
         </div>
       )}

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { CrmImport10xResult, CrmImportResult } from '@aios/shared'
 import { Download, FolderInput, Upload } from 'lucide-react'
 import { toast } from 'sonner'
+import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,75 +12,82 @@ import { Callout, Section } from '../../ui/common'
 import { norm } from '../../lib/format'
 import { parseCsv } from './csv'
 
-const EXPORTS: { kind: CrmExportKind; label: string }[] = [
-  { kind: 'contacts', label: 'Khách hàng' },
-  { kind: 'companies', label: 'Công ty' },
-  { kind: 'deals', label: 'Cơ hội bán' },
-  { kind: 'contracts', label: 'Hợp đồng' },
-  { kind: 'payments', label: 'Đợt thanh toán' },
-  { kind: 'tasks', label: 'Việc cần làm' },
+type CrmKey = keyof typeof crmI18n.messages
+
+const EXPORTS: { kind: CrmExportKind; labelKey: CrmKey }[] = [
+  { kind: 'contacts', labelKey: 'io.kind.contacts' },
+  { kind: 'companies', labelKey: 'io.kind.companies' },
+  { kind: 'deals', labelKey: 'io.kind.deals' },
+  { kind: 'contracts', labelKey: 'io.kind.contracts' },
+  { kind: 'payments', labelKey: 'io.kind.payments' },
+  { kind: 'tasks', labelKey: 'io.kind.tasks' },
 ]
 
-// Trường nhập theo loại: [tên trường, nhãn, các tên cột gợi ý (đã bỏ dấu, chữ thường)]
-type FieldDef = [string, string, string[]]
+// Trường nhập theo loại: [tên trường, khóa nhãn i18n, các tên cột gợi ý (đã bỏ dấu, chữ thường)]
+type FieldDef = [string, CrmKey, string[]]
 const FIELDS: Record<CrmImportKind, FieldDef[]> = {
   contacts: [
-    ['name', 'Họ tên', ['ho ten', 'ho va ten', 'ten', 'ten khach', 'ten khach hang', 'name', 'full name', 'fullname', 'customer']],
-    ['phone', 'Số điện thoại', ['sdt', 'so dien thoai', 'dien thoai', 'phone', 'mobile', 'tel', 'so dt']],
-    ['email', 'Email', ['email', 'e-mail', 'mail', 'thu dien tu']],
-    ['zalo', 'Zalo', ['zalo']],
-    ['companyName', 'Công ty', ['cong ty', 'ten cong ty', 'company', 'organization', 'doanh nghiep']],
-    ['position', 'Chức vụ', ['chuc vu', 'position', 'title', 'job title']],
-    ['lifecycle', 'Vòng đời', ['vong doi', 'giai doan', 'lifecycle', 'status', 'trang thai']],
-    ['source', 'Nguồn', ['nguon', 'nguon khach', 'source']],
-    ['owner', 'Người phụ trách', ['nguoi phu trach', 'phu trach', 'owner', 'sale', 'nhan vien']],
-    ['tags', 'Nhãn', ['nhan', 'tags', 'tag', 'phan loai']],
-    ['address', 'Địa chỉ', ['dia chi', 'address']],
-    ['birthday', 'Ngày sinh', ['ngay sinh', 'sinh nhat', 'birthday', 'birth', 'nam sinh']],
-    ['gender', 'Giới tính', ['gioi tinh', 'gender', 'sex']],
-    ['website', 'Website', ['website', 'web']],
-    ['notes', 'Ghi chú', ['ghi chu', 'note', 'notes', 'mo ta']],
+    ['name', 'field.fullName', ['ho ten', 'ho va ten', 'ten', 'ten khach', 'ten khach hang', 'name', 'full name', 'fullname', 'customer']],
+    ['phone', 'field.phone', ['sdt', 'so dien thoai', 'dien thoai', 'phone', 'mobile', 'tel', 'so dt']],
+    ['email', 'field.email', ['email', 'e-mail', 'mail', 'thu dien tu']],
+    ['zalo', 'field.zalo', ['zalo']],
+    ['companyName', 'field.company', ['cong ty', 'ten cong ty', 'company', 'organization', 'doanh nghiep']],
+    ['position', 'field.position', ['chuc vu', 'position', 'title', 'job title']],
+    ['lifecycle', 'field.lifecycle', ['vong doi', 'giai doan', 'lifecycle', 'status', 'trang thai']],
+    ['source', 'field.sourceShort', ['nguon', 'nguon khach', 'source']],
+    ['owner', 'field.owner', ['nguoi phu trach', 'phu trach', 'owner', 'sale', 'nhan vien']],
+    ['tags', 'field.tags', ['nhan', 'tags', 'tag', 'phan loai']],
+    ['address', 'field.address', ['dia chi', 'address']],
+    ['birthday', 'field.birthday', ['ngay sinh', 'sinh nhat', 'birthday', 'birth', 'nam sinh']],
+    ['gender', 'field.gender', ['gioi tinh', 'gender', 'sex']],
+    ['website', 'field.website', ['website', 'web']],
+    ['notes', 'field.notes', ['ghi chu', 'note', 'notes', 'mo ta']],
   ],
   companies: [
-    ['name', 'Tên công ty', ['ten cong ty', 'cong ty', 'ten', 'name', 'company']],
-    ['taxCode', 'Mã số thuế', ['ma so thue', 'mst', 'tax code', 'tax']],
-    ['industry', 'Ngành nghề', ['nganh', 'nganh nghe', 'linh vuc', 'industry']],
-    ['size', 'Quy mô', ['quy mo', 'size', 'so nhan vien']],
-    ['website', 'Website', ['website', 'web']],
-    ['phone', 'Số điện thoại', ['sdt', 'so dien thoai', 'dien thoai', 'phone']],
-    ['email', 'Email', ['email', 'mail']],
-    ['address', 'Địa chỉ', ['dia chi', 'address']],
-    ['owner', 'Người phụ trách', ['nguoi phu trach', 'phu trach', 'owner']],
-    ['tags', 'Nhãn', ['nhan', 'tags', 'tag']],
-    ['notes', 'Ghi chú', ['ghi chu', 'note', 'notes']],
+    ['name', 'field.companyName', ['ten cong ty', 'cong ty', 'ten', 'name', 'company']],
+    ['taxCode', 'field.taxId', ['ma so thue', 'mst', 'tax code', 'tax']],
+    ['industry', 'field.industry', ['nganh', 'nganh nghe', 'linh vuc', 'industry']],
+    ['size', 'field.size', ['quy mo', 'size', 'so nhan vien']],
+    ['website', 'field.website', ['website', 'web']],
+    ['phone', 'field.phone', ['sdt', 'so dien thoai', 'dien thoai', 'phone']],
+    ['email', 'field.email', ['email', 'mail']],
+    ['address', 'field.address', ['dia chi', 'address']],
+    ['owner', 'field.owner', ['nguoi phu trach', 'phu trach', 'owner']],
+    ['tags', 'field.tags', ['nhan', 'tags', 'tag']],
+    ['notes', 'field.notes', ['ghi chu', 'note', 'notes']],
   ],
   deals: [
-    ['title', 'Tên cơ hội', ['ten co hoi', 'co hoi', 'ten', 'title', 'deal', 'name']],
-    ['contactName', 'Khách', ['khach', 'ten khach', 'khach hang', 'contact', 'customer']],
-    ['companyName', 'Công ty', ['cong ty', 'company']],
-    ['stage', 'Giai đoạn', ['giai doan', 'stage', 'trang thai', 'status']],
-    ['valueVnd', 'Giá trị', ['gia tri', 'gia', 'doanh thu', 'value', 'amount', 'so tien']],
-    ['expectedClose', 'Ngày dự kiến chốt', ['ngay chot', 'du kien chot', 'han chot', 'expected close', 'close date']],
-    ['product', 'Sản phẩm', ['san pham', 'dich vu', 'product']],
-    ['source', 'Nguồn', ['nguon', 'source']],
-    ['owner', 'Người phụ trách', ['nguoi phu trach', 'phu trach', 'owner', 'sale']],
-    ['notes', 'Ghi chú', ['ghi chu', 'note', 'notes']],
+    ['title', 'io.field.dealName', ['ten co hoi', 'co hoi', 'ten', 'title', 'deal', 'name']],
+    ['contactName', 'field.contact', ['khach', 'ten khach', 'khach hang', 'contact', 'customer']],
+    ['companyName', 'field.company', ['cong ty', 'company']],
+    ['stage', 'field.stage', ['giai doan', 'stage', 'trang thai', 'status']],
+    ['valueVnd', 'field.value', ['gia tri', 'gia', 'doanh thu', 'value', 'amount', 'so tien']],
+    ['expectedClose', 'field.expectedClose', ['ngay chot', 'du kien chot', 'han chot', 'expected close', 'close date']],
+    ['product', 'field.product', ['san pham', 'dich vu', 'product']],
+    ['source', 'field.sourceShort', ['nguon', 'source']],
+    ['owner', 'field.owner', ['nguoi phu trach', 'phu trach', 'owner', 'sale']],
+    ['notes', 'field.notes', ['ghi chu', 'note', 'notes']],
   ],
   contracts: [
-    ['code', 'Mã hợp đồng', ['ma hop dong', 'so hop dong', 'ma', 'code', 'contract no']],
-    ['title', 'Tên hợp đồng', ['ten hop dong', 'hop dong', 'ten', 'title', 'name']],
-    ['contactName', 'Khách', ['khach', 'ten khach', 'khach hang', 'contact', 'customer']],
-    ['companyName', 'Công ty', ['cong ty', 'company']],
-    ['seller', 'Người bán', ['nguoi ban', 'sale', 'seller', 'nhan vien']],
-    ['signedAt', 'Ngày ký', ['ngay ky', 'signed', 'signed at']],
-    ['startAt', 'Ngày bắt đầu', ['bat dau', 'ngay bat dau', 'start']],
-    ['endAt', 'Ngày kết thúc', ['ket thuc', 'ngay ket thuc', 'het han', 'end']],
-    ['valueVnd', 'Giá trị', ['gia tri', 'gia', 'tong tien', 'value', 'amount']],
-    ['status', 'Trạng thái', ['trang thai', 'status']],
-    ['notes', 'Ghi chú', ['ghi chu', 'note', 'notes']],
+    ['code', 'io.field.contractCode', ['ma hop dong', 'so hop dong', 'ma', 'code', 'contract no']],
+    ['title', 'io.field.contractTitle', ['ten hop dong', 'hop dong', 'ten', 'title', 'name']],
+    ['contactName', 'field.contact', ['khach', 'ten khach', 'khach hang', 'contact', 'customer']],
+    ['companyName', 'field.company', ['cong ty', 'company']],
+    ['seller', 'contracts.seller', ['nguoi ban', 'sale', 'seller', 'nhan vien']],
+    ['signedAt', 'contracts.signedOn', ['ngay ky', 'signed', 'signed at']],
+    ['startAt', 'io.field.startDate', ['bat dau', 'ngay bat dau', 'start']],
+    ['endAt', 'io.field.endDate', ['ket thuc', 'ngay ket thuc', 'het han', 'end']],
+    ['valueVnd', 'field.value', ['gia tri', 'gia', 'tong tien', 'value', 'amount']],
+    ['status', 'field.status', ['trang thai', 'status']],
+    ['notes', 'field.notes', ['ghi chu', 'note', 'notes']],
   ],
 }
-const KIND_LABEL: Record<CrmImportKind, string> = { contacts: 'Khách hàng', companies: 'Công ty', deals: 'Cơ hội bán', contracts: 'Hợp đồng' }
+const KIND_LABEL_KEY: Record<CrmImportKind, CrmKey> = {
+  contacts: 'io.kind.contacts',
+  companies: 'io.kind.companies',
+  deals: 'io.kind.deals',
+  contracts: 'io.kind.contracts',
+}
 const SKIP = '__skip'
 const DEFAULT_10X = '~/Developer/GitHub/tony-brain/95 BUSINESS/10X Tony Business Growth OS'
 
@@ -94,6 +102,7 @@ function guess(kind: CrmImportKind, headers: string[]): string[] {
 }
 
 function ImportCsv() {
+  const t = crmI18n.useT()
   const invalidate = useInvalidateCrm()
   const [kind, setKind] = useState<CrmImportKind>('contacts')
   const [file, setFile] = useState('')
@@ -108,11 +117,12 @@ function ImportCsv() {
   const mapped = map.filter((m) => m !== SKIP)
   const keyField = kind === 'deals' || kind === 'contracts' ? 'title' : 'name'
   const missingKey = rows.length > 0 && !mapped.includes(keyField) && !(kind === 'contracts' && mapped.includes('code'))
+  const keyFieldDef = FIELDS[kind].find(([k]) => k === keyField)
 
   const load = async (f: File | undefined) => {
     if (!f) return
     const parsed = parseCsv(await f.text())
-    if (parsed.length < 2) return void toast.error('File không có dòng dữ liệu nào.')
+    if (parsed.length < 2) return void toast.error(t('io.noRowsToast'))
     setFile(f.name)
     setRows(parsed)
     setMap(guess(kind, parsed[0]!))
@@ -134,54 +144,63 @@ function ImportCsv() {
       const res = await crmApi.importRows(kind, payload, mode)
       setResult(res)
       invalidate()
-      toast.success(`Đã nhập: ${res.created} mới, ${res.updated} cập nhật.`)
+      toast.success(t('io.importedToast', { created: res.created, updated: res.updated }))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Nhập thất bại.')
+      toast.error(e instanceof Error ? e.message : t('io.importErrorToast'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Section title="Nhập từ file CSV" description="Dùng file xuất từ Excel / Google Sheets (CSV, phân cách , hoặc ;).">
+    <Section title={t('io.importTitle')} description={t('io.importDesc')}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Select value={kind} onValueChange={(v) => changeKind(v as CrmImportKind)}>
             <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>{(Object.keys(KIND_LABEL) as CrmImportKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}</SelectContent>
+            <SelectContent>{(Object.keys(KIND_LABEL_KEY) as CrmImportKind[]).map((k) => <SelectItem key={k} value={k}>{t(KIND_LABEL_KEY[k])}</SelectItem>)}</SelectContent>
           </Select>
           <Input type="file" accept=".csv,text/csv,.txt" className="h-8 w-64" onChange={(e) => void load(e.target.files?.[0])} />
-          {file && <span className="text-xs text-muted-foreground">{file} · {data.length} dòng</span>}
+          {file && <span className="text-xs text-muted-foreground">{t('io.fileSummary', { file, count: data.length })}</span>}
         </div>
 
         {rows.length > 0 && (
           <>
             <div>
-              <p className="mb-1.5 text-xs font-medium">Ánh xạ cột → trường</p>
+              <p className="mb-1.5 text-xs font-medium">{t('io.mapColumns')}</p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {headers.map((h, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs">
-                    <span className="w-32 shrink-0 truncate" title={h}>{h || `Cột ${i + 1}`}</span>
+                    <span className="w-32 shrink-0 truncate" title={h}>{h || t('io.columnN', { n: i + 1 })}</span>
                     <span>→</span>
                     <Select value={map[i] ?? SKIP} onValueChange={(v) => setMap((m) => m.map((x, j) => (j === i ? v : x)))}>
                       <SelectTrigger className="h-8 flex-1"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={SKIP}>(bỏ qua)</SelectItem>
-                        {FIELDS[kind].map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
+                        <SelectItem value={SKIP}>{t('io.skip')}</SelectItem>
+                        {FIELDS[kind].map(([k, lk]) => <SelectItem key={k} value={k}>{t(lk)}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                 ))}
               </div>
             </div>
-            {missingKey && <Callout tone="warn">Cần ánh xạ ít nhất một cột cho “{FIELDS[kind].find(([k]) => k === keyField)?.[1]}”.</Callout>}
+            {missingKey && keyFieldDef && <Callout tone="warn">{t('io.missingKey', { field: t(keyFieldDef[1]) })}</Callout>}
 
             <div>
-              <p className="mb-1.5 text-xs font-medium">Xem trước {Math.min(20, data.length)} / {data.length} dòng</p>
+              <p className="mb-1.5 text-xs font-medium">{t('io.preview', { shown: Math.min(20, data.length), total: data.length })}</p>
               <div className="max-h-72 overflow-auto rounded-md border">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-muted">
-                    <tr>{headers.map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{map[i] === SKIP ? <span className="text-muted-foreground line-through">{h}</span> : FIELDS[kind].find(([k]) => k === map[i])?.[1]}</th>)}</tr>
+                    <tr>
+                      {headers.map((h, i) => {
+                        const fieldDef = FIELDS[kind].find(([k]) => k === map[i])
+                        return (
+                          <th key={i} className="px-2 py-1 text-left font-medium">
+                            {map[i] === SKIP ? <span className="text-muted-foreground line-through">{h}</span> : fieldDef ? t(fieldDef[1]) : ''}
+                          </th>
+                        )
+                      })}
+                    </tr>
                   </thead>
                   <tbody>
                     {data.slice(0, 20).map((r, ri) => (
@@ -195,25 +214,27 @@ function ImportCsv() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs">Khi trùng (SĐT / email / mã / tên):</span>
+              <span className="text-xs">{t('io.onDuplicate')}</span>
               <Select value={mode} onValueChange={(v) => setMode(v as 'skip' | 'update')}>
                 <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="skip">Bỏ qua dòng trùng</SelectItem>
-                  <SelectItem value="update">Cập nhật bản ghi cũ</SelectItem>
+                  <SelectItem value="skip">{t('io.modeSkip')}</SelectItem>
+                  <SelectItem value="update">{t('io.modeUpdate')}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button size="sm" disabled={busy || missingKey} onClick={() => void run()}><Upload className="size-4" /> Nhập {data.length} dòng</Button>
+              <Button size="sm" disabled={busy || missingKey} onClick={() => void run()}><Upload className="size-4" /> {t('io.importBtn', { count: data.length })}</Button>
             </div>
           </>
         )}
 
         {result && (
           <Callout tone={result.errors.length ? 'warn' : 'ok'}>
-            <p>Mới: <b>{result.created}</b> · Cập nhật: <b>{result.updated}</b> · Bỏ qua: <b>{result.skipped}</b> · Lỗi: <b>{result.errors.length}</b></p>
+            <p>
+              {t('io.resultNew')} <b>{result.created}</b> · {t('io.resultUpdated')} <b>{result.updated}</b> · {t('io.resultSkipped')} <b>{result.skipped}</b> · {t('io.resultErrors')} <b>{result.errors.length}</b>
+            </p>
             {result.errors.length > 0 && (
               <ul className="mt-1 max-h-40 list-disc space-y-0.5 overflow-auto pl-4">
-                {result.errors.map((e, i) => <li key={i}>Dòng {e.row}: {e.message}</li>)}
+                {result.errors.map((e, i) => <li key={i}>{t('io.resultRowError', { row: e.row, message: e.message })}</li>)}
               </ul>
             )}
           </Callout>
@@ -224,6 +245,7 @@ function ImportCsv() {
 }
 
 function Import10x() {
+  const t = crmI18n.useT()
   const invalidate = useInvalidateCrm()
   const [dir, setDir] = useState(DEFAULT_10X)
   const [busy, setBusy] = useState(false)
@@ -234,22 +256,31 @@ function Import10x() {
       setRes(await crmApi.import10x(dir.trim()))
       invalidate()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Nhập thất bại.')
+      toast.error(e instanceof Error ? e.message : t('io.importErrorToast'))
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Section title="Nhập từ 10X Tony Business Growth OS (Obsidian)" description="Đọc dữ liệu khách, công ty, hợp đồng, cơ hội từ thư mục plugin cũ.">
+    <Section title={t('io.10xTitle')} description={t('io.10xDesc')}>
       <div className="space-y-3">
-        <Callout tone="info">Chỉ đọc: không sửa hay xoá gì trong thư mục Obsidian. Nhập lại nhiều lần không tạo trùng (mỗi bản ghi nhớ mã gốc, lần sau chỉ cập nhật).</Callout>
+        <Callout tone="info">{t('io.10xCallout')}</Callout>
         <div className="flex flex-wrap gap-2">
           <Input className="min-w-64 flex-1" value={dir} onChange={(e) => setDir(e.target.value)} />
-          <Button disabled={busy || !dir.trim()} onClick={() => void run()}><FolderInput className="size-4" /> {busy ? 'Đang nhập…' : 'Nhập'}</Button>
+          <Button disabled={busy || !dir.trim()} onClick={() => void run()}><FolderInput className="size-4" /> {busy ? t('io.importing') : t('io.import')}</Button>
         </div>
         {res && (
           <Callout tone="ok">
-            <p>Công ty {res.companies} · Khách {res.contacts} · Hợp đồng {res.contracts} · Cơ hội {res.deals} · Hoạt động {res.activities} · Bỏ qua {res.skipped}</p>
+            <p>
+              {t('io.10xResult', {
+                companies: res.companies,
+                contacts: res.contacts,
+                contracts: res.contracts,
+                deals: res.deals,
+                activities: res.activities,
+                skipped: res.skipped,
+              })}
+            </p>
             {res.messages.length > 0 && <ul className="mt-1 max-h-40 list-disc overflow-auto pl-4">{res.messages.map((m, i) => <li key={i}>{m}</li>)}</ul>}
           </Callout>
         )}
@@ -259,13 +290,14 @@ function Import10x() {
 }
 
 export function IoScreen() {
+  const t = crmI18n.useT()
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
-      <Section title="Xuất CSV" description="Tải về dạng UTF-8 có BOM, mở thẳng bằng Excel.">
+      <Section title={t('io.exportTitle')} description={t('io.exportDesc')}>
         <div className="flex flex-wrap gap-2">
           {EXPORTS.map((e) => (
             <Button key={e.kind} asChild size="sm" variant="outline">
-              <a href={crmApi.exportUrl(e.kind)} download><Download className="size-4" /> {e.label}</a>
+              <a href={crmApi.exportUrl(e.kind)} download><Download className="size-4" /> {t(e.labelKey)}</a>
             </Button>
           ))}
         </div>

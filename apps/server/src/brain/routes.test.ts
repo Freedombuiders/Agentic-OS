@@ -7,10 +7,12 @@ import { addBot, makeKit, type Kit } from './testkit.js';
 import { getBrainState } from './state.js';
 
 let kit: Kit;
-let app: ReturnType<typeof createApp>;
+let app: { request: (url: string, init?: RequestInit) => Response | Promise<Response> };
 beforeEach(() => {
   kit = makeKit();
-  app = createApp({ ctx: kit.ctx });
+  // Không có socket trong test: đánh dấu yêu cầu là từ máy này (loopback, Host loopback) để qua cổng đăng nhập.
+  const real = createApp({ ctx: kit.ctx, auth: { peerAddress: () => '127.0.0.1' } });
+  app = { request: (url, init) => real.request(url, { ...init, headers: { host: '127.0.0.1:4480', ...(init?.headers as Record<string, string> | undefined) } }) };
   kit.write('a.md', '# A\n\nđại lý [[b]]');
   kit.write('b.md', '# B\n\nxin chào');
   reindex(kit.ctx);

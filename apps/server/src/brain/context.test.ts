@@ -1,3 +1,4 @@
+import { BRAIN_PATHS } from '@aios/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createCipher } from '../crypto.js';
 import { resetGate } from '../genbot/client.js';
@@ -15,7 +16,7 @@ beforeEach(() => {
   addBot(kit.ctx, 'b1', 'Bot 1');
   kit.write('chinh-sach.md', '# Chính sách đổi trả\n\nKhách được đổi trả trong 7 ngày nếu còn nguyên tem. Phí vận chuyển do shop chịu.\n');
   kit.write('bao-hanh.md', '# Bảo hành\n\nBảo hành 12 tháng cho lỗi nhà sản xuất, đổi trả miễn phí.\n');
-  kit.write('san-pham/ao/index.md', '# Áo thun\n\nÁo thun đổi trả được. giá 200k\n');
+  kit.write(`${BRAIN_PATHS.products}/ao/index.md`, '# Áo thun\n\nÁo thun đổi trả được. giá 200k\n');
   reindex(kit.ctx);
 });
 afterEach(() => kit.cleanup());
@@ -46,7 +47,7 @@ describe('khối ngữ cảnh', () => {
     process.env.AIOS_BRAIN_DIR = kit.dir;
     try {
       const r = buildBrainContext(kit.ctx, 'b1', 'áo thun đổi trả', 20_000);
-      expect(r.hits.map((h) => h.path)).not.toContain('san-pham/ao/index.md');
+      expect(r.hits.map((h) => h.path)).not.toContain(`${BRAIN_PATHS.products}/ao/index.md`);
       expect(r.hits.length).toBeGreaterThan(0);
     } finally {
       if (prev === undefined) delete process.env.AIOS_BRAIN_DIR;

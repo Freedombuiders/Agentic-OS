@@ -52,13 +52,13 @@ export function parseLooseJson(text: string): unknown {
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-async function resolveUi(deps: GenbotDeps): Promise<string> {
+export async function resolveUi(deps: GenbotDeps): Promise<string> {
   const ui = deps.ui !== undefined ? deps.ui : await detectGenbotUi();
   if (!ui) throw new GenbotLinkError('GENBOT_DOWN', 'Chưa thấy GenBot đang chạy. Mở app GenBot rồi thử lại.', 503);
   return ui.replace(/\/+$/, '');
 }
 
-async function call(deps: GenbotDeps, url: string, init?: RequestInit): Promise<{ status: number; data: unknown }> {
+export async function call(deps: GenbotDeps, url: string, init?: RequestInit): Promise<{ status: number; data: unknown }> {
   const f = deps.fetch ?? fetch;
   let res: Response;
   try {
@@ -78,7 +78,7 @@ async function call(deps: GenbotDeps, url: string, init?: RequestInit): Promise<
   return { status: res.status, data };
 }
 
-async function fetchBots(deps: GenbotDeps, ui: string) {
+export async function fetchBots(deps: GenbotDeps, ui: string) {
   const { status, data } = await call(deps, `${ui}/api/bots`);
   if (status < 200 || status >= 300) throw new GenbotLinkError('GENBOT_ERROR', `GenBot trả lỗi ${status} khi lấy danh sách bot.`, 502);
   const arr = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.bots) ? data.bots : [];
@@ -172,4 +172,49 @@ export async function linkGenbotBot(
     .prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4) VALUES (?, ?, 'cskh', ?, ?, ?, ?)")
     .run(id, bot.name, genbotId, baseUrl, cipher, key.slice(-4));
   return { id, name: bot.name, created: true };
+}
+
+export interface GenbotBotProfile {
+  id: string;
+  name: string;
+  title: string | null;
+  description: string;
+  model: string | null;
+  skills: { enabled: number; total: number; items: { name: string; description: string }[] };
+  /** Kết nối MCP đang bật trong GenBot (dùng chung cho cả đội bot). */
+  mcp: { name: string; type: string }[];
+}
+
+const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** Hồ sơ ngắn của một bot cho thẻ hover trên sơ đồ: làm gì, skills đang bật, kết nối MCP. */
+export async function getGenbotBotProfile(id: string, deps: GenbotDeps = {}): Promise<GenbotBotProfile> {
+  const ui = await resolveUi(deps);
+  const enc = encodeURIComponent(id);
+  const [botR, skillR, mcpR] = await Promise.all([
+    call(deps, `${ui}/api/bots/${enc}`),
+    call(deps, `${ui}/api/bots/${enc}/skills`),
+    call(deps, `${ui}/api/mcp/servers`),
+  ]);
+  if (botR.status === 404) throw new GenbotLinkError('NOT_FOUND', 'Không thấy bot này trong GenBot.', 404);
+  const bot = isObj(botR.data) && isObj(botR.data.bot) ? botR.data.bot : isObj(botR.data) ? botR.data : {};
+  const sel = isObj(bot.modelSelection) ? bot.modelSelection : {};
+  const skills = isObj(skillR.data) && Array.isArray(skillR.data.skills) ? skillR.data.skills.filter(isObj) : [];
+  const on = skills.filter((s) => s.enabled === true && s.sourceGone !== true);
+  // Skill được ghim (listed) lên trước, rồi theo tên.
+  on.sort((a, b) => Number(b.listed === true) - Number(a.listed === true) || String(a.name).localeCompare(String(b.name)));
+  const servers = isObj(mcpR.data) && Array.isArray(mcpR.data.servers) ? mcpR.data.servers.filter(isObj) : [];
+  return {
+    id,
+    name: str(bot.name) ?? id,
+    title: str(bot.title),
+    description: str(bot.description) ?? '',
+    model: str(sel.model),
+    skills: {
+      enabled: on.length,
+      total: skills.length,
+      items: on.slice(0, 12).map((s) => ({ name: str(s.name) ?? '?', description: short(str(s.description) ?? '', 110) })),
+    },
+    mcp: servers.filter((s) => s.enabled !== false).map((s) => ({ name: str(s.name) ?? '?', type: str(s.type) ?? 'stdio' })),
+  };
 }

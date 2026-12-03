@@ -1,4 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { dreamI18n } from '@/i18n/dream'
 import { AnalysisSheet } from './analysis-sheet'
 import { ChannelsTab } from './channels-tab'
 import { DreamBotPicker } from './dream-bot-picker'
@@ -11,19 +12,20 @@ import { VideosTab } from './videos-tab'
 
 /** hideIdeas: Kho nội dung đã có tab Ý tưởng riêng; kane: hiện nút "→ Format" / "→ Ý tưởng" trên thẻ video. */
 export function DreamPage({ hideIdeas = false }: { hideIdeas?: boolean } = {}) {
+  const t = dreamI18n.useT()
   const nav = useDreamNav()
   const tab = hideIdeas && nav.tab === 'ideas' ? 'videos' : nav.tab
   return (
     <>
-      <Tabs value={tab} onValueChange={(t) => nav.goTab(t as DreamTab)} className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-4 lg:px-6">
+      <Tabs value={tab} onValueChange={(v) => nav.goTab(v as DreamTab)} className="flex min-h-0 flex-1 flex-col gap-3 pt-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <TabsList>
-            <TabsTrigger value="videos">Video</TabsTrigger>
-            {hideIdeas ? null : <TabsTrigger value="ideas">Ý tưởng</TabsTrigger>}
-            <TabsTrigger value="scripts">Kịch bản</TabsTrigger>
-            <TabsTrigger value="hooks">Kho hook</TabsTrigger>
-            <TabsTrigger value="channels">Kênh theo dõi</TabsTrigger>
-            <TabsTrigger value="rules">Tự động</TabsTrigger>
+            <TabsTrigger value="videos">{t('tab.videos')}</TabsTrigger>
+            {hideIdeas ? null : <TabsTrigger value="ideas">{t('tab.ideas')}</TabsTrigger>}
+            <TabsTrigger value="scripts">{t('tab.scripts')}</TabsTrigger>
+            <TabsTrigger value="hooks">{t('tab.hooks')}</TabsTrigger>
+            <TabsTrigger value="channels">{t('tab.channels')}</TabsTrigger>
+            <TabsTrigger value="rules">{t('tab.rules')}</TabsTrigger>
           </TabsList>
           <DreamBotPicker />
         </div>

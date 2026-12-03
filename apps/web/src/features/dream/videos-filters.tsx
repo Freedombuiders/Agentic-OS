@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformIcon } from '@/components/social-icons'
+import { dreamI18n } from '@/i18n/dream'
 import { PLATFORM_LABEL } from './dream-api'
 
 /** Ô số áp dụng sau ~400ms ngừng gõ. */
@@ -29,33 +30,35 @@ function NumInput({ value, onCommit, label, placeholder }: { value: number | und
 }
 
 function RangeRow({ label, min, max, onMin, onMax, unit }: { label: string; min?: number; max?: number; onMin: (n?: number) => void; onMax: (n?: number) => void; unit?: string }) {
+  const t = dreamI18n.useT()
   return (
     <div className="space-y-1.5">
       <Label>{label}{unit ? ` (${unit})` : ''}</Label>
       <div className="flex items-center gap-2">
-        <NumInput value={min} onCommit={onMin} label={`${label} từ`} placeholder="Từ" />
+        <NumInput value={min} onCommit={onMin} label={t('filters.fromAria', { label })} placeholder={t('filters.fromPlaceholder')} />
         <span className="text-muted-foreground">–</span>
-        <NumInput value={max} onCommit={onMax} label={`${label} đến`} placeholder="Đến" />
+        <NumInput value={max} onCommit={onMax} label={t('filters.toAria', { label })} placeholder={t('filters.toPlaceholder')} />
       </div>
     </div>
   )
 }
 
 function ChannelPicker({ channels, selected, onChange }: { channels: DreamChannelFull[]; selected: string[]; onChange: (ids: string[]) => void }) {
+  const t = dreamI18n.useT()
   const [q, setQ] = useState('')
   const list = channels.filter((c) => c.id !== '_manual' && `${c.name} ${c.handle}`.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="w-full justify-between font-normal" aria-label="Chọn kênh">
-          {selected.length ? `${selected.length} kênh đã chọn` : 'Tất cả kênh'} <ChevronsUpDown className="opacity-50" />
+        <Button variant="outline" className="w-full justify-between font-normal" aria-label={t('filters.chooseChannelsAria')}>
+          {selected.length ? t('filters.selectedChannels', { count: selected.length }) : t('rules.allChannels')} <ChevronsUpDown className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-2 p-2" align="start">
-        <Input placeholder="Tìm kênh…" aria-label="Tìm kênh" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input placeholder={t('filters.searchChannelsPlaceholder')} aria-label={t('filters.searchChannelsAria')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="max-h-64 space-y-0.5 overflow-y-auto">
-          {list.length === 0 ? <p className="p-2 text-sm text-muted-foreground">Không có kênh nào khớp.</p> : null}
+          {list.length === 0 ? <p className="p-2 text-sm text-muted-foreground">{t('filters.noChannelsMatch')}</p> : null}
           {list.map((c) => (
             <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent">
               <Checkbox checked={selected.includes(c.id)} onCheckedChange={() => toggle(c.id)} />
@@ -65,7 +68,7 @@ function ChannelPicker({ channels, selected, onChange }: { channels: DreamChanne
             </label>
           ))}
         </div>
-        {selected.length ? <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>Bỏ chọn hết</Button> : null}
+        {selected.length ? <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>{t('filters.clearSelection')}</Button> : null}
       </PopoverContent>
     </Popover>
   )
@@ -84,6 +87,7 @@ export function FilterPanel({
   onClear: () => void
   onSave: () => void
 }) {
+  const t = dreamI18n.useT()
   const days = filter.days ?? 0
   const [unit, setUnit] = useState<'day' | 'month'>(days >= 30 && days % 30 === 0 ? 'month' : 'day')
   const shown = days === 0 ? undefined : unit === 'month' ? days / 30 : days
@@ -95,61 +99,61 @@ export function FilterPanel({
 
   return (
     <div className="space-y-4 text-sm">
-      <div className="space-y-1.5"><Label>Kênh</Label><ChannelPicker channels={channels} selected={filter.channels ?? []} onChange={(ids) => onChange({ channels: ids.length ? ids : undefined })} /></div>
+      <div className="space-y-1.5"><Label>{t('filters.channel')}</Label><ChannelPicker channels={channels} selected={filter.channels ?? []} onChange={(ids) => onChange({ channels: ids.length ? ids : undefined })} /></div>
       <div className="space-y-1.5">
-        <Label>Nhóm kênh</Label>
+        <Label>{t('filters.channelGroup')}</Label>
         <Select value={filter.group ?? '__all'} onValueChange={(v) => onChange({ group: v === '__all' ? undefined : v })}>
-          <SelectTrigger className="w-full" aria-label="Nhóm kênh"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('filters.channelGroup')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all">Tất cả nhóm</SelectItem>
+            <SelectItem value="__all">{t('channels.allGroups')}</SelectItem>
             {groups.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1.5">
-        <Label>Từ khoá</Label>
+        <Label>{t('filters.keyword')}</Label>
         <KeywordInput value={filter.q ?? ''} onCommit={(q) => onChange({ q: q || undefined })} />
       </div>
-      <RangeRow label="Hệ số ×" min={filter.minRatio} max={filter.maxRatio} onMin={(n) => onChange({ minRatio: n })} onMax={(n) => onChange({ maxRatio: n })} />
-      <RangeRow label="Lượt xem" min={filter.minViews} max={filter.maxViews} onMin={(n) => onChange({ minViews: n })} onMax={(n) => onChange({ maxViews: n })} />
-      <RangeRow label="Tương tác" unit="%" min={filter.minEngagement} max={filter.maxEngagement} onMin={(n) => onChange({ minEngagement: n })} onMax={(n) => onChange({ maxEngagement: n })} />
+      <RangeRow label={t('filters.ratio')} min={filter.minRatio} max={filter.maxRatio} onMin={(n) => onChange({ minRatio: n })} onMax={(n) => onChange({ maxRatio: n })} />
+      <RangeRow label={t('filters.views')} min={filter.minViews} max={filter.maxViews} onMin={(n) => onChange({ minViews: n })} onMax={(n) => onChange({ maxViews: n })} />
+      <RangeRow label={t('filters.engagement')} unit="%" min={filter.minEngagement} max={filter.maxEngagement} onMin={(n) => onChange({ minEngagement: n })} onMax={(n) => onChange({ maxEngagement: n })} />
       <div className="space-y-1.5">
-        <Label>Đăng trong</Label>
+        <Label>{t('filters.postedWithin')}</Label>
         <div className="flex gap-2">
-          <NumInput value={shown} onCommit={(n) => setDays(n)} label="Số ngày hoặc tháng" placeholder="Tất cả" />
+          <NumInput value={shown} onCommit={(n) => setDays(n)} label={t('filters.daysOrMonthsAria')} placeholder={t('common.all')} />
           <Select value={unit} onValueChange={(u) => { setUnit(u as 'day' | 'month'); if (shown !== undefined) setDays(shown, u as 'day' | 'month') }}>
-            <SelectTrigger className="w-28" aria-label="Đơn vị thời gian"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="day">ngày</SelectItem><SelectItem value="month">tháng</SelectItem></SelectContent>
+            <SelectTrigger className="w-28" aria-label={t('filters.timeUnitAria')}><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="day">{t('filters.days')}</SelectItem><SelectItem value="month">{t('filters.months')}</SelectItem></SelectContent>
           </Select>
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Định dạng</Label>
+        <Label>{t('filters.format')}</Label>
         <Select value={filter.format ?? '__all'} onValueChange={(v) => onChange({ format: v === '__all' ? undefined : (v as 'vertical' | 'horizontal') })}>
-          <SelectTrigger className="w-full" aria-label="Định dạng"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label={t('filters.format')}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all">Tất cả</SelectItem>
-            <SelectItem value="vertical">Video dọc</SelectItem>
-            <SelectItem value="horizontal">Video ngang</SelectItem>
+            <SelectItem value="__all">{t('common.all')}</SelectItem>
+            <SelectItem value="vertical">{t('filters.vertical')}</SelectItem>
+            <SelectItem value="horizontal">{t('filters.horizontal')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-2">
-        <Label>Trạng thái</Label>
-        <label className="flex items-center gap-2"><Checkbox checked={doneOn} onCheckedChange={(v) => setStatus(v === true, todoOn)} /> Đã phân tích</label>
-        <label className="flex items-center gap-2"><Checkbox checked={todoOn} onCheckedChange={(v) => setStatus(doneOn, v === true)} /> Chưa phân tích</label>
+        <Label>{t('filters.status')}</Label>
+        <label className="flex items-center gap-2"><Checkbox checked={doneOn} onCheckedChange={(v) => setStatus(v === true, todoOn)} /> {t('filters.analyzed')}</label>
+        <label className="flex items-center gap-2"><Checkbox checked={todoOn} onCheckedChange={(v) => setStatus(doneOn, v === true)} /> {t('filters.notAnalyzed')}</label>
       </div>
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" className="flex-1" onClick={onClear}>Xoá lọc</Button>
-        <Button variant="outline" size="sm" className="flex-1" onClick={onSave}>Lưu bộ lọc</Button>
+        <Button variant="outline" size="sm" className="flex-1" onClick={onClear}>{t('filters.clearBtn')}</Button>
+        <Button variant="outline" size="sm" className="flex-1" onClick={onSave}>{t('filters.saveBtn')}</Button>
       </div>
       {saved.length ? (
         <div className="space-y-1.5">
-          <Label>Bộ lọc đã lưu</Label>
+          <Label>{t('filters.savedHeading')}</Label>
           {saved.map((s) => (
             <div key={s.id} className="flex items-center gap-1">
               <Button variant="ghost" size="sm" className="min-w-0 flex-1 justify-start" onClick={() => onApplySaved(s)}><span className="truncate">{s.name}</span></Button>
-              <Button variant="ghost" size="icon" aria-label={`Xoá bộ lọc ${s.name}`} onClick={() => onDeleteSaved(s)}><Trash2 /></Button>
+              <Button variant="ghost" size="icon" aria-label={t('filters.deleteFilterAria', { name: s.name })} onClick={() => onDeleteSaved(s)}><Trash2 /></Button>
             </div>
           ))}
         </div>
@@ -159,13 +163,14 @@ export function FilterPanel({
 }
 
 function KeywordInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+  const t = dreamI18n.useT()
   const [text, setText] = useState(value)
   const [prev, setPrev] = useState(value)
   if (prev !== value) { setPrev(value); setText(value) }
   useEffect(() => {
-    const t = setTimeout(() => { if (text.trim() !== value) onCommit(text.trim()) }, 400)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => { if (text.trim() !== value) onCommit(text.trim()) }, 400)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
-  return <Input aria-label="Từ khoá" placeholder="Tìm trong tiêu đề và chú thích" value={text} onChange={(e) => setText(e.target.value)} />
+  return <Input aria-label={t('filters.keyword')} placeholder={t('filters.keywordPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
 }

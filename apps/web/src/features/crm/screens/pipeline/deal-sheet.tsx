@@ -2,7 +2,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Check, Trash2 } from 'lucide-react'
-import { CRM_ACTIVITY_LABEL, type CrmActivityType, type CrmDeal, type CrmDealInput } from '@aios/shared'
+import { type CrmActivityType, type CrmDeal, type CrmDealInput } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
+import { activityLabel, sourceLabel } from '../../lib/labels'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,6 +30,8 @@ export function DealSheet({ deal, onClose, onStageChange }: { deal: CrmDeal | nu
 }
 
 function DealBody({ deal, onClose, onStageChange }: { deal: CrmDeal; onClose: () => void; onStageChange: (d: CrmDeal, stage: string) => void }) {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const { settings } = useCrmSettings()
   const [f, setF] = useState<CrmDealInput>({})
   const [contactName, setContactName] = useState(deal.contactName ?? '')
@@ -34,8 +39,8 @@ function DealBody({ deal, onClose, onStageChange }: { deal: CrmDeal; onClose: ()
   const dirty = Object.keys(f).length > 0
   const set = (p: CrmDealInput) => setF((x) => ({ ...x, ...p }))
   const v = { ...deal, ...f }
-  const save = useCrmMutation(crmApi.updateDeal, { success: 'Đã lưu' })
-  const del = useCrmMutation(crmApi.deleteDeal, { success: 'Đã xoá cơ hội' })
+  const save = useCrmMutation(crmApi.updateDeal, { success: t('common.saved') })
+  const del = useCrmMutation(crmApi.deleteDeal, { success: t('pipeline.dealDeleted') })
   const { ask, dialog } = useConfirm()
 
   return (
@@ -43,38 +48,38 @@ function DealBody({ deal, onClose, onStageChange }: { deal: CrmDeal; onClose: ()
       <SheetHeader>
         <SheetTitle className="pr-6">{deal.title}</SheetTitle>
         <SheetDescription className="flex flex-wrap items-center gap-2 text-xs">
-          <span>Tạo {dateVi(deal.createdAt)}</span>
-          {deal.contactId && <Link className="text-primary underline" to={crmHref('khach-hang', { id: deal.contactId })}>Mở khách {deal.contactName}</Link>}
+          <span>{t('pipeline.createdOn', { date: dateVi(deal.createdAt, locale) })}</span>
+          {deal.contactId && <Link className="text-primary underline" to={crmHref('khach-hang', { id: deal.contactId })}>{t('pipeline.openContact', { name: deal.contactName ?? '' })}</Link>}
         </SheetDescription>
       </SheetHeader>
       <div className="grid gap-3 px-4 pb-6 sm:grid-cols-2">
-        <F label="Giai đoạn" className="sm:col-span-2"><StageSelect value={deal.stage} stages={settings.stages} onChange={(s) => onStageChange(deal, s)} /></F>
-        <F label="Tiêu đề" className="sm:col-span-2"><Input value={v.title} onChange={(e) => set({ title: e.target.value })} /></F>
-        <F label="Khách"><ContactPick id={v.contactId} name={contactName} onChange={(id, n) => { set({ contactId: id }); setContactName(n) }} /></F>
-        <F label="Công ty"><CompanyPick id={v.companyId} name={companyName} onChange={(id, n) => { set({ companyId: id }); setCompanyName(n) }} /></F>
-        <F label="Giá trị"><MoneyField value={v.valueVnd} onChange={(x) => set({ valueVnd: x })} /></F>
-        <F label="Ngày dự kiến chốt"><Input type="date" value={v.expectedClose} onChange={(e) => set({ expectedClose: e.target.value })} /></F>
-        <F label="Sản phẩm"><ProductInput value={v.product} onChange={(x) => set({ product: x })} /></F>
-        <F label="Nguồn">
+        <F label={t('field.stage')} className="sm:col-span-2"><StageSelect value={deal.stage} stages={settings.stages} onChange={(s) => onStageChange(deal, s)} /></F>
+        <F label={t('field.title')} className="sm:col-span-2"><Input value={v.title} onChange={(e) => set({ title: e.target.value })} /></F>
+        <F label={t('field.contact')}><ContactPick id={v.contactId} name={contactName} onChange={(id, n) => { set({ contactId: id }); setContactName(n) }} /></F>
+        <F label={t('field.company')}><CompanyPick id={v.companyId} name={companyName} onChange={(id, n) => { set({ companyId: id }); setCompanyName(n) }} /></F>
+        <F label={t('field.value')}><MoneyField value={v.valueVnd} onChange={(x) => set({ valueVnd: x })} /></F>
+        <F label={t('field.expectedClose')}><Input type="date" value={v.expectedClose} onChange={(e) => set({ expectedClose: e.target.value })} /></F>
+        <F label={t('field.product')}><ProductInput value={v.product} onChange={(x) => set({ product: x })} /></F>
+        <F label={t('field.sourceShort')}>
           <Input value={v.source} list="crm-source-list2" onChange={(e) => set({ source: e.target.value })} />
-          <datalist id="crm-source-list2">{settings.sources.map((s) => <option key={s} value={s} />)}</datalist>
+          <datalist id="crm-source-list2">{settings.sources.map((s) => <option key={s} value={sourceLabel(s, locale)} />)}</datalist>
         </F>
-        <F label="Người phụ trách"><OwnerInput value={v.owner} onChange={(x) => set({ owner: x })} /></F>
+        <F label={t('field.owner')}><OwnerInput value={v.owner} onChange={(x) => set({ owner: x })} /></F>
         {settings.stages.find((s) => s.id === deal.stage)?.kind === 'lost' && (
-          <F label="Lý do thua"><Input value={v.lostReason} onChange={(e) => set({ lostReason: e.target.value })} /></F>
+          <F label={t('pipeline.lostReason')}><Input value={v.lostReason} onChange={(e) => set({ lostReason: e.target.value })} /></F>
         )}
-        <F label="Ghi chú" className="sm:col-span-2"><Textarea rows={3} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></F>
+        <F label={t('field.notes')} className="sm:col-span-2"><Textarea rows={3} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></F>
         <div className="flex justify-between sm:col-span-2">
           <Button
             variant="ghost"
             className="text-destructive"
             onClick={async () => {
-              if (await ask({ title: 'Xoá cơ hội này?', description: `"${deal.title}" sẽ được chuyển vào thùng rác (xoá mềm).`, confirmText: 'Xoá', danger: true })) del.mutate([deal.id], { onSuccess: onClose })
+              if (await ask({ title: t('pipeline.deleteTitle'), description: t('pipeline.deleteDesc', { title: deal.title }), confirmText: t('common.delete'), danger: true })) del.mutate([deal.id], { onSuccess: onClose })
             }}
           >
-            <Trash2 className="size-4" /> Xoá
+            <Trash2 className="size-4" /> {t('common.delete')}
           </Button>
-          <Button disabled={!dirty || !v.title.trim() || save.isPending} onClick={() => save.mutate([deal.id, f], { onSuccess: () => setF({}) })}>Lưu thay đổi</Button>
+          <Button disabled={!dirty || !v.title.trim() || save.isPending} onClick={() => save.mutate([deal.id, f], { onSuccess: () => setF({}) })}>{t('common.saveChanges')}</Button>
         </div>
         <div className="space-y-4 border-t pt-3 sm:col-span-2">
           <DealTasks deal={deal} />
@@ -87,6 +92,8 @@ function DealBody({ deal, onClose, onStageChange }: { deal: CrmDeal; onClose: ()
 }
 
 function DealTasks({ deal }: { deal: CrmDeal }) {
+  const tr = crmI18n.useT()
+  const locale = useLocale()
   const { settings } = useCrmSettings()
   const q = useTasks({ dealId: deal.id, scope: 'all' })
   const [title, setTitle] = useState('')
@@ -96,7 +103,7 @@ function DealTasks({ deal }: { deal: CrmDeal }) {
   const tasks = q.data ?? []
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-medium">Việc cần làm</h4>
+      <h4 className="text-sm font-medium">{tr('common.todos')}</h4>
       <form
         className="flex gap-1.5"
         onSubmit={(e) => {
@@ -105,20 +112,20 @@ function DealTasks({ deal }: { deal: CrmDeal }) {
           add.mutate([{ title: title.trim(), dueAt: due, dealId: deal.id, contactId: deal.contactId, companyId: deal.companyId, owner: deal.owner || settings.userName }], { onSuccess: () => setTitle('') })
         }}
       >
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Việc cần làm…" />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('tasks.shortPlaceholder')} />
         <Input type="date" className="w-36 shrink-0" value={due} onChange={(e) => setDue(e.target.value)} />
-        <Button type="submit" size="sm" disabled={!title.trim()}>Thêm</Button>
+        <Button type="submit" size="sm" disabled={!title.trim()}>{tr('common.add')}</Button>
       </form>
-      {tasks.length === 0 && <p className="text-xs text-muted-foreground">Chưa có việc nào.</p>}
-      {tasks.map((t) => {
-        const late = !t.doneAt && t.dueAt && t.dueAt.slice(0, 10) < today()
+      {tasks.length === 0 && <p className="text-xs text-muted-foreground">{tr('tasks.empty')}</p>}
+      {tasks.map((task) => {
+        const late = !task.doneAt && task.dueAt && task.dueAt.slice(0, 10) < today()
         return (
-          <div key={t.id} className="flex items-center gap-2 text-sm">
-            <Button size="icon" variant={t.doneAt ? 'default' : 'outline'} className="size-6 shrink-0" onClick={() => upd.mutate([t.id, { doneAt: t.doneAt ? null : nowIso() }])} aria-label="Xong">
-              {t.doneAt && <Check className="size-3.5" />}
+          <div key={task.id} className="flex items-center gap-2 text-sm">
+            <Button size="icon" variant={task.doneAt ? 'default' : 'outline'} className="size-6 shrink-0" onClick={() => upd.mutate([task.id, { doneAt: task.doneAt ? null : nowIso() }])} aria-label={task.doneAt ? tr('tasks.undoDone') : tr('tasks.markDone')}>
+              {task.doneAt && <Check className="size-3.5" />}
             </Button>
-            <span className={t.doneAt ? 'text-muted-foreground line-through' : ''}>{t.title}</span>
-            <span className={`ml-auto shrink-0 text-xs ${late ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{dateVi(t.dueAt)}</span>
+            <span className={task.doneAt ? 'text-muted-foreground line-through' : ''}>{task.title}</span>
+            <span className={`ml-auto shrink-0 text-xs ${late ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{dateVi(task.dueAt, locale)}</span>
           </div>
         )
       })}
@@ -129,6 +136,8 @@ function DealTasks({ deal }: { deal: CrmDeal }) {
 const NOTE_TYPES: CrmActivityType[] = ['ghi-chu', 'goi-dien', 'tin-nhan', 'email', 'gap-mat']
 
 function DealTimeline({ deal }: { deal: CrmDeal }) {
+  const tr = crmI18n.useT()
+  const locale = useLocale()
   const { settings } = useCrmSettings()
   const q = useActivities({ dealId: deal.id, limit: 50 })
   const [type, setType] = useState<CrmActivityType>('ghi-chu')
@@ -137,30 +146,30 @@ function DealTimeline({ deal }: { deal: CrmDeal }) {
   const items = q.data ?? []
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-medium">Dòng thời gian</h4>
+      <h4 className="text-sm font-medium">{tr('common.timeline')}</h4>
       <div className="flex gap-1.5">
         <Select value={type} onValueChange={(x) => setType(x as CrmActivityType)}>
           <SelectTrigger className="w-32 shrink-0"><SelectValue /></SelectTrigger>
-          <SelectContent>{NOTE_TYPES.map((t) => <SelectItem key={t} value={t}>{CRM_ACTIVITY_LABEL[t]}</SelectItem>)}</SelectContent>
+          <SelectContent>{NOTE_TYPES.map((nt) => <SelectItem key={nt} value={nt}>{activityLabel(nt, locale)}</SelectItem>)}</SelectContent>
         </Select>
-        <Input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Nội dung…" />
+        <Input value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('timeline.shortPlaceholder')} />
         <Button
           size="sm"
           disabled={!body.trim()}
           onClick={() => add.mutate([{ type, body: body.trim(), at: nowIso(), by: settings.userName, dealId: deal.id, contactId: deal.contactId, companyId: deal.companyId }], { onSuccess: () => setBody('') })}
         >
-          Ghi
+          {tr('timeline.log')}
         </Button>
       </div>
       {items.length === 0 ? (
-        <Empty>Chưa có hoạt động.</Empty>
+        <Empty>{tr('timeline.empty')}</Empty>
       ) : (
         <ul className="space-y-2">
           {items.map((a) => (
             <li key={a.id} className="rounded-md border p-2 text-sm">
               <div className="mb-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant={a.type === 'he-thong' ? 'secondary' : 'outline'} className="text-[10px]">{CRM_ACTIVITY_LABEL[a.type]}</Badge>
-                <span>{dateTimeVi(a.at)}</span>
+                <Badge variant={a.type === 'he-thong' ? 'secondary' : 'outline'} className="text-[10px]">{activityLabel(a.type, locale)}</Badge>
+                <span>{dateTimeVi(a.at, locale)}</span>
                 {a.by && <span>· {a.by}</span>}
               </div>
               <p className="whitespace-pre-wrap">{a.body}</p>

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dreamIdeaSchema, kaneBoardSchema, kaneFormatSchema, kaneIdeaSchema, kaneJobSchema, type KaneSettings } from '@aios/shared';
+import { KANE_BRAIN_DIR, dreamIdeaSchema, kaneBoardSchema, kaneFormatSchema, kaneIdeaSchema, kaneJobSchema, type KaneSettings } from '@aios/shared';
 import { makeKit, type Kit } from '../brain/testkit.js';
 import { createCipher } from '../crypto.js';
 import { resetGate } from '../genbot/client.js';
@@ -177,7 +177,7 @@ describe('giao việc cho GenBot', () => {
     expect(msg).toContain('kane_guide');
     expect(msg).toContain('kane_job_get');
     expect(msg).toContain('video_context');
-    expect(msg).toContain('cong-thuc/kane/mkt-kane-reels-untold-stories/SKILL.md');
+    expect(msg).toContain(`${KANE_BRAIN_DIR}/mkt-kane-reels-untold-stories/SKILL.md`);
     expect(msg).toContain('kane_job_update');
     expect(msg).toContain('studio_templates');
     const task = kit.ctx.db.prepare('SELECT kind, subject_id FROM agent_tasks').get() as { kind: string; subject_id: string };
@@ -438,7 +438,7 @@ describe('MCP kane_*', () => {
 
     const guide = (await run('kane_guide', {})) as { loop: string[]; skills: { writing: string[] }; thresholds: { reviewMinScore: number } };
     expect(guide.loop).toHaveLength(6);
-    expect(guide.skills.writing[0]).toMatch(/^cong-thuc\/kane\/mkt-kane-/);
+    expect(guide.skills.writing[0]).toMatch(new RegExp(`^${KANE_BRAIN_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/mkt-kane-`));
     expect(guide.thresholds.reviewMinScore).toBe(70);
     expect(systemMap(kit.ctx, 'marketing')).toContain('kane_job_update');
   });
@@ -453,11 +453,11 @@ describe('MCP kane_*', () => {
 
 describe('skill Kane trong Brain', () => {
   it('chép file còn thiếu, không bao giờ ghi đè bản của chủ, lần hai không làm gì', () => {
-    kit.write('cong-thuc/kane/pipeline.md', 'BẢN CỦA CHỦ');
+    kit.write(`${KANE_BRAIN_DIR}/pipeline.md`, 'BẢN CỦA CHỦ');
     const first = seedKaneSkills(kit.ctx);
     expect(first).toBeGreaterThan(18);
-    expect(fs.readFileSync(path.join(kit.dir, 'cong-thuc/kane/pipeline.md'), 'utf8')).toBe('BẢN CỦA CHỦ');
-    expect(fs.existsSync(path.join(kit.dir, 'cong-thuc/kane/mkt-kane-reels-jenga-tension/SKILL.md'))).toBe(true);
+    expect(fs.readFileSync(path.join(kit.dir, `${KANE_BRAIN_DIR}/pipeline.md`), 'utf8')).toBe('BẢN CỦA CHỦ');
+    expect(fs.existsSync(path.join(kit.dir, `${KANE_BRAIN_DIR}/mkt-kane-reels-jenga-tension/SKILL.md`))).toBe(true);
     expect(seedKaneSkills(kit.ctx)).toBe(0);
   });
 });

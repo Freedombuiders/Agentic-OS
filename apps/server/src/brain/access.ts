@@ -1,16 +1,16 @@
 // Quyền của bot với thư mục kiến thức (bảng brain_bot_access).
-// Bot không có dòng nào = đọc mọi thư mục, không ghi đâu cả. Thư mục con `cong-thuc/` luôn chỉ đọc với bot.
-import type { BrainBotAccess, BrainBotAccessInput } from '@aios/shared';
+// Bot không có dòng nào = đọc mọi thư mục, không ghi đâu cả. Thư mục công thức (BRAIN_PATHS.formulas) luôn chỉ đọc với bot.
+import { BRAIN_PATHS, inBrainDir, type BrainBotAccess, type BrainBotAccessInput } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { BrainError } from './errors.js';
 import { loadFolders } from './folders.js';
 
-export const BOT_READ_ONLY_DIRS = ['cong-thuc'] as const;
+/** Bản cũ `cong-thuc/` vẫn giữ chỉ đọc phòng khi kho khác còn bố cục cũ. */
+export const BOT_READ_ONLY_DIRS = [BRAIN_PATHS.formulas, 'cong-thuc'] as const;
 
-/** `cong-thuc/x.md` (so sánh không phân biệt hoa thường: trên đĩa không phân biệt thì `Cong-Thuc/x.md` là cùng file). */
+/** File nằm trong thư mục công thức (không phân biệt hoa thường, NFC/NFD: trên đĩa macOS là cùng file). */
 export function isBotReadOnly(rel: string): boolean {
-  const top = rel.split('/')[0]!.toLowerCase();
-  return rel.includes('/') && (BOT_READ_ONLY_DIRS as readonly string[]).includes(top);
+  return BOT_READ_ONLY_DIRS.some((d) => rel.length > d.length && inBrainDir(rel, d));
 }
 
 interface Row {

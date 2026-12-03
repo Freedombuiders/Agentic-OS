@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  CONTENT_STATUS_LABELS, CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy, type ContentUpdateInput,
+  CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy, type ContentUpdateInput,
 } from '@aios/shared'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -16,7 +16,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { fmtEr, fmtInt, fmtShort, useContentDelete, useContentPatch } from './content-api'
+import { marketingI18n } from '@/i18n/marketing'
+import { contentStatusLabel, fmtEr, fmtInt, fmtShort, useContentDelete, useContentPatch } from './content-api'
 
 const NONE = '__none'
 interface Form {
@@ -36,14 +37,15 @@ function Field({ id, name, children }: { id: string; name: string; children: Rea
 }
 
 function CodeSelect({ id, name, value, map, onChange }: { id: string; name: string; value: string; map: Record<string, string> | undefined; onChange: (v: string) => void }) {
+  const t = marketingI18n.useT()
   const known = value === '' || (map && value in map)
   return (
     <Field id={id} name={name}>
       <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
         <SelectTrigger id={id} className="h-9 w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE}>Chưa chọn</SelectItem>
-          {!known && <SelectItem value={value}>{value} (mã lạ)</SelectItem>}
+          <SelectItem value={NONE}>{t('common.notSet')}</SelectItem>
+          {!known && <SelectItem value={value}>{t('contentSheet.unknownCodeOption', { value })}</SelectItem>}
           {Object.entries(map ?? {}).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
         </SelectContent>
       </Select>
@@ -52,10 +54,11 @@ function CodeSelect({ id, name, value, map, onChange }: { id: string; name: stri
 }
 
 function copy(text: string) {
-  void navigator.clipboard.writeText(text).then(() => toast.success('Đã chép'), () => toast.error('Không chép được'))
+  void navigator.clipboard.writeText(text).then(() => toast.success(marketingI18n.t('common.copied')), () => toast.error(marketingI18n.t('common.copyFailed')))
 }
 
 export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | null; taxonomy: ContentTaxonomy | undefined; onClose: () => void }) {
+  const t = marketingI18n.useT()
   const [f, setF] = useState<Form | null>(null)
   const [confirm, setConfirm] = useState(false)
   const patch = useContentPatch()
@@ -86,11 +89,11 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
 
   const save = () => {
     if (!item) return
-    patch.mutate({ id: item.id, body: body() }, { onSuccess: () => toast.success('Đã lưu'), onError: (e: Error) => toast.error(e.message) })
+    patch.mutate({ id: item.id, body: body() }, { onSuccess: () => toast.success(t('common.saved')), onError: (e: Error) => toast.error(e.message) })
   }
   const remove = () => {
     if (!item) return
-    del.mutate(item.id, { onSuccess: () => { toast.success('Đã xoá nội dung'); setConfirm(false); onClose() }, onError: (e: Error) => toast.error(e.message) })
+    del.mutate(item.id, { onSuccess: () => { toast.success(t('contentSheet.deletedToast')); setConfirm(false); onClose() }, onError: (e: Error) => toast.error(e.message) })
   }
   const r = item?.result
 
@@ -102,76 +105,76 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
             <>
               <SheetHeader>
                 <SheetTitle className="pr-6">{item.title}</SheetTitle>
-                <SheetDescription>Tạo bởi {item.createdBy.replace(/^bot:/, 'bot ')} lúc {fmtShort(item.createdAt)}</SheetDescription>
+                <SheetDescription>{t('contentSheet.createdByAt', { by: item.createdBy.replace(/^bot:/, 'bot '), at: fmtShort(item.createdAt) })}</SheetDescription>
               </SheetHeader>
               <div className="space-y-4 px-4 pb-4">
                 {item.unknownCodes.length > 0 && (
-                  <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">Mã chưa có trong bộ phân loại: {item.unknownCodes.join(', ')}. Chọn lại mã đúng bên dưới.</p>
+                  <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">{t('contentSheet.unknownWarning', { codes: item.unknownCodes.join(', ') })}</p>
                 )}
-                <Field id="c-title" name="Tiêu đề"><Input id="c-title" value={f.title} onChange={(e) => set('title', e.target.value)} /></Field>
-                <Field id="c-status" name="Trạng thái">
+                <Field id="c-title" name={t('contentSheet.field.title')}><Input id="c-title" value={f.title} onChange={(e) => set('title', e.target.value)} /></Field>
+                <Field id="c-status" name={t('contentSheet.field.status')}>
                   <Select value={f.status} onValueChange={(v) => set('status', v as ContentStatus)}>
                     <SelectTrigger id="c-status" className="h-9 w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CONTENT_STATUSES.map((s) => <SelectItem key={s} value={s}>{CONTENT_STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
+                    <SelectContent>{CONTENT_STATUSES.map((s) => <SelectItem key={s} value={s}>{contentStatusLabel(s)}</SelectItem>)}</SelectContent>
                   </Select>
                 </Field>
-                <Field id="c-hook" name="Hook (câu mở đầu)"><Textarea id="c-hook" rows={2} value={f.hook} onChange={(e) => set('hook', e.target.value)} /></Field>
+                <Field id="c-hook" name={t('contentSheet.field.hook')}><Textarea id="c-hook" rows={2} value={f.hook} onChange={(e) => set('hook', e.target.value)} /></Field>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <CodeSelect id="c-ht" name="Kiểu hook" value={f.hookType} map={taxonomy?.hookTypes} onChange={(v) => set('hookType', v)} />
-                  <CodeSelect id="c-fm" name="Công thức" value={f.formula} map={taxonomy?.formulas} onChange={(v) => set('formula', v)} />
-                  <CodeSelect id="c-st" name="Loại kịch bản" value={f.scriptType} map={taxonomy?.scriptTypes} onChange={(v) => set('scriptType', v)} />
-                  <CodeSelect id="c-pl" name="Trụ cột" value={f.pillar} map={taxonomy?.pillars} onChange={(v) => set('pillar', v)} />
-                  <CodeSelect id="c-4a" name="4A" value={f.format4a} map={taxonomy?.formats4a} onChange={(v) => set('format4a', v)} />
-                  <CodeSelect id="c-fo" name="Định dạng đăng" value={f.format} map={taxonomy?.formats} onChange={(v) => set('format', v)} />
+                  <CodeSelect id="c-ht" name={t('contentSheet.field.hookType')} value={f.hookType} map={taxonomy?.hookTypes} onChange={(v) => set('hookType', v)} />
+                  <CodeSelect id="c-fm" name={t('contentSheet.field.formula')} value={f.formula} map={taxonomy?.formulas} onChange={(v) => set('formula', v)} />
+                  <CodeSelect id="c-st" name={t('contentSheet.field.scriptType')} value={f.scriptType} map={taxonomy?.scriptTypes} onChange={(v) => set('scriptType', v)} />
+                  <CodeSelect id="c-pl" name={t('contentSheet.field.pillar')} value={f.pillar} map={taxonomy?.pillars} onChange={(v) => set('pillar', v)} />
+                  <CodeSelect id="c-4a" name={t('contentSheet.field.4a')} value={f.format4a} map={taxonomy?.formats4a} onChange={(v) => set('format4a', v)} />
+                  <CodeSelect id="c-fo" name={t('contentSheet.field.postFormat')} value={f.format} map={taxonomy?.formats} onChange={(v) => set('format', v)} />
                 </div>
-                <Field id="c-cta" name="CTA"><Input id="c-cta" value={f.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
-                <Field id="c-au" name="Khán giả"><Input id="c-au" value={f.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
-                <Field id="c-hy" name="Giả thuyết"><Textarea id="c-hy" rows={2} value={f.hypothesis} onChange={(e) => set('hypothesis', e.target.value)} /></Field>
+                <Field id="c-cta" name={t('contentSheet.field.cta')}><Input id="c-cta" value={f.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+                <Field id="c-au" name={t('contentSheet.field.audience')}><Input id="c-au" value={f.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+                <Field id="c-hy" name={t('contentSheet.field.hypothesis')}><Textarea id="c-hy" rows={2} value={f.hypothesis} onChange={(e) => set('hypothesis', e.target.value)} /></Field>
 
                 <dl className="space-y-2 rounded-md border p-3 text-sm">
-                  <Row k="Nguồn">
+                  <Row k={t('contentSheet.meta.source')}>
                     {item.source ? (
                       <span className="break-words">{item.source.kind}{item.source.ref ? ` · ${item.source.ref}` : ''}
-                        {item.source.url && <a href={item.source.url} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-0.5 underline">mở<ExternalLink className="size-3" /></a>}
+                        {item.source.url && <a href={item.source.url} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-0.5 underline">{t('common.open')}<ExternalLink className="size-3" /></a>}
                       </span>
                     ) : '—'}
                   </Row>
-                  <Row k="Kênh">{item.channels.join(', ') || '—'}</Row>
-                  <Row k="Tài nguyên">{item.assets.length ? item.assets.join(', ') : '—'}</Row>
-                  <Row k="Thẻ">{item.tags.length ? <span className="flex flex-wrap gap-1">{item.tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}</span> : '—'}</Row>
-                  <Row k="Bản thảo">
+                  <Row k={t('contentSheet.meta.channels')}>{item.channels.join(', ') || '—'}</Row>
+                  <Row k={t('contentSheet.meta.assets')}>{item.assets.length ? item.assets.join(', ') : '—'}</Row>
+                  <Row k={t('contentSheet.meta.tags')}>{item.tags.length ? <span className="flex flex-wrap gap-1">{item.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</span> : '—'}</Row>
+                  <Row k={t('contentSheet.meta.draft')}>
                     {item.notePath ? (
                       <span className="flex flex-wrap items-center gap-2 break-all">
                         {item.folderId ? <Link className="underline" to={`/brain?folder=${encodeURIComponent(item.folderId)}&note=${encodeURIComponent(item.notePath)}`}>{item.notePath}</Link> : item.notePath}
-                        <Button size="icon" variant="ghost" className="size-6" aria-label="Chép đường dẫn" onClick={() => copy(item.notePath ?? '')}><Copy className="size-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="size-6" aria-label={t('contentSheet.meta.copyPathAria')} onClick={() => copy(item.notePath ?? '')}><Copy className="size-3.5" /></Button>
                       </span>
                     ) : '—'}
                   </Row>
-                  <Row k="Liên kết bài đăng">
+                  <Row k={t('contentSheet.meta.postLink')}>
                     {item.permalink ? <a href={item.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 break-all underline">{item.permalink}<ExternalLink className="size-3 shrink-0" /></a> : '—'}
                   </Row>
-                  <Row k="Lên lịch">{fmtShort(item.scheduledAt)}</Row>
-                  <Row k="Đã đăng">{fmtShort(item.publishedAt)}</Row>
+                  <Row k={t('contentSheet.meta.scheduled')}>{fmtShort(item.scheduledAt)}</Row>
+                  <Row k={t('contentSheet.meta.published')}>{fmtShort(item.publishedAt)}</Row>
                 </dl>
 
                 <div className="rounded-md border p-3 text-sm">
-                  <p className="mb-2 font-medium">Kết quả{r?.moc ? ` (mốc ${r.moc})` : ''}</p>
+                  <p className="mb-2 font-medium">{t('contentSheet.resultTitle')}{r?.moc ? t('contentSheet.resultMark', { moc: r.moc }) : ''}</p>
                   {r && (r.reach != null || r.er != null) ? (
                     <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                      <Stat k="Reach" v={fmtInt(r.reach)} /><Stat k="ER" v={fmtEr(r.er)} /><Stat k="Bình luận" v={fmtInt(r.comments)} />
-                      <Stat k="Chia sẻ" v={fmtInt(r.shares)} /><Stat k="Xem TB (giây)" v={fmtInt(r.avgWatchS)} />
+                      <Stat k={t('postsTable.col.reach')} v={fmtInt(r.reach)} /><Stat k={t('postsTable.col.er')} v={fmtEr(r.er)} /><Stat k={t('postsTable.col.comments')} v={fmtInt(r.comments)} />
+                      <Stat k={t('postsTable.col.shares')} v={fmtInt(r.shares)} /><Stat k={t('postsTable.col.avgWatchS')} v={fmtInt(r.avgWatchS)} />
                     </dl>
-                  ) : <p className="text-xs text-muted-foreground">{item.status === 'published' ? 'Chưa đo' : 'Chưa đăng'}</p>}
+                  ) : <p className="text-xs text-muted-foreground">{item.status === 'published' ? t('content.result.notMeasured') : t('content.result.notPublished')}</p>}
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Nội dung</Label>
-                  <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">{item.body || 'Trống'}</div>
+                  <Label className="text-xs">{t('contentSheet.bodyLabel')}</Label>
+                  <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">{item.body || t('contentSheet.bodyEmpty')}</div>
                 </div>
               </div>
               <SheetFooter className="flex-row justify-between gap-2 sm:justify-between">
-                <Button variant="outline" className="h-9 text-destructive" onClick={() => setConfirm(true)}>Xoá</Button>
-                <Button className="h-9" disabled={!dirty || patch.isPending} onClick={save}>Lưu</Button>
+                <Button variant="outline" className="h-9 text-destructive" onClick={() => setConfirm(true)}>{t('common.delete')}</Button>
+                <Button className="h-9" disabled={!dirty || patch.isPending} onClick={save}>{t('common.save')}</Button>
               </SheetFooter>
             </>
           )}
@@ -180,12 +183,12 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xoá nội dung này?</AlertDialogTitle>
-            <AlertDialogDescription>Chỉ xoá bản ghi trong Kho nội dung. Ghi chú bản thảo trong Kho kiến thức vẫn còn.</AlertDialogDescription>
+            <AlertDialogTitle>{t('contentSheet.deleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('contentSheet.deleteDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Huỷ</AlertDialogCancel>
-            <AlertDialogAction disabled={del.isPending} onClick={remove}>Xoá</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction disabled={del.isPending} onClick={remove}>{t('common.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

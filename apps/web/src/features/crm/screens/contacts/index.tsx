@@ -2,7 +2,10 @@
 import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
-import { CRM_LIFECYCLES, CRM_LIFECYCLE_LABEL } from '@aios/shared'
+import { CRM_LIFECYCLES } from '@aios/shared'
+import { useLocale } from '@/lib/i18n'
+import { crmI18n } from '@/i18n/crm'
+import { lifecycleLabel, sourceLabel } from '../../lib/labels'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,14 +18,10 @@ import { Empty, SplitView } from '../../ui/common'
 import { ContactDetail } from './contact-detail'
 
 const PAGE = 30
-const SORTS = [
-  { value: 'updated', label: 'Mới cập nhật' },
-  { value: 'lastActivity', label: 'Hoạt động gần nhất' },
-  { value: 'created', label: 'Mới tạo' },
-  { value: 'name', label: 'Tên A–Z' },
-]
 
 export function ContactsScreen() {
+  const t = crmI18n.useT()
+  const locale = useLocale()
   const [params, setParams] = useSearchParams()
   const id = Number(params.get('id')) || null
   const { settings } = useCrmSettings()
@@ -35,6 +34,13 @@ export function ContactsScreen() {
   const [page, setPage] = useState(0)
   const [adding, setAdding] = useState(false)
   const dq = useDeferredValue(q.trim())
+
+  const sorts = [
+    { value: 'updated', label: t('contacts.sort.updated') },
+    { value: 'lastActivity', label: t('contacts.sort.lastActivity') },
+    { value: 'created', label: t('contacts.sort.created') },
+    { value: 'name', label: t('contacts.sort.name') },
+  ]
 
   const deleted = lifecycle === 'deleted'
   const list = useContacts({ q: dq || undefined, lifecycle: deleted ? undefined : lifecycle || undefined, deleted: deleted || undefined, source: source || undefined, owner: owner || undefined, tag: tag || undefined, sort, limit: PAGE, offset: page * PAGE })
@@ -61,44 +67,54 @@ export function ContactsScreen() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
             <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-            <Input className="pl-8" placeholder="Tìm tên, SĐT, email, công ty…" value={q} onChange={(e) => reset(setQ)(e.target.value)} />
+            <Input className="pl-8" placeholder={t('contacts.searchPlaceholder')} value={q} onChange={(e) => reset(setQ)(e.target.value)} />
           </div>
           <Button onClick={() => setAdding(true)}>
-            <Plus /> Thêm khách
+            <Plus /> {t('contacts.add')}
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <OptionSelect value={lifecycle} onChange={reset(setLifecycle)} emptyLabel="Mọi vòng đời" options={[...CRM_LIFECYCLES.map((l) => ({ value: l, label: CRM_LIFECYCLE_LABEL[l] })), { value: 'deleted', label: 'Đã xoá' }]} />
-          <OptionSelect value={source} onChange={reset(setSource)} emptyLabel="Mọi nguồn" options={settings.sources.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={owner} onChange={reset(setOwner)} emptyLabel="Mọi người phụ trách" options={owners.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={tag} onChange={reset(setTag)} emptyLabel="Mọi nhãn" options={settings.tags.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={sort} onChange={(v) => setSort(v as typeof sort)} options={SORTS} />
+          <OptionSelect
+            value={lifecycle}
+            onChange={reset(setLifecycle)}
+            emptyLabel={t('contacts.allLifecycles')}
+            options={[...CRM_LIFECYCLES.map((l) => ({ value: l, label: lifecycleLabel(l, locale) })), { value: 'deleted', label: t('common.deleted') }]}
+          />
+          <OptionSelect
+            value={source}
+            onChange={reset(setSource)}
+            emptyLabel={t('contacts.allSources')}
+            options={settings.sources.map((s) => ({ value: s, label: sourceLabel(s, locale) }))}
+          />
+          <OptionSelect value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
+          <OptionSelect value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
+          <OptionSelect value={sort} onChange={(v) => setSort(v as typeof sort)} options={sorts} />
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {list.isLoading ? (
-          <p className="text-sm text-muted-foreground">Đang tải…</p>
+          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
         ) : list.isError ? (
-          <Empty>Không tải được danh sách khách: {list.error instanceof Error ? list.error.message : 'lỗi không rõ'}.</Empty>
+          <Empty>{t('contacts.loadError', { error: list.error instanceof Error ? list.error.message : t('common.unknownError') })}</Empty>
         ) : !list.data?.items.length ? (
-          <Empty action={!deleted && !dq ? <Button size="sm" onClick={() => setAdding(true)}>+ Thêm khách đầu tiên</Button> : undefined}>
-            {deleted ? 'Không có khách nào đã xoá.' : dq || lifecycle || source || owner || tag ? 'Không có khách khớp bộ lọc.' : 'Chưa có khách nào.'}
+          <Empty action={!deleted && !dq ? <Button size="sm" onClick={() => setAdding(true)}>{t('contacts.addFirst')}</Button> : undefined}>
+            {deleted ? t('contacts.emptyDeleted') : dq || lifecycle || source || owner || tag ? t('contacts.emptyFiltered') : t('contacts.empty')}
           </Empty>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Khách</TableHead>
-                  {!compact && <TableHead>SĐT</TableHead>}
-                  <TableHead>Vòng đời</TableHead>
-                  {!compact && <TableHead>Nguồn</TableHead>}
-                  {!compact && <TableHead>Phụ trách</TableHead>}
-                  {!compact && <TableHead>Nhãn</TableHead>}
-                  {!compact && <TableHead>Hoạt động gần nhất</TableHead>}
-                  <TableHead>Việc kế tiếp</TableHead>
-                  {!compact && <TableHead className="text-right">Giá trị HĐ</TableHead>}
+                  <TableHead>{t('field.contact')}</TableHead>
+                  {!compact && <TableHead>{t('field.phoneShort')}</TableHead>}
+                  <TableHead>{t('field.lifecycle')}</TableHead>
+                  {!compact && <TableHead>{t('field.sourceShort')}</TableHead>}
+                  {!compact && <TableHead>{t('field.ownerShort')}</TableHead>}
+                  {!compact && <TableHead>{t('field.tags')}</TableHead>}
+                  {!compact && <TableHead>{t('contacts.col.lastActivity')}</TableHead>}
+                  <TableHead>{t('contacts.col.nextTask')}</TableHead>
+                  {!compact && <TableHead className="text-right">{t('contacts.col.contractValue')}</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -114,22 +130,22 @@ export function ContactsScreen() {
                       <TableCell>
                         <LifecycleBadge lifecycle={c.lifecycle} />
                       </TableCell>
-                      {!compact && <TableCell>{c.source}</TableCell>}
+                      {!compact && <TableCell>{sourceLabel(c.source, locale)}</TableCell>}
                       {!compact && <TableCell>{c.owner}</TableCell>}
                       {!compact && (
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
-                            {c.tags.slice(0, 3).map((t) => (
-                              <Badge key={t} variant="outline">
-                                {t}
+                            {c.tags.slice(0, 3).map((tg) => (
+                              <Badge key={tg} variant="outline">
+                                {tg}
                               </Badge>
                             ))}
                           </div>
                         </TableCell>
                       )}
-                      {!compact && <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{dateTimeVi(c.lastActivityAt)}</TableCell>}
-                      <TableCell className={cn('whitespace-nowrap text-xs', overdue && 'font-medium text-destructive')}>{c.nextTaskDue ? dateVi(c.nextTaskDue) : ''}</TableCell>
-                      {!compact && <TableCell className="text-right tabular-nums">{c.contractValue ? money(c.contractValue) : ''}</TableCell>}
+                      {!compact && <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{dateTimeVi(c.lastActivityAt, locale)}</TableCell>}
+                      <TableCell className={cn('whitespace-nowrap text-xs', overdue && 'font-medium text-destructive')}>{c.nextTaskDue ? dateVi(c.nextTaskDue, locale) : ''}</TableCell>
+                      {!compact && <TableCell className="text-right tabular-nums">{c.contractValue ? money(c.contractValue, undefined, locale) : ''}</TableCell>}
                     </TableRow>
                   )
                 })}
@@ -141,14 +157,12 @@ export function ContactsScreen() {
 
       {total > PAGE && (
         <div className="flex shrink-0 items-center justify-between pb-3 text-xs text-muted-foreground">
-          <span>
-            {page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} / {total} khách
-          </span>
+          <span>{t('contacts.pagination', { from: page * PAGE + 1, to: Math.min(total, (page + 1) * PAGE), total })}</span>
           <div className="flex gap-1">
-            <Button variant="outline" size="icon-sm" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Trang trước">
+            <Button variant="outline" size="icon-sm" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t('common.prevPage')}>
               <ChevronLeft />
             </Button>
-            <Button variant="outline" size="icon-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} aria-label="Trang sau">
+            <Button variant="outline" size="icon-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} aria-label={t('common.nextPage')}>
               <ChevronRight />
             </Button>
           </div>

@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { shellI18n } from '@/i18n/shell'
+import { intlLocale, useLocale } from '@/lib/i18n'
 import { fetchComposioConnectStatus, useDisconnectComposioAccount, useStartComposioConnect, useComposioAccounts, useComposioConnection, useDeleteComposioKey, useSaveComposioKey } from './composio-api'
 
 const NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', google_analytics: 'Google Analytics' }
@@ -18,6 +20,7 @@ const POLL_MS = 3000
 const MAX_MS = 5 * 60 * 1000
 
 function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; status: string; label: string | null }[] }) {
+  const t = shellI18n.useT()
   const qc = useQueryClient()
   const start = useStartComposioConnect()
   const disconnect = useDisconnectComposioAccount()
@@ -28,8 +31,8 @@ function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; st
   function finish(status: string) {
     if (done.current || !pending) return
     const name = NAMES[pending.toolkit] ?? pending.toolkit
-    if (status === 'ACTIVE') toast.success(`Đã nối ${name}`)
-    else if (status === 'FAILED' || status === 'EXPIRED' || status === 'INACTIVE') toast.error(`Nối ${name} chưa được (${status}). Thử lại.`)
+    if (status === 'ACTIVE') toast.success(shellI18n.t('composio.connectedToast', { name }))
+    else if (status === 'FAILED' || status === 'EXPIRED' || status === 'INACTIVE') toast.error(shellI18n.t('composio.failedToast', { name, status }))
     else return
     done.current = true
     setPending(null); setFallback(null)
@@ -40,7 +43,7 @@ function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; st
     if (!pending) return
     const timer = setInterval(async () => {
       if (Date.now() - pending.startedAt > MAX_MS) {
-        done.current = true; setPending(null); setFallback(null); toast.error('Hết thời gian chờ. Bấm nối lại.'); return
+        done.current = true; setPending(null); setFallback(null); toast.error(shellI18n.t('composio.timeoutToast')); return
       }
       try { finish((await fetchComposioConnectStatus(pending.id)).status) } catch { /* thử lại lần sau */ }
     }, POLL_MS)
@@ -59,7 +62,7 @@ function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; st
         done.current = false
         setPending({ id: r.connectedAccountId, toolkit, startedAt: Date.now() })
         const w = window.open(r.redirectUrl, 'composio', 'width=600,height=750')
-        if (!w) { setFallback(r.redirectUrl); toast.message('Trình duyệt chặn cửa sổ. Bấm đường dẫn bên dưới để mở.') }
+        if (!w) { setFallback(r.redirectUrl); toast.message(t('composio.popupBlocked')) }
         else setFallback(null)
       },
       onError: (e) => toast.error(e.message),
@@ -77,31 +80,31 @@ function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; st
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{name}</span>
               <Button size="sm" className="ml-auto" variant={list.length ? 'outline' : 'default'} disabled={!!pending || start.isPending} onClick={() => connect(tk)}>
-                {list.length ? 'Nối thêm' : `Nối ${name}`}
+                {list.length ? t('composio.connectAnother') : t('composio.connectPlatform', { name })}
               </Button>
             </div>
-            {tk === 'facebook' && <p className="text-xs text-muted-foreground">Trong cửa sổ Facebook, chọn đủ các Page cần theo dõi.</p>}
+            {tk === 'facebook' && <p className="text-xs text-muted-foreground">{t('composio.fbHint')}</p>}
             {waiting && (
               <p className="text-xs text-muted-foreground">
-                Đang chờ anh cho phép trên {name}…{' '}
-                {fallback && <a className="underline" href={fallback} target="_blank" rel="noreferrer">Mở trang cho phép</a>}{' '}
-                <button type="button" className="underline" onClick={() => { done.current = true; setPending(null); setFallback(null) }}>Huỷ</button>
+                {t('composio.waiting', { name })}{' '}
+                {fallback && <a className="underline" href={fallback} target="_blank" rel="noreferrer">{t('composio.openPermission')}</a>}{' '}
+                <button type="button" className="underline" onClick={() => { done.current = true; setPending(null); setFallback(null) }}>{t('composio.cancel')}</button>
               </p>
             )}
             {list.map((a) => (
               <div key={a.id} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">{a.label ?? a.id}</span>
-                <Badge variant={a.status === 'ACTIVE' ? 'secondary' : 'destructive'}>{a.status === 'ACTIVE' ? 'Đang hoạt động' : a.status}</Badge>
+                <Badge variant={a.status === 'ACTIVE' ? 'secondary' : 'destructive'}>{a.status === 'ACTIVE' ? t('composio.active') : a.status}</Badge>
                 <AlertDialog>
-                  <AlertDialogTrigger asChild><Button size="sm" variant="ghost">Ngắt</Button></AlertDialogTrigger>
+                  <AlertDialogTrigger asChild><Button size="sm" variant="ghost">{t('composio.disconnect')}</Button></AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Ngắt kết nối này?</AlertDialogTitle>
-                      <AlertDialogDescription>Ngắt kết nối này trên Composio? Muốn dùng lại phải nối lại.</AlertDialogDescription>
+                      <AlertDialogTitle>{t('composio.disconnectAccTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('composio.disconnectAccDesc')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Huỷ</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => disconnect.mutate(a.id, { onSuccess: () => toast.success('Đã ngắt'), onError: (e) => toast.error(e.message) })}>Ngắt</AlertDialogAction>
+                      <AlertDialogCancel>{t('composio.cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => disconnect.mutate(a.id, { onSuccess: () => toast.success(t('composio.disconnectedToast')), onError: (e) => toast.error(e.message) })}>{t('composio.disconnect')}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -112,15 +115,17 @@ function ConnectRows({ accounts }: { accounts: { id: string; toolkit: string; st
       })}
       <div className="flex flex-wrap items-center gap-2 rounded-md border p-2 opacity-60">
         <span className="text-sm font-medium">TikTok</span>
-        <Button size="sm" className="ml-auto" variant="outline" disabled>Nối TikTok</Button>
-        <p className="w-full text-xs text-muted-foreground">Cần app TikTok riêng của anh, Composio chưa nối giúp được.</p>
+        <Button size="sm" className="ml-auto" variant="outline" disabled>{t('composio.connectPlatform', { name: 'TikTok' })}</Button>
+        <p className="w-full text-xs text-muted-foreground">{t('composio.tiktokHint')}</p>
       </div>
-      <p className="text-xs text-muted-foreground">Nối tài khoản cần API key dự án (bắt đầu bằng ak_) và mở app ở 127.0.0.1 hoặc localhost.</p>
+      <p className="text-xs text-muted-foreground">{t('composio.apiKeyNote')}</p>
     </div>
   )
 }
 
 export function ComposioCard() {
+  const t = shellI18n.useT()
+  const locale = useLocale()
   const conn = useComposioConnection()
   const connected = !!conn.data?.connected
   const accounts = useComposioAccounts(connected)
@@ -132,7 +137,7 @@ export function ComposioCard() {
 
   function submit() {
     save.mutate(key.trim(), {
-      onSuccess: () => { setKey(''); setEditing(false); toast.success('Đã lưu và kiểm tra key Composio') },
+      onSuccess: () => { setKey(''); setEditing(false); toast.success(t('composio.keySaved')) },
       onError: (e) => toast.error(e.message),
     })
   }
@@ -141,26 +146,26 @@ export function ComposioCard() {
     <Card>
       <CardHeader>
         <CardTitle>Composio</CardTitle>
-        <CardDescription>Lấy số đo bài đăng (Facebook, Instagram, YouTube, TikTok, Google Analytics).</CardDescription>
+        <CardDescription>{t('composio.desc')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {connected && !editing && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-mono">••••{conn.data?.keyLast4}</span>
-            {conn.data?.lastCheckedAt && <span className="text-muted-foreground">Kiểm tra {new Date(conn.data.lastCheckedAt).toLocaleString('vi-VN')}</span>}
+            {conn.data?.lastCheckedAt && <span className="text-muted-foreground">{t('composio.checkedAt', { date: new Date(conn.data.lastCheckedAt).toLocaleString(intlLocale(locale)) })}</span>}
             {conn.data?.lastError && <Badge variant="destructive">{conn.data.lastError}</Badge>}
             <div className="ml-auto flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Đổi key</Button>
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>{t('composio.changeKey')}</Button>
               <AlertDialog>
-                <AlertDialogTrigger asChild><Button size="sm" variant="outline">Ngắt</Button></AlertDialogTrigger>
+                <AlertDialogTrigger asChild><Button size="sm" variant="outline">{t('composio.disconnect')}</Button></AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Ngắt Composio?</AlertDialogTitle>
-                    <AlertDialogDescription>Key sẽ bị xoá khỏi máy này. Tài khoản đã nối trên Composio vẫn còn.</AlertDialogDescription>
+                    <AlertDialogTitle>{t('composio.disconnectTitle')}</AlertDialogTitle>
+                    <AlertDialogDescription>{t('composio.disconnectDesc')}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Huỷ</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => del.mutate()}>Ngắt</AlertDialogAction>
+                    <AlertDialogCancel>{t('composio.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => del.mutate()}>{t('composio.disconnect')}</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -170,18 +175,18 @@ export function ComposioCard() {
         {showForm && (
           <div className="space-y-2">
             <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); submit() }}>
-              <Input type="password" autoComplete="off" placeholder="Dán API key Composio" value={key} onChange={(e) => setKey(e.target.value)} />
-              <Button type="submit" disabled={save.isPending || key.trim().length < 8}>{save.isPending ? 'Đang kiểm tra…' : 'Lưu và kiểm tra'}</Button>
-              {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(false); setKey('') }}>Huỷ</Button>}
+              <Input type="password" autoComplete="off" placeholder={t('composio.pasteKey')} value={key} onChange={(e) => setKey(e.target.value)} />
+              <Button type="submit" disabled={save.isPending || key.trim().length < 8}>{save.isPending ? t('settings.engine.checking') : t('composio.saveAndCheck')}</Button>
+              {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(false); setKey('') }}>{t('composio.cancel')}</Button>}
             </form>
-            <p className="text-xs text-muted-foreground">Lấy key: dashboard Composio → Settings → Project Settings → API Keys (key bắt đầu bằng ak_).</p>
+            <p className="text-xs text-muted-foreground">{t('composio.keyGuide')}</p>
           </div>
         )}
         {connected && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Tài khoản đã nối</span>
-              <Button size="sm" variant="ghost" onClick={() => accounts.refetch()} disabled={accounts.isFetching}>{accounts.isFetching ? 'Đang tải…' : 'Tải lại'}</Button>
+              <span className="text-sm font-medium">{t('composio.connectedAccounts')}</span>
+              <Button size="sm" variant="ghost" onClick={() => accounts.refetch()} disabled={accounts.isFetching}>{accounts.isFetching ? t('composio.loading') : t('composio.reload')}</Button>
             </div>
             {accounts.isError && <p className="text-sm text-destructive">{accounts.error.message}</p>}
             {accounts.data && <ConnectRows accounts={accounts.data} />}

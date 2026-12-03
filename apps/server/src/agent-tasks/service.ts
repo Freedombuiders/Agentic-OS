@@ -160,3 +160,28 @@ export async function followUpAgentTask(ctx: ServerContext, taskId: string, mess
   ctx.db.prepare('UPDATE agent_tasks SET status = ?, error = NULL, updated_at = ? WHERE id = ?').run(status, now.toISOString(), taskId);
   return toTask(ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow);
 }
+
+export interface AgentTaskDetail extends AgentTask {
+  /** Lời giao việc đầy đủ đã gửi cho bot. */
+  message: string;
+}
+
+/** Mọi việc, mới nhất trước, lọc theo trạng thái / loại / bot. */
+export function listAgentTasks(
+  ctx: ServerContext,
+  f: { status?: AgentTaskStatus; kind?: AgentTaskKind; botId?: string; limit?: number } = {},
+): AgentTask[] {
+  const where: string[] = [];
+  const args: (string | number)[] = [];
+  if (f.status) { where.push('status = ?'); args.push(f.status); }
+  if (f.kind) { where.push('kind = ?'); args.push(f.kind); }
+  if (f.botId) { where.push('(bot_id = ? OR genbot_bot_id = ?)'); args.push(f.botId, f.botId); }
+  const sql = `SELECT * FROM agent_tasks ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, rowid DESC LIMIT ?`;
+  args.push(f.limit ?? 100);
+  return (ctx.db.prepare(sql).all(...args) as TaskRow[]).map(toTask);
+}
+
+export function getAgentTask(ctx: ServerContext, id: string): AgentTaskDetail | null {
+  const r = ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(id) as TaskRow | undefined;
+  return r ? { ...toTask(r), message: r.message } : null;
+}

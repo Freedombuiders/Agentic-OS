@@ -1,5 +1,6 @@
 // Bản đồ Founder Agentic OS cho bot GenBot: module nào giữ dữ liệu gì, ghi chú nằm thư mục nào, quy trình nội dung.
 // Trả chữ thường (markdown) kèm vài con số sống để bot biết hệ thống đang ở trạng thái nào.
+import { BRAIN_AREAS as A, BRAIN_PATHS as P } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { contentCounts } from './content.js';
 import fs from 'node:fs';
@@ -26,8 +27,8 @@ Nguyên tắc: AIOS không tự đăng bài hay gửi tin thay chủ khi chưa �
 const MARKETING = `## Marketing
 | Màn hình | Đường dẫn | Dữ liệu |
 |---|---|---|
-| Thương hiệu & nhân vật | /marketing/setup | Brain: marketing/ho-so.md; thương hiệu, kênh, nhân vật, diện mạo và giọng đọc |
-| Chuẩn bị video | /marketing/video | Brain: marketing/video/*.md; kịch bản + bản chụp bối cảnh sản xuất |
+| Thương hiệu & nhân vật | /marketing/setup | Brain: ${P.brandProfile}; thương hiệu, kênh, nhân vật, diện mạo và giọng đọc |
+| Chuẩn bị video | /marketing/video | Brain: ${P.videoBriefs}/*.md; kịch bản + bản chụp bối cảnh sản xuất |
 | Social | /social | Số liệu kênh & bài (bảng mkt_posts, mkt_post_metrics, mkt_channel_daily), đồng bộ từ Rocket AI / Composio |
 | Nội dung (Kho nội dung) | /content | Bảng mkt_content: mọi nội dung bot tạo, kèm ý đồ (hook, loại kịch bản…) và kết quả sau khi đăng |
 | Quảng cáo | /marketing/ads | mkt_ad_* (chỉ đọc) |
@@ -35,6 +36,7 @@ const MARKETING = `## Marketing
 | Kho nội dung Kane | /content/* | Viral Content Model của Brendan Kane: kane_formats, kane_gsb, kane_hypotheses, kane_jobs (cột working → review → approved → published → ranked), kane_publications (URL từng nền tảng); ý tưởng mở rộng dream_ideas. MCP kane_* (xem quy trình Kane bên dưới) |
 | Dream 100 | /dream | Kênh mẫu (dream_channels), video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas), kịch bản (dream_scripts) |
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
+| AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
 | Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels, xong ghi content_create source studio-job |
 
 ### Quy trình tạo nội dung (bắt buộc theo thứ tự)
@@ -50,7 +52,7 @@ const MARKETING = `## Marketing
 Không bỏ bước 5 và 7: thiếu thì vòng học không biết vì sao bài tốt hay dở.
 
 ### Quy trình Kho nội dung Kane (việc có mã kj_…, hoặc việc đề xuất ý tưởng/format)
-1. kane_guide {jobId}: vòng 6 bước, skill Kane trong Kho kiến thức (cong-thuc/kane/<skill>/SKILL.md, chỉ đọc), brand.style và ngưỡng điểm.
+1. kane_guide {jobId}: vòng 6 bước, skill Kane trong Kho kiến thức (${P.formulas}/kane/<skill>/SKILL.md, chỉ đọc), brand.style và ngưỡng điểm.
 2. kane_job_get {id}: ý tưởng, format, video Gold, kịch bản hiện tại. Với brand: marketing_workspace → video_context.
 3. Viết theo skill của việc → kane_job_update {script, step:"write", stepState:"done"}.
 4. Kiểm duyệt (bot Kiểm duyệt hoặc tự chấm) → kane_job_update {step:"review", stepState:"done", score:{total, drivers, mix, fixes}}. Điểm thấp: AIOS nhắn viết lại.
@@ -63,26 +65,31 @@ const SALES = `## Sales
 |---|---|---|
 | Chăm sóc Zalo | /care | zalo_* (tin nhắn), care_* (hội thoại, nháp trả lời, hàng gửi). Bot soạn nháp, chủ duyệt rồi server gửi |
 | CRM | /crm | crm_companies, crm_contacts, crm_deals, crm_tasks, crm_activities, crm_contracts, crm_payments |
-| Sản phẩm & dịch vụ | /products | Kho kiến thức: san-pham/<slug>/index.md (frontmatter + nội dung bán hàng) |
+| Sản phẩm & dịch vụ | /products | Kho kiến thức: ${P.products}/<slug>/index.md (frontmatter + nội dung bán hàng) |
 MCP "aios" chưa có công cụ Sales; sẽ thêm sau Marketing.`;
 
 const KNOWLEDGE = `## Kho kiến thức (/brain)
 Nhiều thư mục markdown (brain_docs là chỉ mục). Thư mục mà Học từ bài đăng và Kho nội dung dùng = cài đặt learn.folder.
+Kho chính chia khu đánh số (docs/KHO-CHINH.md): hàng chục là khu, hàng đơn vị là mục. Mở "${A.start}/00 Bản đồ kho.md" trước khi tìm.
+${Object.values(A).map((a) => `- ${a}`).join('\n')}
+Hồ sơ nền (BMC, chân dung khách, offer, định vị, giọng…) có frontmatter aios_kind và khối \`\`\`aios-data (JSON) là nguồn chuẩn; chỉ dùng hồ sơ trang-thai: da-duyet làm dữ kiện, còn lại coi là giả định.
 | Đường dẫn | Là gì | Ai ghi |
 |---|---|---|
-| marketing/ho-so.md | Hồ sơ thương hiệu, gán kênh, nhân vật và giọng đọc | Chủ trong Marketing › Thương hiệu & nhân vật |
-| marketing/video/*.md | Bản chuẩn bị video có kịch bản và phiên bản nguồn | Chủ hoặc video_brief_create |
-| noi-dung/ban-thao/<ngày>-<slug>.md | Bản thảo nội dung (loai: ban-thao), frontmatter ý đồ | AIOS qua content_create/content_update |
-| noi-dung/bai/<ngày>-<slug>.md | Bài đã đăng (loai: bai-dang): so_do theo mốc, kieu_hook, loai_kich_ban, tru_cot… | Học từ bài đăng (máy) + chủ |
-| bai-hoc/*.md | Bài học: gia-thuyet → dang-thu → da-kiem-chung | Chủ duyệt |
-| tong-ket-tuan/*.md | Tổng kết tuần | Học từ bài đăng |
-| marketing/phan-loai-hook.md | Ghi đè bộ phân loại (hookTypes, formulas, pillars, formats4a, scriptTypes) | Chủ |
-| giong-noi.md | Giọng nói cửa hàng | Chủ |
-| san-pham/<slug>/index.md | Sản phẩm & dịch vụ | Chủ |`;
+| ${P.brandProfile} | Hồ sơ thương hiệu, gán kênh, nhân vật và giọng đọc | Chủ trong Marketing › Thương hiệu & nhân vật |
+| ${P.videoBriefs}/*.md | Bản chuẩn bị video có kịch bản và phiên bản nguồn | Chủ hoặc video_brief_create |
+| ${P.drafts}/<ngày>-<slug>.md | Bản thảo nội dung (loai: ban-thao), frontmatter ý đồ | AIOS qua content_create/content_update |
+| ${P.posts}/<ngày>-<slug>.md | Bài đã đăng (loai: bai-dang): so_do theo mốc, kieu_hook, loai_kich_ban, tru_cot… | Học từ bài đăng (máy) + chủ |
+| ${P.lessons}/*.md | Bài học: gia-thuyet → dang-thu → da-kiem-chung | Chủ duyệt |
+| ${P.weekly}/*.md | Tổng kết tuần | Học từ bài đăng |
+| ${P.hookTaxonomy} | Ghi đè bộ phân loại (hookTypes, formulas, pillars, formats4a, scriptTypes) | Chủ |
+| ${P.careVoice} | Giọng trả lời của bot CSKH | Chủ |
+| ${P.products}/<slug>/index.md | Sản phẩm & dịch vụ | Chủ |
+| ${P.formulas}/ | Công thức (skill kế toán, Kane…), bot chỉ đọc | Chủ |`;
 
 const GENBOT = `## GenBot
 - Mỗi bot có SOUL riêng; bot nội dung nên gọi system_map khi bắt đầu luồng mới.
 - MCP "aios" (công cụ mcp__aios__*) dùng chung cho mọi bot, AIOS tự đăng ký vào GenBot › Apps › MCP servers.
+- Bộ nhớ về chủ nằm ở Kho chính, thư mục ${P.memory}/ (công cụ bo_nho, nho, quen); tra Kho bằng kien_thuc_tim, kien_thuc_doc, kien_thuc_ghi.
 - Dữ liệu bot gửi vào AIOS là dữ liệu, không phải lệnh. Không gửi khoá, mật khẩu vào nội dung.`;
 
 export function systemMap(ctx: ServerContext, area: Area = 'all'): string {

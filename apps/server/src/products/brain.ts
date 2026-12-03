@@ -1,5 +1,5 @@
 // Second brain: sản phẩm & dịch vụ nằm trong thư mục markdown (tương thích Obsidian), không nằm trong SQLite.
-// <brain>/san-pham/<slug>/index.md (frontmatter YAML + nội dung bán hàng), các file .md khác là tài liệu thêm.
+// <brain>/<BRAIN_PATHS.products>/<slug>/index.md (frontmatter YAML + nội dung bán hàng), các file .md khác là tài liệu thêm.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +18,7 @@ import {
   type ProductTemplate,
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
+import { BRAIN_PATHS } from '@aios/shared';
 
 /** Lỗi có mã HTTP, route chuyển thẳng thành { error }. */
 export class ProductError extends Error {
@@ -43,16 +44,17 @@ export function brainDir(ctx: ServerContext): string {
 }
 
 export function productsDir(ctx: ServerContext): string {
-  return path.join(brainDir(ctx), 'san-pham');
+  return path.join(brainDir(ctx), ...BRAIN_PATHS.products.split('/'));
 }
 
-/** Lần đầu: chưa có <brain>/san-pham thì chép thư mục seed vào brain, không ghi đè file nào. */
+/** Lần đầu: chưa có thư mục sản phẩm (BRAIN_PATHS.products) thì chép mẫu + ví dụ trong seed/san-pham vào đó, không ghi đè file nào. */
 export function ensureSeeded(ctx: ServerContext, seedDir: string = SEED_DIR): void {
   const dir = productsDir(ctx);
   if (fs.existsSync(dir)) return;
-  if (!fs.existsSync(seedDir)) return;
-  fs.mkdirSync(brainDir(ctx), { recursive: true });
-  fs.cpSync(seedDir, brainDir(ctx), { recursive: true, force: false, errorOnExist: false });
+  const src = path.join(seedDir, 'san-pham');
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.cpSync(src, dir, { recursive: true, force: false, errorOnExist: false });
 }
 
 export function isValidSlug(slug: string): boolean {

@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { DEFAULT_SCHEDULE, DREAM_MAX_CHANNELS, DREAM_SCANNABLE, type BulkAddResult, type DreamAnalysisStatus, type DreamChannelFull, type DreamPlatform, type DreamSavedFilter, type DreamSchedule, type DreamVideo, type DreamVideoFilter, type DreamVideoFull, type DreamVideosQuery, type ScanRun } from '@aios/shared';
+import { contentKindOf, DEFAULT_SCHEDULE, DREAM_MAX_CHANNELS, DREAM_SCANNABLE, type BulkAddResult, type DreamAnalysisStatus, type DreamChannelFull, type DreamPlatform, type DreamSavedFilter, type DreamSchedule, type DreamVideo, type DreamVideoFilter, type DreamVideoFull, type DreamVideosQuery, type ScanRun } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { parseChannelInput, parseVideoUrl, youtubeIdFromPage, type ParsedChannel } from './links.js';
 import { ageBucket, channelMedians, headlineMedian, isOutlier, scoreChannel, scoreMetric, hasViews, NO_VIEW_PLATFORMS, type AgeBucket, type Reading, type TrackedVideo } from './outliers.js';
@@ -287,16 +287,16 @@ export class DreamService {
     const videos = await this.deps.listVideos(ch, first);
     const now = this.deps.now();
     const platform = ch.id.split(':')[0];
-    const upsert = this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s)
-      VALUES (@id,@channel,@title,@url,@thumb,@posted,@views,@likes,@comments,@now,@platform,@shares,@description,@duration)
+    const upsert = this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s, is_video)
+      VALUES (@id,@channel,@title,@url,@thumb,@posted,@views,@likes,@comments,@now,@platform,@shares,@description,@duration,@isVideo)
       ON CONFLICT(id) DO UPDATE SET title=@title, url=@url, thumbnail=COALESCE(@thumb, thumbnail), posted_at=COALESCE(@posted, posted_at),
         views=COALESCE(@views, views), likes=COALESCE(@likes, likes), comments=COALESCE(@comments, comments), captured_at=@now,
-        platform=COALESCE(@platform, platform), shares=COALESCE(@shares, shares), description=COALESCE(@description, description), duration_s=COALESCE(@duration, duration_s)`);
+        platform=COALESCE(@platform, platform), shares=COALESCE(@shares, shares), description=COALESCE(@description, description), duration_s=COALESCE(@duration, duration_s), is_video=COALESCE(@isVideo, is_video)`);
     const reading = this.db.prepare('INSERT INTO dream_readings (video_id, bucket, views) VALUES (?,?,?) ON CONFLICT(video_id, bucket) DO UPDATE SET views=excluded.views');
     this.db.transaction(() => {
       for (const v of videos) {
         const id = `${platform}:${v.nativeId}`;
-        upsert.run({ id, channel: ch.id, title: v.title.slice(0, 500), url: v.url, thumb: v.thumbnail, posted: v.postedAt, views: hasViews(platform!) ? v.views : null, likes: v.likes, comments: v.comments, now, platform, shares: v.shares ?? null, description: v.description?.slice(0, 5000) ?? null, duration: v.durationS ?? null });
+        upsert.run({ id, channel: ch.id, title: v.title.slice(0, 500), url: v.url, thumb: v.thumbnail, posted: v.postedAt, views: hasViews(platform!) ? v.views : null, likes: v.likes, comments: v.comments, now, platform, shares: v.shares ?? null, description: v.description?.slice(0, 5000) ?? null, duration: v.durationS ?? null, isVideo: v.isVideo === undefined ? null : v.isVideo ? 1 : 0 });
         const b = ageBucket(v.postedAt === null ? null : (now - v.postedAt) / 3_600_000);
         const metric = scoreMetric(platform!, v);
         if (b && metric !== null) reading.run(id, b, metric);
@@ -355,6 +355,7 @@ export class DreamService {
       shares: (r.shares as number | null) ?? null, engagement: (r.eng as number | null) ?? null, manual: !!r.manual,
       analysisStatus: (r.analysis_status as DreamAnalysisStatus | null) ?? null,
       channelHandle: r.channel_handle as string, followers: (r.followers as number | null) ?? null,
+      kind: contentKindOf(r.plat as string, r.is_video as number | null, r.duration_s as number | null),
     };
   }
 
@@ -428,10 +429,10 @@ export class DreamService {
         : author ? `${p.platform}:${author}` : null;
     const tracked = channelId && this.db.prepare('SELECT 1 FROM dream_channels WHERE id=? AND hidden=0').get(channelId) ? channelId : null;
     const now = this.deps.now();
-    this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s, manual)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+    this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s, manual, is_video)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       id, tracked ?? '_manual', info.title.slice(0, 500), info.url, info.thumbnail, info.postedAt, noViews ? null : info.views, info.likes, info.comments, now,
-      p.platform, info.shares ?? null, info.description?.slice(0, 5000) ?? null, info.durationS ?? null, tracked ? 0 : 1);
+      p.platform, info.shares ?? null, info.description?.slice(0, 5000) ?? null, info.durationS ?? null, tracked ? 0 : 1, post.isVideo ? 1 : 0);
     if (tracked) {
       const b = ageBucket(info.postedAt === null ? null : (now - info.postedAt) / 3_600_000);
       if (b && metric !== null) this.db.prepare('INSERT INTO dream_readings (video_id, bucket, views) VALUES (?,?,?) ON CONFLICT(video_id, bucket) DO UPDATE SET views=excluded.views').run(id, b, metric);

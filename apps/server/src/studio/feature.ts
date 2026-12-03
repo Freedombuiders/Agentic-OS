@@ -1,7 +1,8 @@
-// Việc nền của Video Studio: bật bộ dựng LumReels, đăng ký MCP "lumreels" vào GenBot, theo dõi việc đang dựng (10 giây/lần).
+// Việc nền của Video Studio: bật bộ dựng LumReels, liên kết skill Talking Head Editor, đăng ký MCP "lumreels" vào GenBot, theo dõi việc đang dựng (10 giây/lần).
 import type { Feature } from '../context.js';
 import { initEngineConfig, startEngine, stopEngine } from './engine.js';
 import { ensureLumreelsMcp } from './genbot-mcp.js';
+import { ensureGhostSkillLink } from './ghost.js';
 import { pollStudioJobs } from './service.js';
 
 let poll: NodeJS.Timeout | null = null;
@@ -14,6 +15,9 @@ export const studioFeature: Feature = {
     stopped = false;
     initEngineConfig(ctx.dataDir);
     void startEngine().catch(() => {});
+    // Talking Head Editor: GenBot đọc skill ở ~/.claude/skills/ghost-editor; tạo liên kết về vendor nếu chưa có (không ghi đè)
+    const g = ensureGhostSkillLink();
+    if (g.note) ctx.log(`studio: ghost-editor: ${g.note}`);
     const scheduleReg = (ms: number) => {
       if (stopped) return;
       reg = setTimeout(async () => {

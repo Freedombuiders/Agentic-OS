@@ -6,9 +6,13 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { router } from '@/app/router'
 import { initTheme } from '@/lib/theme'
+import { initLocale } from '@/lib/i18n'
+import { installAuthFetch } from '@/lib/auth'
 import './index.css'
 
 initTheme()
+initLocale()
+installAuthFetch()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },

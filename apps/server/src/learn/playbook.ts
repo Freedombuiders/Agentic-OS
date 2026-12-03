@@ -93,7 +93,7 @@ const publishedSec = (d: Record<string, unknown>): number | null => {
   return Number.isFinite(t) ? Math.floor(t / 1000) : null;
 };
 
-/** `[[x]]`, `noi-dung/bai/x.md` hay `x` → `[[x]]`; không hợp lệ thì undefined. */
+/** `[[x]]`, `<NOTE_DIR>/x.md` hay `x` → `[[x]]`; không hợp lệ thì undefined. */
 export function toWikiLink(ref: unknown): string | undefined {
   if (typeof ref !== 'string') return undefined;
   const t = linkTarget(ref);

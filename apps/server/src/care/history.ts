@@ -31,7 +31,7 @@ export function ingestHistoryMessage(ctx: ServerContext, m: NormalizedMessage): 
     }
 
     if (row) {
-      const upgradeKind = ['other', 'text'].includes(row.kind) && ['image', 'file', 'video', 'sticker'].includes(m.msgKind);
+      const upgradeKind = ['other', 'text'].includes(row.kind) && ['image', 'file', 'video', 'sticker', 'link'].includes(m.msgKind);
       const missing = (v: unknown) => v === null || v === undefined || v === '';
       const would =
         (missing(row.cli_msg_id) && m.cliMsgId) || (missing(row.msg_type) && m.msgType) || (missing(row.ts_ms) && m.sentAtMs) || (row.ttl == null && m.ttl != null) ||

@@ -5,6 +5,8 @@ import type {
   MktPatchChannel, MktPost, MktPostAnalysis, MktSaveConnection, MktSocialOverview, MktSyncPart, MktSyncStatus,
 } from '@aios/shared'
 import { api, ApiError } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { marketingI18n } from '@/i18n/marketing'
 
 const enc = encodeURIComponent
 const json = (b: unknown) => JSON.stringify(b)
@@ -129,57 +131,78 @@ export function useMktSync() {
 }
 
 // ---- định dạng ----
-const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
-const nf0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
-export const fmtNum = (n: number | null | undefined) => {
+const NF_CACHE = {
+  'en-US': {
+    d1: new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }),
+    d0: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
+  },
+  'vi-VN': {
+    d1: new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }),
+    d0: new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }),
+  },
+} as const
+const getNf = (locale?: Locale) => NF_CACHE[intlLocale(locale) === 'vi-VN' ? 'vi-VN' : 'en-US']
+
+export const fmtNum = (n: number | null | undefined, locale?: Locale) => {
   if (n === null || n === undefined) return '—'
-  if (n >= 1_000_000) return `${nf.format(n / 1_000_000)} Tr`
-  if (n >= 10_000) return `${nf.format(n / 1_000)} N`
-  return nf0.format(n)
+  const { d1, d0 } = getNf(locale)
+  if (n >= 1_000_000) return `${d1.format(n / 1_000_000)}M`
+  if (n >= 10_000) return `${d1.format(n / 1_000)}K`
+  return d0.format(n)
 }
 /** 1234 -> 1,2K; 1 500 000 -> 1,5M (gọn cho ảnh bìa). */
-export const fmtCompact = (n: number | null | undefined) => {
+export const fmtCompact = (n: number | null | undefined, locale?: Locale) => {
   if (n === null || n === undefined) return '—'
-  if (n >= 1_000_000) return `${nf.format(Math.round(n / 100_000) / 10)}M`
-  if (n >= 1000) return `${nf.format(Math.round(n / 100) / 10)}K`
-  return nf0.format(n)
+  const { d1, d0 } = getNf(locale)
+  if (n >= 1_000_000) return `${d1.format(Math.round(n / 100_000) / 10)}M`
+  if (n >= 1000) return `${d1.format(Math.round(n / 100) / 10)}K`
+  return d0.format(n)
 }
 export const fmtDuration = (s: number | null | undefined) => {
   if (!s || s <= 0) return null
   const t = Math.round(s)
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
-export const fmtInt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : nf0.format(n))
-export const fmtMoney = (n: number | null | undefined, currency: string) => {
+export const fmtInt = (n: number | null | undefined, locale?: Locale) => (n === null || n === undefined ? '—' : getNf(locale).d0.format(n))
+export const fmtMoney = (n: number | null | undefined, currency: string, locale?: Locale) => {
   if (n === null || n === undefined) return '—'
   try {
     const zero = ['VND', 'JPY', 'KRW'].includes(currency)
-    const s = new Intl.NumberFormat('vi-VN', { style: 'currency', currency, maximumFractionDigits: zero ? 0 : 2 }).format(n)
-    return s
+    const loc = currency === 'USD' ? 'en-US' : intlLocale(locale)
+    return new Intl.NumberFormat(loc, { style: 'currency', currency, maximumFractionDigits: zero ? 0 : 2 }).format(n)
   } catch {
-    return `${nf0.format(n)} ${currency}`
+    return `${getNf(locale).d0.format(n)} ${currency}`
   }
 }
-export const fmtPct = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `${nf.format(n)}%`)
-export const fmtClock = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'
-export const fmtDateTime = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-export function fmtAgo(iso: string | null): string {
-  if (!iso) return 'chưa có'
+export const fmtPct = (n: number | null | undefined, locale?: Locale) => (n === null || n === undefined ? '—' : `${getNf(locale).d1.format(n)}%`)
+export const fmtClock = (iso: string | null, locale?: Locale) =>
+  iso ? new Date(iso).toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' }) : '—'
+export const fmtDateTime = (iso: string | null, locale?: Locale) =>
+  iso ? new Date(iso).toLocaleString(intlLocale(locale), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
+export function fmtAgo(iso: string | null, locale?: Locale): string {
+  if (!iso) return marketingI18n.t('time.never', undefined, locale)
   const d = Date.now() - new Date(iso).getTime()
   const m = Math.floor(d / 60000)
-  if (m < 1) return 'vừa xong'
-  if (m < 60) return `${m} phút trước`
+  if (m < 1) return marketingI18n.t('time.justNow', undefined, locale)
+  if (m < 60) return marketingI18n.t('time.minutesAgo', { n: m }, locale)
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h} giờ trước`
-  return `${Math.floor(h / 24)} ngày trước`
+  if (h < 24) return marketingI18n.t('time.hoursAgo', { n: h }, locale)
+  return marketingI18n.t('time.daysAgo', { n: Math.floor(h / 24) }, locale)
 }
 export const PLATFORM_NAME: Record<string, string> = {
-  facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', zalo: 'Zalo', other: 'Khác',
+  facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', zalo: 'Zalo', other: 'Other',
 }
+export const platformName = (platform: string, locale?: Locale) =>
+  platform === 'other' ? marketingI18n.t('common.other', undefined, locale) : PLATFORM_NAME[platform] ?? platform
+
 export const POST_STATUS_LABEL: Record<string, string> = {
-  draft: 'Nháp', scheduled: 'Đã hẹn', publishing: 'Đang đăng', published: 'Đã đăng', partial: 'Đăng một phần',
-  failed: 'Đăng lỗi', cancelled: 'Đã huỷ', missed: 'Lỡ giờ',
+  draft: 'Draft', scheduled: 'Scheduled', publishing: 'Publishing', published: 'Published', partial: 'Partly published',
+  failed: 'Failed', cancelled: 'Cancelled', missed: 'Missed',
 }
+const POST_STATUS_KEYS = new Set(Object.keys(POST_STATUS_LABEL))
+export const postStatusLabel = (status: string, locale?: Locale) =>
+  POST_STATUS_KEYS.has(status)
+    ? marketingI18n.t(`postStatus.${status}` as `postStatus.draft`, undefined, locale)
+    : status
+
 export const ROCKET_URL = 'https://aios.rocketai.dev'

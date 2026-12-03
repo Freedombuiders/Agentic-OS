@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { BRAIN_PATHS } from '@aios/shared';
 import { makeKit, type Kit } from '../brain/testkit.js';
 import { writeNote } from '../brain/notes.js';
 import { buildNote, parseNote } from '../learn/fm.js';
@@ -106,7 +107,8 @@ describe('Kho nội dung', () => {
     const item = (r.structuredContent as { item: { id: string; notePath: string; createdBy: string; unknownCodes: string[] } }).item;
     expect(item.createdBy).toBe('bot:linh-kich-ban');
     expect(item.unknownCodes).toEqual([]);
-    expect(item.notePath).toMatch(/^noi-dung\/ban-thao\/\d{4}-\d{2}-\d{2}-3-loi-khien-chu-shop/);
+    expect(item.notePath.startsWith(`${BRAIN_PATHS.drafts}/`)).toBe(true);
+    expect(item.notePath.slice(BRAIN_PATHS.drafts.length + 1)).toMatch(/^\d{4}-\d{2}-\d{2}-3-loi-khien-chu-shop/);
     const note = parseNote(read(item.notePath));
     expect(note.data).toMatchObject({
       loai: 'ban-thao', noi_dung_id: item.id, trang_thai: 'ready', kieu_hook: 'cau-hoi', mo_dau: 'cau-hoi', cong_thuc: 'goi-dung-doi-tuong',
@@ -147,14 +149,14 @@ describe('Kho nội dung', () => {
   it('ghép bài theo externalPostId (dạng pageid_postid) và điền ý đồ vào ghi chú bai-dang đã có, giữ khoá chủ gõ', () => {
     const { item } = createContent(kit.ctx, INPUT, 'bot');
     addPost('facebook:1#999', '1_999', INPUT.body);
-    writeNote(kit.ctx, 'chinh', 'noi-dung/bai/2026-12-01-bai.md', buildNote({ loai: 'bai-dang', id: 'facebook:1#999', nen_tang: 'facebook', tru_cot: 'Chủ tự gắn' }, '# Bài\n'), {}, OWNER);
-    kit.ctx.db.prepare("INSERT INTO learn_post_index (folder_id, post_id, rel_path, created_at) VALUES ('chinh','facebook:1#999','noi-dung/bai/2026-12-01-bai.md',0)").run();
+    writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/2026-12-01-bai.md`, buildNote({ loai: 'bai-dang', id: 'facebook:1#999', nen_tang: 'facebook', tru_cot: 'Chủ tự gắn' }, '# Bài\n'), {}, OWNER);
+    kit.ctx.db.prepare("INSERT INTO learn_post_index (folder_id, post_id, rel_path, created_at) VALUES ('chinh','facebook:1#999',?,0)").run(`${BRAIN_PATHS.posts}/2026-12-01-bai.md`);
     const r = updateContent(kit.ctx, item.id, { status: 'published', externalPostId: '999' });
     expect(r.item.postId).toBe('facebook:1#999');
     expect(r.item.permalink).toBe('https://fb.com/1_999');
-    const d = parseNote(read('noi-dung/bai/2026-12-01-bai.md')).data;
+    const d = parseNote(read(`${BRAIN_PATHS.posts}/2026-12-01-bai.md`)).data;
     expect(d).toMatchObject({ kieu_hook: 'cau-hoi', loai_kich_ban: 'danh-sach', noi_dung_id: item.id, tru_cot: 'Chủ tự gắn' });
-    expect(String(d.ban_thao)).toMatch(/^\[\[noi-dung\/ban-thao\//);
+    expect(String(d.ban_thao).startsWith(`[[${BRAIN_PATHS.drafts}/`)).toBe(true);
     expect(parseNote(read(item.notePath!)).data.ma_bai).toBe('999');
   });
 
@@ -173,7 +175,7 @@ describe('Kho nội dung', () => {
     const now = new Date();
     const at = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString().replace('Z', '+00:00');
     const mk = (slug: string, loai: string, er: number) =>
-      writeNote(kit.ctx, 'chinh', `noi-dung/bai/${slug}.md`, buildNote({ loai: 'bai-dang', nen_tang: 'facebook', tieu_de: slug, dang_luc: at(48), loai_kich_ban: loai, kieu_hook: 'con-so', so_do: [{ moc: '24h', er, reach: 1000 }] }, '#\n'), {}, OWNER);
+      writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/${slug}.md`, buildNote({ loai: 'bai-dang', nen_tang: 'facebook', tieu_de: slug, dang_luc: at(48), loai_kich_ban: loai, kieu_hook: 'con-so', so_do: [{ moc: '24h', er, reach: 1000 }] }, '#\n'), {}, OWNER);
     mk('a', 'danh-sach', 5); mk('b', 'danh-sach', 3); mk('c', 'ke-chuyen', 1);
     const l = contentLearnings(kit.ctx, { moc: '24h' });
     expect(l.byScriptType[0]).toMatchObject({ key: 'danh-sach', label: 'Danh sách / top N', n: 2, medianEr: 4 });

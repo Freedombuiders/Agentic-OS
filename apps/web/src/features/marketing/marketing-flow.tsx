@@ -1,18 +1,21 @@
 import { Link, useLocation } from 'react-router'
 import { ArrowRight } from 'lucide-react'
+import { marketingI18n } from '@/i18n/marketing'
 
 const STEPS = [
-  { to: '/marketing/setup', label: 'Thiết lập nguồn', matches: ['/marketing/setup', '/marketing/channels'] },
-  { to: '/dream', label: 'Nghiên cứu & ý tưởng', matches: ['/dream', '/experts'] },
-  { to: '/marketing/video', label: 'Chuẩn bị video', matches: ['/marketing/video'] },
-  { to: '/content', label: 'Kho nội dung', matches: ['/content'] },
-  { to: '/social', label: 'Đăng & đo lường', matches: ['/social', '/marketing/ads'] },
-  { to: '/marketing/learn', label: 'Học lại', matches: ['/marketing/learn'] },
-]
+  { to: '/marketing/setup', labelKey: 'flow.brandSetup', matches: ['/marketing/setup', '/marketing/channels'] },
+  { to: '/dream', labelKey: 'flow.researchIdeas', matches: ['/dream', '/experts'] },
+  { to: '/marketing/video', labelKey: 'flow.videoPrep', matches: ['/marketing/video'] },
+  { to: '/content', labelKey: 'flow.content', matches: ['/content'] },
+  { to: '/social', labelKey: 'flow.publishMeasure', matches: ['/social', '/marketing/ads'] },
+  { to: '/marketing/learn', labelKey: 'flow.learn', matches: ['/marketing/learn'] },
+] as const
+
 export function MarketingFlow() {
+  const t = marketingI18n.useT()
   const { pathname } = useLocation()
-  if (!STEPS.some((s) => s.matches.includes(pathname))) return null
-  return <nav aria-label="Luồng làm việc Marketing" className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-2 border-b bg-muted/20 px-4 py-2.5 lg:px-6">
-    {STEPS.map((s, i) => <div className="flex items-center gap-1" key={s.to}>{i > 0 && <ArrowRight aria-hidden className="size-3 text-muted-foreground" />}<Link to={s.to} aria-current={s.matches.includes(pathname) ? 'step' : undefined} className={`flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring ${s.matches.includes(pathname) ? 'bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground'}`}><span className="tabular-nums opacity-70">{i + 1}</span>{s.label}</Link></div>)}
+  if (!STEPS.some((s) => (s.matches as readonly string[]).includes(pathname))) return null
+  return <nav aria-label={t('flow.navAria')} className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b bg-card/60 px-3 py-1 lg:px-5">
+    {STEPS.map((s, i) => <div className="flex items-center gap-1" key={s.to}>{i > 0 && <ArrowRight aria-hidden className="size-3 text-muted-foreground" />}<Link to={s.to} aria-current={(s.matches as readonly string[]).includes(pathname) ? 'step' : undefined} className={`flex min-h-7 items-center gap-1.5 rounded-md px-2 text-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring ${(s.matches as readonly string[]).includes(pathname) ? 'bg-tint font-semibold text-tint-foreground' : 'text-muted-foreground'}`}><span className="tabular-nums opacity-70">{i + 1}</span>{t(s.labelKey)}</Link></div>)}
   </nav>
 }

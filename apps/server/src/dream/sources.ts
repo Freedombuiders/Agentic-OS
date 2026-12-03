@@ -35,6 +35,7 @@ export function scrapedToVideos(posts: readonly ScrapedPost[], keepAll = false):
       shares: p.shares,
       description: p.text,
       durationS: p.durationS,
+      isVideo: p.isVideo,
       channelFollowers: p.pageFollowers,
       channelName: p.pageName,
     });

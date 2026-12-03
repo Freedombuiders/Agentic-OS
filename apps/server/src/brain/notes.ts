@@ -218,6 +218,16 @@ export function revertNote(ctx: ServerContext, folderId: string, relPath: string
   return commit(ctx, p, folderId, r, before, cur, `Hoàn tác ${r.rel} về trước ${hash.slice(0, 7)}`);
 }
 
+/** Xoá ghi chú (cùng cách an toàn như ghi): trong thư mục, không symlink, bot có quyền ghi. Gỡ khỏi chỉ mục, phát sự kiện, xếp hàng commit. */
+export function deleteNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }, message?: string): void {
+  const r = resolve(ctx, folderId, relPath);
+  guardWrite(ctx, p, folderId, r.rel);
+  const cur = current(r.abs);
+  if (!cur) throw new BrainError(`Không tìm thấy ghi chú ${folderId}/${r.rel}.`, 404);
+  fs.unlinkSync(r.abs);
+  afterWrite(ctx, p, folderId, r, message ?? `Xoá ${r.rel}`); // indexPaths thấy file mất thì gỡ khỏi chỉ mục
+}
+
 /** Lịch sử git của ghi chú; [] khi thư mục không phải repo. */
 export function noteHistory(ctx: ServerContext, folderId: string, relPath: string, limit = 20) {
   const r = resolve(ctx, folderId, relPath);

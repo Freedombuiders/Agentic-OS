@@ -5,10 +5,12 @@ import type {
   KaneIdea, KaneIdeaCreate, KaneJob, KanePublicationInput, KaneSettings, KaneTier, KaneStage, KanePlatform,
 } from '@aios/shared'
 import { api } from '@/lib/api'
+import { intlLocale, type Locale } from '@/lib/i18n'
+import { kaneI18n } from '@/i18n/kane'
 
 const j = (b: unknown) => JSON.stringify(b)
 const enc = encodeURIComponent
-export const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.')
+export const errMsg = (e: unknown, locale?: Locale) => (e instanceof Error ? e.message : kaneI18n.t('common.error', undefined, locale))
 
 export const kaneApi = {
   formats: () => api<KaneFormat[]>('/kane/formats'),
@@ -80,12 +82,12 @@ export function useKaneMutation<A, R>(fn: (a: A) => Promise<R>, opts: { keys?: (
 }
 
 export const STAGE_ORDER: KaneStage[] = ['working', 'review', 'approved', 'published', 'ranked']
-export const fmtNum = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('vi-VN').format(n))
-export const fmtDateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—')
-export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
+export const fmtNum = (n: number | null | undefined, locale?: Locale) => (n == null ? '—' : new Intl.NumberFormat(intlLocale(locale)).format(n))
+export const fmtDateTime = (iso: string | null, locale?: Locale) => (iso ? new Date(iso).toLocaleString(intlLocale(locale), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—')
+export const fmtDate = (iso: string | null, locale?: Locale) => (iso ? new Date(iso).toLocaleDateString(intlLocale(locale)) : '—')
 export const TIER_CLASS: Record<KaneTier, string> = {
   gold: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-200',
   silver: 'bg-slate-200 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200',
   bronze: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200',
 }
-export const rankLabel = (r: number | null) => (r == null ? 'Chưa chấm' : `Hạng ${r}`)
+export const rankLabel = (r: number | null, locale?: Locale) => (r == null ? kaneI18n.t('ideas.unscored', undefined, locale) : kaneI18n.t('ideas.rankN', { n: r }, locale))
