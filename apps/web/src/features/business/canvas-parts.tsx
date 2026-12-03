@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Info, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { RECORD_STATES, type BrainRecord, type CanvasItem, type RecordState } from '@aios/shared'
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -120,7 +121,7 @@ export function BlockEditSheet({ def, items, open, onOpenChange, saving, onSave 
   )
 }
 
-/** Đầu canvas: tên, mô tả, trạng thái (bấm để chuyển bước kế), bản, ngày, link Kho. */
+/** Đầu canvas gọn một hàng: tên, trạng thái, mô tả thu gọn trong popover, bản/ngày, chuyển trạng thái và link Kho. */
 export function RecordHeader({ record, title, description, saving, onState }: {
   record: BrainRecord; title: string; description?: string; saving: boolean; onState: (s: RecordState) => void
 }) {
@@ -132,18 +133,39 @@ export function RecordHeader({ record, title, description, saving, onState }: {
   const next = idx >= 0 && idx < flow.length - 1 ? flow[idx + 1]! : null
   const date = record.meta.updated ? new Date(record.meta.updated).toLocaleDateString(intlLocale(locale)) : null
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h2 className="text-[16px] font-semibold">{title}</h2>
-        {description && <p className="text-[12.5px] text-muted-foreground">{description}</p>}
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <h2 className="shrink-0 text-[14.5px] leading-tight font-semibold tracking-[-0.01em]">{title}</h2>
+        <Badge variant={st === 'da-duyet' ? 'default' : 'secondary'} className="h-5 shrink-0 px-1.5 text-[11px]">{t(`state.${st}` as 'state.nhap')}</Badge>
+        {description && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                title={description}
+                className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Info className="size-3.5 shrink-0" />
+                <span className="hidden truncate md:inline">{description}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[min(90vw,440px)] p-3.5 text-[12.5px] leading-relaxed">
+              <p className="mb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
+              <p className="whitespace-pre-line text-foreground">{description}</p>
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-        <Badge variant={st === 'da-duyet' ? 'default' : 'secondary'}>{t(`state.${st}` as 'state.nhap')}</Badge>
-        {next && <Button size="sm" variant="outline" className="h-7 text-[12px]" disabled={saving} onClick={() => onState(next)}>{t('state.moveTo', { state: t(`state.${next}` as 'state.nhap') })}</Button>}
-        {st === 'da-duyet' && <Button size="sm" variant="ghost" className="h-7 text-[12px]" disabled={saving} onClick={() => onState('nhap')}>{t('state.nhap')}</Button>}
-        <span>{t('meta.revision', { n: record.meta.revision })}</span>
-        {date && <span>{t('meta.updated', { date })}</span>}
-        <Link to={noteHref(record.path)} className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="size-3" />{t('meta.openNote')}</Link>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+        <span className="tabular-nums" title={date ? t('meta.updated', { date }) : undefined}>
+          {t('meta.revision', { n: record.meta.revision })}
+          {date ? ` · ${date}` : ''}
+        </span>
+        {next && <Button size="sm" variant="outline" className="h-7 px-2.5 text-[12px]" disabled={saving} onClick={() => onState(next)}>{t('state.moveTo', { state: t(`state.${next}` as 'state.nhap') })}</Button>}
+        {st === 'da-duyet' && <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px]" disabled={saving} onClick={() => onState('nhap')}>{t('state.nhap')}</Button>}
+        <Link to={noteHref(record.path)} className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 font-medium text-primary hover:bg-primary/5 hover:underline">
+          <ExternalLink className="size-3" />{t('meta.openNote')}
+        </Link>
       </div>
     </div>
   )

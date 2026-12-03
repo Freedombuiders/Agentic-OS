@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AlertTriangle, ExternalLink, Loader2, Pencil, Send, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ExternalLink, ListPlus, Loader2, Pencil, Plus, Send, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { KANE_AFTER, KANE_ANGLES, KANE_EOVS, KANE_MEDIA, KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_VIDEO_MODES, type KaneAfter, type KaneIdea, type KaneIdeaStatus, type KanePlatform, type KaneVideoMode } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
@@ -20,6 +20,8 @@ import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { errMsg, kaneApi, rankLabel, useFormats, useIdeas, useKaneMutation, useKaneSettings } from './kane-api'
 import { Chip, EmptyState } from './kane-ui'
+import { IdeaAddDialog } from './idea-add-dialog'
+import { TaskStrip } from './task-strip'
 
 const STATUS_TABS = [
   ['inbox', 'ideas.status.inbox'],
@@ -101,6 +103,7 @@ export function IdeasTab() {
   const [fMedia, setFMedia] = useState(NONE)
   const [sel, setSel] = useState<Set<number>>(new Set())
   const [edit, setEdit] = useState<KaneIdea | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
   const [steps, setSteps] = useState({ write: true, review: true, video: true })
   const [videoMode, setVideoMode] = useState<KaneVideoMode>('studio')
   const [after, setAfter] = useState<KaneAfter>('review')
@@ -111,8 +114,9 @@ export function IdeasTab() {
   const rows = all.filter((i) => i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
   const chosen = all.filter((i) => sel.has(i.id) && (i.status === 'inbox' || i.status === 'shortlist'))
 
-  const generate = useKaneMutation(() => kaneApi.generateIdeas(), { keys: [], ok: () => toast.success(t('ideas.genToast')) })
+  const generate = useKaneMutation(() => kaneApi.generateIdeas(), { keys: [['kane', 'tasks']], ok: () => toast.success(t('ideas.genToast')) })
   const discard = useKaneMutation((id: number) => kaneApi.patchIdea(id, { status: 'discarded' }), { keys: [['kane', 'ideas']] })
+  const move = useKaneMutation((a: { id: number; status: 'inbox' | 'shortlist' }) => kaneApi.patchIdea(a.id, { status: a.status }), { keys: [['kane', 'ideas']] })
   const dispatch = useKaneMutation(
     () => kaneApi.dispatch({ ideaIds: chosen.map((i) => i.id), steps, videoMode, after, platforms }),
     {
@@ -134,8 +138,10 @@ export function IdeasTab() {
         <div className="flex flex-wrap items-center gap-2 rounded-[14px] border bg-tint px-3 py-2 text-sm text-tint-foreground">
           <Sparkles className="size-4 text-primary" aria-hidden />
           <span>{s?.ideasTime ? <>{t('ideas.bannerBefore')}<b>{s.ideasTime}</b>{t('ideas.bannerAfter', { count: s.ideasPerDay })}</> : t('ideas.autoSuggestOff')}</span>
-          <Button size="sm" variant="outline" className="ml-auto" disabled={generate.isPending} onClick={() => generate.mutate(undefined)}>{generate.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('ideas.suggestMore')}</Button>
+          <Button size="sm" variant="outline" className="ml-auto" onClick={() => setAddOpen(true)}><Plus /> {t('ideas.add.btn')}</Button>
+          <Button size="sm" variant="outline" disabled={generate.isPending} onClick={() => generate.mutate(undefined)}>{generate.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('ideas.suggestMore')}</Button>
         </div>
+        <TaskStrip kind="kane-ideas" />
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label={t('ideas.filterStatusAria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
             {STATUS_TABS.map(([k, labelKey]) => (
@@ -165,6 +171,8 @@ export function IdeasTab() {
                     <Chip tone={i.rank === 1 ? 'ok' : 'muted'}>{rankLabel(i.rank, locale)}</Chip>
                     <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">{i.title}</p>
                     <Button size="icon-xs" variant="ghost" aria-label={t('ideas.editAria', { title: i.title })} onClick={() => setEdit(i)}><Pencil /></Button>
+                    {i.status === 'inbox' ? <Button size="xs" variant="ghost" disabled={move.isPending} onClick={() => move.mutate({ id: i.id, status: 'shortlist' })}><ListPlus /> {t('ideas.shortlist')}</Button> : null}
+                    {i.status === 'shortlist' ? <Button size="xs" variant="ghost" disabled={move.isPending} onClick={() => move.mutate({ id: i.id, status: 'inbox' })}><ArrowLeft /> {t('ideas.backToInbox')}</Button> : null}
                     {i.status !== 'discarded' && i.status !== 'assigned' ? <Button size="xs" variant="ghost" disabled={discard.isPending} onClick={() => discard.mutate(i.id)}><X /> {t('common.discard')}</Button> : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -236,6 +244,7 @@ export function IdeasTab() {
         </CardContent></Card>
       </aside>
       <IdeaDialog idea={edit} onClose={() => setEdit(null)} />
+      <IdeaAddDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>
   )
 }

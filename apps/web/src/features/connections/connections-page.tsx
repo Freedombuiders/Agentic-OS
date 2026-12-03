@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Link2, Loader2, Plug, Plus, Search, TriangleAlert } from 'lucide-react'
+import { Link2, Loader2, Pencil, Plug, Plus, Search, TriangleAlert, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { CONNECTOR_CATEGORIES, type Connection, type ConnectorCategory, type ConnectorTemplate } from '@aios/shared'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +16,7 @@ import { Page, PageTitle } from '@/components/page-header'
 import { useSystemSummary, type ServiceRow } from '@/lib/system-summary'
 import { cn } from '@/lib/utils'
 import { connectionsI18n } from '@/i18n/connections'
-import { connApi, useCatalog, useConnections, useSignin, useTestConnection } from './api'
+import { connApi, useCatalog, useConnections, useRemoveConnection, useSignin, useTestConnection } from './api'
 import { AddByLinkDialog } from './add-by-link-dialog'
 import { AuthBadge, PermBadge, StatusDot } from './bits'
 import { ConnectDialog } from './connect-dialog'
@@ -33,7 +37,9 @@ export function ConnectionsPage() {
   const [linkOpen, setLinkOpen] = useState(false)
   const [connecting, setConnecting] = useState<ConnectorTemplate | null>(null)
   const [sheetId, setSheetId] = useState<string | null>(null)
+  const [disconnecting, setDisconnecting] = useState<Connection | null>(null)
   const [checking, setChecking] = useState(false)
+  const remove = useRemoveConnection()
   const templates = useMemo(() => catalog.data?.connectors ?? [], [catalog.data])
   const list = conns.data?.connections ?? []
   const channels = summary.services.filter((s) => !s.id.startsWith('conn:'))
@@ -110,7 +116,7 @@ export function ConnectionsPage() {
             ) : conns.error ? (
               <Alert variant="destructive"><TriangleAlert aria-hidden /><AlertDescription>{(conns.error as Error).message}</AlertDescription></Alert>
             ) : list.length ? (
-              <ConnectedGrid list={list} templates={templates} onOpen={setSheetId} />
+              <ConnectedGrid list={list} templates={templates} onOpen={setSheetId} onDisconnect={setDisconnecting} />
             ) : (
               <div className={cn(CARD, 'flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center')}>
                 <Plug className="size-8 text-muted-foreground" aria-hidden />
@@ -141,7 +147,15 @@ export function ConnectionsPage() {
                 {summary.needsAttention.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="min-w-0">{s.name} <span className="opacity-75">· {s.detail}</span></span>
-                    <Button size="sm" variant="outline" className="shrink-0 bg-card text-foreground" asChild><Link to={s.to}>{t('action.fix')}</Link></Button>
+                    {s.id.startsWith('conn:') ? (
+                      <Button size="sm" variant="outline" className="shrink-0 bg-card text-foreground" onClick={() => setSheetId(s.id.slice(5))}>
+                        {t('action.fix')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" className="shrink-0 bg-card text-foreground" asChild>
+                        <Link to={s.to}>{t('action.fix')}</Link>
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -161,6 +175,34 @@ export function ConnectionsPage() {
       <AddByLinkDialog open={linkOpen} onOpenChange={setLinkOpen} />
       <ConnectDialog template={connecting} onClose={() => setConnecting(null)} />
       <ConnectionSheet id={sheetId} templates={templates} onClose={() => setSheetId(null)} />
+      <AlertDialog open={!!disconnecting} onOpenChange={(o) => { if (!o) setDisconnecting(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('sheet.deleteTitle', { name: disconnecting?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('sheet.deleteDesc', { name: disconnecting?.name ?? '' })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('sheet.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              onClick={() => {
+                if (!disconnecting) return
+                const targetId = disconnecting.id
+                remove.mutate(targetId, {
+                  onSuccess: () => {
+                    toast.success(t('sheet.deletedToast'))
+                    if (sheetId === targetId) setSheetId(null)
+                    setDisconnecting(null)
+                  },
+                  onError: (e) => toast.error(e.message),
+                })
+              }}
+            >
+              {t('sheet.deleteBtn')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Page>
   )
 }
@@ -194,17 +236,29 @@ function ChannelRow({ s }: { s: ServiceRow }) {
   )
 }
 
-function ConnectedGrid({ list, templates, onOpen }: { list: Connection[]; templates: ConnectorTemplate[]; onOpen: (id: string) => void }) {
+function ConnectedGrid({
+  list, templates, onOpen, onDisconnect,
+}: { list: Connection[]; templates: ConnectorTemplate[]; onOpen: (id: string) => void; onDisconnect: (c: Connection) => void }) {
   // Same service sits side by side.
   const sorted = useMemo(() => [...list].sort((a, b) => (a.connectorId ?? '~').localeCompare(b.connectorId ?? '~') || a.name.localeCompare(b.name)), [list])
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {sorted.map((c) => <ConnectionCard key={c.id} c={c} tpl={templates.find((t) => t.id === c.connectorId)} onOpen={() => onOpen(c.id)} />)}
+      {sorted.map((c) => (
+        <ConnectionCard
+          key={c.id}
+          c={c}
+          tpl={templates.find((t) => t.id === c.connectorId)}
+          onOpen={() => onOpen(c.id)}
+          onDisconnect={() => onDisconnect(c)}
+        />
+      ))}
     </div>
   )
 }
 
-function ConnectionCard({ c, tpl, onOpen }: { c: Connection; tpl?: ConnectorTemplate; onOpen: () => void }) {
+function ConnectionCard({
+  c, tpl, onOpen, onDisconnect,
+}: { c: Connection; tpl?: ConnectorTemplate; onOpen: () => void; onDisconnect: () => void }) {
   const t = connectionsI18n.useT()
   const signin = useSignin()
   const test = useTestConnection()
@@ -213,9 +267,9 @@ function ConnectionCard({ c, tpl, onOpen }: { c: Connection; tpl?: ConnectorTemp
     <div
       role="button" tabIndex={0} onClick={onOpen}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
-      className={cn(CARD, 'cursor-pointer p-0 transition-colors hover:bg-muted/40', !c.enabled && 'opacity-70')}
+      className={cn(CARD, 'flex h-full cursor-pointer flex-col p-0 transition-colors hover:bg-muted/40', !c.enabled && 'opacity-70')}
     >
-      <div className="space-y-3 p-4">
+      <div className="flex-1 space-y-3 p-4">
         <div className="flex items-center gap-3">
           <ServiceLogo domain={tpl?.domain} color={tpl?.color} name={c.name} />
           <div className="min-w-0 flex-1">
@@ -251,6 +305,21 @@ function ConnectionCard({ c, tpl, onOpen }: { c: Connection; tpl?: ConnectorTemp
             </Button>
           </div>
         ) : null}
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t px-4 py-2.5">
+        <Button
+          type="button" size="sm" variant="outline" aria-label={t('card.editAria', { name: c.name })}
+          onClick={(e) => { e.stopPropagation(); onOpen() }}
+        >
+          <Pencil aria-hidden />{t('card.edit')}
+        </Button>
+        <Button
+          type="button" size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          aria-label={t('card.disconnectAria', { name: c.name })}
+          onClick={(e) => { e.stopPropagation(); onDisconnect() }}
+        >
+          <Unlink aria-hidden />{t('card.disconnect')}
+        </Button>
       </div>
     </div>
   )

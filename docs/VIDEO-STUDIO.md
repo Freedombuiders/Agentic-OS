@@ -8,13 +8,15 @@ Màn **Marketing › Video Studio** (`/studio`): thư viện mẫu video có s�
 AIOS lưu việc, gửi lời giao việc cho bot GenBot qua Bot API (luồng chat riêng), bot dựng bằng bộ dựng LumReels và
 báo tiến độ, MP4, bản ghi Kho nội dung về lại AIOS.
 
-Hai loại mẫu:
+Năm loại mẫu:
 
 | Loại | Số mẫu | Bot nhận | Bộ dựng |
 |---|---|---|---|
 | Video đồ hoạ (`motion`) | 143 (không người dẫn 38, quảng cáo 64, đa phong cách 24, Việt Nam 17) | `video-studio` | AI viết cảnh HTML/SVG/WebGL theo bản mô tả mẫu → HyperFrames render MP4 → nhạc, tiếng động, giọng VieNeu |
 | Edit video tự quay (`edit`) | 14 kiểu (review sản phẩm, chốt đơn livestream, kể chuyện…) | `video-studio-edit` | Whisper chép lời, cắt ngập ngừng, phụ đề từng chữ, zoom, đồ hoạ, nhạc tự hạ |
 | Talking Head Editor (`ghost`) | 19 kiểu + 7 preset (Clean OS, Whiteboard, Caption News, Step Deck…) | `video-studio-ghost` | Skill `ghost-editor` (vendor/ghost-editor, MIT): chọn take tốt nhất, cắt khoảng lặng, phụ đề tránh mặt, cảnh động theo lời, SFX, QA; bot chờ chủ duyệt bản xem thử |
+| Mẫu Google Flow (`flow`) | 77 (AI FLOW PRO QT1–57, kho mẫu 14, Genie, 5 mẫu skill) | chọn ở Settings | Đồ thị node (ảnh tư liệu → ảnh AI → video) chạy bằng MCP `flow` (docs/FLOW.md); bot duyệt ảnh với chủ trước khi tạo video |
+| Viral Shorts (`viral`) | 389 master prompt (13 chủ đề: động vật 55, giả tưởng 31, hài 28…) | chọn ở Settings | Bot đóng vai master prompt: 10 ý tưởng → chủ chọn ở tab Jobs → gói sản xuất → ảnh/video bằng MCP `flow` → ghép MP4 |
 
 ## Thành phần
 
@@ -96,6 +98,66 @@ Người quyết: Hoàng ("tải ghost-editor về, đưa vào video editor làm
   `library_restore.py --licensed-only`. AIOS chạy doctor.sh với `~/.venvs/media/bin` đầu PATH; lời giao việc bảo bot làm vậy.
   `ffmpeg libass` hiện là tuỳ chọn (không script nào dùng). Lệnh cài cho máy mới: CLAUDE.md "Cài thêm sau khi clone".
 - Chưa thử Talking Head Editor với tiếng Việt (tác giả thử tiếng Anh và tiếng Nga): Whisper hỗ trợ `vi`, phông chữ phụ đề cần kiểm dấu.
+
+## Mẫu Google Flow (03/12/2026)
+
+Chủ bảo chép thư viện mẫu ở Freedom OS (os.freedombuilders.vn/video-studio?templates=1) sang AIOS để chạy bằng flow-mcp.
+
+- **Dữ liệu** ở `data/flow-templates/` (gitignore: AI FLOW PRO và kho mẫu là nội dung mua, chỉ dùng nội bộ). Chép lại từ
+  freedom-mac-mini: `npm run flow:templates` (scripts/flow-templates.sh, rsync). Gồm `catalog.json` (qt01–qt57 = QT1–QT57),
+  `skill-catalog.json` (qt58–59 KOL1–2, qt74 DEMO1, qt75 VC1, qt77 KOL3), `freedom-catalog.json` (qt76 GENIE1),
+  `kho-catalog.json` (qt60–qt73 kho mẫu) và `media/<id>/` (cover.webp, poster.jpg, preview.mp4, demo.mp4 + manifest.json).
+  Đổi chỗ: `AIOS_FLOW_TEMPLATES_DIR`.
+- `v10.6-goc/`: bản gốc "Quy trình bản V10.6" chủ tải về (JSON của tiện ích AI FLOW PRO + ảnh mẫu, bỏ MP4). 29/31 JSON đã có
+  trong catalog; QT58 và QT64 mới nhưng prompt bị mã hoá (`ENC:FLOW`), như QT54. Freedom không giải mã mà tự viết lại prompt
+  (QT54 trong catalog là bản viết lại); AIOS cũng không giải mã. QT59–63, QT65 chỉ có video/ảnh demo, không có workflow.
+- **Mã**: `apps/server/src/studio/flow-templates.ts` đọc, kiểm (zod) và gộp 4 file (trùng id thì file trước thắng, mẫu hỏng bỏ
+  qua), dựng `StudioTemplate` kind `flow` (nhóm `flow-<category>`, `flow: {code, steps, outputS, aspect, inputs, blocker}`) và
+  **kế hoạch chạy** (`flowPlanMarkdown`): node theo thứ tự phụ thuộc, mỗi node một dòng "Làm" (reference → `job.inputs.<key>`,
+  agent → bot tự viết theo Vai trò, image → `flow_generate` type image model "Nano Banana Pro", video → type video "Omni 1.2
+  Flash" với first_frame/reference_images, frame → cắt khung bằng ffmpeg) kèm prompt gốc.
+- **Không chạy trọn bằng Flow** (`blocker`, thẻ có nhãn vàng, vẫn tạo việc được): node Motion Control (Kling qua fal.ai) chép
+  chuyển động từ video mẫu, bot hỏi chủ trước khi thay; 5 mẫu skill cần skill của Freedom OS chưa có trong AIOS.
+- **Web**: Thư viện mẫu › tab Google Flow (lọc "Chạy được ngay", theo nhóm; thẻ có mã QT, số bước AI, thời lượng, khung; rê chuột
+  phát preview.mp4). Form tạo việc: mỗi đầu vào của mẫu một ô (ảnh `POST /api/studio/uploads?type=image` ≤ 40 MB, clip, link,
+  chữ), một mẫu mỗi lần. Settings: bot cho "Mẫu Google Flow" + thẻ thư viện (`GET /api/studio/flow-templates`).
+- **Bot**: `studio_job_get` trả `job.inputs` + `template.plan`; `studio_template_get {kind:"flow", ref:"qt01"|"QT1"}` trả cùng kế
+  hoạch để bot làm theo mẫu ngay trong chat. Lời giao việc: flow_status → ảnh trước (0 credit) → status review, hỏi chủ duyệt
+  ảnh → video (tốn credit) → flow_assemble → done → content_create.
+
+## Viral Shorts (03/12/2026)
+
+Hoàng bảo xem phần "chatbot làm video viral" trong bộ mã Kho Chatbot (`~/Downloads/KhoChatbot-source`, store Cloudflare bán
+chatbot/prompt) rồi áp dụng vào AIOS. Kết quả khảo sát:
+
+| Mục ở Kho Chatbot | Số | Thực chất | Dùng trong AIOS |
+|---|---|---|---|
+| Prompt Video Shot | 393 | "ULTRA MASTER PROMPT" tiếng Anh ~20 nghìn ký tự, khán giả Mỹ, phần lớn viết cho Seedance | **Có: loại mẫu `viral`** (389; bỏ 4 mục chỉ là link tool) |
+| Chatbot YouTube dài / Shorts / AFF | 143 / 5 / 146 | Chỉ là link Gemini Gem / ChatGPT GPT, không có prompt trong mã | Chưa: chỉ lấy được ngách, kênh tham khảo, mô tả cách làm |
+| Workflow Veo3 & Auto App | 62 | Link `labs.google/fx/tools/flow/shared/tool/…`, chỉ chạy trong giao diện Flow | Chưa (flow-mcp không chạy loại này) |
+
+Link demo YouTube ở cửa hàng là cùng một video cho cả 395 sản phẩm (giữ chỗ), nên mẫu viral không có video xem trước; thẻ dùng
+ảnh bìa 800×450 của cửa hàng (3 ảnh mẫu kèm số view).
+
+- **Dữ liệu**: `npm run viral:prompts [đường dẫn bộ mã]` (`scripts/viral-prompts.mjs`) nạp `database/seed/13-*prompt-video-shot*.sql`
+  vào SQLite trong RAM, ghi `data/viral-prompts/catalog.json` (mã VP, tên tiếng Việt, chủ đề, model gốc, khung, số giây, có bước
+  "10 ý tưởng" không), `prompts/<vp…>.md` (nguyên văn) và `covers/`. Chạy lại giữ nguyên mã VP. Đổi chỗ: `AIOS_VIRAL_PROMPTS_DIR`.
+  Gitignore: nội dung mua, chỉ dùng nội bộ.
+- **Mã**: `apps/server/src/studio/viral.ts` (đọc, kiểm zod, thẻ `StudioTemplate.viral`, kế hoạch chạy `viralPlanMarkdown`, lời
+  "anh chọn ý tưởng"). Việc có `lang` (en giữ khán giả Mỹ, vi chuyển lời/chữ/caption sang tiếng Việt), `ideaPick` (ask/auto),
+  `projectDir` = `data/studio/viral/<mã việc>` (bot ghi `package.md`), `ideas` + `pickedIdea` trong `options_json`.
+- **Luồng**: bot `studio_job_get` → `studio_template_get {kind:"viral"}` (kèm nguyên văn prompt) → ý tưởng gửi bằng
+  `studio_job_update {ideas, status:"review"}` → chủ bấm **Pick** ở tab Jobs (`POST /api/studio/jobs/:id/pick-idea`, AIOS nhắn
+  "Anh Hoàng chọn ý tưởng số N" vào đúng luồng bot) → gói sản xuất → ảnh Nano Banana Pro (0 credit) → duyệt → video Omni 1.2
+  Flash ≤ 15 giây/clip → `flow_assemble` → `content_create`. Prompt viết cho Seedance/Kling: bot giữ mô tả cảnh, bỏ cú pháp riêng.
+- **Web**: Thư viện mẫu › tab Viral Shorts (lọc 13 chủ đề, tìm theo tên/tên gốc/mã), form tạo việc (chủ đề, ngôn ngữ, cách chọn ý
+  tưởng, khung, thời lượng), Settings › bot cho Viral Shorts + thẻ thư viện.
+- **Chưa làm**: nối mỗi mẫu thành Format ở Kho nội dung (GSB) và ý tưởng thừa vào `kane_idea_create`; nhập 294 chatbot làm kênh
+  tham khảo Dream 100 / Format affiliate; nút mở 62 Auto App Flow.
+
+## Từ Kho nội dung Kane (kane-job)
+
+Việc Kane có bước video thì AIOS tự gọi `createJobs` với `source {kind:"kane-job", ref}`; danh sách việc hiện chip "Từ Kho nội dung" dẫn tới `/content/bai/<ref>`. Việc studio chuyển `done`/`error`/`cancelled` thì `studio/service.ts` nạp muộn `kane/video.ts › onStudioJobDone` để ghi kết quả về việc Kane. Chi tiết: `docs/CONTENT-KANE.md`.
 
 ## Việc còn để ngỏ
 

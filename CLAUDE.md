@@ -45,6 +45,10 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
 - **LumReels › Edit video tự quay**: `cd vendor/lumreels && node edit/setup.mjs` (Python 3.10–3.12, ~6 GB gồm whisper large-v3).
 - **Video demo 143 mẫu motion** (xem trước khi rê chuột ở màn Mẫu): `npm run studio:demos` tải ~120 MB từ reels.lumtek.net vào
   `vendor/lumreels/site/dist/media/` (gitignore). Không tải thì trình duyệt phát thẳng từ site đó (cần mạng).
+- **Mẫu Google Flow** (77 mẫu, tab Google Flow ở Thư viện mẫu): `npm run flow:templates` chép ~300 MB từ máy freedom-mac-mini
+  (ssh) vào `data/flow-templates/` (gitignore, nội dung mua). Không chép thì tab trống, phần khác vẫn chạy.
+- **Mẫu Viral Shorts** (389 master prompt video viral, tab Viral Shorts ở Thư viện mẫu): `npm run viral:prompts [đường dẫn]` đọc bộ mã
+  Kho Chatbot (mặc định `~/Downloads/KhoChatbot-source`) vào `data/viral-prompts/` (~36 MB, gitignore, nội dung mua).
 - **Giọng VieNeu** (giọng "Hoàng"): server chạy tay ở `http://127.0.0.1:8000` (`AIOS_VIENEU_URL`), AIOS không tự bật.
 - **GenBot** phải đang chạy trên máy (UI cổng 8799) để AIOS giao việc cho bot.
 

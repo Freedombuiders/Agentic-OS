@@ -48,6 +48,7 @@ Cộng thêm: kiểm tra sức khoẻ định kỳ (30 phút), thẻ đỏ có n
 | Supabase | `https://mcp.supabase.com/mcp` | 401, OAuth (AS `https://api.supabase.com`), có DCR |
 | Canva | `https://mcp.canva.com/mcp` | 401, OAuth, có DCR |
 | Higgsfield | `https://mcp.higgsfield.ai/mcp` | 401, OAuth (AS `https://higgsfield.ai/_clerk`, có path), có DCR |
+| TopView | `https://mcp.topview.ai/mcp` | 401, OAuth (AS `https://mcp.topview.ai`, endpoint ở `www.topview.ai/mcp_oauth`), có DCR, scope `mcp:tools` |
 | Vercel | `https://mcp.vercel.com` | 401, OAuth (AS `https://vercel.com`), có DCR |
 | Webflow | `https://mcp.webflow.com/mcp` | 401, OAuth, có DCR |
 | PayPal | `https://mcp.paypal.com/mcp` | 401, OAuth, có DCR |
@@ -56,6 +57,7 @@ Cộng thêm: kiểm tra sức khoẻ định kỳ (30 phút), thẻ đỏ có n
 | Stripe | `https://mcp.stripe.com` | 401, không DCR → secret/restricted key (Bearer) |
 | Apify | `https://mcp.apify.com` | 401 → API token (Bearer) |
 | Rocket AI | `https://aios.rocketai.dev/api/mcp` | 401 → token `cbx_key_…` (Bearer). Để trống ô token thì dùng lại token đã lưu ở Marketing (`marketing.rocket.token`). 93 tool, phân loại tay đủ cả 93 |
+| 79AI (Gommo) | `https://api.gommo.net/api/v2/gommo-mcp/5435bvbv435` | 200 cả khi không key: `initialize`, `tools/list` mở; `tools/call` thiếu key trả `isError` "Authorization required". Key dán vào ô → `Authorization: Bearer …`. Mẫu khai `checkTool: gommo.credit_balance` để key sai báo lỗi ngay. 14 tool; tạo ảnh/video/nhạc tốn credit → nguy hiểm |
 
 Ghi chú: AS có path (Higgsfield `…/_clerk`) phải thử cả `https://host/.well-known/oauth-authorization-server/_clerk`
 (RFC 8414) lẫn `https://host/_clerk/.well-known/oauth-authorization-server`, rồi `openid-configuration` cùng hai kiểu đó.

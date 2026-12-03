@@ -19,6 +19,7 @@ export const brainI18n = createI18n({
     vi: 'Mọi kiến thức đội ngũ bot của bạn biết, lưu dưới dạng ghi chú Markdown kiểu Obsidian.',
   },
   'page.tab.notes': { en: 'Vault', vi: 'Kho ghi chú' },
+  'page.tab.business': { en: 'Business model', vi: 'Mô hình kinh doanh' },
   'page.tab.graph': { en: 'Graph', vi: 'Đồ thị' },
   'page.tab.folders': { en: 'Folders', vi: 'Thư mục' },
   'page.tab.memory': { en: 'Memory', vi: 'Bộ nhớ' },
@@ -42,6 +43,14 @@ export const brainI18n = createI18n({
   'status.notFound': { en: 'not found', vi: 'không tìm thấy' },
   'status.sync': { en: 'Sync', vi: 'Đồng bộ' },
   'status.syncAria': { en: 'Sync now', vi: 'Đồng bộ ngay' },
+
+  // Nút chọn / thêm / sửa / gỡ brain trên thanh đầu trang
+  'switcher.aria': { en: 'Switch or manage brains', vi: 'Đổi hoặc quản lý brain' },
+  'switcher.label': { en: 'Brains', vi: 'Các brain' },
+  'switcher.none': { en: 'No brain yet', vi: 'Chưa có brain' },
+  'switcher.add': { en: 'Add brain', vi: 'Thêm brain' },
+  'switcher.edit': { en: 'Edit "{name}"', vi: 'Sửa "{name}"' },
+  'switcher.remove': { en: 'Remove "{name}"', vi: 'Gỡ "{name}"' },
 
   // Folder select & Dir picker
   'folderSelect.aria': { en: 'Select knowledge folder', vi: 'Chọn thư mục kiến thức' },
@@ -186,8 +195,8 @@ export const brainI18n = createI18n({
   },
   'folders.removeConfirm': { en: 'Remove folder', vi: 'Gỡ thư mục' },
 
-  'folderDialog.editTitle': { en: 'Edit folder', vi: 'Sửa thư mục' },
-  'folderDialog.addTitle': { en: 'Add knowledge folder', vi: 'Thêm thư mục kiến thức' },
+  'folderDialog.editTitle': { en: 'Edit brain', vi: 'Sửa brain' },
+  'folderDialog.addTitle': { en: 'Add brain', vi: 'Thêm brain' },
   'folderDialog.desc': {
     en: 'Point to a folder of .md notes, such as an Obsidian vault. The app never deletes or moves your files.',
     vi: 'Trỏ tới một thư mục chứa ghi chú .md, chẳng hạn Obsidian vault. Ứng dụng không bao giờ xoá hay di chuyển tệp của bạn.',

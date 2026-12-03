@@ -224,6 +224,17 @@ export class ConnectionsService {
     }
   }
 
+  /** Mẫu có checkTool: gọi thử tool chỉ đọc đó; trả lỗi (isError) thì coi như key sai. */
+  private async checkKey(tpl: ConnectorTemplate | undefined, call: (name: string) => Promise<CallToolResult>): Promise<void> {
+    if (!tpl?.checkTool) return;
+    const res = await call(tpl.checkTool);
+    if (!res.isError) return;
+    const text = (res.content ?? [])
+      .map((c) => (c && typeof c === 'object' && 'text' in c ? String((c as { text: unknown }).text) : ''))
+      .join(' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    throw new Error(`Key bị từ chối${text ? `: ${text}` : ''}. Kiểm tra lại key.`);
+  }
+
   // ---------- tạo ----------
   async create(input: ConnectionCreateInput): Promise<ConnectionSaveResult> {
     const tpl = input.connectorId
@@ -252,6 +263,9 @@ export class ConnectionsService {
       const t = this.marketingRocketToken();
       if (!t) throw new ConnectionsError('Chưa có token Rocket AI: dán token, hoặc nối Rocket ở Marketing › Kết nối dịch vụ trước.');
       secrets.fields.token = t;
+    }
+    if (tpl?.id === 'shopify' && !secrets.fields.access_token && !(secrets.fields.client_id && secrets.fields.client_secret)) {
+      throw new ConnectionsError('Nhập Admin API Access Token hoặc cả Client ID và Client Secret của Shopify.');
     }
 
     let authType: ConnectorAuthType = tpl ? tpl.auth.type : 'none';
@@ -289,6 +303,7 @@ export class ConnectionsService {
     try {
       const target = this.targetOf(id, { tpl, transport, url, command, args, secrets });
       res = await (await this.pool()).listTools(target);
+      await this.checkKey(tpl, (name) => this.pool().then((pl) => pl.callTool(target, name, {})));
     } catch (e) {
       await this.closePool(id);
       throw new ConnectionsError(classifyError(e, { authType, command }));
@@ -353,6 +368,7 @@ export class ConnectionsService {
     const pool = await this.pool();
     try {
       const res = await this.withAuth(r, (t) => pool.listTools(t));
+      await this.checkKey(findConnector(r.connector_id), (name) => this.withAuth(r, (t) => pool.callTool(t, name, {})));
       const cur = this.store.row(id)!;
       const label = res.serverName && res.serverName.toLowerCase() !== cur.name.toLowerCase() ? res.serverName : cur.account_label;
       const nr = this.store.patch(id, { status: 'ok', last_error: null, checked_at: at, tools_json: JSON.stringify(res.tools), account_label: label });
@@ -390,14 +406,43 @@ export class ConnectionsService {
       if (input.command !== undefined && r.transport === 'stdio') { p.command = input.command; retest = true; }
       if (input.args !== undefined) { p.args_json = JSON.stringify(input.args); retest = true; }
     }
-    if (input.fields || input.headers || input.env) {
+    if (input.fields || input.headers || input.env || input.apiKey !== undefined) {
       const s = this.store.secrets(r);
       for (const [k, v] of Object.entries(input.fields ?? {})) {
         if (!tpl?.auth.fields?.some((f) => f.key === k)) continue;
         if (v.trim()) s.fields[k] = v.trim();
       }
-      if (input.headers) s.headers = input.headers;
-      if (input.env) s.env = input.env;
+      if (!tpl && input.apiKey !== undefined && r.transport === 'http') {
+        const k = input.apiKey.trim();
+        if (k) {
+          s.apiKey = k;
+          if (r.auth_type === 'none') p.auth_type = 'apikey';
+        } else {
+          delete s.apiKey;
+        }
+      }
+      if (input.headers) {
+        const next: Record<string, string> = {};
+        for (const [k, v] of Object.entries(input.headers)) {
+          const trimmed = v.trim();
+          if (trimmed) next[k] = trimmed;
+          else if (s.headers[k]) next[k] = s.headers[k]!;
+        }
+        s.headers = next;
+        if (!tpl && r.transport === 'http' && Object.keys(next).length > 0 && r.auth_type === 'none') p.auth_type = 'apikey';
+      }
+      if (input.env) {
+        const next: Record<string, string> = {};
+        for (const [k, v] of Object.entries(input.env)) {
+          const trimmed = v.trim();
+          if (trimmed) next[k] = trimmed;
+          else if (s.env[k]) next[k] = s.env[k]!;
+        }
+        s.env = next;
+      }
+      if (!tpl && r.transport === 'http' && r.auth_type === 'apikey' && !s.apiKey && !Object.keys(s.headers).length) {
+        p.auth_type = 'none';
+      }
       p.secret_enc = this.store.encryptSecrets(s);
       retest = true;
     }

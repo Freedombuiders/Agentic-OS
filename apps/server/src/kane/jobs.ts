@@ -13,15 +13,16 @@ import { AgentTaskError, dispatchAgentTask, followUpAgentTask, type AgentTaskDep
 import { DEFAULT_FOLDER_ID } from '../brain/folders.js';
 import { learnFolder } from '../mcp/settings.js';
 import { resolveBot, separateReviewerId } from './bots.js';
-import { ideasMessage, pickWritingSkill, produceMessage, publishMessage, redoMessage, reviewMessage, rewriteMessage, videoFollowUp, type JobMessageCtx } from './messages.js';
-import { findFormat, getFormat, getIdea, getKaneSettings, hex, KaneError, listFormats, listGsb, listHypotheses, nowIso, parseJson, patchIdea } from './store.js';
+import { ideasMessage, recipeIdeasMessage, type RecipeIdeasInput, pickWritingSkill, produceMessage, publishMessage, redoMessage, reviewMessage, rewriteMessage, type JobMessageCtx } from './messages.js';
+import { beginKaneVideo } from './video.js';
+import { findFormat, getFormat, getIdea, getKaneSettings, hex, KaneError, listFormats, listGsb, listHypotheses, nowIso, parseJson, patchIdea, recomputeFormat } from './store.js';
 
 export type KaneDeps = AgentTaskDeps;
 
 interface JobRow {
   id: string; title: string; idea_id: number | null; format_id: string | null; brand_id: string | null; media: KaneMedia; skill: string; stage: KaneStage;
   steps_json: string; video_mode: KaneJob['videoMode']; after: KaneJob['after']; platforms_json: string; score_json: string | null; script: string; asset_url: string | null;
-  content_id: string | null; agent_task_id: string | null; review_task_id: string | null; publish_task_id: string | null; bot_name: string | null; waiting_for: string | null;
+  studio_job_id: string | null; content_id: string | null; agent_task_id: string | null; review_task_id: string | null; publish_task_id: string | null; bot_name: string | null; waiting_for: string | null;
   scheduled_at: string | null; published_at: string | null; tier: KaneTier | null; ratio: number | null; rewrites: number; events_json: string; intent_json: string;
   created_at: string; updated_at: string; f_name?: string | null;
 }
@@ -53,7 +54,7 @@ function toJob(ctx: ServerContext, r: JobRow): KaneJob {
   return {
     id: r.id, title: r.title, ideaId: r.idea_id, formatId: r.f_name ? r.format_id : null, formatName: r.f_name ?? null, brandId: r.brand_id, media: r.media, skill: r.skill, stage: r.stage,
     steps, videoMode: r.video_mode, after: r.after, platforms: parseJson(r.platforms_json, []), score: parseJson<KaneScore | null>(r.score_json, null), script: r.script,
-    assetUrl: r.asset_url, contentId: r.content_id, agentTaskId: r.agent_task_id, botName: r.bot_name, chatUrl: chatUrl(ctx, r.agent_task_id), waitingFor: r.waiting_for, scheduledAt: r.scheduled_at, publishedAt: r.published_at,
+    assetUrl: r.asset_url, studioJobId: r.studio_job_id ?? null, contentId: r.content_id, agentTaskId: r.agent_task_id, botName: r.bot_name, chatUrl: chatUrl(ctx, r.agent_task_id), waitingFor: r.waiting_for, scheduledAt: r.scheduled_at, publishedAt: r.published_at,
     tier: r.tier, ratio: r.ratio, publications: listPublications(ctx, r.id), events: parseJson(r.events_json, []),
     intent: { eov: intent.eov ?? null, angle: intent.angle ?? null, lastDab: intent.lastDab ?? '', hypothesis: intent.hypothesis ?? '' }, createdAt: r.created_at, updatedAt: r.updated_at,
   };
@@ -69,13 +70,13 @@ export function listJobs(ctx: ServerContext): KaneJob[] {
 }
 
 const COLS: Record<string, string> = {
-  title: 'title', stage: 'stage', steps: 'steps_json', platforms: 'platforms_json', score: 'score_json', script: 'script', assetUrl: 'asset_url', contentId: 'content_id',
+  title: 'title', stage: 'stage', steps: 'steps_json', platforms: 'platforms_json', score: 'score_json', script: 'script', assetUrl: 'asset_url', studioJobId: 'studio_job_id', contentId: 'content_id',
   agentTaskId: 'agent_task_id', reviewTaskId: 'review_task_id', publishTaskId: 'publish_task_id', botName: 'bot_name', waitingFor: 'waiting_for', scheduledAt: 'scheduled_at',
   publishedAt: 'published_at', tier: 'tier', ratio: 'ratio', rewrites: 'rewrites', events: 'events_json',
 };
 const JSON_COLS = new Set(['steps', 'platforms', 'score', 'events']);
 
-function save(ctx: ServerContext, id: string, patch: Record<string, unknown>): void {
+export function save(ctx: ServerContext, id: string, patch: Record<string, unknown>): void {
   const sets: string[] = [];
   const args: unknown[] = [];
   for (const [k, v] of Object.entries(patch)) {
@@ -87,7 +88,7 @@ function save(ctx: ServerContext, id: string, patch: Record<string, unknown>): v
   if (sets.length) ctx.db.prepare(`UPDATE kane_jobs SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...args, nowIso(), id);
 }
 
-function addEvents(ctx: ServerContext, id: string, ...texts: string[]): void {
+export function addEvents(ctx: ServerContext, id: string, ...texts: string[]): void {
   const r = ctx.db.prepare('SELECT events_json FROM kane_jobs WHERE id = ?').get(id) as { events_json: string } | undefined;
   if (!r || !texts.length) return;
   const at = nowIso();
@@ -108,7 +109,7 @@ function messageCtx(ctx: ServerContext, job: KaneJob): JobMessageCtx {
 const taskBotId = (ctx: ServerContext, taskId: string | null): string | null =>
   taskId ? ((ctx.db.prepare('SELECT bot_id FROM agent_tasks WHERE id = ?').get(taskId) as { bot_id: string } | undefined)?.bot_id ?? null) : null;
 
-async function send(ctx: ServerContext, kind: AgentTask['kind'], subjectId: string, botId: string, message: string, note: string, deps: KaneDeps): Promise<AgentTask> {
+export async function send(ctx: ServerContext, kind: AgentTask['kind'], subjectId: string, botId: string, message: string, note: string, deps: KaneDeps): Promise<AgentTask> {
   try {
     const t = await dispatchAgentTask(ctx, { kind, subjectId, botId, note, message }, deps);
     if (t.status === 'error') throw new KaneError(t.error ?? 'Gửi cho bot không được.', 409);
@@ -231,6 +232,7 @@ export function patchJob(ctx: ServerContext, id: string, p: { stage?: KaneStage;
   if (p.tier && stage === 'published') stage = 'ranked';
   if (stage !== j.stage) patch.stage = stage;
   save(ctx, id, patch);
+  if (stage === 'ranked' && p.tier) feedGsb(ctx, id);
   if (p.platforms) ensurePending(ctx, id, p.platforms.filter((x) => j.stage === 'published' || j.stage === 'approved'));
   return getJob(ctx, id);
 }
@@ -243,7 +245,8 @@ const allDone = (steps: KaneJob['steps']) => Object.values(steps).every((s) => s
 /** Hoàn tất việc: chọn cột kế theo after/ngưỡng điểm/format. Chỉ gọi khi stage đang là working. */
 async function finalize(ctx: ServerContext, job: KaneJob, steps: KaneJob['steps'], score: KaneScore | null, deps: KaneDeps, lowFlag: boolean): Promise<void> {
   const s = getKaneSettings(ctx);
-  const done = Object.fromEntries(Object.entries(steps).map(([k, v]) => [k, v === 'off' ? 'off' : 'done'])) as KaneJob['steps'];
+  // Điểm thấp mà video chưa làm: giữ trạng thái video thật, không đánh dấu xong.
+  const done = Object.fromEntries(Object.entries(steps).map(([k, v]) => [k, v === 'off' ? 'off' : k === 'video' && lowFlag && v !== 'done' ? v : 'done'])) as KaneJob['steps'];
   const format = job.formatId ? findFormat(ctx, job.formatId) : null;
   const auto = job.after === 'auto' && s.autoPublish && !lowFlag && !!score && score.total >= s.autoMinScore && score.total >= s.reviewMinScore && format?.status === 'confirmed';
   if (!auto) {
@@ -335,18 +338,18 @@ export async function applyBotUpdate(ctx: ServerContext, u: KaneJobBotUpdate, de
     }
     return getJob(ctx, job.id);
   }
-  // Bot Kiểm duyệt riêng chấm đạt: nhắc bot viết làm tiếp bước video.
-  if (working && u.score && !lowFlag && hasReviewTask(ctx, job.id) && steps.video === 'todo' && job.agentTaskId) {
-    try {
-      await follow(ctx, job.agentTaskId, videoFollowUp(job, score), deps);
-      steps.video = 'doing';
-      save(ctx, job.id, { steps });
-    } catch (e) {
-      addEvents(ctx, job.id, `Không nhắn được bot làm video: ${e instanceof KaneError ? e.message : 'lỗi không rõ'}`);
-    }
+  // Bài đạt kiểm duyệt (bot Kiểm duyệt riêng chấm đạt, bot tự chấm đạt, hoặc tắt kiểm duyệt và viết xong): AIOS tự lo video.
+  const scriptOk = !!u.score && !lowFlag && !rewrite;
+  const writtenNoReview = writeDone && steps.review === 'off';
+  if (working && steps.video === 'todo' && (scriptOk || writtenNoReview || (u.finished && !lowFlag))) {
+    await beginKaneVideo(ctx, getJob(ctx, job.id), deps);
+    steps.video = getJob(ctx, job.id).steps.video;
   }
   const latest = getJob(ctx, job.id);
-  if (working && latest.stage === 'working' && (u.finished || allDone(steps))) await finalize(ctx, latest, steps, score, deps, lowFlag || (!!score && score.total < s.reviewMinScore));
+  // Còn video chưa xong thì chưa sang Chờ duyệt (trừ khi điểm thấp sau khi hết lượt viết lại: vẫn sang review kèm cờ, video để nguyên).
+  const videoPending = steps.video === 'todo' || steps.video === 'doing';
+  const low = lowFlag || (!!score && score.total < s.reviewMinScore);
+  if (working && latest.stage === 'working' && (u.finished || allDone(steps)) && !(videoPending && !low)) await finalize(ctx, latest, steps, score, deps, low);
   return getJob(ctx, job.id);
 }
 
@@ -393,6 +396,27 @@ function settleStage(ctx: ServerContext, id: string): void {
   const tier = tierFromTotal(total, base);
   save(ctx, id, { stage: 'ranked', tier, ratio: Math.round((total / base) * 100) / 100 });
   addEvents(ctx, id, `Xếp hạng ${tier}: tổng d7 ${total} so với mức nền ${base}`);
+  feedGsb(ctx, id);
+}
+
+/** Bài của mình đã xếp hạng thì thêm (hoặc cập nhật) một dòng Gold/Silver/Bronze của format, đánh dấu video_id = "own:<jobId>" để không trùng, rồi tính lại ngưỡng. */
+export function feedGsb(ctx: ServerContext, id: string): void {
+  const j = getJob(ctx, id);
+  if (!j.formatId || !j.tier) return;
+  const posted = j.publications.filter((p) => p.status === 'posted');
+  const views = totalD7(j.publications) ?? (posted.some((p) => p.metrics.d7 !== null) ? posted.reduce((a, p) => a + (p.metrics.d7 ?? 0), 0) : null);
+  const vid = `own:${id}`;
+  const exist = ctx.db.prepare('SELECT id FROM kane_gsb WHERE format_id = ? AND video_id = ?').get(j.formatId, vid) as { id: string } | undefined;
+  const url = posted.find((p) => p.url)?.url ?? '';
+  const tactics = j.intent.hypothesis ? `Bài của mình · giả thuyết: ${j.intent.hypothesis}` : 'Bài của mình';
+  if (exist) {
+    ctx.db.prepare('UPDATE kane_gsb SET title = ?, url = ?, views = ?, tier = ?, eov = ?, tactics = ? WHERE id = ?').run(j.title, url, views, j.tier, j.intent.eov ?? '', tactics, exist.id);
+  } else {
+    ctx.db.prepare('INSERT INTO kane_gsb (id, format_id, video_id, title, url, views, tier, eov, tactics, up_json, down_json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(`kg_${hex(6)}`, j.formatId, vid, j.title, url, views, j.tier, j.intent.eov ?? '', tactics, '[0,0,0,0,0]', '[0,0,0,0]', nowIso());
+  }
+  try { recomputeFormat(ctx, j.formatId); } catch { /* chưa có dòng nào có lượt xem */ }
+  addEvents(ctx, id, 'Đã ghi bài vào bảng Gold/Silver/Bronze của format');
 }
 
 /** Lưu URL/trạng thái một nền tảng. auto: true khi do bot (MCP) ghi, false khi chủ dán tay. */
@@ -418,8 +442,10 @@ export function setPublication(ctx: ServerContext, id: string, platform: KanePla
 // ── Ý tưởng hằng ngày ──────────────────────────────────────────────────────
 /** Giao kane-ideas cho bot Chiến lược: một format (formatId) hoặc mọi format đã xác nhận. */
 export async function dispatchIdeas(ctx: ServerContext, formatId: string | null, deps: KaneDeps = {}): Promise<AgentTask> {
-  const formats = formatId ? [getFormat(ctx, formatId)] : listFormats(ctx, 'confirmed');
-  if (!formats.length) throw new KaneError('Chưa có format nào đã xác nhận để đề xuất ý tưởng.', 409);
+  let formats = formatId ? [getFormat(ctx, formatId)] : listFormats(ctx, 'confirmed');
+  // Chưa có format nào xác nhận: dùng format đang theo dõi (tin nhắn nói rõ là chưa xác nhận).
+  if (!formats.length && !formatId) formats = listFormats(ctx, 'watching');
+  if (!formats.length) throw new KaneError('Chưa có format nào để đề xuất ý tưởng. Bấm "Bot tìm format từ Dream 100" ở tab Format trước.', 409);
   const bot = resolveBot(ctx, 'strategist');
   if ('error' in bot) throw new KaneError(bot.error, 409);
   const s = getKaneSettings(ctx);
@@ -430,3 +456,11 @@ export async function dispatchIdeas(ctx: ServerContext, formatId: string | null,
   return send(ctx, 'kane-ideas', formatId ?? 'all', bot.id, message, formats.map((f) => f.name).join(', ').slice(0, 300), deps);
 }
 
+
+/** Giao kane-ideas theo công thức thắng của audit nội dung (subjectId 'recipe'). */
+export async function dispatchRecipeIdeas(ctx: ServerContext, input: RecipeIdeasInput, deps: KaneDeps = {}): Promise<AgentTask> {
+  const bot = resolveBot(ctx, 'strategist');
+  if ('error' in bot) throw new KaneError(bot.error, 409);
+  const message = recipeIdeasMessage({ input, formats: listFormats(ctx).map((f) => ({ id: f.id, name: f.name })), folderId: learnFolder(ctx) || DEFAULT_FOLDER_ID });
+  return send(ctx, 'kane-ideas', 'recipe', bot.id, message, `Công thức: ${input.topic.label} × ${input.storyFormat.label} × ${input.hook.label}`.slice(0, 300), deps);
+}

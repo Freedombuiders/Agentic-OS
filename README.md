@@ -75,6 +75,7 @@ Mở http://127.0.0.1:4480. Server phục vụ luôn `apps/web/dist`.
 | `AIOS_PUBLIC_URL` | | Địa chỉ công khai của AIOS khi truy cập từ xa qua Cloudflare Tunnel (vd `https://os.congty.vn`). Thiếu thì chỉ dùng được trên máy này. Dùng làm `redirect_uri` đăng nhập và Origin hợp lệ |
 | `AIOS_GENBOT_PUBLIC_URL` | | Địa chỉ công khai của GenBot (vd `https://bot.congty.vn`): nơi trình duyệt từ xa đăng nhập và nơi khung GenBot nhúng. GenBot phải khởi động với `--sso-redirect <AIOS_PUBLIC_URL>/api/auth/callback` và `--embed-origin <AIOS_PUBLIC_URL>` |
 | `AIOS_LOCAL_TRUST` | bật | `0` = tắt "tin trình duyệt chạy thẳng trên máy này" (kể cả đường hầm SSH): mọi người phải đăng nhập bằng GenBot |
+| `AIOS_PASSCODE_LOGIN` | bật | `0` = tắt đăng nhập bằng mã (Cài đặt › Mã đăng nhập). Cần `AIOS_ENCRYPTION_KEY` |
 | `AIOS_AUTH_GRACE_HOURS` | 12 | Số giờ giữ phiên khi GenBot không trả lời, tính từ lần GenBot xác nhận gần nhất |
 | `AIOS_GENBOT_PEOPLE_URL` | `https://app.genbot.io/account` | Trang quản lý người dùng GenBot, hiện ở menu người dùng của quản trị |
 

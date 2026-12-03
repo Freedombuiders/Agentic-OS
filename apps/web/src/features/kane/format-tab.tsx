@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { Pencil, Plus, RefreshCw, Send, Sparkles, Trash2 } from 'lucide-react'
+import { BadgeCheck, Bot, Pencil, Plus, RefreshCw, Send, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { KANE_DOWN_DRIVERS, KANE_FORMAT_STATUSES, KANE_UP_DRIVERS, type KaneFormatStatus, type KaneGsbRow, type KaneHypothesis } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { kaneI18n } from '@/i18n/kane'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { DiscoverDialog } from './discover-dialog'
+import { TaskStrip } from './task-strip'
 import { FormatDialog, GsbDialog, HypothesisDialog, MARK } from './format-dialogs'
 import { errMsg, fmtNum, kaneApi, kaneKeys, useFormatDetail, useFormats, useKaneMutation } from './kane-api'
 import { Chip, EmptyState, TierChip } from './kane-ui'
@@ -31,6 +33,7 @@ export function FormatTab() {
   const [formatOpen, setFormatOpen] = useState<'new' | 'edit' | null>(null)
   const [gsbRow, setGsbRow] = useState<KaneGsbRow | 'new' | null>(null)
   const [hyp, setHyp] = useState<KaneHypothesis | 'new' | null>(null)
+  const [discoverOpen, setDiscoverOpen] = useState(false)
   const formats = useFormats()
   const list = (formats.data ?? []).filter((f) => filter === 'all' || f.status === filter)
   const selId = params.get('f') ?? list[0]?.id ?? null
@@ -40,6 +43,7 @@ export function FormatTab() {
 
   const recompute = useKaneMutation(() => kaneApi.recompute(selId as string), { keys, ok: t('format.recomputeToast') })
   const gen = useKaneMutation(() => kaneApi.formatIdeas(selId as string), { keys: [], ok: () => toast.success(t('format.genIdeasToast')) })
+  const confirmFormat = useKaneMutation(() => kaneApi.patchFormat(selId as string, { status: 'confirmed' }), { keys, ok: t('format.confirmedToast') })
   const delGsb = useKaneMutation((id: string) => kaneApi.deleteGsb(id), { keys })
   const delHyp = useKaneMutation((id: string) => kaneApi.deleteHypothesis(id), { keys })
   const lesson = useKaneMutation((id: string) => kaneApi.hypothesisToLessons(id), { keys, ok: t('format.lessonToast') })
@@ -48,6 +52,8 @@ export function FormatTab() {
   const d = detail.data
   const f = d?.format
   return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <TaskStrip kind="kane-formats" />
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('format.filterAria')}>
@@ -57,6 +63,7 @@ export function FormatTab() {
             </button>
           ))}
           <Button size="xs" className="ml-auto" onClick={() => setFormatOpen('new')}><Plus /> {t('format.newBtn')}</Button>
+          <Button size="xs" variant="outline" onClick={() => setDiscoverOpen(true)}><Bot /> {t('format.discoverBtn')}</Button>
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-4">
           {formats.isLoading ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20" />) : formats.isError ? (
@@ -64,6 +71,7 @@ export function FormatTab() {
           ) : list.length === 0 ? (
             <EmptyState title={t('format.emptyTitle')}>
               <p>{t('format.emptyDesc')}</p>
+              <Button size="sm" onClick={() => setDiscoverOpen(true)}><Bot /> {t('format.discoverBtn')}</Button>
             </EmptyState>
           ) : list.map((x) => (
             <button key={x.id} type="button" onClick={() => select(x.id)} aria-current={x.id === selId} className={cn('w-full rounded-[14px] border bg-card p-3 text-left shadow-xs outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring', x.id === selId && 'border-tint-border bg-tint')}>
@@ -101,6 +109,13 @@ export function FormatTab() {
                 <Button size="sm" disabled={gen.isPending} onClick={() => gen.mutate(undefined)}><Sparkles /> {t('format.genIdeasBtn')}</Button>
               </div>
             </div>
+
+            {f.status === 'watching' ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-warn-border bg-warn px-3 py-2 text-sm text-warn-foreground">
+                <span className="min-w-0 flex-1">{t('format.confirmHint', { repeat: f.repeatCount, gold: d.gsb.filter((g) => g.tier === 'gold').length })}</span>
+                <Button size="sm" disabled={confirmFormat.isPending} onClick={() => { if (f.repeatCount >= 5 || window.confirm(t('format.confirmBelow', { repeat: f.repeatCount }))) confirmFormat.mutate(undefined) }}><BadgeCheck /> {t('format.confirmBtn')}</Button>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat label={t('formatDlg.baseline')} value={fmtNum(f.baselineViews, locale)} />
@@ -179,6 +194,8 @@ export function FormatTab() {
       <FormatDialog open={formatOpen !== null} onOpenChange={(o) => { if (!o) setFormatOpen(null) }} format={formatOpen === 'edit' ? (f ?? null) : null} onSaved={(nf) => { if (formatOpen === 'new') select(nf.id) }} />
       {selId ? <GsbDialog open={gsbRow !== null} onOpenChange={(o) => { if (!o) setGsbRow(null) }} formatId={selId} row={gsbRow === 'new' ? null : gsbRow} /> : null}
       {selId ? <HypothesisDialog open={hyp !== null} onOpenChange={(o) => { if (!o) setHyp(null) }} formatId={selId} hyp={hyp === 'new' ? null : hyp} /> : null}
+      <DiscoverDialog open={discoverOpen} onOpenChange={setDiscoverOpen} />
+    </div>
     </div>
   )
 }

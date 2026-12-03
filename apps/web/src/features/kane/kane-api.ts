@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type {
   AgentTask, KaneBoard, KaneDispatch, KaneFormat, KaneFormatDetail, KaneFormatInput, KaneGsbInput, KaneGsbRow, KaneHypothesis,
-  KaneIdea, KaneIdeaCreate, KaneJob, KanePublicationInput, KaneSettings, KaneTier, KaneStage, KanePlatform,
+  KaneIdea, KaneIdeaCreate, KaneJob, KanePublicationInput, KaneSettings, KaneTier, KaneStage, KanePlatform, StudioJob, StudioKind,
 } from '@aios/shared'
 import { api } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
 import { kaneI18n } from '@/i18n/kane'
+
+export interface KaneHealth { roles: Record<'writer' | 'reviewer' | 'strategist' | 'publisher', { ok: boolean; error?: string; botId?: string }> }
 
 const j = (b: unknown) => JSON.stringify(b)
 const enc = encodeURIComponent
@@ -38,6 +40,9 @@ export const kaneApi = {
   createIdea: (b: Partial<KaneIdeaCreate> & { title: string }) => api<KaneIdea>('/kane/ideas', { method: 'POST', body: j(b) }),
   patchIdea: (id: number, b: Record<string, unknown>) => api<KaneIdea>(`/kane/ideas/${id}`, { method: 'PATCH', body: j(b) }),
   generateIdeas: () => api<AgentTask>('/kane/ideas/generate', { method: 'POST' }),
+  discoverFormats: (b: { videoIds?: string[]; minRatio?: number; limit?: number } = {}) => api<AgentTask>('/kane/formats/discover', { method: 'POST', body: j(b) }),
+  tasks: (kind: 'kane-formats' | 'kane-ideas') => api<AgentTask[]>(`/kane/tasks?kind=${kind}`),
+  health: () => api<KaneHealth>('/kane/health'),
   board: () => api<KaneBoard>('/kane/board'),
   dispatch: (b: Partial<KaneDispatch>) => api<{ jobs: KaneJob[]; errors: string[] }>('/kane/jobs/dispatch', { method: 'POST', body: j(b) }),
   job: (id: string) => api<KaneJob>(`/kane/jobs/${enc(id)}`),
@@ -45,6 +50,8 @@ export const kaneApi = {
   approve: (id: string) => api<KaneJob>(`/kane/jobs/${enc(id)}/approve`, { method: 'POST' }),
   redo: (id: string, message: string) => api<KaneJob>(`/kane/jobs/${enc(id)}/redo`, { method: 'POST', body: j({ message }) }),
   publish: (id: string) => api<KaneJob>(`/kane/jobs/${enc(id)}/publish`, { method: 'POST' }),
+  startVideo: (id: string, b: { kind?: StudioKind; templateRef?: string } = {}) => api<KaneJob>(`/kane/jobs/${enc(id)}/video`, { method: 'POST', body: j(b) }),
+  studioJob: (id: string) => api<StudioJob>(`/studio/jobs/${enc(id)}`),
   setPublication: (id: string, platform: KanePlatform, b: KanePublicationInput) => api<KaneJob>(`/kane/jobs/${enc(id)}/publications/${platform}`, { method: 'PUT', body: j(b) }),
   settings: () => api<KaneSettings>('/kane/settings'),
   saveSettings: (b: Partial<KaneSettings>) => api<KaneSettings>('/kane/settings', { method: 'PUT', body: j(b) }),
@@ -57,6 +64,8 @@ export const kaneKeys = {
   board: ['kane', 'board'] as const,
   job: (id: string) => ['kane', 'job', id] as const,
   settings: ['kane', 'settings'] as const,
+  tasks: (kind: string) => ['kane', 'tasks', kind] as const,
+  health: ['kane', 'health'] as const,
 }
 
 export const useFormats = () => useQuery({ queryKey: kaneKeys.formats, queryFn: kaneApi.formats })
@@ -65,6 +74,32 @@ export const useFormatDetail = (id: string | null) => useQuery({ queryKey: kaneK
 export const useIdeas = () => useQuery({ queryKey: kaneKeys.ideas, queryFn: () => kaneApi.ideas() })
 export const useBoard = () => useQuery({ queryKey: kaneKeys.board, queryFn: kaneApi.board, refetchInterval: 15000 })
 export const useJob = (id: string) => useQuery({ queryKey: kaneKeys.job(id), queryFn: () => kaneApi.job(id), refetchInterval: 15000 })
+/** Việc giao bot mới nhất của một loại; hỏi lại mỗi 10 giây khi bot còn đang làm (status sent). */
+export const useKaneTask = (kind: 'kane-formats' | 'kane-ideas') =>
+  useQuery({
+    queryKey: kaneKeys.tasks(kind), queryFn: () => kaneApi.tasks(kind),
+    select: (l) => [...l].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null,
+    refetchInterval: (q) => (q.state.data?.some((x) => x.status === 'sent') ? 10000 : false),
+  })
+export const useKaneHealth = () => useQuery({ queryKey: kaneKeys.health, queryFn: kaneApi.health, refetchInterval: 60000 })
+export const useStudioJob = (id: string | null) => useQuery({ queryKey: ['kane', 'studio-job', id], queryFn: () => kaneApi.studioJob(id!), enabled: !!id, refetchInterval: 10000 })
+
+/** Tải footage lên (XHR để có thanh tiến độ) → server tạo việc Talking Head Editor. */
+export function uploadFootage(jobId: string, file: File, onProgress: (pct: number) => void): Promise<KaneJob> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest()
+    x.open('POST', `/api/kane/jobs/${encodeURIComponent(jobId)}/footage?name=${encodeURIComponent(file.name)}`)
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)) }
+    x.onload = () => {
+      let body: unknown = null
+      try { body = JSON.parse(x.responseText) } catch { /* bỏ qua */ }
+      if (x.status >= 200 && x.status < 300 && body) resolve(body as KaneJob)
+      else reject(new Error((body as { error?: string } | null)?.error ?? kaneI18n.t('common.error')))
+    }
+    x.onerror = () => reject(new Error(kaneI18n.t('common.error')))
+    x.send(file)
+  })
+}
 export const useKaneSettings = () => useQuery({ queryKey: kaneKeys.settings, queryFn: kaneApi.settings })
 
 /** Mutation chung: báo lỗi bằng toast, làm mới nhóm query liên quan. */

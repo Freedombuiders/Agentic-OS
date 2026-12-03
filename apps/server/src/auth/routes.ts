@@ -1,9 +1,10 @@
-// /api/auth/*: đăng nhập bằng GenBot (OAuth code + PKCE S256 rút gọn, xem GB-SSO-SPEC).
+// /api/auth/*: đăng nhập bằng GenBot (OAuth code + PKCE S256 rút gọn, xem GB-SSO-SPEC) hoặc bằng mã (passcode.ts).
 import crypto from 'node:crypto';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { sameHostAs } from '../genbot/ui.js';
 import { isLocalDirect } from './local.js';
+import { countEnabled, findEnabledByHash, normalizeCode, touchPasscode, CODE_MAX } from './passcode.js';
 import { createPending, createSession, deleteSessionById, findSession, PENDING_TTL_MS, randomToken, takePending } from './store.js';
 import { SESSION_COOKIE, STATE_COOKIE, type AuthInstance } from './index.js';
 import { SESSION_TTL_MS } from './store.js';
@@ -14,6 +15,11 @@ export function sanitizeNext(raw: string | undefined | null): string {
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/';
   if (/[\u0000-\u001f\u007f\\]/.test(raw)) return '/';
   return raw;
+}
+
+/** IP người gửi (qua Cloudflare) để đếm lần nhập sai; gọi thẳng trên máy thì là 'local'. */
+function clientIp(c: Context): string | null {
+  return c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
 }
 
 export const pkceChallenge = (verifier: string): string => crypto.createHash('sha256').update(verifier).digest('base64url');
@@ -89,13 +95,49 @@ export function authRoutes(auth: AuthInstance): Hono {
         name: res.identity.name,
         role: res.identity.role,
         handle: res.handle,
-        ip: c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+        ip: clientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       },
       now(),
     );
     setCookie(c, SESSION_COOKIE, token, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_MS / 1000, secure: auth.secureCookie(c) });
     return c.redirect(sanitizeNext(pending.next), 302);
+  });
+
+  /** Trang /dang-nhap hỏi có những cách đăng nhập nào. Công khai, không lộ gì ngoài có/không. */
+  r.get('/options', (c) => c.json({ sso: true, passcode: auth.passcode.available && countEnabled(db) > 0 }));
+
+  /** Đăng nhập bằng mã. Sai quá nhiều lần (theo IP và theo cả máy) thì 429, không kiểm mã nữa cho tới khi hết chờ. */
+  r.post('/passcode', async (c) => {
+    if (!auth.passcode.available || countEnabled(db) === 0) {
+      return c.json({ error: 'Đăng nhập bằng mã đang tắt. Hãy đăng nhập bằng GenBot.', code: 'passcode_disabled' }, 403);
+    }
+    const body = (await c.req.json().catch(() => null)) as { code?: unknown; next?: unknown } | null;
+    const code = normalizeCode(body?.code);
+    if (!code || code.length > CODE_MAX) return c.json({ error: 'Hãy nhập mã đăng nhập.', code: 'bad_request' }, 400);
+
+    const t = now();
+    const client = isLocalDirect(c, auth.deps) ? 'local' : (clientIp(c) ?? 'remote');
+    const wait = auth.limiter.wait(client, t);
+    if (wait > 0) {
+      const retryAfterSec = Math.ceil(wait / 1000);
+      c.header('Retry-After', String(retryAfterSec));
+      return c.json({ error: `Nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(retryAfterSec / 60)} phút.`, code: 'rate_limited', retryAfterSec }, 429);
+    }
+    const row = findEnabledByHash(db, auth.passcode.hash(code));
+    if (!row) {
+      auth.limiter.fail(client, t);
+      return c.json({ error: 'Mã đăng nhập không đúng.', code: 'invalid_code' }, 401);
+    }
+    auth.limiter.success(client);
+    touchPasscode(db, row.id, t);
+    const token = createSession(
+      db,
+      { kind: 'person', email: null, name: row.name, role: row.role, handle: '', ip: clientIp(c), userAgent: c.req.header('user-agent') ?? null, method: 'passcode', passcodeId: row.id },
+      t,
+    );
+    setCookie(c, SESSION_COOKIE, token, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_MS / 1000, secure: auth.secureCookie(c) });
+    return c.json({ ok: true, next: sanitizeNext(typeof body?.next === 'string' ? body.next : null) });
   });
 
   r.get('/me', async (c) => {
@@ -105,6 +147,7 @@ export function authRoutes(auth: AuthInstance): Hono {
     return c.json({
       user: { kind: p.kind, email: p.email, name: p.name, role: p.role },
       local: p.local,
+      method: p.local ? 'local' : (res.session?.method ?? 'sso'),
       ...(p.role === 'admin' ? { genbotPeopleUrl: config.genbotPeopleUrl } : {}),
     });
   });
@@ -115,7 +158,7 @@ export function authRoutes(auth: AuthInstance): Hono {
     const row = token ? findSession(db, token, now()) : null;
     if (row) {
       deleteSessionById(db, row.id);
-      await auth.client.logout(row.sso_handle);
+      if (row.method === 'sso') await auth.client.logout(row.sso_handle);
     }
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json({ ok: true, local });

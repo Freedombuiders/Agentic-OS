@@ -24,6 +24,13 @@ export function analysisRoutes(ctx: ServerContext): Hono {
     return c.json({ started: true }, 202);
   });
 
+  /** Gắn nhãn hết: chạy scope 'all' nền (mọi bài chưa có tag_v hiện tại). */
+  r.post('/tag-all', (c) => {
+    if (an().running) throw new MarketingError('Đang có một lượt phân tích chạy.', 409);
+    void an().run({ scope: 'all' }).catch((e: Error) => ctx.log(`analysis tag-all: ${e.message}`));
+    return c.json({ started: true }, 202);
+  });
+
   r.get('/status', (c) => {
     const a = an();
     const ups = ctx.db.prepare("SELECT id, text, title FROM mkt_posts WHERE status IN ('scheduled','draft')").all() as Array<{ id: string; text: string; title: string | null }>;

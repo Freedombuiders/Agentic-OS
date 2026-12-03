@@ -12,7 +12,7 @@ import { brainApi, brainKeys, errMsg } from './brain-api'
 import { DirPicker } from './dir-picker'
 
 /** Thêm hoặc sửa một thư mục kiến thức. `folder` có = sửa. */
-export function FolderDialog({ open, onOpenChange, folder }: { open: boolean; onOpenChange: (o: boolean) => void; folder: BrainFolderView | null }) {
+export function FolderDialog({ open, onOpenChange, folder, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; folder: BrainFolderView | null; onSaved?: (f: BrainFolderView) => void }) {
   const t = brainI18n.useT()
   const qc = useQueryClient()
   const [name, setName] = useState('')
@@ -32,8 +32,9 @@ export function FolderDialog({ open, onOpenChange, folder }: { open: boolean; on
       const body = { name: name.trim(), path: path.trim(), description: description.trim() || undefined }
       return folder ? brainApi.updateFolder(folder.id, body) : brainApi.createFolder(body)
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       void qc.invalidateQueries({ queryKey: brainKeys.folders })
+      onSaved?.(saved)
       toast.success(folder ? t('folderDialog.saved') : t('folderDialog.added'))
       onOpenChange(false)
     },

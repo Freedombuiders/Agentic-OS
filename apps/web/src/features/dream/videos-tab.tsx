@@ -18,6 +18,7 @@ import { CloneVideoDialog, useCloneTasks } from './clone-video'
 import { dreamApi, fmtTime, studioApi, useLatestRun } from './dream-api'
 import { useDreamNav } from './dream-nav'
 import { KaneVideoActions } from '@/features/kane/video-actions'
+import { VideoBulkBar } from '@/features/kane/video-bulk-bar'
 import { VideoCard } from './video-card'
 import { useVideoFilter } from './videos-filter'
 import { FilterPanel } from './videos-filters'
@@ -51,6 +52,8 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [cloneVideo, setCloneVideo] = useState<DreamVideoFull | null>(null)
   const cloneTasks = useCloneTasks()
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   const channels = useQuery({ queryKey: ['dream', 'channels'], queryFn: studioApi.channels })
   const groups = useQuery({ queryKey: ['dream', 'groups'], queryFn: studioApi.groups })
@@ -168,13 +171,15 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
               <p className="mb-3 text-sm text-muted-foreground">{t('videos.count', { count: list?.length ?? 0 })}</p>
               <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {list?.map((v) => (
-                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} />
+                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} selected={picked.has(v.id)} onToggle={kane ? () => toggle(v.id) : undefined} />
                 ))}
               </div>
             </>
           )}
         </div>
       </div>
+
+      {kane && picked.size ? <VideoBulkBar ids={[...picked]} onClear={() => setPicked(new Set())} /> : null}
 
       <CloneVideoDialog video={cloneVideo} open={!!cloneVideo} onOpenChange={(o) => { if (!o) setCloneVideo(null) }} />
 

@@ -81,7 +81,8 @@ function JobCard({ job, settings, onRedo, dragging, onDragStart, onDragEnd }: { 
       <PlatformDots platforms={job.platforms} />
       {job.waitingFor ? <p className="flex items-start gap-1 rounded border border-warn-border bg-warn p-1.5 text-xs text-warn-foreground"><MessageSquare className="mt-0.5 size-3 shrink-0" />{job.waitingFor}</p> : null}
       {missing.length ? <p className="flex items-start gap-1 text-xs text-warn-foreground"><AlertTriangle className="mt-0.5 size-3 shrink-0" />{t('board.missingUrl', { list: missing.join(', ') })}</p> : null}
-      {job.scheduledAt && job.stage === 'approved' ? <p className="text-xs text-muted-foreground">{t('board.scheduled', { time: fmtDateTime(job.scheduledAt, locale) })}</p> : null}
+      {job.stage === 'approved' ? <p className="text-xs text-muted-foreground">{job.scheduledAt ? t('board.autoAt', { time: fmtDateTime(job.scheduledAt, locale) }) : t('board.noSchedule')}</p> : null}
+      {job.stage === 'published' ? <Milestones job={job} /> : null}
       <div className="flex flex-wrap items-center gap-1 pt-0.5">
         {job.stage === 'review' ? (
           <>
@@ -150,5 +151,23 @@ export function BoardTab() {
       </div>
       <RedoDialog job={redo} onClose={() => setRedo(null)} />
     </div>
+  )
+}
+
+const MILES = [{ key: 'h24', hours: 24, label: '24h' }, { key: 'h72', hours: 72, label: '72h' }, { key: 'd7', hours: 168, label: '7d' }] as const
+
+/** Trạng thái từng mốc số đo của bài đã đăng: có số / đang chờ tới mốc / đã nhắc bot (không phân biệt được thì coi là chờ). */
+function Milestones({ job }: { job: KaneJob }) {
+  const t = kaneI18n.useT()
+  const posted = job.publications.filter((p) => p.status === 'posted' && p.postedAt)
+  if (!posted.length) return null
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" title={t('board.milestonesTitle')}>
+      {MILES.map((m) => {
+        const have = posted.every((p) => p.metrics[m.key] !== null)
+        const due = posted.every((p) => Date.now() - Date.parse(p.postedAt!) >= m.hours * 3_600_000)
+        return <span key={m.key} className={have ? 'text-foreground' : undefined}>{m.label}: {have ? t('board.ms.have') : due ? t('board.ms.asked') : t('board.ms.waiting')}</span>
+      })}
+    </p>
   )
 }

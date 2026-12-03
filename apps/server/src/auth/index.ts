@@ -6,6 +6,7 @@ import { detectGenbotUi } from '../genbot/ui.js';
 import { readAuthConfig, type AuthConfig } from './config.js';
 import { genbotClient, type GenbotClient } from './genbot-client.js';
 import { isLocalDirect, isLoopbackHttpOrigin } from './local.js';
+import { getPasscode, PasscodeLimiter, readPasscodeConfig } from './passcode.js';
 import { isAdminOnly } from './policy.js';
 import { deleteSessionById, findSession, updateIdentity, type SessionRow } from './store.js';
 import type { AuthDeps, AuthVars, Principal } from './types.js';
@@ -33,6 +34,8 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const detectUi = deps.detectUi ?? (() => detectGenbotUi(env));
   const client: GenbotClient = genbotClient({ fetch: deps.fetch ?? fetch, detectUi });
   const full: AuthDeps = { ...deps, env };
+  const passcode = readPasscodeConfig(env);
+  const limiter = new PasscodeLimiter();
 
   /** Cookie phiên có kèm Secure khi yêu cầu đến qua địa chỉ công khai https (không phải máy này). */
   const secureCookie = (c: Context): boolean => !isLocalDirect(c, full) && config.publicOrigin?.startsWith('https:') === true;
@@ -56,7 +59,22 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     const t = now();
     const row = token ? findSession(db, token, t) : null;
     if (!row) return { ok: false, code: 'unauthenticated', clearCookie: !!token };
-    if (t - row.checked_at > RECHECK_MS) {
+    if (row.method === 'passcode') {
+      // Phiên mã: không hỏi GenBot. Sửa/xoá mã đã đồng bộ phiên ngay; ở đây kiểm lại định kỳ cho chắc.
+      if (!passcode.available) {
+        deleteSessionById(db, row.id);
+        return { ok: false, code: 'unauthenticated', clearCookie: true };
+      }
+      if (t - row.checked_at > RECHECK_MS) {
+        const pc = row.passcode_id === null ? null : getPasscode(db, row.passcode_id);
+        if (!pc || pc.enabled !== 1) {
+          deleteSessionById(db, row.id);
+          return { ok: false, code: 'unauthenticated', clearCookie: true };
+        }
+        updateIdentity(db, row.id, { kind: 'person', email: null, name: pc.name, role: pc.role }, t);
+        Object.assign(row, { kind: 'person', email: null, name: pc.name, role: pc.role, checked_at: t });
+      }
+    } else if (t - row.checked_at > RECHECK_MS) {
       const r = await recheck(row);
       if (r.state === 'active') {
         updateIdentity(db, row.id, r.identity, t);
@@ -75,9 +93,9 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     if (r.clearCookie) deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json(
       {
-        error: r.code === 'genbot_unreachable' ? 'Không hỏi được GenBot để xác nhận phiên đăng nhập. Hãy mở GenBot rồi đăng nhập lại.' : 'Cần đăng nhập bằng GenBot.',
+        error: r.code === 'genbot_unreachable' ? 'Không hỏi được GenBot để xác nhận phiên đăng nhập. Hãy mở GenBot rồi đăng nhập lại.' : 'Cần đăng nhập.',
         code: r.code,
-        login: '/api/auth/login',
+        login: '/dang-nhap',
       },
       401,
     );
@@ -127,5 +145,5 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     return next();
   };
 
-  return { config, client, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
+  return { config, client, passcode, limiter, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
 }

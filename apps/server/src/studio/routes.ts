@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { ZodError } from 'zod';
-import { studioBotSetSchema, studioJobCreateSchema, studioKindSchema, studioReviseSchema, studioRewriteSchema } from '@aios/shared';
+import { studioBotSetSchema, studioJobCreateSchema, studioKindSchema, studioPickIdeaSchema, studioReviseSchema, studioRewriteSchema } from '@aios/shared';
 import type { StudioAudioOptions, StudioRewriteResult } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { getStudioBots, setStudioBot, studioBotRow, studioUi, type BotDeps } from './bots.js';
@@ -14,9 +14,11 @@ import { buildGhostSetupMessage } from './message.js';
 import { engineFetch, engineJson, engineStatus, restartEngine } from './engine.js';
 import { StudioError } from './errors.js';
 import { ensureLumreelsMcp, type McpDeps } from './genbot-mcp.js';
-import { cancelJob, createJobs, deleteJob, getJob, listJobs, pollStudioJobs, redispatch, reviseJob, type StudioDeps } from './service.js';
+import { cancelJob, createJobs, deleteJob, getJob, listJobs, pickIdea, pollStudioJobs, redispatch, reviseJob, type StudioDeps } from './service.js';
 import { demoFile, listTemplates, templateDetail, thumbFile } from './templates.js';
-import { saveUpload } from './uploads.js';
+import { IMAGE_EXTS, MAX_IMAGE_BYTES, saveUpload } from './uploads.js';
+import { flowPreview, flowTemplatesStatus } from './flow-templates.js';
+import { viralStatus } from './viral.js';
 
 export interface StudioRouteDeps extends StudioDeps, BotDeps, McpDeps {}
 
@@ -66,7 +68,7 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
   const parse = async <T>(c: Context, schema: { parse(x: unknown): T }): Promise<T> => schema.parse(await c.req.json().catch(() => ({})));
   const kindOf = (c: Context) => {
     const k = studioKindSchema.safeParse(c.req.query('kind'));
-    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion, edit hoặc ghost).');
+    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion, edit, ghost, flow hoặc viral).');
     return k.data;
   };
 
@@ -95,9 +97,11 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
     return new Response(t.res.body, { headers: { ...headers, 'Content-Type': t.res.headers.get('content-type') ?? 'image/webp' } });
   });
 
-  // video demo của mẫu motion gốc (đã tải về bằng npm run studio:demos); demoFile chỉ nhận mã 3 chữ số
+  // video demo của mẫu motion gốc (đã tải về bằng npm run studio:demos; demoFile chỉ nhận mã 3 chữ số) và mẫu Flow (data/flow-templates/media)
   r.get('/preview', (c) => {
-    const f = kindOf(c) === 'motion' ? demoFile(c.req.query('ref') ?? '') : null;
+    const kind = kindOf(c);
+    const ref = c.req.query('ref') ?? '';
+    const f = kind === 'motion' ? demoFile(ref) : kind === 'flow' ? flowPreview(ref) : null;
     const st = regularFile(f);
     if (!f || !st) throw new StudioError('Không có video demo của mẫu này.', 404);
     return serveRanged(c, f, st.size, 'video/mp4');
@@ -126,7 +130,15 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
     return c.json(out);
   });
 
-  r.post('/uploads', async (c) => c.json(await saveUpload(ctx.dataDir, c.req.query('name') ?? '', c.req.raw.body)));
+  // ?type=image: ảnh đầu vào của mẫu Flow (≤ 40 MB); mặc định clip video (≤ 4 GB)
+  r.post('/uploads', async (c) => {
+    const name = c.req.query('name') ?? '';
+    if (c.req.query('type') === 'image') return c.json(await saveUpload(ctx.dataDir, name, c.req.raw.body, MAX_IMAGE_BYTES, IMAGE_EXTS));
+    return c.json(await saveUpload(ctx.dataDir, name, c.req.raw.body));
+  });
+
+  r.get('/flow-templates', (c) => c.json(flowTemplatesStatus()));
+  r.get('/viral-prompts', (c) => c.json(viralStatus()));
 
   r.get('/jobs', async (c) => {
     await pollStudioJobs(ctx);
@@ -136,6 +148,7 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
   r.get('/jobs/:id', (c) => c.json(getJob(ctx, c.req.param('id'))));
   r.post('/jobs/:id/dispatch', async (c) => c.json(await redispatch(ctx, c.req.param('id'), deps)));
   r.post('/jobs/:id/revise', async (c) => c.json(await reviseJob(ctx, c.req.param('id'), (await parse(c, studioReviseSchema)).message, deps)));
+  r.post('/jobs/:id/pick-idea', async (c) => c.json(await pickIdea(ctx, c.req.param('id'), await parse(c, studioPickIdeaSchema), deps)));
   r.post('/jobs/:id/cancel', (c) => c.json(cancelJob(ctx, c.req.param('id'))));
   r.delete('/jobs/:id', (c) => {
     deleteJob(ctx, c.req.param('id'));

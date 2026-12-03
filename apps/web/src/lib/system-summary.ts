@@ -85,7 +85,7 @@ export function useSystemSummary() {
   }
   for (const [tk, e] of [...byToolkit.entries()].sort((a, b) => b[1].active - a[1].active)) {
     services.push({
-      id: `composio:${tk}`, name: TOOLKIT_NAMES[tk] ?? tk, to: '/marketing/channels',
+      id: `composio:${tk}`, name: TOOLKIT_NAMES[tk] ?? tk, to: '/settings?tab=integrations',
       state: e.active > 0 ? 'ok' : 'off',
       detail: e.active > 0 ? countUnit(e.active, TOOLKIT_UNIT[tk] ?? 'account') : t('sys.expired'),
     })

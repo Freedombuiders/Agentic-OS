@@ -12,7 +12,6 @@ import { MissionControlPage } from '@/features/mission-control/mission-control-p
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { BrainPage } from '@/features/brain/brain-page'
-import { BusinessPage } from '@/features/business/business-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
 import { ProductsPage } from '@/features/products/products-page'
@@ -75,7 +74,7 @@ export const router = createBrowserRouter([
       { path: 'dream', element: <DreamRedirect /> },
       { path: 'studio', element: <StudioPage /> },
       { path: 'brain', element: <BrainPage /> },
-      { path: 'business', element: <BusinessPage /> },
+      { path: 'business', element: <BusinessRedirect /> },
       { path: 'products', element: <ProductsPage /> },
       { path: 'content', element: <ContentHub />, children: [
         { index: true, element: <Navigate to="/content/san-xuat" replace /> },
@@ -112,6 +111,14 @@ export const router = createBrowserRouter([
 function TemplateRedirect() {
   const { id } = useParams()
   return <Navigate to={`/?os=${id ?? ''}`} replace />
+}
+
+/** Link cũ /business → mở thẳng tab Mô hình kinh doanh trong Brain (giữ view & step). */
+function BusinessRedirect() {
+  const [params] = useSearchParams()
+  const next = new URLSearchParams(params)
+  next.set('tab', 'business')
+  return <Navigate to={`/brain?${next.toString()}`} replace />
 }
 
 /** Link cũ /zalo-tools?tab=...&nick=... → mở thẳng tab Broadcasts trong Zalo Care. */

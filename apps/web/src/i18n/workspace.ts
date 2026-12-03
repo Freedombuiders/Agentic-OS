@@ -257,6 +257,7 @@ export const workspaceI18n = createI18n({
   'runs.kind.kane-produce': { en: 'Produce content', vi: 'Sản xuất nội dung' },
   'runs.kind.kane-review': { en: 'Review content', vi: 'Duyệt nội dung' },
   'runs.kind.kane-publish': { en: 'Publish content', vi: 'Đăng nội dung' },
+  'runs.kind.kane-formats': { en: 'Find formats', vi: 'Tìm định dạng' },
   'runs.kind.kane-ideas': { en: 'Find ideas', vi: 'Tìm ý tưởng' },
   'runs.kind.jarvis': { en: 'Jarvis job', vi: 'Tác vụ Jarvis' },
   'runs.kind.ke-toan': { en: 'Accounting job', vi: 'Tác vụ Kế toán' },

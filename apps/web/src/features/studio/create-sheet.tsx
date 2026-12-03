@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import { AlertTriangle, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
-import { STUDIO_LANGS, STUDIO_RATIOS, studioJobCreateSchema, type StudioLang, type StudioRatio, type StudioUpload, type StudioWriter } from '@aios/shared'
+import { STUDIO_LANGS, STUDIO_RATIOS, studioJobCreateSchema, type StudioLang, type StudioRatio, type ViralIdeaPick, type StudioUpload, type StudioWriter } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,8 @@ import type { Picked } from './studio-page'
 import { TemplateInfo } from './template-info'
 
 const DURATIONS = [15, 30, 60, 90]
+const VIRAL_DURATIONS = [15, 30, 60]
+const VIRAL_RATIOS: StudioRatio[] = ['9:16', '16:9']
 const F = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
   <div className="space-y-1.5"><Label>{label}</Label>{children}{hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}</div>
 )
@@ -52,16 +54,31 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
   const [clip, setClip] = useState<StudioUpload | null>(null)
   const [notes, setNotes] = useState('')
   const [lang, setLang] = useState<StudioLang>('vi')
+  const [ideaPick, setIdeaPick] = useState<ViralIdeaPick>('ask')
+  // mẫu Flow: khoá đầu vào → file đã tải lên (ảnh/clip) hoặc chữ/link
+  const [files, setFiles] = useState<Record<string, StudioUpload | null>>({})
+  const [texts, setTexts] = useState<Record<string, string>>({})
   // Talking Head Editor: kiểu "không cần quay" (Vector explainer) dựng từ kịch bản, clip không bắt buộc
   const noCamera = kind === 'ghost' && !!tpl?.narration
 
   // Mở mẫu mới: đặt lại form.
   useEffect(() => {
     if (!picked) return
-    setTitle(''); setContent(''); setNote(''); setClip(null); setNotes('')
+    setTitle(''); setContent(''); setNote(''); setClip(null); setNotes(''); setFiles({}); setTexts({})
     setMusic('auto'); setVoice('auto'); setSfx(true); setWriter('agent'); setRatio('9:16')
+    // Viral Shorts nhắm khán giả Mỹ: lời/chữ mặc định tiếng Anh, chủ chọn ý tưởng
+    setLang(picked.kind === 'viral' ? 'en' : 'vi'); setIdeaPick('ask')
   }, [picked])
-  useEffect(() => { const d = detail.data?.durationS; setDur(d && d >= 8 ? Math.round(d) : 30) }, [detail.data])
+  // Viral: một mẫu thì lấy khung hình theo mẫu (chỉ 9:16 hoặc 16:9)
+  useEffect(() => {
+    if (picked?.kind !== 'viral') return
+    const a = picked.refs.length === 1 ? tpl?.viral?.aspect : undefined
+    setRatio(a === '16:9' ? '16:9' : '9:16')
+  }, [picked, tpl?.viral?.aspect])
+  useEffect(() => {
+    const d = detail.data?.durationS
+    setDur(kind === 'viral' ? (d && d >= 8 ? Math.round(d) : 15) : d && d >= 8 ? Math.round(d) : 30)
+  }, [detail.data, kind])
   useEffect(() => {
     if (!picked || brandId || !brands[0]) return
     setBrandId(brands[0].id); setPersonaId(brands[0].defaultPersonaId ?? '')
@@ -100,12 +117,25 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
     onError: (e) => toast.error(e instanceof Error ? e.message : t('create.createError')),
   })
 
+  function flowInputs(): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const i of tpl?.flow?.inputs ?? []) {
+      const v = i.kind === 'image' || i.kind === 'video' ? files[i.key]?.path : texts[i.key]?.trim()
+      if (v) out[i.key] = v
+    }
+    return out
+  }
+
   function submit() {
+    if (kind === 'flow') {
+      const miss = (tpl?.flow?.inputs ?? []).find((i) => i.required && !flowInputs()[i.key])
+      if (miss) return void toast.error(`${miss.label}: ${t('create.flowRequired')}`)
+    }
     if (!picked) return
     const r = studioJobCreateSchema.safeParse({
       kind, templateRefs: picked.refs, title, content, durationS: dur, ratio, audio: { music, voice, sfx }, writer,
       folderId: ws.data?.workspace.folderId || undefined, brandId: brandId || undefined, personaId: personaId || undefined,
-      sourcePath: clip?.path, note, lang,
+      sourcePath: clip?.path, note, lang, ideaPick, inputs: kind === 'flow' ? flowInputs() : {},
     })
     if (!r.success) return void toast.error(r.error.issues[0]?.message ?? t('create.missingDetails'))
     create.mutate(r.data)
@@ -158,6 +188,46 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
                 <Pick value={writer} onChange={(v) => setWriter(v as StudioWriter)} options={[{ id: 'agent', name: t('create.writerAgent') }, { id: 'auto', name: t('create.writerAuto') }]} />
               </F>
             </>
+          ) : kind === 'flow' ? (
+            <>
+              {tpl?.flow?.blocker ? <Alert><AlertTriangle className="size-4" /><AlertDescription>{tpl.flow.blocker}</AlertDescription></Alert> : null}
+              {tpl?.flow?.inputs.length ? (
+                <div className="space-y-3">
+                  <div><Label>{t('create.flowInputs')}</Label><p className="text-xs text-muted-foreground">{t('create.flowInputsHint')}</p></div>
+                  {tpl.flow.inputs.map((i) => (
+                    <F key={i.key} label={`${i.label}${i.required ? ` (${t('create.flowRequired')})` : ''}`} hint={i.hint || undefined}>
+                      {i.kind === 'image' || i.kind === 'video'
+                        ? <ClipUpload media={i.kind} value={files[i.key] ?? null} onChange={(u) => setFiles((p) => ({ ...p, [i.key]: u }))} />
+                        : i.kind === 'link'
+                          ? <Input type="url" value={texts[i.key] ?? ''} onChange={(e) => setTexts((p) => ({ ...p, [i.key]: e.target.value }))} maxLength={2000} placeholder="https://" />
+                          : <Textarea rows={3} value={texts[i.key] ?? ''} onChange={(e) => setTexts((p) => ({ ...p, [i.key]: e.target.value }))} maxLength={4000} />}
+                    </F>
+                  ))}
+                </div>
+              ) : null}
+              <F label={t('create.flowContent')} hint={t('create.flowContentHint')}>
+                <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} maxLength={4000} />
+              </F>
+              <p className="text-xs text-muted-foreground">{t('create.flowCredits')}</p>
+            </>
+          ) : kind === 'viral' ? (
+            <>
+              <F label={t('create.viralContent')} hint={t('create.viralContentHint')}>
+                <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} maxLength={4000} />
+              </F>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <F label={t('create.viralLang')}><Pick value={lang} onChange={(v) => setLang(v as StudioLang)} options={(['en', 'vi'] as const).map((l) => ({ id: l, name: t(`lang.${l}`) }))} /></F>
+                <F label={t('create.viralIdeaPick')}>
+                  <Pick value={ideaPick} onChange={(v) => setIdeaPick(v as ViralIdeaPick)} options={[{ id: 'ask', name: t('create.viralIdeaAsk') }, { id: 'auto', name: t('create.viralIdeaAuto') }]} />
+                </F>
+                <F label={t('create.aspectRatio')}><Pick value={ratio} onChange={(v) => setRatio(v as StudioRatio)} options={VIRAL_RATIOS.map((r) => ({ id: r, name: ratioLabel(r) }))} /></F>
+                <F label={t('create.duration')}>
+                  <Input type="number" min={3} max={600} value={dur} onChange={(e) => setDur(Math.round(Number(e.target.value)) || 0)} />
+                  <div className="flex gap-1.5">{VIRAL_DURATIONS.map((d) => <Button key={d} type="button" size="sm" variant={dur === d ? 'secondary' : 'outline'} onClick={() => setDur(d)}>{d}</Button>)}</div>
+                </F>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('create.viralCredits')}</p>
+            </>
           ) : kind === 'ghost' ? (
             <>
               <F label={t(noCamera ? 'create.ghostClipOptional' : 'create.ghostClip')}><ClipUpload value={clip} onChange={setClip} /></F>
@@ -186,7 +256,7 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
           ) : bot?.botName ? <p className="text-xs text-muted-foreground">{t('create.assignedBot')} <span className="font-medium text-foreground">{bot.botName}</span></p> : null}
         </div>
         <SheetFooter className="border-t">
-          <Button onClick={submit} disabled={create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : null} {t(kind === 'ghost' ? 'create.ghostSubmit' : 'create.submit')}</Button>
+          <Button onClick={submit} disabled={create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : null} {t(kind === 'ghost' ? 'create.ghostSubmit' : kind === 'flow' ? 'create.flowSubmit' : kind === 'viral' ? 'create.viralSubmit' : 'create.submit')}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

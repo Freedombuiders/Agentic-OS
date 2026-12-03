@@ -25,6 +25,9 @@ export interface SessionRow {
   checked_at: number;
   ip: string | null;
   user_agent: string | null;
+  /** sso = đăng nhập bằng GenBot; passcode = bằng mã (sso_handle = ''). */
+  method: 'sso' | 'passcode';
+  passcode_id: number | null;
 }
 
 export interface NewSession {
@@ -35,14 +38,20 @@ export interface NewSession {
   handle: string;
   ip: string | null;
   userAgent: string | null;
+  /** Mặc định sso. */
+  method?: 'sso' | 'passcode';
+  passcodeId?: number | null;
 }
 
 export function createSession(db: Database.Database, s: NewSession, now: number): string {
   const token = randomToken();
   db.prepare(
-    `INSERT INTO auth_sessions (token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(sha256(token), s.kind, s.email, s.name, s.role, s.handle, now, now, now + SESSION_TTL_MS, now, s.ip, s.userAgent?.slice(0, 300) ?? null);
+    `INSERT INTO auth_sessions (token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    sha256(token), s.kind, s.email, s.name, s.role, s.handle, now, now, now + SESSION_TTL_MS, now, s.ip, s.userAgent?.slice(0, 300) ?? null,
+    s.method ?? 'sso', s.passcodeId ?? null,
+  );
   // Dọn phiên đã hết hạn.
   db.prepare('DELETE FROM auth_sessions WHERE expires_at < ?').run(now);
   return token;

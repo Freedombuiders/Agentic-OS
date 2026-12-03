@@ -29,11 +29,18 @@ export function TemplateInfo({ t, detail, loading, count }: { t: StudioTemplate;
           // video demo: bấm để có tiếng/tua; poster là ảnh mẫu
           <video key={t.previewUrl} src={t.previewUrl} poster={t.thumbUrl} autoPlay muted loop playsInline controls preload="metadata" className="aspect-[9/16] w-36 shrink-0 rounded-md border bg-black object-cover" />
         ) : (
-          <Thumb src={t.thumbUrl} name={t.name} compact className="h-28 w-16 shrink-0 rounded-md border" />
+          <Thumb src={t.thumbUrl} name={t.name} compact className={t.viral ? 'aspect-video w-44 shrink-0 self-start rounded-md border' : 'h-28 w-16 shrink-0 rounded-md border'} />
         )}
         <div className="min-w-0 space-y-2">
           <p className="font-medium">{count > 1 ? tr('tpl.selectedCount', { count }) : t.name}</p>
           <p className="text-sm text-muted-foreground">{count > 1 ? tr('tpl.multiHint', { name: t.name }) : t.blurb}</p>
+          {t.viral && count === 1 ? (
+            <div className="space-y-0.5 text-xs text-muted-foreground">
+              <p><span className="font-mono font-semibold text-foreground">{t.viral.code}</span> · {tr('tpl.viralEngine')}: <span className="capitalize">{t.viral.engine}</span> · {t.viral.aspect}</p>
+              {t.viral.headline ? <p>{tr('tpl.viralHeadline')}: {t.viral.headline}</p> : null}
+              {t.viral.chars ? <p>{tr('tpl.viralChars', { n: Math.round(t.viral.chars / 1000) })}</p> : null}
+            </div>
+          ) : null}
           <div>
             <p className="mb-1 text-xs font-medium text-muted-foreground">{tr('tpl.runsOn')}</p>
             <RunsOn t={t} botName={botName} />

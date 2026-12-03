@@ -13,6 +13,8 @@ import type { HealthResponse } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ComposioCard } from './composio-card'
 import { SubscriptionsSection } from './subscriptions-section'
+import { PasscodesSection } from './passcodes-section'
+import { useRole } from '@/lib/auth'
 
 const GROUPS = [
   { titleKey: 'settings.group.you', items: [{ id: 'general', labelKey: 'settings.tab.general' }] },
@@ -27,6 +29,7 @@ const GROUPS = [
     titleKey: 'settings.group.accountData',
     items: [
       { id: 'subscriptions', labelKey: 'settings.tab.subscriptions' },
+      { id: 'passcodes', labelKey: 'settings.tab.passcodes' },
       { id: 'data', labelKey: 'settings.tab.data' },
     ],
   },
@@ -50,6 +53,7 @@ function Block({ title, description, children }: { title: string; description?: 
 
 export function SettingsPage() {
   const t = shellI18n.useT()
+  const isAdmin = useRole() === 'admin'
   const [params, setParams] = useSearchParams()
   const raw = LEGACY[params.get('tab') ?? ''] ?? params.get('tab') ?? ''
   const tab = IDS.includes(raw) ? raw : 'general'
@@ -76,7 +80,7 @@ export function SettingsPage() {
       <PageTitle title={t('settings.title')} description={t('settings.description')} />
       <div className="flex flex-wrap items-start gap-[22px]">
         <nav aria-label={t('settings.navAria')} className={cn(CARD, 'w-full shrink-0 space-y-4 p-3 md:w-[220px]')}>
-          {GROUPS.map((g) => (
+          {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'passcodes' || isAdmin) })).map((g) => (
             <div key={g.titleKey} className="space-y-0.5">
               <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{t(g.titleKey)}</p>
               {g.items.map((it) => (
@@ -146,6 +150,7 @@ export function SettingsPage() {
           )}
 
           {tab === 'subscriptions' && <SubscriptionsSection />}
+          {tab === 'passcodes' && isAdmin && <PasscodesSection />}
 
           {tab === 'data' && (
             <>

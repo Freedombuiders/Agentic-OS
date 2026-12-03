@@ -3,10 +3,6 @@ import { Gem, GitBranch, Pencil, Plus, RefreshCw, Trash2, TriangleAlert } from '
 import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { BrainFolderView } from '@aios/shared'
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-  AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -15,6 +11,7 @@ import { intlLocale, useLocale } from '@/lib/i18n'
 import { AccessTable } from './access-table'
 import { brainApi, errMsg, useAccess } from './brain-api'
 import { FolderDialog } from './folder-dialog'
+import { RemoveFolderDialog } from './remove-folder-dialog'
 
 export function FoldersTab({ folders }: { folders: BrainFolderView[] }) {
   const t = brainI18n.useT()
@@ -29,11 +26,6 @@ export function FoldersTab({ folders }: { folders: BrainFolderView[] }) {
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['brain'] })
   }
-  const remove = useMutation({
-    mutationFn: (id: string) => brainApi.deleteFolder(id),
-    onSuccess: () => { refresh(); toast.success(t('folders.removed')); setRemoving(null) },
-    onError: (e) => { toast.error(errMsg(e)); setRemoving(null) },
-  })
   const reindex = useMutation({
     mutationFn: () => brainApi.reindex(undefined, true),
     onSuccess: (r) => { refresh(); toast.success(t('status.reindexed', { indexed: r.indexed, removed: r.removed })) },
@@ -94,20 +86,7 @@ export function FoldersTab({ folders }: { folders: BrainFolderView[] }) {
       </section>
 
       <FolderDialog open={dialog} onOpenChange={setDialog} folder={editing} />
-      <AlertDialog open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('folders.removeTitle', { name: removing?.name ?? '' })}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('folders.removeDesc')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction disabled={remove.isPending} onClick={(e) => { e.preventDefault(); if (removing) remove.mutate(removing.id) }}>{t('folders.removeConfirm')}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RemoveFolderDialog folder={removing} onClose={() => setRemoving(null)} />
     </div>
   )
 }

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ExternalLink, Loader2, MessageSquare, Plus, Save } from 'lucide-react'
+import { ExternalLink, Film, Loader2, MessageSquare, Plus, RotateCw, Save, Upload } from 'lucide-react'
 import { KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_SCORE_DRIVERS, KANE_TIERS, KANE_TIER_LABELS, type KaneJob, type KanePlatform, type KanePublication, type KaneTier } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
 import { Page, PageTitle } from '@/components/page-header'
@@ -13,7 +13,9 @@ import { NoteMarkdown } from '@/features/brain/note-markdown'
 import { kaneI18n } from '@/i18n/kane'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { errMsg, fmtDateTime, fmtNum, kaneApi, kaneKeys, TIER_CLASS, useJob, useKaneMutation } from './kane-api'
+import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
+import { errMsg, fmtDateTime, fmtNum, kaneApi, kaneKeys, TIER_CLASS, uploadFootage, useJob, useKaneMutation, useStudioJob } from './kane-api'
 import { Chip, EmptyState, TierChip } from './kane-ui'
 
 const EMPTY_IDS: ReadonlySet<string> = new Set()
@@ -84,6 +86,62 @@ function MetricInput({ job, platform, field, value }: { job: KaneJob; platform: 
   )
 }
 
+function VideoCard({ job }: { job: KaneJob }) {
+  const t = kaneI18n.useT()
+  const locale = useLocale()
+  const sj = useStudioJob(job.studioJobId).data
+  const file = useRef<HTMLInputElement>(null)
+  const [pct, setPct] = useState<number | null>(null)
+  const keys = [kaneKeys.job(job.id), kaneKeys.board, ['kane', 'studio-job', job.studioJobId]]
+  const build = useKaneMutation(() => kaneApi.startVideo(job.id), { keys, ok: t('job.video.started') })
+  const footage = job.videoMode === 'self-shot' || job.videoMode === 'ghost'
+  const qc = useQueryClient()
+  const onFile = async (f: File | undefined) => {
+    if (!f) return
+    setPct(0)
+    try {
+      await uploadFootage(job.id, f, setPct)
+      toast.success(t('job.video.uploaded'))
+      for (const k of keys) await qc.invalidateQueries({ queryKey: k })
+    } catch (e) {
+      toast.error(errMsg(e, locale))
+    } finally {
+      setPct(null)
+      if (file.current) file.current.value = ''
+    }
+  }
+  return (
+    <Section title={t('job.section.video')} aside={<Film className="size-4 text-muted-foreground" />}>
+      {sj ? (
+        <div className="space-y-2 text-sm">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip tone={sj.status === 'done' ? 'ok' : sj.status === 'error' ? 'warn' : 'info'}>{sj.status}</Chip>
+            <Chip>{sj.kind}</Chip>
+            <span className="text-xs text-muted-foreground">{sj.templateName}</span>
+          </div>
+          {sj.error ? <p className="text-xs text-destructive">{t('job.video.error', { msg: sj.error })}</p> : null}
+          {/* Ghi chú bot dựng (vd đổi mẫu, thiếu giọng VieNeu): chủ cần thấy trước khi duyệt. */}
+          {sj.botNote ? <p className="whitespace-pre-wrap rounded-[10px] bg-inner p-2 text-xs text-muted-foreground">{sj.botNote}</p> : null}
+          {sj.videoUrl ? <video src={sj.videoUrl} poster={sj.previewUrl ?? undefined} controls className="max-h-80 w-full rounded-[10px] bg-black" /> : null}
+          <Button size="xs" variant="outline" asChild><Link to="/studio?tab=viec"><ExternalLink /> {t('job.video.openStudio')}</Link></Button>
+        </div>
+      ) : <p className="text-sm text-muted-foreground">{t('job.video.none')}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {footage ? (
+          <>
+            <input ref={file} type="file" accept="video/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <Button size="sm" disabled={pct !== null} onClick={() => file.current?.click()}>{pct !== null ? <Loader2 className="animate-spin" /> : <Upload />} {pct !== null ? t('job.video.uploading', { pct }) : t('job.video.upload')}</Button>
+          </>
+        ) : null}
+        {!footage && job.videoMode !== 'none' && job.script.trim() ? (
+          <Button size="sm" variant="outline" disabled={build.isPending} onClick={() => build.mutate(undefined)}>{build.isPending ? <Loader2 className="animate-spin" /> : sj ? <RotateCw /> : <Film />} {sj ? t('job.video.rebuild') : t('job.video.build')}</Button>
+        ) : null}
+      </div>
+      {footage ? <p className="text-xs text-muted-foreground">{t('job.video.uploadHint')}</p> : null}
+    </Section>
+  )
+}
+
 function Bar({ label, value, max }: { label: string; value: number; max: number }) {
   const t = kaneI18n.useT()
   return (
@@ -139,6 +197,7 @@ export function JobDetailPage() {
 
           <div className="flex flex-wrap items-start gap-[22px]">
             <div className="min-w-0 flex-[2_1_540px] space-y-4">
+              {job.videoMode !== 'none' && job.steps.video !== 'off' ? <VideoCard job={job} /> : null}
               <Section title={t('job.section.asset')}>
                 {!job.assetUrl ? <p className="text-sm text-muted-foreground">{t('job.noAsset')}</p>
                   : /\.(mp4|mov|webm)(\?|$)/i.test(job.assetUrl) ? <video src={job.assetUrl} controls className="max-h-96 w-full rounded-[10px] bg-black" />

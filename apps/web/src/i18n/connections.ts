@@ -38,7 +38,7 @@ export const connectionsI18n = createI18n({
   'cat.van-phong': { en: 'Office', vi: 'Văn phòng' },
   'cat.marketing': { en: 'Marketing', vi: 'Marketing' },
   'cat.sang-tao': { en: 'Creative', vi: 'Sáng tạo' },
-  'cat.ban-hang': { en: 'Sales', vi: 'Bán hàng' },
+  'cat.ban-hang': { en: 'E-commerce & Sales', vi: 'Bán hàng & TMĐT' },
   'cat.du-lieu': { en: 'Data collection', vi: 'Thu thập dữ liệu' },
   'cat.lap-trinh': { en: 'Coding', vi: 'Lập trình' },
 
@@ -49,6 +49,7 @@ export const connectionsI18n = createI18n({
 
   // Auth badges
   'auth.local': { en: 'Runs locally', vi: 'Chạy cục bộ' },
+  'auth.localKey': { en: 'API key · Local', vi: 'Dán khoá · Cục bộ' },
   'auth.oauth': { en: 'One tap', vi: 'Một chạm' },
   'auth.apikey': { en: 'Paste key', vi: 'Dán khoá' },
   'auth.open': { en: 'Open', vi: 'Mở sẵn' },
@@ -155,6 +156,10 @@ export const connectionsI18n = createI18n({
   'card.waitingSignin': { en: 'Waiting for sign-in…', vi: 'Đang chờ đăng nhập…' },
   'card.signInAgain': { en: 'Sign in again', vi: 'Đăng nhập lại' },
   'card.checkAgain': { en: 'Check again', vi: 'Kiểm tra lại' },
+  'card.edit': { en: 'Edit', vi: 'Sửa' },
+  'card.disconnect': { en: 'Disconnect', vi: 'Gỡ kết nối' },
+  'card.editAria': { en: 'Edit {name}', vi: 'Sửa kết nối {name}' },
+  'card.disconnectAria': { en: 'Disconnect {name}', vi: 'Gỡ kết nối {name}' },
 
   // Catalog
   'catalog.title': { en: 'Add a connection', vi: 'Thêm kết nối' },
@@ -204,15 +209,19 @@ export const connectionsI18n = createI18n({
   'sheet.saveKey': { en: 'Save key', vi: 'Lưu khoá' },
   'sheet.cancel': { en: 'Cancel', vi: 'Huỷ' },
   'sheet.testConn': { en: 'Test connection', vi: 'Kiểm tra kết nối' },
-  'sheet.changeKey': { en: 'Change key', vi: 'Đổi khoá' },
-  'sheet.deleteConn': { en: 'Delete connection', vi: 'Xoá kết nối' },
-  'sheet.deleteTitle': { en: 'Delete connection {name}?', vi: 'Xoá kết nối {name}?' },
+  'sheet.changeKey': { en: 'Edit credentials', vi: 'Sửa khoá / thông tin' },
+  'sheet.editConfig': { en: 'Edit settings', vi: 'Sửa cấu hình' },
+  'sheet.saveConfig': { en: 'Save changes', vi: 'Lưu thay đổi' },
+  'sheet.configSaved': { en: 'Connection updated', vi: 'Đã cập nhật kết nối' },
+  'sheet.clearKey': { en: 'Remove saved key', vi: 'Xoá khoá đã lưu' },
+  'sheet.deleteConn': { en: 'Disconnect', vi: 'Gỡ kết nối' },
+  'sheet.deleteTitle': { en: 'Disconnect {name}?', vi: 'Gỡ kết nối {name}?' },
   'sheet.deleteDesc': {
-    en: 'Bots lose the tools of {name}. Its call log is deleted too.',
-    vi: 'Đội bot sẽ mất toàn bộ công cụ của {name}. Nhật ký gọi công cụ cũng bị xoá.',
+    en: 'Bots lose all tools from {name} and its call log will be removed. You can reconnect it anytime.',
+    vi: 'Đội bot sẽ mất toàn bộ công cụ của {name} và nhật ký gọi công cụ cũng bị xoá. Bạn có thể kết nối lại bất cứ lúc nào.',
   },
-  'sheet.deletedToast': { en: 'Deleted', vi: 'Đã xoá' },
-  'sheet.deleteBtn': { en: 'Delete', vi: 'Xoá' },
+  'sheet.deletedToast': { en: 'Disconnected', vi: 'Đã gỡ kết nối' },
+  'sheet.deleteBtn': { en: 'Disconnect', vi: 'Gỡ kết nối' },
 
   // Tools tab
   'tools.empty': {

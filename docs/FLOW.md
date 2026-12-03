@@ -44,6 +44,11 @@ Tab Flow Studio ──/api/flow/*──► AIOS ───┤
   `GET /api/flow/media?path=` (có Range), tải file lên qua `POST /api/flow/upload`.
 - **File kết quả**: `data/flow/out/<thư mục>/scene-NN.mp4|jpeg` (đổi bằng `AIOS_FLOW_OUTPUT`). Cổng: `AIOS_FLOW_PORT` (8787).
 
+## Mẫu quy trình
+
+77 mẫu Google Flow chép từ Freedom OS (Video Studio › Thư viện mẫu › Google Flow): bot chạy từng node bằng các công cụ ở
+trên theo kế hoạch của `studio_template_get {kind:"flow"}`. Chi tiết: docs/VIDEO-STUDIO.md mục "Mẫu Google Flow".
+
 ## Cài một lần
 
 ```bash

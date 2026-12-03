@@ -10,11 +10,13 @@ import { brainI18n } from '@/i18n/brain'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { brainApi, errMsg, useBrainEvents, useFolders } from './brain-api'
 import { type BrainTab, useBrainNav } from './brain-nav'
+import { BrainSwitcher } from './brain-switcher'
 import { pickFolder } from './folder-select'
 import { FoldersTab } from './folders-tab'
 import { GraphTab } from './graph-tab'
 import { MemoryTab } from './memory-tab'
 import { NotesTab } from './notes-tab'
+import { BusinessPage } from '@/features/business/business-page'
 
 function StatusCard({ folder }: { folder: ReturnType<typeof pickFolder> }) {
   const t = brainI18n.useT()
@@ -53,6 +55,8 @@ export function BrainPage() {
   useBrainEvents()
   const list = folders.data ?? []
   const folder = pickFolder(folders.data, nav.folder)
+  // Business model luôn lưu ở Brain gốc (Kho chính).
+  const rootFolder = list.find((f) => f.id === 'chinh') ?? folder
 
   const needFolder = (render: (f: NonNullable<typeof folder>) => React.ReactNode) =>
     folders.isLoading ? <Skeleton className="h-64 w-full" /> : folders.isError ? (
@@ -75,6 +79,7 @@ export function BrainPage() {
         <TabsList className="h-auto shrink-0 rounded-[9px] border bg-muted p-[2px]">
           {([
             ['notes', t('page.tab.notes')],
+            ['business', t('page.tab.business')],
             ['graph', t('page.tab.graph')],
             ['folders', t('page.tab.folders')],
             ['memory', t('page.tab.memory')],
@@ -82,10 +87,16 @@ export function BrainPage() {
             <TabsTrigger key={v} value={v} className="h-[26px] rounded-[6px] px-2.5 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-xs">{l}</TabsTrigger>
           ))}
         </TabsList>
-        <div className="ml-auto flex min-w-0"><StatusCard folder={folder} /></div>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <StatusCard folder={nav.tab === 'business' ? rootFolder : folder} />
+          {nav.tab !== 'business' && folders.data ? <BrainSwitcher folders={list} current={folder} onSelect={nav.setFolder} /> : null}
+        </div>
       </div>
       <TabsContent value="notes" className="mt-0 flex min-h-0 flex-1 flex-col">
         {needFolder((f) => <NotesTab folders={list} folder={f} note={nav.note} onFolder={nav.setFolder} onOpen={nav.openNote} />)}
+      </TabsContent>
+      <TabsContent value="business" className="mt-0 flex min-h-0 flex-1 flex-col">
+        <BusinessPage embedded />
       </TabsContent>
       <TabsContent value="graph" className="mt-0 flex min-h-0 flex-1 flex-col">
         {needFolder((f) => <GraphTab folders={list} folder={f} onFolder={nav.setFolder} onOpen={nav.openNote} />)}

@@ -179,7 +179,7 @@ describe('giao việc cho GenBot', () => {
     expect(msg).toContain('video_context');
     expect(msg).toContain(`${KANE_BRAIN_DIR}/mkt-kane-reels-untold-stories/SKILL.md`);
     expect(msg).toContain('kane_job_update');
-    expect(msg).toContain('studio_templates');
+    expect(msg).toContain('KHÔNG dựng video');
     const task = kit.ctx.db.prepare('SELECT kind, subject_id FROM agent_tasks').get() as { kind: string; subject_id: string };
     expect(task).toEqual({ kind: 'kane-produce', subject_id: job.id });
 

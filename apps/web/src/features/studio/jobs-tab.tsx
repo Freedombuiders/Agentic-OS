@@ -6,6 +6,7 @@ import { Check, Film, MessageSquare, Play, RotateCw, Trash2, Wand2, X } from 'lu
 import { type StudioJob } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { studioI18n } from '@/i18n/studio'
 import { intlLocale, useLocale, type Locale } from '@/lib/i18n'
@@ -39,6 +40,33 @@ const ENGINE_STATUS_KEYS = {
 const when = (s: string, locale: Locale) =>
   new Date(s).toLocaleString(intlLocale(locale), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
 
+/** Viral Shorts: danh sách ý tưởng bot đề xuất, chủ bấm Chọn một ý (kèm dặn thêm nếu muốn). */
+function IdeaList({ j }: { j: StudioJob }) {
+  const t = studioI18n.useT()
+  const qc = useQueryClient()
+  const [note, setNote] = useState('')
+  const pick = useMutation({
+    mutationFn: (index: number) => studioApi.pickIdea(j.id, index, note.trim()),
+    onSuccess: (_, index) => { toast.success(t('job.ideaSent', { n: index })); setNote(''); void qc.invalidateQueries({ queryKey: ['studio', 'jobs'] }) },
+    onError: (e) => toast.error(e instanceof Error ? e.message : t('common.error')),
+  })
+  return (
+    <div className="space-y-2 rounded-md border bg-muted/40 p-2.5">
+      <p className="text-xs font-medium">{t('job.ideasTitle', { n: j.ideas.length })}</p>
+      <ol className="space-y-1.5">
+        {j.ideas.map((idea, i) => (
+          <li key={i} className="flex items-start gap-2 text-xs">
+            <span className="mt-0.5 w-5 shrink-0 text-right font-mono text-muted-foreground">{i + 1}.</span>
+            <span className="min-w-0 flex-1 whitespace-pre-wrap">{idea}</span>
+            <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-xs" disabled={pick.isPending} onClick={() => pick.mutate(i + 1)}>{t('job.ideaPick')}</Button>
+          </li>
+        ))}
+      </ol>
+      <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder={t('job.ideaNote')} className="h-8 text-xs" />
+    </div>
+  )
+}
+
 function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
   j: StudioJob; onVideo: () => void; onApprove: () => void; onRevise: () => void; onDelete: () => void; run: (k: 'dispatch' | 'cancel') => void
 }) {
@@ -47,6 +75,7 @@ function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
   const [more, setMore] = useState(false)
   const chat = chatLink(j)
   const finished = j.status === 'done' || j.status === 'cancelled'
+  const choosing = j.kind === 'viral' && j.status === 'review' && j.ideas.length > 0 && j.pickedIdea == null
   const statusKey = JOB_STATUS_KEYS[j.status as keyof typeof JOB_STATUS_KEYS]
   const engineKey = j.engineStatus ? ENGINE_STATUS_KEYS[j.engineStatus as keyof typeof ENGINE_STATUS_KEYS] : undefined
   return (
@@ -58,7 +87,7 @@ function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
           <Badge variant={j.status === 'error' ? 'destructive' : j.status === 'done' ? 'default' : 'secondary'}>{statusKey ? t(statusKey) : j.status}</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          {j.templateName}{j.engineStatus ? ` · ${engineKey ? t(engineKey) : j.engineStatus}` : ''}{j.botName ? ` · ${j.botName}` : ''} · {when(j.createdAt, locale)}
+          {j.source?.kind === 'kane-job' && j.source.ref ? <Link to={`/content/bai/${j.source.ref}`} className="mr-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary hover:underline">{t('job.fromKane')}</Link> : null}{j.templateName}{j.engineStatus ? ` · ${engineKey ? t(engineKey) : j.engineStatus}` : ''}{j.botName ? ` · ${j.botName}` : ''} · {when(j.createdAt, locale)}
         </p>
         {j.botNote ? (
           <p className={`text-xs ${more ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}>
@@ -66,10 +95,12 @@ function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
             {j.botNote.length > 120 ? <button type="button" className="text-primary underline" onClick={() => setMore(!more)}>{more ? t('job.showLess') : t('job.showMore')}</button> : null}
           </p>
         ) : null}
+        {choosing ? <IdeaList j={j} /> : null}
+        {j.kind === 'viral' && j.pickedIdea != null ? <p className="text-xs text-muted-foreground">{t('job.ideaPicked', { n: j.pickedIdea, text: j.ideas[j.pickedIdea - 1] ?? '' })}</p> : null}
         {j.error ? <p className="text-xs text-destructive">{j.error}</p> : null}
         <div className="flex flex-wrap gap-1.5 pt-1">
           {j.videoUrl ? <Button size="sm" onClick={onVideo}><Play /> {t(j.status === 'review' ? 'job.watchPreview' : 'job.watchVideo')}</Button> : null}
-          {j.kind === 'ghost' && j.status === 'review' ? <Button size="sm" onClick={onApprove}><Check /> {t('job.approve')}</Button> : null}
+          {(j.kind === 'ghost' || j.kind === 'flow' || j.kind === 'viral') && j.status === 'review' && !choosing ? <Button size="sm" onClick={onApprove}><Check /> {t('job.approve')}</Button> : null}
           {chat ? <Button size="sm" variant="outline" asChild><Link to={chat}><MessageSquare /> {t('job.openChat')}</Link></Button> : null}
           {j.status !== 'queued' && j.status !== 'cancelled' ? <Button size="sm" variant="outline" onClick={onRevise}><Wand2 /> {t('job.requestChanges')}</Button> : null}
           {j.status === 'queued' || j.status === 'error' ? <Button size="sm" variant="outline" onClick={() => run('dispatch')}><RotateCw /> {t('job.reassign')}</Button> : null}

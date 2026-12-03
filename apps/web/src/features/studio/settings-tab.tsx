@@ -12,12 +12,14 @@ import { Label } from '@/components/ui/label'
 import { BotSelect } from '@/features/care/bot-select'
 import { studioI18n } from '@/i18n/studio'
 import { intlLocale, useLocale } from '@/lib/i18n'
-import { chatLink, studioApi, useEngine, useGhost, useStudioBots } from './studio-api'
+import { chatLink, studioApi, useEngine, useFlowTemplates, useGhost, useStudioBots, useViralPrompts } from './studio-api'
 
-const ROWS: { kind: StudioKind; key: 'settings.row.motion' | 'settings.row.edit' | 'settings.row.ghost' }[] = [
+const ROWS: { kind: StudioKind; key: 'settings.row.motion' | 'settings.row.edit' | 'settings.row.ghost' | 'settings.row.flow' | 'settings.row.viral' }[] = [
   { kind: 'motion', key: 'settings.row.motion' },
   { kind: 'edit', key: 'settings.row.edit' },
   { kind: 'ghost', key: 'settings.row.ghost' },
+  { kind: 'flow', key: 'settings.row.flow' },
+  { kind: 'viral', key: 'settings.row.viral' },
 ]
 const onErr = (e: unknown) => toast.error(e instanceof Error ? e.message : studioI18n.t('common.error'))
 
@@ -170,6 +172,50 @@ function GhostCard() {
   )
 }
 
+/** Thư viện mẫu Google Flow trên máy (data/flow-templates, chép từ Freedom OS). */
+function FlowTemplatesCard() {
+  const t = studioI18n.useT()
+  const q = useFlowTemplates()
+  const d = q.data
+  return (
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader><CardTitle className="flex items-center gap-2">{t('settings.flowTitle')}
+        {d ? <Badge variant={d.templates ? 'default' : 'destructive'}>{d.templates}</Badge> : null}</CardTitle>
+      <CardDescription>{t('settings.flowDesc')}</CardDescription></CardHeader>
+      {d ? (
+        <CardContent className="space-y-1 text-sm">
+          <p>{t('settings.flowCount', { n: d.templates, m: d.withMedia })}</p>
+          <p className="break-all font-mono text-xs text-muted-foreground">{d.dir}{d.files.length ? ` · ${d.files.join(', ')}` : ''}</p>
+        </CardContent>
+      ) : null}
+    </Card>
+  )
+}
+
+/** Thư viện mẫu Viral Shorts trên máy (data/viral-prompts, nhập từ bộ Kho Chatbot). */
+function ViralPromptsCard() {
+  const t = studioI18n.useT()
+  const locale = useLocale()
+  const q = useViralPrompts()
+  const d = q.data
+  return (
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader><CardTitle className="flex items-center gap-2">{t('settings.viralTitle')}
+        {d ? <Badge variant={d.templates ? 'default' : 'destructive'}>{d.templates}</Badge> : null}</CardTitle>
+      <CardDescription>{t('settings.viralDesc')}</CardDescription></CardHeader>
+      {d ? (
+        <CardContent className="space-y-1 text-sm">
+          <p>{t('settings.viralCount', { n: d.templates, m: d.withCover })}</p>
+          {d.importedAt ? <p className="text-muted-foreground">{t('settings.viralImported', { at: new Date(d.importedAt).toLocaleString(intlLocale(locale)) })}</p> : null}
+          {d.source ? <p className="break-all text-xs text-muted-foreground">{t('settings.viralSource', { src: d.source })}</p> : null}
+          <p className="break-all font-mono text-xs text-muted-foreground">{d.dir}</p>
+          {!d.templates ? <code className="inline-block rounded bg-muted px-1.5 py-0.5 text-xs">npm run viral:prompts</code> : null}
+        </CardContent>
+      ) : null}
+    </Card>
+  )
+}
+
 export function SettingsTab() {
-  return <div className="grid w-full gap-4"><BotCard /><GhostCard /><EngineCard /></div>
+  return <div className="grid w-full gap-4"><BotCard /><GhostCard /><FlowTemplatesCard /><ViralPromptsCard /><EngineCard /></div>
 }

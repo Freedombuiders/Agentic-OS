@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type {
-  AgentTask, GhostStatus, StudioAudioOptions, StudioBot, StudioEngineStatus, StudioJob, StudioJobCreate, StudioKind,
-  StudioRewriteResult, StudioTemplate, StudioTemplateDetail, StudioUpload,
+  AgentTask, FlowTemplatesStatus, GhostStatus, StudioAudioOptions, StudioBot, StudioEngineStatus, StudioJob, StudioJobCreate, StudioKind,
+  StudioRewriteResult, StudioTemplate, StudioTemplateDetail, StudioUpload, ViralPromptsStatus,
 } from '@aios/shared'
 import { api } from '@/lib/api'
 import { studioI18n } from '@/i18n/studio'
@@ -29,6 +29,9 @@ export const studioApi = {
   ghost: () => api<GhostStatus>('/studio/ghost'),
   ghostDoctor: () => api<GhostStatus>('/studio/ghost/doctor', { method: 'POST' }),
   ghostSetup: () => api<AgentTask>('/studio/ghost/setup', { method: 'POST' }),
+  pickIdea: (id: string, index: number, note: string) => api<StudioJob>(`/studio/jobs/${id}/pick-idea`, { method: 'POST', body: json({ index, note }) }),
+  viralPrompts: () => api<ViralPromptsStatus>('/studio/viral-prompts'),
+  flowTemplates: () => api<FlowTemplatesStatus>('/studio/flow-templates'),
 }
 
 export const thumbUrl = (kind: StudioKind, ref: string) => `/api/studio/thumb?${q(kind, ref)}`
@@ -46,13 +49,15 @@ export const useAudioOptions = () => useQuery({ queryKey: ['studio', 'audio'], q
 export const useJobs = () => useQuery({ queryKey: ['studio', 'jobs'], queryFn: studioApi.jobs, refetchInterval: 10_000 })
 export const useStudioBots = () => useQuery({ queryKey: ['studio', 'bots'], queryFn: studioApi.bots })
 export const useGhost = () => useQuery({ queryKey: ['studio', 'ghost'], queryFn: studioApi.ghost })
+export const useFlowTemplates = () => useQuery({ queryKey: ['studio', 'flow-templates'], queryFn: studioApi.flowTemplates })
+export const useViralPrompts = () => useQuery({ queryKey: ['studio', 'viral-prompts'], queryFn: studioApi.viralPrompts })
 export const useEngine = () => useQuery({ queryKey: ['studio', 'engine'], queryFn: studioApi.engine })
 
 /** Tải clip lên bằng XHR để có thanh tiến độ. */
-export function uploadClip(file: File, onProgress: (pct: number) => void): Promise<StudioUpload> {
+export function uploadClip(file: File, onProgress: (pct: number) => void, type: 'video' | 'image' = 'video'): Promise<StudioUpload> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest()
-    x.open('POST', `/api/studio/uploads?name=${encodeURIComponent(file.name)}`)
+    x.open('POST', `/api/studio/uploads?name=${encodeURIComponent(file.name)}${type === 'image' ? '&type=image' : ''}`)
     x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)) }
     x.onload = () => {
       let body: unknown = null

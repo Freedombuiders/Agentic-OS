@@ -245,11 +245,11 @@ describe('phiên và kiểm lại với GenBot', () => {
   it('chưa đăng nhập → 401 unauthenticated; có cookie → /me', async () => {
     const r = await req('/api/auth/me', { headers: TUNNEL });
     expect(r.status).toBe(401);
-    expect(await r.json()).toMatchObject({ code: 'unauthenticated', login: '/api/auth/login' });
+    expect(await r.json()).toMatchObject({ code: 'unauthenticated', login: '/dang-nhap' });
     expect((await req('/api/crm/contacts', { headers: TUNNEL })).status).toBe(401);
     const cookie = await loginViaTunnel();
     const me = await req('/api/auth/me', { headers: { ...TUNNEL, cookie } });
-    expect(await me.json()).toEqual({ user: { kind: 'person', email: 'an@congty.vn', name: 'An', role: 'member' }, local: false });
+    expect(await me.json()).toEqual({ user: { kind: 'person', email: 'an@congty.vn', name: 'An', role: 'member' }, local: false, method: 'sso' });
   });
   it('dưới 5 phút không hỏi lại; quá 5 phút hỏi và cập nhật vai trò', async () => {
     const cookie = await loginViaTunnel();
@@ -383,5 +383,129 @@ describe('/api/genbot/frame', () => {
   it('trên máy này không dùng địa chỉ công khai', async () => {
     const r = await req('/api/genbot/frame', { headers: LOCAL });
     expect(((await r.json()) as { frameUrl: string | null }).frameUrl).not.toBe(`${GENBOT_PUBLIC}/`);
+  });
+});
+
+describe('đăng nhập bằng mã (passcode)', () => {
+  const ENV = { AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: GENBOT_PUBLIC, AIOS_ENCRYPTION_KEY: 'k'.repeat(64) };
+  const ORIGIN = { ...TUNNEL, origin: PUBLIC, 'content-type': 'application/json' };
+  const fromIp = (ip: string) => ({ ...ORIGIN, 'cf-connecting-ip': ip });
+  const post = (path: string, body: unknown, headers: Record<string, string> = ORIGIN) => req(path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const admin = (path: string, method: string, body?: unknown) =>
+    req(path, { method, headers: { ...LOCAL, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const login = (code: string, headers?: Record<string, string>) => post('/api/auth/passcode', { code, next: '/crm' }, headers);
+
+  beforeEach(() => {
+    kit.db.close();
+    kit = makeKit(ENV);
+  });
+
+  it('options: chưa có mã → passcode false; có mã → true; thiếu khoá hoặc tắt bằng env → không dùng được', async () => {
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: false });
+    expect((await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).status).toBe(201);
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true });
+    expect((await login('123456')).status).toBe(200);
+
+    kit.db.close();
+    kit = makeKit({ ...ENV, AIOS_PASSCODE_LOGIN: '0' });
+    const list = await (await admin('/api/passcodes', 'GET')).json();
+    expect(list).toMatchObject({ available: false });
+    expect((await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).status).toBe(400);
+
+    kit.db.close();
+    kit = makeKit({ AIOS_PUBLIC_URL: PUBLIC });
+    expect((await (await admin('/api/passcodes', 'GET')).json()).available).toBe(false);
+  });
+
+  it('đúng mã → phiên thành viên, /me method passcode; sai mã → 401; mã chỉ lưu dạng HMAC', async () => {
+    await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: ' 123456 ' });
+    const stored = kit.db.prepare('SELECT code_hash FROM auth_passcodes').get() as { code_hash: string };
+    expect(stored.code_hash).not.toContain('123456');
+    expect(stored.code_hash).toMatch(/^[0-9a-f]{64}$/);
+
+    const bad = await login('654321');
+    expect(bad.status).toBe(401);
+    expect(await bad.json()).toMatchObject({ code: 'invalid_code' });
+
+    const ok = await login('123456');
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ ok: true, next: '/crm' });
+    const cookie = `aios_session=${cookieOf(ok, 'aios_session')}`;
+    const me = await (await req('/api/auth/me', { headers: { ...TUNNEL, cookie } })).json();
+    expect(me).toMatchObject({ user: { kind: 'person', name: 'Lan', role: 'member', email: null }, local: false, method: 'passcode' });
+    // Thành viên không vào được trang quản lý mã.
+    expect((await req('/api/passcodes', { headers: { ...TUNNEL, cookie } })).status).toBe(403);
+    // Không bao giờ hỏi GenBot cho phiên mã, kể cả quá 5 phút.
+    kit.clock.t += 10 * 60_000;
+    expect((await req('/api/auth/me', { headers: { ...TUNNEL, cookie } })).status).toBe(200);
+    expect(kit.calls.length).toBe(0);
+  });
+
+  it('next lạ bị lọc về /; thiếu Origin qua tunnel bị chặn (CSRF)', async () => {
+    await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' });
+    const r = await post('/api/auth/passcode', { code: '123456', next: '//evil.com' });
+    expect((await r.json()).next).toBe('/');
+    const noOrigin = await req('/api/auth/passcode', { method: 'POST', headers: { ...TUNNEL, 'content-type': 'application/json' }, body: JSON.stringify({ code: '123456' }) });
+    expect(noOrigin.status).toBe(403);
+  });
+
+  it('sai 5 lần từ một IP → 429 kể cả khi sau đó nhập đúng; IP khác vẫn thử được; hết 15 phút thì mở lại', async () => {
+    await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' });
+    for (let i = 0; i < 5; i++) expect((await login(`00000${i}`, fromIp('198.51.100.1'))).status).toBe(401);
+    const blocked = await login('123456', fromIp('198.51.100.1'));
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toMatchObject({ code: 'rate_limited' });
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect((await login('123456', fromIp('198.51.100.2'))).status).toBe(200);
+    kit.clock.t += 15 * 60_000 + 1;
+    expect((await login('123456', fromIp('198.51.100.1'))).status).toBe(200);
+  });
+
+  it('sai 20 lần cộng dồn từ nhiều IP → khoá đăng nhập bằng mã cho mọi IP', async () => {
+    await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' });
+    for (let i = 0; i < 20; i++) await login('999999', fromIp(`203.0.113.${i}`));
+    expect((await login('123456', fromIp('192.0.2.77'))).status).toBe(429);
+  });
+
+  it('quản trị: trùng mã, mã ngắn; đổi vai trò cập nhật phiên; tắt/đổi mã/xoá → đăng xuất người đó', async () => {
+    expect(await (await admin('/api/passcodes', 'POST', { name: 'X', role: 'member', code: '12345' })).json()).toMatchObject({ code: 'weak' });
+    const created = await (await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).json();
+    expect(created.item).toMatchObject({ name: 'Lan', role: 'member', enabled: true, sessions: 0, lastUsedAt: null });
+    expect(created.item).not.toHaveProperty('code');
+    expect(await (await admin('/api/passcodes', 'POST', { name: 'Minh', role: 'member', code: '123456' })).json()).toMatchObject({ code: 'duplicate' });
+
+    const id = created.item.id as number;
+    const sess = async () => `aios_session=${cookieOf(await login('123456'), 'aios_session')}`;
+    const meOf = (cookie: string) => req('/api/auth/me', { headers: { ...TUNNEL, cookie } });
+
+    let cookie = await sess();
+    const listed = await (await admin('/api/passcodes', 'GET')).json();
+    expect(listed.items[0]).toMatchObject({ id, sessions: 1 });
+    await admin(`/api/passcodes/${id}`, 'PATCH', { role: 'admin', name: 'Chị Lan' });
+    expect(await (await meOf(cookie)).json()).toMatchObject({ user: { role: 'admin', name: 'Chị Lan' } });
+
+    await admin(`/api/passcodes/${id}`, 'PATCH', { enabled: false });
+    expect((await meOf(cookie)).status).toBe(401);
+    expect((await login('123456')).status).toBe(403); // không còn mã nào bật
+    await admin(`/api/passcodes/${id}`, 'PATCH', { enabled: true });
+
+    cookie = await sess();
+    await admin(`/api/passcodes/${id}`, 'PATCH', { code: '777777' });
+    expect((await meOf(cookie)).status).toBe(401);
+    expect((await login('123456')).status).toBe(401);
+
+    cookie = `aios_session=${cookieOf(await login('777777'), 'aios_session')}`;
+    expect((await admin(`/api/passcodes/${id}`, 'DELETE')).status).toBe(200);
+    expect((await meOf(cookie)).status).toBe(401);
+    expect((await admin(`/api/passcodes/${id}`, 'DELETE')).status).toBe(404);
+  });
+
+  it('đăng xuất phiên mã không gọi GenBot', async () => {
+    await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' });
+    const cookie = `aios_session=${cookieOf(await login('123456'), 'aios_session')}`;
+    const out = await req('/api/auth/logout', { method: 'POST', headers: { ...ORIGIN, cookie } });
+    expect(out.status).toBe(200);
+    expect(kit.calls.length).toBe(0);
+    expect((await req('/api/auth/me', { headers: { ...TUNNEL, cookie } })).status).toBe(401);
   });
 });

@@ -37,7 +37,7 @@ const MARKETING = `## Marketing
 | Dream 100 | /dream | Kênh mẫu (dream_channels), video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas), kịch bản (dream_scripts) |
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
 | AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
-| Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels, xong ghi content_create source studio-job |
+| Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels (mẫu Flow: MCP flow theo plan; mẫu Viral Shorts vp…: đóng vai master prompt lấy bằng studio_template_get, ý tưởng gửi qua studio_job_update ideas, ảnh/video bằng MCP flow), xong ghi content_create source studio-job |
 
 ### Quy trình tạo nội dung (bắt buộc theo thứ tự)
 0. Với video: marketing_workspace → chọn brand cụ thể → video_context → soạn kịch bản → video_brief_create. Hồ sơ và tài liệu của brand là nguồn sản xuất. Không áp bộ trụ mặc định Tony hoặc bài học chung sang brand khác nếu chưa đối chiếu.

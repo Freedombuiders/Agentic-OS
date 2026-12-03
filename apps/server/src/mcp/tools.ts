@@ -16,7 +16,10 @@ import { applyBotUpdate, getJob as getStudioJob, listJobs as listStudioJobs } fr
 import { listTemplates as listStudioTemplates, templateDetail as studioTemplateDetail } from '../studio/templates.js';
 import { StudioError } from '../studio/errors.js';
 import { ghostStyleBrief } from '../studio/ghost.js';
+import { flowTemplateForBot } from '../studio/flow-templates.js';
+import { viralTemplateForBot } from '../studio/viral.js';
 import { KANE_TOOLS } from '../kane/tools.js';
+import { AUDIT_TOOLS } from '../marketing/audit/tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
@@ -153,20 +156,26 @@ export const TOOLS: Tool[] = [
     async (ctx, a) => {
       const job = getStudioJob(ctx, a.id);
       const d = await studioTemplateDetail(job.kind, job.templateRef);
-      const next = job.kind === 'ghost'
+      const next = job.kind === 'viral'
+        ? `studio_template_get {kind:"viral", ref:"${job.templateRef}"} lấy nguyên văn master prompt → studio_job_update {status:"working"} → bước ý tưởng: studio_job_update {ideas:[…], status: ideaPick "ask" ? "review" (chờ anh chọn) : "working" (tự chọn)} → gói sản xuất vào projectDir/package.md → ảnh Flow → studio_job_update {status:"review"} hỏi duyệt ảnh → video Flow → flow_assemble → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
+        : job.kind === 'flow'
+        ? 'mcp__flow__flow_status → studio_job_update {status:"working"} → chạy từng node theo template.plan (ảnh trước, flow_generate + flow_wait) → studio_job_update {status:"review", note: các ảnh} và hỏi anh duyệt trước khi tạo video → tạo video → flow_assemble → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.'
+        : job.kind === 'ghost'
         ? `Skill ghost-editor: đọc SKILL.md + README/SYSTEM của kiểu, làm trong projectDir (${job.projectDir}) → studio_job_update {status:"working"} → chỗ cần anh duyệt: studio_job_update {status:"review", note, outputPath bản xem thử} rồi hỏi trong chat → bản cuối: studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
         : job.kind === 'motion'
         ? 'Chia nội dung theo ô của mẫu (rewrite_script nếu cần) → mcp__lumreels__create_video → studio_job_update {engineJobId, status:"working"} → dựng xong thì studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.'
         : 'mcp__lumreels__edit_video với sourcePath + style → studio_job_update {engineJobId, status:"working"} → get_edit tới khi xong → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.';
       return {
         job,
-        template: d ? { name: d.template.name, kind: d.template.kind, ref: d.template.ref, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.summary, ...(job.kind === 'ghost' ? ghostStyleBrief(job.templateRef) : {}) } : null,
+        template: job.kind === 'flow' ? flowTemplateForBot(job.templateRef)
+          : job.kind === 'viral' ? viralTemplateForBot(job.templateRef, false)
+          : d ? { name: d.template.name, kind: d.template.kind, ref: d.template.ref, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.summary, ...(job.kind === 'ghost' ? ghostStyleBrief(job.templateRef) : {}) } : null,
         next,
       };
     }),
 
   tool('studio_job_update',
-    'Video Studio: báo tiến độ một việc dựng video cho chủ. Gọi NGAY sau create_video/edit_video với engineJobId + status "working"; khi dựng xong với status "done" + outputPath (đường dẫn MP4 có thật trên máy); khi bị chặn với status "error" + error; khi cần chủ quyết với status "review" + note rồi hỏi trong chat. Sau content_create gọi lại với contentId.',
+    'Video Studio: báo tiến độ một việc dựng video cho chủ. Gọi NGAY sau create_video/edit_video với engineJobId + status "working"; khi dựng xong với status "done" + outputPath (đường dẫn MP4 có thật trên máy); khi bị chặn với status "error" + error; khi cần chủ quyết với status "review" + note rồi hỏi trong chat. Sau content_create gọi lại với contentId. Việc viral: gửi danh sách ý tưởng bằng ideas (mỗi ý một chuỗi "tên — hook") để chủ chọn ở AIOS.',
     studioJobUpdateSchema.extend({ id: z.string().min(1).max(40) }),
     async (ctx, a) => {
       const { id, ...patch } = a;
@@ -180,7 +189,7 @@ export const TOOLS: Tool[] = [
       .map((j) => ({ id: j.id, batchId: j.batchId, kind: j.kind, title: j.title, templateRef: j.templateRef, templateName: j.templateName, status: j.status, error: j.error, outputPath: j.outputPath, contentId: j.contentId, updatedAt: j.updatedAt }))),
 
   tool('studio_templates',
-    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
+    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel; flow: 77 mẫu quy trình Google Flow — ảnh tư liệu → ảnh AI → video, chạy bằng MCP flow; viral: 389 master prompt video viral ngắn theo ngách — động vật, giả tưởng, hài, ASMR…, ref vp002 hoặc mã VP2). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
     z.object({ kind: studioKindSchema.optional(), category: z.string().max(30).optional(), q: z.string().max(100).optional(), limit: z.number().int().min(1).max(60).default(20) }),
     async (_ctx, a) => {
       const q = (a.q ?? '').toLowerCase();
@@ -190,14 +199,17 @@ export const TOOLS: Tool[] = [
     }),
 
   tool('studio_template_get',
-    'Video Studio: chi tiết một mẫu: mô tả, hợp nội dung nào, các ô nội dung (tên, bắt buộc, giới hạn) và thời lượng gốc. Gọi trước khi chia kịch bản theo ô của mẫu.',
+    'Video Studio: chi tiết một mẫu: mô tả, hợp nội dung nào, các ô nội dung (tên, bắt buộc, giới hạn) và thời lượng gốc. Gọi trước khi chia kịch bản theo ô của mẫu. Mẫu flow (ref qt01…qt77 hoặc mã QT1, GENIE1): guidance là kế hoạch chạy từng node bằng MCP flow (flow_generate) kèm prompt gốc — dùng được cả khi chủ nhờ làm video theo mẫu ngay trong chat. Mẫu viral (ref vp002… hoặc mã VP2): trả kế hoạch (plan) + NGUYÊN VĂN master prompt (prompt) để bot đóng vai.',
     z.object({ kind: studioKindSchema, ref: z.string().min(1).max(120) }),
     async (_ctx, a) => {
+      const flow = a.kind === 'flow' ? flowTemplateForBot(a.ref) : a.kind === 'viral' ? viralTemplateForBot(a.ref, true) : null;
+      if (flow) return flow;
       const d = await studioTemplateDetail(a.kind, a.ref);
       if (!d) throw new StudioError('Không thấy mẫu này.', 404);
       return { kind: d.template.kind, ref: d.template.ref, name: d.template.name, summary: d.summary, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.guidance };
     }),
   ...KANE_TOOLS,
+  ...AUDIT_TOOLS,
   ...FLOW_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,

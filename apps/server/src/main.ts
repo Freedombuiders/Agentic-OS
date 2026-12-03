@@ -17,6 +17,7 @@ const { youtubeFeature } = await import('./marketing/youtube/feature.js');
 const { instagramFeature } = await import('./marketing/instagram/feature.js');
 const { analysisFeature } = await import('./marketing/analysis/feature.js');
 const { channelFeature } = await import('./marketing/channel/feature.js');
+const { contentAuditFeature } = await import('./marketing/audit/feature.js');
 const { brainFeature } = await import('./brain/feature.js');
 const { learnFeature } = await import('./learn/feature.js');
 const { genbotFeature } = await import('./genbot/supervisor.js');
@@ -49,6 +50,7 @@ serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => console.log(`AIOS
 // Tiến trình nền của từng tính năng: bật sau khi server lên, tắt gọn khi nhận SIGINT/SIGTERM.
 const features = [genbotFeature, zaloFeature, dreamFeature, marketingFeature, insightsFeature, analysisFeature, channelFeature, youtubeFeature, brainFeature, learnFeature, mcpFeature, studioFeature, flowFeature, jarvisFeature];
 features.push(instagramFeature);
+features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp

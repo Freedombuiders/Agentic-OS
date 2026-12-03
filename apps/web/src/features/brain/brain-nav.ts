@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 
-export const BRAIN_TABS = ['notes', 'graph', 'folders', 'memory'] as const
+export const BRAIN_TABS = ['notes', 'business', 'graph', 'folders', 'memory'] as const
 export type BrainTab = (typeof BRAIN_TABS)[number]
 
 /** Điều hướng bằng tham số URL: tab, folder (id thư mục), note (đường dẫn ghi chú). */
@@ -29,9 +29,9 @@ export function useBrainNav() {
   )
   return {
     tab, folder, note,
-    goTab: (t: BrainTab) => patch({ tab: t === 'notes' ? null : t }),
+    goTab: (t: BrainTab) => patch({ tab: t === 'notes' ? null : t, view: null, step: null }),
     setFolder: (id: string) => patch({ folder: id, note: null }),
-    openNote: (folderId: string, path: string) => patch({ tab: null, folder: folderId, note: path }),
+    openNote: (folderId: string, path: string) => patch({ tab: null, folder: folderId, note: path, view: null, step: null }),
     closeNote: () => patch({ note: null }),
   }
 }

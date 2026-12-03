@@ -1,55 +1,21 @@
 // Tổng quan Social Analytics cho một kênh (bố cục học từ Freedom OS /social).
 import { Link } from 'react-router'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { Loader2, Sparkles } from 'lucide-react'
 import type { ChannelDashboard, MktPost } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { marketingI18n } from '@/i18n/marketing'
 import { useChannelDashboard, useChannelStrip, useRunAnalyst, dashDays, dayLabel } from './channel-api'
 import { ChannelStrip } from './channel-strip'
 import { BarRow, Empty, Funnel, HeatGrid, KpiCard, Mix, PostMini, SectionCard, VerdictTag, mult, pct1 } from './overview-parts'
+import { PerformanceCharts, RecentVideos } from './overview-charts'
 import { ErrorCard, PlatformAvatar } from './mkt-common'
 import { PlatformBadge, postTitle, postTypeLabel } from './post-ui'
 import { fmtAgo, fmtCompact, fmtDateTime, fmtInt, useInsightsStatus, usePosts } from './marketing-api'
 
 const LOOKBACK_FROM = new Date(new Date().setHours(0, 0, 0, 0) - 100 * 86400000).toISOString()
-const reachCfg = (label: string): ChartConfig => ({ reach: { label, color: 'var(--primary)' } })
-const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`
-
-function DailyChart({ data, kind, label }: { data: Array<{ day: string; v: number | null }>; kind: 'reach' | 'follows'; label?: string }) {
-  const t = marketingI18n.useT()
-  const resolvedLabel = label ?? t('overview.kpi.reach')
-  const folCfg = { newFollows: { label: t('overview.daily.newFollowers'), color: 'var(--primary)' } } satisfies ChartConfig
-  if (!data.some((d) => d.v !== null)) return <Empty>{t('overview.daily.empty')}</Empty>
-  const rows = data.map((d) => ({ day: d.day, [kind === 'reach' ? 'reach' : 'newFollows']: d.v }))
-  const common = (
-    <>
-      <CartesianGrid vertical={false} />
-      <XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={24} tickFormatter={dm} />
-      <YAxis width={40} tickLine={false} axisLine={false} tickFormatter={(v: number) => fmtCompact(v)} />
-      <ChartTooltip cursor={{ strokeOpacity: 0.3 }} content={<ChartTooltipContent labelFormatter={(l) => t('overview.daily.dayLabel', { dm: dm(String(l)) })} />} />
-    </>
-  )
-  return (
-    <div role="img" aria-label={kind === 'reach' ? t('overview.daily.ariaReach', { label: resolvedLabel.toLowerCase() }) : t('overview.daily.ariaFollows')}>
-      <ChartContainer config={kind === 'reach' ? reachCfg(resolvedLabel) : folCfg} className="h-52 w-full">
-        {kind === 'reach' ? (
-          <AreaChart data={rows} margin={{ left: 0, right: 8, top: 4 }}>{common}
-            <Area isAnimationActive={false} dataKey="reach" type="monotone" stroke="var(--color-reach)" fill="var(--color-reach)" fillOpacity={0.18} strokeWidth={2} dot={false} connectNulls={false} />
-          </AreaChart>
-        ) : (
-          <BarChart data={rows} margin={{ left: 0, right: 8, top: 4 }}>{common}
-            <Bar isAnimationActive={false} dataKey="newFollows" fill="var(--color-newFollows)" radius={[3, 3, 0, 0]} />
-          </BarChart>
-        )}
-      </ChartContainer>
-    </div>
-  )
-}
 
 function Hero({ d, days }: { d: ChannelDashboard; days: number }) {
   const t = marketingI18n.useT()
@@ -172,9 +138,9 @@ function Body({ d, cur, days, yt, open, posts, notConnected }: { d: ChannelDashb
       <Hero d={d} days={days} />
       {yt ? <p className="rounded-[10px] border bg-muted/40 p-2.5 text-sm text-muted-foreground">{t('overview.ytBanner', { note: cov.note })}</p> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">{d.kpis.map((k) => <KpiCard key={k.key} k={k} yt={yt} hint={k.key === 'followers' && k.extra !== null ? t('common.inDays', { days: dl }) : undefined} />)}</div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <SectionCard title={views ? t('overview.viewsPerDay') : t('overview.reachPerDay')} description={t('common.lastPeriod', { days: dl })}><DailyChart kind="reach" label={views ? t('overview.kpi.views') : t('overview.kpi.reach')} data={d.reachDaily.map((x) => ({ day: x.day, v: x.reach }))} /></SectionCard>
-        <SectionCard title={t('overview.newFollowsPerDay')} description={d.followsDaily.some((x) => x.newFollows !== null) ? undefined : t('overview.noDailyForChannel')}><DailyChart kind="follows" data={d.followsDaily.map((x) => ({ day: x.day, v: x.newFollows }))} /></SectionCard>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2 [&>*]:h-full"><PerformanceCharts d={d} views={views} open={open} description={t('common.lastPeriod', { days: dl })} /></div>
+        <RecentVideos d={d} open={open} />
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <SectionCard title={t('overview.funnelTitle')} description={t('overview.funnelDesc')}><Funnel steps={d.funnel} /></SectionCard>

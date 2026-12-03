@@ -1,6 +1,8 @@
 // Lời giao việc cho bot GenBot. Bot chỉ cần mã việc: chi tiết nội dung lấy bằng mcp__aios__studio_job_get.
 import type { StudioJob, StudioKind } from '@aios/shared';
 import { GHOST_VENV, ghostSkillPath, ghostStyleBrief } from './ghost.js';
+import { findFlowTemplate, flowBlocker } from './flow-templates.js';
+import { ENGINE_LABEL, findViral } from './viral.js';
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -11,12 +13,55 @@ function jobLine(j: StudioJob): string {
   else if (j.kind === 'ghost') {
     const g = ghostStyleBrief(j.templateRef);
     parts.push(`gọi kiểu: "${g.call}"`, g.recipe ?? `preset ${g.preset}`, `lời nói: ${j.lang}`, `thư mục dự án: ${j.projectDir}`);
+  } else if (j.kind === 'flow') {
+    const t = findFlowTemplate(j.templateRef);
+    parts.splice(1, 1, `mẫu Flow ${t?.code ?? j.templateRef} (${j.templateRef}) "${clip(j.templateName, 40)}"`);
+    parts.push(`${Object.keys(j.inputs).length} đầu vào`);
+  } else if (j.kind === 'viral') {
+    const t = findViral(j.templateRef);
+    parts.splice(1, 1, `master prompt ${t?.code ?? j.templateRef} (${j.templateRef}) "${clip(j.templateName, 40)}"`);
+    parts.push(`${j.durationS} giây`, j.ratio, `ngôn ngữ ${j.lang}`, j.ideaPick === 'ask' ? 'anh chọn ý tưởng' : 'bot tự chọn ý tưởng', `thư mục dự án: ${j.projectDir}`);
   } else parts.push(j.ratio);
   if (j.brandId) parts.push(`brand ${j.brandId}`);
   return `- ${parts.join(' · ')}`;
 }
 
-const KIND_LABEL: Record<StudioKind, string> = { motion: 'dựng video từ mẫu', edit: 'edit video tự quay', ghost: 'edit clip thành reel bằng Talking Head Editor' };
+const KIND_LABEL: Record<StudioKind, string> = {
+  motion: 'dựng video từ mẫu', edit: 'edit video tự quay', ghost: 'edit clip thành reel bằng Talking Head Editor', flow: 'làm video theo mẫu quy trình Google Flow',
+  viral: 'làm video viral ngắn theo master prompt (Viral Shorts)',
+};
+
+function flowSteps(jobs: StudioJob[]): string[] {
+  const warn = jobs.map((j) => { const t = findFlowTemplate(j.templateRef); return t ? flowBlocker(t) : null; }).find(Boolean);
+  return [
+    '1) mcp__aios__studio_job_get {id}: đầu vào chủ đưa (job.inputs: khoá → đường dẫn ảnh/clip hoặc chữ), nội dung thêm (content, note) và template.plan = kế hoạch chạy từng node của mẫu (công cụ flow-mcp + prompt gốc).',
+    '2) mcp__flow__flow_status: đã đăng nhập Flow, có dự án mở, còn credit. Chưa sẵn sàng thì studio_job_update {id, status:"error", error:"<lý do>"} và dừng (anh mở Video Studio › Flow Studio › Kết nối).',
+    '   Có brandId: mcp__aios__video_context để lấy giọng văn/CTA. Có nhân vật nói: mcp__aios__flow_voice_presets trước khi viết cảnh.',
+    '3) NGAY khi bắt đầu: studio_job_update {id, status:"working", note:"đang tạo ảnh"}. Chạy các node theo đúng thứ tự trong plan: ảnh (Nano Banana, 0 credit) trước, gom các cảnh độc lập vào một lần flow_generate; flow_wait tới khi xong. Lưu bảng nX → file.',
+    '4) Tạo xong ảnh: studio_job_update {id, status:"review", note:"<đường dẫn các ảnh>"} rồi hỏi anh duyệt ảnh trong chat TRƯỚC khi tạo video (video tốn credit Flow). Anh OK thì tạo các node video theo plan (max_credits giữ mặc định).',
+    '5) Ghép: mcp__flow__flow_assemble các clip theo thứ tự node video (thêm nhạc/giọng nếu việc ghi). Xong: studio_job_update {id, status:"done", outputPath:<MP4>, note}.',
+    '6) BẮT BUỘC mcp__aios__content_create với source {kind:"studio-job", ref:<mã việc>}, format "video-ngan", hook thật, assets gồm MP4; rồi mcp__aios__studio_job_update {id, contentId}.',
+    '   Clip đã tạo mà chưa tải về: flow_download (miễn phí), KHÔNG tạo lại. Clip lỗi: flow_retry. Node Motion Control (fal.ai) Flow không làm được: hỏi anh trước khi thay.',
+    ...(warn ? [`   Lưu ý mẫu này: ${warn}`] : []),
+  ];
+}
+
+function viralSteps(jobs: StudioJob[]): string[] {
+  const engines = [...new Set(jobs.map((j) => findViral(j.templateRef)?.engine).filter((e) => e && e !== 'veo' && e !== 'other'))].map((e) => ENGINE_LABEL[e!]);
+  return [
+    '1) mcp__aios__studio_job_get {id}: chủ đề/hướng (content), ngôn ngữ (lang), khung, thời lượng, ideaPick, projectDir, yêu cầu thêm (note). Rồi mcp__aios__studio_template_get {kind:"viral", ref:<templateRef>}: kế hoạch (plan) + NGUYÊN VĂN master prompt (prompt). Đọc hết prompt.',
+    '2) mcp__flow__flow_status: đã đăng nhập Flow, có dự án mở, còn credit. Chưa sẵn sàng thì vẫn làm bước 3–4 (không tốn gì), tới bước ảnh thì studio_job_update {id, status:"error", error:"<lý do>"} (anh mở Video Studio › Flow Studio › Kết nối). Có brandId: mcp__aios__video_context.',
+    '3) Đóng vai master prompt. studio_job_update {id, status:"working", note:"đang nghĩ ý tưởng"}. Làm bước ý tưởng của prompt (thường là 10 ý tưởng) theo chủ đề/ngôn ngữ của việc.',
+    '   ideaPick "ask": studio_job_update {id, status:"review", ideas:["<tên ngắn> — <hook>", …] (đúng thứ tự, mỗi ý một chuỗi, tiếng Việt nếu lang vi), note:"Chọn ý tưởng"} rồi DỪNG chờ: anh chọn ở AIOS (tin "Anh Hoàng chọn ý tưởng số N" sẽ tới luồng này) hoặc trả lời trong chat.',
+    '   ideaPick "auto": vẫn gửi ideas như trên nhưng giữ status "working", tự chọn ý mạnh nhất, ghi lý do vào note rồi làm tiếp.',
+    '4) Ý tưởng đã chọn → làm bước tiếp theo của prompt: prompt ảnh, prompt video từng cảnh, lời thoại/giọng, tiêu đề, caption, hashtag. Ghi vào <projectDir>/package.md (tạo thư mục nếu chưa có).',
+    '5) Ảnh: mcp__flow__flow_generate type "image", model "Nano Banana Pro", aspect theo job.ratio (0 credit), flow_wait. studio_job_update {id, status:"review", note:"<đường dẫn các ảnh>"} và hỏi anh duyệt ảnh TRƯỚC khi tạo video.',
+    '6) Anh OK: video bằng mcp__flow__flow_generate type "video", model "Omni 1.2 Flash", first_frame = ảnh đã duyệt, ≤ 15 giây mỗi clip (~3 credit/giây). Xong: mcp__flow__flow_assemble ghép theo thứ tự cảnh → studio_job_update {id, status:"done", outputPath:<MP4>, note}.',
+    '   BẮT BUỘC mcp__aios__content_create với source {kind:"studio-job", ref:<mã việc>}, format "video-ngan", hook = tiêu đề đã chọn, nội dung gồm caption + hashtag, assets gồm MP4; rồi studio_job_update {id, contentId}.',
+    ...(engines.length ? [`   Prompt viết cho ${engines.join(', ')}: chuyển sang Flow như plan dặn (giữ mô tả cảnh/chuyển động/âm thanh, bỏ cú pháp riêng của model đó).`] : []),
+    '   Clip đã tạo mà chưa tải về: flow_download (miễn phí), KHÔNG tạo lại. Clip lỗi: flow_retry.',
+  ];
+}
 
 function ghostSteps(): string[] {
   const S = ghostSkillPath();
@@ -48,6 +93,8 @@ export function buildStudioMessage(kind: StudioKind, jobs: StudioJob[], note: st
     'CÁCH LÀM (với từng việc, lần lượt từng việc một)',
   ];
   const steps = kind === 'ghost' ? ghostSteps()
+    : kind === 'flow' ? flowSteps(jobs)
+    : kind === 'viral' ? viralSteps(jobs)
     : kind === 'motion'
       ? [
           '1) mcp__aios__studio_job_get {id}: lấy nội dung, mẫu, ô nội dung, thời lượng.',
@@ -65,7 +112,7 @@ export function buildStudioMessage(kind: StudioKind, jobs: StudioJob[], note: st
           '4) Xong: mcp__aios__studio_job_update {id, status:"done", outputPath, note}.',
           '5) BẮT BUỘC mcp__aios__content_create với source {kind:"studio-job", ref:<mã việc>}, format "video-ngan", hook thật, assets gồm MP4; rồi mcp__aios__studio_job_update {id, contentId}.',
         ];
-  const n = kind === 'motion' ? 7 : kind === 'ghost' ? 7 : 6;
+  const n = kind === 'motion' || kind === 'ghost' || kind === 'flow' || kind === 'viral' ? 7 : 6;
   const tail = [
     `${n}) Bị chặn: studio_job_update {id, status:"error", error} nói rõ vì sao. Cần anh Hoàng quyết: studio_job_update {id, status:"review", note} rồi hỏi ngay trong luồng chat này.`,
     `${n + 1}) Không đăng bài khi anh Hoàng chưa bảo. Báo tiến độ ngắn trong luồng này.`,
@@ -83,7 +130,11 @@ export function buildReviseMessage(job: StudioJob, message: string): string {
     `Anh Hoàng muốn sửa video ${job.id} (mẫu ${job.templateRef} "${clip(job.templateName, 40)}"):`,
     message.trim(),
     '',
-    job.kind === 'ghost'
+    job.kind === 'viral'
+      ? 'Làm: đọc lại <projectDir>/package.md, sửa đúng phần anh nói (ý tưởng, prompt, ảnh hoặc clip), chỉ tạo lại cái cần sửa bằng MCP flow (video tốn credit thì hỏi anh nếu sửa nhiều), ghép lại bằng flow_assemble → studio_job_update {id, status:"review" kèm file xem thử, hoặc "done" kèm outputPath MP4, note}. Đang làm thì để status "working".'
+      : job.kind === 'flow'
+      ? 'Làm: mcp__aios__studio_job_get {id} xem lại plan, chỉ tạo lại node cần sửa bằng MCP flow (ảnh trước, video tốn credit thì hỏi anh nếu sửa nhiều), ghép lại bằng flow_assemble → studio_job_update {id, status:"review" kèm file xem thử, hoặc "done" kèm outputPath MP4, note}. Đang làm thì để status "working".'
+      : job.kind === 'ghost'
       ? 'Làm: theo skill ghost-editor, sửa reel.json / generator của reel trong projectDir (đổi theo lời anh, không làm lại từ đầu nếu không cần), build → finals.py preview (hoặc render nếu anh đã OK) → studio_job_update {id, status:"review" kèm outputPath bản xem thử, hoặc "done" kèm MP4 bản cuối, note}. Đang làm thì để status "working". Lời anh là "OK"/"được rồi" cho bản xem thử thì render bản cuối.'
       : job.kind === 'motion'
       ? 'Làm: mcp__aios__studio_job_get {id} xem lại, sửa cảnh rồi submit_scene → preview_job → render_job lại (hoặc dựng lại bản mới nếu cần), sau đó studio_job_update {id, status:"done", outputPath, note}. Đang làm thì để status "working".'

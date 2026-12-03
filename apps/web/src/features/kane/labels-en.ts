@@ -43,6 +43,8 @@ export const KANE_VIDEO_MODE_LABELS: Record<KaneVideoMode, string> = {
   studio: 'Video Studio (auto-built)',
   'self-shot': 'Self-shot · bot prepares scene & voice',
   flow: 'Google Flow via "Acts as me" bot',
+  ghost: 'Talking Head Editor · you upload footage',
+  viral: 'Viral Shorts (master prompt)',
   none: 'No video (text post)',
 }
 

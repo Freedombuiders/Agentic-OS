@@ -19,6 +19,7 @@ const SUBJECT_ROUTES: Partial<Record<RunTask['kind'], { to: string; labelKey: 'r
   'kane-produce': { to: '/content', labelKey: 'runs.subject.content' },
   'kane-review': { to: '/content', labelKey: 'runs.subject.content' },
   'kane-publish': { to: '/content', labelKey: 'runs.subject.content' },
+  'kane-formats': { to: '/content/format', labelKey: 'runs.subject.content' },
   'kane-ideas': { to: '/content', labelKey: 'runs.subject.content' },
   thumbnail: { to: '/thumbnails', labelKey: 'runs.subject.thumbnail' },
   jarvis: { to: '/jarvis', labelKey: 'runs.subject.jarvis' },

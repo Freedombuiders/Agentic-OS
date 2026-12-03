@@ -3,6 +3,7 @@
 // dream/feature.ts bật/tắt vòng này cùng lịch quét Dream, nên không có bộ hẹn giờ thứ hai trong main.ts.
 import type { Feature, ServerContext } from '../context.js';
 import { dispatchIdeas, type KaneDeps } from './jobs.js';
+import { tickKaneSchedule } from './schedule.js';
 import { seedKaneSkills } from './skills.js';
 import { getKaneSettings, KaneError } from './store.js';
 
@@ -39,6 +40,7 @@ export const kaneFeature: Feature = {
       } catch (e) {
         ctx.log(`kane: lịch ý tưởng lỗi: ${(e as Error).message}`);
       }
+      tickKaneSchedule(ctx).catch((e) => ctx.log(`kane: lịch đăng/số đo lỗi: ${(e as Error).message}`));
     }, 60_000);
     timer.unref();
   },

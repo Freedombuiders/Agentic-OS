@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { CheckCircle2, CircleHelp, Loader2, LockKeyhole, Plus, ShieldAlert, Terminal, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CheckCircle2, CircleHelp, Loader2, LockKeyhole, ShieldAlert, Terminal, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { HEADER_SUGGESTIONS, parsePaste, type ConnectionPerm, type PasteDraft, type ProbeResult } from '@aios/shared'
+import { parsePaste, type ConnectionPerm, type PasteDraft, type ProbeResult } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -10,12 +10,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { connectionsI18n } from '@/i18n/connections'
 import { useCatalog, useSignin, useCreateConnection, useProbe } from './api'
-import { PermPicker, SecretInput, Waiting } from './bits'
+import { fromKeyValueRows, KeyValueRows, PermPicker, SecretInput, toKeyValueRows, Waiting, type KeyValueRow } from './bits'
 import { useSignInPopup } from './use-sign-in-popup'
 
-interface Row { k: string; v: string }
-const toRows = (o: Record<string, string>): Row[] => Object.entries(o).map(([k, v]) => ({ k, v }))
-const fromRows = (r: Row[]) => Object.fromEntries(r.filter((x) => x.k.trim()).map((x) => [x.k.trim(), x.v]))
 const isHttp = (s: string) => /^https?:\/\//i.test(s.trim())
 
 export function AddByLinkDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -48,8 +45,8 @@ function Inner({ onClose }: { onClose: () => void }) {
   const [url, setUrl] = useState('')
   const [command, setCommand] = useState('')
   const [argsText, setArgsText] = useState('')
-  const [headers, setHeaders] = useState<Row[]>([])
-  const [env, setEnv] = useState<Row[]>([])
+  const [headers, setHeaders] = useState<KeyValueRow[]>([])
+  const [env, setEnv] = useState<KeyValueRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const popup = useSignInPopup(() => { toast.success(t('toast.connected')); onClose() })
   const seq = useRef(0)
@@ -66,7 +63,7 @@ function Inner({ onClose }: { onClose: () => void }) {
       setPendingId(null)
       if (!d) return
       setTransport(d.transport); setUrl(d.url); setCommand(d.command); setArgsText(d.args.join(' '))
-      setHeaders(toRows(d.headers)); setEnv(toRows(d.env))
+      setHeaders(toKeyValueRows(d.headers)); setEnv(toKeyValueRows(d.env))
       // Link trùng dịch vụ có sẵn: lấy tên trong danh mục (máy chủ cũng tự dùng mẫu đó).
       const known = d.transport === 'http' ? catalog.data?.connectors.find((c) => c.url && c.auth.type !== 'apikey' && c.url.replace(/\/+$/, '').toLowerCase() === d.url.replace(/\/+$/, '').toLowerCase()) : undefined
       if (!nameEdited.current) setName(known?.name ?? d.name)
@@ -95,14 +92,14 @@ function Inner({ onClose }: { onClose: () => void }) {
       signin.mutate(pendingId, { onSuccess: (r) => popup.start(pendingId, r.url), onError: (e) => setError(e.message) })
       return
     }
-    const hdr = fromRows(headers)
+    const hdr = fromKeyValueRows(headers)
     create.mutate(
       {
         name: name.trim() || undefined,
         perm,
         transport,
         ...(stdio
-          ? { command: command.trim(), args: argsText.trim() ? argsText.trim().split(/\s+/) : [], env: fromRows(env) }
+          ? { command: command.trim(), args: argsText.trim() ? argsText.trim().split(/\s+/) : [], env: fromKeyValueRows(env) }
           : { url: url.trim(), headers: hdr, ...(needKey && apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }),
       },
       {
@@ -188,12 +185,12 @@ function Inner({ onClose }: { onClose: () => void }) {
                 <>
                   <div className="space-y-1.5"><Label htmlFor="cmd">{t('link.command')}</Label><Input id="cmd" value={command} onChange={(e) => setCommand(e.target.value)} spellCheck={false} /></div>
                   <div className="space-y-1.5"><Label htmlFor="args">{t('link.args')}</Label><Input id="args" value={argsText} onChange={(e) => setArgsText(e.target.value)} spellCheck={false} /></div>
-                  <Rows label={t('link.envVars')} rows={env} onChange={setEnv} nameLabel={t('link.varName')} />
+                  <KeyValueRows label={t('link.envVars')} rows={env} onChange={setEnv} nameLabel={t('link.varName')} />
                 </>
               ) : (
                 <>
                   <div className="space-y-1.5"><Label htmlFor="url">{t('link.url')}</Label><Input id="url" value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} /></div>
-                  <Rows label={t('link.header')} rows={headers} onChange={setHeaders} nameLabel={t('link.headerName')} suggest />
+                  <KeyValueRows label={t('link.header')} rows={headers} onChange={setHeaders} nameLabel={t('link.headerName')} suggest />
                 </>
               )}
             </div>
@@ -226,25 +223,5 @@ function Line({ icon, text, muted }: { icon: React.ReactNode; text: string; mute
     <p className={`flex items-start gap-2 text-sm ${muted ? 'text-muted-foreground' : ''}`}>
       <span className="mt-0.5 shrink-0 [&>svg]:size-4" aria-hidden>{icon}</span>{text}
     </p>
-  )
-}
-
-function Rows({ label, rows, onChange, nameLabel, suggest }: { label: string; rows: Row[]; onChange: (r: Row[]) => void; nameLabel: string; suggest?: boolean }) {
-  const t = connectionsI18n.useT()
-  const listId = useId()
-  const set = (i: number, p: Partial<Row>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {suggest ? <datalist id={listId}>{HEADER_SUGGESTIONS.map((h) => <option key={h} value={h} />)}</datalist> : null}
-      {rows.map((r, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <Input list={suggest ? listId : undefined} value={r.k} onChange={(e) => set(i, { k: e.target.value })} placeholder={nameLabel} className="min-w-0 flex-1" spellCheck={false} autoComplete="off" />
-          <div className="min-w-0 flex-1"><SecretInput value={r.v} onChange={(v) => set(i, { v })} placeholder={t('link.value')} /></div>
-          <Button type="button" variant="ghost" size="icon" aria-label={t('link.removeRow')} onClick={() => onChange(rows.filter((_, j) => j !== i))}><X aria-hidden /></Button>
-        </div>
-      ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { k: '', v: '' }])}><Plus aria-hidden />{t('link.addRow')}</Button>
-    </div>
   )
 }

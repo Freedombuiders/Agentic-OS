@@ -205,7 +205,8 @@ describe('connections', () => {
     const app = new Hono();
     app.route('/api/connections', connectionsRoutes(ctx));
     const cat = await (await app.request('/api/connections/catalog')).json() as any;
-    expect(cat.connectors.length).toBe(17);
+    expect(cat.connectors.length).toBe(27);
+    expect(cat.connectors.map((x: any) => x.id)).toEqual(expect.arrayContaining(['shopify', 'amazon-sp', 'amazon-ads', 'woocommerce', 'square', 'klaviyo', 'wix', 'etsy']));
     const bad = await app.request('/api/connections', { method: 'POST', headers: J, body: JSON.stringify({ connectorId: 'nope' }) });
     expect(bad.status).toBe(400);
     const c = await (await app.request('/api/connections', { method: 'POST', headers: J, body: JSON.stringify({ connectorId: 'context7' }) })).json() as any;
@@ -243,5 +244,38 @@ describe('connections', () => {
     const r = await svc.create({ connectorId: 'rocket' });
     expect(r.connection.status).toBe('ok');
     expect(r.connection.savedFields).toContain('token');
+  });
+
+  it('sửa kết nối tự thêm: giữ giá trị bí mật khi để trống, cập nhật apiKey/url/headers/env', async () => {
+    const { svc, f } = setup({ goodKey: 'secret_v1' });
+    const created = await svc.create({ url: 'https://mcp.custom.dev/mcp', apiKey: 'secret_v1', headers: { 'X-Tenant': 't1' } });
+    expect(created.connection.savedFields).toEqual(expect.arrayContaining(['apiKey', 'header:X-Tenant']));
+
+    // Giữ header cũ khi gửi giá trị rỗng, đồng thời thêm header mới và đổi URL.
+    const updated = await svc.update(created.connection.id, {
+      url: 'https://mcp.custom.dev/v2',
+      headers: { 'X-Tenant': '', 'X-Extra': 'ok' },
+    });
+    expect(updated.url).toBe('https://mcp.custom.dev/v2');
+    const lastList = f.log.filter((l) => l.op === 'list').at(-1)!;
+    expect(lastList.target.headers).toMatchObject({ Authorization: 'Bearer secret_v1', 'X-Tenant': 't1', 'X-Extra': 'ok' });
+
+    // Đổi apiKey mới.
+    f.pool.listTools = async (t) => {
+      f.log.push({ op: 'list', target: t });
+      if (t.headers?.Authorization !== 'Bearer secret_v2') throw new McpHttpError('no', 401);
+      return { serverName: '', tools: [tool('search')] };
+    };
+    const rekeyed = await svc.update(created.connection.id, { apiKey: 'secret_v2' });
+    expect(rekeyed.status).toBe('ok');
+    expect(f.log.filter((l) => l.op === 'list').at(-1)!.target.headers?.Authorization).toBe('Bearer secret_v2');
+  });
+
+  it('Shopify yêu cầu Access Token hoặc cặp Client ID + Secret', async () => {
+    const { svc } = setup();
+    await expect(svc.create({ connectorId: 'shopify', fields: { domain: 'demo.myshopify.com' } })).rejects.toThrow(/Access Token|Client ID/);
+    const ok = await svc.create({ connectorId: 'shopify', fields: { domain: 'demo.myshopify.com', access_token: 'shpat_123' } });
+    expect(ok.connection.status).toBe('ok');
+    expect(ok.connection.savedFields).toEqual(expect.arrayContaining(['domain', 'access_token']));
   });
 });

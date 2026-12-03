@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
-import { Eye, EyeOff, KeyRound, Loader2, Terminal, TriangleAlert, Unlock, Zap } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Loader2, Plus, Terminal, TriangleAlert, Unlock, X, Zap } from 'lucide-react'
 import {
-  CONNECTION_PERMS,
+  CONNECTION_PERMS, HEADER_SUGGESTIONS,
   type ConnectionPerm, type ConnectionStatus, type ConnectorTemplate,
 } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -52,6 +53,7 @@ export function PermBadge({ perm }: { perm: ConnectionPerm }) {
 
 export function AuthBadge({ t: tpl }: { t: ConnectorTemplate }) {
   const tr = connectionsI18n.useT()
+  if (tpl.transport === 'stdio' && tpl.auth.type === 'apikey') return <Badge variant="outline"><KeyRound aria-hidden />{tr('auth.localKey')}</Badge>
   if (tpl.transport === 'stdio') return <Badge variant="outline"><Terminal aria-hidden />{tr('auth.local')}</Badge>
   if (tpl.auth.type === 'oauth') return <Badge variant="secondary"><Zap aria-hidden />{tr('auth.oauth')}</Badge>
   if (tpl.auth.type === 'apikey') return <Badge variant="outline"><KeyRound aria-hidden />{tr('auth.apikey')}</Badge>
@@ -114,12 +116,69 @@ export function SecretInput({
       />
       {secret ? (
         <button
-          type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('secret.hide') : t('secret.show')}
+          type="button" onClick={() => setShow((s) => !s)} aria-pressed={show} aria-label={show ? t('secret.hide') : t('secret.show')}
           className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
         >
           {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
       ) : null}
+    </div>
+  )
+}
+
+export interface KeyValueRow { k: string; v: string }
+export const toKeyValueRows = (o: Record<string, string>): KeyValueRow[] => Object.entries(o).map(([k, v]) => ({ k, v }))
+export const fromKeyValueRows = (r: KeyValueRow[]) => Object.fromEntries(r.filter((x) => x.k.trim()).map((x) => [x.k.trim(), x.v]))
+
+export function KeyValueRows({
+  label, rows, onChange, nameLabel, suggest, savedKeys,
+}: {
+  label: string
+  rows: KeyValueRow[]
+  onChange: (r: KeyValueRow[]) => void
+  nameLabel: string
+  suggest?: boolean
+  savedKeys?: ReadonlySet<string>
+}) {
+  const t = connectionsI18n.useT()
+  const listId = useId()
+  const set = (i: number, p: Partial<KeyValueRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      {suggest ? <datalist id={listId}>{HEADER_SUGGESTIONS.map((h) => <option key={h} value={h} />)}</datalist> : null}
+      {rows.map((r, i) => {
+        const isSaved = !!savedKeys?.has(r.k.trim())
+        return (
+          <div key={i} className="flex items-center gap-2">
+            <Input
+              list={suggest ? listId : undefined}
+              value={r.k}
+              onChange={(e) => set(i, { k: e.target.value })}
+              placeholder={nameLabel}
+              className="min-w-0 flex-1"
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <div className="min-w-0 flex-1">
+              <SecretInput
+                value={r.v}
+                onChange={(v) => set(i, { v })}
+                placeholder={isSaved ? t('sheet.savedKeepPlaceholder') : t('link.value')}
+              />
+            </div>
+            <Button
+              type="button" variant="ghost" size="icon" aria-label={t('link.removeRow')}
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            >
+              <X aria-hidden />
+            </Button>
+          </div>
+        )
+      })}
+      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { k: '', v: '' }])}>
+        <Plus aria-hidden />{t('link.addRow')}
+      </Button>
     </div>
   )
 }

@@ -672,6 +672,7 @@ export const dreamI18n = createI18n({
   'scripts.editor.rewriteBtn': { en: 'Rewrite', vi: 'Viết lại' },
 
   // Video card
+  'videoCard.selectAria': { en: 'Select "{title}"', vi: 'Chọn "{title}"' },
   'videoCard.openAria': {
     en: 'Open analysis for video {title}',
     vi: 'Mở phân tích cho video {title}',

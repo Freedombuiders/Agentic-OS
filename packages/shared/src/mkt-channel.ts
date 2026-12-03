@@ -49,6 +49,16 @@ export const channelDashboardSchema = z.object({
   dailyMetric: z.enum(['reach', 'views']).optional(),
   reachDaily: z.array(z.object({ day: z.string(), reach: n })),
   followsDaily: z.array(z.object({ day: z.string(), newFollows: n, followers: n })),
+  /** Kỳ trước, căn theo chỉ số ngày với cửa sổ hiện tại. */
+  reachDailyPrev: z.array(z.object({ day: z.string(), reach: n })),
+  followsDailyPrev: z.array(z.object({ day: z.string(), newFollows: n, followers: n })),
+  /** Bài nổi nhất mỗi ngày (kỳ này và kỳ trước) để hiện trong tooltip biểu đồ. */
+  dayPosts: z.array(z.object({ day: z.string(), postId: z.string(), title: z.string(), thumbnailUrl: z.string().nullable(), value: z.number() })),
+  /** 8 bài mới nhất, giá trị lúc 2 ngày tuổi. */
+  recent: z.array(z.object({
+    postId: z.string(), title: z.string(), thumbnailUrl: z.string().nullable(), permalink: z.string().nullable(), publishedAt: z.string(),
+    ageHours: z.number(), value48h: n, current: n, isNewest: z.boolean(),
+  })),
   funnel: z.array(z.object({ key: z.enum(['views', 'reach', 'engaged', 'actions']), label: z.string(), value: n })),
   mix: z.array(z.object({ key: z.enum(['reaction', 'comment', 'share', 'click']), value: n })),
   pillars: z.array(channelPillarSchema),

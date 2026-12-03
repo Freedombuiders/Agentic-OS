@@ -1,6 +1,6 @@
 # Deploy Founder Agentic OS lên máy chạy 24/7 (Mac mini, Windows, VPS Ubuntu)
 
-Trạng thái: **G1, D1–D3 đã xong, chưa commit; D4–D6 chưa làm** (03/12/2026): đăng nhập qua GenBot (GB-SSO). Phần "Hướng dẫn" ghi rõ bước nào
+Trạng thái: **G1, D1–D3 đã xong và đã commit; D7 (đăng nhập bằng mã) xong, chưa commit; D4–D6 chưa làm** (03/12/2026): đăng nhập qua GenBot (GB-SSO) hoặc bằng mã. Phần "Hướng dẫn" ghi rõ bước nào
 cần code mới **(sau G1/D1)**.
 
 ## 1. Mục tiêu
@@ -44,9 +44,10 @@ Trình duyệt ──https──► Cloudflare (DNS, HTTPS, chặn tấn công)
 - Không mở cổng nào trên máy (tường lửa chặn hết, trừ SSH trên VPS). Cloudflare cấp HTTPS.
 - AIOS vẫn nghe `127.0.0.1`, không đổi.
 
-## 4. Người dùng và quyền: đăng nhập bằng GenBot (GB-SSO)
+## 4. Người dùng và quyền: đăng nhập bằng GenBot (GB-SSO) hoặc bằng mã
 
-Chủ đã chốt (03/12): **AIOS không có bảng người dùng, không mật khẩu**. GenBot là nơi duy nhất quản lý người và vai trò;
+Chủ đã chốt (03/12): **AIOS không có bảng người dùng, không mật khẩu**. Bổ sung cùng ngày: thêm **đăng nhập bằng mã**
+(mục 4.4) cho ai muốn gõ một mã ngắn thay vì dùng tài khoản GenBot. GenBot là nơi duy nhất quản lý người và vai trò;
 AIOS chỉ hỏi GenBot "người này là ai, vai trò gì". Tính năng nằm trong GenBot server (GB-SSO) nên app khác cũng dùng được.
 Hợp đồng chi tiết: GenBot `desktop/docs/sso.md`.
 
@@ -99,6 +100,25 @@ Danh sách API chỉ cho Quản trị nằm một chỗ: `apps/server/src/auth/p
   chặn). Muốn khung chạy từ xa thì cho GenBot chạy dạng server (`serve --public-url https://bot.congty.vn`) thay cho
   app desktop, như VPS.
 
+### 4.4 Đăng nhập bằng mã (passcode)
+
+Cho người muốn vào nhanh bằng một mã kiểu `123456`, không cần tài khoản GenBot.
+
+- **Quản trị tạo mã**: Cài đặt › tab **Mã đăng nhập**. Mỗi người một mã (tên + vai trò Quản trị/Thành viên), nút
+  "Tạo mã" sinh 6 số ngẫu nhiên. Mã chỉ hiện lúc tạo/đổi; AIOS chỉ lưu HMAC-SHA256 (khoá suy từ `AIOS_ENCRYPTION_KEY`),
+  không xem lại được. Hai người không được trùng mã.
+- **Trang `/dang-nhap`**: có nút GenBot và ô nhập mã. Chưa có mã nào bật thì trang tự chuyển sang GenBot như trước.
+- **Tắt mã, đổi mã, xoá mã** → người đó bị đăng xuất ngay. Đổi tên/vai trò → phiên đang mở cập nhật ngay.
+  Phiên mã không phụ thuộc GenBot (GenBot tắt vẫn vào được).
+- **Chống dò mã**: một IP sai 5 lần trong 15 phút → chờ; cả máy sai 20 lần trong 15 phút (mọi IP cộng lại) → tạm khoá
+  đăng nhập bằng mã cho mọi người (đăng nhập GenBot vẫn chạy). Đếm trong bộ nhớ, khởi động lại server thì đếm lại.
+  Thêm luật WAF Cloudflare cho `os.congty.vn/api/auth/passcode` (mục 7.0).
+- **Lưu ý**: mã 6 số dễ đoán hơn tài khoản GenBot. Mã của vai trò Quản trị mở được khoá API, kết nối, tiền → nên dài hơn.
+- Tắt hẳn: `AIOS_PASSCODE_LOGIN=0`. Thiếu `AIOS_ENCRYPTION_KEY` thì tính năng không dùng được.
+- Code: `apps/server/src/auth/passcode.ts`, `passcode-routes.ts` (`/api/passcodes`, chỉ quản trị), `routes.ts`
+  (`/api/auth/options`, `/api/auth/passcode`); migration `040_auth_passcode.sql`; web `features/auth/login-page.tsx`,
+  `features/settings/passcodes-section.tsx`.
+
 ## 5. Tính năng theo từng loại máy
 
 | Tính năng | Mac mini (Apple silicon) | Windows 24/7 (qua WSL2) | VPS Ubuntu 4 core / 4 GB |
@@ -126,8 +146,9 @@ Danh sách API chỉ cho Quản trị nằm một chỗ: `apps/server/src/auth/p
 
 | Mã | Việc | Chỗ chính | Trạng thái |
 |---|---|---|---|
-| **G1** | GenBot GB-SSO: trang `/sso/authorize`, `/api/genbot/sso/{authorize,token,session,logout}`, danh sách redirect (`--sso-redirect`, `OMB_SSO_REDIRECTS`), quay lại đúng chỗ sau đăng nhập; GB-EMBED nhận origin https qua `--embed-origin` | GenBot `desktop/server/genbot-sso.ts`, `genbot-embed.ts`, `src/pair/*`, `docs/sso.md` | xong 03/12 (chưa commit) |
-| **D1** | AIOS đăng nhập qua GenBot: `/api/auth/{login,callback,me,logout}`, bảng `auth_sessions`, middleware mọi `/api/*` trừ `health`, `auth`, `mcp`; hỏi lại GenBot 5 phút/lần; phân quyền 2 vai trò. Web: tự chuyển sang đăng nhập, menu người dùng, ẩn menu Quản trị, trang `/dang-nhap` | `apps/server/src/auth/*`, `app.ts`; `apps/web` | xong 03/12 (chưa commit) |
+| **D7** | Đăng nhập bằng mã (mục 4.4) | `apps/server/src/auth/passcode*.ts`, web `/dang-nhap`, Cài đặt › Mã đăng nhập | xong 03/12 (chưa commit) |
+| **G1** | GenBot GB-SSO: trang `/sso/authorize`, `/api/genbot/sso/{authorize,token,session,logout}`, danh sách redirect (`--sso-redirect`, `OMB_SSO_REDIRECTS`), quay lại đúng chỗ sau đăng nhập; GB-EMBED nhận origin https qua `--embed-origin` | GenBot `desktop/server/genbot-sso.ts`, `genbot-embed.ts`, `src/pair/*`, `docs/sso.md` | xong 03/12, đã commit |
+| **D1** | AIOS đăng nhập qua GenBot: `/api/auth/{login,callback,me,logout}`, bảng `auth_sessions`, middleware mọi `/api/*` trừ `health`, `auth`, `mcp`; hỏi lại GenBot 5 phút/lần; phân quyền 2 vai trò. Web: tự chuyển sang đăng nhập, menu người dùng, ẩn menu Quản trị, trang `/dang-nhap` | `apps/server/src/auth/*`, `app.ts`; `apps/web` | xong 03/12, đã commit |
 | **D2** | `AIOS_PUBLIC_URL`, chống CSRF theo `Origin`, header bảo mật, nhận diện "gọi thẳng trên máy" | `apps/server/src/auth/*` | xong cùng D1 |
 | **D3** | `/api/genbot/frame` trả `AIOS_GENBOT_PUBLIC_URL` khi mở bằng domain | `app.ts` | xong cùng D1 |
 | **D4** | Supervisor đa nền tảng: khuyến nghị GenBot chạy service riêng (`AIOS_GENBOT_AUTOSTART=0`), thông báo đúng trên Linux/Windows | `genbot/supervisor.ts` | chưa |
@@ -147,7 +168,7 @@ Chưa xong G1 + D1 + D2 thì **không được** trỏ `os.` vào AIOS.
    - `os.congty.vn` → `HTTP` → `127.0.0.1:4480`
    - `bot.congty.vn` → `HTTP` → `127.0.0.1:8799`
 4. Cloudflare › **SSL/TLS** › chế độ *Full*. **Security › WAF**: thêm luật giới hạn tần suất cho
-   `os.congty.vn/api/auth/login` (ví dụ 10 yêu cầu/phút mỗi IP).
+   `os.congty.vn/api/auth/login` và `os.congty.vn/api/auth/passcode` (ví dụ 10 yêu cầu/phút mỗi IP).
 5. Giữ token tunnel như mật khẩu: ai có nó là gắn được máy khác vào domain của bạn.
 
 > Chỉ thêm hostname `os.` sau khi đã có D1 + D2. Trước đó chỉ vào bằng SSH tunnel:

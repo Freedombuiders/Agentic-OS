@@ -223,6 +223,51 @@ export function buildTopBottom(ps: PostFact[], gradeOfPost: (id: string) => 'A' 
   return { top, bottom };
 }
 
+// ── bài theo ngày, bài gần đây ────────────────────────────────────────
+
+/** Giá trị đại diện của một ảnh chụp: video/YouTube dùng lượt xem, bài khác dùng tiếp cận. */
+const valueOf = (p: PostFact, s: { views: number | null; reach: number | null } | null, yt: boolean): number | null => {
+  if (!s) return null;
+  const f = formatOf(p);
+  return yt || f === 'reel' || f === 'video' ? (s.views ?? s.reach) : (s.reach ?? s.views);
+};
+
+/** Bài nổi nhất mỗi ngày (theo giá trị của ảnh chụp tham chiếu) trong khoảng [from, to]. */
+export function buildDayPosts(ps: PostFact[], from: string, to: string, yt = false): ChannelDashboard['dayPosts'] {
+  const best = new Map<string, { p: PostFact; v: number }>();
+  for (const p of ps) {
+    const day = localParts(p.publishedAt).day;
+    if (day < from || day > to) continue;
+    const v = valueOf(p, refSnap(p), yt);
+    if (v === null) continue;
+    const b = best.get(day);
+    if (!b || v > b.v) best.set(day, { p, v });
+  }
+  return [...best].sort((a, b) => a[0].localeCompare(b[0])).map(([day, { p, v }]) => ({ day, postId: p.id, title: p.title, thumbnailUrl: p.thumb, value: v }));
+}
+
+/** Giá trị lúc `target` giờ tuổi: ảnh chụp gần nhất trong [36, 72]; không có thì nội suy theo log thời gian giữa hai ảnh kẹp; không thì null. */
+export function valueAtAge(p: PostFact, yt: boolean, target = 48): number | null {
+  const pts = p.snaps.filter((s) => s.ageHours !== null && valueOf(p, s, yt) !== null).map((s) => ({ h: s.ageHours!, v: valueOf(p, s, yt)! })).sort((a, b) => a.h - b.h);
+  const near = pts.filter((x) => x.h >= 36 && x.h <= 72).sort((a, b) => Math.abs(a.h - target) - Math.abs(b.h - target))[0];
+  if (near) return near.v;
+  const lo = [...pts].reverse().find((x) => x.h < target);
+  const hi = pts.find((x) => x.h > target);
+  if (!lo || !hi) return null;
+  const t = (Math.log(target + 1) - Math.log(lo.h + 1)) / (Math.log(hi.h + 1) - Math.log(lo.h + 1));
+  return Math.round(lo.v + (hi.v - lo.v) * t);
+}
+
+export function buildRecent(ps: PostFact[], now: Date, yt = false, limit = 8): ChannelDashboard['recent'] {
+  const picked = [...ps].filter((p) => Date.parse(p.publishedAt) <= now.getTime()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit);
+  const rows = picked.map((p, i) => ({
+    postId: p.id, title: p.title, thumbnailUrl: p.thumb, permalink: p.permalink, publishedAt: p.publishedAt,
+    ageHours: Math.max(0, (now.getTime() - Date.parse(p.publishedAt)) / 3600_000),
+    value48h: valueAtAge(p, yt), current: valueOf(p, latestSnap(p), yt), isNewest: i === 0,
+  }));
+  return rows.sort((a, b) => (a.value48h === null ? 1 : 0) - (b.value48h === null ? 1 : 0) || (b.value48h ?? 0) - (a.value48h ?? 0));
+}
+
 // ── ghép toàn bộ ──────────────────────────────────────────────────────
 
 export interface DashboardInput {
@@ -241,6 +286,7 @@ export function buildDashboard(i: DashboardInput): ChannelDashboard {
   const win = windowOf(i.now, i.days);
   const cur = i.facts.filter((p) => inDays(p, win.start, win.end));
   const days = dayRange(win.start, win.end);
+  const pdays = dayRange(win.prevStart, win.prevEnd);
   const by = new Map(i.daily.map((d) => [d.day, d]));
   const platform = i.platform ?? 'facebook';
   const yt = platform === 'youtube';
@@ -270,6 +316,10 @@ export function buildDashboard(i: DashboardInput): ChannelDashboard {
     dailyMetric: yt ? 'views' : 'reach',
     reachDaily: days.map((day) => ({ day, reach: by.get(day)?.reach ?? null })),
     followsDaily: days.map((day) => ({ day, newFollows: by.get(day)?.followsGained ?? null, followers: by.get(day)?.followers ?? null })),
+    reachDailyPrev: pdays.map((day) => ({ day, reach: by.get(day)?.reach ?? null })),
+    followsDailyPrev: pdays.map((day) => ({ day, newFollows: by.get(day)?.followsGained ?? null, followers: by.get(day)?.followers ?? null })),
+    dayPosts: buildDayPosts(i.facts, win.prevStart, win.end, yt),
+    recent: buildRecent(i.facts, i.now, yt),
     funnel, mix, pillars, winner,
     formats: buildFormats(cur), heat: buildHeat(cur),
     hooks: buildBuckets(cur, (p) => p.hookType, (k) => i.labels.hooks[k] ?? k),

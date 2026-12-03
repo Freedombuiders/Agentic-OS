@@ -3,7 +3,7 @@ import { KANE_BRAIN_DIR } from '@aios/shared';
 import { z } from 'zod';
 import {
   kaneFormatInputSchema, kaneGsbInputSchema, kaneHypothesisInputSchema, kaneIdeaCreateSchema, kaneJobBotUpdateSchema, kanePublicationInputSchema,
-  KANE_FORMAT_STATUSES, KANE_PLATFORMS,
+  KANE_FORMAT_STATUSES, KANE_PLATFORMS, KANE_TIERS,
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
@@ -11,7 +11,7 @@ import { kaneGuide } from './guide.js';
 import { applyBotUpdate, getJob, setPublication } from './jobs.js';
 import { skillPath } from './messages.js';
 import {
-  addGsb, addHypothesis, createFormat, createIdea, findFormat, getFormat, listFormats, listGsb, listHypotheses, patchFormat, onlyPresent,
+  addGsb, addGsbFromVideo, patchGsb, addHypothesis, createFormat, createIdea, findFormat, getFormat, listFormats, listGsb, listHypotheses, patchFormat, onlyPresent,
 } from './store.js';
 import { findIdea } from './store.js';
 
@@ -58,11 +58,30 @@ export const KANE_TOOLS: Tool[] = [
     }),
 
   tool('kane_gsb_add',
-    'Kho nội dung Kane: thêm một video vào bảng Gold/Silver/Bronze của format (tier gold/silver/bronze, lượt xem, EOV, chiến thuật, up = 5 yếu tố đẩy lên, down = 4 yếu tố kéo xuống, mỗi ô 0-2). Dùng khi phân tích video (skill mkt-kane-gsb-research-builder). Sau đó chủ bấm tính lại ngưỡng.',
-    z.object({ formatId: z.string().min(1).max(60) }).extend(kaneGsbInputSchema.shape),
+    'Kho nội dung Kane: thêm một video vào bảng Gold/Silver/Bronze của format (tier gold/silver/bronze, lượt xem, EOV, chiến thuật, up = 5 yếu tố đẩy lên, down = 4 yếu tố kéo xuống, mỗi ô 0-2). Video có trong Dream 100: chỉ cần formatId + videoId (tiêu đề, link, lượt xem, hạng lấy từ video; tier bỏ trống thì tính từ ratio). Video ngoài: gửi title + tier. Dùng khi phân tích video (skill mkt-kane-gsb-research-builder). Sau đó chủ bấm tính lại ngưỡng.',
+    z.object({ formatId: z.string().min(1).max(60) }).extend({
+      videoId: kaneGsbInputSchema.shape.videoId.optional(),
+      title: kaneGsbInputSchema.shape.title.optional(),
+      url: z.string().trim().max(1000).optional(),
+      views: kaneGsbInputSchema.shape.views.optional(),
+      tier: z.enum(KANE_TIERS).optional(),
+      eov: z.string().trim().max(80).optional(),
+      tactics: z.string().trim().max(500).optional(),
+      up: kaneGsbInputSchema.shape.up.optional(),
+      down: kaneGsbInputSchema.shape.down.optional(),
+    }),
     (ctx, a) => {
       const { formatId, ...row } = a;
-      return addGsb(ctx, formatId, kaneGsbInputSchema.parse(row));
+      // Video có trong Dream 100: luôn lấy tiêu đề, link, lượt xem từ video (bot hay gửi kèm title mà thiếu views).
+      const inDream = row.videoId ? !!ctx.db.prepare('SELECT 1 FROM dream_videos WHERE id = ?').get(row.videoId) : false;
+      if (row.videoId && (inDream || !row.title)) {
+        const { videoId, tier, title: _t, url: _u, views, ...rest } = row;
+        const added = addGsbFromVideo(ctx, videoId, formatId, tier);
+        const extra = views != null ? { ...rest, views } : rest;
+        const patch = onlyPresent(extra, extra);
+        return Object.keys(patch).length ? patchGsb(ctx, added.id, patch) : added;
+      }
+      return addGsb(ctx, formatId, kaneGsbInputSchema.parse(onlyPresent(row, row)));
     }),
 
   tool('kane_hypothesis_add',
@@ -104,5 +123,14 @@ export const KANE_TOOLS: Tool[] = [
     (ctx, a) => {
       const { id, platform, ...input } = a;
       return { job: setPublication(ctx, id, platform, onlyPresent(input, input), true) };
+    }),
+  tool('kane_task_done',
+    'Kho nội dung Kane: GỌI CUỐI CÙNG khi làm xong việc tìm format (kind "kane-formats") hoặc đề xuất ý tưởng (kind "kane-ideas"). AIOS đánh dấu việc đã xong và hiện ghi chú cho chủ. Không dùng cho việc sản xuất kj_… (dùng kane_job_update).',
+    z.object({ kind: z.enum(['kane-formats', 'kane-ideas']), note: z.string().max(500).optional() }),
+    (ctx, a) => {
+      const open = ctx.db.prepare("SELECT id FROM agent_tasks WHERE kind = ? AND status IN ('sent', 'needs_approval') ORDER BY created_at DESC LIMIT 1").get(a.kind) as { id: string } | undefined;
+      if (!open) return { ok: false, error: 'Không có việc nào đang mở cho loại này.' };
+      ctx.db.prepare("UPDATE agent_tasks SET status = 'done', note = COALESCE(?, note), error = NULL, updated_at = ? WHERE id = ?").run(a.note?.trim() || null, new Date().toISOString(), open.id);
+      return { ok: true, taskId: open.id };
     }),
 ];

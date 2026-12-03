@@ -14,6 +14,7 @@ export const KIND_LABEL: Record<AgentTaskKind, string> = {
   'kane-produce': 'Produce content',
   'kane-review': 'Review content',
   'kane-publish': 'Publish content',
+  'kane-formats': 'Find formats',
   'kane-ideas': 'Find ideas',
   jarvis: 'Jarvis job',
   'ke-toan': 'Accounting job',

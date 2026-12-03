@@ -5,6 +5,7 @@ import { useKaneLabels } from './labels-en'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ContentListTab } from '@/features/marketing/content/content-list'
+import { AuditSection } from '@/features/audit/audit-section'
 import { kaneI18n } from '@/i18n/kane'
 import { useLocale } from '@/lib/i18n'
 import { errMsg, fmtDate, fmtNum, useBoard } from './kane-api'
@@ -18,6 +19,7 @@ export function ResultsTab() {
   const jobs = (board.data?.jobs ?? []).filter((j) => j.stage === 'ranked' || j.stage === 'published').sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
   return (
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-6">
+      <AuditSection />
       <div className="grid gap-3 md:grid-cols-2">
         {[
           { to: '/social', icon: TrendingUp, title: t('results.card.socialTitle'), desc: t('results.card.socialDesc') },
@@ -49,7 +51,7 @@ export function ResultsTab() {
                     <td className="max-w-72 px-3 py-2"><Link to={`/content/bai/${j.id}`} className="line-clamp-2 font-medium hover:text-primary hover:underline">{j.title}</Link><span className="text-xs text-muted-foreground">{labels.media[j.media]}</span></td>
                     <td>{j.tier ? <TierChip tier={j.tier} /> : <span className="text-xs text-muted-foreground">{t('results.measuring')}</span>}</td>
                     <td className="text-right tabular-nums">{j.ratio != null ? `x${j.ratio.toFixed(1)}` : '—'}</td>
-                    <td className="px-3">{j.formatName ?? '—'}</td>
+                    <td className="px-3">{j.formatId ? <Link to={`/content/format?f=${j.formatId}`} className="hover:text-primary hover:underline" title={t('results.openFormat')}>{j.formatName}</Link> : '—'}</td>
                     <td className="text-xs">{j.platforms.map((p) => KANE_PLATFORM_LABELS[p]).join(', ')}</td>
                     <td className="text-right tabular-nums">{fmtNum(j.publications.reduce((s, x) => s + (x.metrics.d7 ?? 0), 0) || null, locale)}</td>
                     <td className="px-3 text-right">{fmtDate(j.publishedAt, locale)}</td>

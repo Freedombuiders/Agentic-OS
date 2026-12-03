@@ -6,7 +6,12 @@ kaneDispatchSchema, kaneFormatInputSchema, kaneFormatPatchSchema, kaneGsbInputSc
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import type { AgentTaskDeps } from '../agent-tasks/service.js';
+import { listLatestAgentTasks } from '../agent-tasks/service.js';
+import { resolveBot, ROLE_LABELS, type KaneRole } from './bots.js';
+import { dispatchFormats } from './discover.js';
 import { approveJob, dispatchIdeas, dispatchJobs, getJob, listJobs, patchJob, publishJob, redoJob, setPublication } from './jobs.js';
+import { startKaneVideo, needsFootage, FOOTAGE_WAIT } from './video.js';
+import { saveUpload } from '../studio/uploads.js';
 import { sendHypothesisToLessons } from './lessons.js';
 import {
   addGsb, addGsbFromVideo, addHypothesis, createFormat, createIdea, deleteFormat, deleteGsb, deleteHypothesis, getFormat, getKaneSettings, getHypothesis, KaneError,
@@ -78,6 +83,29 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
     return c.json(sendHypothesisToLessons(ctx, c.req.param('id')));
   });
 
+  // ── Bot tìm format + tiến độ việc giao bot ──
+  r.post('/formats/discover', async (c) => {
+    const b = parse(z.object({ videoIds: z.array(z.string().min(1).max(200)).max(50).optional(), minRatio: z.number().min(0).max(1000).optional(), limit: z.number().int().min(1).max(50).optional() }),
+      (await raw(c)) ?? {}, 'Thông tin tìm format không hợp lệ.');
+    return c.json(await dispatchFormats(ctx, b, deps));
+  });
+  r.get('/tasks', (c) => {
+    const kind = c.req.query('kind');
+    if (kind !== 'kane-formats' && kind !== 'kane-ideas') throw new KaneError('kind phải là kane-formats hoặc kane-ideas.');
+    return c.json(listLatestAgentTasks(ctx, kind));
+  });
+  r.get('/health', (c) => {
+    const roles = {} as Record<KaneRole, { ok: boolean; error?: string; botId?: string }>;
+    const chosen = getKaneSettings(ctx).bots;
+    for (const role of Object.keys(ROLE_LABELS) as KaneRole[]) {
+      // Kiểm duyệt không bắt buộc: để trống thì bot viết tự chấm (separateReviewerId chỉ dùng bot đã chọn).
+      if (role === 'reviewer' && !chosen.reviewer) { roles[role] = { ok: true }; continue; }
+      const b = resolveBot(ctx, role);
+      roles[role] = 'error' in b ? { ok: false, error: b.error } : { ok: true, botId: b.id };
+    }
+    return c.json({ roles });
+  });
+
   // ── Ý tưởng ──
   r.post('/formats/:id/ideas', async (c) => c.json(await dispatchIdeas(ctx, c.req.param('id'), deps)));
   r.post('/ideas/generate', async (c) => c.json(await dispatchIdeas(ctx, null, deps)));
@@ -103,6 +131,30 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
   });
   r.post('/jobs/:id/approve', (c) => c.json(approveJob(ctx, c.req.param('id'))));
   r.post('/jobs/:id/redo', async (c) => c.json(await redoJob(ctx, c.req.param('id'), parse(z.object({ message: z.string().trim().min(1, 'Nhập yêu cầu sửa').max(2000) }), await raw(c), 'Nhập yêu cầu sửa.').message, deps)));
+  // Dựng / dựng lại video bằng Video Studio (kind, mẫu tuỳ chọn). Chế độ tự quay/ghost cần footage đã tải lên trước (xem /footage).
+  r.post('/jobs/:id/video', async (c) => {
+    const b = parse(z.object({ kind: z.enum(['motion', 'edit', 'ghost', 'flow', 'viral']).optional(), templateRef: z.string().trim().min(1).max(200).optional() }), (await raw(c)) ?? {}, 'Thông tin dựng video không hợp lệ.');
+    const id = c.req.param('id');
+    const job = getJob(ctx, id);
+    if (job.videoMode === 'none') throw new KaneError('Việc này không làm video.', 409);
+    if ((b.kind ?? (needsFootage(job.videoMode) ? 'ghost' : null)) === 'ghost') throw new KaneError('Talking Head Editor cần footage: tải footage lên ở thẻ Video.', 409);
+    await startKaneVideo(ctx, id, b, deps);
+    return c.json(getJob(ctx, id));
+  });
+  // Tải footage tự quay (body là file thô, ?name=tên.mp4 như /api/studio/uploads) → tạo việc Talking Head Editor.
+  r.post('/jobs/:id/footage', async (c) => {
+    const id = c.req.param('id');
+    const job = getJob(ctx, id);
+    if (job.videoMode === 'none') throw new KaneError('Việc này không làm video.', 409);
+    let up;
+    try {
+      up = await saveUpload(ctx.dataDir, c.req.query('name') ?? '', c.req.raw.body);
+    } catch (e) {
+      throw new KaneError(e instanceof Error ? e.message : 'Tải footage không được.');
+    }
+    await startKaneVideo(ctx, id, { kind: 'ghost', templateRef: c.req.query('templateRef') || undefined, sourcePath: up.path }, deps);
+    return c.json(getJob(ctx, id));
+  });
   r.post('/jobs/:id/publish', async (c) => c.json(await publishJob(ctx, c.req.param('id'), deps)));
   r.put('/jobs/:id/publications/:platform', async (c) => {
     const platform = c.req.param('platform') as KanePlatform;

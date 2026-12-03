@@ -20,6 +20,7 @@ import { youtubeRoutes } from './marketing/youtube/routes.js';
 import { instagramRoutes } from './marketing/instagram/routes.js';
 import { analysisRoutes } from './marketing/analysis/routes.js';
 import { channelRoutes } from './marketing/channel/routes.js';
+import { contentAuditRoutes } from './marketing/audit/routes.js';
 import { insightsRoutes } from './marketing/insights/routes.js';
 import { productsRoutes } from './products/routes.js';
 import { crmRoutes } from './crm/routes.js';
@@ -40,6 +41,7 @@ import { marketingWorkspaceRoutes } from './marketing/workspace/routes.js';
 import { agentTasksRoutes } from './agent-tasks/routes.js';
 import { createAuth } from './auth/index.js';
 import { authRoutes } from './auth/routes.js';
+import { passcodeAdminRoutes } from './auth/passcode-routes.js';
 import type { AuthDeps, AuthVars } from './auth/types.js';
 
 export const VERSION = '0.2.0';
@@ -62,6 +64,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.use('/api/*', auth.originCheck);
     app.use('/api/*', auth.guard);
     app.route('/api/auth', authRoutes(auth));
+    app.route('/api/passcodes', passcodeAdminRoutes(auth));
   }
 
   // Mỗi tính năng một router riêng, sở hữu thư mục src/<tên>/ của nó.
@@ -84,6 +87,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/marketing/instagram', instagramRoutes(deps.ctx));
     app.route('/api/marketing/analysis', analysisRoutes(deps.ctx));
     app.route('/api/marketing/channel', channelRoutes(deps.ctx));
+    app.route('/api/content-audit', contentAuditRoutes(deps.ctx));
     app.route('/api/marketing/insights', insightsRoutes(deps.ctx));
     app.route('/api/marketing', marketingRoutes(deps.ctx));
     app.route('/api/products', productsRoutes(deps.ctx));

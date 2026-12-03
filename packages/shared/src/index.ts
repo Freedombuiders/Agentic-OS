@@ -75,6 +75,7 @@ export * from './composio.js';
 export * from './mkt-insights.js';
 export * from './mkt-analysis.js';
 export * from './mkt-channel.js';
+export * from './content-audit.js';
 export * from './content.js';
 export * from './marketing-workspace.js';
 export * from './zalo-outreach.js';

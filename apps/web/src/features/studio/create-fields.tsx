@@ -24,10 +24,12 @@ export function Pick({ value, onChange, options, none, id }: { value: string; on
 }
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i
+const IMAGE_EXT = /\.(jpe?g|png|webp|heic)$/i
 const isVideo = (f: File) => f.type.startsWith('video/') || VIDEO_EXT.test(f.name)
+const isImage = (f: File) => f.type.startsWith('image/') || IMAGE_EXT.test(f.name)
 
-/** Ô tải clip: kéo thả file vào, hoặc bấm để chọn. */
-export function ClipUpload({ value, onChange }: { value: StudioUpload | null; onChange: (u: StudioUpload | null) => void }) {
+/** Ô tải clip (hoặc ảnh, media="image"): kéo thả file vào, hoặc bấm để chọn. */
+export function ClipUpload({ value, onChange, media = 'video' }: { value: StudioUpload | null; onChange: (u: StudioUpload | null) => void; media?: 'video' | 'image' }) {
   const t = studioI18n.useT()
   const ref = useRef<HTMLInputElement>(null)
   const [pct, setPct] = useState<number | null>(null)
@@ -42,9 +44,9 @@ export function ClipUpload({ value, onChange }: { value: StudioUpload | null; on
   }, [])
   async function onFile(f: File | undefined) {
     if (!f || busy) return
-    if (!isVideo(f)) return void toast.error(t('upload.notVideo', { name: f.name }))
+    if (media === 'image' ? !isImage(f) : !isVideo(f)) return void toast.error(t(media === 'image' ? 'upload.notImage' : 'upload.notVideo', { name: f.name }))
     setPct(0)
-    try { onChange(await uploadClip(f, setPct)) } catch (e) { toast.error(e instanceof Error ? e.message : t('upload.failed')) } finally { setPct(null) }
+    try { onChange(await uploadClip(f, setPct, media)) } catch (e) { toast.error(e instanceof Error ? e.message : t('upload.failed')) } finally { setPct(null) }
   }
   const drag = (e: React.DragEvent, on: boolean) => {
     if (!Array.from(e.dataTransfer.types).includes('Files')) return
@@ -54,7 +56,7 @@ export function ClipUpload({ value, onChange }: { value: StudioUpload | null; on
   }
   return (
     <div className="space-y-2">
-      <input ref={ref} type="file" accept="video/*,.mkv" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={ref} type="file" accept={media === 'image' ? 'image/*,.heic' : 'video/*,.mkv'} className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
       <button
         type="button"
         disabled={busy}
@@ -70,8 +72,8 @@ export function ClipUpload({ value, onChange }: { value: StudioUpload | null; on
         )}
       >
         {busy ? <Loader2 className="size-6 animate-spin text-primary" /> : <Upload className={cn('size-6', over ? 'text-primary' : 'text-muted-foreground')} />}
-        <span className="text-sm font-medium">{over ? t('upload.dropHere') : value ? t('upload.dropAnother') : t('upload.dropOrClick')}</span>
-        <span className="text-xs text-muted-foreground">{t('upload.formats')}</span>
+        <span className="text-sm font-medium">{over ? t('upload.dropHere') : media === 'image' ? t('upload.image') : value ? t('upload.dropAnother') : t('upload.dropOrClick')}</span>
+        <span className="text-xs text-muted-foreground">{t(media === 'image' ? 'upload.imageFormats' : 'upload.formats')}</span>
       </button>
       {busy ? <div className="space-y-1"><Progress value={pct} /><p className="text-xs text-muted-foreground">{t('upload.uploadingPct', { pct })}</p></div> : null}
       {value && !busy ? <p className="text-sm">{value.name} <span className="text-xs text-muted-foreground">({fmtSize(value.sizeBytes)})</span></p> : null}

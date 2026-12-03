@@ -120,8 +120,8 @@ export function CanvasViewport({ width, height, children, left }: { width: numbe
   const btn = 'flex size-6 items-center justify-center rounded-[7px] hover:bg-card'
 
   return (
-    <section ref={secRef} className={cn('border bg-card shadow-xs', full ? 'fixed inset-0 z-50 flex flex-col rounded-none bg-background' : 'rounded-[14px]')}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+    <section ref={secRef} className={cn('flex min-h-0 flex-1 flex-col border bg-card shadow-xs', full ? 'fixed inset-0 z-50 rounded-none bg-background' : 'rounded-[14px]')}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
         <div className="min-w-0 text-[12px] text-muted-foreground">{left}</div>
         <div className="flex items-center gap-0.5 rounded-[10px] border bg-muted p-[3px] text-[12px]">
           <button type="button" aria-label={t('zoom.out')} onClick={() => step(1 / 1.2)} className={btn}><Minus className="size-3.5" /></button>
@@ -137,7 +137,7 @@ export function CanvasViewport({ width, height, children, left }: { width: numbe
         ref={viewRef}
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className={cn(full ? 'min-h-0 flex-1' : 'h-[72vh] min-h-[480px]', 'relative touch-none overflow-hidden border-t bg-muted/40 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset', grabbing ? 'cursor-grabbing' : 'cursor-grab')}
+        className={cn('relative min-h-[420px] flex-1 touch-none overflow-hidden border-t bg-muted/40 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset', grabbing ? 'cursor-grabbing' : 'cursor-grab')}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           if ((e.target as HTMLElement).closest('[data-cell]')) return // bấm ô = mở chi tiết, không kéo canvas

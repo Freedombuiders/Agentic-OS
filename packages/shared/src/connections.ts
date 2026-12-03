@@ -113,7 +113,7 @@ export const CONNECTOR_CATEGORY_LABELS: Record<ConnectorCategory, string> = {
   'van-phong': 'Văn phòng',
   marketing: 'Marketing',
   'sang-tao': 'Sáng tạo',
-  'ban-hang': 'Bán hàng',
+  'ban-hang': 'Bán hàng & TMĐT',
   'du-lieu': 'Thu thập dữ liệu',
   'lap-trinh': 'Lập trình',
 };
@@ -174,6 +174,11 @@ export interface ConnectorTemplate {
    * với mọi mức quyền (vì có thể chỉ đọc), quyền kiểm ở lúc gọi.
    */
   argRules?: { tool: string; items: string; key: string }[];
+  /**
+   * Tool chỉ đọc gọi thử khi nối và khi kiểm tra. Dùng cho máy chủ cho xem tools/list mà không cần key (vd 79AI):
+   * không gọi thử thì key sai vẫn báo "Đang chạy". Tool trả isError = key sai.
+   */
+  checkTool?: string;
   /** Cảnh báo hiện trước khi nối và khi nâng Toàn quyền. */
   risk?: string;
   /** Yêu cầu trên máy (vd "Node.js 20+"). */
@@ -308,6 +313,8 @@ export const connectionUpdateSchema = z.object({
   args: z.array(z.string().max(2000)).max(50).optional(),
   headers: headerMapSchema.optional(),
   env: headerMapSchema.optional(),
+  /** Custom HTTP: cập nhật API key (Authorization: Bearer). Chuỗi rỗng = xoá key đã lưu. */
+  apiKey: z.string().trim().max(4000).optional(),
 });
 export type ConnectionUpdateInput = z.infer<typeof connectionUpdateSchema>;
 

@@ -9,6 +9,8 @@ export interface Me {
   user: { kind: 'owner' | 'person'; email: string | null; name: string | null; role: Role }
   /** true = chủ máy đang dùng thẳng trên máy này, không có phiên đăng nhập. */
   local: boolean
+  /** Cách đăng nhập của phiên hiện tại. */
+  method: 'local' | 'sso' | 'passcode'
   genbotPeopleUrl?: string
 }
 
@@ -18,12 +20,12 @@ export const GENBOT_PEOPLE_URL = 'https://app.genbot.io/account'
 export const LOGIN_PAGE = '/dang-nhap'
 let redirecting = false
 
-/** Chuyển trình duyệt sang đăng nhập (một lần), quay lại trang đang mở sau khi xong. */
+/** Chuyển trình duyệt sang trang đăng nhập (một lần; trang đó quyết định GenBot hay mã), quay lại trang đang mở sau khi xong. */
 export function redirectToLogin() {
   if (redirecting || window.location.pathname === LOGIN_PAGE) return
   redirecting = true
   const next = window.location.pathname + window.location.search
-  window.location.assign(`/api/auth/login?next=${encodeURIComponent(next)}`)
+  window.location.assign(`${LOGIN_PAGE}?next=${encodeURIComponent(next)}`)
 }
 
 /** Xử lý phản hồi API chung: 401 → đăng nhập lại, 403 admin_only → báo. Không đọc gì ngoài mã lỗi. */

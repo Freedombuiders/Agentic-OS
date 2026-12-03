@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, KeyRound, Loader2, LogIn, Pencil, RefreshCw, Search, Star, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, KeyRound, Loader2, LogIn, Pencil, RefreshCw, Search, Settings2, Star, TriangleAlert, Unlink, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  TOOL_CLASSES, type Connection, type ConnectionPerm, type ConnectionTool, type ConnectorTemplate,
+  splitCommand, TOOL_CLASSES, type Connection, type ConnectionPerm, type ConnectionTool, type ConnectionUpdateInput, type ConnectorTemplate,
 } from '@aios/shared'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -11,6 +11,7 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -23,7 +24,7 @@ import { connectionsI18n } from '@/i18n/connections'
 import {
   useConnectionCalls, useConnectionTools, useConnections, useRemoveConnection, useSignin, useTestConnection, useUpdateConnection,
 } from './api'
-import { PermBadge, PermPicker, SecretInput, StatusDot, Waiting } from './bits'
+import { fromKeyValueRows, KeyValueRows, PermBadge, PermPicker, SecretInput, StatusDot, Waiting, type KeyValueRow } from './bits'
 import { ServiceLogo } from './service-logo'
 import { useSignInPopup } from './use-sign-in-popup'
 
@@ -93,19 +94,65 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
   const signin = useSignin()
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(c.name)
-  const [perm, setPerm] = useState<ConnectionPerm>(c.perm)
+  const [draftPerm, setDraftPerm] = useState<ConnectionPerm | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [rekey, setRekey] = useState(false)
   const [fields, setFields] = useState<Record<string, string>>({})
+  const [editConfig, setEditConfig] = useState(false)
+  const [url, setUrl] = useState(c.url ?? '')
+  const [apiKey, setApiKey] = useState('')
+  const [clearKey, setClearKey] = useState(false)
+  const [command, setCommand] = useState(c.command ?? '')
+  const [argsText, setArgsText] = useState(c.args.join(' '))
+  const [headers, setHeaders] = useState<KeyValueRow[]>([])
+  const [env, setEnv] = useState<KeyValueRow[]>([])
   const [confirmDel, setConfirmDel] = useState(false)
   const popup = useSignInPopup(() => toast.success(t('toast.connected')))
   useEffect(() => () => popup.reset(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const patch = (input: Parameters<typeof update.mutate>[0]['input'], ok?: string) =>
-    update.mutate({ id: c.id, input }, { onSuccess: () => ok && toast.success(ok), onError: (e) => toast.error(e.message) })
+  const patch = (input: ConnectionUpdateInput, ok?: string, onOk?: () => void) =>
+    update.mutate({ id: c.id, input }, { onSuccess: () => { if (ok) toast.success(ok); onOk?.() }, onError: (e) => toast.error(e.message) })
+  const perm = draftPerm ?? c.perm
   const permDirty = perm !== c.perm
   const permBlocked = perm === 'full' && !confirmed
   const fieldDefs = tpl?.auth.fields ?? []
+  const savedHeaderKeys = new Set(c.savedFields.filter((f) => f.startsWith('header:')).map((f) => f.slice(7)))
+  const savedEnvKeys = new Set(c.savedFields.filter((f) => f.startsWith('env:')).map((f) => f.slice(4)))
+  const hasSavedApiKey = c.savedFields.includes('apiKey')
+
+  function openEditConfig() {
+    setUrl(c.url ?? '')
+    setApiKey('')
+    setClearKey(false)
+    setCommand(c.command ?? '')
+    setArgsText(c.args.join(' '))
+    setHeaders([...savedHeaderKeys].map((k) => ({ k, v: '' })))
+    setEnv([...savedEnvKeys].map((k) => ({ k, v: '' })))
+    setEditConfig(true)
+  }
+
+  function saveCustomConfig(e: React.FormEvent) {
+    e.preventDefault()
+    const input: ConnectionUpdateInput = c.transport === 'stdio'
+      ? { command: command.trim(), args: splitCommand(argsText), env: fromKeyValueRows(env) }
+      : {
+          url: url.trim(),
+          headers: fromKeyValueRows(headers),
+          ...(clearKey ? { apiKey: '' } : apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+        }
+    update.mutate(
+      { id: c.id, input },
+      {
+        onSuccess: () => {
+          toast.success(t('sheet.configSaved'))
+          setEditConfig(false)
+          setApiKey('')
+          setClearKey(false)
+        },
+        onError: (er) => toast.error(er.message),
+      },
+    )
+  }
 
   return (
     <div className="space-y-5">
@@ -120,14 +167,24 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
       <div className="space-y-1.5">
         <Label htmlFor="rn">{t('sheet.name')}</Label>
         {renaming ? (
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { patch({ name: name.trim() }); setRenaming(false) } }}>
-            <Input id="rn" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (name.trim()) { patch({ name: name.trim() }); setRenaming(false) }
+            }}
+          >
+            <Input
+              id="rn" value={name} onChange={(e) => setName(e.target.value)} autoFocus
+              onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) { setRenaming(false); setName(c.name) } }}
+            />
             <Button type="submit" size="icon" aria-label={t('sheet.saveNameAria')}><Check aria-hidden /></Button>
+            <Button type="button" size="icon" variant="ghost" aria-label={t('sheet.cancel')} onClick={() => { setRenaming(false); setName(c.name) }}><X aria-hidden /></Button>
           </form>
         ) : (
           <div className="flex items-center gap-2 text-sm">
             <span className="font-medium">{c.name}</span>
-            <Button variant="ghost" size="icon-sm" aria-label={t('sheet.renameAria')} onClick={() => setRenaming(true)}><Pencil aria-hidden /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('sheet.renameAria')} onClick={() => { setName(c.name); setRenaming(true) }}><Pencil aria-hidden /></Button>
           </div>
         )}
       </div>
@@ -139,9 +196,9 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
 
       <div className="space-y-2">
         <Label>{t('connect.botPerm')}</Label>
-        <PermPicker value={perm} onChange={setPerm} risk={tpl?.risk} confirmed={confirmed} onConfirmedChange={setConfirmed} />
+        <PermPicker value={perm} onChange={(p) => setDraftPerm(p === c.perm ? null : p)} risk={tpl?.risk} confirmed={confirmed} onConfirmedChange={setConfirmed} />
         {permDirty ? (
-          <Button size="sm" disabled={permBlocked || update.isPending} onClick={() => patch({ perm }, t('sheet.permChanged'))}>{t('sheet.savePerm')}</Button>
+          <Button size="sm" disabled={permBlocked || update.isPending} onClick={() => patch({ perm }, t('sheet.permChanged'), () => { setDraftPerm(null); setConfirmed(false) })}>{t('sheet.savePerm')}</Button>
         ) : null}
       </div>
 
@@ -152,7 +209,17 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
       ) : null}
 
       {rekey ? (
-        <div className="space-y-3 rounded-lg border p-3">
+        <form
+          className="space-y-3 rounded-lg border p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v.trim()))
+            update.mutate({ id: c.id, input: { fields: clean } }, {
+              onSuccess: () => { toast.success(t('sheet.newKeySaved')); setRekey(false); setFields({}) },
+              onError: (er) => toast.error(er.message),
+            })
+          }}
+        >
           {fieldDefs.map((f) => (
             <div key={f.key} className="space-y-1.5">
               <Label htmlFor={`k-${f.key}`}>{f.label}</Label>
@@ -164,16 +231,59 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
             </div>
           ))}
           <div className="flex gap-2">
-            <Button size="sm" disabled={update.isPending} onClick={() => {
-              const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v.trim()))
-              update.mutate({ id: c.id, input: { fields: clean } }, {
-                onSuccess: () => { toast.success(t('sheet.newKeySaved')); setRekey(false); setFields({}); test.mutate(c.id) },
-                onError: (e) => toast.error(e.message),
-              })
-            }}>{t('sheet.saveKey')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => { setRekey(false); setFields({}) }}>{t('sheet.cancel')}</Button>
+            <Button type="submit" size="sm" disabled={update.isPending}>
+              {update.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}{t('sheet.saveKey')}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setRekey(false); setFields({}) }}>{t('sheet.cancel')}</Button>
           </div>
-        </div>
+        </form>
+      ) : null}
+
+      {editConfig && !tpl ? (
+        <form className="space-y-3 rounded-lg border p-3" onSubmit={saveCustomConfig}>
+          {c.transport === 'stdio' ? (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="ed-cmd">{t('link.command')}</Label>
+                <Input id="ed-cmd" value={command} onChange={(e) => setCommand(e.target.value)} spellCheck={false} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ed-args">{t('link.args')}</Label>
+                <Input id="ed-args" value={argsText} onChange={(e) => setArgsText(e.target.value)} spellCheck={false} />
+              </div>
+              <KeyValueRows label={t('link.envVars')} rows={env} onChange={setEnv} nameLabel={t('link.varName')} savedKeys={savedEnvKeys} />
+            </>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="ed-url">{t('link.url')}</Label>
+                <Input id="ed-url" value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} required />
+              </div>
+              {c.authType !== 'oauth' ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="ed-key">{t('link.apiKey')}</Label>
+                  <SecretInput
+                    id="ed-key" value={apiKey} onChange={(v) => { setApiKey(v); if (v) setClearKey(false) }}
+                    placeholder={hasSavedApiKey ? t('sheet.savedKeepPlaceholder') : t('link.bearerHint')}
+                  />
+                  {hasSavedApiKey ? (
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <Checkbox id="ed-clear-key" checked={clearKey} onCheckedChange={(v) => { setClearKey(v === true); if (v === true) setApiKey('') }} />
+                      <Label htmlFor="ed-clear-key" className="text-xs font-normal text-muted-foreground">{t('sheet.clearKey')}</Label>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <KeyValueRows label={t('link.header')} rows={headers} onChange={setHeaders} nameLabel={t('link.headerName')} suggest savedKeys={savedHeaderKeys} />
+            </>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={update.isPending}>
+              {update.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}{t('sheet.saveConfig')}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditConfig(false)}>{t('sheet.cancel')}</Button>
+          </div>
+        </form>
       ) : null}
 
       {popup.state === 'waiting' || popup.state === 'failed' ? (
@@ -181,18 +291,21 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={test.isPending} onClick={() => test.mutate(c.id, { onSuccess: (r) => toast.success(r.message), onError: (e) => toast.error(e.message) })}>
+        <Button type="button" variant="outline" size="sm" disabled={test.isPending} onClick={() => test.mutate(c.id, { onSuccess: (r) => toast.success(r.message), onError: (e) => toast.error(e.message) })}>
           {test.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}{t('sheet.testConn')}
         </Button>
         {c.authType === 'oauth' ? (
-          <Button variant="outline" size="sm" disabled={signin.isPending || popup.state === 'waiting'} onClick={() => signin.mutate(c.id, { onSuccess: (r) => popup.start(c.id, r.url), onError: (e) => toast.error(e.message) })}>
+          <Button type="button" variant="outline" size="sm" disabled={signin.isPending || popup.state === 'waiting'} onClick={() => signin.mutate(c.id, { onSuccess: (r) => popup.start(c.id, r.url), onError: (e) => toast.error(e.message) })}>
             <LogIn aria-hidden />{t('card.signInAgain')}
           </Button>
         ) : null}
-        {c.authType === 'apikey' && fieldDefs.length && !rekey ? (
-          <Button variant="outline" size="sm" onClick={() => setRekey(true)}><KeyRound aria-hidden />{t('sheet.changeKey')}</Button>
+        {fieldDefs.length && !rekey ? (
+          <Button type="button" variant="outline" size="sm" onClick={() => setRekey(true)}><KeyRound aria-hidden />{t('sheet.changeKey')}</Button>
         ) : null}
-        <Button variant="outline" size="sm" className="text-destructive" onClick={() => setConfirmDel(true)}><Trash2 aria-hidden />{t('sheet.deleteConn')}</Button>
+        {!tpl && !editConfig ? (
+          <Button type="button" variant="outline" size="sm" onClick={openEditConfig}><Settings2 aria-hidden />{t('sheet.editConfig')}</Button>
+        ) : null}
+        <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={() => setConfirmDel(true)}><Unlink aria-hidden />{t('sheet.deleteConn')}</Button>
       </div>
 
       <AlertDialog open={confirmDel} onOpenChange={setConfirmDel}>

@@ -19,6 +19,10 @@ export const shellI18n = createI18n({
   'nav.botCity': { en: 'Bot City', vi: 'Thành phố Bot' },
   'nav.business': { en: 'Business model', vi: 'Mô hình kinh doanh' },
   'nav.brain': { en: 'Brain', vi: 'Kho kiến thức' },
+  'nav.brain.vault': { en: 'Vault', vi: 'Kho ghi chú' },
+  'nav.brain.graph': { en: 'Graph', vi: 'Đồ thị' },
+  'nav.brain.folders': { en: 'Folders', vi: 'Thư mục' },
+  'nav.brain.memory': { en: 'Memory', vi: 'Bộ nhớ' },
   'nav.approvals': { en: 'Approvals', vi: 'Chờ duyệt' },
   'nav.runs': { en: 'Runs', vi: 'Lượt chạy' },
   'nav.routines': { en: 'Routines', vi: 'Lịch chạy' },
@@ -142,6 +146,7 @@ export const shellI18n = createI18n({
   'settings.tab.engine': { en: 'Engine', vi: 'Động cơ AI' },
   'settings.tab.integrations': { en: 'Connections and keys', vi: 'Kết nối & khoá API' },
   'settings.tab.subscriptions': { en: 'Subscriptions', vi: 'Gói đăng ký' },
+  'settings.tab.passcodes': { en: 'Login codes', vi: 'Mã đăng nhập' },
   'settings.tab.data': { en: 'Data', vi: 'Dữ liệu' },
 
   'settings.general.sub': { en: 'Light and Dark are in the top bar.', vi: 'Nút chuyển Sáng/Tối nằm trên thanh đầu trang.' },

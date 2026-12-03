@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { RECORD_PATHS, type BmcBlock, type BmcData, type BrainRecord, type CanvasItem } from '@aios/shared'
+import { BMC_BLOCK_LABELS, RECORD_PATHS, type BmcBlock, type BmcData, type BrainRecord, type CanvasItem } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { BMC_BLOCK_LABELS } from '@aios/shared'
 import { businessI18n } from '@/i18n/business'
 import { useLocale } from '@/lib/i18n'
-import { BmcBotCard } from './bmc-bot-card'
 import { BmcCanvas } from './bmc-canvas'
 import { BmcInterview } from './bmc-interview'
 import { BlockDetail } from './block-detail'
@@ -18,12 +14,14 @@ import { createRecord, recordKey, useRecord } from './business-api'
 import { BlockEditSheet, RecordHeader, useRecordSaver, type BlockDef } from './canvas-parts'
 import { useHandoffAction } from './use-handoff-action'
 
+export type BmcView = 'canvas' | 'interview'
+
 const PATH = RECORD_PATHS.bmc
 const emptyBmc = (ten: string): BmcData => ({
   ten, keyPartners: [], keyActivities: [], keyResources: [], valuePropositions: [], customerRelationships: [], channels: [], customerSegments: [], costStructure: [], revenueStreams: [],
 })
 
-function Loaded({ record, view, setView, step }: { record: BrainRecord<BmcData>; view: 'canvas' | 'interview'; setView: (v: 'canvas' | 'interview', step?: string) => void; step: string | null }) {
+function Loaded({ record, view, setView, step }: { record: BrainRecord<BmcData>; view: BmcView; setView: (v: BmcView, step?: string) => void; step: string | null }) {
   const locale = useLocale()
   const { save, saving } = useRecordSaver(PATH, record)
   const handoff = useHandoffAction()
@@ -32,12 +30,14 @@ function Loaded({ record, view, setView, step }: { record: BrainRecord<BmcData>;
   const def = (b: BmcBlock): BlockDef => ({ key: b, label: BMC_BLOCK_LABELS[b][locale], hint: BMC_BLOCK_LABELS[b].hint })
   const t = businessI18n.useT()
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <RecordHeader record={record} title={record.data.ten} description={record.data.moTa} saving={saving} onState={(s) => void save(record.data, s)} />
       {view === 'canvas' ? (
         <BmcCanvas data={record.data} onOpen={setDetail} />
       ) : (
-        <BmcInterview record={record} path={PATH} initialStep={step} />
+        <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+          <BmcInterview record={record} path={PATH} initialStep={step} />
+        </div>
       )}
       <BlockDetail
         block={detail}
@@ -61,19 +61,11 @@ function Loaded({ record, view, setView, step }: { record: BrainRecord<BmcData>;
   )
 }
 
-export function BmcTab() {
+export function BmcTab({ view, setView, step }: { view: BmcView; setView: (v: BmcView, step?: string) => void; step: string | null }) {
   const t = businessI18n.useT()
   const qc = useQueryClient()
   const q = useRecord<BmcData>(PATH)
   const [creating, setCreating] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'interview' ? 'interview' : 'canvas'
-  const setView = (v: 'canvas' | 'interview', step?: string) => setParams((p) => {
-    const n = new URLSearchParams(p)
-    if (v === 'interview') n.set('view', 'interview'); else n.delete('view')
-    if (step) n.set('step', step); else n.delete('step')
-    return n
-  }, { replace: true })
 
   // Quay lại cửa sổ thì tải lại hồ sơ để thấy phần bot vừa sửa.
   useEffect(() => {
@@ -82,11 +74,10 @@ export function BmcTab() {
     return () => window.removeEventListener('focus', onFocus)
   }, [qc])
 
-  let body
-  if (q.isLoading) body = <Skeleton className="h-80 w-full" />
-  else if (q.isError) body = <Alert variant="destructive"><AlertDescription>{t('common.loadError', { msg: String(q.error?.message ?? '') })}</AlertDescription></Alert>
-  else if (!q.data) {
-    body = (
+  if (q.isLoading) return <Skeleton className="min-h-80 flex-1 w-full rounded-[14px]" />
+  if (q.isError) return <Alert variant="destructive"><AlertDescription>{t('common.loadError', { msg: String(q.error?.message ?? '') })}</AlertDescription></Alert>
+  if (!q.data) {
+    return (
       <div className="flex flex-col items-center gap-2 rounded-[14px] border border-dashed py-14 text-center">
         <h3 className="font-semibold">{t('empty.bmcTitle')}</h3>
         <p className="max-w-md text-sm text-muted-foreground">{t('empty.bmcDesc')}</p>
@@ -99,18 +90,6 @@ export function BmcTab() {
         }}>{t('empty.bmcButton')}</Button>
       </div>
     )
-  } else body = <Loaded record={q.data} view={view} setView={setView} step={params.get('step')} />
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as 'canvas' | 'interview')}>
-          <ToggleGroupItem value="canvas" className="px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">{t('view.canvas')}</ToggleGroupItem>
-          <ToggleGroupItem value="interview" className="px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">{t('view.interview')}</ToggleGroupItem>
-        </ToggleGroup>
-        <div className="w-full lg:ml-auto lg:w-[640px]"><BmcBotCard /></div>
-      </div>
-      {body}
-    </div>
-  )
+  }
+  return <Loaded record={q.data} view={view} setView={setView} step={step} />
 }

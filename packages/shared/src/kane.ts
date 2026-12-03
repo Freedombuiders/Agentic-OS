@@ -178,10 +178,10 @@ export type KaneStep = (typeof KANE_STEPS)[number];
 export const KANE_STEP_STATES = ['off', 'todo', 'doing', 'done'] as const;
 export type KaneStepState = (typeof KANE_STEP_STATES)[number];
 
-export const KANE_VIDEO_MODES = ['studio', 'self-shot', 'flow', 'none'] as const;
+export const KANE_VIDEO_MODES = ['studio', 'self-shot', 'flow', 'ghost', 'viral', 'none'] as const;
 export type KaneVideoMode = (typeof KANE_VIDEO_MODES)[number];
 export const KANE_VIDEO_MODE_LABELS: Record<KaneVideoMode, string> = {
-  studio: 'Video Studio tự dựng', 'self-shot': 'Tony tự quay · bot chuẩn bị bối cảnh và giọng', flow: 'Google Flow qua bot "Acts as me"', none: 'Không làm video (bài viết)',
+  studio: 'Video Studio tự dựng', 'self-shot': 'Tony tự quay · bot chuẩn bị bối cảnh và giọng', flow: 'Google Flow qua bot "Acts as me"', ghost: 'Talking Head Editor · chủ tải footage lên', viral: 'Viral Shorts (master prompt)', none: 'Không làm video (bài viết)',
 };
 /** review: chờ chủ duyệt · auto: tự đăng nếu đạt ngưỡng điểm và format đã xác nhận, không thì về chờ duyệt. */
 export const KANE_AFTER = ['review', 'auto'] as const;
@@ -239,6 +239,8 @@ export const kaneJobSchema = z.object({
   /** Kịch bản bản cuối (markdown) và link thành phẩm. */
   script: z.string(),
   assetUrl: z.string().nullable(),
+  /** Việc Video Studio dựng video của bài này (studio_jobs.id). */
+  studioJobId: z.string().nullable(),
   contentId: z.string().nullable(),
   agentTaskId: z.string().nullable(),
   botName: z.string().nullable(),

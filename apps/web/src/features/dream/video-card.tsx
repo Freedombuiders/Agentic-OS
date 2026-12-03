@@ -3,6 +3,7 @@ import { Clapperboard, Eye, Loader2, PenLine, Sparkles } from 'lucide-react'
 import type { AgentTask, DreamVideoFull } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { PlatformIcon } from '@/components/social-icons'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
@@ -11,8 +12,8 @@ import { isVertical, timeAgo } from './video-format'
 import { fmtPct, fmtRatio, fmtViews, PLATFORM_LABEL } from './dream-api'
 
 export function VideoCard({
-  v, busy, onOpen, onAnalyze, cloneTask, onClone, extra,
-}: { v: DreamVideoFull; busy: boolean; onOpen: () => void; onAnalyze: () => void; cloneTask?: AgentTask; onClone: () => void; extra?: ReactNode }) {
+  v, busy, onOpen, onAnalyze, cloneTask, onClone, extra, selected, onToggle,
+}: { v: DreamVideoFull; busy: boolean; onOpen: () => void; onAnalyze: () => void; cloneTask?: AgentTask; onClone: () => void; extra?: ReactNode; selected?: boolean; onToggle?: () => void }) {
   const t = dreamI18n.useT()
   const locale = useLocale()
   const vertical = isVertical(v)
@@ -30,6 +31,11 @@ export function VideoCard({
       <div className={`relative w-full overflow-hidden bg-muted ${vertical ? 'aspect-[9/16]' : 'aspect-video'}`}>
         {v.thumbnail ? <img src={v.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
         <Badge variant="secondary" className="absolute left-2 top-2"><PlatformIcon platform={v.platform} colored />{PLATFORM_LABEL[v.platform] ?? v.platform} · {t(v.kind === 'post' ? 'kind.post' : 'kind.video')}</Badge>
+        {onToggle ? (
+          <span className="absolute left-2 top-10 rounded bg-background/90 p-1" onClick={(e) => e.stopPropagation()}>
+            <Checkbox checked={!!selected} onCheckedChange={onToggle} aria-label={t('videoCard.selectAria', { title: v.title })} />
+          </span>
+        ) : null}
         {status === 'done' ? <Badge className="absolute right-2 top-2">{t('videoCard.analyzed')}</Badge> : null}
         {running ? <Badge variant="outline" className="absolute right-2 top-2 bg-background"><Loader2 className="animate-spin" /> {t('videoCard.analyzing')}</Badge> : null}
         {status === 'error' ? <Badge variant="destructive" className="absolute right-2 top-2">{t('videoCard.failed')}</Badge> : null}
