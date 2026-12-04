@@ -114,15 +114,34 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
 
   app.get('/api/health', async (c) => {
     // Địa chỉ chủ lưu (bảng settings) được ưu tiên hơn biến môi trường.
-    const baseUrl = deps.ctx ? getDefaultBaseUrl(deps.ctx).replace(/\/+$/, '') : genbotBaseUrl();
+    let baseUrl = deps.ctx ? getDefaultBaseUrl(deps.ctx).replace(/\/+$/, '') : genbotBaseUrl();
     let reachable = false;
     let error: string | undefined;
-    try {
-      await fetch(baseUrl, { redirect: 'manual', signal: AbortSignal.timeout(1500) });
-      reachable = true; // any HTTP answer counts
-    } catch (e) {
-      error = e instanceof Error && e.name === 'TimeoutError' ? 'Hết thời gian chờ GenBot (1,5 giây).' : 'Không kết nối được GenBot.';
+    const probe = async (url: string) => {
+      try {
+        await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(1500) });
+        return null; // any HTTP answer counts
+      } catch (e) {
+        return e instanceof Error && e.name === 'TimeoutError' ? 'Hết thời gian chờ GenBot (1,5 giây).' : 'Không kết nối được GenBot.';
+      }
+    };
+    error = (await probe(baseUrl)) ?? undefined;
+    // Máy đã có app GenBot desktop mà cổng 8799 bị chiếm thì app chạy ở 18799/28799, Bot API ở cổng kế tiếp (18800/28800).
+    // Chủ chưa tự đặt địa chỉ thì đi theo app đang chạy.
+    const explicit = Boolean(process.env.GENBOT_BASE_URL?.trim()) || Boolean(deps.ctx?.db.prepare("SELECT 1 FROM settings WHERE key = 'genbot.baseUrl' AND value <> ''").get());
+    if (error && !explicit) {
+      const ui = await detectGenbotUi();
+      const port = ui ? Number(new URL(ui).port) : 0;
+      if (port && port !== 8799) {
+        const alt = `http://127.0.0.1:${port + 1}`;
+        const altError = await probe(alt);
+        if (!altError) {
+          baseUrl = alt;
+          error = undefined;
+        }
+      }
     }
+    reachable = !error;
     const body: HealthResponse = { ok: true, version: VERSION, genbot: { baseUrl, reachable, ...(error ? { error } : {}) } };
     return c.json(body);
   });

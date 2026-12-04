@@ -100,7 +100,8 @@ chưa có quyền: dừng, nhờ người dùng xin quyền.
 
 ## Bước 3. Cài GenBot
 
-Bỏ qua nếu đã có GenBot 1.0.5 trở lên.
+Máy đã có GenBot (app desktop hoặc server `genbot serve`): **không cài lại, không xoá `~/.genbot`**, làm theo mục
+**3b** bên dưới rồi sang Bước 4.
 
 **macOS (Apple silicon):**
 
@@ -132,6 +133,35 @@ Nếu người dùng tự bấm đúp file cài và gặp SmartScreen: **More in
 2. Màn "Connect an AI": đăng nhập Claude, ChatGPT/Codex hoặc OpenCode bằng tài khoản của chính người dùng, hoặc nhập API
    key. Bấm "Set up later" thì bot chưa trả lời được. Agent dừng ở đây, nhờ người dùng làm xong
 rồi báo lại. Có thể đóng app sau đó: AIOS tự bật GenBot nền khi cần.
+
+### 3b. Máy đã có GenBot
+
+AIOS dùng chung GenBot với người dùng: cùng thư mục dữ liệu `~/.genbot` (Windows: `%USERPROFILE%\.genbot`), nên các bot,
+bộ nhớ, tài khoản AI đã có hiện luôn trong AIOS. Không cần "gắn" tay:
+
+- **App GenBot desktop đang mở:** AIOS dùng luôn server của app, không bật bản thứ hai. App chạy cổng 8799 (Bot API 8800);
+  cổng đó bận thì app tự lùi sang 18799 hoặc 28799 (Bot API là cổng kế tiếp) và AIOS tự dò theo.
+- **App đã cài nhưng đang đóng:** AIOS tự bật server GenBot chạy nền từ chính app đã cài (cùng dữ liệu). Người dùng mở app
+  lên lúc nào thì app tự nhận lại, bản nền tự nhường.
+
+Agent chỉ cần kiểm và xử lý ba điều:
+
+1. **Phiên bản ≥ 1.0.5** (lệnh Kiểm ở trên). Cũ hơn thì cài đè bằng bộ cài ở trên (dữ liệu giữ nguyên).
+   Bản cũ không có cơ chế nhường giữa app và bản chạy nền.
+2. **Vị trí app:** AIOS chỉ tự bật bản chạy nền khi app nằm ở `/Applications/GenBot.app` (macOS) hoặc
+   `%LOCALAPPDATA%\Programs\genbot\GenBot.exe` (Windows). Nằm chỗ khác thì chuyển app về đó (macOS: kéo vào
+   Applications), hoặc dặn người dùng luôn mở app GenBot trước khi dùng AIOS.
+3. **Server GenBot riêng** (cài qua npm, chạy `genbot serve` bằng launchd/dịch vụ): chạy ở 8799 trên cùng máy thì AIOS
+   dùng luôn. Chạy cổng khác thì ghi vào `.env` của AIOS (sau Bước 4), thay `<cổng>`:
+
+   ```
+   AIOS_GENBOT_UI_URL=http://127.0.0.1:<cổng>
+   GENBOT_BASE_URL=http://127.0.0.1:<cổng + 1>
+   ```
+
+   Và đặt `AIOS_GENBOT_AUTOSTART=0` để AIOS không tự bật thêm bản nền.
+
+Kiểm ở Bước 6: `/api/health` có `"reachable":true` và `baseUrl` trỏ đúng cổng Bot API của GenBot đang chạy.
 
 ## Bước 4. Tải mã nguồn
 
