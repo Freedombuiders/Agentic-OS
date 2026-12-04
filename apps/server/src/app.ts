@@ -102,6 +102,8 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/learn', learnRoutes(deps.ctx));
     app.route('/api/kane', kaneRoutes(deps.ctx));
     app.route('/api/mission-control', missionControlRoutes(deps.ctx));
+    // /api/accounting: tên tiếng Anh giao diện dùng; /api/ke-toan giữ cho bot và link cũ.
+    app.route('/api/accounting', keToanRoutes(deps.ctx));
     app.route('/api/ke-toan', keToanRoutes(deps.ctx));
     app.route('/api/thumbnails', thumbnailsRoutes(deps.ctx));
     app.route('/api/business', businessRoutes(deps.ctx));
