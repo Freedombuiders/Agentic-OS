@@ -5,6 +5,17 @@ File này viết để một AI agent (Claude Code, Codex…) đọc rồi tự 
 
 Đã kiểm trên: macOS Apple silicon và Windows 11 x64 (cài sạch từ đầu, 04/12/2026).
 
+## Người dùng chuẩn bị trước (AI không làm thay được)
+
+1. **Máy hỗ trợ:** Mac chip Apple (M1 trở lên) hoặc PC Windows 10/11 x64. Mac Intel và Windows ARM chưa có bản GenBot.
+2. **Một AI agent chạy được lệnh trên máy:** Claude Code, Codex CLI… Cho phép nó chạy lệnh và truy cập mạng (Codex: tắt
+   sandbox hoặc chọn chế độ cho chạy lệnh có mạng).
+3. **Tài khoản GitHub đã được mời vào repo** `Freedombuiders/Founder-Agentic-OS` (repo private; xin chủ repo mời).
+4. **Đưa file này cho AI:** repo private nên link GitHub của file không mở được khi chưa đăng nhập. Tải file về rồi kéo vào
+   cửa sổ AI, hoặc dán nội dung. Nếu máy đã có `gh` đăng nhập: `gh api repos/Freedombuiders/Founder-Agentic-OS/contents/INSTALLATION-GUIDE.md -H "Accept: application/vnd.github.raw"`.
+5. Có mặt ở máy trong lúc cài: sẽ phải gõ mật khẩu máy (macOS), đăng nhập GitHub, đăng ký/đăng nhập GenBot và nối một
+   tài khoản AI cho bot.
+
 ## Luật cho agent
 
 - Làm lần lượt từng bước, chạy lệnh **Kiểm** của bước đó, chỉ sang bước sau khi kiểm qua.
@@ -28,34 +39,50 @@ AIOS tự bật GenBot chạy nền (headless) khi app GenBot chưa mở. Mở a
 
 ## Bước 1. Công cụ cần có
 
-Cần: **git**, **Node.js 22 trở lên** (khuyên dùng bản LTS), **GitHub CLI** (`gh`, vì repo là private).
+Cần: **git**, **Node.js 22, 24 hoặc 26** (bản LTS), **GitHub CLI** (`gh`, vì repo là private). Bản Node khác (lẻ như
+25, 27, hoặc mới hơn 26) có thể làm `npm install` phải tự biên dịch `better-sqlite3` và lỗi.
 
 **Kiểm** (cả hai hệ):
 
 ```bash
 git --version
-node -v      # phải là v22.x trở lên
+node -v      # phải là v22.x, v24.x hoặc v26.x
 npm -v
 gh --version
 ```
 
 Thiếu thì cài:
 
-macOS (cần Homebrew, xem https://brew.sh nếu chưa có):
+macOS: cần Homebrew (`brew -v`). Chưa có thì nhờ **người dùng** tự chạy lệnh cài ở https://brew.sh trong Terminal
+(lệnh hỏi mật khẩu máy và cài Xcode Command Line Tools), xong làm theo dòng "Next steps" nó in ra để thêm `brew` vào PATH.
+Rồi:
 
 ```bash
-brew install git node gh
+brew install git gh node@24
+brew link --force --overwrite node@24   # chỉ khi chưa có node hoặc node sai bản
 ```
 
-Windows (PowerShell, không cần quyền quản trị với winget theo người dùng):
+Windows (PowerShell). Trước hết cho phép PowerShell chạy `npm` (mặc định Windows chặn file `npm.ps1`, báo lỗi
+*"running scripts is disabled on this system"*); lệnh này chỉ áp cho người dùng hiện tại, không cần quyền quản trị:
 
 ```powershell
-winget install --id Git.Git -e
-winget install --id OpenJS.NodeJS.LTS -e
-winget install --id GitHub.cli -e
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
 ```
 
-Cài xong trên Windows phải **mở cửa sổ PowerShell mới** để PATH nhận `git`, `node`, `gh`, rồi chạy lại lệnh Kiểm.
+Rồi cài công cụ còn thiếu (Windows có thể hiện hộp UAC, người dùng bấm Yes):
+
+```powershell
+winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements
+winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
+winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements
+```
+
+Không có `winget`: cài "App Installer" từ Microsoft Store, hoặc tải tay Git (git-scm.com), Node LTS (nodejs.org),
+GitHub CLI (cli.github.com).
+
+Cài xong trên Windows phải **mở cửa sổ PowerShell mới** để PATH nhận `git`, `node`, `gh`, rồi chạy lại lệnh Kiểm. Agent
+không mở được cửa sổ mới thì nạp lại PATH trong phiên đang chạy:
+`$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
 
 ## Bước 2. Đăng nhập GitHub
 
@@ -65,7 +92,8 @@ Repo `Freedombuiders/Founder-Agentic-OS` là private: tài khoản GitHub của 
 gh auth status
 ```
 
-Chưa đăng nhập thì nhờ người dùng chạy `gh auth login` (chọn GitHub.com, HTTPS, đăng nhập bằng trình duyệt).
+Chưa đăng nhập thì nhờ người dùng chạy `gh auth login` (chọn GitHub.com, HTTPS, trả lời Yes cho "Authenticate Git",
+đăng nhập bằng trình duyệt). Sau đó chạy `gh auth setup-git` để `git pull` về sau không hỏi mật khẩu.
 
 **Kiểm:** `gh repo view Freedombuiders/Founder-Agentic-OS --json name` trả về tên repo. Báo lỗi 404 nghĩa là tài khoản
 chưa có quyền: dừng, nhờ người dùng xin quyền.
@@ -97,8 +125,12 @@ Remove-Item $exe
 Kiểm: `(Get-Item "$env:LOCALAPPDATA\Programs\genbot\GenBot.exe").VersionInfo.ProductVersion` (≥ 1.0.5).
 Nếu người dùng tự bấm đúp file cài và gặp SmartScreen: **More info → Run anyway**.
 
-**Thiết lập lần đầu (người dùng làm):** mở app GenBot, đăng nhập, chọn ít nhất một nhà cung cấp AI cho bot (ví dụ đăng
-nhập Codex hoặc Claude). Không có nhà cung cấp nào thì bot không trả lời được. Agent dừng ở đây, nhờ người dùng làm xong
+**Thiết lập lần đầu (người dùng làm):** mở app GenBot.
+
+1. Màn đăng nhập bắt buộc: **Sign in / Sign up**. Tài khoản GenBot miễn phí, tự đăng ký bằng email (nhận mã) hoặc Google
+   (trang https://app.genbot.io/signup).
+2. Màn "Connect an AI": đăng nhập Claude, ChatGPT/Codex hoặc OpenCode bằng tài khoản của chính người dùng, hoặc nhập API
+   key. Bấm "Set up later" thì bot chưa trả lời được. Agent dừng ở đây, nhờ người dùng làm xong
 rồi báo lại. Có thể đóng app sau đó: AIOS tự bật GenBot nền khi cần.
 
 ## Bước 4. Tải mã nguồn
@@ -161,7 +193,7 @@ curl -s http://127.0.0.1:4480/api/health
 curl.exe -s http://127.0.0.1:4480/api/health
 ```
 
-Kết quả đúng: `{"ok":true,...,"genbot":{...,"reachable":true}}`. `reachable` là `false` thì xem mục Sự cố.
+Kết quả đúng: `{"ok":true,"version":"...","genbot":{"baseUrl":"http://127.0.0.1:8800","reachable":true}}`. `reachable` là `false` thì xem mục Sự cố.
 
 Rồi mở **http://127.0.0.1:4480**. Thanh bên trái phải báo GenBot `Connected` (tiếng Việt: `Đã kết nối`).
 
@@ -235,7 +267,9 @@ Rồi khởi động lại AIOS (dừng `npm start` / `npm run dev` và chạy l
 |---|---|
 | `Cannot find module '@aios/shared'` | `npm run build -w @aios/shared` (bản cũ chưa có `postinstall`; `git pull` để có) |
 | Windows: `npm run dev` đứng ở dòng `tsx watch src/main.ts`, cổng 4480 không mở | Bản cũ; `git pull` (đã sửa trong `apps/server/scripts/dev.mjs`) |
-| `npm install` lỗi khi build `better-sqlite3` | Node không phải bản LTS mới: cài Node 22 hoặc 24 rồi xoá `node_modules`, cài lại |
+| `npm install` lỗi khi build `better-sqlite3` (`gyp`, `prebuild-install`) | Sai bản Node: cài Node 24 (Bước 1), xoá `node_modules`, chạy lại `npm install` |
+| Windows: `npm : File ...npm.ps1 cannot be loaded` | Chưa chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force` (Bước 1) |
+| `gh repo clone` báo `Could not resolve to a Repository` | Tài khoản GitHub chưa được mời vào repo |
 | `/api/health` có `"reachable":false` | GenBot chưa chạy hoặc chưa cài. Kiểm Bước 3; mở app GenBot một lần. AIOS thử bật GenBot nền mỗi phút (tắt bằng `AIOS_GENBOT_AUTOSTART=0` trong `.env`) |
 | Khung GenBot trong AIOS trắng | Tải lại trang; mở AIOS bằng `http://127.0.0.1:4480` (dev: `:5273`). Vẫn trắng thì mở app GenBot desktop một lần rồi thử lại |
 | Mở app GenBot báo "already using this data directory" | GenBot cũ hơn 1.0.5: cập nhật GenBot. Tạm thời: dừng AIOS, mở app GenBot trước rồi bật lại AIOS |
@@ -245,7 +279,7 @@ Rồi khởi động lại AIOS (dừng `npm start` / `npm run dev` và chạy l
 
 ## Kiểm cuối (agent báo cho người dùng)
 
-1. `node -v` ≥ 22, GenBot ≥ 1.0.5.
+1. `node -v` là 22, 24 hoặc 26; GenBot ≥ 1.0.5.
 2. `/api/health` trả `"ok":true` và `"reachable":true`.
 3. Mở `http://127.0.0.1:4480`: thấy Hub, thanh bên báo GenBot `Connected`.
 4. File `.env` có `AIOS_ENCRYPTION_KEY` (không in giá trị ra).
