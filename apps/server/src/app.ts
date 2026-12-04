@@ -1,6 +1,9 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn as nodeSpawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Hono } from 'hono';
 import type { GenbotFrameInfo, HealthResponse } from '@aios/shared';
+import { winAppDir } from './genbot/supervisor.js';
 import { detectGenbotUi, ensureEmbedOrigin, externalFrameUrl, pageOrigin, probeEmbed, sameHostAs } from './genbot/ui.js';
 import type { ServerContext } from './context.js';
 import { genbotBotsRoutes } from './genbot/routes.js';
@@ -122,10 +125,22 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     return c.json(body);
   });
 
-  // Mở app GenBot desktop trên máy này (macOS: open -a GenBot). Không truyền gì từ người dùng vào lệnh.
+  // Mở app GenBot desktop trên máy này (macOS: open -a GenBot; Windows: GenBot.exe trong %LOCALAPPDATA%\Programs\genbot).
+  // Không truyền gì từ người dùng vào lệnh.
   app.post('/api/genbot/open', async (c) => {
-    if (process.platform !== 'darwin') return c.json({ ok: false, error: 'Chỉ mở tự động được trên macOS. Hãy mở app GenBot bằng tay.' }, 400);
+    const winDir = process.platform === 'win32' ? winAppDir() : null;
+    if (process.platform !== 'darwin' && !winDir) return c.json({ ok: false, error: 'Chỉ mở tự động được trên macOS và Windows. Hãy mở app GenBot bằng tay.' }, 400);
     const result = await new Promise<{ ok: boolean; error?: string }>((done) => {
+      if (winDir) {
+        const exe = path.join(winDir, 'GenBot.exe');
+        if (!fs.existsSync(exe)) return done({ ok: false, error: 'Không thấy GenBot.exe. Kiểm tra đã cài GenBot chưa.' });
+        try {
+          nodeSpawn(exe, [], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+          return done({ ok: true });
+        } catch {
+          return done({ ok: false, error: 'Không mở được app GenBot.' });
+        }
+      }
       execFile('open', ['-a', 'GenBot'], { timeout: 10_000 }, (err) =>
         done(err ? { ok: false, error: 'Không mở được app GenBot. Kiểm tra đã cài GenBot trong Applications chưa.' } : { ok: true }),
       );

@@ -122,6 +122,21 @@ function checkExpected(cur: Current | undefined, o: WriteOpts, label: string): v
   } else if (Math.floor(cur.st.mtimeMs) !== Math.floor(o.expectMtimeMs!)) throw conflict();
 }
 
+/** Windows: rename đè file có thể ném EPERM/EACCES/EBUSY khi tiến trình khác (antivirus, indexer, watcher) đang giữ handle. Thử lại ngắn, tối đa ~1,5 s. */
+function renameRetry(from: string, to: string): void {
+  const deadline = Date.now() + 1500;
+  for (let wait = 5; ; wait = Math.min(wait * 2, 100)) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (process.platform !== 'win32' || !(code === 'EPERM' || code === 'EACCES' || code === 'EBUSY') || Date.now() >= deadline) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+    }
+  }
+}
+
 /** File tạm cùng thư mục rồi rename (hoặc hard link khi tạo mới): không bao giờ để lại ghi chú ghi dở. */
 function atomicWrite(r: Resolved, text: string, prev: Current | undefined, exclusive: boolean): fs.Stats {
   if (Buffer.byteLength(text) > MAX_FILE_BYTES) throw new BrainError('Nội dung quá lớn (trên 1 MB).', 400);
@@ -143,7 +158,7 @@ function atomicWrite(r: Resolved, text: string, prev: Current | undefined, exclu
         throw e;
       }
       fs.unlinkSync(tmp);
-    } else fs.renameSync(tmp, r.abs);
+    } else renameRetry(tmp, r.abs);
   } catch (e) {
     try {
       fs.unlinkSync(tmp);

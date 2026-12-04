@@ -31,11 +31,14 @@ export function productsRoutes(ctx: ServerContext): Hono {
   });
 
   app.post('/open', async (c) => {
-    if (process.platform !== 'darwin') return c.json({ ok: false, error: 'Chỉ mở thư mục tự động được trên macOS.' }, 400);
+    if (process.platform !== 'darwin' && process.platform !== 'win32') return c.json({ ok: false, error: 'Chỉ mở thư mục tự động được trên macOS và Windows.' }, 400);
     const body = (await c.req.json().catch(() => ({}))) as { slug?: unknown };
     ensureSeeded(ctx);
     const target = typeof body.slug === 'string' && body.slug ? productPath(ctx, body.slug) : productsDir(ctx);
-    const ok = await new Promise<boolean>((done) => execFile('open', [target], { timeout: 10_000 }, (err) => done(!err)));
+    const ok = await new Promise<boolean>((done) => process.platform === 'win32'
+      // explorer.exe trả mã 1 kể cả khi đã mở được: coi mở được là không lỗi spawn
+      ? execFile('explorer.exe', [target], { timeout: 10_000 }, (err) => done(!err || typeof err.code === 'number'))
+      : execFile('open', [target], { timeout: 10_000 }, (err) => done(!err)));
     return ok ? c.json({ ok: true }) : c.json({ ok: false, error: 'Không mở được thư mục.' }, 500);
   });
 

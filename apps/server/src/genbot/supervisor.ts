@@ -14,6 +14,9 @@ import { ROOT } from '../env.js';
 import { detectGenbotUi } from './ui.js';
 
 const MAC_APP = '/Applications/GenBot.app';
+/** Nơi bộ cài GenBot cho Windows (NSIS, theo người dùng) đặt app. */
+export const winAppDir = (env: NodeJS.ProcessEnv = process.env): string | null =>
+  env.LOCALAPPDATA ? path.join(env.LOCALAPPDATA, 'Programs', 'genbot') : null;
 const BACKOFF_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 
 export interface GenbotLauncher {
@@ -22,8 +25,9 @@ export interface GenbotLauncher {
   env: Record<string, string>;
 }
 
-/** Tìm bản server của GenBot. AIOS_GENBOT_SERVER_JS (bản build từ source, + AIOS_GENBOT_NODE) được ưu tiên; không có thì lấy trong GenBot.app. */
-export function findLauncher(env: NodeJS.ProcessEnv = process.env): GenbotLauncher | null {
+/** Tìm bản server của GenBot. AIOS_GENBOT_SERVER_JS (bản build từ source, + AIOS_GENBOT_NODE) được ưu tiên; không có thì lấy trong
+ * GenBot.app (macOS) hoặc %LOCALAPPDATA%\Programs\genbot (Windows). */
+export function findLauncher(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): GenbotLauncher | null {
   const script = env.AIOS_GENBOT_SERVER_JS?.trim();
   if (script) {
     if (!fs.existsSync(script)) return null;
@@ -33,8 +37,14 @@ export function findLauncher(env: NodeJS.ProcessEnv = process.env): GenbotLaunch
   }
   const appBin = path.join(MAC_APP, 'Contents/MacOS/GenBot');
   const appScript = path.join(MAC_APP, 'Contents/Resources/server/openmausbot.js');
-  if (process.platform === 'darwin' && fs.existsSync(appBin) && fs.existsSync(appScript)) {
+  if (platform === 'darwin' && fs.existsSync(appBin) && fs.existsSync(appScript)) {
     return { exec: appBin, script: appScript, env: { ELECTRON_RUN_AS_NODE: '1' } };
+  }
+  const win = platform === 'win32' ? winAppDir(env) : null;
+  if (win) {
+    const exe = path.join(win, 'GenBot.exe');
+    const js = path.join(win, 'resources', 'server', 'openmausbot.js');
+    if (fs.existsSync(exe) && fs.existsSync(js)) return { exec: exe, script: js, env: { ELECTRON_RUN_AS_NODE: '1' } };
   }
   return null;
 }
@@ -111,7 +121,7 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
     }
     const l = launcher();
     if (!l) {
-      state = { kind: 'missing', reason: 'Không tìm thấy GenBot trên máy này (cần /Applications/GenBot.app hoặc đặt AIOS_GENBOT_SERVER_JS).' };
+      state = { kind: 'missing', reason: 'Không tìm thấy GenBot trên máy này (cần cài app GenBot, hoặc đặt AIOS_GENBOT_SERVER_JS).' };
       schedule(60_000);
       return;
     }
@@ -133,6 +143,7 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
         env: { ...process.env, ...l.env, OMB_WEBHOOK_PORT: String(webhookPort()), OMB_YIELD_TO_DESKTOP: '1' },
         stdio: detached ? ['ignore', out!, out!] : ['ignore', 'pipe', 'pipe'],
         detached,
+        windowsHide: true, // Windows: không bật cửa sổ console cho server chạy nền
       });
     } catch (e) {
       // Lỗi lúc bật (vd EBADF ngay khi AIOS vừa tải lại) không được làm sập AIOS: báo lỗi và thử lại sau.

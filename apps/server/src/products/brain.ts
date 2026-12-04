@@ -54,7 +54,18 @@ export function ensureSeeded(ctx: ServerContext, seedDir: string = SEED_DIR): vo
   const src = path.join(seedDir, 'san-pham');
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dir, { recursive: true });
-  fs.cpSync(src, dir, { recursive: true, force: false, errorOnExist: false });
+  copyTree(src, dir);
+}
+
+/** Chép đệ quy, không ghi đè. Không dùng fs.cpSync: trên Windows nó chép ra rỗng (không báo lỗi) khi đích có ký tự có dấu như "SẢN PHẨM". */
+function copyTree(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const from = path.join(src, e.name);
+    const to = path.join(dest, e.name);
+    if (e.isDirectory()) copyTree(from, to);
+    else if (e.isFile() && !fs.existsSync(to)) fs.copyFileSync(from, to);
+  }
 }
 
 export function isValidSlug(slug: string): boolean {
