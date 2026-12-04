@@ -4,10 +4,10 @@ export const keToanI18n = createI18n({
   // Hub & tabs
   'hub.title': { en: 'Accounting', vi: 'Kế toán' },
   'hub.description': { en: 'Cash, receivables and the ledger in one place.', vi: 'Dòng tiền, công nợ và sổ thu chi ở cùng một nơi.' },
-  'tab.tong-quan': { en: 'Overview', vi: 'Tổng quan' },
-  'tab.cong-no': { en: 'Receivables', vi: 'Công nợ' },
-  'tab.so-thu-chi': { en: 'Ledger', vi: 'Sổ thu chi' },
-  'tab.cai-dat': { en: 'Settings', vi: 'Cài đặt' },
+  'tab.overview': { en: 'Overview', vi: 'Tổng quan' },
+  'tab.receivables': { en: 'Receivables', vi: 'Công nợ' },
+  'tab.ledger': { en: 'Ledger', vi: 'Sổ thu chi' },
+  'tab.settings': { en: 'Settings', vi: 'Cài đặt' },
 
   // Shared enum labels
   'label.cat.doanh-thu': { en: 'Revenue', vi: 'Doanh thu' },

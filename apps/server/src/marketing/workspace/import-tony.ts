@@ -79,10 +79,10 @@ export function buildTonyPersonaAssets(vault: string, sourceId: string) {
   const ref = (rel: string, label?: string): BrainRef => ({ folderId: sourceId, path: rel, label: label ?? humanizeFile(path.basename(rel)) });
   const image = (rel: string, label?: string) => (fs.existsSync(path.join(vault, rel)) ? ref(rel, label) : null);
 
-  const portrait = image(`${assetRoot}/08-photography/approved-portraits/tony-hoang-avatar-fanpage.jpg`, 'Chân dung chuẩn Tony');
+  const portrait = image(`${assetRoot}/08-photography/mat-that/tony-mat-that-sapa-chinh-dien.png`, 'Mặt thật chính diện (Sapa)');
   const photos = dedupeBrainRefs([
     portrait,
-    ...listImages(vault, `${assetRoot}/08-photography/approved-portraits`).map((p) => ref(p)),
+    ...listImages(vault, `${assetRoot}/08-photography/mat-that`).map((p) => ref(p)),
     ...listImages(vault, `${assetRoot}/08-photography/cuoc-song`).map((p) => ref(p)),
   ]);
 

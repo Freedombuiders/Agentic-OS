@@ -22,6 +22,7 @@ export const ADMIN_ONLY: AdminRule[] = [
   { methods: 'WRITE', pattern: /^\/api\/genbot\/routines$/, why: 'Tạo lịch chạy bot (chạy việc định kỳ nhân danh chủ).' },
   { methods: 'WRITE', pattern: /^\/api\/genbot\/routines\/[^/]+$/, why: 'Sửa/xoá lịch chạy bot. (Chạy ngay và huỷ lượt chạy vẫn mở cho thành viên.)' },
   { methods: 'WRITE', pattern: /^\/api\/marketing\/connection$/, why: 'Kết nối Rocket AI: lưu/xoá token.' },
+  { methods: 'WRITE', pattern: /^\/api\/marketing\/ads\/(actions(\/|$)|agent\/|accounts\/[^/]+\/agent$)/, why: 'Quảng cáo Meta: tắt/bật, đổi ngân sách (tiền thật) và cấu hình agent.' },
   { methods: 'WRITE', pattern: /^\/api\/marketing\/workspace\/vieneu-key$/, why: 'Khoá giọng VieNeu.' },
   { methods: 'WRITE', pattern: /^\/api\/zalo\/accounts\/login(\/|$)/, why: 'Đăng nhập tài khoản Zalo (quét QR = giao phiên Zalo cho máy chủ).' },
   { methods: 'WRITE', pattern: /^\/api\/zalo\/accounts\/[^/]+\/logout$/, why: 'Đăng xuất tài khoản Zalo đang nối.' },

@@ -145,6 +145,22 @@ describe('quét với nguồn giả', () => {
     await expect(svc.addChannel('https://tiktok.com/@moi')).rejects.toMatchObject({ status: 409 });
   });
 
+  it('YouTube: Shorts và video dài tính mức nền riêng', async () => {
+    const DAY = 86_400_000;
+    const long = [1, 2, 3, 4, 5].map((i) => ({ nativeId: `l${i}`, url: `https://www.youtube.com/watch?v=l${i}`, title: `Dài ${i}`, thumbnail: null, postedAt: NOW - 5 * DAY, views: 1000, likes: 10, comments: 1 }));
+    const shorts = [1, 2, 3, 4, 5].map((i) => ({ nativeId: `s${i}`, url: `https://www.youtube.com/shorts/s${i}`, title: `Ngắn ${i}`, thumbnail: null, postedAt: NOW - 5 * DAY, views: 50_000, likes: 10, comments: 1 }));
+    const { svc } = mkSvc(async () => [...long, ...shorts,
+      { nativeId: 'sx', url: 'https://www.youtube.com/shorts/sx', title: 'Short bình thường', thumbnail: null, postedAt: NOW - 5 * DAY, views: 60_000, likes: 10, comments: 1 },
+      { nativeId: 'lx', url: 'https://www.youtube.com/watch?v=lx', title: 'Dài vượt nền', thumbnail: null, postedAt: NOW - 5 * DAY, views: 5000, likes: 10, comments: 1 },
+    ]);
+    await svc.addChannel(`https://youtube.com/channel/${UC}`);
+    await svc.scanAndWait();
+    const byId = new Map(svc.listVideos({}).map((v) => [v.id, v]));
+    // gộp chung thì short 60.000 lượt là ×60 so với video dài; tách riêng thì chỉ ×1,2
+    expect(byId.get('youtube:sx')!.ratio).toBe(1.2);
+    expect(byId.get('youtube:lx')!.ratio).toBe(5);
+  });
+
   it('bộ lọc video: từ khoá tiếng Việt, định dạng dọc/ngang, mức nổi bật, lượt xem, thời gian đăng, sắp xếp', async () => {
     const DAY = 86_400_000;
     const { svc } = mkSvc(async (ch) => {
@@ -164,6 +180,8 @@ describe('quét với nguồn giả', () => {
         { nativeId: 'yt4', url: 'https://www.youtube.com/watch?v=yt4', title: 'Video nền 2', thumbnail: null, postedAt: NOW - 6 * DAY, views: 2000, likes: 20, comments: 2 },
         { nativeId: 'yt5', url: 'https://www.youtube.com/watch?v=yt5', title: 'Video nền 3', thumbnail: null, postedAt: NOW - 7 * DAY, views: 2000, likes: 20, comments: 2 },
         { nativeId: 'yt6', url: 'https://www.youtube.com/watch?v=yt6', title: 'Video nền 4', thumbnail: null, postedAt: NOW - 8 * DAY, views: 2000, likes: 20, comments: 2 },
+        // Shorts nền: Shorts so với trung vị của Shorts, không so với video dài
+        ...[1, 2, 3, 4].map((i) => ({ nativeId: `ys${i}`, url: `https://www.youtube.com/shorts/ys${i}`, title: `Short nền ${i}`, thumbnail: null, postedAt: NOW - 9 * DAY, views: 2000, likes: 20, comments: 2 })),
       ];
     });
     await svc.addChannel(`https://youtube.com/channel/${UC}`);

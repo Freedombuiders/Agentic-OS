@@ -65,7 +65,7 @@ export function useTagAll() {
 
 export const fmtCompact = (n: number | null | undefined, locale?: Locale) =>
   n == null ? '—' : new Intl.NumberFormat(intlLocale(locale), { notation: 'compact', maximumFractionDigits: Math.abs(n) >= 1000 ? 1 : 0 }).format(n)
-export const fmtX = (n: number | null | undefined) => (n == null ? '—' : `${n >= 10 ? n.toFixed(0) : n.toFixed(1)}×`)
+export const fmtX = (n: number | null | undefined) => (n == null ? "—" : `${n >= 10 ? n.toFixed(1) : n.toFixed(2)}×`)
 
 export function fmtAgo(iso: string, locale?: Locale, nowLabel = ''): string {
   const diff = Date.now() - new Date(iso).getTime()

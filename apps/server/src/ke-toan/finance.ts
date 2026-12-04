@@ -354,12 +354,12 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
     if (f.minBase && f.minBase.cashVnd < s.safeCashVnd) {
       out.push({
         id: 'tien-duoi-nguong', level: 'cao', title: `Tiền có thể xuống ${fmtVnd(f.minBase.cashVnd)} vào tuần ${dayLabel(f.minBase.weekStart)}`,
-        detail: `Dự báo cơ sở thấp hơn ngưỡng an toàn ${fmtVnd(s.safeCashVnd)}. Xem các khoản thu chưa về và chi cố định trong 13 tuần tới.`, to: '/ke-toan/dong-tien', source: 'Dự báo dòng tiền',
+        detail: `Dự báo cơ sở thấp hơn ngưỡng an toàn ${fmtVnd(s.safeCashVnd)}. Xem các khoản thu chưa về và chi cố định trong 13 tuần tới.`, to: '/accounting/overview', source: 'Dự báo dòng tiền',
       });
     } else if (f.minWorst && f.minWorst.cashVnd < s.safeCashVnd) {
       out.push({
         id: 'tien-duoi-nguong', level: 'vua', title: `Kịch bản xấu: tiền xuống ${fmtVnd(f.minWorst.cashVnd)} vào tuần ${dayLabel(f.minWorst.weekStart)}`,
-        detail: `Nếu khách trả trễ, tiền thấp hơn ngưỡng an toàn ${fmtVnd(s.safeCashVnd)}. Kịch bản cơ sở vẫn trên ngưỡng.`, to: '/ke-toan/dong-tien', source: 'Dự báo dòng tiền',
+        detail: `Nếu khách trả trễ, tiền thấp hơn ngưỡng an toàn ${fmtVnd(s.safeCashVnd)}. Kịch bản cơ sở vẫn trên ngưỡng.`, to: '/accounting/overview', source: 'Dự báo dòng tiền',
       });
     }
   }
@@ -369,7 +369,7 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
   if (runway !== null && runway < 6) {
     out.push({
       id: 'runway-ngan', level: runway < 3 ? 'cao' : 'vua', title: `Tiền chỉ đủ khoảng ${String(runway).replace('.', ',')} tháng chi phí`,
-      detail: 'Tiền hiện có chia chi phí trung bình 3 tháng gần nhất. Dưới 3 tháng là mức cao, dưới 6 tháng là mức vừa.', to: '/ke-toan', source: 'Sổ thu chi, số dư đầu kỳ',
+      detail: 'Tiền hiện có chia chi phí trung bình 3 tháng gần nhất. Dưới 3 tháng là mức cao, dưới 6 tháng là mức vừa.', to: '/accounting', source: 'Sổ thu chi, số dư đầu kỳ',
     });
   }
 
@@ -381,7 +381,7 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
     const worst = Math.max(...late.map((i) => i.daysOverdue));
     out.push({
       id: 'no-qua-han', level: worst > 60 ? 'cao' : 'vua', title: `${who.size} khách nợ quá hạn > 30 ngày · ${fmtVnd(total)}`,
-      detail: late.slice(0, 3).map((i) => `${i.contactName || i.companyName || i.contractCode} ${fmtVnd(i.remainingVnd)} (${i.daysOverdue} ngày)`).join('; '), to: '/ke-toan/cong-no', source: 'CRM',
+      detail: late.slice(0, 3).map((i) => `${i.contactName || i.companyName || i.contractCode} ${fmtVnd(i.remainingVnd)} (${i.daysOverdue} ngày)`).join('; '), to: '/accounting/receivables', source: 'CRM',
     });
   }
 
@@ -425,7 +425,7 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
     if (top && total > 0 && top[1] / total > 0.3) {
       out.push({
         id: 'tap-trung-doanh-thu', level: 'thap', title: `${top[0]} chiếm ${Math.round((top[1] / total) * 100)}% doanh thu 90 ngày`,
-        detail: `${fmtVnd(top[1])} trên tổng ${fmtVnd(total)}. Mất khách này thì doanh thu giảm mạnh.`, to: '/ke-toan/cong-no', source: 'CRM (khách), sổ thu chi (tổng)',
+        detail: `${fmtVnd(top[1])} trên tổng ${fmtVnd(total)}. Mất khách này thì doanh thu giảm mạnh.`, to: '/accounting/receivables', source: 'CRM (khách), sổ thu chi (tổng)',
       });
     }
   }
@@ -447,7 +447,7 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
     if (h) {
       out.push({
         id: 'chi-phi-tang', level: 'thap', title: `${KT_CATEGORY_LABEL[h.c]} tháng này ${fmtVnd(h.v)}, gấp ${String(round1(h.v / h.avg)).replace('.', ',')} lần trung bình 3 tháng`,
-        detail: hits.length > 1 ? `Còn ${hits.length - 1} nhóm khác tăng bất thường: ${hits.slice(1, 4).map((x) => KT_CATEGORY_LABEL[x.c]).join(', ')}.` : `Trung bình 3 tháng trước ${fmtVnd(h.avg)}.`, to: '/ke-toan/so-thu-chi', source: 'Sổ thu chi',
+        detail: hits.length > 1 ? `Còn ${hits.length - 1} nhóm khác tăng bất thường: ${hits.slice(1, 4).map((x) => KT_CATEGORY_LABEL[x.c]).join(', ')}.` : `Trung bình 3 tháng trước ${fmtVnd(h.avg)}.`, to: '/accounting/ledger', source: 'Sổ thu chi',
       });
     }
   }
@@ -459,7 +459,7 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
     if (nImp > 0 && last && diffDays(today, last) > 14) {
       out.push({
         id: 'sao-ke-cu', level: 'vua', title: `Sao kê mới nhất đến ngày ${dayLabel(last)} (${diffDays(today, last)} ngày trước)`,
-        detail: 'Số tiền hiện có và dự báo có thể lệch. Tải sao kê hoặc sổ MISA mới.', to: '/ke-toan/so-thu-chi', source: 'Sao kê',
+        detail: 'Số tiền hiện có và dự báo có thể lệch. Tải sao kê hoặc sổ MISA mới.', to: '/accounting/ledger', source: 'Sao kê',
       });
     }
   }
@@ -467,13 +467,13 @@ export function risks(db: Database.Database, today: string = todayStr()): KtRisk
   // thiếu nguồn
   const hasBank = (db.prepare("SELECT COUNT(*) AS n FROM kt_transactions WHERE deleted_at IS NULL AND source != 'tay'").get() as { n: number }).n > 0;
   if (s.openingCashVnd === null) {
-    out.push({ id: 'thieu-nguon-so-du', level: 'thong-tin', title: 'Chưa nhập số dư tiền đầu kỳ', detail: 'Thiếu số dư nên chưa tính được tiền hiện có, số tháng còn tiền và dự báo 13 tuần.', to: '/ke-toan/cai-dat', source: 'Cài đặt kế toán' });
+    out.push({ id: 'thieu-nguon-so-du', level: 'thong-tin', title: 'Chưa nhập số dư tiền đầu kỳ', detail: 'Thiếu số dư nên chưa tính được tiền hiện có, số tháng còn tiền và dự báo 13 tuần.', to: '/accounting/settings', source: 'Cài đặt kế toán' });
   }
   if (!hasBank) {
-    out.push({ id: 'thieu-nguon-ngan-hang', level: 'thong-tin', title: 'Chưa có sao kê ngân hàng hoặc sổ MISA', detail: 'Chưa có dòng tiền thật nên chi phí và doanh thu ngoài CRM chưa đầy đủ.', to: '/ke-toan/so-thu-chi', source: 'Sao kê, sổ MISA' });
+    out.push({ id: 'thieu-nguon-ngan-hang', level: 'thong-tin', title: 'Chưa có sao kê ngân hàng hoặc sổ MISA', detail: 'Chưa có dòng tiền thật nên chi phí và doanh thu ngoài CRM chưa đầy đủ.', to: '/accounting/ledger', source: 'Sao kê, sổ MISA' });
   }
   if (!listRecurring(db, true).length) {
-    out.push({ id: 'thieu-nguon-dinh-ky', level: 'thong-tin', title: 'Chưa nhập chi phí cố định (lương, thuê, phần mềm)', detail: 'Dự báo dòng tiền chưa tính các khoản chi đều đặn hằng tháng.', to: '/ke-toan/cai-dat', source: 'Khoản định kỳ' });
+    out.push({ id: 'thieu-nguon-dinh-ky', level: 'thong-tin', title: 'Chưa nhập chi phí cố định (lương, thuê, phần mềm)', detail: 'Dự báo dòng tiền chưa tính các khoản chi đều đặn hằng tháng.', to: '/accounting/settings', source: 'Khoản định kỳ' });
   }
   return out.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
 }

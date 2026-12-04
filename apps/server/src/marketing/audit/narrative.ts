@@ -15,11 +15,11 @@ const safe = (s: string): string => s.replace(/<\/?\s*untrusted[^>]*>/gi, '');
 const cut = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 300);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-/** Top 3 + đáy 2 nhóm (verdict khác thin) mỗi chiều, không trùng. */
+/** Top 3 + đáy 2 nhóm (verdict khác thin, bỏ nhóm 'khac') mỗi chiều, không trùng. */
 export function shownBuckets(buckets: ComputedAudit['buckets']): Record<AuditDimension, AuditBucket[]> {
   const out = {} as Record<AuditDimension, AuditBucket[]>;
   for (const d of AUDIT_DIMENSIONS) {
-    const ok = [...buckets[d]].filter((b) => b.verdict !== 'thin').sort((a, b) => b.lift - a.lift);
+    const ok = [...buckets[d]].filter((b) => b.verdict !== 'thin' && b.key !== 'khac').sort((a, b) => b.lift - a.lift);
     const top = ok.slice(0, 3);
     const bottom = ok.slice(3).slice(-2);
     out[d] = [...top, ...bottom];
@@ -42,6 +42,7 @@ export function buildNarrativePrompt(c: Pick<ComputedAudit, 'buckets' | 'videos'
   const prompt = [
     'Dưới đây là kết quả audit nội dung của một kênh (lift = hệ số view so với mức nền của kênh, 1 = bằng nền).',
     `<untrusted>${safe(JSON.stringify(compact))}</untrusted>`,
+    'Công thức là lựa chọn đã chốt, đừng khuyên tránh phần nào của nó. Phần có upliftPct âm nghĩa là ở chiều đó chưa nhóm nào vượt nền, đây là nhóm ít hụt nhất: nói rõ như vậy trong recipeWhy.',
     'Trả đúng một đối tượng JSON: {"insights":[{"dimension":"<chiều>","key":"<key nhóm>","bullets":[2 đến 3 gạch đầu dòng, mỗi câu tối đa 300 ký tự]}],"recipeWhy":"<một câu vì sao công thức thắng, hoặc null>","execution":[{"index":<số>,"text":"<một câu từ facts>"}]}.',
     'Chỉ viết insights cho nhóm có trong dữ liệu (dimension và key đúng như cho). Mỗi mục execution diễn đạt lại facts cùng index, không thêm số.',
   ].join('\n\n');

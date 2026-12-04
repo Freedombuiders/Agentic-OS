@@ -71,6 +71,9 @@ export function parseYoutubeSubscribers(html: string): number | null {
 }
 
 
+/** Số Shorts đọc ở lần quét đầu (mỗi video một lượt mở trang). */
+export const SHORTS_FIRST_SCAN = 20;
+
 export async function fetchYoutubeFeed(d: YtdlpDeps, channelId: string) {
   const res = await d.fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, { signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`YouTube RSS trả HTTP ${res.status}`);
@@ -99,7 +102,8 @@ async function resolveChannelId(d: YtdlpDeps, url: string): Promise<{ id: string
 }
 
 /**
- * Video mới của một kênh: RSS (15 video). resultsLimit > 15 và có yt-dlp thì gộp thêm danh sách yt-dlp (~30, dùng cho lần quét đầu).
+ * Video mới của một kênh: RSS (15 video). resultsLimit > 15 và có yt-dlp (lần quét đầu) thì gộp thêm tab /videos (~30 video dài)
+ * và tab /shorts (tối đa SHORTS_FIRST_SCAN). Link Shorts luôn dạng /shorts/ID: Dream 100 dựa vào đó để tách video ngắn và dài.
  * Lượt xem lấy từ RSS/yt-dlp; số người đăng ký từ trang kênh.
  */
 export async function scrapeYoutubeWith(d: YtdlpDeps, opts: Parameters<ScrapeFn>[0]): Promise<ScrapedPost[]> {
@@ -113,15 +117,21 @@ export async function scrapeYoutubeWith(d: YtdlpDeps, opts: Parameters<ScrapeFn>
     throw new ScraperError((e as Error).message, 'FAILED');
   }
   const merged = new Map(feed.videos.map((v) => [v.nativeId, v]));
+  const add = (list: VideoIn[]) => {
+    for (const v of list) {
+      const r = merged.get(v.nativeId);
+      // RSS có ngày giờ chính xác: giữ nó; yt-dlp bổ sung lượt xem, bình luận, thời lượng, ngày (nếu RSS không có)
+      merged.set(v.nativeId, r ? { ...r, views: v.views ?? r.views, comments: v.comments ?? r.comments, durationS: v.durationS ?? r.durationS, postedAt: r.postedAt ?? v.postedAt } : v);
+    }
+  };
   if (limit > 15 && d.ytdlp()) {
+    // Video dài: tab /videos, ngày đăng gần đúng ("2 tuần trước") để chấm hệ số được.
+    try { add(await ytdlpList(d, `${pageUrl}/videos`, limit, 'youtube', { extra: ['--extractor-args', 'youtubetab:approximate_date'] })); } catch { /* yt-dlp chỉ là phần thêm; RSS đã đủ */ }
+    // Shorts: tab /shorts không có ngày, phải mở từng video (~3 giây/video) nên lấy ít hơn.
     try {
-      const flat = await ytdlpList(d, `${pageUrl}/videos`, limit, 'youtube');
-      for (const v of flat) {
-        const r = merged.get(v.nativeId);
-        // yt-dlp phẳng thường thiếu ngày đăng: lấy từ RSS nếu có; video không rõ ngày thì vẫn lưu nhưng không chấm điểm
-        merged.set(v.nativeId, r ? { ...r, views: v.views ?? r.views, comments: v.comments ?? r.comments } : v);
-      }
-    } catch { /* yt-dlp chỉ là phần thêm; RSS đã đủ */ }
+      const shorts = await ytdlpList(d, `${pageUrl}/shorts`, Math.min(limit, SHORTS_FIRST_SCAN), 'youtube', { full: true, timeoutMs: 240_000 });
+      add(shorts.map((v) => ({ ...v, url: `https://www.youtube.com/shorts/${v.nativeId}` })));
+    } catch { /* kênh không có Shorts, hoặc YouTube chặn: bỏ qua */ }
   }
   let followers = pageFollowers;
   if (followers === null) {
@@ -130,7 +140,7 @@ export async function scrapeYoutubeWith(d: YtdlpDeps, opts: Parameters<ScrapeFn>
   let posts = [...merged.values()].map((v) => rawToPost({ ...v, channelFollowers: followers }, { platform: 'youtube', pageName: feed.channelTitle, pageUrl, inputUrl: opts.url, channelId: id }));
   if (opts.newerThan != null) posts = posts.filter((p) => p.timestamp === null || p.timestamp >= opts.newerThan!);
   if (opts.olderThan != null) posts = posts.filter((p) => p.timestamp === null || p.timestamp <= opts.olderThan!);
-  return posts.slice(0, Math.max(limit, feed.videos.length));
+  return posts.slice(0, Math.max(limit + SHORTS_FIRST_SCAN, feed.videos.length));
 }
 
 export const scrapeYoutube = (opts: Parameters<ScrapeFn>[0], d: YtdlpDeps = defaultYtdlpDeps()) => scrapeYoutubeWith(d, opts);

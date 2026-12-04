@@ -357,6 +357,8 @@ export function listContent(ctx: ServerContext, q: ContentListQuery): ContentIte
   if (q.status) { where.push('status = ?'); args.push(q.status); }
   if (q.scriptType) { where.push("json_extract(intent_json, '$.scriptType') = ?"); args.push(q.scriptType); }
   if (q.hookType) { where.push("json_extract(intent_json, '$.hookType') = ?"); args.push(q.hookType); }
+  if (q.from) { where.push('COALESCE(published_at, scheduled_at) >= ?'); args.push(q.from); }
+  if (q.to) { where.push('COALESCE(published_at, scheduled_at) < ?'); args.push(q.to); }
   if (q.q?.trim()) {
     where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR json_extract(intent_json, '$.hook') LIKE ? ESCAPE '\\')");
     const like = `%${likeEsc(q.q.trim())}%`;

@@ -27,7 +27,7 @@ export const pkceChallenge = (verifier: string): string => crypto.createHash('sh
 export function authRoutes(auth: AuthInstance): Hono {
   const r = new Hono();
   const { config, db, now } = auth;
-  const fail = (code: 'state_invalid' | 'genbot_down' | 'invalid_grant' | 'failed') => `/dang-nhap?error=${code}`;
+  const fail = (code: 'state_invalid' | 'genbot_down' | 'invalid_grant' | 'failed') => `/login?error=${code}`;
 
   r.get('/login', async (c) => {
     const next = sanitizeNext(c.req.query('next'));
@@ -104,7 +104,7 @@ export function authRoutes(auth: AuthInstance): Hono {
     return c.redirect(sanitizeNext(pending.next), 302);
   });
 
-  /** Trang /dang-nhap hỏi có những cách đăng nhập nào. Công khai, không lộ gì ngoài có/không. */
+  /** Trang /login hỏi có những cách đăng nhập nào. Công khai, không lộ gì ngoài có/không. */
   r.get('/options', (c) => c.json({ sso: true, passcode: auth.passcode.available && countEnabled(db) > 0 }));
 
   /** Đăng nhập bằng mã. Sai quá nhiều lần (theo IP và theo cả máy) thì 429, không kiểm mã nữa cho tới khi hết chờ. */

@@ -17,7 +17,7 @@ export interface Me {
 /** Trang quản lý người dùng của GenBot (bản GenBot). Đổi ở đây nếu địa chỉ thay đổi; server có thể ghi đè qua /api/auth/me. */
 export const GENBOT_PEOPLE_URL = 'https://app.genbot.io/account'
 
-export const LOGIN_PAGE = '/dang-nhap'
+export const LOGIN_PAGE = '/login'
 let redirecting = false
 
 /** Chuyển trình duyệt sang trang đăng nhập (một lần; trang đó quyết định GenBot hay mã), quay lại trang đang mở sau khi xong. */

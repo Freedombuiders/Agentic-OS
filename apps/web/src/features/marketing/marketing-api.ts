@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  MktAdAccount, MktAdEntity, MktAdRecommendation, MktAdsOverview, MktChannel, MktConnection, MktPatchAdAccount,
+  AgentTask, MktAdAccount, MktAdAccountFull, MktAdOp, MktAdOpCreate, MktPatchAdAgent, MktAdEntity, MktAdRecommendation, MktAdsOverview, MktChannel, MktConnection, MktPatchAdAccount,
   MktPatchChannel, MktPost, MktPostAnalysis, MktSaveConnection, MktSocialOverview, MktSyncPart, MktSyncStatus,
 } from '@aios/shared'
 import { api, ApiError } from '@/lib/api'
@@ -53,7 +53,17 @@ export const mktApi = {
   socialOverview: (days: number, channelId?: string, platform?: string) =>
     api<{ overview: MktSocialOverview }>(`/marketing/social/overview${qs({ days, channelId, platform })}`).then((r) => r.overview),
   posts: (f: PostsFilter) => api<{ posts: MktPost[] }>(`/marketing/posts${qs({ ...f })}`).then((r) => r.posts),
-  adAccounts: () => api<{ accounts: MktAdAccount[] }>('/marketing/ads/accounts').then((r) => r.accounts),
+  adAccounts: () => api<{ accounts: MktAdAccountFull[]; sources: { rocket: boolean; composio: boolean } }>('/marketing/ads/accounts'),
+  patchAdAgent: (id: string, b: MktPatchAdAgent) =>
+    api<{ account: MktAdAccountFull }>(`/marketing/ads/accounts/${enc(id)}/agent`, { method: 'PATCH', body: json(b) }).then((r) => r.account),
+  adActions: (accountId: string | undefined, status?: string) =>
+    api<{ actions: MktAdOp[] }>(`/marketing/ads/actions${qs({ accountId, status })}`).then((r) => r.actions),
+  createAdOp: (accountId: string, b: MktAdOpCreate) =>
+    api<{ action: MktAdOp }>(`/marketing/ads/actions${qs({ accountId })}`, { method: 'POST', body: json(b) }).then((r) => r.action),
+  decideAdOp: (id: number, decision: 'approve' | 'reject') =>
+    api<{ action: MktAdOp }>(`/marketing/ads/actions/${id}/decision`, { method: 'POST', body: json({ decision }) }).then((r) => r.action),
+  reviewAds: (accountId: string, note?: string) =>
+    api<{ task: AgentTask }>(`/marketing/ads/agent/review${qs({ accountId })}`, { method: 'POST', body: json({ note }) }).then((r) => r.task),
   patchAdAccount: (id: string, b: MktPatchAdAccount) =>
     api<{ account: MktAdAccount }>(`/marketing/ads/accounts/${enc(id)}`, { method: 'PATCH', body: json(b) }).then((r) => r.account),
   adsOverview: (accountId: string, days: number) =>
@@ -91,6 +101,8 @@ export function useReanalyze() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['mkt'] }),
   })
 }
+export const useAdActions = (accountId: string | undefined, status?: string) =>
+  useQuery({ queryKey: ['mkt', 'ad-actions', accountId ?? '', status ?? ''], queryFn: () => mktApi.adActions(accountId, status), refetchInterval: 15_000 })
 export const useAdAccounts = () => useQuery({ queryKey: ['mkt', 'ad-accounts'], queryFn: mktApi.adAccounts })
 export const useAdsOverview = (accountId: string | undefined, days: number) =>
   useQuery({ queryKey: ['mkt', 'ads', accountId, days], queryFn: () => mktApi.adsOverview(accountId!, days), enabled: !!accountId })

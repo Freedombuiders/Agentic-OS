@@ -25,7 +25,7 @@ export function UserMenu() {
     setBusy(true)
     try {
       await api('/auth/logout', { method: 'POST' })
-      window.location.assign('/dang-nhap?error=logged_out')
+      window.location.assign('/login?error=logged_out')
     } catch {
       toast.error(t('auth.logoutFailed'))
       setBusy(false)

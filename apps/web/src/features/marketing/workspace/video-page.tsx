@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, BookOpen, Copy, Download, FileVideo, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import { lookReferences, personaPhotos, videoBriefInputSchema, type MarketingWorkspace, type VideoBrief, type VideoBriefInput, type VideoContext, type VideoSelection } from '@aios/shared'
+import { VOICE_LANGUAGES, lookReferences, personaPhotos, voiceLang, type MarketingPersona, type VoiceLanguage, videoBriefInputSchema, type MarketingWorkspace, type VideoBrief, type VideoBriefInput, type VideoContext, type VideoSelection } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,13 @@ import { ErrorCard } from '../mkt-common'
 import { useChannels } from '../marketing-api'
 import { Field, SelectField, fmtVoice } from './fields'
 import { assetUrl, noteUrl, useMarketingWorkspace, workspaceApi } from './workspace-api'
+
+/** Giọng của nhân vật cho ngôn ngữ video, cùng thứ tự với server (video.ts). */
+function pickVoice(p: MarketingPersona | undefined, lang: VoiceLanguage | undefined): string | undefined {
+  if (!p) return undefined
+  const byLang = lang ? p.voiceByLang?.[lang] ?? p.voices.find((v) => voiceLang(v.language) === lang)?.id : undefined
+  return byLang ?? p.defaultVoiceId ?? undefined
+}
 
 export function VideoPreparationPage() {
   const t = marketingI18n.useT()
@@ -34,7 +41,7 @@ function VideoBuilder({ w, requestedBrand }: { w: MarketingWorkspace; requestedB
   const [input, setInput] = useState<VideoBriefInput>(() => {
     const b = w.catalog.brands.find((b) => b.id === requestedBrand) ?? w.catalog.brands.find((b) => b.status !== 'paused') ?? w.catalog.brands[0]!
     const defaultPersona = w.catalog.personas.find((p) => p.id === b.defaultPersonaId)
-    return { folderId: w.folderId, brandId: b.id, personaId: b.defaultPersonaId, voiceId: defaultPersona?.defaultVoiceId ?? undefined, aspect: '9:16', title: '', goal: '', durationS: 60, script: '' }
+    return { folderId: w.folderId, brandId: b.id, personaId: b.defaultPersonaId, voiceId: pickVoice(defaultPersona, undefined), aspect: '9:16', title: '', goal: '', durationS: 60, script: '' }
   })
   const [error, setError] = useState('')
   const [opened, setOpened] = useState<VideoBrief | null>(null)
@@ -42,7 +49,7 @@ function VideoBuilder({ w, requestedBrand }: { w: MarketingWorkspace; requestedB
   const channels = useChannels()
   const brand = w.catalog.brands.find((b) => b.id === input.brandId)
   const persona = w.catalog.personas.find((p) => p.id === input.personaId)
-  const selection: VideoSelection = { folderId: w.folderId, brandId: input.brandId, channelId: input.channelId, personaId: input.personaId, lookId: input.lookId, voiceId: input.voiceId, aspect: input.aspect }
+  const selection: VideoSelection = { folderId: w.folderId, brandId: input.brandId, channelId: input.channelId, personaId: input.personaId, lookId: input.lookId, voiceId: input.voiceId, language: input.language, aspect: input.aspect }
   const context = useQuery({ queryKey: ['video-context', selection, w.hash], queryFn: () => workspaceApi.context(selection), enabled: !!brand && brand.status !== 'paused', retry: false })
   const briefs = useQuery({ queryKey: ['video-briefs', w.folderId, input.brandId], queryFn: () => workspaceApi.briefs(w.folderId, input.brandId) })
   const save = useMutation({ mutationFn: workspaceApi.createBrief, onSuccess: (item) => { setOpened(item); void qc.invalidateQueries({ queryKey: ['video-briefs'] }); void qc.invalidateQueries({ queryKey: ['brain'] }); toast.success(t('video.briefSavedToast')) }, onError: (e: Error) => setError(e.message) })
@@ -57,11 +64,12 @@ function VideoBuilder({ w, requestedBrand }: { w: MarketingWorkspace; requestedB
     <PageTitle title={t('video.title')} description={t('video.description')} actions={<Button variant="outline" asChild><Link to={`/marketing/setup?brand=${input.brandId}`}>{t('video.editBrandBtn')}<ArrowRight aria-hidden /></Link></Button>} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,.85fr)]">
         <Card className="rounded-[14px] shadow-xs"><CardHeader><CardTitle>{t('video.briefCardTitle')}</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit() }}>
-          <div className="grid gap-4 sm:grid-cols-2"><SelectField label={t('video.brand')} value={input.brandId} onChange={(brandId) => { const b = w.catalog.brands.find((b) => b.id === brandId)!; const dp = w.catalog.personas.find((p) => p.id === b.defaultPersonaId); setInput((v) => ({ ...v, brandId, personaId: b.defaultPersonaId, channelId: undefined, lookId: undefined, voiceId: dp?.defaultVoiceId ?? undefined })); setError('') }}>{w.catalog.brands.map((b) => <option key={b.id} value={b.id} disabled={b.status === 'paused'}>{b.name}{b.status === 'paused' ? t('video.pausedSuffix') : ''}</option>)}</SelectField><SelectField label={t('video.plannedChannel')} value={input.channelId ?? ''} onChange={(v) => set('channelId', v || undefined)}><option value="">{t('video.chooseLater')}</option>{(channels.data ?? []).filter((c) => brand?.channelIds.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.platform}</option>)}</SelectField></div>
+          <div className="grid gap-4 sm:grid-cols-2"><SelectField label={t('video.brand')} value={input.brandId} onChange={(brandId) => { const b = w.catalog.brands.find((b) => b.id === brandId)!; const dp = w.catalog.personas.find((p) => p.id === b.defaultPersonaId); setInput((v) => ({ ...v, brandId, personaId: b.defaultPersonaId, channelId: undefined, lookId: undefined, voiceId: pickVoice(dp, v.language) })); setError('') }}>{w.catalog.brands.map((b) => <option key={b.id} value={b.id} disabled={b.status === 'paused'}>{b.name}{b.status === 'paused' ? t('video.pausedSuffix') : ''}</option>)}</SelectField><SelectField label={t('video.plannedChannel')} value={input.channelId ?? ''} onChange={(v) => set('channelId', v || undefined)}><option value="">{t('video.chooseLater')}</option>{(channels.data ?? []).filter((c) => brand?.channelIds.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.platform}</option>)}</SelectField></div>
           <Field label={t('video.videoTitle')} value={input.title} onChange={(v) => set('title', v)} required placeholder={t('video.videoTitlePlaceholder')} />
           <Field label={t('video.goalLabel')} multiline value={input.goal} onChange={(v) => set('goal', v)} required placeholder={t('video.goalPlaceholder')} />
           <div className="grid gap-4 sm:grid-cols-2"><SelectField label={t('video.aspectRatio')} value={input.aspect} onChange={(v) => set('aspect', v as VideoBriefInput['aspect'])}>{['9:16', '16:9', '1:1', '4:5'].map((v) => <option key={v}>{v}</option>)}</SelectField><Field label={t('video.targetLength')} value={String(input.durationS)} onChange={(v) => set('durationS', Number(v))} /></div>
-          <SelectField label={t('video.presenter')} value={input.personaId ?? ''} onChange={(v) => { const np = w.catalog.personas.find((p) => p.id === v); setInput((prev) => ({ ...prev, personaId: v || null, lookId: undefined, voiceId: np?.defaultVoiceId ?? undefined })) }}><option value="">{t('video.noPresenter')}</option>{w.catalog.personas.filter((p) => brand?.personaIds.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
+          <SelectField label={t('video.language')} value={input.language ?? ''} onChange={(v) => { const lang = (v || undefined) as VoiceLanguage | undefined; setInput((prev) => ({ ...prev, language: lang, voiceId: pickVoice(persona, lang) })) }}><option value="">{t('video.languageAuto')}</option>{VOICE_LANGUAGES.map((l) => <option key={l} value={l}>{t(l === 'vi' ? 'persona.lang.vi' : 'persona.lang.en')}</option>)}</SelectField>
+          <SelectField label={t('video.presenter')} value={input.personaId ?? ''} onChange={(v) => { const np = w.catalog.personas.find((p) => p.id === v); setInput((prev) => ({ ...prev, personaId: v || null, lookId: undefined, voiceId: pickVoice(np, prev.language) })) }}><option value="">{t('video.noPresenter')}</option>{w.catalog.personas.filter((p) => brand?.personaIds.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
           {persona && <div className="grid gap-4 sm:grid-cols-2"><SelectField label={t('video.look')} value={input.lookId ?? ''} onChange={(v) => set('lookId', v || undefined)}><option value="">{t('video.chooseLater')}</option>{persona.looks.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.aspect}</option>)}</SelectField><SelectField label={t('video.voice')} value={input.voiceId ?? ''} onChange={(v) => set('voiceId', v || undefined)}><option value="">{t('video.chooseLaterAudio')}</option>{persona.voices.map((v) => <option key={v.id} value={v.id}>{fmtVoice(v)}{persona.defaultVoiceId === v.id ? t('video.defaultSuffix') : ''}</option>)}</SelectField></div>}
           <Field label={t('video.scriptLabel')} multiline value={input.script} onChange={(v) => set('script', v)} hint={t('video.scriptHint')} />
           {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}

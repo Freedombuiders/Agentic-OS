@@ -18,6 +18,8 @@ export interface ComposioClient {
   getConnectedAccount(id: string): Promise<RawAccount>;
   deleteConnectedAccount(id: string): Promise<void>;
   execute(slug: string, args: Record<string, unknown>, opts: { connectedAccountId: string; userId?: string }): Promise<unknown>;
+  /** Gọi thẳng API của nền tảng bằng kết nối đã nối (vd Graph API của Meta). `data` là JSON nền tảng trả về, `status` là mã HTTP của nền tảng. */
+  proxy(o: { connectedAccountId: string; endpoint: string; method: 'GET' | 'POST' | 'DELETE'; userId?: string }): Promise<{ status: number; data: unknown }>;
 }
 export interface ComposioOpts { apiKey: string; fetch?: typeof fetch; timeoutMs?: number; baseUrl?: string }
 
@@ -103,6 +105,13 @@ export function createComposio(opts: ComposioOpts): ComposioClient {
       if (!r || typeof r !== 'object') throw new ComposioError('Composio trả dữ liệu không đọc được.', 'parse');
       if (r.successful === false) throw new ComposioError(String(r.error ?? 'Tool báo lỗi.').slice(0, 300), 'tool');
       return r.data;
+    },
+    async proxy(o) {
+      const body: Record<string, unknown> = { connected_account_id: o.connectedAccountId, endpoint: o.endpoint, method: o.method };
+      if (o.userId) body.user_id = o.userId;
+      const r = await call('/tools/execute/proxy', { method: 'POST', body: JSON.stringify(body) });
+      if (!r || typeof r !== 'object') throw new ComposioError('Composio trả dữ liệu không đọc được.', 'parse');
+      return { status: typeof r.status === 'number' ? r.status : 200, data: r.data ?? null };
     },
   };
 }

@@ -43,7 +43,7 @@ export function useSystemSummary() {
   const tasks = useAgentTaskStats()
   const conns = useQuery({ queryKey: ['connections', 'list'], queryFn: () => api<ConnectionsOverview>('/connections'), refetchInterval: 30_000 })
   const composio = useQuery({
-    queryKey: ['composio', 'accounts'], queryFn: () => api<{ accounts: ComposioAccount[] }>('/composio/accounts'), refetchInterval: 60_000, retry: false,
+    queryKey: ['composio', 'accounts'], queryFn: () => api<{ accounts: ComposioAccount[] }>('/composio/accounts').then((r) => r.accounts), refetchInterval: 60_000, retry: false,
   })
   const flow = useQuery({ queryKey: ['flow', 'status'], queryFn: () => api<FlowStatus>('/flow/status'), refetchInterval: 30_000, retry: false })
 
@@ -77,7 +77,7 @@ export function useSystemSummary() {
   }
 
   const byToolkit = new Map<string, { active: number; expired: number }>()
-  for (const a of composio.data?.accounts ?? []) {
+  for (const a of composio.data ?? []) {
     const e = byToolkit.get(a.toolkit) ?? { active: 0, expired: 0 }
     if (a.status === 'ACTIVE') e.active++
     else e.expired++

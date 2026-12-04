@@ -40,15 +40,10 @@ describe('runBotForRole', () => {
     add('K', 'cskh', { key: null });
     expect(await runBotForRole(ctx, 'cskh', input, { fetch: ok('x'), cipher })).toMatchObject({ code: 'NO_KEY' });
   });
-  it('trần ngày và ghi bot_runs', async () => {
+  it('không giới hạn lượt/ngày và ghi bot_runs', async () => {
     add('A', 'tro-ly', { max: 2 });
-    expect((await runBotForRole(ctx, 'tro-ly', input, { fetch: ok('1'), cipher })).ok).toBe(true);
-    expect((await runBotForRole(ctx, 'tro-ly', input, { fetch: ok('2'), cipher })).ok).toBe(true);
-    expect(await runBotForRole(ctx, 'tro-ly', input, { fetch: ok('3'), cipher })).toMatchObject({ code: 'DAILY_CAP' });
-    expect((ctx.db.prepare('SELECT COUNT(*) n FROM bot_runs').get() as { n: number }).n).toBe(2);
-    // sang ngày khác thì đếm lại
-    const tomorrow = new Date(Date.now() + 36 * 3600_000);
-    expect((await runBotForRole(ctx, 'tro-ly', input, { fetch: ok('4'), cipher, now: () => tomorrow })).ok).toBe(true);
+    for (const t of ['1', '2', '3']) expect((await runBotForRole(ctx, 'tro-ly', input, { fetch: ok(t), cipher })).ok).toBe(true);
+    expect((ctx.db.prepare('SELECT COUNT(*) n FROM bot_runs').get() as { n: number }).n).toBe(3);
   });
   it('map lỗi GenBot và 429', async () => {
     add('A', 'cskh');

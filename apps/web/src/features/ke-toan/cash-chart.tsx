@@ -84,7 +84,7 @@ export function CashChart({ f }: { f: KtForecast }) {
           icon={<LineChart className="size-6" />}
           title={t('cash.emptyTitle')}
           body={f.missing.length ? <ul className="space-y-0.5">{f.missing.map((m) => <li key={m}>{m}</li>)}</ul> : t('cash.emptyBody')}
-          links={[{ to: '/ke-toan/cai-dat', label: t('cash.enterBalance') }, { to: '/ke-toan/so-thu-chi', label: t('cash.importLedger') }]}
+          links={[{ to: '/accounting/settings', label: t('cash.enterBalance') }, { to: '/accounting/ledger', label: t('cash.importLedger') }]}
         />
       </Panel>
     )
@@ -126,7 +126,7 @@ export function CashChart({ f }: { f: KtForecast }) {
       ) : null}
       {f.missing.length ? (
         <p className="text-xs text-amber-700 dark:text-amber-300">
-          {t('cash.missing', { items: f.missing.join('; ') })} <Link to="/ke-toan/cai-dat" className="underline">{t('cash.fillIn')}</Link>
+          {t('cash.missing', { items: f.missing.join('; ') })} <Link to="/accounting/settings" className="underline">{t('cash.fillIn')}</Link>
         </p>
       ) : null}
     </Panel>

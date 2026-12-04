@@ -4,7 +4,7 @@ import { z } from 'zod';
 // AIOS gửi lời giao việc qua Bot API, lưu lại luồng GenBot để màn hình mở thẳng ô chat với đúng bot,
 // và tự đánh dấu xong khi bot ghi nội dung vào Kho nội dung (mkt_content.source trỏ về đối tượng gốc).
 
-export const AGENT_TASK_KINDS = ['dream-clone', 'studio-video', 'studio-setup', 'kane-produce', 'kane-review', 'kane-publish', 'kane-ideas', 'kane-formats', 'jarvis', 'ke-toan', 'thumbnail', 'bmc'] as const;
+export const AGENT_TASK_KINDS = ['dream-clone', 'studio-video', 'studio-setup', 'kane-produce', 'kane-review', 'kane-publish', 'kane-ideas', 'kane-formats', 'jarvis', 'ke-toan', 'thumbnail', 'bmc', 'ads-review'] as const;
 export const agentTaskKindSchema = z.enum(AGENT_TASK_KINDS);
 export type AgentTaskKind = z.infer<typeof agentTaskKindSchema>;
 

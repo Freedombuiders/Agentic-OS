@@ -10,6 +10,14 @@ describe('bot AI của Dream 100', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toBe(NO_DREAM_BOT);
   });
+  it('chưa chọn bot, không có bot Nội dung → dùng bot Chiến lược của Kho nội dung', async () => {
+    const ctx = mk();
+    ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url) VALUES ('s1','Bot Chiến lược','cskh','genbot-1','http://127.0.0.1:8800')").run();
+    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('kane.settings', ?)").run(JSON.stringify({ bots: { strategist: 's1' } }));
+    const r = await runDreamBot(ctx, { system: '', prompt: 'x' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('Bot Chiến lược');
+  });
   it('lưu, đọc, xoá lựa chọn; bot không tồn tại bị từ chối', () => {
     const ctx = mk();
     ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url) VALUES ('b1','Bot A','cskh','genbot-1','http://127.0.0.1:8800')").run();

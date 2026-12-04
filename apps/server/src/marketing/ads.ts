@@ -1,12 +1,14 @@
 // Quảng cáo (chỉ đọc): tài khoản, số liệu theo ngày, tổng quan, khuyến nghị. Rocket không có công cụ ghi quảng cáo.
 import type {
-  MktAdAccount, MktAdEntity, MktAdKpis, MktAdRecommendation, MktAdsOverview, MktPatchAdAccount,
+  MktAdAccountFull, MktAdEntity, MktAdKpis, MktAdRecommendation, MktAdsOverview, MktPatchAdAccount,
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import type { RocketClient } from './rocket.js';
 import { arr, addDays, dayIn, dayRange, daysInMonth, num, numOrNull, DEFAULT_TZ } from './util.js';
 import { evaluate, THRESHOLDS, type RuleObject } from './rules.js';
 import { MarketingError } from './util.js';
+import type { ComposioService } from '../composio/service.js';
+import { ComposioAdsSync, dropRocketDuplicates } from './ads-composio.js';
 
 const HISTORY_DAYS = 30;
 const ADSET_DAYS = 7;
@@ -15,6 +17,8 @@ const REFRESH_DAYS = 3;
 interface AccRow {
   id: string; external_id: string; name: string; currency: string; timezone: string; result_type: string | null;
   enabled: number; target_cpa: number | null; monthly_budget: number | null; last_synced_at: string | null; sync_error: string | null;
+  source: 'rocket' | 'composio'; composio_account_id: string | null; agent_mode: 'manual' | 'approve' | 'auto'; agent_bot_id: string | null;
+  max_step_pct: number; max_daily_budget: number | null; agent_last_review_day: string | null;
 }
 interface DailyRow {
   account_id: string; level: 'campaign' | 'adset'; external_id: string; day: string; name: string; parent_external_id: string | null;
@@ -49,31 +53,63 @@ export function adsManagerUrl(externalAccountId: string, level: 'campaign' | 'ad
     : `https://adsmanager.facebook.com/adsmanager/manage/adsets?act=${act}&selected_adset_ids=${id}`;
 }
 
-const toAccount = (r: AccRow): MktAdAccount => ({
+const toAccount = (r: AccRow) => ({
   id: r.id, externalId: r.external_id, name: r.name, currency: r.currency, timezone: r.timezone, resultType: r.result_type,
   enabled: !!r.enabled, targetCpa: r.target_cpa, monthlyBudget: r.monthly_budget, lastSyncedAt: r.last_synced_at, syncError: r.sync_error,
 });
 
 export class AdsSync {
-  constructor(private ctx: ServerContext, private now: () => Date, private client: () => RocketClient | null) {}
+  readonly composioSync: ComposioAdsSync;
+  /** Chạy sau khi đánh giá khuyến nghị của một tài khoản Composio (tạo thao tác theo chế độ agent, giao bot). Do MarketingService gắn. */
+  afterEvaluate: ((accountId: string) => Promise<void>) | null = null;
+  /** Cho biết agent của tài khoản (do AdsActions cung cấp, gắn bởi MarketingService). */
+  agentOf: ((a: AccRow) => MktAdAccountFull['agent']) | null = null;
+  pendingOf: ((accountId: string) => number) | null = null;
+
+  constructor(private ctx: ServerContext, private now: () => Date, private client: () => RocketClient | null, private composio: () => ComposioService) {
+    this.composioSync = new ComposioAdsSync(ctx, now, composio);
+  }
   private get db() { return this.ctx.db; }
 
+  /** Có nguồn quảng cáo nào dùng được: token Rocket hoặc API key Composio. */
+  hasSource(): boolean { return !!this.client() || this.composioSync.available(); }
+
   // ── Tài khoản ────────────────────────────────────────────────────────────
-  listAccounts(): MktAdAccount[] {
-    if (!this.client()) return [];
-    return (this.db.prepare('SELECT * FROM mkt_ad_accounts ORDER BY name COLLATE NOCASE, id').all() as AccRow[]).map(toAccount);
+  private toFull(r: AccRow): MktAdAccountFull {
+    return {
+      ...toAccount(r), source: r.source, canWrite: r.source === 'composio',
+      agent: this.agentOf?.(r) ?? { mode: r.agent_mode, botId: r.agent_bot_id, botName: null, maxStepPct: r.max_step_pct, maxDailyBudget: r.max_daily_budget, lastReviewDay: r.agent_last_review_day },
+      pendingActions: this.pendingOf?.(r.id) ?? 0,
+    };
+  }
+  fullAccount(id: string): MktAdAccountFull {
+    const r = this.acc(id);
+    if (!r) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
+    return this.toFull(r);
+  }
+
+  /** Composio trước, rồi tài khoản chi nhiều trong 30 ngày trước. Chỉ hiện nguồn đang có khoá. */
+  listAccounts(): MktAdAccountFull[] {
+    const rocket = !!this.client();
+    const comp = this.composioSync.available();
+    const from = addDays(dayIn(this.now(), DEFAULT_TZ), -29);
+    const spend = new Map((this.db.prepare("SELECT account_id, SUM(spend) AS s FROM mkt_ad_daily WHERE level = 'campaign' AND day >= ? GROUP BY account_id").all(from) as { account_id: string; s: number }[]).map((r) => [r.account_id, r.s]));
+    return (this.db.prepare('SELECT * FROM mkt_ad_accounts').all() as AccRow[])
+      .filter((r) => (r.source === 'composio' ? comp : rocket))
+      .sort((x, y) => (x.source === y.source ? 0 : x.source === 'composio' ? -1 : 1) || (spend.get(y.id) ?? 0) - (spend.get(x.id) ?? 0) || x.name.localeCompare(y.name))
+      .map((r) => this.toFull(r));
   }
   private acc(id: string): AccRow | undefined {
     return this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id) as AccRow | undefined;
   }
 
-  patchAccount(id: string, p: MktPatchAdAccount): MktAdAccount {
+  patchAccount(id: string, p: MktPatchAdAccount): MktAdAccountFull {
     if (!this.acc(id)) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
     if (p.enabled !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET enabled = ? WHERE id = ?').run(p.enabled ? 1 : 0, id);
     if (p.targetCpa !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET target_cpa = ? WHERE id = ?').run(p.targetCpa, id);
     if (p.monthlyBudget !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET monthly_budget = ? WHERE id = ?').run(p.monthlyBudget, id);
     if (p.targetCpa !== undefined || p.enabled !== undefined) this.evaluateAccount(id);
-    return toAccount(this.acc(id)!);
+    return this.toFull(this.acc(id)!);
   }
 
   async syncAccounts(c: RocketClient): Promise<void> {
@@ -95,9 +131,11 @@ export class AdsSync {
     this.db.transaction(() => {
       for (const a of list) {
         if (!a?.id) continue;
+        if (this.acc(String(a.id))?.source === 'composio') continue;
         up.run({ id: String(a.id), ext: String(a.externalAccountId ?? a.id), name: String(a.name ?? a.id), currency: a.currency || 'VND', tz: a.timezoneName || DEFAULT_TZ, rt: a.conversionActionType ?? null });
       }
     })();
+    dropRocketDuplicates(this.ctx);
   }
 
   // ── Đồng bộ số liệu ──────────────────────────────────────────────────────
@@ -112,11 +150,29 @@ export class AdsSync {
     return out;
   }
 
+  /** Chạy phần Rocket (nếu có token) và phần Composio (nếu có khoá); lỗi một nguồn không chặn nguồn kia, báo lỗi đầu tiên sau cùng. */
   async sync(): Promise<void> {
+    const errors: Error[] = [];
     const c = this.client();
-    if (!c) return;
+    if (c) {
+      try { await this.syncRocket(c); } catch (e) { errors.push(e as Error); }
+    }
+    if (this.composioSync.available()) {
+      try {
+        const r = await this.composioSync.sync();
+        errors.push(...r.errors.map((m) => new MarketingError(m, 500)));
+        for (const id of r.syncedIds) {
+          this.evaluateAccount(id);
+          await this.afterEvaluate?.(id);
+        }
+      } catch (e) { errors.push(e as Error); }
+    }
+    if (errors.length) throw errors[0]!;
+  }
+
+  private async syncRocket(c: RocketClient): Promise<void> {
     await this.syncAccounts(c);
-    const accounts = (this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE enabled = 1').all() as AccRow[]);
+    const accounts = (this.db.prepare("SELECT * FROM mkt_ad_accounts WHERE enabled = 1 AND source = 'rocket'").all() as AccRow[]);
     // Nhóm theo "hôm nay" của tài khoản để một lần gọi phục vụ nhiều tài khoản.
     const groups = new Map<string, AccRow[]>();
     for (const a of accounts) {
@@ -195,10 +251,10 @@ export class AdsSync {
       .sort((x, y) => y.kpis.spend - x.kpis.spend);
   }
 
-  overview(accountId: string, days: number, connected: boolean): MktAdsOverview {
+  overview(accountId: string, days: number, hasSource: boolean): MktAdsOverview {
     const a = this.acc(accountId);
     if (!a) {
-      if (connected) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
+      if (hasSource) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
       const t = dayIn(this.now(), DEFAULT_TZ);
       return { accountId, currency: 'VND', from: addDays(t, -(days - 1)), to: t, kpis: kpisOf(zero()), previous: null, daily: dayRange(addDays(t, -(days - 1)), t).map((day) => ({ day, spend: 0, results: 0, cpa: null })), budget: null, campaigns: [], closedThrough: null };
     }

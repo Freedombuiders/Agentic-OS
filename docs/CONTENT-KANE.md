@@ -7,10 +7,10 @@ Hệ thống làm content của AIOS theo Viral Content Model của Brendan Kane
 0. **Nền móng thương hiệu** (`/marketing/setup`): 6 bước. Giọng & luật content lưu ở `brand.style` trong `marketing/ho-so.md`.
 1. **Dream 100** (`/content/dream100`): quét kênh, bắt video vượt mức nền. Đây là màn Dream 100 hiện có.
 2. **Format** (`/content/format`): thư viện format (đã xác nhận / đang theo dõi / trend), bảng Gold–Silver–Bronze, giả thuyết H1, H2…
-3. **Ý tưởng** (`/content/y-tuong`): mở rộng `dream_ideas` (EOV, góc generalist, câu chốt, hạng 1–5, format, giả thuyết). Bot Chiến lược đề xuất mỗi ngày. Chọn nhiều ý tưởng rồi giao cho GenBot.
-4. **Sản xuất** (`/content/san-xuat`): bảng cột `working → review → approved → published → ranked`. Có chế độ tự đăng: chỉ khi `settings.autoPublish` bật, việc giao với `after=auto`, điểm ≥ `autoMinScore` và format đã xác nhận.
-5. **Chi tiết bài** (`/content/bai/:jobId`): kịch bản, điểm Kane 8 yếu tố, lịch sử bot, **mỗi nền tảng một URL** (YouTube, Facebook, TikTok, Instagram, LinkedIn), số đo 24h/72h/7 ngày.
-6. **Kết quả & học** (`/content/ket-qua`): bài đã xếp hạng, liên kết Đăng & đo lường (`/social`) và sổ bài học (`/marketing/learn`).
+3. **Ý tưởng** (`/content/ideas`): mở rộng `dream_ideas` (EOV, góc generalist, câu chốt, hạng 1–5, format, giả thuyết). Bot Chiến lược đề xuất mỗi ngày. Chọn nhiều ý tưởng rồi giao cho GenBot.
+4. **Sản xuất** (`/content/production`): bảng cột `working → review → approved → published → ranked`. Có chế độ tự đăng: chỉ khi `settings.autoPublish` bật, việc giao với `after=auto`, điểm ≥ `autoMinScore` và format đã xác nhận.
+5. **Chi tiết bài** (`/content/posts/:jobId`): kịch bản, điểm Kane 8 yếu tố, lịch sử bot, **mỗi nền tảng một URL** (YouTube, Facebook, TikTok, Instagram, LinkedIn), số đo 24h/72h/7 ngày.
+6. **Kết quả & học** (`/content/results`): bài đã xếp hạng, liên kết Đăng & đo lường (`/social`) và sổ bài học (`/marketing/learn`).
    Đầu tab là **Audit chiến lược nội dung** (hệ số vượt nền theo format kể chuyện / chủ đề / hook / kỹ thuật kịch bản, Công thức thắng → giao bot viết ý tưởng, theo dõi thực thi): xem `docs/CONTENT-AUDIT.md`.
 
 ## Đội GenBot

@@ -252,7 +252,7 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
           <F label={t('create.extraNotes')}><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder={kind === 'ghost' ? t('create.ghostNotesPlaceholder') : undefined} /></F>
 
           {bot && !bot.botId ? (
-            <Alert><AlertTriangle className="size-4" /><AlertDescription>{t('create.noBotAlert')} <Link to="/studio?tab=cai-dat" className="underline">{t('create.chooseBotLink')}</Link></AlertDescription></Alert>
+            <Alert><AlertTriangle className="size-4" /><AlertDescription>{t('create.noBotAlert')} <Link to="/studio?tab=settings" className="underline">{t('create.chooseBotLink')}</Link></AlertDescription></Alert>
           ) : bot?.botName ? <p className="text-xs text-muted-foreground">{t('create.assignedBot')} <span className="font-medium text-foreground">{bot.botName}</span></p> : null}
         </div>
         <SheetFooter className="border-t">

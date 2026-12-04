@@ -38,7 +38,7 @@ export function DebtsPane() {
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                 <span className={`w-28 shrink-0 tabular-nums ${g.tone}`}>{dateVi(p.dueDate, locale) || tr('tasks.noDueDate')}</span>
                 <div className="min-w-0 flex-1">
-                  <Link className="font-medium hover:underline" to={crmHref('hop-dong', { id: c.id })}>{c.code}</Link>
+                  <Link className="font-medium hover:underline" to={crmHref('contracts', { id: c.id })}>{c.code}</Link>
                   <span className="text-muted-foreground"> · {p.label} · {c.contactName || c.companyName || c.title}</span>
                 </div>
                 <span className="font-medium tabular-nums">{money(p.amountVnd, undefined, locale)}</span>

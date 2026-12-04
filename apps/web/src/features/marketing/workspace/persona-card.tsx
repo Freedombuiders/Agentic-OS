@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { marketingI18n } from '@/i18n/marketing'
 import { SelectField, fmtVoice, providerLabel } from './fields'
+import { LanguageVoices } from './language-voices'
 import { assetUrl, slug, useWorkspaceVoices, workspaceApi } from './workspace-api'
 
 const KIND_KEYS: Record<PersonaLook['kind'], `persona.kind.${PersonaLook['kind']}`> = {
@@ -579,6 +580,8 @@ function PersonaVoicePanel({
           )}
         </div>
       </div>
+
+      <LanguageVoices persona={p} saving={saveMutation.isPending} onSave={(next) => saveMutation.mutate(next)} />
 
       {otherVoices.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1">

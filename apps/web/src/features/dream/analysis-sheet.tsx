@@ -11,7 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { dreamI18n } from '@/i18n/dream'
+import { analysisStepKey, dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { CloneVideoDialog } from './clone-video'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
@@ -298,7 +298,7 @@ export function AnalysisSheet() {
                 <div className="space-y-3 py-10 text-center">
                   <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground" />
                   <p className="text-sm font-medium">{a?.status === 'queued' ? t('analysis.queued') : t('analysis.running')}</p>
-                  <p className="text-xs text-muted-foreground">{a?.step ?? t('analysis.preparing')}</p>
+                  <p className="text-xs text-muted-foreground">{a?.step ? (analysisStepKey(a.step) ? t(analysisStepKey(a.step)!) : a.step) : t('analysis.preparing')}</p>
                   <div className="mx-auto h-1.5 w-64 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={t('analysis.progressAria')}>
                     <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
                   </div>
@@ -306,7 +306,7 @@ export function AnalysisSheet() {
               ) : a?.status === 'error' ? (
                 <div className="space-y-3 rounded-[10px] border border-destructive/40 p-4">
                   <p className="text-sm font-medium text-destructive">{t('analysis.failedTitle')}</p>
-                  <p className="text-sm text-muted-foreground">{a.error ?? t('common.error')}</p>
+                  <p className="text-sm text-muted-foreground">{a.error?.includes('Chưa chọn bot AI cho Dream 100') ? t('analysis.noBot') : (a.error ?? t('common.error'))}</p>
                   <Button onClick={() => analyze.mutate(true)} disabled={analyze.isPending}><RefreshCw /> {t('analysis.tryAgain')}</Button>
                 </div>
               ) : done && a ? (

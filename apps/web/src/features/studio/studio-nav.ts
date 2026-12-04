@@ -1,13 +1,14 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
+import { STUDIO_TAB_ALIASES, useAliasedParam } from '@/lib/tab-alias'
 
-export const STUDIO_TABS = ['mau', 'viec', 'flow', 'cai-dat'] as const
+export const STUDIO_TABS = ['templates', 'jobs', 'flow', 'settings'] as const
 export type StudioTab = (typeof STUDIO_TABS)[number]
 
 export function useStudioTab() {
-  const [params, setParams] = useSearchParams()
-  const raw = params.get('tab')
-  const tab: StudioTab = raw && (STUDIO_TABS as readonly string[]).includes(raw) ? (raw as StudioTab) : 'mau'
-  const goTab = useCallback((t: StudioTab) => setParams(t === 'mau' ? {} : { tab: t }, { replace: true }), [setParams])
+  const [, setParams] = useSearchParams()
+  const raw = useAliasedParam('tab', STUDIO_TAB_ALIASES)
+  const tab: StudioTab = raw && (STUDIO_TABS as readonly string[]).includes(raw) ? (raw as StudioTab) : 'templates'
+  const goTab = useCallback((t: StudioTab) => setParams(t === 'templates' ? {} : { tab: t }, { replace: true }), [setParams])
   return { tab, goTab }
 }

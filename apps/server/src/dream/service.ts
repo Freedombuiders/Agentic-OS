@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 import { contentKindOf, DEFAULT_SCHEDULE, DREAM_MAX_CHANNELS, DREAM_SCANNABLE, type BulkAddResult, type DreamAnalysisStatus, type DreamChannelFull, type DreamPlatform, type DreamSavedFilter, type DreamSchedule, type DreamVideo, type DreamVideoFilter, type DreamVideoFull, type DreamVideosQuery, type ScanRun } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { parseChannelInput, parseVideoUrl, youtubeIdFromPage, type ParsedChannel } from './links.js';
-import { ageBucket, channelMedians, headlineMedian, isOutlier, scoreChannel, scoreMetric, hasViews, NO_VIEW_PLATFORMS, type AgeBucket, type Reading, type TrackedVideo } from './outliers.js';
+import { ageBucket, channelMedians, headlineMedian, isOutlier, isShortVideoUrl, scoreChannel, scoreMetric, hasViews, NO_VIEW_PLATFORMS, type AgeBucket, type Reading, type TrackedVideo } from './outliers.js';
 import { fetchYoutubeFeed, parseYoutubeSubscribers } from '../scrapers/youtube.js';
 import { fetchPage } from '../scrapers/ytdlp.js';
 import { ACCEPTED_LINKS, scrapeVideo } from '../scrapers/video.js';
@@ -283,7 +283,9 @@ export class DreamService {
 
   /** Quét một kênh: lưu video, ghi số đo theo nhóm tuổi, chấm lại điểm. Trả số video đọc được. */
   async scanChannel(ch: ScanChannel): Promise<number> {
-    const first = (this.db.prepare('SELECT COUNT(*) c FROM dream_videos WHERE channel_id=?').get(ch.id) as { c: number }).c === 0;
+    const counts = this.db.prepare('SELECT COUNT(*) c, COUNT(duration_s) d FROM dream_videos WHERE channel_id=?').get(ch.id) as { c: number; d: number };
+    // Quét sâu: kênh mới, hoặc kênh YouTube quét từ trước khi có lượt đọc tab /videos + /shorts (chưa video nào có thời lượng).
+    const first = counts.c === 0 || (ch.id.startsWith('youtube:') && counts.d === 0);
     const videos = await this.deps.listVideos(ch, first);
     const now = this.deps.now();
     const platform = ch.id.split(':')[0];
@@ -314,7 +316,7 @@ export class DreamService {
 
   /** Trung vị theo nhóm tuổi của chính kênh, hệ số vượt trội cho từng video. */
   rescore(channelId: string): void {
-    const vids = this.db.prepare('SELECT id, posted_at, views, likes, comments, shares, captured_at FROM dream_videos WHERE channel_id=?').all(channelId) as { id: string; posted_at: number | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; captured_at: number }[];
+    const vids = this.db.prepare('SELECT id, url, posted_at, views, likes, comments, shares, captured_at FROM dream_videos WHERE channel_id=?').all(channelId) as { id: string; url: string; posted_at: number | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; captured_at: number }[];
     const plat = channelId.split(':')[0]!;
     const readings = this.db.prepare('SELECT r.video_id, r.bucket, r.views FROM dream_readings r JOIN dream_videos v ON v.id=r.video_id WHERE v.channel_id=?').all(channelId) as { video_id: string; bucket: AgeBucket; views: number }[];
     const byVideo = new Map<string, Reading[]>();
@@ -325,9 +327,18 @@ export class DreamService {
       ageH: v.posted_at === null ? null : Math.max(0, (v.captured_at - v.posted_at) / 3_600_000),
       readings: byVideo.get(v.id) ?? [], picked: false, fresh: true,
     }));
-    const medians = channelMedians(tracked);
-    const scores = new Map(scoreChannel(tracked, medians).map((s) => [s.videoId, s]));
-    const head = headlineMedian(medians);
+    // Video ngắn và video dài của cùng kênh có mức xem khác hẳn nhau: mỗi loại so với trung vị của chính loại đó.
+    const shortIds = new Set(vids.filter((v) => isShortVideoUrl(v.url)).map((v) => v.id));
+    const groups = [tracked.filter((t) => shortIds.has(t.id)), tracked.filter((t) => !shortIds.has(t.id))].filter((g) => g.length);
+    const scores = new Map<string, ReturnType<typeof scoreChannel>[number]>();
+    let head: ReturnType<typeof headlineMedian> = null;
+    for (const g of groups) {
+      const medians = channelMedians(g);
+      for (const sc of scoreChannel(g, medians)) scores.set(sc.videoId, sc);
+      // trung vị hiện ở thẻ kênh: của loại có nhiều video hơn
+      const h = headlineMedian(medians);
+      if (h && (!head || h.n > head.n)) head = h;
+    }
     const upd = this.db.prepare('UPDATE dream_videos SET ratio=?, median=?, age_bucket=? WHERE id=?');
     this.db.transaction(() => {
       for (const v of vids) {

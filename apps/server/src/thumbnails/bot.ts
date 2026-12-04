@@ -50,6 +50,20 @@ export async function getThumbnailBot(ctx: ServerContext, deps: BotDeps = {}): P
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActs(row.bot_id, deps) };
 }
 
+/** Bật "Acts as me" cho bot GenBot để luồng Bot API gọi được MCP aios. true = đã bật, null = không bật được (GenBot tắt hoặc lỗi). */
+export async function enableActsAsOwner(genbotId: string, deps: BotDeps = {}): Promise<boolean | null> {
+  try {
+    const u = await ui(deps);
+    if (!u) return null;
+    const res = await (deps.fetch ?? fetch)(`${u}/api/bots/${encodeURIComponent(genbotId)}/bot-api/acts-as-owner`, {
+      method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
+    });
+    return res.ok ? true : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Lưu bot và bật "Acts as me" (thiếu thì luồng Bot API không gọi được MCP aios → không tạo được ảnh). */
 export async function setThumbnailBot(ctx: ServerContext, botId: string | null, deps: BotDeps = {}): Promise<ThumbnailBot> {
   if (botId === null) {
@@ -59,18 +73,7 @@ export async function setThumbnailBot(ctx: ServerContext, botId: string | null, 
   const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
   if (!row) throw new GenbotLinkError('NOT_FOUND', 'Không thấy bot này. Chọn lại bot GenBot.', 404);
   ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(THUMBNAIL_BOT_SETTING, row.id);
-  let acts: boolean | null = null;
-  try {
-    const u = await ui(deps);
-    if (u) {
-      const res = await (deps.fetch ?? fetch)(`${u}/api/bots/${encodeURIComponent(row.bot_id)}/bot-api/acts-as-owner`, {
-        method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
-      });
-      acts = res.ok ? true : null;
-    }
-  } catch {
-    acts = null;
-  }
+  const acts = await enableActsAsOwner(row.bot_id, deps);
   await installThumbSkill(ctx, row.bot_id, deps).catch(() => null);
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: acts };
 }

@@ -199,6 +199,28 @@ describe('nguồn video và bản chụp phiên bản', () => {
     expect(mocked.vieneuApi.voices[0]!.id).toBe('Hoàng');
     expect(mocked.vieneuLocal.voices.length).toBeGreaterThan(0);
   });
+
+  it('chọn giọng theo ngôn ngữ video: tiếng Anh dùng ElevenLabs, tiếng Việt dùng VieNeu', () => {
+    const w = setup();
+    const p = w.catalog.personas[0]!;
+    const voices = [
+      { id: 'v-vi', name: 'Hoàng', provider: 'vieneu-local' as const, voiceId: 'Hoàng', language: 'vi', pronunciation: '' },
+      { id: 'v-en', name: 'Tony EN', provider: 'elevenlabs' as const, voiceId: 'PzuBz8h2SxBvQ7lnUC44', language: 'en', pronunciation: '' },
+    ];
+    expect(() => savePersona(kit.ctx, 'chinh', w.hash, { ...p, voices, defaultVoiceId: 'v-vi', voiceByLang: { vi: null, en: 'khong-co' } }, false)).toThrow('tiếng Anh');
+    savePersona(kit.ctx, 'chinh', w.hash, { ...p, voices, defaultVoiceId: 'v-vi', voiceByLang: { vi: 'v-vi', en: 'v-en' } }, false);
+    const sel = { folderId: 'chinh', brandId: 'tony', personaId: 'hoang', aspect: '9:16' as const };
+    const en = videoContext(kit.ctx, { ...sel, language: 'en' });
+    expect(en.voice?.voiceId).toBe('PzuBz8h2SxBvQ7lnUC44');
+    expect(en.markdown).toContain('elevenlabs__text_to_speech');
+    expect(en.markdown).toContain('language="en"');
+    expect(videoContext(kit.ctx, { ...sel, language: 'vi' }).voice?.id).toBe('v-vi');
+    expect(videoContext(kit.ctx, sel).voice?.id).toBe('v-vi');
+    // Chọn tay vẫn thắng ngôn ngữ, nhưng cảnh báo lệch ngôn ngữ.
+    const manual = videoContext(kit.ctx, { ...sel, language: 'en', voiceId: 'v-vi' });
+    expect(manual.voice?.id).toBe('v-vi');
+    expect(manual.warnings.join(' ')).toContain('tiếng anh');
+  });
 });
 
 describe('Thử giọng và AI điền giúp', () => {

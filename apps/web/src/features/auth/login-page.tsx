@@ -14,7 +14,7 @@ function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : '/'
 }
 
-/** Trang công khai /dang-nhap: GenBot SSO, và (nếu bật) đăng nhập bằng mã. Không cần khung ứng dụng. */
+/** Trang công khai /login (link cũ /dang-nhap chuyển về đây): GenBot SSO, và (nếu bật) đăng nhập bằng mã. Không cần khung ứng dụng. */
 export function LoginPage() {
   const t = authI18n.useT()
   const [params] = useSearchParams()

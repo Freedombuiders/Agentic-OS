@@ -211,6 +211,13 @@ export const workspaceI18n = createI18n({
   },
   'approvals.kind.zalo': { en: 'Zalo reply', vi: 'Trả lời Zalo' },
   'approvals.kind.run': { en: 'Bot job', vi: 'Việc của bot' },
+  'approvals.kind.ads': { en: 'Ads', vi: 'Quảng cáo' },
+  'approvals.countAds': { en: 'Ad changes to approve', vi: 'Thay đổi quảng cáo chờ duyệt' },
+  'approvals.adsSkip': { en: 'Skip', vi: 'Bỏ qua' },
+  'approvals.adsApprove': { en: 'Approve and apply', vi: 'Duyệt và áp dụng' },
+  'approvals.adsApproved': { en: 'Applied to Meta', vi: 'Đã áp dụng lên Meta' },
+  'approvals.adsFailed': { en: 'Meta rejected the change.', vi: 'Meta từ chối thay đổi.' },
+  'approvals.adsLive': { en: 'Real ads, real spend: approving applies this to Meta immediately.', vi: 'Quảng cáo thật, tiền thật: duyệt là áp dụng lên Meta ngay.' },
   'approvals.kind.content': { en: 'Content', vi: 'Nội dung' },
   'approvals.approvedSending': { en: 'Approved, sending.', vi: 'Đã duyệt, đang gửi.' },
   'approvals.replyTo': { en: 'Reply to {name}', vi: 'Trả lời {name}' },
@@ -263,6 +270,7 @@ export const workspaceI18n = createI18n({
   'runs.kind.ke-toan': { en: 'Accounting job', vi: 'Tác vụ Kế toán' },
   'runs.kind.thumbnail': { en: 'Make thumbnails', vi: 'Tạo thumbnail' },
   'runs.kind.bmc': { en: 'Build business model', vi: 'Dựng mô hình kinh doanh' },
+  'runs.kind.ads-review': { en: 'Review ads', vi: 'Xem quảng cáo' },
 
   'runs.status.sent': { en: 'Running', vi: 'Đang chạy' },
   'runs.status.needs_approval': { en: 'Waiting on you', vi: 'Chờ bạn duyệt' },
@@ -387,7 +395,7 @@ export const workspaceI18n = createI18n({
   'skills.group.Video': { en: 'Video', vi: 'Video' },
   'skills.group.Sales': { en: 'Sales', vi: 'Bán hàng' },
   'skills.group.CRM': { en: 'CRM', vi: 'CRM' },
-  'skills.group.Ads': { en: 'Ads', vi: 'Quảng cáo' },
+  'skills.group.Ads': { en: 'Facebook Ads', vi: 'Facebook Ads' },
   'skills.group.Finance': { en: 'Finance', vi: 'Tài chính' },
 
   // Run skill page

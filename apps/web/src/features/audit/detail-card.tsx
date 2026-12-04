@@ -16,7 +16,7 @@ export function VideoCard({ v, locale }: { v: ContentAudit['videos'][number]; lo
       <div className="mt-1.5 flex flex-wrap gap-1 text-[11px] font-semibold tabular-nums">
         {v.ratio != null && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" title={t('vsBaseline')}>{fmtX(v.ratio)}</span>}
         {v.value != null && <span className="rounded-full bg-accent px-2 py-0.5 text-accent-foreground" title={v.estimated ? t('estimated') : undefined}>{v.estimated ? '~' : ''}{fmtCompact(v.value, locale)}</span>}
-        {v.shareRate != null && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-950 dark:text-orange-300">{Math.round(v.shareRate)}%</span>}
+        {v.shareRate != null && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-orange-700 dark:bg-orange-950 dark:text-orange-300">{v.shareRate >= 10 ? Math.round(v.shareRate) : v.shareRate.toFixed(1)}%</span>}
       </div>
     </>
   )

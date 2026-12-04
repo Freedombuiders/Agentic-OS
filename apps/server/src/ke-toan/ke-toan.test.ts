@@ -303,10 +303,10 @@ describe('rủi ro', () => {
     const noi = rs.find((r) => r.id === 'no-qua-han')!;
     expect(noi.level).toBe('cao');
     expect(noi.title).toBe('3 khách nợ quá hạn > 30 ngày · 186tr');
-    expect(noi.to).toBe('/ke-toan/cong-no');
+    expect(noi.to).toBe('/accounting/receivables');
     const th = rs.find((r) => r.id === 'tien-duoi-nguong')!;
     expect(th.level).toBe('cao');
-    expect(th.to).toBe('/ke-toan/dong-tien');
+    expect(th.to).toBe('/accounting/overview');
     expect(rs.find((r) => r.id === 'thieu-nguon-so-du')).toBeUndefined();
     expect(rs.find((r) => r.id === 'thieu-nguon-ngan-hang')!.level).toBe('thong-tin');
     expect(rs.find((r) => r.id === 'thieu-nguon-dinh-ky')).toBeUndefined();

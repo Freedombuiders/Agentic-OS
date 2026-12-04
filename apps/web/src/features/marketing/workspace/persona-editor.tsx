@@ -47,7 +47,9 @@ export function PersonaEditor({ initial, w, onClose, onSaved }: { initial: Marke
   const removeVoice = (id: string) => setP((v) => {
     const nextVoices = v.voices.filter((x) => x.id !== id)
     const nextDefault = v.defaultVoiceId === id ? (nextVoices[0]?.id ?? null) : v.defaultVoiceId
-    return { ...v, voices: nextVoices, defaultVoiceId: nextDefault }
+    const byLang = v.voiceByLang ?? { vi: null, en: null }
+    const voiceByLang = { vi: byLang.vi === id ? null : byLang.vi, en: byLang.en === id ? null : byLang.en }
+    return { ...v, voices: nextVoices, defaultVoiceId: nextDefault, voiceByLang }
   })
   const addVoice = (provider: PersonaVoice['provider']) => {
     const id = `voice-${crypto.randomUUID().slice(0, 8)}`

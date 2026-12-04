@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import {
-  mktAdsOverviewQuerySchema, mktPatchAdAccountSchema, mktPatchChannelSchema, mktPostsQuerySchema, mktRecommendationActionSchema,
+  mktAdOpCreateSchema, mktAdOpDecisionSchema, mktAdsOverviewQuerySchema, mktPatchAdAccountSchema, mktPatchAdAgentSchema, mktPatchChannelSchema, mktPostsQuerySchema, mktRecommendationActionSchema,
   mktSaveConnectionSchema, mktSyncPartSchema,
 } from '@aios/shared';
 import { z } from 'zod';
@@ -54,7 +54,38 @@ export function marketingRoutes(ctx: ServerContext): Hono {
     return c.json({ posts: svc().listPosts(q.data) });
   });
 
-  r.get('/ads/accounts', (c) => c.json({ accounts: svc().ads.listAccounts() }));
+  r.get('/ads/accounts', (c) => c.json({ accounts: svc().ads.listAccounts(), sources: { rocket: svc().connected(), composio: svc().ads.composioSync.available() } }));
+  r.patch('/ads/accounts/:id/agent', async (c) => {
+    const b = mktPatchAdAgentSchema.safeParse(await json(c));
+    if (!b.success) throw new MarketingError('Cấu hình agent không hợp lệ (giới hạn mỗi lần 1–100%, trần ngân sách phải lớn hơn 0).');
+    const id = decodeURIComponent(c.req.param('id'));
+    await svc().actions.patchAgent(id, b.data);
+    return c.json({ account: svc().ads.fullAccount(id) });
+  });
+  r.get('/ads/actions', (c) => {
+    const st = z.enum(['pending', 'applied', 'failed', 'rejected']).safeParse(c.req.query('status'));
+    return c.json({ actions: svc().actions.list({ accountId: c.req.query('accountId') || undefined, status: st.success ? st.data : undefined }) });
+  });
+  r.post('/ads/actions', async (c) => {
+    const accountId = c.req.query('accountId');
+    if (!accountId) throw new MarketingError('Chọn tài khoản quảng cáo.');
+    const b = mktAdOpCreateSchema.safeParse(await json(c));
+    if (!b.success) throw new MarketingError(b.error.issues[0]?.message ?? 'Thao tác không hợp lệ.');
+    return c.json({ action: await svc().actions.create(accountId, b.data) });
+  });
+  r.post('/ads/actions/:id/decision', async (c) => {
+    const id = Number(c.req.param('id'));
+    const b = mktAdOpDecisionSchema.safeParse(await json(c));
+    if (!b.success || !Number.isInteger(id)) throw new MarketingError('Chọn duyệt hoặc từ chối.');
+    return c.json({ action: await svc().actions.decide(id, b.data.decision) });
+  });
+  r.post('/ads/agent/review', async (c) => {
+    const accountId = c.req.query('accountId');
+    if (!accountId) throw new MarketingError('Chọn tài khoản quảng cáo.');
+    const b = z.object({ note: z.string().trim().max(1000).optional() }).safeParse((await json(c)) ?? {});
+    if (!b.success) throw new MarketingError('Ghi chú quá dài (tối đa 1000 ký tự).');
+    return c.json({ task: await svc().actions.review(accountId, b.data.note) });
+  });
   r.patch('/ads/accounts/:id', async (c) => {
     const b = mktPatchAdAccountSchema.safeParse(await json(c));
     if (!b.success) throw new MarketingError('Dữ liệu tài khoản quảng cáo không hợp lệ (mục tiêu và ngân sách phải lớn hơn 0).');
@@ -63,19 +94,19 @@ export function marketingRoutes(ctx: ServerContext): Hono {
   r.get('/ads/overview', (c) => {
     const q = mktAdsOverviewQuerySchema.safeParse(c.req.query());
     if (!q.success) throw new MarketingError('Chọn tài khoản và khoảng 7, 14 hoặc 30 ngày.');
-    return c.json({ overview: svc().ads.overview(q.data.accountId, q.data.days, svc().connected()) });
+    return c.json({ overview: svc().ads.overview(q.data.accountId, q.data.days, svc().hasAdsSource()) });
   });
   r.get('/ads/adsets', (c) => {
     const accountId = c.req.query('accountId');
     const days = daysQ.safeParse(c.req.query('days'));
     if (!accountId || !days.success) throw new MarketingError('Chọn tài khoản và khoảng 7, 14 hoặc 30 ngày.');
-    return c.json({ adsets: svc().connected() ? svc().ads.adsets(accountId, days.data, c.req.query('campaignId') || undefined) : [] });
+    return c.json({ adsets: svc().hasAdsSource() ? svc().ads.adsets(accountId, days.data, c.req.query('campaignId') || undefined) : [] });
   });
   r.get('/ads/recommendations', (c) => {
     const accountId = c.req.query('accountId');
     if (!accountId) throw new MarketingError('Chọn tài khoản quảng cáo.');
     const st = z.enum(['open', 'done', 'snoozed']).safeParse(c.req.query('status'));
-    return c.json({ recommendations: svc().connected() ? svc().ads.listRecommendations(accountId, st.success ? st.data : undefined) : [] });
+    return c.json({ recommendations: svc().hasAdsSource() ? svc().ads.listRecommendations(accountId, st.success ? st.data : undefined) : [] });
   });
   r.post('/ads/recommendations/:id', async (c) => {
     const b = mktRecommendationActionSchema.safeParse(await json(c));

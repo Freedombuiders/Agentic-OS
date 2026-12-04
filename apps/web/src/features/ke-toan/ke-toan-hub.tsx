@@ -8,7 +8,7 @@ export function KeToanHub() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const t = keToanI18n.useT()
-  const current = KE_TOAN_TABS.find((tab) => pathname.startsWith(tab.path))?.id ?? 'tong-quan'
+  const current = KE_TOAN_TABS.find((tab) => pathname.startsWith(tab.path))?.id ?? 'overview'
   return (
     <Page>
       <PageTitle

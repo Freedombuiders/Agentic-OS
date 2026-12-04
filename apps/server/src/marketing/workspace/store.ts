@@ -64,6 +64,9 @@ export function validateCatalog(_ctx: ServerContext, catalog: MarketingCatalog):
     if (p.defaultVoiceId && !p.voices.some((v) => v.id === p.defaultVoiceId)) {
       throw new BrainError(`${p.name}: giọng đọc mặc định không thuộc danh sách giọng của nhân vật.`);
     }
+    for (const [lang, id] of Object.entries(p.voiceByLang ?? {})) {
+      if (id && !p.voices.some((v) => v.id === id)) throw new BrainError(`${p.name}: giọng ${lang === 'en' ? 'tiếng Anh' : 'tiếng Việt'} không thuộc danh sách giọng của nhân vật.`);
+    }
   }
 }
 

@@ -135,13 +135,18 @@ export const defaultYtdlpDeps = (): YtdlpDeps => ({ fetch, ytdlp: findYtdlp, exe
 
 export const NO_YTDLP = 'Chưa cài yt-dlp trên máy (brew install yt-dlp). Kênh này chờ, không chuyển sang nguồn trả phí.';
 
-export async function ytdlpList(d: YtdlpDeps, url: string, limit: number, platform: 'youtube' | 'tiktok'): Promise<VideoIn[]> {
+/**
+ * Danh sách video của một trang. Mặc định đọc phẳng (nhanh, thường thiếu ngày đăng).
+ * `extra`: thêm đối số yt-dlp (vd ngày gần đúng của tab /videos). `full`: mở từng video (chậm, có ngày đăng thật và thời lượng).
+ */
+export async function ytdlpList(d: YtdlpDeps, url: string, limit: number, platform: 'youtube' | 'tiktok', o: { extra?: string[]; full?: boolean; timeoutMs?: number } = {}): Promise<VideoIn[]> {
   const bin = d.ytdlp();
   if (!bin) throw new ScraperError(NO_YTDLP, 'NOT_INSTALLED');
   let out: string;
   try {
     // --ignore-config --no-cookies: chỉ đọc trang công khai, không dùng cookie hay tài khoản của máy
-    out = await d.exec(bin, ['--ignore-config', '--no-cookies', '--flat-playlist', '-J', '--no-warnings', '--playlist-end', String(Math.max(1, limit)), '--', url], 120_000);
+    const mode = o.full ? ['--skip-download'] : ['--flat-playlist'];
+    out = await d.exec(bin, ['--ignore-config', '--no-cookies', ...mode, ...(o.extra ?? []), '-J', '--no-warnings', '--playlist-end', String(Math.max(1, limit)), '--', url], o.timeoutMs ?? 120_000);
   } catch (e) {
     throw new ScraperError(`yt-dlp không đọc được kênh: ${(e as Error).message}`, 'FAILED');
   }

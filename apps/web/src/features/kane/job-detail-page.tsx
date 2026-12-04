@@ -123,7 +123,7 @@ function VideoCard({ job }: { job: KaneJob }) {
           {/* Ghi chú bot dựng (vd đổi mẫu, thiếu giọng VieNeu): chủ cần thấy trước khi duyệt. */}
           {sj.botNote ? <p className="whitespace-pre-wrap rounded-[10px] bg-inner p-2 text-xs text-muted-foreground">{sj.botNote}</p> : null}
           {sj.videoUrl ? <video src={sj.videoUrl} poster={sj.previewUrl ?? undefined} controls className="max-h-80 w-full rounded-[10px] bg-black" /> : null}
-          <Button size="xs" variant="outline" asChild><Link to="/studio?tab=viec"><ExternalLink /> {t('job.video.openStudio')}</Link></Button>
+          <Button size="xs" variant="outline" asChild><Link to="/studio?tab=jobs"><ExternalLink /> {t('job.video.openStudio')}</Link></Button>
         </div>
       ) : <p className="text-sm text-muted-foreground">{t('job.video.none')}</p>}
       <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +182,7 @@ export function JobDetailPage() {
           <PageTitle
             title={job.title}
             description={<span className="flex flex-wrap items-center gap-1.5">
-              <Link to="/content/san-xuat" className="hover:text-foreground hover:underline">{t('job.breadcrumb')}</Link>
+              <Link to="/content/production" className="hover:text-foreground hover:underline">{t('job.breadcrumb')}</Link>
               <Chip tone="info">{labels.stage[job.stage]}</Chip>
               {job.formatName ? <Chip>{job.formatName}</Chip> : null}
               <Chip>{labels.media[job.media]}</Chip>

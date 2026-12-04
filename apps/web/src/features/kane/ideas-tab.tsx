@@ -123,7 +123,7 @@ export function IdeasTab() {
       keys: [['kane']],
       ok: (r) => {
         for (const e of r.errors ?? []) toast.error(e)
-        if (r.jobs?.length) { toast.success(t('ideas.dispatchToast', { count: r.jobs.length })); setSel(new Set()); navigate('/content/san-xuat') }
+        if (r.jobs?.length) { toast.success(t('ideas.dispatchToast', { count: r.jobs.length })); setSel(new Set()); navigate('/content/production') }
       },
     },
   )

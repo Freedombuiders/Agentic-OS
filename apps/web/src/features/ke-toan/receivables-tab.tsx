@@ -55,7 +55,7 @@ function Payables() {
       {p.isLoading ? (
         <BlockSkeleton className="h-24" />
       ) : !p.data?.length ? (
-        <EmptyState title={t('rec.payablesEmptyTitle')} body={t('rec.payablesEmptyBody')} links={[{ to: '/ke-toan/cai-dat', label: t('rec.addRecurringLink') }]} />
+        <EmptyState title={t('rec.payablesEmptyTitle')} body={t('rec.payablesEmptyBody')} links={[{ to: '/accounting/settings', label: t('rec.addRecurringLink') }]} />
       ) : (
         <ul className="divide-y text-sm">
           {p.data.map((x, i) => (

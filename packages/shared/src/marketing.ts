@@ -316,3 +316,92 @@ export const mktAdsOverviewQuerySchema = z.object({
 });
 
 export const mktRecommendationActionSchema = z.object({ action: z.enum(['done', 'snooze', 'reopen']) });
+
+// ── Quảng cáo: Composio (ghi được) + chế độ agent ────────────────────────────
+
+export const MKT_AD_SOURCES = ['rocket', 'composio'] as const;
+export type MktAdSource = (typeof MKT_AD_SOURCES)[number];
+
+/** manual: chủ tự bấm · approve: agent đề xuất, chủ duyệt · auto: agent tự làm trong giới hạn an toàn. */
+export const MKT_AD_AGENT_MODES = ['manual', 'approve', 'auto'] as const;
+export const mktAdAgentModeSchema = z.enum(MKT_AD_AGENT_MODES);
+export type MktAdAgentMode = z.infer<typeof mktAdAgentModeSchema>;
+
+export const mktAdAgentSchema = z.object({
+  mode: mktAdAgentModeSchema,
+  /** bots.id; null = chỉ dùng luật có sẵn. */
+  botId: z.string().nullable(),
+  botName: z.string().nullable(),
+  /** Mỗi lần đổi ngân sách tự động tối đa bao nhiêu % (auto). */
+  maxStepPct: z.number(),
+  /** Trần ngân sách ngày (tiền tệ tài khoản) mà agent được đặt; null = không trần. */
+  maxDailyBudget: z.number().nullable(),
+  lastReviewDay: z.string().nullable(),
+});
+export type MktAdAgent = z.infer<typeof mktAdAgentSchema>;
+
+export const mktPatchAdAgentSchema = z
+  .object({
+    mode: mktAdAgentModeSchema,
+    botId: z.string().min(1).nullable(),
+    maxStepPct: z.number().min(1).max(100),
+    maxDailyBudget: z.number().positive().nullable(),
+  })
+  .partial();
+export type MktPatchAdAgent = z.infer<typeof mktPatchAdAgentSchema>;
+
+/** Tài khoản quảng cáo kèm nguồn, quyền ghi và cấu hình agent (trả trong /ads/accounts). */
+export const mktAdAccountFullSchema = mktAdAccountSchema.extend({
+  source: z.enum(MKT_AD_SOURCES),
+  /** true khi đọc/ghi qua Composio: tắt/bật, đổi ngân sách ngay trong AIOS. */
+  canWrite: z.boolean(),
+  agent: mktAdAgentSchema,
+  /** Số thao tác đang chờ duyệt. */
+  pendingActions: z.number().int(),
+});
+export type MktAdAccountFull = z.infer<typeof mktAdAccountFullSchema>;
+
+export const MKT_AD_ACTION_KINDS = ['pause', 'resume', 'budget'] as const;
+export const mktAdActionKindSchema = z.enum(MKT_AD_ACTION_KINDS);
+export type MktAdActionKind = z.infer<typeof mktAdActionKindSchema>;
+
+export const MKT_AD_ACTION_STATUSES = ['pending', 'applied', 'failed', 'rejected'] as const;
+export type MktAdActionStatus = (typeof MKT_AD_ACTION_STATUSES)[number];
+
+export const mktAdOpSchema = z.object({
+  id: z.number(),
+  accountId: z.string(),
+  accountName: z.string(),
+  currency: z.string(),
+  level: z.enum(['campaign', 'adset']),
+  entityExternalId: z.string(),
+  entityName: z.string(),
+  kind: mktAdActionKindSchema,
+  fromBudget: z.number().nullable(),
+  toBudget: z.number().nullable(),
+  reason: z.string(),
+  source: z.enum(['owner', 'rule', 'bot']),
+  botName: z.string().nullable(),
+  status: z.enum(MKT_AD_ACTION_STATUSES),
+  error: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+  appliedAt: z.string().nullable(),
+  adsManagerUrl: z.string(),
+});
+export type MktAdOp = z.infer<typeof mktAdOpSchema>;
+
+/** Chủ thao tác trực tiếp (áp dụng ngay) hoặc bot đề xuất (theo chế độ agent). */
+export const mktAdOpCreateSchema = z
+  .object({
+    level: z.enum(['campaign', 'adset']),
+    entityExternalId: z.string().min(1).max(64),
+    kind: mktAdActionKindSchema,
+    /** Bắt buộc khi kind = budget: ngân sách ngày mới, đơn vị chính của tiền tệ tài khoản (VND, USD…). */
+    toBudget: z.number().positive().optional(),
+    reason: z.string().trim().max(1000).default(''),
+  })
+  .refine((v) => v.kind !== 'budget' || v.toBudget !== undefined, { message: 'Nhập ngân sách ngày mới.' });
+export type MktAdOpCreate = z.infer<typeof mktAdOpCreateSchema>;
+
+export const mktAdOpDecisionSchema = z.object({ decision: z.enum(['approve', 'reject']) });

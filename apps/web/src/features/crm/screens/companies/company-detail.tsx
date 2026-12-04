@@ -108,7 +108,7 @@ export function CompanyDetail({ id, onOpen }: { id: number; onOpen: (id: number 
           <ul className="divide-y rounded-lg border text-sm">
             {d.contacts.map((p) => (
               <li key={p.id}>
-                <Link to={crmHref('khach-hang', { id: p.id })} className="flex items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-muted/50">
+                <Link to={crmHref('customers', { id: p.id })} className="flex items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-muted/50">
                   <span className="min-w-0">
                     <span className="block truncate">{p.name}</span>
                     <span className="text-[11px] text-muted-foreground">{[p.position, p.phone, p.email].filter(Boolean).join(' · ')}</span>

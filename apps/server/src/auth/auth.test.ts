@@ -195,9 +195,9 @@ describe('/api/auth/callback', () => {
 
   it('state không khớp cookie / thiếu cookie → state_invalid, vẫn xoá state', async () => {
     const state = await start();
-    expect((await cb(`code=c&state=${state}`)).headers.get('location')).toBe('/dang-nhap?error=state_invalid');
+    expect((await cb(`code=c&state=${state}`)).headers.get('location')).toBe('/login?error=state_invalid');
     // state đã bị đọc nên cookie đúng cũng không dùng lại được
-    expect((await cb(`code=c&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/dang-nhap?error=state_invalid');
+    expect((await cb(`code=c&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/login?error=state_invalid');
     expect(kit.calls).toHaveLength(0);
   });
   it('thành công: đổi code với GenBot trên máy, tạo phiên, dùng một lần', async () => {
@@ -224,20 +224,20 @@ describe('/api/auth/callback', () => {
     expect(stored.token_hash).not.toContain(raw);
     expect(stored.sso_handle).toBe('h-1');
     // phát lại cùng state → từ chối
-    expect((await cb(`code=abc&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/dang-nhap?error=state_invalid');
+    expect((await cb(`code=abc&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/login?error=state_invalid');
   });
   it('GenBot lỗi → mã lỗi cố định, không lộ chữ của GenBot', async () => {
     kit.genbot.token = () => json({ code: 'invalid_grant', error: 'lộ <script>' }, 400);
     let state = await start();
-    expect((await cb(`code=a&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/dang-nhap?error=invalid_grant');
+    expect((await cb(`code=a&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/login?error=invalid_grant');
     kit.genbot.token = () => json({}, 500);
     state = await start();
-    expect((await cb(`code=a&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/dang-nhap?error=failed');
+    expect((await cb(`code=a&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/login?error=failed');
     const down = makeKit(undefined, { detectUi: async () => null });
     const login = await down.app.request('/api/auth/login', { headers: TUNNEL });
     const s = new URL(login.headers.get('location')!).searchParams.get('state')!;
     const r = await down.app.request(`/api/auth/callback?code=a&state=${s}`, { headers: { ...TUNNEL, cookie: `aios_sso_state=${s}` } });
-    expect(r.headers.get('location')).toBe('/dang-nhap?error=genbot_down');
+    expect(r.headers.get('location')).toBe('/login?error=genbot_down');
   });
 });
 
@@ -245,7 +245,7 @@ describe('phiên và kiểm lại với GenBot', () => {
   it('chưa đăng nhập → 401 unauthenticated; có cookie → /me', async () => {
     const r = await req('/api/auth/me', { headers: TUNNEL });
     expect(r.status).toBe(401);
-    expect(await r.json()).toMatchObject({ code: 'unauthenticated', login: '/dang-nhap' });
+    expect(await r.json()).toMatchObject({ code: 'unauthenticated', login: '/login' });
     expect((await req('/api/crm/contacts', { headers: TUNNEL })).status).toBe(401);
     const cookie = await loginViaTunnel();
     const me = await req('/api/auth/me', { headers: { ...TUNNEL, cookie } });

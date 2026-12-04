@@ -95,7 +95,7 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
       {
         error: r.code === 'genbot_unreachable' ? 'Không hỏi được GenBot để xác nhận phiên đăng nhập. Hãy mở GenBot rồi đăng nhập lại.' : 'Cần đăng nhập.',
         code: r.code,
-        login: '/dang-nhap',
+        login: '/login',
       },
       401,
     );

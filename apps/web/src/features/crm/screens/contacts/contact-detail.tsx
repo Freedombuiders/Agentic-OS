@@ -120,7 +120,7 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
                 </a>
               )}
               {d.company && (
-                <Link to={crmHref('cong-ty', { id: d.company.id })} className="inline-flex items-center gap-1 text-primary hover:underline">
+                <Link to={crmHref('companies', { id: d.company.id })} className="inline-flex items-center gap-1 text-primary hover:underline">
                   <Building2 className="size-3.5" /> {d.company.name}
                 </Link>
               )}
@@ -191,7 +191,7 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
         title={t('contacts.contractsSection', { count: d.contracts.length })}
         actions={
           <Button size="sm" variant="ghost" asChild>
-            <Link to={crmHref('hop-dong')}>{t('contacts.contractsTab')}</Link>
+            <Link to={crmHref('contracts')}>{t('contacts.contractsTab')}</Link>
           </Button>
         }
       >

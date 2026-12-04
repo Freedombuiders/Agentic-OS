@@ -122,7 +122,7 @@ export function computeAudit(ctx: ServerContext, scope: string, limit: number, n
   return { scope, basis, buckets, videos, recipe, ridge: ridgeFit, drafts };
 }
 
-/** Công thức thắng. Mặc định: partial cao nhất; có seed: Thompson cho phần chưa khoá. locks là mã nhóm. */
+/** Công thức thắng. Mặc định: lift cao nhất (đúng số đang hiện trên màn), hoà thì partial; có seed: Thompson cho phần chưa khoá. locks là mã nhóm. */
 export function buildRecipe(buckets: AuditBuckets, fit: RidgeFit | null, opts: { seed?: number; locks: Partial<Record<RecipeDimension, string>> }): AuditRecipe | null {
   // Chỉ nhóm đủ mẫu và không thua: công thức thắng không được ghép từ nhóm đang kéo view xuống.
   const cands = (d: RecipeDimension) => buckets[d].filter((b) => (b.verdict === 'win' || b.verdict === 'ok') && !isKhac(b.key));
@@ -142,7 +142,8 @@ export function buildRecipe(buckets: AuditBuckets, fit: RidgeFit | null, opts: {
         const key = thompsonPick(c.map((x) => ({ key: x.key, logLift: Math.log(x.lift), se: x.se })), rand);
         b = c.find((x) => x.key === key) ?? c[0]!;
       } else {
-        b = [...c].sort((x, y) => (y.partial ?? y.lift) - (x.partial ?? x.lift))[0]!;
+        // Chọn theo lift (số hiển thị) để "vì sao" luôn khớp lựa chọn; partial (ridge) chỉ để phân xử khi gần bằng nhau.
+        b = [...c].sort((x, y) => (Math.abs(y.lift - x.lift) > 0.02 ? y.lift - x.lift : (y.partial ?? y.lift) - (x.partial ?? x.lift)))[0]!;
       }
     }
     picked.push([d, b]);

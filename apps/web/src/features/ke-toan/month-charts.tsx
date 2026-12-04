@@ -30,7 +30,7 @@ export function MonthlyChart({ o }: { o: KtOverview }) {
   return (
     <Panel title={t('charts.monthlyTitle')}>
       {!has ? (
-        <EmptyState title={t('charts.monthlyEmptyTitle')} body={t('charts.monthlyEmptyBody')} links={[{ to: '/ke-toan/so-thu-chi', label: t('tab.so-thu-chi') }]} />
+        <EmptyState title={t('charts.monthlyEmptyTitle')} body={t('charts.monthlyEmptyBody')} links={[{ to: '/accounting/ledger', label: t('tab.ledger') }]} />
       ) : (
         <>
           <ChartContainer config={cfg} className="aspect-auto h-60 w-full">

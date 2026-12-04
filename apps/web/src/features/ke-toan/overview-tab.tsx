@@ -70,7 +70,7 @@ export function OverviewTab() {
           ) : null}
         </>
       ) : (
-        <EmptyState title={t('overview.loadError')} body={ov.error ? errMsg(ov.error) : undefined} links={[{ to: '/ke-toan/cai-dat', label: t('tab.cai-dat') }]} />
+        <EmptyState title={t('overview.loadError')} body={ov.error ? errMsg(ov.error) : undefined} links={[{ to: '/accounting/settings', label: t('tab.settings') }]} />
       )}
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -87,7 +87,7 @@ export function OverviewTab() {
 
       <TeamCards />
       <p className="text-center text-xs text-muted-foreground">
-        {t('overview.footerPrefix')} <Link to="/ke-toan/so-thu-chi" className="underline">{t('tab.so-thu-chi')}</Link>{t('overview.footerSuffix')}
+        {t('overview.footerPrefix')} <Link to="/accounting/ledger" className="underline">{t('tab.ledger')}</Link>{t('overview.footerSuffix')}
       </p>
     </div>
   )

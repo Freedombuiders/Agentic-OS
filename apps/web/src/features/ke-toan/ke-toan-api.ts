@@ -29,7 +29,7 @@ import type {
 import { keToanI18n, type KeToanKey } from '@/i18n/ke-toan'
 import { ApiError, api } from '@/lib/api'
 
-const B = '/ke-toan'
+const B = '/accounting'
 const qs = (p: Record<string, string | number | undefined | null>) => {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v))
