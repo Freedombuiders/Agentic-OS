@@ -13,9 +13,9 @@ import { shellI18n } from '@/i18n/shell'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { fetchComposioConnectStatus, useDisconnectComposioAccount, useStartComposioConnect, useComposioAccounts, useComposioConnection, useDeleteComposioKey, useSaveComposioKey } from './composio-api'
 
-const NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', google_analytics: 'Google Analytics' }
+const NAMES: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', linkedin: 'LinkedIn', google_analytics: 'Google Analytics' }
 
-const PLATFORMS = ['facebook', 'instagram', 'youtube', 'google_analytics'] as const
+const PLATFORMS = ['facebook', 'instagram', 'youtube', 'linkedin', 'google_analytics'] as const
 const POLL_MS = 3000
 const MAX_MS = 5 * 60 * 1000
 

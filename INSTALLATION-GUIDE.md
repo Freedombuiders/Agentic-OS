@@ -1,0 +1,252 @@
+# Hướng dẫn cài Founder Agentic OS (cho AI agent tự cài)
+
+File này viết để một AI agent (Claude Code, Codex…) đọc rồi tự cài Founder Agentic OS (AIOS) lên **macOS** hoặc
+**Windows**. Người dùng chỉ cần nói: *"Đọc INSTALLATION-GUIDE.md và cài cho tôi."*
+
+Đã kiểm trên: macOS Apple silicon và Windows 11 x64 (cài sạch từ đầu, 04/12/2026).
+
+## Luật cho agent
+
+- Làm lần lượt từng bước, chạy lệnh **Kiểm** của bước đó, chỉ sang bước sau khi kiểm qua.
+- Xác định hệ điều hành trước (`uname -s` trả `Darwin` là macOS; có biến `%OS%`/`$env:OS` = `Windows_NT` là Windows) và
+  chỉ chạy lệnh của đúng hệ đó. Trên Windows dùng **PowerShell**.
+- Dừng và hỏi người dùng khi: cần đăng nhập (GitHub, GenBot, tài khoản AI), cần quyền quản trị, cần key/API key, hoặc
+  một bước lỗi hai lần liên tiếp. Không tự bịa key, không in key ra màn hình.
+- Không ghi đè `.env` hay thư mục `data/` đã có. Không xoá `~/.genbot` (dữ liệu bot của GenBot).
+- Không `pip install` vào Python hệ thống, không cài lại ffmpeg của máy.
+
+## Tổng quan
+
+| Thành phần | Vai trò | Cổng |
+|---|---|---|
+| GenBot (app desktop) | Engine chạy các bot AI | 8799 (giao diện), 8800 (Bot API) |
+| AIOS server (`apps/server`) | API + phục vụ giao diện bản build | 4480 |
+| AIOS web dev (`apps/web`, chỉ khi `npm run dev`) | Giao diện chế độ dev | 5273 |
+
+AIOS tự bật GenBot chạy nền (headless) khi app GenBot chưa mở. Mở app GenBot desktop lúc đó thì app tự nhận lại dữ liệu
+(GenBot 1.0.5 trở lên).
+
+## Bước 1. Công cụ cần có
+
+Cần: **git**, **Node.js 22 trở lên** (khuyên dùng bản LTS), **GitHub CLI** (`gh`, vì repo là private).
+
+**Kiểm** (cả hai hệ):
+
+```bash
+git --version
+node -v      # phải là v22.x trở lên
+npm -v
+gh --version
+```
+
+Thiếu thì cài:
+
+macOS (cần Homebrew, xem https://brew.sh nếu chưa có):
+
+```bash
+brew install git node gh
+```
+
+Windows (PowerShell, không cần quyền quản trị với winget theo người dùng):
+
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id GitHub.cli -e
+```
+
+Cài xong trên Windows phải **mở cửa sổ PowerShell mới** để PATH nhận `git`, `node`, `gh`, rồi chạy lại lệnh Kiểm.
+
+## Bước 2. Đăng nhập GitHub
+
+Repo `Freedombuiders/Founder-Agentic-OS` là private: tài khoản GitHub của người dùng phải được mời vào.
+
+```bash
+gh auth status
+```
+
+Chưa đăng nhập thì nhờ người dùng chạy `gh auth login` (chọn GitHub.com, HTTPS, đăng nhập bằng trình duyệt).
+
+**Kiểm:** `gh repo view Freedombuiders/Founder-Agentic-OS --json name` trả về tên repo. Báo lỗi 404 nghĩa là tài khoản
+chưa có quyền: dừng, nhờ người dùng xin quyền.
+
+## Bước 3. Cài GenBot
+
+Bỏ qua nếu đã có GenBot 1.0.5 trở lên.
+
+**macOS (Apple silicon):**
+
+```bash
+curl -fL -o /tmp/GenBot-arm64.dmg https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg
+vol=$(hdiutil attach -nobrowse -readonly /tmp/GenBot-arm64.dmg | awk -F'\t' '/\/Volumes\//{print $NF}')
+rm -rf /Applications/GenBot.app && cp -R "$vol/GenBot.app" /Applications/
+hdiutil detach "$vol" -quiet && rm /tmp/GenBot-arm64.dmg
+```
+
+Kiểm: `defaults read /Applications/GenBot.app/Contents/Info.plist CFBundleShortVersionString` (≥ 1.0.5).
+
+**Windows x64** (cài theo người dùng, không hỏi UAC):
+
+```powershell
+$exe = "$env:TEMP\GenBot-setup.exe"
+curl.exe -fL -o $exe https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe
+Start-Process $exe -ArgumentList '/S' -Wait
+Remove-Item $exe
+```
+
+Kiểm: `(Get-Item "$env:LOCALAPPDATA\Programs\genbot\GenBot.exe").VersionInfo.ProductVersion` (≥ 1.0.5).
+Nếu người dùng tự bấm đúp file cài và gặp SmartScreen: **More info → Run anyway**.
+
+**Thiết lập lần đầu (người dùng làm):** mở app GenBot, đăng nhập, chọn ít nhất một nhà cung cấp AI cho bot (ví dụ đăng
+nhập Codex hoặc Claude). Không có nhà cung cấp nào thì bot không trả lời được. Agent dừng ở đây, nhờ người dùng làm xong
+rồi báo lại. Có thể đóng app sau đó: AIOS tự bật GenBot nền khi cần.
+
+## Bước 4. Tải mã nguồn
+
+Chọn thư mục cài: macOS `~/Founder-Agentic-OS`, Windows `$env:USERPROFILE\Founder-Agentic-OS`. Nếu thư mục đã có (cài
+lại hoặc cập nhật), sang mục **Cập nhật** ở cuối file.
+
+```bash
+# macOS
+cd ~ && gh repo clone Freedombuiders/Founder-Agentic-OS
+```
+
+```powershell
+# Windows
+cd $env:USERPROFILE; gh repo clone Freedombuiders/Founder-Agentic-OS
+```
+
+## Bước 5. Cài thư viện và build
+
+Trong thư mục repo:
+
+```bash
+npm install
+npm run build
+```
+
+`npm install` tự build `packages/shared` (bước `postinstall`). Mất khoảng 1 phút.
+
+**Kiểm:**
+
+- `npm install` kết thúc không có `npm error`.
+- File `packages/shared/dist/index.js` tồn tại.
+- `npm run build` in `✓ built in` và kết thúc không lỗi.
+
+## Bước 6. Chạy
+
+Người dùng bình thường: chạy bản build, một cổng.
+
+```bash
+npm start
+```
+
+Lần chạy đầu server **tự tạo `AIOS_ENCRYPTION_KEY`** và ghi vào file `.env` ở gốc repo (log in dòng
+`Chưa có AIOS_ENCRYPTION_KEY: đã tạo khoá mới...`). Nhắc người dùng: giữ file `.env`; mất khoá thì các khoá đã lưu (bot,
+Zalo, Composio) phải nhập lại.
+
+Lệnh này chạy liên tục: agent chạy nó ở chế độ nền (hoặc trong một cửa sổ terminal riêng) rồi làm tiếp bước Kiểm.
+
+Người phát triển (sửa code, tự tải lại): `npm run dev`, mở http://127.0.0.1:5273.
+
+**Kiểm** (chờ tới khi log có `AIOS server: http://127.0.0.1:4480`, thường dưới 30 giây):
+
+```bash
+# macOS
+curl -s http://127.0.0.1:4480/api/health
+```
+
+```powershell
+# Windows (dùng curl.exe, không dùng alias curl của PowerShell)
+curl.exe -s http://127.0.0.1:4480/api/health
+```
+
+Kết quả đúng: `{"ok":true,...,"genbot":{...,"reachable":true}}`. `reachable` là `false` thì xem mục Sự cố.
+
+Rồi mở **http://127.0.0.1:4480**. Thanh bên trái phải báo GenBot `Connected` (tiếng Việt: `Đã kết nối`).
+
+## Bước 7. Việc người dùng tự làm trong giao diện
+
+- Cài đặt → nhập các key cần dùng (Composio cho mạng xã hội/quảng cáo, ElevenLabs…). Thiếu key thì màn tương ứng báo
+  "Chưa nhập API key", các màn khác vẫn chạy.
+- Kết nối Zalo, chọn bot cho từng việc (Chăm sóc Zalo, Video Studio…).
+
+## Tuỳ chọn: tự chạy khi đăng nhập máy
+
+Chỉ làm khi người dùng yêu cầu.
+
+**Windows** (không cần quyền quản trị): tạo file khởi động trong thư mục Startup.
+
+```powershell
+$repo = "$env:USERPROFILE\Founder-Agentic-OS"
+$startup = [Environment]::GetFolderPath('Startup')
+Set-Content -Encoding ascii -Path "$startup\Founder OS.cmd" -Value "@echo off`r`ntitle Founder Agentic OS`r`ncd /d `"$repo`"`r`nnpm start"
+```
+
+**macOS** (launchd, chạy qua shell đăng nhập để có PATH của Node):
+
+```bash
+repo="$HOME/Founder-Agentic-OS"
+cat > ~/Library/LaunchAgents/com.founderos.aios.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.founderos.aios</string>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>-lc</string><string>npm start</string></array>
+  <key>WorkingDirectory</key><string>$repo</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$repo/data/aios.log</string>
+  <key>StandardErrorPath</key><string>$repo/data/aios.log</string>
+</dict></plist>
+EOF
+mkdir -p "$repo/data" && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.founderos.aios.plist
+```
+
+Kiểm như Bước 6. Gỡ: `launchctl bootout gui/$(id -u)/com.founderos.aios` rồi xoá file plist.
+
+## Tuỳ chọn: phần thêm của Video Studio
+
+Không bắt buộc. Chỉ cài khi người dùng cần, theo `CLAUDE.md` mục "Cài thêm sau khi clone":
+
+- Talking Head Editor: **chỉ macOS Apple silicon** (Homebrew, `uv`, ~4 GB). Trên Windows bỏ qua.
+- LumReels edit video, video demo mẫu, mẫu Google Flow / Viral Shorts (nội dung mua, cần nguồn riêng).
+- Giọng VieNeu: server riêng ở `http://127.0.0.1:8000`, AIOS không tự bật.
+
+## Chuyển từ máy cũ
+
+Muốn giữ dữ liệu máy cũ: dừng AIOS ở cả hai máy, chép thư mục `data/` và dòng `AIOS_ENCRYPTION_KEY=...` trong `.env` từ
+máy cũ sang (trước lần chạy đầu ở máy mới, hoặc thay dòng khoá vừa tự tạo). Dữ liệu bot GenBot nằm ở `~/.genbot`
+(Windows: `%USERPROFILE%\.genbot`), chép riêng nếu cần.
+
+## Cập nhật
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+Rồi khởi động lại AIOS (dừng `npm start` / `npm run dev` và chạy lại). GenBot tự cập nhật qua app desktop.
+
+## Sự cố thường gặp
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| `Cannot find module '@aios/shared'` | `npm run build -w @aios/shared` (bản cũ chưa có `postinstall`; `git pull` để có) |
+| Windows: `npm run dev` đứng ở dòng `tsx watch src/main.ts`, cổng 4480 không mở | Bản cũ; `git pull` (đã sửa trong `apps/server/scripts/dev.mjs`) |
+| `npm install` lỗi khi build `better-sqlite3` | Node không phải bản LTS mới: cài Node 22 hoặc 24 rồi xoá `node_modules`, cài lại |
+| `/api/health` có `"reachable":false` | GenBot chưa chạy hoặc chưa cài. Kiểm Bước 3; mở app GenBot một lần. AIOS thử bật GenBot nền mỗi phút (tắt bằng `AIOS_GENBOT_AUTOSTART=0` trong `.env`) |
+| Khung GenBot trong AIOS trắng | Tải lại trang; mở AIOS bằng `http://127.0.0.1:4480` (dev: `:5273`). Vẫn trắng thì mở app GenBot desktop một lần rồi thử lại |
+| Mở app GenBot báo "already using this data directory" | GenBot cũ hơn 1.0.5: cập nhật GenBot. Tạm thời: dừng AIOS, mở app GenBot trước rồi bật lại AIOS |
+| Cổng 4480 hoặc 5273 bị chiếm | Một bản AIOS khác đang chạy: dừng nó. Đổi cổng server bằng `AIOS_PORT` trong `.env` (cổng web dev cố định 5273) |
+| Báo `Chưa có AIOS_ENCRYPTION_KEY` khi lưu khoá | Thư mục repo không ghi được `.env`: kiểm quyền ghi, chạy lại |
+| Màn Composio/Quảng cáo báo "Chưa nhập API key" | Bình thường trên máy mới: nhập key ở Cài đặt (Bước 7) |
+
+## Kiểm cuối (agent báo cho người dùng)
+
+1. `node -v` ≥ 22, GenBot ≥ 1.0.5.
+2. `/api/health` trả `"ok":true` và `"reachable":true`.
+3. Mở `http://127.0.0.1:4480`: thấy Hub, thanh bên báo GenBot `Connected`.
+4. File `.env` có `AIOS_ENCRYPTION_KEY` (không in giá trị ra).
+5. Liệt kê những gì còn chờ người dùng: đăng nhập GenBot/nhà cung cấp AI, các key ở Cài đặt, phần tuỳ chọn chưa cài.
