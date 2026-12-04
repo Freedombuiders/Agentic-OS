@@ -41,6 +41,17 @@
 
 Cần Node.js 22 trở lên. Backend là Node.js (Hono, `apps/server`). Có hai cách chạy.
 
+### Máy mới (macOS hoặc Windows)
+
+1. Cài app GenBot: [macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) hoặc
+   [Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe)
+   (SmartScreen: More info → Run anyway). AIOS tự bật GenBot chạy nền khi app chưa mở.
+2. `git clone` repo, rồi `npm install` (tự build `packages/shared`) và `npm run dev`.
+3. Lần chạy đầu server tự tạo `AIOS_ENCRYPTION_KEY` trong `.env`. Giữ file này: mất khoá thì các khoá đã lưu (bot, Zalo,
+   Composio) phải nhập lại. Chuyển dữ liệu từ máy cũ thì chép cả `data/` lẫn dòng khoá trong `.env`.
+4. Các phần thêm của Video Studio (Talking Head Editor chỉ chạy trên macOS Apple silicon, LumReels, mẫu mua) xem
+   `CLAUDE.md` mục "Cài thêm sau khi clone".
+
 ### 1. Dev
 
 ```bash
