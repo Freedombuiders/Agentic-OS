@@ -319,7 +319,7 @@ describe('phiên và kiểm lại với GenBot', () => {
 describe('vai trò', () => {
   it('member bị 403 admin_only ở API tiền/khoá/kết nối, admin thì qua', async () => {
     const cookie = await loginViaTunnel();
-    for (const [m, p] of [['GET', '/api/connections'], ['GET', '/api/ke-toan/summary'], ['POST', '/api/composio/connect'], ['GET', '/api/subscriptions'], ['GET', '/api/mcp-link'], ['POST', '/api/genbot/bots/x/link']] as const) {
+    for (const [m, p] of [['GET', '/api/connections'], ['GET', '/api/ke-toan/summary'], ['GET', '/api/accounting/summary'], ['POST', '/api/composio/connect'], ['GET', '/api/subscriptions'], ['GET', '/api/mcp-link'], ['POST', '/api/genbot/bots/x/link']] as const) {
       const r = await req(p, { method: m, headers: { ...TUNNEL, cookie, origin: PUBLIC } });
       expect(r.status, `${m} ${p}`).toBe(403);
       expect(await r.json()).toMatchObject({ code: 'admin_only' });
