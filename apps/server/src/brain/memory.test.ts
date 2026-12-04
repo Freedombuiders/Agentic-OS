@@ -126,7 +126,7 @@ describe('bộ nhớ', () => {
     expect(idx.length).toBeLessThanOrEqual(INDEX_CAP);
     expect(idx).toMatch(/còn \d+ ký ức nữa, gọi bo_nho với q/);
     expect(overview(kit.ctx).items).toHaveLength(160);
-  });
+  }, 30_000); // 160 lần ghi file: chậm hơn trên đĩa Windows
 
   it('đường dẫn ngoài thư mục bộ nhớ hoặc MEMORY.md bị từ chối', () => {
     add('Ý một', 'Mục');

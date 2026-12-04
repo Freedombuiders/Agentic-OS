@@ -23,7 +23,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "start": "npm run start -w @aios/server",
-    "setup": "npm install && npm run build"
+    "setup": "npm install && npm run build",
+    "postinstall": "npm run build -w @aios/shared"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

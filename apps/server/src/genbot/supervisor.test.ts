@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ServerContext } from '../context.js';
-import { createGenbotSupervisor, genbotServerState, leaseHolderAlive } from './supervisor.js';
+import { createGenbotSupervisor, findLauncher, genbotServerState, leaseHolderAlive } from './supervisor.js';
 
 const ctx = { log: () => {} } as unknown as ServerContext;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -98,6 +98,22 @@ describe('GenBot supervisor', () => {
     await wait(300);
     expect(env?.OMB_YIELD_TO_DESKTOP).toBe('1');
     await sup.stop();
+  });
+
+  it('findLauncher trên Windows: lấy GenBot.exe và server trong %LOCALAPPDATA%\\Programs\\genbot', () => {
+    const local = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-win-'));
+    const app = path.join(local, 'Programs', 'genbot');
+    expect(findLauncher({ LOCALAPPDATA: local }, 'win32')).toBeNull();
+    fs.mkdirSync(path.join(app, 'resources', 'server'), { recursive: true });
+    fs.writeFileSync(path.join(app, 'GenBot.exe'), '');
+    fs.writeFileSync(path.join(app, 'resources', 'server', 'openmausbot.js'), '');
+    expect(findLauncher({ LOCALAPPDATA: local }, 'win32')).toEqual({
+      exec: path.join(app, 'GenBot.exe'),
+      script: path.join(app, 'resources', 'server', 'openmausbot.js'),
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
+    expect(findLauncher({ LOCALAPPDATA: local }, 'linux')).toBeNull();
+    fs.rmSync(local, { recursive: true, force: true });
   });
 
   it('leaseHolderAlive: chỉ đúng khi lease ghi pid của một tiến trình còn sống', () => {

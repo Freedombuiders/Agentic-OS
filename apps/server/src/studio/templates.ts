@@ -110,7 +110,8 @@ export async function findTemplate(kind: StudioKind, ref: string): Promise<Studi
 }
 
 /** Tách §1, §2, §3 của guidance. */
-export function parseGuidance(md: string): { durationS: number | null; summary: string; fits: string[]; slots: StudioSlot[] } {
+export function parseGuidance(raw: string): { durationS: number | null; summary: string; fits: string[]; slots: StudioSlot[] } {
+  const md = raw.replace(/\r\n?/g, '\n'); // file checkout kiểu CRLF (Windows)
   const fm = /^---\n([\s\S]*?)\n---/.exec(md);
   const dur = fm ? /^duration_s:\s*(\d+(?:\.\d+)?)/m.exec(fm[1]!) : null;
   const sections = new Map<number, string>();
