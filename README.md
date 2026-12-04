@@ -43,6 +43,8 @@ Cần Node.js 22 trở lên. Backend là Node.js (Hono, `apps/server`). Có hai 
 
 ### Máy mới (macOS hoặc Windows)
 
+Cho AI agent (Claude Code, Codex…) cài giúp: bảo nó *"Đọc [INSTALLATION-GUIDE.md](INSTALLATION-GUIDE.md) và cài cho tôi"*. Tự cài tay:
+
 1. Cài app GenBot: [macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) hoặc
    [Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe)
    (SmartScreen: More info → Run anyway). AIOS tự bật GenBot chạy nền khi app chưa mở.

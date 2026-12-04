@@ -15,6 +15,7 @@ export const INSTRUCTIONS = [
   'Video Studio (dựng video từ mẫu, edit video tự quay): nhận việc có mã sj_… thì gọi studio_job_get, dựng bằng MCP lumreels, báo tiến độ bằng studio_job_update, xong thì content_create với source {kind:"studio-job", ref:<mã>}; chọn mẫu bằng studio_templates. Mẫu kind "flow" (77 mẫu Google Flow: QT1…, GENIE1, KOL1…) chạy bằng MCP flow theo plan của studio_template_get / studio_job_get.',
   'Kết nối (Notion, Linear, GitHub…): công cụ của từng kết nối tên dạng <kết nối>__<tool>; gọi ket_noi_danh_sach để xem kết nối, quyền và trạng thái.',
   'Bộ nhớ và Kho kiến thức: đầu mỗi luồng gọi bo_nho; chủ nói "nhớ…" thì gọi nho, "quên…" thì gọi quen; cần kiến thức của chủ thì kien_thuc_tim (rồi kien_thuc_doc) trước khi đoán.',
+  'LinkedIn: AIOS đăng được bài chữ lên LinkedIn cá nhân của chủ. linkedin_accounts xem tài khoản → đưa chủ duyệt nguyên văn → linkedin_post {text, ownerApproved:true, contentId?, kaneJobId?}; không đăng lại khi lỗi.',
   'Mỗi nội dung tạo ra PHẢI gọi content_create (ghi hook, kiểu hook, loại kịch bản, trụ cột, nguồn) trước khi đăng; đăng xong gọi content_update với externalPostId và permalink.',
 ].join('\n');
 

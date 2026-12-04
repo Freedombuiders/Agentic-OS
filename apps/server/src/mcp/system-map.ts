@@ -35,6 +35,7 @@ const MARKETING = `## Marketing
 | Học từ bài đăng | /marketing/learn | Ghi chú bai-dang trong Kho kiến thức + số đo theo mốc 1h/6h/24h/3d/7d/28d; sổ bài học (Playbook) |
 | Kho nội dung Kane | /content/* | Viral Content Model của Brendan Kane: kane_formats, kane_gsb, kane_hypotheses, kane_jobs (cột working → review → approved → published → ranked), kane_publications (URL từng nền tảng); ý tưởng mở rộng dream_ideas. MCP kane_* (xem quy trình Kane bên dưới) |
 | Dream 100 | /dream | Kênh mẫu (dream_channels), video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas), kịch bản (dream_scripts) |
+| LinkedIn | /settings (Composio) | Bảng linkedin_posts: bài AIOS đăng lên LinkedIn cá nhân của chủ qua Composio (chỉ bài chữ). MCP linkedin_accounts → linkedin_post (chủ duyệt nguyên văn) → linkedin_delete_post, docs/LINKEDIN.md |
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
 | AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
 | Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels (mẫu Flow: MCP flow theo plan; mẫu Viral Shorts vp…: đóng vai master prompt lấy bằng studio_template_get, ý tưởng gửi qua studio_job_update ideas, ảnh/video bằng MCP flow), xong ghi content_create source studio-job |
@@ -46,7 +47,7 @@ const MARKETING = `## Marketing
 3. Viết. Chọn mã từ marketing_taxonomy (hookType, formula, scriptType, pillar, format4a, format).
 4. content_score_draft: chấm bản nháp theo bài học đã kiểm chứng, sửa nếu "chưa khớp".
 5. content_create: lưu tiêu đề, chữ/kịch bản, ý đồ đầy đủ (hook thật, hookType, scriptType, pillar, format4a, format, cta, audience, hypothesis), nguồn (source), kênh. AIOS ghi bản thảo vào Kho kiến thức.
-6. Đăng/lên lịch bằng MCP rocketconnector (publish_page_post / schedule_post) nếu bot có, hoặc để chủ đăng.
+6. Đăng/lên lịch bằng MCP rocketconnector (publish_page_post / schedule_post) nếu bot có, hoặc để chủ đăng. LinkedIn: linkedin_post của MCP aios (bài chữ, chủ duyệt nguyên văn trước; truyền contentId thì AIOS tự làm bước 7).
 7. content_update ngay sau khi đăng: status published|scheduled, externalPostId (mã bài Rocket/Facebook trả về), permalink, channelId.
 8. AIOS tự ghép nội dung với bài đã đăng khi Marketing đồng bộ, chép ý đồ sang ghi chú bai-dang; số đo về theo mốc → lần sau content_learnings đã có số.
 Không bỏ bước 5 và 7: thiếu thì vòng học không biết vì sao bài tốt hay dở.

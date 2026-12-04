@@ -121,6 +121,7 @@ export function publishMessage(c: JobMessageCtx, platforms: string[]): string {
     'Làm theo thứ tự:',
     `1. kane_job_get {id:"${job.id}"}: lấy kịch bản/caption cuối và thành phẩm.`,
     '2. Đăng lên từng nền tảng bằng công cụ đăng bạn có (vd rocketconnector publish_page_post / schedule_post, trình duyệt). Không đăng nền tảng không nằm trong danh sách trên.',
+    ...(platforms.includes('linkedin') ? [`   LinkedIn: dùng linkedin_post (MCP aios) với {text, ownerApproved:true, kaneJobId:"${job.id}"}: AIOS tự ghi publication linkedin, không cần kane_publication_set cho LinkedIn. Chỉ bài chữ; video thì đăng chữ + link video đã đăng ở nền tảng khác.`] : []),
     `3. NGAY sau mỗi nền tảng đăng xong: kane_publication_set {id:"${job.id}", platform, status:"posted", url:"<link bài>", account:"<tên kênh>"}. Đăng lỗi: kane_publication_set {id, platform, status:"failed", error:"<lý do>"}. Không bỏ nền tảng nào.`,
     '4. Sau này khi có số đo: kane_publication_set {id, platform, metrics:{h24, h72, d7}} (lượt xem).',
     '5. Nếu có content_create trong Kho nội dung của AIOS thì content_update với permalink để vòng học ghép số đo.',

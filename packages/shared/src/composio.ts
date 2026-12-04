@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const COMPOSIO_TOOLKITS = ['facebook', 'instagram', 'youtube', 'tiktok', 'google_analytics'] as const;
+export const COMPOSIO_TOOLKITS = ['facebook', 'instagram', 'youtube', 'tiktok', 'linkedin', 'google_analytics'] as const;
 
 /** Chỉ các tool đọc số đo; mọi tool khác bị từ chối. */
 export const COMPOSIO_TRY_SLUGS = [
@@ -40,8 +40,8 @@ export const composioTrySchema = z.object({
 });
 export type ComposioTry = z.infer<typeof composioTrySchema>;
 
-/** Nền tảng nối được bằng auth do Composio quản lý (TikTok thì không). */
-export const COMPOSIO_CONNECT_TOOLKITS = ['facebook', 'instagram', 'youtube', 'google_analytics'] as const;
+/** Nền tảng nối được bằng auth do Composio quản lý (TikTok thì không). LinkedIn: để bot đăng bài (MCP linkedin_post). */
+export const COMPOSIO_CONNECT_TOOLKITS = ['facebook', 'instagram', 'youtube', 'linkedin', 'google_analytics'] as const;
 export type ComposioConnectToolkit = (typeof COMPOSIO_CONNECT_TOOLKITS)[number];
 
 export const composioConnectSchema = z.object({ toolkit: z.string().trim().min(1) });

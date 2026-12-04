@@ -27,6 +27,7 @@ import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
 import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
 import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
+import { LINKEDIN_TOOLS } from '../linkedin/tools.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 
@@ -230,6 +231,7 @@ export const TOOLS: Tool[] = [
   ...THUMBNAIL_TOOLS,
   ...BRAIN_TOOLS,
   ...BMC_TOOLS,
+  ...LINKEDIN_TOOLS,
 
   tool('ket_noi_danh_sach',
     'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',
