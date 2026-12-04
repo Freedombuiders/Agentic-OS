@@ -49,6 +49,9 @@ export function ageBucket(ageH: number | null | undefined): AgeBucket | null {
 export const ageHours = (postedAt: number | null | undefined, capturedAt: number): number | null =>
   postedAt === null || postedAt === undefined ? null : Math.max(0, (capturedAt - postedAt) / 3_600_000);
 
+/** Video ngắn theo link: YouTube Shorts (/shorts/), Facebook/Instagram Reels (/reel/). Cùng luật với bộ lọc dọc/ngang. */
+export const isShortVideoUrl = (url: string | null | undefined): boolean => !!url && /\/(shorts|reels?)\//.test(url);
+
 export function median(values: readonly number[]): number | null {
   if (!values.length) return null;
   const s = [...values].sort((a, b) => a - b);

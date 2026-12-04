@@ -107,7 +107,7 @@ function Body({ contract, onClose, onCreated }: { contract: CrmContract | null; 
               })}
             </span>
           )}
-          {contract?.contactId && <Link className="text-primary underline" to={crmHref('khach-hang', { id: contract.contactId })}>{t('pipeline.openContact', { name: contract.contactName ?? '' })}</Link>}
+          {contract?.contactId && <Link className="text-primary underline" to={crmHref('customers', { id: contract.contactId })}>{t('pipeline.openContact', { name: contract.contactName ?? '' })}</Link>}
           {contract?.dealId && <Link className="text-primary underline" to={crmHref('pipeline', { id: contract.dealId })}>{t('contracts.openDeal')}</Link>}
         </SheetDescription>
       </SheetHeader>

@@ -49,7 +49,7 @@ export function TeamCards() {
                   </Button>
                 ) : null}
               </div>
-              {m.problem ? <Link to="/ke-toan/cai-dat" className="text-xs text-primary underline-offset-2 hover:underline">{t('team.assignInSettings')}</Link> : null}
+              {m.problem ? <Link to="/accounting/settings" className="text-xs text-primary underline-offset-2 hover:underline">{t('team.assignInSettings')}</Link> : null}
             </Card>
           ))}
         </div>

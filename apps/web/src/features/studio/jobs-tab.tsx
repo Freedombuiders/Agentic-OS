@@ -87,7 +87,7 @@ function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
           <Badge variant={j.status === 'error' ? 'destructive' : j.status === 'done' ? 'default' : 'secondary'}>{statusKey ? t(statusKey) : j.status}</Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          {j.source?.kind === 'kane-job' && j.source.ref ? <Link to={`/content/bai/${j.source.ref}`} className="mr-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary hover:underline">{t('job.fromKane')}</Link> : null}{j.templateName}{j.engineStatus ? ` · ${engineKey ? t(engineKey) : j.engineStatus}` : ''}{j.botName ? ` · ${j.botName}` : ''} · {when(j.createdAt, locale)}
+          {j.source?.kind === 'kane-job' && j.source.ref ? <Link to={`/content/posts/${j.source.ref}`} className="mr-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary hover:underline">{t('job.fromKane')}</Link> : null}{j.templateName}{j.engineStatus ? ` · ${engineKey ? t(engineKey) : j.engineStatus}` : ''}{j.botName ? ` · ${j.botName}` : ''} · {when(j.createdAt, locale)}
         </p>
         {j.botNote ? (
           <p className={`text-xs ${more ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}>

@@ -5,7 +5,7 @@ import type { AgentTask, AgentTaskKind, AgentTaskStatus } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { sendToBot } from '../genbot/client.js';
-import { getDefaultBaseUrl, localDay, runsToday, type BotRow } from '../bots/service.js';
+import { getDefaultBaseUrl, localDay, type BotRow } from '../bots/service.js';
 
 export class AgentTaskError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 = 400) {
@@ -58,9 +58,6 @@ export async function dispatchAgentTask(ctx: ServerContext, input: DispatchInput
   if (!row) throw new AgentTaskError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   if (row.paused) throw new AgentTaskError(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`, 409);
   if (!row.key_cipher) throw new AgentTaskError(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`, 409);
-  if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
-    throw new AgentTaskError(`Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.`, 409);
-  }
 
   let status: AgentTaskStatus = 'error';
   let thread: string | null = null;
@@ -74,7 +71,7 @@ export async function dispatchAgentTask(ctx: ServerContext, input: DispatchInput
   if (key) {
     let res: Awaited<ReturnType<typeof sendToBot>>;
     try {
-      res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message: input.message, fetch: deps.fetch, now: () => now.getTime() });
+      res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message: input.message, wait: 0, fetch: deps.fetch, now: () => now.getTime() });
     } catch {
       res = { ok: false, error: 'Lỗi không rõ khi gọi GenBot.' };
     }
@@ -139,9 +136,6 @@ export async function followUpAgentTask(ctx: ServerContext, taskId: string, mess
   if (!row) throw new AgentTaskError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   if (row.paused) throw new AgentTaskError(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`, 409);
   if (!row.key_cipher) throw new AgentTaskError(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`, 409);
-  if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
-    throw new AgentTaskError(`Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.`, 409);
-  }
   let key: string;
   try {
     key = (deps.cipher ?? createCipher()).decrypt(row.key_cipher);
@@ -150,7 +144,7 @@ export async function followUpAgentTask(ctx: ServerContext, taskId: string, mess
   }
   let res: Awaited<ReturnType<typeof sendToBot>>;
   try {
-    res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message, thread: task.thread, fetch: deps.fetch, now: () => now.getTime() });
+    res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message, thread: task.thread, wait: 0, fetch: deps.fetch, now: () => now.getTime() });
   } catch {
     res = { ok: false, error: 'Lỗi không rõ khi gọi GenBot.' };
   }

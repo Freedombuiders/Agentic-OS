@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { dreamI18n } from '@/i18n/dream'
+import { analysisStepKey, dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { errMsg } from './analysis-common'
 import { fmtViews, studioApi } from './dream-api'
@@ -95,7 +95,7 @@ function QueueItem({ videoId, step }: { videoId: string; step: string | null }) 
     <li className="flex items-center gap-2 text-sm">
       <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">{v.data?.title ?? videoId}</span>
-      <span className="shrink-0 text-xs text-muted-foreground">{step ?? t('rules.queued')}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{step ? (analysisStepKey(step) ? t(analysisStepKey(step)!) : step) : t('rules.queued')}</span>
     </li>
   )
 }

@@ -59,7 +59,7 @@ function JobCard({ job, settings, onRedo, dragging, onDragStart, onDragEnd }: { 
   return (
     <article draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', job.id); e.dataTransfer.effectAllowed = 'move'; onDragStart() }} onDragEnd={onDragEnd}
       className={cn('flex cursor-grab flex-col gap-2 rounded-[14px] border bg-card p-3 shadow-xs text-sm active:cursor-grabbing', dragging && 'opacity-50')}>
-      <Link to={`/content/bai/${job.id}`} className="font-medium leading-snug hover:text-primary hover:underline">{job.title}</Link>
+      <Link to={`/content/posts/${job.id}`} className="font-medium leading-snug hover:text-primary hover:underline">{job.title}</Link>
       <div className="flex flex-wrap items-center gap-1">
         {job.formatName ? <Chip>{job.formatName}</Chip> : null}
         {job.tier ? <TierChip tier={job.tier} /> : null}
@@ -91,7 +91,7 @@ function JobCard({ job, settings, onRedo, dragging, onDragStart, onDragEnd }: { 
           </>
         ) : null}
         {job.stage === 'approved' ? <Button size="xs" disabled={busy} onClick={() => publish.mutate(undefined)}><Rocket /> {t('board.btn.postNow')}</Button> : null}
-        {job.stage === 'published' || job.stage === 'ranked' ? <Button size="xs" variant="outline" asChild><Link to={`/content/bai/${job.id}`}><Search /> {t('board.btn.analyze')}</Link></Button> : null}
+        {job.stage === 'published' || job.stage === 'ranked' ? <Button size="xs" variant="outline" asChild><Link to={`/content/posts/${job.id}`}><Search /> {t('board.btn.analyze')}</Link></Button> : null}
         <Button size="xs" variant="ghost" disabled={busy} onClick={() => patch.mutate('discarded')}><X /> {t('common.discard')}</Button>
         <span className="ml-auto flex">
           <Button size="icon-xs" variant="ghost" aria-label={t('board.movePrevAria')} disabled={busy || idx <= 0} onClick={() => patch.mutate(STAGE_ORDER[idx - 1])}><ArrowLeft /></Button>

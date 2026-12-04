@@ -9,9 +9,11 @@ import { KaneSettingsButton } from './settings-dialog'
 export const HUB_TABS = [
   { id: 'dream100', label: 'Dream 100', labelKey: 'hub.tab.dream100' },
   { id: 'format', label: 'Formats', labelKey: 'hub.tab.format' },
-  { id: 'y-tuong', label: 'Ideas', labelKey: 'hub.tab.ideas' },
-  { id: 'san-xuat', label: 'Production', labelKey: 'hub.tab.production' },
-  { id: 'ket-qua', label: 'Results', labelKey: 'hub.tab.results' },
+  { id: 'ideas', label: 'Ideas', labelKey: 'hub.tab.ideas' },
+  { id: 'production', label: 'Production', labelKey: 'hub.tab.production' },
+  { id: 'calendar', label: 'Calendar', labelKey: 'hub.tab.calendar' },
+  { id: 'results', label: 'Results', labelKey: 'hub.tab.results' },
+  { id: 'audit', label: 'Audit', labelKey: 'hub.tab.audit' },
 ] as const
 
 export function ContentHub() {
@@ -21,11 +23,11 @@ export function ContentHub() {
   const ideas = useIdeas()
   const health = useKaneHealth()
   const board = useBoard()
-  const current = HUB_TABS.find((tab) => pathname === `/content/${tab.id}`)?.id ?? 'san-xuat'
+  const current = HUB_TABS.find((tab) => pathname === `/content/${tab.id}`)?.id ?? 'production'
   const inbox = (ideas.data ?? []).filter((i) => i.status === 'inbox').length
   const active = (board.data?.jobs ?? []).filter((j) => j.stage !== 'ranked' && j.stage !== 'discarded').length
   const broken = Object.entries(health.data?.roles ?? {}).filter(([, r]) => !r.ok)
-  const count: Record<string, number> = { 'y-tuong': inbox, 'san-xuat': active }
+  const count: Record<string, number> = { 'ideas': inbox, 'production': active }
   return (
     <>
       <PageHeader

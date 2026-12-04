@@ -137,6 +137,9 @@ export const contentListQuerySchema = z.object({
   scriptType: z.string().max(40).optional(),
   hookType: z.string().max(40).optional(),
   q: z.string().max(200).optional(),
+  /** Lọc theo giờ đăng (chưa đăng thì giờ hẹn), ISO; dùng cho lịch nội dung. */
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type ContentListQuery = z.infer<typeof contentListQuerySchema>;

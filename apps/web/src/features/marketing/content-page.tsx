@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { MARKETING_CONTENT_TAB_ALIASES, useAliasedParam } from '@/lib/tab-alias'
 import { Page, PageTitle } from '@/components/page-header'
 import { cn } from '@/lib/utils'
 import { marketingI18n } from '@/i18n/marketing'
@@ -6,15 +7,15 @@ import { ContentListTab } from './content/content-list'
 import { LearningsTab } from './content/learnings-tab'
 import { McpNotice, McpStatusControl } from './content/mcp-status'
 
-const TABS = [{ id: 'kho', labelKey: 'content.tab.library' }, { id: 'hoc', labelKey: 'content.tab.learn' }] as const
+const TABS = [{ id: 'library', labelKey: 'content.tab.library' }, { id: 'learn', labelKey: 'content.tab.learn' }] as const
 type Tab = (typeof TABS)[number]['id']
 
 export function ContentPage() {
   const t = marketingI18n.useT()
-  const [params, setParams] = useSearchParams()
-  const raw = params.get('tab')
-  const tab: Tab = TABS.some((item) => item.id === raw) ? (raw as Tab) : 'kho'
-  const go = (next: Tab) => setParams((p) => { const n = new URLSearchParams(p); if (next === 'kho') n.delete('tab'); else n.set('tab', next); return n }, { replace: true })
+  const [, setParams] = useSearchParams()
+  const raw = useAliasedParam('tab', MARKETING_CONTENT_TAB_ALIASES)
+  const tab: Tab = TABS.some((item) => item.id === raw) ? (raw as Tab) : 'library'
+  const go = (next: Tab) => setParams((p) => { const n = new URLSearchParams(p); if (next === 'library') n.delete('tab'); else n.set('tab', next); return n }, { replace: true })
   return (
     <Page>
       <PageTitle
@@ -33,7 +34,7 @@ export function ContentPage() {
         }
       />
       <McpNotice />
-      {tab === 'kho' ? <ContentListTab /> : <LearningsTab />}
+      {tab === 'library' ? <ContentListTab /> : <LearningsTab />}
     </Page>
   )
 }

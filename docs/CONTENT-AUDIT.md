@@ -49,13 +49,15 @@ Nhóm b (vd chủ đề "Hook") có n bài với điểm s₁…sₙ.
 
 **Hệ số riêng phần (ridge).** Hệ số theo từng chiều là hệ số biên: chủ đề "AI" thắng có thể chỉ vì bài AI hay dùng format "So sánh A vs B".
 Hồi quy `s = β₀ + Σ β_f · x_f + ε` với x là one-hot của mọi nhãn ở mọi chiều (nhãn có n ≥ 3), phạt ridge `λ = 2` (không phạt β₀), giải
-`(XᵀX + λI)β = Xᵀy` bằng khử Gauss (≤ 80 đặc trưng × ≤ 300 bài, tức thì). `partial = exp(β_f)`. Màn hiện hệ số biên (dễ hiểu), công thức
-thắng xếp hạng theo ridge.
+`(XᵀX + λI)β = Xᵀy` bằng khử Gauss (≤ 80 đặc trưng × ≤ 300 bài, tức thì). `partial = exp(β_f)`. Màn hiện hệ số biên (dễ hiểu), ridge hiện kèm khi rê chuột
+và dùng để phân xử công thức khi hai nhóm gần bằng nhau.
 
 ## 4. Công thức thắng và Shuffle
 
 - Ba chiều: chủ đề, format kể chuyện, kiểu hook. Ứng viên: nhóm verdict `win` hoặc `ok` (không lấy nhóm thua, không lấy `khac`). Chiều nào không có ứng viên thì chưa có công thức.
-- Mặc định: mỗi chiều chọn nhóm có `partial` cao nhất (thiếu thì dùng `lift`). `predicted = exp(β₀ + β_topic + β_format + β_hook)`.
+- Mặc định: mỗi chiều chọn nhóm có `lift` cao nhất, tức đúng số đang hiện trên màn; chênh nhau ≤ 0,02 thì phân xử bằng `partial`. `predicted = exp(β₀ + β_topic + β_format + β_hook)`.
+  (Bản đầu xếp theo `partial` và chọn một format có lift 0,82, trong khi màn hiện −18% và bot khuyên tránh: đổi để lựa chọn khớp số hiển thị.)
+- Chiều chưa có nhóm nào vượt nền vẫn chọn nhóm ít hụt nhất (uplift âm hiện màu cam), bot nói rõ điều đó.
 - **Shuffle = lấy mẫu Thompson**: mỗi chiều rút θ_b ~ N(ln lift_b, se_b²) rồi chọn argmax. Nhóm chắc chắn tốt thắng hầu hết các lượt,
   nhóm ít mẫu nhưng hứa hẹn thỉnh thoảng được chọn để thử (khám phá vs khai thác). RNG theo `seed` để link chia sẻ được.
 - Chủ đổi từng phần bằng dropdown (khoá phần đó), Shuffle chỉ rút các phần chưa khoá.
@@ -110,7 +112,7 @@ Tự chạy: Thứ Hai 08:30 (sau Analyst), scope `all`, 50 bài.
 
 ## 9. Giao diện
 
-- `/content/ket-qua` (Kết quả & Audit): thanh độ phủ nhãn → "Performance by [chiều]" (thanh lift, xanh ≥ 1, cam < 1, xám thin) + khung
+- `/content/results` (Kết quả & Audit): thanh độ phủ nhãn → "Performance by [chiều]" (thanh lift, xanh ≥ 1, cam < 1, xám thin) + khung
   chi tiết (gạch đầu dòng, video bằng chứng với chip ×, view, % chia sẻ) → Công thức thắng (dropdown, vì sao, Shuffle, Giao bot) + Thực thi
   (mũi tên lên/xuống/bóng đèn, chip video). Chọn audit cũ ở "Tạo lúc… ▾".
 - `/social` › Tổng quan: biểu đồ view và follow theo ngày + cộng dồn, công tắc "kỳ trước" (nét đứt), rê lên cột thấy bài đăng hôm đó;

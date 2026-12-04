@@ -71,7 +71,7 @@ export function ContactCreateDialog({ open, onOpenChange, companyId: fixedCompan
             <Callout tone="warn" className="sm:col-span-2">
               {t('contacts.duplicateWarn')}{' '}
               {dups.data.map((d) => (
-                <Link key={d.id} to={crmHref('khach-hang', { id: d.id })} onClick={() => onOpenChange(false)} className="mr-2 font-medium underline">
+                <Link key={d.id} to={crmHref('customers', { id: d.id })} onClick={() => onOpenChange(false)} className="mr-2 font-medium underline">
                   {d.name}
                   {d.phone && ` (${d.phone})`}
                 </Link>

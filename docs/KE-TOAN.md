@@ -14,7 +14,7 @@ K1 đã code, chủ duyệt ngày 03/12/2026. Chưa commit.
 
 ## 1. Mục tiêu
 
-Chủ mở `/ke-toan` là biết ngay ba điều: còn bao nhiêu tiền và đủ sống bao lâu, tháng này lãi hay lỗ, đang có rủi ro gì. Phần lớn việc ghi chép do bot GenBot làm nháp, chủ chỉ bấm duyệt.
+Chủ mở `/accounting` là biết ngay ba điều: còn bao nhiêu tiền và đủ sống bao lâu, tháng này lãi hay lỗ, đang có rủi ro gì. Phần lớn việc ghi chép do bot GenBot làm nháp, chủ chỉ bấm duyệt.
 
 Hai nửa đi cùng nhau:
 
@@ -81,13 +81,13 @@ Nhóm menu mới **Kế toán** (giữa Marketing và Đội AI):
 
 | Mục | Đường dẫn | Nội dung |
 |---|---|---|
-| Tổng quan tài chính | `/ke-toan` | 5 thẻ số (tiền hiện có, doanh thu, chi phí, lợi nhuận, runway), dòng tiền 13 tuần có 3 kịch bản, doanh thu/chi phí/lợi nhuận 12 tháng, cơ cấu chi phí, radar rủi ro, trạng thái 4 bot |
-| Dòng tiền | `/ke-toan/dong-tien` | Dự báo 13 tuần chi tiết từng khoản thu/chi, chủ chỉnh giả định (khách trả trễ X ngày, thêm khoản chi) |
-| Công nợ | `/ke-toan/cong-no` | Phải thu theo tuổi nợ (lấy từ CRM), danh sách khách nợ, nháp nhắc nợ gửi qua Chăm sóc Zalo; phải trả sắp đến hạn |
-| Chứng từ & sổ | `/ke-toan/chung-tu` | Hộp chứng từ (ảnh Zalo, XML hoá đơn điện tử, tải lên), gợi ý định khoản, kết quả kiểm tra; sổ thu chi |
-| Đối chiếu ngân hàng | `/ke-toan/doi-chieu` | Nhập sao kê Excel/CSV, khớp tự động, gợi ý ghép, chênh lệch |
-| Thuế & khoá sổ | `/ke-toan/thue` | Dây chuyền khoá sổ 7 bước, lịch hạn nộp, ước tính thuế phải nộp |
-| Cài đặt kế toán | `/ke-toan/cai-dat` | Pháp nhân, chế độ kế toán, kỳ kê khai, ngưỡng tiền an toàn, số dư đầu kỳ, tài khoản ngân hàng |
+| Tổng quan tài chính | `/accounting/overview` | 5 thẻ số (tiền hiện có, doanh thu, chi phí, lợi nhuận, runway), dòng tiền 13 tuần có 3 kịch bản, doanh thu/chi phí/lợi nhuận 12 tháng, cơ cấu chi phí, radar rủi ro, trạng thái 4 bot |
+| Dòng tiền | `/accounting/overview` | Dự báo 13 tuần chi tiết từng khoản thu/chi, chủ chỉnh giả định (khách trả trễ X ngày, thêm khoản chi) |
+| Công nợ | `/accounting/receivables` | Phải thu theo tuổi nợ (lấy từ CRM), danh sách khách nợ, nháp nhắc nợ gửi qua Chăm sóc Zalo; phải trả sắp đến hạn |
+| Chứng từ & sổ | `/accounting/documents` | Hộp chứng từ (ảnh Zalo, XML hoá đơn điện tử, tải lên), gợi ý định khoản, kết quả kiểm tra; sổ thu chi |
+| Đối chiếu ngân hàng | `/accounting/reconciliation` | Nhập sao kê Excel/CSV, khớp tự động, gợi ý ghép, chênh lệch |
+| Thuế & khoá sổ | `/accounting/tax` | Dây chuyền khoá sổ 7 bước, lịch hạn nộp, ước tính thuế phải nộp |
+| Cài đặt kế toán | `/accounting/settings` | Pháp nhân, chế độ kế toán, kỳ kê khai, ngưỡng tiền an toàn, số dư đầu kỳ, tài khoản ngân hàng |
 
 Widget cho Dashboard agent: "Tiền & rủi ro" (tiền hiện có, runway, số rủi ro cao).
 

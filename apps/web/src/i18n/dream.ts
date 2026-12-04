@@ -124,6 +124,17 @@ export const dreamI18n = createI18n({
   'analysis.queued': { en: 'Queued for analysis…', vi: 'Đang xếp hàng phân tích…' },
   'analysis.running': { en: 'Analyzing…', vi: 'Đang phân tích…' },
   'analysis.preparing': { en: 'Preparing', vi: 'Đang chuẩn bị' },
+  'analysis.noBot': {
+    en: 'No AI bot is set for Dream 100. Click "Choose AI bot" at the top of Dream 100 and pick a GenBot bot.',
+    vi: 'Chưa chọn bot AI cho Dream 100. Bấm "Chọn bot AI" ở đầu trang Dream 100 và chọn một bot GenBot.',
+  },
+  'analysis.step.download': { en: 'Downloading video', vi: 'Đang tải video' },
+  'analysis.step.readPost': { en: 'Reading the post', vi: 'Đang đọc nội dung bài' },
+  'analysis.step.transcript': { en: 'Getting the transcript', vi: 'Đang lấy lời thoại' },
+  'analysis.step.cuts': { en: 'Measuring cut pacing', vi: 'Đang đo nhịp cắt' },
+  'analysis.step.ocrImage': { en: 'Reading text in images', vi: 'Đang đọc chữ trên ảnh' },
+  'analysis.step.ocrVideo': { en: 'Reading on-screen text', vi: 'Đang đọc chữ trên hình' },
+  'analysis.step.genbot': { en: 'Asking GenBot to analyze', vi: 'Đang nhờ GenBot phân tích' },
   'analysis.progressAria': { en: 'Analyzing', vi: 'Đang phân tích' },
   'analysis.failedTitle': { en: 'Analysis did not finish', vi: 'Phân tích chưa hoàn tất' },
   'analysis.tryAgain': { en: 'Try again', vi: 'Thử lại' },
@@ -710,9 +721,13 @@ export const dreamI18n = createI18n({
   'filters.timeUnitAria': { en: 'Time unit', vi: 'Đơn vị thời gian' },
   'filters.days': { en: 'days', vi: 'ngày' },
   'filters.months': { en: 'months', vi: 'tháng' },
-  'filters.format': { en: 'Format', vi: 'Định dạng' },
-  'filters.vertical': { en: 'Vertical video', vi: 'Video dọc' },
-  'filters.horizontal': { en: 'Horizontal video', vi: 'Video ngang' },
+  'filters.format': { en: 'Length', vi: 'Độ dài' },
+  'filters.vertical': { en: 'Short (Shorts, Reels, TikTok)', vi: 'Video ngắn (Shorts, Reels, TikTok)' },
+  'filters.horizontal': { en: 'Long video', vi: 'Video dài' },
+  'videos.length.all': { en: 'All', vi: 'Tất cả' },
+  'videos.length.short': { en: 'Short', vi: 'Ngắn' },
+  'videos.length.long': { en: 'Long', vi: 'Dài' },
+  'videos.length.aria': { en: 'Video length', vi: 'Độ dài video' },
   'filters.status': { en: 'Status', vi: 'Trạng thái' },
   'filters.analyzed': { en: 'Analyzed', vi: 'Đã phân tích' },
   'filters.notAnalyzed': { en: 'Not analyzed', vi: 'Chưa phân tích' },
@@ -782,3 +797,20 @@ export const dreamI18n = createI18n({
     vi: 'vd. Video dọc nổi bật tuần này',
   },
 })
+
+/** Server ghi bước phân tích bằng tiếng Việt (dream/analyze.ts); đổi sang key để hiện đúng ngôn ngữ đang chọn. */
+const ANALYSIS_STEP_KEYS = {
+  'Đang chuẩn bị': 'analysis.preparing',
+  'Đang tải video': 'analysis.step.download',
+  'Đang đọc nội dung bài': 'analysis.step.readPost',
+  'Đang lấy lời thoại': 'analysis.step.transcript',
+  'Đang đo nhịp cắt': 'analysis.step.cuts',
+  'Đang đọc chữ trên ảnh': 'analysis.step.ocrImage',
+  'Đang đọc chữ trên hình': 'analysis.step.ocrVideo',
+  'Đang nhờ GenBot phân tích': 'analysis.step.genbot',
+} as const satisfies Record<string, keyof typeof dreamI18n.messages>
+
+/** Bước lạ (server thêm bước mới) thì hiện nguyên văn. */
+export function analysisStepKey(step: string): keyof typeof dreamI18n.messages | null {
+  return (ANALYSIS_STEP_KEYS as Record<string, keyof typeof dreamI18n.messages>)[step] ?? null
+}

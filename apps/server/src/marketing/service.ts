@@ -10,6 +10,8 @@ import { metricsFor, mediaFor } from './insights/index.js';
 import { analysisFor } from './analysis/index.js';
 import { MarketingError, addDays, arr, DEFAULT_TZ, dayIn, dayRange, normIso, num } from './util.js';
 import { AdsSync } from './ads.js';
+import { AdsActions, type ActionsDeps } from './ads-actions.js';
+import { getComposioService } from '../composio/service.js';
 
 export { MarketingError };
 
@@ -17,6 +19,8 @@ export interface Deps {
   fetch?: typeof fetch;
   cipher?: Cipher;
   now?: () => Date;
+  /** Cho test: giả GenBot (bật "Acts as me") và giao việc cho bot. */
+  actions?: ActionsDeps;
 }
 
 const K_TOKEN = 'marketing.rocket.token';
@@ -71,12 +75,17 @@ export class MarketingService {
   private current: Promise<void> | null = null;
   private nextRunAt: string | null = null;
   readonly ads: AdsSync;
+  readonly actions: AdsActions;
 
   constructor(readonly ctx: ServerContext, deps: Deps = {}) {
     this.cipher = deps.cipher ?? null;
     this.now = deps.now ?? (() => new Date());
     this.fetchImpl = deps.fetch;
-    this.ads = new AdsSync(ctx, () => this.now(), () => this.client());
+    this.ads = new AdsSync(ctx, () => this.now(), () => this.client(), () => getComposioService(ctx));
+    this.actions = new AdsActions(ctx, () => this.now(), this.ads, () => getComposioService(ctx), () => deps.actions ?? {});
+    this.ads.agentOf = (a) => this.actions.agentOf(a);
+    this.ads.pendingOf = (id) => this.actions.pendingCount(id);
+    this.ads.afterEvaluate = (id) => this.actions.afterSync(id);
   }
 
   private cph(): Cipher { return (this.cipher ??= createCipher()); }
@@ -94,6 +103,8 @@ export class MarketingService {
     try { return this.cph().decrypt(c); } catch { return null; }
   }
   connected(): boolean { return !!this.getSetting(K_TOKEN); }
+  /** Có Rocket hoặc Composio: phần quảng cáo dùng được. */
+  hasAdsSource(): boolean { return this.ads.hasSource(); }
   tz(): string { return this.getSetting('owner.timezone') || DEFAULT_TZ; }
 
   /** Client cho token đã lưu; null khi chưa kết nối hoặc không giải mã được. */
@@ -135,6 +146,7 @@ export class MarketingService {
   deleteConnection(): MktConnection {
     for (const k of [K_TOKEN, K_CHECKED, K_ERROR, 'marketing.rocket.last4']) this.setSetting(k, null);
     this.stop();
+    if (this.autoSync && this.hasAdsSource()) this.start();
     return this.getConnection();
   }
 
@@ -153,8 +165,9 @@ export class MarketingService {
 
   /** Chạy nền; đang chạy hoặc đang trong thời gian nghỉ thì trả trạng thái hiện tại. */
   startSync(parts?: MktSyncPart[], opts: { force?: boolean } = {}): MktSyncStatus {
-    if (this.current || !this.connected()) return this.syncStatus();
-    const want = MKT_SYNC_PARTS.filter((p) => !parts?.length || parts.includes(p));
+    if (this.current || !this.hasAdsSource()) return this.syncStatus();
+    // Không có Rocket thì chỉ chạy được phần quảng cáo (qua Composio).
+    const want = MKT_SYNC_PARTS.filter((p) => (!parts?.length || parts.includes(p)) && (this.connected() || p === 'ads'));
     const nowMs = this.now().getTime();
     const run = want.filter((p) => {
       if (opts.force) return true;
@@ -171,12 +184,12 @@ export class MarketingService {
 
   private async runParts(parts: MktSyncPart[]) {
     const c = this.client();
-    if (!c) return;
     const fns: Record<MktSyncPart, () => Promise<void>> = {
-      channels: () => this.syncChannels(c),
-      posts: () => this.syncPosts(c),
+      channels: () => (c ? this.syncChannels(c) : Promise.resolve()),
+      posts: () => (c ? this.syncPosts(c) : Promise.resolve()),
       ads: () => this.ads.sync(),
     };
+    if (!c) parts = parts.filter((p) => p === 'ads');
     let authError: string | null = null;
     let anyOk = false;
     for (const part of parts) {
@@ -194,6 +207,7 @@ export class MarketingService {
       ).run(part, at, err ? null : at, err);
       if (!err) anyOk = true;
     }
+    if (!c) return;
     if (authError) this.setSetting(K_ERROR, authError);
     else if (anyOk) { this.setSetting(K_ERROR, null); this.setSetting(K_CHECKED, this.now().toISOString()); }
   }

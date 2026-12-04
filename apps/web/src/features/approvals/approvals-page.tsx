@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Check, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import type { AgentTask, CareThread, CareThreadDetail, KaneBoard } from '@aios/shared'
+import type { AgentTask, MktAdOp, CareThread, CareThreadDetail, KaneBoard } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,10 +11,12 @@ import { workspaceI18n } from '@/i18n/workspace'
 import { api } from '@/lib/api'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { AdOpBody, useDecideOp } from '@/features/marketing/ads-agent'
+import { mktApi } from '@/features/marketing/marketing-api'
 import { newRequestId, useCareMutations } from '@/features/care/care-api'
 import { card, chatUrl, runTitle, timeAgo } from '@/features/runs/run-utils'
 
-type Kind = 'zalo' | 'run' | 'content'
+type Kind = 'zalo' | 'run' | 'content' | 'ads'
 const POLL = 10_000
 
 function Shell({ kind, title, by, children, footer }: { kind: Kind; title: string; by: string; children: React.ReactNode; footer: React.ReactNode }) {
@@ -23,6 +25,7 @@ function Shell({ kind, title, by, children, footer }: { kind: Kind; title: strin
     zalo: t('approvals.kind.zalo'),
     run: t('approvals.kind.run'),
     content: t('approvals.kind.content'),
+    ads: t('approvals.kind.ads'),
   }
   return (
     <section className={cn(card, 'overflow-hidden')}>
@@ -77,14 +80,17 @@ export function ApprovalsPage() {
   const tasks = useQuery({ queryKey: ['agent-tasks', 'approvals'], queryFn: () => api<{ tasks: AgentTask[] }>('/agent-tasks?status=needs_approval'), refetchInterval: POLL })
   const threads = useQuery({ queryKey: ['care', 'threads', 'all', '', false, null], queryFn: () => api<{ threads: CareThread[] }>('/care/threads?tab=all'), refetchInterval: POLL })
   const board = useQuery({ queryKey: ['kane', 'board'], queryFn: () => api<KaneBoard>('/kane/board'), refetchInterval: 15_000 })
+  const adOps = useQuery({ queryKey: ['mkt', 'ad-actions', '', 'pending'], queryFn: () => mktApi.adActions(undefined, 'pending'), refetchInterval: POLL, retry: false })
+  const decideOp = useDecideOp()
   const withDraft = (threads.data?.threads ?? []).filter((th) => th.hasDraft)
   const details = useQueries({ queries: withDraft.map((th) => ({ queryKey: ['care', 'thread', th.id], queryFn: () => api<CareThreadDetail>(`/care/threads/${th.id}`), refetchInterval: POLL })) })
 
   const runItems = tasks.data?.tasks ?? []
   const zalo = withDraft.flatMap((th, i) => (details[i]?.data?.draft ? [{ thread: th, draft: details[i].data!.draft! }] : []))
   const contentItems = (board.data?.jobs ?? []).filter((j) => j.stage === 'review')
-  const total = runItems.length + zalo.length + contentItems.length
-  const loading = tasks.isLoading || threads.isLoading || board.isLoading
+  const adItems: MktAdOp[] = adOps.data ?? []
+  const total = runItems.length + zalo.length + contentItems.length + adItems.length
+  const loading = adOps.isLoading || tasks.isLoading || threads.isLoading || board.isLoading
 
   return (
     <Page>
@@ -101,9 +107,18 @@ export function ApprovalsPage() {
               {t('approvals.waitingGenBot')}{item.note ? `\n\n${t('approvals.yourNote', { note: item.note })}` : ''}
             </Shell>
           ))}
+          {adItems.map((op) => (
+            <Shell key={`ad-${op.id}`} kind="ads" title={op.accountName} by={`${t('approvals.adsLive')} · ${timeAgo(op.createdAt, locale)}`}
+              footer={<>
+                <Button variant="outline" disabled={decideOp.isPending} onClick={() => decideOp.mutate({ id: op.id, decision: 'reject' })}>{t('approvals.adsSkip')}</Button>
+                <Button disabled={decideOp.isPending} onClick={() => decideOp.mutate({ id: op.id, decision: 'approve' })}><Check />{t('approvals.adsApprove')}</Button>
+              </>}>
+              <AdOpBody op={op} />
+            </Shell>
+          ))}
           {contentItems.map((j) => (
             <Shell key={j.id} kind="content" title={j.title} by={`${t('approvals.waitingReview')}${j.formatName ? ` · ${j.formatName}` : ''} · ${timeAgo(j.updatedAt, locale)}`}
-              footer={<Button asChild><Link to={`/content/bai/${j.id}`}>{t('approvals.open')}</Link></Button>}>
+              footer={<Button asChild><Link to={`/content/posts/${j.id}`}>{t('approvals.open')}</Link></Button>}>
               {j.script ? (j.script.length > 400 ? `${j.script.slice(0, 400)}…` : j.script) : t('approvals.noScript')}
             </Shell>
           ))}
@@ -123,7 +138,7 @@ export function ApprovalsPage() {
           </section>
           <section className={cn(card, 'p-5')}>
             <h2 className="mb-2 text-[16px] font-semibold">{t('approvals.waitingNow')}</h2>
-            {([[t('approvals.countZalo'), zalo.length], [t('approvals.countRuns'), runItems.length], [t('approvals.countContent'), contentItems.length]] as const).map(([k, v]) => (
+            {([[t('approvals.countZalo'), zalo.length], [t('approvals.countRuns'), runItems.length], [t('approvals.countContent'), contentItems.length], [t('approvals.countAds'), adItems.length]] as const).map(([k, v]) => (
               <div key={k} className="flex justify-between border-b py-1.5 text-[13.5px] last:border-0"><span className="text-muted-foreground">{k}</span><b className="font-semibold">{v}</b></div>
             ))}
           </section>

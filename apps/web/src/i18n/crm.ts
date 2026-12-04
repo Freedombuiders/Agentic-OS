@@ -2,23 +2,23 @@ import { createI18n } from '@/lib/i18n'
 
 export const crmI18n = createI18n({
   // Tabs & page header
-  'tab.tong-quan': { en: 'Overview', vi: 'Tổng quan' },
-  'tab.khach-hang': { en: 'Customers', vi: 'Khách hàng' },
-  'tab.cong-ty': { en: 'Companies', vi: 'Công ty' },
+  'tab.overview': { en: 'Overview', vi: 'Tổng quan' },
+  'tab.customers': { en: 'Customers', vi: 'Khách hàng' },
+  'tab.companies': { en: 'Companies', vi: 'Công ty' },
   'tab.pipeline': { en: 'Pipeline', vi: 'Quy trình bán hàng' },
-  'tab.viec-can-lam': { en: 'To-dos', vi: 'Việc cần làm' },
-  'tab.hop-dong': { en: 'Contracts & payments', vi: 'Hợp đồng & công nợ' },
-  'tab.nhap-xuat': { en: 'Import / Export', vi: 'Nhập / Xuất' },
-  'tab.cai-dat': { en: 'Settings', vi: 'Cài đặt' },
+  'tab.tasks': { en: 'To-dos', vi: 'Việc cần làm' },
+  'tab.contracts': { en: 'Contracts & payments', vi: 'Hợp đồng & công nợ' },
+  'tab.import-export': { en: 'Import / Export', vi: 'Nhập / Xuất' },
+  'tab.settings': { en: 'Settings', vi: 'Cài đặt' },
 
-  'desc.tong-quan': { en: 'Customers, pipeline and money at a glance.', vi: 'Tổng quan khách hàng, cơ hội bán hàng và dòng tiền.' },
-  'desc.khach-hang': { en: 'Everyone you sell to, with their history.', vi: 'Danh sách khách hàng cùng toàn bộ lịch sử tương tác.' },
-  'desc.cong-ty': { en: 'Companies and the people who work there.', vi: 'Danh sách công ty và các đầu mối liên hệ.' },
+  'desc.overview': { en: 'Customers, pipeline and money at a glance.', vi: 'Tổng quan khách hàng, cơ hội bán hàng và dòng tiền.' },
+  'desc.customers': { en: 'Everyone you sell to, with their history.', vi: 'Danh sách khách hàng cùng toàn bộ lịch sử tương tác.' },
+  'desc.companies': { en: 'Companies and the people who work there.', vi: 'Danh sách công ty và các đầu mối liên hệ.' },
   'desc.pipeline': { en: 'Drag deals between stages as they move forward.', vi: 'Kéo thả cơ hội qua các giai đoạn bán hàng.' },
-  'desc.viec-can-lam': { en: 'Follow-ups and tasks across all customers.', vi: 'Lịch chăm sóc và việc cần làm với toàn bộ khách hàng.' },
-  'desc.hop-dong': { en: 'Contracts, payment schedules and what is still owed.', vi: 'Hợp đồng, tiến độ thanh toán và công nợ còn phải thu.' },
-  'desc.nhap-xuat': { en: 'Bring data in from CSV or take it out.', vi: 'Nhập dữ liệu từ CSV hoặc xuất dữ liệu ra tệp.' },
-  'desc.cai-dat': { en: 'Stages, sources, tags and custom fields.', vi: 'Thiết lập giai đoạn, nguồn khách, nhãn và trường tuỳ chỉnh.' },
+  'desc.tasks': { en: 'Follow-ups and tasks across all customers.', vi: 'Lịch chăm sóc và việc cần làm với toàn bộ khách hàng.' },
+  'desc.contracts': { en: 'Contracts, payment schedules and what is still owed.', vi: 'Hợp đồng, tiến độ thanh toán và công nợ còn phải thu.' },
+  'desc.import-export': { en: 'Bring data in from CSV or take it out.', vi: 'Nhập dữ liệu từ CSV hoặc xuất dữ liệu ra tệp.' },
+  'desc.settings': { en: 'Stages, sources, tags and custom fields.', vi: 'Thiết lập giai đoạn, nguồn khách, nhãn và trường tuỳ chỉnh.' },
 
   // Common UI
   'common.loading': { en: 'Loading…', vi: 'Đang tải…' },

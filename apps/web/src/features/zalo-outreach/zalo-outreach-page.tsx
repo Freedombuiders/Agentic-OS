@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { OUTREACH_TAB_ALIASES, useAliasedParam } from '@/lib/tab-alias'
 import { Page, PageTitle } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -17,7 +18,7 @@ import { MembersTab, type CampaignPrefill } from './members-tab'
 import { OUTREACH_TABS, type OutreachTab } from './routes'
 import { EmptyState } from './shared-ui'
 
-const DEFAULT_TAB: OutreachTab = 'nhom'
+const DEFAULT_TAB: OutreachTab = 'groups'
 
 /** Nội dung Broadcasts (nhóm, quét thành viên, gửi tin hàng loạt, chiến dịch 1-1, bạn bè) nhúng trong tab Zalo Care. */
 export function ZaloOutreachPanel({ tabParam = 'sub' }: { tabParam?: string }) {
@@ -31,7 +32,7 @@ export function ZaloOutreachPanel({ tabParam = 'sub' }: { tabParam?: string }) {
   const clearCamp = useCallback(() => setCampPrefill(null), [])
 
   const list = accounts.data?.accounts ?? []
-  const rawTab = params.get(tabParam)
+  const rawTab = useAliasedParam(tabParam, OUTREACH_TAB_ALIASES)
   const tab = (OUTREACH_TABS.find((t) => t.id === rawTab)?.id ?? DEFAULT_TAB) as OutreachTab
   const nickParam = params.get('nick')
   const nick = list.find((a) => a.id === nickParam) ?? list.find((a) => a.connection === 'connected') ?? list[0] ?? null
@@ -123,19 +124,19 @@ export function ZaloOutreachPanel({ tabParam = 'sub' }: { tabParam?: string }) {
         </Select>
       </div>
       <div>
-        {tab === 'nhom' ? (
-          <GroupsTab accountId={nick.id} connected={connected} onScanStarted={() => go('thanh-vien')} onBroadcast={(ids) => { setBcPrefill(ids); go('gui-nhom') }} />
+        {tab === 'groups' ? (
+          <GroupsTab accountId={nick.id} connected={connected} onScanStarted={() => go('members')} onBroadcast={(ids) => { setBcPrefill(ids); go('broadcasts') }} />
         ) : null}
-        {tab === 'thanh-vien' ? (
-          <MembersTab accountId={nick.id} connected={connected} onCampaign={(p) => { setCampPrefill(p); go('chien-dich') }} />
+        {tab === 'members' ? (
+          <MembersTab accountId={nick.id} connected={connected} onCampaign={(p) => { setCampPrefill(p); go('campaigns') }} />
         ) : null}
-        {tab === 'gui-nhom' ? (
+        {tab === 'broadcasts' ? (
           <BroadcastsTab accountId={nick.id} connected={connected} prefill={bcPrefill} onPrefillUsed={clearBc} />
         ) : null}
-        {tab === 'chien-dich' ? (
+        {tab === 'campaigns' ? (
           <CampaignsTab accountId={nick.id} connected={connected} prefill={campPrefill} onPrefillUsed={clearCamp} />
         ) : null}
-        {tab === 'ban-be' ? (
+        {tab === 'friends' ? (
           <FriendsTab accountId={nick.id} connected={connected} />
         ) : null}
       </div>

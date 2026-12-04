@@ -49,7 +49,7 @@ function DealBody({ deal, onClose, onStageChange }: { deal: CrmDeal; onClose: ()
         <SheetTitle className="pr-6">{deal.title}</SheetTitle>
         <SheetDescription className="flex flex-wrap items-center gap-2 text-xs">
           <span>{t('pipeline.createdOn', { date: dateVi(deal.createdAt, locale) })}</span>
-          {deal.contactId && <Link className="text-primary underline" to={crmHref('khach-hang', { id: deal.contactId })}>{t('pipeline.openContact', { name: deal.contactName ?? '' })}</Link>}
+          {deal.contactId && <Link className="text-primary underline" to={crmHref('customers', { id: deal.contactId })}>{t('pipeline.openContact', { name: deal.contactName ?? '' })}</Link>}
         </SheetDescription>
       </SheetHeader>
       <div className="grid gap-3 px-4 pb-6 sm:grid-cols-2">

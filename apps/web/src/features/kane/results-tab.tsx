@@ -1,11 +1,10 @@
 import { Link } from 'react-router'
-import { ArrowRight, BookOpen, TrendingUp } from 'lucide-react'
+import { ArrowRight, BookOpen, Sparkles, TrendingUp } from 'lucide-react'
 import { KANE_PLATFORM_LABELS } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ContentListTab } from '@/features/marketing/content/content-list'
-import { AuditSection } from '@/features/audit/audit-section'
 import { kaneI18n } from '@/i18n/kane'
 import { useLocale } from '@/lib/i18n'
 import { errMsg, fmtDate, fmtNum, useBoard } from './kane-api'
@@ -19,9 +18,9 @@ export function ResultsTab() {
   const jobs = (board.data?.jobs ?? []).filter((j) => j.stage === 'ranked' || j.stage === 'published').sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
   return (
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-6">
-      <AuditSection />
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         {[
+          { to: '/content/audit', icon: Sparkles, title: t('results.card.auditTitle'), desc: t('results.card.auditDesc') },
           { to: '/social', icon: TrendingUp, title: t('results.card.socialTitle'), desc: t('results.card.socialDesc') },
           { to: '/marketing/learn', icon: BookOpen, title: t('results.card.lessonsTitle'), desc: t('results.card.lessonsDesc') },
         ].map((c) => (
@@ -48,7 +47,7 @@ export function ResultsTab() {
               <tbody>
                 {jobs.map((j) => (
                   <tr key={j.id} className="border-b last:border-0">
-                    <td className="max-w-72 px-3 py-2"><Link to={`/content/bai/${j.id}`} className="line-clamp-2 font-medium hover:text-primary hover:underline">{j.title}</Link><span className="text-xs text-muted-foreground">{labels.media[j.media]}</span></td>
+                    <td className="max-w-72 px-3 py-2"><Link to={`/content/posts/${j.id}`} className="line-clamp-2 font-medium hover:text-primary hover:underline">{j.title}</Link><span className="text-xs text-muted-foreground">{labels.media[j.media]}</span></td>
                     <td>{j.tier ? <TierChip tier={j.tier} /> : <span className="text-xs text-muted-foreground">{t('results.measuring')}</span>}</td>
                     <td className="text-right tabular-nums">{j.ratio != null ? `x${j.ratio.toFixed(1)}` : '—'}</td>
                     <td className="px-3">{j.formatId ? <Link to={`/content/format?f=${j.formatId}`} className="hover:text-primary hover:underline" title={t('results.openFormat')}>{j.formatName}</Link> : '—'}</td>

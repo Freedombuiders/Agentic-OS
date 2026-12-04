@@ -107,7 +107,7 @@ Cho người muốn vào nhanh bằng một mã kiểu `123456`, không cần t�
 - **Quản trị tạo mã**: Cài đặt › tab **Mã đăng nhập**. Mỗi người một mã (tên + vai trò Quản trị/Thành viên), nút
   "Tạo mã" sinh 6 số ngẫu nhiên. Mã chỉ hiện lúc tạo/đổi; AIOS chỉ lưu HMAC-SHA256 (khoá suy từ `AIOS_ENCRYPTION_KEY`),
   không xem lại được. Hai người không được trùng mã.
-- **Trang `/dang-nhap`**: có nút GenBot và ô nhập mã. Chưa có mã nào bật thì trang tự chuyển sang GenBot như trước.
+- **Trang `/login`**: có nút GenBot và ô nhập mã. Chưa có mã nào bật thì trang tự chuyển sang GenBot như trước.
 - **Tắt mã, đổi mã, xoá mã** → người đó bị đăng xuất ngay. Đổi tên/vai trò → phiên đang mở cập nhật ngay.
   Phiên mã không phụ thuộc GenBot (GenBot tắt vẫn vào được).
 - **Chống dò mã**: một IP sai 5 lần trong 15 phút → chờ; cả máy sai 20 lần trong 15 phút (mọi IP cộng lại) → tạm khoá
@@ -146,9 +146,9 @@ Cho người muốn vào nhanh bằng một mã kiểu `123456`, không cần t�
 
 | Mã | Việc | Chỗ chính | Trạng thái |
 |---|---|---|---|
-| **D7** | Đăng nhập bằng mã (mục 4.4) | `apps/server/src/auth/passcode*.ts`, web `/dang-nhap`, Cài đặt › Mã đăng nhập | xong 03/12, đã commit |
+| **D7** | Đăng nhập bằng mã (mục 4.4) | `apps/server/src/auth/passcode*.ts`, web `/login`, Cài đặt › Mã đăng nhập | xong 03/12, đã commit |
 | **G1** | GenBot GB-SSO: trang `/sso/authorize`, `/api/genbot/sso/{authorize,token,session,logout}`, danh sách redirect (`--sso-redirect`, `OMB_SSO_REDIRECTS`), quay lại đúng chỗ sau đăng nhập; GB-EMBED nhận origin https qua `--embed-origin` | GenBot `desktop/server/genbot-sso.ts`, `genbot-embed.ts`, `src/pair/*`, `docs/sso.md` | xong 03/12, đã commit |
-| **D1** | AIOS đăng nhập qua GenBot: `/api/auth/{login,callback,me,logout}`, bảng `auth_sessions`, middleware mọi `/api/*` trừ `health`, `auth`, `mcp`; hỏi lại GenBot 5 phút/lần; phân quyền 2 vai trò. Web: tự chuyển sang đăng nhập, menu người dùng, ẩn menu Quản trị, trang `/dang-nhap` | `apps/server/src/auth/*`, `app.ts`; `apps/web` | xong 03/12, đã commit |
+| **D1** | AIOS đăng nhập qua GenBot: `/api/auth/{login,callback,me,logout}`, bảng `auth_sessions`, middleware mọi `/api/*` trừ `health`, `auth`, `mcp`; hỏi lại GenBot 5 phút/lần; phân quyền 2 vai trò. Web: tự chuyển sang đăng nhập, menu người dùng, ẩn menu Quản trị, trang `/login` | `apps/server/src/auth/*`, `app.ts`; `apps/web` | xong 03/12, đã commit |
 | **D2** | `AIOS_PUBLIC_URL`, chống CSRF theo `Origin`, header bảo mật, nhận diện "gọi thẳng trên máy" | `apps/server/src/auth/*` | xong cùng D1 |
 | **D3** | `/api/genbot/frame` trả `AIOS_GENBOT_PUBLIC_URL` khi mở bằng domain | `app.ts` | xong cùng D1 |
 | **D4** | Supervisor đa nền tảng: khuyến nghị GenBot chạy service riêng (`AIOS_GENBOT_AUTOSTART=0`), thông báo đúng trên Linux/Windows | `genbot/supervisor.ts` | chưa |

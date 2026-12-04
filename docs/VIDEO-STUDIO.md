@@ -157,7 +157,7 @@ Link demo YouTube ở cửa hàng là cùng một video cho cả 395 sản phẩ
 
 ## Từ Kho nội dung Kane (kane-job)
 
-Việc Kane có bước video thì AIOS tự gọi `createJobs` với `source {kind:"kane-job", ref}`; danh sách việc hiện chip "Từ Kho nội dung" dẫn tới `/content/bai/<ref>`. Việc studio chuyển `done`/`error`/`cancelled` thì `studio/service.ts` nạp muộn `kane/video.ts › onStudioJobDone` để ghi kết quả về việc Kane. Chi tiết: `docs/CONTENT-KANE.md`.
+Việc Kane có bước video thì AIOS tự gọi `createJobs` với `source {kind:"kane-job", ref}`; danh sách việc hiện chip "Từ Kho nội dung" dẫn tới `/content/posts/<ref>`. Việc studio chuyển `done`/`error`/`cancelled` thì `studio/service.ts` nạp muộn `kane/video.ts › onStudioJobDone` để ghi kết quả về việc Kane. Chi tiết: `docs/CONTENT-KANE.md`.
 
 ## Việc còn để ngỏ
 

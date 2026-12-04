@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { PlatformChips, PLATFORM_ORDER } from '@/components/platform-chips'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { errMsg as msg } from './analysis-common'
 import { CloneVideoDialog, useCloneTasks } from './clone-video'
 import { dreamApi, fmtTime, studioApi, useLatestRun } from './dream-api'
@@ -125,6 +126,13 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
           <SelectTrigger className="w-44" aria-label={t('ideas.sortAria')}><span className="text-muted-foreground">{t('videos.sortPrefix')}</span><SelectValue /></SelectTrigger>
           <SelectContent>{SORTS.map(([k, key]) => <SelectItem key={k} value={k}>{t(key)}</SelectItem>)}</SelectContent>
         </Select>
+        <div role="group" aria-label={t('videos.length.aria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
+          {([[undefined, 'videos.length.all'], ['vertical', 'videos.length.short'], ['horizontal', 'videos.length.long']] as const).map(([k, key]) => (
+            <button key={key} type="button" aria-pressed={filter.format === k} onClick={() => patch({ format: k })} className={cn('h-8 rounded-[8px] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', filter.format === k ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
+              {t(key)}
+            </button>
+          ))}
+        </div>
         <PlatformChips
           value={parsePlatforms(filter.platform)}
           onToggle={(p) => patchFilter((cur) => {

@@ -32,13 +32,23 @@ describe('detect', () => {
 describe('youtube / tiktok', () => {
   it('YouTube: RSS, gộp yt-dlp khi resultsLimit > 15', async () => {
     const calls: string[][] = [];
-    const exec: YtdlpDeps['exec'] = async (_b, args) => { calls.push(args); return JSON.stringify({ entries: [{ id: 'vid00000001', url: 'https://www.youtube.com/watch?v=vid00000001', view_count: 900 }, { id: 'vid00000002', url: 'https://www.youtube.com/watch?v=vid00000002', view_count: 10, duration: 61 }] }); };
+    const exec: YtdlpDeps['exec'] = async (_b, args) => {
+      calls.push(args);
+      if (args.at(-1)!.endsWith('/shorts')) return JSON.stringify({ entries: [{ id: 'sho00000001', webpage_url: 'https://www.youtube.com/watch?v=sho00000001', view_count: 70, timestamp: 1_790_000_000, duration: 30 }] });
+      return JSON.stringify({ entries: [{ id: 'vid00000001', url: 'https://www.youtube.com/watch?v=vid00000001', view_count: 900 }, { id: 'vid00000002', url: 'https://www.youtube.com/watch?v=vid00000002', view_count: 10, duration: 61, timestamp: 1_780_000_000 }] });
+    };
     const small = await scrapeYoutubeWith(deps(exec), { url: `https://www.youtube.com/channel/${UC}`, resultsLimit: 15 });
     expect(calls).toHaveLength(0);
     expect(small[0]).toMatchObject({ platform: 'youtube', postId: 'vid00000001', title: 'T1', viewsCount: 500, isVideo: true, pageName: 'Kênh A', channelId: UC });
     const big = await scrapeYoutubeWith(deps(exec), { url: `https://www.youtube.com/channel/${UC}`, resultsLimit: 30 });
-    expect(calls).toHaveLength(1);
-    expect(big.map((p) => p.postId).sort()).toEqual(['vid00000001', 'vid00000002']);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toContain('youtubetab:approximate_date');
+    expect(calls[1]).toContain('--skip-download');
+    expect(big.map((p) => p.postId).sort()).toEqual(['sho00000001', 'vid00000001', 'vid00000002']);
+    expect(big.find((p) => p.postId === 'sho00000001')).toMatchObject({ url: 'https://www.youtube.com/shorts/sho00000001', timestamp: 1_790_000_000_000 });
+    expect(big.find((p) => p.postId === 'vid00000002')!.timestamp).toBe(1_780_000_000_000);
+    // RSS giữ ngày giờ chính xác của nó
+    expect(big.find((p) => p.postId === 'vid00000001')!.timestamp).toBe(Date.parse('2026-11-01T00:00:00Z'));
     expect(big.find((p) => p.postId === 'vid00000001')!.viewsCount).toBe(900);
     expect(big.find((p) => p.postId === 'vid00000002')!.durationS).toBe(61);
   });

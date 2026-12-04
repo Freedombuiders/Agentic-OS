@@ -166,6 +166,9 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                     {group.items.map((item) => {
                       const active = isActive(item.to, item.children)
                       const expanded = open[item.to] ?? active
+                      const hasActiveChild = !!item.children?.some((sub) => subActive(sub.to))
+                      const strongParentActive = active && (!hasActiveChild || !expanded || iconOnly)
+                      const softParentActive = active && hasActiveChild && expanded && !iconOnly
                       const b = badge(item.badge)
                       const itemTitle = t(item.titleKey)
                       return (
@@ -174,13 +177,24 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                             asChild
                             isActive={active}
                             tooltip={itemTitle}
-                            className="relative h-[34px] px-2.5 font-medium text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-nav-active [&_svg]:opacity-80"
+                            className={cn(
+                              'relative h-[34px] px-2.5 font-medium text-sidebar-foreground transition-colors [&_svg]:opacity-75',
+                              strongParentActive &&
+                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                              softParentActive &&
+                                'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                            )}
                           >
-                            <NavLink to={item.to}>
-                              {active && <span aria-hidden className="absolute top-2 left-0 h-[18px] w-[3px] rounded-r-[3px] bg-violet-500 group-data-[collapsible=icon]:hidden" />}
+                            <Link to={item.to} aria-current={active && !hasActiveChild ? 'page' : undefined}>
+                              {strongParentActive && (
+                                <span
+                                  aria-hidden
+                                  className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400 group-data-[collapsible=icon]:hidden"
+                                />
+                              )}
                               <item.icon />
                               <span>{itemTitle}</span>
-                            </NavLink>
+                            </Link>
                           </SidebarMenuButton>
                           {b && !item.children && (
                             <SidebarMenuBadge
@@ -197,21 +211,35 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                               aria-label={expanded ? t('sidebar.collapse', { title: itemTitle }) : t('sidebar.expand', { title: itemTitle })}
                               aria-expanded={expanded}
                               onClick={() => toggle(item.to, !expanded)}
+                              className={cn(active && 'text-sidebar-active-foreground/80 hover:bg-sidebar-active hover:text-sidebar-active-foreground')}
                             >
                               <ChevronRight className={expanded ? 'rotate-90 transition-transform' : 'transition-transform'} />
                             </SidebarMenuAction>
                           )}
                           {item.children && expanded && (
-                            <SidebarMenuSub>
-                              {item.children.map((sub) => (
-                                <SidebarMenuSubItem key={sub.to}>
-                                  <SidebarMenuSubButton asChild isActive={subActive(sub.to)}>
-                                    <NavLink to={sub.to}>
-                                      <span>{t(sub.titleKey)}</span>
-                                    </NavLink>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              ))}
+                            <SidebarMenuSub className={cn('gap-0.5', active && 'border-sidebar-active-border')}>
+                              {item.children.map((sub) => {
+                                const isSubActive = subActive(sub.to)
+                                return (
+                                  <SidebarMenuSubItem key={sub.to}>
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      isActive={isSubActive}
+                                      className="relative h-8 px-2.5 text-sidebar-foreground/85 transition-colors data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight]"
+                                    >
+                                      <Link to={sub.to} aria-current={isSubActive ? 'page' : undefined}>
+                                        {isSubActive && (
+                                          <span
+                                            aria-hidden
+                                            className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400"
+                                          />
+                                        )}
+                                        <span>{t(sub.titleKey)}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                )
+                              })}
                             </SidebarMenuSub>
                           )}
                         </SidebarMenuItem>

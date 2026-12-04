@@ -22,10 +22,10 @@ export function StudioPage() {
   const jobs = useJobs()
   const active = (jobs.data ?? []).filter((j) => ['sent', 'working', 'review'].includes(j.status)).length
   const TABS: { id: StudioTab; label: string }[] = [
-    { id: 'mau', label: t('tab.templates') },
-    { id: 'viec', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
+    { id: 'templates', label: t('tab.templates') },
+    { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
     { id: 'flow', label: t('tab.flow') },
-    { id: 'cai-dat', label: t('tab.settings') },
+    { id: 'settings', label: t('tab.settings') },
   ]
   return (
     <>
@@ -44,15 +44,15 @@ export function StudioPage() {
             </div>
           }
         />
-        {tab === 'mau' ? <Gallery onPick={setPicked} /> : null}
-        {tab === 'viec' ? <JobsTab onGallery={() => goTab('mau')} /> : null}
+        {tab === 'templates' ? <Gallery onPick={setPicked} /> : null}
+        {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
         {tab === 'flow' ? <FlowStudio /> : null}
-        {tab === 'cai-dat' ? <SettingsTab /> : null}
+        {tab === 'settings' ? <SettingsTab /> : null}
       </Page>
       <CreateSheet
         picked={picked}
         onClose={() => setPicked(null)}
-        onCreated={() => { setPicked(null); void qc.invalidateQueries({ queryKey: ['studio', 'jobs'] }); goTab('viec') }}
+        onCreated={() => { setPicked(null); void qc.invalidateQueries({ queryKey: ['studio', 'jobs'] }); goTab('jobs') }}
       />
     </>
   )

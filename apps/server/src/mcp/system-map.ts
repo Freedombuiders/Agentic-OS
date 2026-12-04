@@ -31,7 +31,7 @@ const MARKETING = `## Marketing
 | Chuẩn bị video | /marketing/video | Brain: ${P.videoBriefs}/*.md; kịch bản + bản chụp bối cảnh sản xuất |
 | Social | /social | Số liệu kênh & bài (bảng mkt_posts, mkt_post_metrics, mkt_channel_daily), đồng bộ từ Rocket AI / Composio |
 | Nội dung (Kho nội dung) | /content | Bảng mkt_content: mọi nội dung bot tạo, kèm ý đồ (hook, loại kịch bản…) và kết quả sau khi đăng |
-| Quảng cáo | /marketing/ads | mkt_ad_* (chỉ đọc) |
+| Quảng cáo | /marketing/ads | mkt_ad_*: số liệu Meta Ads qua Composio (đọc + ghi: tắt/bật, đổi ngân sách ngày; bảng mkt_ad_actions) hoặc Rocket (chỉ đọc). Chế độ agent manual / approve / auto theo từng tài khoản. MCP ads_overview (xem số liệu) → ads_propose (đề xuất thao tác; chế độ của chủ quyết định chạy hay chờ duyệt), docs/ADS-AGENT.md |
 | Học từ bài đăng | /marketing/learn | Ghi chú bai-dang trong Kho kiến thức + số đo theo mốc 1h/6h/24h/3d/7d/28d; sổ bài học (Playbook) |
 | Kho nội dung Kane | /content/* | Viral Content Model của Brendan Kane: kane_formats, kane_gsb, kane_hypotheses, kane_jobs (cột working → review → approved → published → ranked), kane_publications (URL từng nền tảng); ý tưởng mở rộng dream_ideas. MCP kane_* (xem quy trình Kane bên dưới) |
 | Dream 100 | /dream | Kênh mẫu (dream_channels), video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas), kịch bản (dream_scripts) |

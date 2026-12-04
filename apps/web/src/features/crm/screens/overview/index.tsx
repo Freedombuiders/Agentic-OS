@@ -95,10 +95,10 @@ export function OverviewScreen() {
       {empty && (
         <Section title={tr('overview.startTitle')} description={tr('overview.startDesc')}>
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm"><Link to={crmHref('khach-hang')}>{tr('overview.addFirstContact')}</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>{tr('overview.importCsv')}</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to={crmHref('nhap-xuat')}>{tr('overview.import10x')}</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link to={crmHref('cai-dat')}>{tr('overview.editStages')}</Link></Button>
+            <Button asChild size="sm"><Link to={crmHref('customers')}>{tr('overview.addFirstContact')}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link to={crmHref('import-export')}>{tr('overview.importCsv')}</Link></Button>
+            <Button asChild size="sm" variant="outline"><Link to={crmHref('import-export')}>{tr('overview.import10x')}</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link to={crmHref('settings')}>{tr('overview.editStages')}</Link></Button>
           </div>
         </Section>
       )}
@@ -141,13 +141,13 @@ export function OverviewScreen() {
               </ChartContainer>
             </Section>
 
-            <Section title={tr('overview.chart.byLifecycle')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>{tr('overview.chart.viewContacts')}</Link></Button>}>
+            <Section title={tr('overview.chart.byLifecycle')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('customers')}>{tr('overview.chart.viewContacts')}</Link></Button>}>
               <div className="space-y-1.5">
                 {CRM_LIFECYCLES.map((l) => {
                   const n = s.contacts.byLifecycle[l] ?? 0
                   const max = Math.max(1, ...CRM_LIFECYCLES.map((k) => s.contacts.byLifecycle[k] ?? 0))
                   return (
-                    <Link key={l} to={crmHref('khach-hang', { lifecycle: l })} className="flex items-center gap-2 text-xs hover:underline">
+                    <Link key={l} to={crmHref('customers', { lifecycle: l })} className="flex items-center gap-2 text-xs hover:underline">
                       <span className="w-24 shrink-0">{lifecycleLabel(l, locale)}</span>
                       <span className="h-2 rounded bg-primary/70" style={{ width: `${(n / max) * 100}%`, minWidth: n ? 4 : 0 }} />
                       <span className="tabular-nums text-muted-foreground">{n}</span>
@@ -175,7 +175,7 @@ export function OverviewScreen() {
 
             <Section
               title={tr('overview.urgentTitle', { count: s.tasks.today + s.tasks.overdue })}
-              actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('viec-can-lam')}>{tr('overview.allTasks')}</Link></Button>}
+              actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('tasks')}>{tr('overview.allTasks')}</Link></Button>}
             >
               {urgent.length === 0 ? (
                 <Empty>{tr('overview.nothingDue')}</Empty>
@@ -188,7 +188,7 @@ export function OverviewScreen() {
                         <p className="truncate">{x.title}</p>
                         <p className={`text-xs ${x.dueAt.slice(0, 10) < t ? 'text-destructive' : 'text-muted-foreground'}`}>
                           {x.dueAt.length > 10 ? dateTimeVi(x.dueAt, locale) : dateVi(x.dueAt, locale)}
-                          {x.contactName && x.contactId && <> · <Link className="hover:underline" to={crmHref('khach-hang', { id: x.contactId })}>{x.contactName}</Link></>}
+                          {x.contactName && x.contactId && <> · <Link className="hover:underline" to={crmHref('customers', { id: x.contactId })}>{x.contactName}</Link></>}
                         </p>
                       </div>
                     </li>
@@ -197,14 +197,14 @@ export function OverviewScreen() {
               )}
             </Section>
 
-            <Section title={tr('overview.recentContacts')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('khach-hang')}>{tr('common.all')}</Link></Button>}>
+            <Section title={tr('overview.recentContacts')} actions={<Button asChild size="sm" variant="ghost"><Link to={crmHref('customers')}>{tr('common.all')}</Link></Button>}>
               {(recent.data?.items ?? []).length === 0 ? (
                 <Empty>{tr('contacts.empty')}</Empty>
               ) : (
                 <ul className="space-y-1.5">
                   {recent.data!.items.map((c) => (
                     <li key={c.id} className="flex justify-between gap-2 text-sm">
-                      <Link className="truncate hover:underline" to={crmHref('khach-hang', { id: c.id })}>{c.name}</Link>
+                      <Link className="truncate hover:underline" to={crmHref('customers', { id: c.id })}>{c.name}</Link>
                       <span className="shrink-0 text-xs text-muted-foreground">{lifecycleLabel(c.lifecycle, locale)} · {dateVi(c.createdAt, locale)}</span>
                     </li>
                   ))}

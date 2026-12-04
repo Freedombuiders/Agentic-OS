@@ -70,7 +70,7 @@ export function KpiRow({ o }: { o: KtOverview }) {
         <Card className="gap-1 rounded-[14px] border bg-card p-5 shadow-xs">
           <p className="text-xs font-medium text-muted-foreground">{t('kpi.cashOnHand')}</p>
           <p className="text-sm font-medium">{t('kpi.noOpeningBalance')}</p>
-          <Link to="/ke-toan/cai-dat" className="text-xs font-medium text-primary underline-offset-2 hover:underline">
+          <Link to="/accounting/settings" className="text-xs font-medium text-primary underline-offset-2 hover:underline">
             {t('kpi.enterBalanceInSettings')}
           </Link>
         </Card>

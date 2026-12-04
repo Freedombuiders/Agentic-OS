@@ -235,7 +235,7 @@ export interface KtRisk {
   level: KtRiskLevel;
   title: string;
   detail: string;
-  /** Đường dẫn trong app để xử lý, vd '/ke-toan/cong-no'. */
+  /** Đường dẫn trong app để xử lý, vd '/accounting/receivables'. */
   to?: string;
   /** Nguồn số liệu, vd 'CRM', 'Sao kê', 'Quảng cáo Meta'. */
   source: string;

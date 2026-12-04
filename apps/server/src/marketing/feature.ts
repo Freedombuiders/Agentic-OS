@@ -8,7 +8,7 @@ export const marketingFeature: Feature = {
   start(ctx) {
     svc = getMarketingService(ctx);
     svc.autoSync = true;
-    if (svc.connected()) svc.start();
+    if (svc.hasAdsSource()) svc.start();
   },
   stop() {
     if (svc) svc.autoSync = false;

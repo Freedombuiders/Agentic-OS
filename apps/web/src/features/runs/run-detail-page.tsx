@@ -23,7 +23,7 @@ const SUBJECT_ROUTES: Partial<Record<RunTask['kind'], { to: string; labelKey: 'r
   'kane-ideas': { to: '/content', labelKey: 'runs.subject.content' },
   thumbnail: { to: '/thumbnails', labelKey: 'runs.subject.thumbnail' },
   jarvis: { to: '/jarvis', labelKey: 'runs.subject.jarvis' },
-  'ke-toan': { to: '/ke-toan', labelKey: 'runs.subject.ke-toan' },
+  'ke-toan': { to: '/accounting', labelKey: 'runs.subject.ke-toan' },
 }
 
 function Step({ label, detail, state }: { label: string; detail?: string; state: 'done' | 'now' | 'warn' | 'error' }) {
@@ -73,7 +73,7 @@ export function RunDetailPage() {
           description={<span className="inline-flex items-center gap-2"><span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', st.pill)}><StatusDot status={task.status} />{statusLabel(task.status, locale)}</span>{t('runs.detail.startedAgo', { ago: timeAgo(task.createdAt, locale) })}</span>}
           actions={<>
             {task.genbotBotId && <Button variant="outline" asChild><Link to={chatUrl(task)}><MessageSquare />{t('runs.detail.openChat')}</Link></Button>}
-            {task.contentId && <Button asChild><Link to={`/content/bai/${encodeURIComponent(task.contentId)}`}><ExternalLink />{t('runs.detail.openResult')}</Link></Button>}
+            {task.contentId && <Button asChild><Link to={`/content/posts/${encodeURIComponent(task.contentId)}`}><ExternalLink />{t('runs.detail.openResult')}</Link></Button>}
             <Button variant="outline" onClick={copy}><Copy />{t('runs.detail.copyId')}</Button>
           </>}
         />
@@ -143,7 +143,7 @@ export function RunDetailPage() {
           <section className={cn(card, 'flex flex-col gap-2 p-5')}>
             <h2 className="mb-1 text-[16px] font-semibold">{t('runs.detail.touched')}</h2>
             {subject && <Link to={subject.to} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t(subject.labelKey)} →</Link>}
-            {task.contentId && <Link to={`/content/bai/${encodeURIComponent(task.contentId)}`} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.resultInLibrary')}</Link>}
+            {task.contentId && <Link to={`/content/posts/${encodeURIComponent(task.contentId)}`} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.resultInLibrary')}</Link>}
             {task.genbotBotId && <Link to={chatUrl(task)} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.genBotChat')}</Link>}
           </section>
         </div>

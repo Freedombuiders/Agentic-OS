@@ -147,9 +147,6 @@ export async function runBotForRole(
     const usable = rows.filter((r) => r.key_cipher);
     if (!usable.length) return { ok: false, code: 'NO_KEY', error: 'Bot chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.' };
     const row = usable[0]!;
-    if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
-      return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
-    }
     return await runOn(ctx, row, input, deps, fresh);
   } catch {
     return { ok: false, code: 'GENBOT_ERROR', error: 'Lỗi không rõ khi chạy bot.' };
@@ -170,9 +167,6 @@ export async function runBotById(
     if (!row) return { ok: false, code: 'NOT_FOUND', error: 'Bot đã ghép không còn tồn tại.' };
     if (row.paused) return { ok: false, code: 'PAUSED', error: `Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc ghép bot khác.` };
     if (!row.key_cipher) return { ok: false, code: 'NO_KEY', error: `Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.` };
-    if (runsToday(ctx, row.id, now) >= row.max_runs_day) {
-      return { ok: false, code: 'DAILY_CAP', error: `Bot "${row.name}" đã chạy đủ ${row.max_runs_day} lượt hôm nay. Chờ ngày mai.` };
-    }
     return await runOn(ctx, row, input, deps, fresh);
   } catch {
     return { ok: false, code: 'GENBOT_ERROR', error: 'Lỗi không rõ khi chạy bot.' };

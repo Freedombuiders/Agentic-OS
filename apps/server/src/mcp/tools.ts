@@ -20,6 +20,7 @@ import { flowTemplateForBot } from '../studio/flow-templates.js';
 import { viralTemplateForBot } from '../studio/viral.js';
 import { KANE_TOOLS } from '../kane/tools.js';
 import { AUDIT_TOOLS } from '../marketing/audit/tools.js';
+import { ADS_TOOLS } from '../marketing/ads-tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
@@ -28,6 +29,15 @@ import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
+
+
+/** Trục bắt buộc cho vòng học và lịch Tổng kết; thiếu thì nhắc bot bổ sung bằng content_update. */
+const REQUIRED_INTENT = [['pillar', 'trụ cột'], ['scriptType', 'dạng nội dung'], ['format', 'format'], ['hookType', 'kiểu hook']] as const;
+function missingIntent(item: { id: string; intent: Record<string, unknown> }): string | null {
+  const miss = REQUIRED_INTENT.filter(([k]) => item.intent[k] === undefined || item.intent[k] === '');
+  if (!miss.length) return null;
+  return `Thiếu phân loại: ${miss.map(([k, v]) => `${k} (${v})`).join(', ')}. Lấy mã ở marketing_taxonomy rồi gọi content_update {id:"${item.id}", intent:{…đủ các trường cũ + trường thiếu}} để bổ sung: vòng học và lịch Tổng kết đếm theo các trục này.`;
+}
 
 export interface Tool {
   name: string;
@@ -123,9 +133,11 @@ export const TOOLS: Tool[] = [
     (ctx, a) => {
       const { bot, ...input } = a;
       const r = createContent(ctx, input, bot ? `bot:${bot}` : 'bot');
+      const missing = missingIntent(r.item);
       return {
         item: r.item,
         note: r.note,
+        ...(missing ? { missing } : {}),
         nextSteps: r.item.unknownCodes.length
           ? `Mã không có trong bộ phân loại: ${r.item.unknownCodes.join(', ')}. Sửa bằng content_update nếu chọn nhầm. Sau khi đăng, gọi content_update {id:"${r.item.id}", status:"published", externalPostId, permalink, channelId}.`
           : `Sau khi đăng/lên lịch, gọi content_update {id:"${r.item.id}", status:"published"|"scheduled", externalPostId, permalink, channelId}.`,
@@ -138,7 +150,8 @@ export const TOOLS: Tool[] = [
     (ctx, a) => {
       const { id, ...patch } = a;
       const r = updateContent(ctx, id, patch);
-      return { item: r.item, note: r.note, linked: r.item.postId ? `Đã ghép với bài ${r.item.postId}.` : r.item.externalPostId ? 'Chưa thấy bài trong Marketing; AIOS sẽ tự ghép sau lần đồng bộ tới.' : null };
+      const missing = missingIntent(r.item);
+      return { item: r.item, note: r.note, ...(missing ? { missing } : {}), linked: r.item.postId ? `Đã ghép với bài ${r.item.postId}.` : r.item.externalPostId ? 'Chưa thấy bài trong Marketing; AIOS sẽ tự ghép sau lần đồng bộ tới.' : null };
     }),
 
   tool('content_list',
@@ -210,6 +223,7 @@ export const TOOLS: Tool[] = [
     }),
   ...KANE_TOOLS,
   ...AUDIT_TOOLS,
+  ...ADS_TOOLS,
   ...FLOW_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,

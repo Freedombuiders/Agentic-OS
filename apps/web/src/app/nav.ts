@@ -90,7 +90,7 @@ export const NAV: NavGroup[] = [
     label: 'Marketing',
     labelKey: 'nav.group.marketing',
     items: [
-      // to = /content (chuyển sang /content/san-xuat) để mọi tab /content/* đều sáng mục này.
+      // to = /content (chuyển sang /content/production) để mọi tab /content/* đều sáng mục này.
       {
         title: 'Content',
         titleKey: 'nav.content',
@@ -99,9 +99,11 @@ export const NAV: NavGroup[] = [
         children: [
           { title: 'Dream 100', titleKey: 'nav.content.dream100', to: '/content/dream100' },
           { title: 'Formats', titleKey: 'nav.content.formats', to: '/content/format' },
-          { title: 'Ideas', titleKey: 'nav.content.ideas', to: '/content/y-tuong' },
-          { title: 'Production', titleKey: 'nav.content.production', to: '/content/san-xuat' },
-          { title: 'Results', titleKey: 'nav.content.results', to: '/content/ket-qua' },
+          { title: 'Ideas', titleKey: 'nav.content.ideas', to: '/content/ideas' },
+          { title: 'Production', titleKey: 'nav.content.production', to: '/content/production' },
+          { title: 'Calendar', titleKey: 'nav.content.calendar', to: '/content/calendar' },
+          { title: 'Results', titleKey: 'nav.content.results', to: '/content/results' },
+          { title: 'Audit', titleKey: 'nav.content.audit', to: '/content/audit' },
         ],
       },
       {
@@ -111,10 +113,10 @@ export const NAV: NavGroup[] = [
         icon: Film,
         children: [
           { title: 'Templates', titleKey: 'nav.videoStudio.templates', to: '/studio' },
-          { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=viec' },
+          { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=jobs' },
           { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
           { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },
-          { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=cai-dat' },
+          { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=settings' },
         ],
       },
       { title: 'AI Thumbnail Studio', titleKey: 'nav.thumbnails', to: '/thumbnails', icon: Image },
@@ -144,14 +146,14 @@ export const NAV: NavGroup[] = [
         to: '/crm',
         icon: Target,
         children: [
-          { title: 'Overview', titleKey: 'nav.crm.overview', to: crmHref('tong-quan') },
-          { title: 'Customers', titleKey: 'nav.crm.customers', to: crmHref('khach-hang') },
-          { title: 'Companies', titleKey: 'nav.crm.companies', to: crmHref('cong-ty') },
+          { title: 'Overview', titleKey: 'nav.crm.overview', to: crmHref('overview') },
+          { title: 'Customers', titleKey: 'nav.crm.customers', to: crmHref('customers') },
+          { title: 'Companies', titleKey: 'nav.crm.companies', to: crmHref('companies') },
           { title: 'Pipeline', titleKey: 'nav.crm.pipeline', to: crmHref('pipeline') },
-          { title: 'To-dos', titleKey: 'nav.crm.todos', to: crmHref('viec-can-lam') },
-          { title: 'Contracts & payments', titleKey: 'nav.crm.contracts', to: crmHref('hop-dong') },
-          { title: 'Import / Export', titleKey: 'nav.crm.io', to: crmHref('nhap-xuat') },
-          { title: 'Settings', titleKey: 'nav.crm.settings', to: crmHref('cai-dat') },
+          { title: 'To-dos', titleKey: 'nav.crm.todos', to: crmHref('tasks') },
+          { title: 'Contracts & payments', titleKey: 'nav.crm.contracts', to: crmHref('contracts') },
+          { title: 'Import / Export', titleKey: 'nav.crm.io', to: crmHref('import-export') },
+          { title: 'Settings', titleKey: 'nav.crm.settings', to: crmHref('settings') },
         ],
       },
       { title: 'Products', titleKey: 'nav.products', to: '/products', icon: Package },
@@ -161,18 +163,18 @@ export const NAV: NavGroup[] = [
     label: 'Finance',
     labelKey: 'nav.group.finance',
     items: [
-      // to = /ke-toan (chuyển sang /ke-toan/tong-quan) để mọi tab /ke-toan/* đều sáng mục này.
+      // to = /accounting (chuyển sang /accounting/overview) để mọi tab /accounting/* đều sáng mục này.
       {
         title: 'Accounting',
         titleKey: 'nav.accounting',
-        to: '/ke-toan',
+        to: '/accounting',
         icon: Calculator,
         adminOnly: true,
         children: [
-          { title: 'Overview', titleKey: 'nav.accounting.overview', to: '/ke-toan/tong-quan' },
-          { title: 'Receivables', titleKey: 'nav.accounting.receivables', to: '/ke-toan/cong-no' },
-          { title: 'Ledger', titleKey: 'nav.accounting.ledger', to: '/ke-toan/so-thu-chi' },
-          { title: 'Settings', titleKey: 'nav.accounting.settings', to: '/ke-toan/cai-dat' },
+          { title: 'Overview', titleKey: 'nav.accounting.overview', to: '/accounting/overview' },
+          { title: 'Receivables', titleKey: 'nav.accounting.receivables', to: '/accounting/receivables' },
+          { title: 'Ledger', titleKey: 'nav.accounting.ledger', to: '/accounting/ledger' },
+          { title: 'Settings', titleKey: 'nav.accounting.settings', to: '/accounting/settings' },
         ],
       },
     ],
@@ -201,8 +203,8 @@ export const NAV: NavGroup[] = [
 export const EXTRA_PAGES: { title: string; titleKey: ShellKey; to: string; parent?: string; parentKey?: ShellKey; icon: LucideIcon }[] = [
   { title: 'Jarvis', titleKey: 'nav.extra.jarvis', to: '/jarvis', parent: 'Workspace', parentKey: 'nav.group.workspace', icon: AudioLines },
   { title: 'Broadcasts', titleKey: 'nav.broadcasts', to: '/care?tab=broadcasts', parent: 'Zalo Care', parentKey: 'nav.zaloCare', icon: Send },
-  { title: 'Video Studio', titleKey: 'nav.videoStudio', to: '/content/bai', parent: 'Content', parentKey: 'nav.content', icon: Clapperboard },
-  { title: 'All content', titleKey: 'nav.extra.allContent', to: '/content/tat-ca', parent: 'Content', parentKey: 'nav.content', icon: Megaphone },
+  { title: 'Video Studio', titleKey: 'nav.videoStudio', to: '/content/posts', parent: 'Content', parentKey: 'nav.content', icon: Clapperboard },
+  { title: 'All content', titleKey: 'nav.extra.allContent', to: '/content/all', parent: 'Content', parentKey: 'nav.content', icon: Megaphone },
   { title: 'Learn from posts', titleKey: 'nav.extra.learnFromPosts', to: '/marketing/learn', parent: 'Marketing', parentKey: 'nav.group.marketing', icon: Megaphone },
   { title: 'Social', titleKey: 'nav.extra.social', to: '/social', parent: 'Marketing', parentKey: 'nav.group.marketing', icon: Megaphone },
 ]

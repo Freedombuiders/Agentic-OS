@@ -1,6 +1,7 @@
 // Contracts tab & thanh toán: danh sách hợp đồng + công nợ.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CRM_CONTRACT_SUB_ALIASES, useAliasedParam } from '@/lib/tab-alias'
 import { Plus, Search } from 'lucide-react'
 import { CRM_CONTRACT_STATUSES, type CrmContract, type CrmContractStatus } from '@aios/shared'
 import { useLocale } from '@/lib/i18n'
@@ -27,7 +28,8 @@ export function ContractsScreen() {
   const t = crmI18n.useT()
   const locale = useLocale()
   const [params, setParams] = useSearchParams()
-  const sub = params.get('sub') === 'cong-no' ? 'cong-no' : 'hop-dong'
+  const subRaw = useAliasedParam('sub', CRM_CONTRACT_SUB_ALIASES)
+  const sub = subRaw === 'receivables' ? 'receivables' : 'contracts'
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
   const [overdue, setOverdue] = useState(false)
@@ -57,17 +59,17 @@ export function ContractsScreen() {
           <Stat label={t('contracts.stat.overdue')} value={overdueCount} tone={overdueCount > 0 ? 'bad' : undefined} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Tabs value={sub} onValueChange={(v) => setParam('sub', v === 'cong-no' ? v : null)}>
+          <Tabs value={sub} onValueChange={(v) => setParam('sub', v === 'receivables' ? v : null)}>
             <TabsList>
-              <TabsTrigger value="hop-dong">{t('contracts.tab.contracts')}</TabsTrigger>
-              <TabsTrigger value="cong-no">{t('contracts.tab.receivables')}</TabsTrigger>
+              <TabsTrigger value="contracts">{t('contracts.tab.contracts')}</TabsTrigger>
+              <TabsTrigger value="receivables">{t('contracts.tab.receivables')}</TabsTrigger>
             </TabsList>
           </Tabs>
           <Button onClick={() => setCreating(true)}><Plus className="size-4" /> {t('contracts.addBtn')}</Button>
         </div>
       </div>
 
-      {sub === 'cong-no' ? (
+      {sub === 'receivables' ? (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
           <DebtsPane />
         </div>

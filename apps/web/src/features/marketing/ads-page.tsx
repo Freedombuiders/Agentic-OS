@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from 'recharts'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ExternalLink, Target } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ExternalLink, Pencil, Target } from 'lucide-react'
 import { toast } from 'sonner'
-import type { MktAdAccount, MktAdAction, MktAdEntity, MktAdKpis, MktAdRecommendation, MktAdsOverview } from '@aios/shared'
+import type { MktAdAccountFull, MktAdAction, MktAdEntity, MktAdKpis, MktAdRecommendation, MktAdsOverview } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,8 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { marketingI18n } from '@/i18n/marketing'
-import { ConnectionGate, ErrorCard, PageSkeleton, SyncButton } from './mkt-common'
+import { AgentCard, BudgetDialog, OpsQueue, WriteConfirm } from './ads-agent'
+import { ErrorCard, PageSkeleton, SyncButton } from './mkt-common'
 import {
   fmtMoney, fmtNum, fmtPct, fmtInt, mktApi, useAdAccounts, useAdsOverview, useRecommendations,
 } from './marketing-api'
@@ -38,7 +39,7 @@ const LEVEL_KEY = { campaign: 'ads.level.campaign', adset: 'ads.level.adset' } a
 const GOOD = 'text-emerald-600 dark:text-emerald-400'
 const BAD = 'text-destructive'
 
-function GoalsDialog({ account, suggested, open, onOpenChange }: { account: MktAdAccount; suggested: number | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+function GoalsDialog({ account, suggested, open, onOpenChange }: { account: MktAdAccountFull; suggested: number | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = marketingI18n.useT()
   const qc = useQueryClient()
   const [enabled, setEnabled] = useState(account.enabled)
@@ -79,8 +80,33 @@ function GoalsDialog({ account, suggested, open, onOpenChange }: { account: MktA
   )
 }
 
-function RecCard({ r, closed }: { r: MktAdRecommendation; closed?: boolean }) {
+function useCreateOp(accountId: string) {
   const t = marketingI18n.useT()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: Parameters<typeof mktApi.createAdOp>[1]) => mktApi.createAdOp(accountId, b),
+    onSuccess: (op) => {
+      if (op.status === 'failed') toast.error(op.error ?? t('ads.op.failed'))
+      else toast.success(t('ads.op.done'))
+      void qc.invalidateQueries({ queryKey: ['mkt'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+function RecCard({ r, closed, account, dailyBudget }: { r: MktAdRecommendation; closed?: boolean; account: MktAdAccountFull; dailyBudget: number | null | undefined }) {
+  const t = marketingI18n.useT()
+  const create = useCreateOp(account.id)
+  const [confirm, setConfirm] = useState(false)
+  const isUp = r.action === 'up'
+  const canApply = account.canWrite && !closed && (r.action === 'off' || r.action === 'off_now' || (isUp && !!dailyBudget))
+  const newBudget = isUp && dailyBudget ? Math.round(dailyBudget * 1.2) : null
+  const apply = () => {
+    setConfirm(false)
+    create.mutate(isUp
+      ? { level: r.level, entityExternalId: r.entityExternalId, kind: 'budget', toBudget: newBudget!, reason: r.reason }
+      : { level: r.level, entityExternalId: r.entityExternalId, kind: 'pause', reason: r.reason })
+  }
   const qc = useQueryClient()
   const act = useMutation({
     mutationFn: (a: 'done' | 'snooze' | 'reopen') => mktApi.actRecommendation(r.id, a),
@@ -103,20 +129,24 @@ function RecCard({ r, closed }: { r: MktAdRecommendation; closed?: boolean }) {
             <Button variant="outline" className="h-9" disabled={act.isPending} onClick={() => act.mutate('reopen')}>{t('ads.rec.reopen')}</Button>
           ) : (
             <>
-              <Button asChild className="h-9"><a href={r.adsManagerUrl} target="_blank" rel="noreferrer"><ExternalLink />{t('ads.rec.openManager')}</a></Button>
+              {canApply ? <Button className="h-9" disabled={create.isPending} onClick={() => setConfirm(true)}>{t('ads.rec.apply')}</Button> : null}
+              <Button asChild variant={canApply ? 'outline' : 'default'} className="h-9"><a href={r.adsManagerUrl} target="_blank" rel="noreferrer"><ExternalLink />{t('ads.rec.openManager')}</a></Button>
               <Button variant="outline" className="h-9" disabled={act.isPending} onClick={() => act.mutate('done')}>{t('ads.rec.markDone')}</Button>
               <Button variant="ghost" className="h-9" disabled={act.isPending} onClick={() => act.mutate('snooze')}>{t('ads.rec.snooze24h')}</Button>
             </>
           )}
         </div>
       </CardContent>
+      <WriteConfirm open={confirm} onOpenChange={setConfirm} pending={create.isPending} onConfirm={apply}
+        title={isUp ? t('ads.rec.applyUpTitle') : t('ads.confirm.pauseTitle')}
+        detail={isUp ? t('ads.rec.applyUpDetail', { name: r.entityName, from: fmtMoney(dailyBudget ?? null, account.currency), to: fmtMoney(newBudget, account.currency) }) : t('ads.rec.applyPauseDetail', { name: r.entityName })} />
     </Card>
   )
 }
 
-function Recs({ accountId }: { accountId: string }) {
+function Recs({ account, budgets }: { account: MktAdAccountFull; budgets: Map<string, number | null> }) {
   const t = marketingI18n.useT()
-  const q = useRecommendations(accountId)
+  const q = useRecommendations(account.id)
   const [showClosed, setShowClosed] = useState(false)
   if (q.isPending) return <Skeleton className="h-24" />
   if (q.isError) return <ErrorCard error={q.error} onRetry={() => void q.refetch()} />
@@ -125,13 +155,13 @@ function Recs({ accountId }: { accountId: string }) {
   return (
     <section className="space-y-3">
       <h2 className="text-base font-semibold">{t('ads.rec.heading')}</h2>
-      {open.length === 0 ? <Card size="sm" className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{t('ads.rec.empty')}</CardContent></Card> : open.map((r) => <RecCard key={r.id} r={r} />)}
+      {open.length === 0 ? <Card size="sm" className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{t('ads.rec.empty')}</CardContent></Card> : open.map((r) => <RecCard key={r.id} r={r} account={account} dailyBudget={budgets.get(r.entityExternalId)} />)}
       {closed.length > 0 ? (
         <div className="space-y-3">
           <button type="button" className="flex items-center gap-1 text-sm text-muted-foreground" onClick={() => setShowClosed((s) => !s)}>
             <ChevronDown className={`size-4 transition-transform ${showClosed ? '' : '-rotate-90'}`} />{t('ads.rec.closedToggle', { count: closed.length })}
           </button>
-          {showClosed ? closed.map((r) => <RecCard key={r.id} r={r} closed />) : null}
+          {showClosed ? closed.map((r) => <RecCard key={r.id} r={r} closed account={account} dailyBudget={null} />) : null}
         </div>
       ) : null}
     </section>
@@ -231,8 +261,9 @@ function Pace({ o }: { o: MktAdsOverview }) {
   )
 }
 
-function EntityTable({ rows, currency, onRow, sort, onSort }: {
+function EntityTable({ rows, currency, onRow, sort, onSort, write }: {
   rows: MktAdEntity[]; currency: string; onRow?: (e: MktAdEntity) => void
+  write?: { onToggle: (e: MktAdEntity) => void; onBudget: (e: MktAdEntity) => void }
   sort?: { key: 'spend' | 'cpa'; dir: 1 | -1 } | null; onSort?: (k: 'spend' | 'cpa') => void
 }) {
   const t = marketingI18n.useT()
@@ -251,7 +282,7 @@ function EntityTable({ rows, currency, onRow, sort, onSort }: {
       <TableHeader>
         <TableRow>
           <TableHead>{t('ads.col.name')}</TableHead><TableHead>{t('ads.col.status')}</TableHead><TableHead className="text-right">{t('ads.col.dailyBudget')}</TableHead>
-          {head('spend', t('ads.kpi.spend'))}<TableHead className="text-right">{t('ads.kpi.results')}</TableHead>{head('cpa', t('ads.kpi.cpa'))}<TableHead className="text-right">{t('ads.kpi.ctr')}</TableHead><TableHead className="w-8" />
+          {head('spend', t('ads.kpi.spend'))}<TableHead className="text-right">{t('ads.kpi.results')}</TableHead>{head('cpa', t('ads.kpi.cpa'))}<TableHead className="text-right">{t('ads.kpi.ctr')}</TableHead>{write ? <TableHead className="text-right">{t('ads.col.actions')}</TableHead> : null}<TableHead className="w-8" />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -264,6 +295,14 @@ function EntityTable({ rows, currency, onRow, sort, onSort }: {
             <TableCell className="text-right tabular-nums">{fmtInt(e.kpis.results)}</TableCell>
             <TableCell className="text-right tabular-nums">{fmtMoney(e.kpis.cpa, currency)}</TableCell>
             <TableCell className="text-right tabular-nums">{fmtPct(e.kpis.ctr)}</TableCell>
+            {write ? (
+              <TableCell className="text-right" onClick={(ev) => ev.stopPropagation()}>
+                <div className="flex items-center justify-end gap-2">
+                  {e.status === 'ACTIVE' || e.status === 'PAUSED' ? <Switch aria-label={t('ads.toggleOn')} checked={e.status === 'ACTIVE'} onCheckedChange={() => write.onToggle(e)} /> : null}
+                  <Button variant="ghost" size="icon" className="size-8" aria-label={t('ads.editBudget')} title={t('ads.editBudget')} onClick={() => write.onBudget(e)}><Pencil className="size-4" /></Button>
+                </div>
+              </TableCell>
+            ) : null}
             <TableCell><a href={e.adsManagerUrl} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} aria-label={t('ads.rec.openManager')}><ExternalLink className="size-4" /></a></TableCell>
           </TableRow>
         ))}
@@ -272,8 +311,12 @@ function EntityTable({ rows, currency, onRow, sort, onSort }: {
   )
 }
 
-function Campaigns({ o, accountId, days }: { o: MktAdsOverview; accountId: string; days: number }) {
+function Campaigns({ o, accountId, days, canWrite }: { o: MktAdsOverview; accountId: string; days: number; canWrite: boolean }) {
   const t = marketingI18n.useT()
+  const create = useCreateOp(accountId)
+  const [toggle, setToggle] = useState<MktAdEntity | null>(null)
+  const [budget, setBudget] = useState<MktAdEntity | null>(null)
+  const write = canWrite ? { onToggle: setToggle, onBudget: setBudget } : undefined
   const [sort, setSort] = useState<{ key: 'spend' | 'cpa'; dir: 1 | -1 } | null>({ key: 'spend', dir: -1 })
   const [sel, setSel] = useState<MktAdEntity | null>(null)
   const rows = useMemo(() => {
@@ -298,7 +341,7 @@ function Campaigns({ o, accountId, days }: { o: MktAdsOverview; accountId: strin
       <Card className="rounded-[14px] border bg-card shadow-xs">
         <CardHeader><CardTitle>{t('ads.campaignsTitle')}</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
-          {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t('ads.noCampaigns')}</p> : <EntityTable rows={rows} currency={o.currency} onRow={setSel} sort={sort} onSort={onSort} />}
+          {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t('ads.noCampaigns')}</p> : <EntityTable rows={rows} currency={o.currency} onRow={setSel} sort={sort} onSort={onSort} write={write} />}
         </CardContent>
       </Card>
       <Sheet open={!!sel} onOpenChange={(v) => { if (!v) setSel(null) }}>
@@ -306,21 +349,28 @@ function Campaigns({ o, accountId, days }: { o: MktAdsOverview; accountId: strin
           <SheetHeader><SheetTitle>{t('ads.adsetsTitle')}</SheetTitle><SheetDescription>{sel?.name}</SheetDescription></SheetHeader>
           <div className="overflow-x-auto px-4 pb-4">
             {adsets.isPending ? <Skeleton className="h-40" /> : adsets.isError ? <ErrorCard error={adsets.error} onRetry={() => void adsets.refetch()} /> :
-              adsets.data.length === 0 ? <p className="text-sm text-muted-foreground">{t('ads.noAdsets')}</p> : <EntityTable rows={adsets.data} currency={o.currency} />}
+              adsets.data.length === 0 ? <p className="text-sm text-muted-foreground">{t('ads.noAdsets')}</p> : <EntityTable rows={adsets.data} currency={o.currency} write={write} />}
           </div>
         </SheetContent>
       </Sheet>
+      <WriteConfirm open={!!toggle} onOpenChange={(v) => { if (!v) setToggle(null) }} pending={create.isPending}
+        title={toggle?.status === 'ACTIVE' ? t('ads.confirm.pauseTitle') : t('ads.confirm.resumeTitle')}
+        detail={toggle?.status === 'ACTIVE' ? t('ads.confirm.pauseDetail', { name: toggle.name }) : t('ads.confirm.resumeDetail', { name: toggle?.name ?? '' })}
+        onConfirm={() => { const e = toggle; setToggle(null); if (e) create.mutate({ level: e.level, entityExternalId: e.externalId, kind: e.status === 'ACTIVE' ? 'pause' : 'resume', reason: '' }) }} />
+      <BudgetDialog target={budget} currency={o.currency} pending={create.isPending} onClose={() => setBudget(null)}
+        onSubmit={(n) => { const e = budget; setBudget(null); if (e) create.mutate({ level: e.level, entityExternalId: e.externalId, kind: 'budget', toBudget: n, reason: '' }) }} />
     </>
   )
 }
 
 function AdsBody({ account, days, accounts, setAccount, setDays }: {
-  account: MktAdAccount; days: number; accounts: MktAdAccount[]; setAccount: (id: string) => void; setDays: (d: string) => void
+  account: MktAdAccountFull; days: number; accounts: MktAdAccountFull[]; setAccount: (id: string) => void; setDays: (d: string) => void
 }) {
   const t = marketingI18n.useT()
   const q = useAdsOverview(account.id, days)
   const [goals, setGoals] = useState(false)
   const o = q.data
+  const budgets = useMemo(() => new Map((o?.campaigns ?? []).map((c) => [c.externalId, c.dailyBudget] as const)), [o])
   return (
     <>
     <Page>
@@ -328,8 +378,8 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Select value={account.id} onValueChange={setAccount}>
-              <SelectTrigger className="h-9 w-56"><SelectValue /></SelectTrigger>
-              <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name} · {a.currency}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="h-9 w-80"><SelectValue /></SelectTrigger>
+              <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name} · {a.currency} · {a.canWrite ? t('ads.src.composio') : t('ads.src.rocket')}</SelectItem>)}</SelectContent>
             </Select>
             <ToggleGroup type="single" className="rounded-[10px] border bg-muted p-[3px]" value={String(days)} onValueChange={(v) => v && setDays(v)}>
               {DAYS.map((d) => <ToggleGroupItem key={d} value={d} className="h-8 rounded-[8px] px-3 data-[state=on]:bg-card data-[state=on]:shadow-xs">{t('common.daysCount', { n: d })}</ToggleGroupItem>)}
@@ -350,15 +400,17 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
             </CardContent>
           </Card>
         ) : null}
-        <Recs accountId={account.id} />
+        <AgentCard key={account.id} account={account} />
+        <OpsQueue account={account} />
+        <Recs account={account} budgets={budgets} />
         {q.isPending ? <PageSkeleton /> : q.isError ? <ErrorCard error={q.error} onRetry={() => void q.refetch()} /> : o ? (
           <>
             <Kpis o={o} targetCpa={account.targetCpa} />
             <DailyChart o={o} targetCpa={account.targetCpa} />
             <Pace o={o} />
-            <Campaigns o={o} accountId={account.id} days={days} />
+            <Campaigns o={o} accountId={account.id} days={days} canWrite={account.canWrite} />
             <p className="text-xs text-muted-foreground">
-              {o.closedThrough ? t('ads.closedThrough', { date: o.closedThrough }) : ''}{t('ads.readOnlyNote')}
+              {o.closedThrough ? t('ads.closedThrough', { date: o.closedThrough }) : ''}{account.canWrite ? t('ads.writeNote') : t('ads.readOnlyNote')}
             </p>
           </>
         ) : null}
@@ -369,6 +421,25 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
   )
 }
 
+function NoSource() {
+  const t = marketingI18n.useT()
+  return (
+    <Page>
+      <PageTitle title={t('ads.title')} description={t('ads.description')} />
+      <Card className="rounded-[14px] border bg-card shadow-xs">
+        <CardContent className="flex flex-col items-start gap-3">
+          <div className="font-medium">{t('ads.noSource.title')}</div>
+          <p className="text-sm text-muted-foreground">{t('ads.noSource.desc')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild className="h-9"><Link to="/connections">{t('ads.noSource.composio')}</Link></Button>
+            <Button asChild variant="outline" className="h-9"><Link to="/marketing/setup?tab=channels">{t('ads.noSource.rocket')}</Link></Button>
+          </div>
+        </CardContent>
+      </Card>
+    </Page>
+  )
+}
+
 export function AdsPage() {
   const t = marketingI18n.useT()
   const [params, setParams] = useSearchParams()
@@ -376,18 +447,16 @@ export function AdsPage() {
   const days = DAYS.includes(params.get('days') ?? '') ? Number(params.get('days')) : 7
   const set = (k: string, v: string, def?: string) =>
     setParams((p) => { const n = new URLSearchParams(p); if (!v || v === def) n.delete(k); else n.set(k, v); return n }, { replace: true })
-  return (
-    <ConnectionGate>
-      {accounts.isPending ? <PageSkeleton /> : accounts.isError ? <ErrorCard error={accounts.error} onRetry={() => void accounts.refetch()} /> : accounts.data.length === 0 ? (
-        <Page>
-          <PageTitle title={t('ads.title')} description={t('ads.description')} actions={<SyncButton />} />
-          <Card className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{t('ads.noAccounts')}</CardContent></Card>
-        </Page>
-      ) : (() => {
-        const list = accounts.data
-        const account = list.find((a) => a.id === params.get('account')) ?? list.find((a) => a.enabled) ?? list[0]
-        return <AdsBody account={account} days={days} accounts={list} setAccount={(id) => set('account', id)} setDays={(d) => set('days', d, '7')} />
-      })()}
-    </ConnectionGate>
+  if (accounts.isPending) return <PageSkeleton />
+  if (accounts.isError) return <ErrorCard error={accounts.error} onRetry={() => void accounts.refetch()} />
+  const { accounts: list, sources } = accounts.data
+  if (!sources.rocket && !sources.composio) return <NoSource />
+  if (list.length === 0) return (
+    <Page>
+      <PageTitle title={t('ads.title')} description={t('ads.description')} actions={<SyncButton />} />
+      <Card className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{t('ads.noAccounts')}</CardContent></Card>
+    </Page>
   )
+  const account = list.find((a) => a.id === params.get('account')) ?? list[0]
+  return <AdsBody account={account} days={days} accounts={list} setAccount={(id) => set('account', id)} setDays={(d) => set('days', d, '7')} />
 }

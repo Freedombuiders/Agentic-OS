@@ -144,7 +144,7 @@ export function TasksScreen() {
           <p className={`text-sm ${done ? 'text-muted-foreground line-through' : ''}`}>{x.title}</p>
           <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
             {x.dueAt && <span className={done ? '' : tone}>{hasTime(x.dueAt) ? dateTimeVi(x.dueAt, locale) : dateVi(x.dueAt, locale)}</span>}
-            {x.contactId && x.contactName && <Link className="hover:underline" to={crmHref('khach-hang', { id: x.contactId })}>{x.contactName}</Link>}
+            {x.contactId && x.contactName && <Link className="hover:underline" to={crmHref('customers', { id: x.contactId })}>{x.contactName}</Link>}
             {x.dealId && x.dealTitle && <Link className="hover:underline" to={crmHref('pipeline', { id: x.dealId })}>{x.dealTitle}</Link>}
             {x.owner && <span>· {x.owner}</span>}
           </p>

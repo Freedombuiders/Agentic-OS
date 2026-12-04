@@ -44,7 +44,7 @@ export function FormulaCard({ audit }: { audit: ContentAudit }) {
   })
   const ideas = useMutation({
     mutationFn: (r: AuditRecipe) => auditApi.ideas(audit.id, { topic: val(r, 'topic')?.key ?? '', storyFormat: val(r, 'storyFormat')?.key ?? '', hook: val(r, 'hook')?.key ?? '', count: 5 }),
-    onSuccess: () => toast.success(t('formula.ideasOk'), { action: { label: t('formula.openIdeas'), onClick: () => { window.location.assign('/content/y-tuong') } } }),
+    onSuccess: () => toast.success(t('formula.ideasOk'), { action: { label: t('formula.openIdeas'), onClick: () => { window.location.assign('/content/ideas') } } }),
     onError: (e) => toast.error(e instanceof Error ? e.message : t('failed')),
   })
   const pick = (d: RecipeDimension, value: string) => {
@@ -73,7 +73,7 @@ export function FormulaCard({ audit }: { audit: ContentAudit }) {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="outline" disabled={reroll.isPending} onClick={() => reroll.mutate(locks)}><Shuffle className="size-4" aria-hidden />{t('formula.shuffle')}</Button>
             <Button disabled={ideas.isPending} onClick={() => ideas.mutate(recipe)}>{t('formula.ideas')}</Button>
-            <Link to="/content/y-tuong" className="text-sm text-primary hover:underline">{t('formula.openIdeas')}</Link>
+            <Link to="/content/ideas" className="text-sm text-primary hover:underline">{t('formula.openIdeas')}</Link>
           </div>
         </>
       )}

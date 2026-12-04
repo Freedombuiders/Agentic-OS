@@ -45,7 +45,7 @@ export function ContractList({ contracts }: { contracts: CrmContract[] }) {
     <ul className="divide-y rounded-lg border text-sm">
       {contracts.map((c) => (
         <li key={c.id}>
-          <Link to={crmHref('hop-dong', { id: c.id })} className="block px-2.5 py-1.5 hover:bg-muted/50">
+          <Link to={crmHref('contracts', { id: c.id })} className="block px-2.5 py-1.5 hover:bg-muted/50">
             <span className="flex items-center justify-between gap-2">
               <span className="truncate">
                 {c.code} · {c.title}

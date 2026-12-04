@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
 import { marketingI18n } from '@/i18n/marketing'
 
-export interface ContentFilter { status?: string; scriptType?: string; hookType?: string; q?: string; limit?: number }
+export interface ContentFilter { status?: string; scriptType?: string; hookType?: string; q?: string; from?: string; to?: string; limit?: number }
 
 const qs = (p: Record<string, string | number | undefined>) => {
   const q = new URLSearchParams()

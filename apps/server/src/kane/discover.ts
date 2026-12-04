@@ -8,6 +8,7 @@ import { learnFolder } from '../mcp/settings.js';
 import { resolveBot } from './bots.js';
 import { send, type KaneDeps } from './jobs.js';
 import { RULES, skillPath } from './messages.js';
+import { isShortVideoUrl } from '../dream/outliers.js';
 import { KaneError } from './store.js';
 
 export interface DiscoverInput { videoIds?: string[]; minRatio?: number; limit?: number }
@@ -30,7 +31,8 @@ function pickVideos(ctx: ServerContext, input: DiscoverInput): VideoRow[] {
 }
 
 function videoBlock(ctx: ServerContext, v: VideoRow, i: number): string {
-  const head = `${i + 1}. videoId ${v.id} | ${v.channel ?? 'kênh ?'} | ${v.views ?? '?'} lượt xem | ratio ${v.ratio ?? '?'}× | ${v.duration_s ? `${v.duration_s}s` : 'không rõ thời lượng'} | ${v.url}`;
+  const kind = isShortVideoUrl(v.url) || (v.duration_s !== null && v.duration_s <= 180) ? 'video ngắn' : v.duration_s ? 'video dài' : 'chưa rõ dài/ngắn';
+  const head = `${i + 1}. videoId ${v.id} | ${v.channel ?? 'kênh ?'} | ${kind} | ${v.views ?? '?'} lượt xem | ratio ${v.ratio ?? '?'}× (so với trung vị cùng loại của kênh) | ${v.duration_s ? `${v.duration_s}s` : 'không rõ thời lượng'} | ${v.url}`;
   const a = readAnalysis(ctx, v.id);
   const lines = [head, `   Tiêu đề: ${untrusted(v.title, 300)}`];
   if (a?.result?.summary) lines.push(`   Phân tích: ${untrusted(`${a.result.summary} | Format kể: ${a.result.storyFormat.name}`, 500)}`);
@@ -50,7 +52,7 @@ export function discoverMessage(ctx: ServerContext, videos: VideoRow[], folderId
     'Làm theo thứ tự:',
     '1. kane_guide: vòng 6 bước. kane_formats_list: xem format đã có để không tạo trùng (trùng tên thì kane_format_upsert tự cập nhật).',
     `2. Đọc skill trong Kho kiến thức (folder "${folderId}"): ${skillPath('mkt-kane-viral-format-identifier')}, ${skillPath('mkt-kane-gsb-research-builder')}.`,
-    '3. Gom các video thành format lặp lại (cùng nhịp kể, cùng khung hình, cùng cách mở). Video lẻ không thuộc format nào thì bỏ qua.',
+    '3. Gom các video thành format lặp lại (cùng nhịp kể, cùng khung hình, cùng cách mở). Không gộp video ngắn với video dài vào một format (media short/long theo loại). Video lẻ không thuộc format nào thì bỏ qua.',
     '4. Mỗi format: kane_format_upsert {name, status:"watching", media, beats, coreDrivers, sources (tên creator), skill (nếu rõ), repeatCount (số video lặp trong danh sách), notes}. KHÔNG đặt status "confirmed": chủ tự xác nhận khi đủ 5 lần lặp có bằng chứng.',
     '5. Mỗi video thuộc format: kane_gsb_add {formatId, videoId, tier (gold/silver/bronze, bỏ trống thì tính từ ratio), eov, tactics, up (5 ô 0-2), down (4 ô 0-2)}. Có videoId thì không cần gửi title/url/views.',
     '6. Giả thuyết đáng kiểm bằng bài thật: kane_hypothesis_add {formatId, text}.',
