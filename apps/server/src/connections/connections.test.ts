@@ -142,6 +142,31 @@ describe('connections', () => {
     expect(none!.isError).toBe(true);
   });
 
+  it('đăng thẳng bị chặn: Rocket publish/schedule ẩn và từ chối kể cả Toàn quyền; Composio chặn theo hành động đăng', async () => {
+    const s = setup({ tools: [tool('list_pages'), tool('publish_page_post'), tool('schedule_post'), tool('delete_page_post'), tool('list_posts')] });
+    const c = await s.svc.create({ connectorId: 'rocket', fields: { token: 'cbx_key_1' } });
+    await s.svc.update(c.connection.id, { perm: 'full' });
+    const names = s.svc.hubToolList().map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(['rocket_ai__list_pages', 'rocket_ai__list_posts']));
+    expect(names).not.toContain('rocket_ai__publish_page_post');
+    expect(names).not.toContain('rocket_ai__schedule_post');
+    expect(names).not.toContain('rocket_ai__delete_page_post');
+    const r = await s.svc.callHubTool('rocket_ai__schedule_post', { targets: [] }, 'bot');
+    expect(r!.isError).toBe(true);
+    expect((r!.content[0] as any).text).toMatch(/brand_publish/);
+    expect(s.f.log.some((l) => l.op === 'call')).toBe(false);
+    expect(s.svc.calls(c.connection.id)[0]).toMatchObject({ tool: 'schedule_post', allowed: false });
+    expect(s.svc.tools(c.connection.id).find((t) => t.name === 'publish_page_post')).toMatchObject({ allowed: false, viaBrand: true });
+
+    const g = await withGate('full');
+    const ig = await g.svc.callHubTool('composio__COMPOSIO_MULTI_EXECUTE_TOOL', { tools: [{ tool_slug: 'INSTAGRAM_POST_IG_USER_MEDIA' }] }, 'bot');
+    expect((ig!.content[0] as any).text).toMatch(/brand_publish/);
+    const yt = await g.svc.callHubTool('composio__COMPOSIO_MULTI_EXECUTE_TOOL', { tools: [{ tool_slug: 'GMAIL_FETCH_EMAILS' }, { tool_slug: 'YOUTUBE_UPLOAD_VIDEO' }] }, 'bot');
+    expect(yt!.isError).toBe(true);
+    const read = await g.svc.callHubTool('composio__COMPOSIO_MULTI_EXECUTE_TOOL', { tools: [{ tool_slug: 'INSTAGRAM_GET_IG_USER_MEDIA' }] }, 'bot');
+    expect(read!.isError).toBe(false);
+  });
+
   it('401 khi gọi: làm mới token một lần rồi thử lại; nhật ký ghi ms/ok', async () => {
     const { svc, id, f } = await withGate('readonly');
     f.state.expireOnce = true;

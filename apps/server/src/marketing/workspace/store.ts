@@ -50,6 +50,7 @@ export function validateCatalog(_ctx: ServerContext, catalog: MarketingCatalog):
   const channels = new Set<string>();
   for (const b of catalog.brands) {
     unique(b.channelIds, `Kênh của ${b.name}`);
+    unique(b.nicheIds, `Ngách của ${b.name}`);
     unique(b.personaIds, `Nhân vật của ${b.name}`);
     for (const id of b.personaIds) if (!personas.has(id)) throw new BrainError(`${b.name}: nhân vật ${id} không còn trong thư viện.`);
     if (b.defaultPersonaId && !b.personaIds.includes(b.defaultPersonaId)) throw new BrainError('Nhân vật mặc định phải thuộc danh sách nhân vật của brand.');
@@ -98,7 +99,19 @@ export function saveBrand(ctx: ServerContext, folderId: string, hash: string | n
     // Kênh cũ có thể đang mất kết nối. Chỉ kiểm tra kênh mới được gán.
     if (!before.has(id) && !ctx.db.prepare('SELECT id FROM mkt_channels WHERE id = ?').get(id)) throw new BrainError(`Không tìm thấy kênh ${id}. Đồng bộ kênh trước khi gán.`);
   }
+  const beforeNiches = new Set(previous?.nicheIds ?? []);
+  for (const id of brand.nicheIds) {
+    if (!beforeNiches.has(id) && !ctx.db.prepare('SELECT id FROM niches WHERE id = ?').get(id)) throw new BrainError(`Không có ngách ${id}. Tạo ngách ở Nghiên cứu › Ngách trước khi gán.`);
+  }
   w.catalog.brands = create ? [...w.catalog.brands, brand] : w.catalog.brands.map((b) => b.id === brand.id ? brand : b);
+  return saveCatalog(ctx, folderId, hash, w.catalog);
+}
+
+export function deleteBrand(ctx: ServerContext, folderId: string, hash: string | null, id: string): MarketingWorkspace {
+  const w = workspace(ctx, folderId);
+  if (!w.catalog.brands.some((b) => b.id === id)) throw new BrainError('Không tìm thấy thương hiệu.', 404);
+  // Only remove the catalog entry. Channels, shared personas, source files and saved video snapshots remain intact.
+  w.catalog.brands = w.catalog.brands.filter((b) => b.id !== id);
   return saveCatalog(ctx, folderId, hash, w.catalog);
 }
 

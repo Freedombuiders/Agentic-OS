@@ -4,12 +4,12 @@ import { z } from 'zod';
 // AIOS gửi lời giao việc qua Bot API, lưu lại luồng GenBot để màn hình mở thẳng ô chat với đúng bot,
 // và tự đánh dấu xong khi bot ghi nội dung vào Kho nội dung (mkt_content.source trỏ về đối tượng gốc).
 
-export const AGENT_TASK_KINDS = ['dream-clone', 'studio-video', 'studio-setup', 'kane-produce', 'kane-review', 'kane-publish', 'kane-ideas', 'kane-formats', 'jarvis', 'ke-toan', 'thumbnail', 'bmc', 'ads-review'] as const;
+export const AGENT_TASK_KINDS = ['dream-clone', 'studio-video', 'studio-setup', 'kane-produce', 'kane-review', 'kane-publish', 'kane-ideas', 'kane-formats', 'jarvis', 'ke-toan', 'thumbnail', 'bmc', 'ads-review', 'storyboard', 'bluewind'] as const;
 export const agentTaskKindSchema = z.enum(AGENT_TASK_KINDS);
 export type AgentTaskKind = z.infer<typeof agentTaskKindSchema>;
 
-/** sent: GenBot đã nhận, đang làm · needs_approval: bot chờ chủ duyệt trong GenBot · done: đã có nội dung trong Kho nội dung · error: gửi lỗi. */
-export const AGENT_TASK_STATUSES = ['sent', 'needs_approval', 'done', 'error'] as const;
+/** queued: đã ghi sổ, chờ gửi (giới hạn tốc độ GenBot) · sent: GenBot đã nhận, đang làm · needs_approval: bot chờ chủ duyệt trong GenBot · done: xong · error: gửi lỗi hoặc quá hạn. */
+export const AGENT_TASK_STATUSES = ['queued', 'sent', 'needs_approval', 'done', 'error'] as const;
 export const agentTaskStatusSchema = z.enum(AGENT_TASK_STATUSES);
 export type AgentTaskStatus = z.infer<typeof agentTaskStatusSchema>;
 
@@ -53,9 +53,12 @@ export interface DreamCloneBot {
 
 /** Số liệu tổng của mọi việc đã giao (Hub, Runs). */
 export interface AgentTaskStats {
+  queued: number;
   running: number;
   needsApproval: number;
   failed: number;
   doneToday: number;
   total: number;
+  /** Mọi thứ đang chờ người (việc bot chờ duyệt + bài Kane chờ duyệt + nháp Zalo + thay đổi quảng cáo + video Studio chờ duyệt). Dùng cho số trên menu Review. */
+  reviewTotal: number;
 }

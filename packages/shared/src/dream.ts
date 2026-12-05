@@ -71,6 +71,8 @@ export interface DreamVideosQuery {
   minRatio?: number;
   minViews?: number;
   days?: number;
+  postedFrom?: string;
+  postedTo?: string;
   q?: string;
   sort?: DreamVideoSort;
   limit?: number;
@@ -113,6 +115,8 @@ export type DreamChannelSize = keyof typeof DREAM_CHANNEL_SIZES;
 export const dreamChannelExtraSchema = z.object({
   followers: z.number().nullable(),
   group: z.string().nullable(),
+  /** Ngách của kênh (bảng niches). null = chưa xếp ngách. */
+  nicheId: z.string().nullable(),
 });
 export type DreamChannelExtra = z.infer<typeof dreamChannelExtraSchema>;
 export type DreamChannelFull = DreamChannel & DreamChannelExtra;
@@ -122,6 +126,7 @@ export const bulkAddChannelsRequestSchema = z.object({
   text: z.string().min(1).max(20_000),
   platform: dreamPlatformSchema.optional(),
   group: z.string().trim().max(60).optional(),
+  nicheId: z.string().max(60).optional(),
 });
 export const bulkAddResultSchema = z.object({
   added: z.array(z.object({ input: z.string(), channelId: z.string(), name: z.string() })),
@@ -132,6 +137,7 @@ export type BulkAddResult = z.infer<typeof bulkAddResultSchema>;
 export const patchChannelFullRequestSchema = z.object({
   enabled: z.boolean().optional(),
   group: z.string().trim().max(60).nullable().optional(),
+  nicheId: z.string().max(60).nullable().optional(),
 });
 
 /** Loại nội dung của một mục Dream 100: video hoặc bài viết (chữ, ảnh, album). */
@@ -172,9 +178,16 @@ export const dreamPlatformListSchema = z.string().max(120).refine(
   'Nền tảng không hợp lệ.',
 );
 
+/** Ngày dạng YYYY-MM-DD để lọc khoảng ngày đăng video. */
+export const dreamIsoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải dạng YYYY-MM-DD.');
+
 export const dreamVideoFilterSchema = z.object({
   channels: z.array(z.string()).max(100).optional(),
   group: z.string().max(60).optional(),
+  /** Mã ngách; "none" = kênh chưa xếp ngách. */
+  nicheId: z.string().max(60).optional(),
+  /** Nhiều ngách (vd mọi ngách brand đang theo dõi). Dùng khi không có nicheId. */
+  nicheIds: z.array(z.string().max(60)).max(10).optional(),
   platform: dreamPlatformListSchema.optional(),
   format: dreamVideoFormatSchema.optional(),
   q: z.string().max(200).optional(),
@@ -185,6 +198,8 @@ export const dreamVideoFilterSchema = z.object({
   minEngagement: z.number().min(0).optional(),
   maxEngagement: z.number().min(0).optional(),
   days: z.number().min(0).optional(),
+  postedFrom: dreamIsoDateSchema.optional(),
+  postedTo: dreamIsoDateSchema.optional(),
   /** all | analyzed | unanalyzed */
   analyzed: z.enum(['all', 'analyzed', 'unanalyzed']).optional(),
   sort: z.enum(DREAM_VIDEO_SORTS_FULL).optional(),
@@ -365,3 +380,76 @@ export const dreamPersonaSchema = z.object({
 });
 export type DreamPersona = z.infer<typeof dreamPersonaSchema>;
 export const DEFAULT_PERSONA: DreamPersona = { voice: '', targetSeconds: 60, language: 'tiếng Việt' };
+
+// ---- Đề xuất clone: rule của chủ lọc video Dream 100 → danh sách chờ clone (docs/DREAM-CLONE.md) ----
+
+/** Kênh mới: lần quét đầu chỉ lấy video đăng trong N ngày gần nhất. */
+export const DREAM_FIRST_SCAN_DAYS = 90;
+
+export const DREAM_CLONE_PICK_STATUSES = ['suggested', 'cloned', 'dismissed'] as const;
+export const dreamClonePickStatusSchema = z.enum(DREAM_CLONE_PICK_STATUSES);
+export type DreamClonePickStatus = z.infer<typeof dreamClonePickStatusSchema>;
+
+export const cloneRuleInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  /** [] = mọi kênh đang theo dõi. */
+  channelIds: z.array(z.string().max(200)).max(100).default([]),
+  /** [] = mọi nền tảng. */
+  platforms: z.array(dreamPlatformSchema).max(10).default([]),
+  minLikes: z.number().int().min(0).default(0),
+  minComments: z.number().int().min(0).default(0),
+  /** Chỉ áp cho nền tảng có lượt xem (Instagram, LinkedIn, Douyin không có: bỏ qua ngưỡng này). */
+  minViews: z.number().int().min(0).default(0),
+  /** Hệ số vượt trội so với trung vị của chính kênh; 0 = không xét. */
+  minRatio: z.number().min(0).max(1000).default(0),
+  /** Bỏ video quá mới (số còn đang lên). */
+  minAgeHours: z.number().int().min(0).max(720).default(48),
+  maxAgeDays: z.number().int().min(1).max(365).default(DREAM_FIRST_SCAN_DAYS),
+  /** Chỉ lấy video (bỏ bài ảnh/chữ). */
+  videoOnly: z.boolean().default(true),
+  /** Caption/tiêu đề chứa ít nhất một từ (cách nhau dấu phẩy); trống = không xét. */
+  keywords: z.string().max(300).default(''),
+  /** Bỏ video có caption/tiêu đề chứa một trong các từ này. */
+  excludeKeywords: z.string().max(300).default(''),
+  active: z.boolean().default(true),
+});
+export type DreamCloneRuleInput = z.infer<typeof cloneRuleInputSchema>;
+
+export const dreamCloneRuleSchema = cloneRuleInputSchema.extend({
+  id: z.number(),
+  /** Số video rule này đang đề xuất (chờ chủ duyệt). */
+  pending: z.number(),
+  createdAt: z.string(),
+});
+export type DreamCloneRule = z.infer<typeof dreamCloneRuleSchema>;
+
+export interface DreamClonePick {
+  video: DreamVideoFull;
+  status: DreamClonePickStatus;
+  ruleId: number | null;
+  ruleName: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  taskId: string | null;
+}
+
+export const clonePicksQuerySchema = z.object({
+  status: dreamClonePickStatusSchema.default('suggested'),
+  channels: z.array(z.string().max(200)).max(100).optional(),
+  ruleId: z.number().int().optional(),
+  limit: z.number().int().min(1).max(500).default(200),
+});
+export type DreamClonePicksQuery = z.input<typeof clonePicksQuerySchema>;
+
+export const clonePicksActionSchema = z.object({
+  ids: z.array(z.string().max(200)).min(1).max(100),
+  /** dismiss: bỏ qua; restore: đưa lại vào đề xuất; add: tự thêm video vào danh sách; clone: giao bot clone. */
+  action: z.enum(['dismiss', 'restore', 'add', 'clone']),
+  note: z.string().max(2000).default(''),
+});
+export type DreamClonePicksAction = z.input<typeof clonePicksActionSchema>;
+
+export interface DreamClonePicksResult {
+  changed: number;
+  failed: { id: string; error: string }[];
+}

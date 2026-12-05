@@ -4,7 +4,7 @@ Ngày: 01/12/2026. Người quyết: Hoàng.
 
 ## Vấn đề
 
-GenBot tạo và đăng nội dung (qua MCP `rocketconnector`) nhưng AIOS không biết bài đó dùng hook gì, loại kịch bản gì,
+GenBot tạo nội dung và đăng qua cổng brand của AIOS (`brand_publish`, xem `docs/BRAND-PUBLISHING.md`) nhưng AIOS không biết bài đó dùng hook gì, loại kịch bản gì,
 ý tưởng lấy từ đâu, bản thảo nằm ở thư mục nào. Module "Học từ bài đăng" có số đo từng bài (ghi chú `bai-dang` trong
 Kho kiến thức) nhưng các khoá ý đồ (`mo_dau`, `kieu_hook`, `tru_cot`…) thường trống, nên vòng học không biết *vì sao* bài tốt hay dở.
 
@@ -25,13 +25,35 @@ AIOS tự phục vụ một MCP server tên `aios` (HTTP, `http://127.0.0.1:4480
 | `content_update` | Đổi trạng thái; sau khi đăng/lên lịch thì gửi `externalPostId`, `permalink` |
 | `content_list`, `content_get` | Xem lại nội dung đã tạo và kết quả |
 
+### Danh sách đầy đủ (97 công cụ, cập nhật 04/12/2026)
+
+Nguồn sự thật là `apps/server/src/mcp/tools.ts` (mô tả từng công cụ là thứ bot đọc để biết khi nào dùng). Bảng trên là nhóm Nội dung gốc; các nhóm còn lại:
+
+| Nhóm | Công cụ |
+|---|---|
+| Brand, nhân vật, video | `marketing_workspace`, `video_context`, `video_brief_create`, `video_brief_get`, `marketing_channels` |
+| Kênh (nhiều kênh) | `channels_list` (mã kênh, brand, chủ đề, mức tự động, số ngày bài còn), `channel_brief {channelId}` (hồ sơ kênh + nhân vật/giọng + baseline; gọi trước khi viết cho một kênh) |
+| Kho nội dung Kane | `kane_guide`, `kane_formats_list`, `kane_format_get`, `kane_format_upsert`, `kane_gsb_add`, `kane_hypothesis_add`, `kane_idea_create`, `kane_job_get`, `kane_job_update`, `kane_publication_set`, `kane_task_done` |
+| Audit & quảng cáo | `content_audit_get` (scope mine / brand:<id> / all / mã kênh), `ads_overview`, `ads_propose` |
+| Đăng bài | `instagram_accounts`, `instagram_post`, `instagram_post_status`, `linkedin_accounts`, `linkedin_post`, `linkedin_delete_post`. Có `kaneJobId` thì máy chủ tự kiểm việc đã duyệt; `ownerApproved` một mình không đủ |
+| Video Studio | `studio_job_get`, `studio_job_update`, `studio_jobs_list`, `studio_templates`, `studio_template_get`, `flow_voice_presets`, `cast_list`, `cast_save` |
+| Thumbnail & Storyboard | `thumbnail_job_get`, `thumbnail_generate`, `thumbnail_wait`, `storyboard_job_get`, `storyboard_save`, `storyboard_draw`, `storyboard_generate`, `storyboard_wait`, `storyboard_report`, `storyboard_render`, `storyboard_list`, `storyboard_create`, `storyboard_approve`, `storyboard_captions` |
+| Bluewind | `bluewind_guide`, `bluewind_product_list`, `bluewind_product_get`, `bluewind_video_create`, `bluewind_video_get`, `bluewind_video_list`, `bluewind_script_save`, `bluewind_lint`, `bluewind_prompt_build`, `bluewind_clip_report`, `bluewind_assemble`, `bluewind_qc`, `bluewind_video_update` |
+| Kế toán | `ke_toan_huong_dan`, `ke_toan_tong_quan`, `ke_toan_dong_tien`, `ke_toan_cong_no`, `ke_toan_so_thu_chi`, `ke_toan_rui_ro`, `ke_toan_nhac_no_nhap` |
+| Jarvis | `jarvis_brief`, `jarvis_care`, `jarvis_sales`, `jarvis_content`, `jarvis_tasks`, `jarvis_bots`, `jarvis_delegate`, `ui_open_page`, `ui_read_screen` |
+| Bộ nhớ & Kho kiến thức | `bo_nho`, `nho`, `quen`, `kien_thuc_tim`, `kien_thuc_doc`, `kien_thuc_ghi`, `bmc_doc`, `bmc_ghi` |
+| Kết nối | `ket_noi_danh_sach`, `ket_noi_them` |
+| Khác | `dream_hooks`, `dream_ideas`, `content_audit_get`, `system_map` |
+
 Quy trình một bot nội dung làm:
 
 ```
 content_learnings ─► (dream_hooks / dream_ideas) ─► viết ─► content_score_draft
    ─► content_create (ý đồ đầy đủ, status ready)
-   ─► rocketconnector.publish_page_post / schedule_post
-   ─► content_update {status: published|scheduled, externalPostId, permalink, channelId}
+   ─► brands_list ─► brand_targets {brandId} (kênh nào của brand, đăng qua đường nào)
+   ─► brand_publish {brandId, channelIds, contentId, ownerApproved:true}
+      (AIOS gọi Rocket AI / Composio bằng khoá của mình rồi tự ghi content_update; bot KHÔNG gọi
+       rocket_ai__publish_page_post / schedule_post: hub AIOS chặn các công cụ đăng thẳng)
    ... Marketing đồng bộ bài từ Rocket → Học từ bài đăng tạo ghi chú bai-dang + số đo
    ─► AIOS ghép nội dung ↔ bài (externalPostId) và chép ý đồ vào ghi chú bai-dang (chỉ điền khoá trống)
    ─► content_learnings lần sau đã có số theo ý đồ

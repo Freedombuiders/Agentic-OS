@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import type { MktPost } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Play } from 'lucide-react'
+import { siFacebook, siInstagram, siThreads, siTiktok, siYoutube, siZalo } from 'simple-icons'
+import linkedinLogo from '@/features/hub/logos/linkedin.svg'
 import type { Locale } from '@/lib/i18n'
 import { marketingI18n } from '@/i18n/marketing'
 import { platformName, postStatusLabel, useChannels } from './marketing-api'
@@ -35,12 +37,13 @@ export const CH_COLORS = [
   { bar: 'border-l-rose-500', dot: 'bg-rose-500', tint: 'bg-rose-500/10' },
   { bar: 'border-l-violet-500', dot: 'bg-violet-500', tint: 'bg-violet-500/10' },
 ]
-const PLATFORM_BADGE: Record<string, { short: string; cls: string }> = {
-  facebook: { short: 'FB', cls: 'bg-blue-600/15 text-blue-700 dark:text-blue-400' },
-  instagram: { short: 'IG', cls: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
-  youtube: { short: 'YT', cls: 'bg-red-500/15 text-red-700 dark:text-red-400' },
-  tiktok: { short: 'TT', cls: 'bg-zinc-500/20 text-zinc-700 dark:text-zinc-300' },
-  zalo: { short: 'ZL', cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
+const PLATFORM_ICON: Record<string, { path: string; fill?: string }> = {
+  facebook: { path: siFacebook.path, fill: `#${siFacebook.hex}` },
+  instagram: { path: siInstagram.path, fill: `#${siInstagram.hex}` },
+  youtube: { path: siYoutube.path, fill: `#${siYoutube.hex}` },
+  tiktok: { path: siTiktok.path },
+  threads: { path: siThreads.path },
+  zalo: { path: siZalo.path, fill: `#${siZalo.hex}` },
 }
 
 export interface ChMeta { name: string; avatarUrl: string | null; color: (typeof CH_COLORS)[number] }
@@ -63,8 +66,24 @@ export function useChMap(): { meta: ChMap; list: ChEntry[] } {
 export function PlatformBadge({ platform }: { platform: string }) {
   marketingI18n.useT()
   const name = platformName(platform)
-  const b = PLATFORM_BADGE[platform] ?? { short: name.slice(0, 2).toUpperCase(), cls: 'bg-muted text-muted-foreground' }
-  return <span title={name} className={`shrink-0 rounded px-1 text-[9px] font-semibold leading-4 ${b.cls}`}>{b.short}</span>
+  const icon = PLATFORM_ICON[platform]
+  if (icon) {
+    return (
+      <span title={name} aria-label={name} className="inline-flex size-4 shrink-0 items-center justify-center">
+        <svg viewBox="0 0 24 24" className="size-3.5 text-foreground" aria-hidden>
+          <path d={icon.path} fill={icon.fill ?? 'currentColor'} />
+        </svg>
+      </span>
+    )
+  }
+  if (platform === 'linkedin') {
+    return (
+      <span title={name} aria-label={name} className="inline-flex size-4 shrink-0 items-center justify-center">
+        <img src={linkedinLogo} alt="" aria-hidden className="size-3.5 object-contain" />
+      </span>
+    )
+  }
+  return <span title={name} className="shrink-0 rounded bg-muted px-1 text-[9px] font-semibold leading-4 text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>
 }
 
 export function postTitle(text: string, locale?: Locale): string {

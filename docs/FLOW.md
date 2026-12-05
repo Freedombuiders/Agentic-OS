@@ -72,5 +72,22 @@ tay** (công cụ không bao giờ gõ mật khẩu), mở hoặc tạo một d�
   3,8–4,8 âm tiết/giây; khung tiêu đề không bị đọc thành tiếng.
 - Lỡ đóng cửa sổ Chrome của Flow: flow-mcp tự mở lại trang Flow (bản vá `[AIOS]` trong `vendor/flow-mcp/src/chrome.ts`), nhưng
   ở trang chủ: mở lại dự án (hoặc tạo mới ở tab Kết nối) trước khi bot tạo tiếp.
+- Mọi lệnh tự bấm trang Flow (`flow_character`, `flow_character_edit`, `flow_characters`, `flow_assets`, `flow_download`,
+  `flow_trash`, `flow_new_project`) và từng việc trong hàng đợi chạy **lần lượt** qua một khoá (bản vá `[AIOS]` trong
+  `vendor/flow-mcp/src/core.ts`, 04/12): trước đó bot gọi 2 `flow_character` song song thì lần 2 hỏng ("left-hand menu is not
+  showing", `waitForURL` timeout). Gọi trong lúc đang tạo video thì chờ việc đó xong chứ không báo lỗi BUSY nữa.
+- `flow_character` kiểm tên giọng trước khi vẽ (sai tên thì không tạo gì); trước đây sai tên giọng làm mất nhân vật vì chưa bấm
+  "Done". Giọng của Flow: Achernar, Achird, Algenib, Algieba, Alnilam, Aoede, Autonoe, Callirrhoe, Charon, Despina, Enceladus,
+  Erinome, Fenrir, Gacrux, Iapetus (Leda, Kore, Puck… chỉ có ở AI Studio). `flow_character_edit` nhận thêm `voice` để gán/đổi
+  giọng cho nhân vật có sẵn (bản vá `[AIOS]` trong `vendor/flow-mcp/src/flow.ts`, hàm `pickVoice`).
+- Menu trái không hiện khi Flow đang ở trang con (`/character/<id>`, `/edit/<id>`): flow-mcp quay về trang dự án rồi bấm lại.
+- **Giọng custom cho nhân vật** (04/12): `flow_character` / `flow_character_edit` nhận `voice_style` (mô tả cách nói, tiếng
+  Anh), `voice_sample` (câu nghe thử ≤120 ký tự). Flow tạo giọng mới từ giọng gốc `voice` qua "Customize performance" →
+  "Save new voice" → "Add to character", miễn phí, lưu trong danh sách giọng của dự án. Flow luôn đặt tên "<Giọng gốc> custom"
+  (bỏ qua `voice_name` gõ vào); công cụ trả về tên thật đã lưu. Tên giọng gốc không còn khớp nhầm giọng custom ("Achernar" ≠
+  "Achernar custom").
+- `flow_download` nhận `project` là đường dẫn tuyệt đối (như `flow_generate` trả về) mà không tạo thư mục `_Users_…` nữa.
+- Tab Flow bị đóng giữa chừng (04/12, 2 lần, nhiều khả năng do đóng tay): việc báo "Target page, context or browser has been
+  closed" dù clip đã dựng xong trên Flow. Không tạo lại: mở lại dự án rồi `flow_download` tên cảnh.
 - Cập nhật flow-mcp: `git pull` trong `vendor/flow-mcp` (giữ các chỗ `[AIOS]`), `npm install && npm run build`, ghi commit vào `UPSTREAM_COMMIT`,
   rồi Cài đặt › Google Flow › Khởi động lại.

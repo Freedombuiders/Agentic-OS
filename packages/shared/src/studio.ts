@@ -197,7 +197,7 @@ export const studioJobCreateSchema = z.object({
   templateRefs: z.array(studioTemplateRefSchema).min(1, 'Chọn ít nhất một mẫu').max(12, 'Tối đa 12 mẫu một lần'),
   title: z.string().trim().min(1, 'Nhập tên video').max(200),
   /** Nội dung thô hoặc kịch bản đã chia ô. Với edit: yêu cầu thêm cho bản edit (có thể trống). */
-  content: z.string().trim().max(4000).default(''),
+  content: z.string().trim().max(20000).default(''),
   durationS: z.number().int().min(3).max(600).default(30),
   ratio: studioRatioSchema.default('9:16'),
   audio: studioAudioSchema.default({ music: 'auto', voice: 'auto', sfx: true }),

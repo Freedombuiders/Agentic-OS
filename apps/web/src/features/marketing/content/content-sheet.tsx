@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Copy, ExternalLink } from 'lucide-react'
+import { Copy, ExternalLink, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy, type ContentUpdateInput,
@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { marketingI18n } from '@/i18n/marketing'
-import { contentStatusLabel, fmtEr, fmtInt, fmtShort, useContentDelete, useContentPatch } from './content-api'
+import { contentStatusLabel, fmtEr, fmtInt, fmtShort, useContentAnalyze, useContentDelete, useContentPatch } from './content-api'
 
 const NONE = '__none'
 interface Form {
@@ -62,6 +62,7 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
   const [f, setF] = useState<Form | null>(null)
   const [confirm, setConfirm] = useState(false)
   const patch = useContentPatch()
+  const analyze = useContentAnalyze()
   const del = useContentDelete()
   const [seen, setSeen] = useState<string | null>(null)
   const sig = item ? `${item.id}|${item.updatedAt}` : null
@@ -91,6 +92,17 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
     if (!item) return
     patch.mutate({ id: item.id, body: body() }, { onSuccess: () => toast.success(t('common.saved')), onError: (e: Error) => toast.error(e.message) })
   }
+  const runAnalyze = () => {
+    if (!item) return
+    analyze.mutate(item.id, {
+      onSuccess: (res) => {
+        setSeen(`${res.item.id}|${res.item.updatedAt}`)
+        setF(toForm(res.item))
+        toast.success(t(res.updated ? 'contentSheet.analyzedToast' : 'contentSheet.analyzedNoChange'))
+      },
+      onError: (e: Error) => toast.error(e.message),
+    })
+  }
   const remove = () => {
     if (!item) return
     del.mutate(item.id, { onSuccess: () => { toast.success(t('contentSheet.deletedToast')); setConfirm(false); onClose() }, onError: (e: Error) => toast.error(e.message) })
@@ -119,6 +131,12 @@ export function ContentSheet({ item, taxonomy, onClose }: { item: ContentItem | 
                   </Select>
                 </Field>
                 <Field id="c-hook" name={t('contentSheet.field.hook')}><Textarea id="c-hook" rows={2} value={f.hook} onChange={(e) => set('hook', e.target.value)} /></Field>
+                <div className="flex items-center justify-end">
+                  <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs" disabled={analyze.isPending} onClick={runAnalyze}>
+                    {analyze.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+                    {t(analyze.isPending ? 'contentSheet.analyzing' : 'contentSheet.analyzeBtn')}
+                  </Button>
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <CodeSelect id="c-ht" name={t('contentSheet.field.hookType')} value={f.hookType} map={taxonomy?.hookTypes} onChange={(v) => set('hookType', v)} />
                   <CodeSelect id="c-fm" name={t('contentSheet.field.formula')} value={f.formula} map={taxonomy?.formulas} onChange={(v) => set('formula', v)} />

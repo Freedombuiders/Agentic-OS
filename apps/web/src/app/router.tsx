@@ -12,12 +12,15 @@ import { MissionControlPage } from '@/features/mission-control/mission-control-p
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { BrainPage } from '@/features/brain/brain-page'
+import { BluewindPage } from '@/features/bluewind/bluewind-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
 import { ProductsPage } from '@/features/products/products-page'
 import { ContentPage } from '@/features/marketing/content-page'
 import { SocialPage } from '@/features/marketing/social-page'
 import { AdsPage } from '@/features/marketing/ads-page'
+import { ChannelsPage } from '@/features/channels/channels-page'
+import { ChannelProfilePage } from '@/features/channels/channel-profile-page'
 import { MarketingChannelsPage } from '@/features/marketing/channels-page'
 import { MarketingSetupPage } from '@/features/marketing/workspace/setup-page'
 import { VideoPreparationPage } from '@/features/marketing/workspace/video-page'
@@ -63,6 +66,8 @@ export const router = createBrowserRouter([
       { path: 'templates', element: <Navigate to="/?tab=templates" replace /> },
       { path: 'templates/:id', element: <TemplateRedirect /> },
       { path: 'bot-city', element: <BotCityPage /> },
+      { path: 'channels', element: <ChannelsPage /> },
+      { path: 'channels/:id', element: <ChannelProfilePage /> },
       { path: 'approvals', element: <ApprovalsPage /> },
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:id', element: <RunDetailPage /> },
@@ -77,6 +82,7 @@ export const router = createBrowserRouter([
       { path: 'growth', element: <Navigate to="/crm" replace /> },
       { path: 'dream', element: <DreamRedirect /> },
       { path: 'studio', element: <StudioPage /> },
+      { path: 'bluewind', element: <BluewindPage /> },
       { path: 'brain', element: <BrainPage /> },
       { path: 'business', element: <BusinessRedirect /> },
       { path: 'products', element: <ProductsPage /> },
@@ -116,7 +122,8 @@ export const router = createBrowserRouter([
       { path: 'marketing/ads', element: <AdsPage /> },
       { path: 'marketing/learn', element: <LearnPage /> },
       { path: 'marketing/channels', element: <MarketingChannelsPage /> },
-      { path: 'marketing/setup', element: <MarketingSetupPage /> },
+      { path: 'brands', element: <MarketingSetupPage /> },
+      { path: 'marketing/setup', element: <PrefixRedirect to="/brands" /> },
       { path: 'marketing/video', element: <VideoPreparationPage /> },
       { path: 'genbot', element: <GenbotWorkspacePage /> },
       { path: 'connections', element: <ConnectionsPage /> },

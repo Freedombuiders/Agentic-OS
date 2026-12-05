@@ -42,23 +42,40 @@ Bot làm việc qua MCP "aios": `kane_guide`, `kane_job_get`, `kane_job_update`,
 | PATCH / DELETE | `/hypotheses/:id` | → `KaneHypothesis` |
 | POST | `/hypotheses/:id/send-to-lessons` | → `KaneHypothesis` (ghi note vào sổ bài học, lưu `lessonPath`) |
 | POST | `/formats/:id/ideas` | → `AgentTask` (giao `kane-ideas` cho bot Chiến lược, chỉ format này) |
-| GET | `/ideas?status=&formatId=` | → `KaneIdea[]` (hạng tăng dần, chưa chấm xuống cuối, mới trước) |
+| GET | `/ideas?status=&formatId=&brandId=&channelId=` | → `KaneIdea[]` (hạng tăng dần, chưa chấm xuống cuối, mới trước; ý tưởng mang `brandId` và `channelIds` đích) |
 | POST | `/ideas` | `KaneIdeaCreate` → `KaneIdea` |
 | PATCH | `/ideas/:id` | `kaneIdeaPatchSchema` → `KaneIdea` |
-| POST | `/ideas/generate` | → `AgentTask` (giao `kane-ideas` cho mọi format đã xác nhận; chưa có thì dùng format đang theo dõi; không có format nào thì 409) |
+| POST | `/ideas/generate` | `{brandId?, channelIds?, count?}` → `AgentTask`. Có kênh/brand: `dispatchChannelIdeas` (mỗi kênh `count` ý tưởng, mặc định 3, tin nhắn kèm hồ sơ từng kênh; 409 nếu kênh không có brand hoặc thuộc nhiều brand). Không có: giao cho mọi format đã xác nhận (chưa có thì format đang theo dõi; không có format nào thì 409) |
 | POST | `/formats/discover` | `{videoIds?, minRatio? (3), limit? (20)}` → `AgentTask` (giao `kane-formats` cho bot Chiến lược) |
 | GET | `/tasks?kind=kane-formats\|kane-ideas` | → `AgentTask[]` (việc mới nhất, giao diện hỏi lại mỗi 10 giây khi `sent`) |
 | GET | `/health` | → `{roles: Record<vai, {ok, error?, botId?}>}` (vai nào chưa có bot dùng được) |
 | GET | `/board` | → `KaneBoard` |
-| POST | `/jobs/dispatch` | `KaneDispatch` → `{ jobs: KaneJob[], errors: string[] }` |
-| GET / PATCH | `/jobs/:id` | `kaneJobPatchSchema` → `KaneJob` |
-| POST | `/jobs/:id/approve` | → `KaneJob` (review → approved; `scheduledAt` mặc định là `publishTime` hôm nay hoặc mai) |
-| POST | `/jobs/:id/redo` | `{message}` → `KaneJob` (nhắn tiếp luồng bot, stage → working) |
-| POST | `/jobs/:id/publish` | → `KaneJob` (giao `kane-publish` cho bot Đăng & Đo với các nền tảng đã chọn) |
-| PUT | `/jobs/:id/publications/:platform` | `KanePublicationInput` → `KaneJob` |
+| POST | `/jobs/dispatch` | `KaneDispatch` (bắt buộc `brandId` có trong Brain và `channelIds` thuộc brand đó, sai thì 409) → `{ jobs: KaneJob[], errors: string[] }` |
+| GET / PATCH | `/jobs/:id` | `kaneJobPatchSchema` → `KaneJob`. `stage` chỉ nhận review→approved, approved→review, (chưa ranked)→discarded, published→ranked kèm `tier`; bước khác 409 |
+| GET | `/jobs/:id/bundle` | → `KaneBundle` (gói bối cảnh đã đóng băng; việc cũ chưa có thì dựng và lưu) |
+| POST | `/jobs/:id/approve` | → `KaneJob` (review → approved: cần script khác rỗng và `steps.video` là `off`/`done`; ghi mã băm, người duyệt; xếp khung giờ từng kênh) |
+| POST | `/jobs/bulk-approve`, `/jobs/bulk-discard` | `{ids}` → `{ jobs, errors }` (từng việc riêng, việc lỗi vào `errors`) |
+| POST | `/jobs/:id/redo` | `{message}` → `KaneJob` (nhắn tiếp luồng bot, stage → working, bỏ duyệt) |
+| POST | `/jobs/:id/publish` | → `KaneJob` (giao `kane-publish` cho bot Đăng & Đo với các kênh chưa đăng; từ chối nếu mã băm không còn khớp lần duyệt) |
+| POST | `/jobs/:id/remix` | `{channelIds, note?}` → `KaneIdea[]` (một ý tưởng `shortlist`, tiêu đề "Remix: …", cùng format/ý đồ, mang các kênh đã chọn của cùng brand) |
+| PUT | `/jobs/:id/channels/:channelId` | `KanePublicationInput` (hook, caption, slotAt, url, status, metrics…) → `KaneJob` |
+| PUT | `/jobs/:id/publications/:platform` | như trên, đường cũ: khớp kênh duy nhất của nền tảng đó, không có thì dòng `unassigned:<nền tảng>`, nhiều kênh thì 409 đòi `channelId` |
+| GET | `/calendar?from=&to=&brandId=&ownerId=` | → `KaneCalendar` (mỗi kênh có brand hoặc khung giờ một dòng; mục: đã đăng, đã xếp giờ, chờ duyệt, lỗi, bài đồng bộ, khung giờ trống; tối đa 62 ngày, mặc định 14 ngày từ hôm nay) |
+| GET | `/growth?brandId=&channelId=&days=7` | → `KaneGrowth` (bài ≥ 3× mức nền của chính kênh kèm kênh gợi ý nhân bài; bảng xếp hạng một dòng mỗi kênh) |
 | GET / PUT | `/settings` | `KaneSettings` |
 
 Lỗi trả `{ error: string }` tiếng Việt, cùng kiểu các route khác.
+
+Công cụ MCP "aios" của Kane: `kane_guide`, `job_bundle_get {jobId}` (bot gọi đầu tiên), `kane_job_get`, `kane_job_update`, `kane_variant_set {id, channelId, hook?, caption?}` (bản riêng từng kênh), `kane_publication_set {id, channelId | platform, …}` (ưu tiên `channelId`; `platform` chỉ cho việc một kênh mỗi nền tảng hoặc việc cũ), `kane_idea_create` (kèm `brandId`, `channelIds`), `kane_task_done {kind, taskId?, note?}` (có `taskId` thì đóng đúng việc đó), cùng nhóm format/GSB/giả thuyết.
+
+## Nhiều kênh: giao việc, gói bối cảnh, duyệt, khung giờ
+
+- **Giao việc** (`dispatchJobs`): bắt buộc `brandId` và `channelIds`. Server kiểm brand có trong hồ sơ Brain (`safeCatalog`) và mọi kênh thuộc `brand.channelIds`, sai thì 409. Không còn đường "bot tự chọn brand". Mỗi kênh một dòng `kane_publications` (khoá `(job_id, channel_id)`, nền tảng lấy từ `mkt_channels.platform`; `zalo`/`other` bị bỏ qua). Việc cũ giữ kênh giả `unassigned:<nền tảng>`. `videoMode` mặc định = của hồ sơ kênh đầu tiên, nếu trống thì theo lệnh giao. Brand và kênh cũng được lưu vào ý tưởng. `job.platforms` suy từ kênh, `job.ownerId` = người phụ trách của kênh đầu.
+- **Gói bối cảnh** (`kane/bundle.ts`): dựng lúc giao rồi đóng băng vào `kane_jobs.bundle_json` / `bundle_at` (sha256). Lớp ưu tiên brand > kênh (hồ sơ kênh + nhân vật/diện mạo/giọng + mức nền) > bài học (giả thuyết `da-kiem-chung` của format, công thức thắng từ audit nội dung của kênh) > format (nhịp, video Gold) > đề bài. Thiếu chủ đề, nhân vật, audit… vào `warnings`. Bot đọc bằng `job_bundle_get`; lời giao việc produce/review/publish/redo đều bảo gọi nó trước và viết bản riêng từng kênh bằng `kane_variant_set`.
+- **Duyệt gắn bản sửa**: duyệt ghi `approved_hash` = sha256(script + `assetUrl` + các cặp `channelId|hook|caption` đã sắp xếp), `approved_by` (người đăng nhập, mặc định `owner`), `approved_at`, `approved_auto` (1 khi nhánh tự duyệt của `finalize` duyệt). Sửa script, thành phẩm, hook hoặc caption khi việc đang `approved` thì bỏ duyệt, về `review`, ghi sự kiện "Đã sửa sau khi duyệt, cần duyệt lại". `publishJob` và lịch từ chối khi mã băm không còn khớp (việc về `review`). Việc đã đăng một phần mà nội dung kênh chưa đăng bị sửa thì bỏ duyệt (vẫn `published`) và duyệt lại bằng `/approve`.
+- **Khung giờ**: khi duyệt, mỗi publication `pending` chưa có `slotAt` nhận khung kế tiếp của kênh (`nextSlots(profile.slots, now, …)`) chưa bị bài khác của cùng kênh chiếm; kênh không có khung dùng `publishTime`. `job.scheduledAt` = khung sớm nhất. Bỏ duyệt xoá khung chưa đăng.
+- **Lịch tự đăng** theo từng publication: việc `approved`/`published`, publication `pending`, `slot_at` ≤ bây giờ, `tries` < 3, `next_try_at` rỗng hoặc đã qua. Gom theo việc, gọi `publishJob(ctx, id, deps, channelIds)` cho đúng các kênh đó. Giao xong đặt `next_try_at` = mốc xa ("chờ bot báo", không giao lại); lỗi thì `tries + 1`, `next_try_at` = +30 phút. Bot báo `posted` thì xoá mốc; báo `failed` thì `tries + 1` và thử lại sau 30 phút. Nhánh tự duyệt: kênh không có khung giờ riêng đăng ngay, kênh có khung chờ lịch.
+- **Số đo và hạng theo kênh**: `composioViews` khớp `mkt_posts` (Facebook, Instagram, YouTube) theo link hoặc mã bài, ưu tiên đúng kênh, và lưu `external_id` lên publication. Mức nền của kênh (`kane/ranking.ts`) = trung vị d7 của 30 bài Kane đã đăng gần nhất của kênh (≥ 5), nếu chưa đủ thì trung vị lượt xem mốc `7d` của bài đồng bộ (≥ 5), không thì không có hạng. Mỗi publication có d7 nhận `ratio` và `tier` (`tierFromRatio`: Gold ≥ 3×, Bronze < 1×). Hạng việc = hạng tốt nhất, `ratio` = lớn nhất; việc thành `ranked` khi không còn publication `pending` và mọi bài đã đăng đều có d7 và hạng (hoặc chủ chọn hạng).
 
 ## Khởi động chuỗi: từ Dream 100 đến ý tưởng
 
@@ -74,17 +91,18 @@ Chuỗi không bị kẹt ở bước tạo format tay:
 - Mỗi ý tưởng được giao thành một việc ở `working`, ý tưởng chuyển sang `assigned`. Server gửi `kane-produce` cho bot Biên kịch.
 - Bot báo `kane_job_update {step:'write', stepState:'done'}`. Nếu bước kiểm duyệt bật và có bot Kiểm duyệt riêng, server giao `kane-review`. Nếu không, bot viết tự chấm theo skill review.
 - Điểm dưới `reviewMinScore`: bot viết lại, tối đa `maxRewrites` lần. Quá số lần thì vẫn chuyển `review`, kèm cờ điểm thấp.
-- `finished:true`: nếu `after=auto`, `settings.autoPublish` bật, điểm ≥ `autoMinScore` và format `confirmed` thì chuyển `approved` và tự giao `kane-publish`. Ngược lại chuyển `review`.
+- `finished:true`: nếu `after=auto`, `settings.autoPublish` bật, điểm ≥ `autoMinScore` và format `confirmed` thì tự duyệt (cần script khác rỗng và video xong, ghi `approved_auto`), chuyển `approved` rồi giao `kane-publish` cho kênh không có khung giờ riêng. Ngược lại chuyển `review`.
 - Có ít nhất một publication `posted` thì chuyển `published`, ghi `publishedAt`.
-- Mọi publication đã đăng có số `d7` thì tính tổng d7 so với mức nền = trung vị tổng d7 của các bài đã xếp hạng (cần ≥ 5 bài). Gold khi ≥ 5×, Bronze khi < trung vị, còn lại Silver. Chuyển `ranked`. Chưa đủ 5 bài thì chủ tự chọn hạng.
+- Mỗi publication đã đăng có số `d7` được so với mức nền của chính kênh đó (xem mục Nhiều kênh). Mọi bài đã đăng có hạng và không còn kênh chờ đăng thì chuyển `ranked`. Kênh chưa đủ dữ liệu làm mức nền thì chủ tự chọn hạng.
 - Lịch (`kane/schedule.ts`, chạy mỗi phút):
-  - Tự đăng: việc `approved` có `scheduledAt` ≤ bây giờ và chưa có `kane-publish` thì server tự giao bot Đăng & Đo. Lỗi thì ghi vào dòng sự kiện, thử lại sau 30 phút, tối đa 3 lần (cột `publish_tries`, `publish_error_at`), hết 3 lần thì chờ chủ bấm "Đăng ngay". Việc không có `scheduledAt` không bao giờ tự đăng.
-  - Số đo: bài đã đăng tới mốc 24h, 72h, 7 ngày kể từ `postedAt` mà thiếu `h24`/`h72`/`d7` thì server tìm trong số đo Composio đã đồng bộ (`mkt_post_metrics`, chỉ Facebook, khớp theo link hoặc mã bài). Có số thì ghi như bot ghi (chạy luôn luật xếp hạng). Không có thì nhắc bot Đăng & Đo trong luồng `kane-publish`, mỗi mốc nhắc đúng một lần (cột `h24_asked_at`, `h72_asked_at`, `d7_asked_at`). Bot trả lời bằng `kane_publication_set`.
+  - Tự đăng: theo từng kênh, xem mục Nhiều kênh. Lỗi ghi vào dòng sự kiện, thử lại sau 30 phút, tối đa 3 lần mỗi kênh (cột `tries`, `next_try_at` của publication), hết 3 lần thì chờ chủ bấm "Đăng ngay". Publication không có `slot_at` không bao giờ tự đăng.
+  - Số đo: bài đã đăng tới mốc 24h, 72h, 7 ngày kể từ `postedAt` mà thiếu `h24`/`h72`/`d7` thì server tìm trong số đo Composio đã đồng bộ (`mkt_post_metrics`, Facebook/Instagram/YouTube, khớp theo link hoặc mã bài). Có số thì ghi như bot ghi (chạy luôn luật xếp hạng). Không có thì nhắc bot Đăng & Đo trong luồng `kane-publish`, mỗi mốc nhắc đúng một lần (cột `h24_asked_at`, `h72_asked_at`, `d7_asked_at`). Bot trả lời bằng `kane_publication_set`.
   - Khi một việc thành `ranked` (tự tính hoặc chủ chọn hạng) và có format, server ghi một dòng "bài của mình" vào bảng Gold/Silver/Bronze của format (`video_id = own:<jobId>`, mỗi việc một dòng, hạng đổi thì cập nhật) rồi tính lại ngưỡng format.
 
 ## Video của việc sản xuất (kane/video.ts)
 
 Bot viết chỉ viết kịch bản. Khi bài đạt kiểm duyệt (bot Kiểm duyệt riêng chấm đạt, bot tự chấm đạt, hoặc tắt kiểm duyệt và viết xong), AIOS tự tạo việc Video Studio (`studio_jobs`, `source {kind:"kane-job", ref:<jobId>}`, nội dung = `script`), lưu `kane_jobs.studio_job_id` (migration 039) và đặt `steps.video = doing`.
+- Kịch bản đưa nguyên cho Video Studio (giới hạn nội dung 20000 ký tự; dài hơn thì cắt và ghi chú gọi `kane_job_get`). Mặc định của kênh đầu tiên: `templateRef`, `aspect` (khi Studio hỗ trợ), nhân vật (`personaId`), ngôn ngữ; diện mạo và giọng ghi vào lời dặn bot. Mẫu của kênh không dùng được cho loại video thì rơi về mẫu AIOS chọn.
 - Loại video theo `videoMode`: `studio`→motion, `flow`→flow, `viral`→viral, `ghost`/`self-shot`→Talking Head Editor (cần footage). Mẫu: AIOS chọn mẫu đầu danh sách của loại đó (Flow: mẫu không đòi đầu vào bắt buộc); chủ đổi bằng `templateRef`.
 - Tự quay / ghost: `waitingFor = "Chờ chủ tải footage tự quay"`, thẻ Video ở trang việc có nút tải footage (`POST /jobs/:id/footage?name=…`, thân là file thô) → tạo việc ghost.
 - `POST /jobs/:id/video {kind?, templateRef?}`: dựng / dựng lại (việc studio cũ còn chạy bị huỷ).

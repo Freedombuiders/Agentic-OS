@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Bot, BookOpen, FolderOpen, Plus, Search, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { BRAIN_PATHS, PRODUCT_BOT_STATUSES, PRODUCT_STATUSES, type ProductStatus, type ProductSummary } from '@aios/shared'
@@ -17,10 +18,11 @@ import { CreateProductDialog } from './create-product-dialog'
 import { KnowledgeDialog } from './knowledge-dialog'
 import { ProductSheet } from './product-sheet'
 import { ProductCover } from './product-cover'
-import { discountPct, errMsg, fmtVnd, productsApi, useProducts } from './products-api'
+import { discountPct, errMsg, fmtPrice, productsApi, useProducts } from './products-api'
+import { BrandFilter, useBrandNames } from './product-brand'
 import { StatusBadge, statusLabel } from './status-badge'
 
-function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
+function ProductCard({ p, onOpen, brandName }: { p: ProductSummary; onOpen: () => void; brandName: string | null }) {
   const locale = useLocale()
   const t = productsI18n.useT()
   const inBot = PRODUCT_BOT_STATUSES.includes(p.trangThai)
@@ -46,11 +48,15 @@ function ProductCard({ p, onOpen }: { p: ProductSummary; onOpen: () => void }) {
         </div>
         {p.gia !== null ? (
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-lg font-semibold text-foreground">{fmtVnd(p.gia, locale)}{p.donVi ? `/${p.donVi}` : ''}</span>
-            {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm text-muted-foreground line-through">{fmtVnd(p.giaGoc, locale)}</span> : null}
+            <span className="text-lg font-semibold text-foreground">{fmtPrice(p.gia, p.tienTe, locale)}{p.donVi ? `/${p.donVi}` : ''}</span>
+            {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm text-muted-foreground line-through">{fmtPrice(p.giaGoc, p.tienTe, locale)}</span> : null}
             {pct > 0 ? <Badge className="h-4 px-1.5 text-[11px]">-{pct}%</Badge> : null}
           </p>
         ) : null}
+        <p className="flex flex-wrap items-center gap-1 text-xs">
+          {brandName ? <Badge variant="secondary">{brandName}</Badge> : <Badge variant="outline" className="border-warn-border bg-warn text-warn-foreground">{t('products.brand.none')}</Badge>}
+          {p.cuaHang.map((sh) => <Badge key={sh.ten} variant="outline" className="font-normal">{sh.ten}</Badge>)}
+        </p>
         {p.moTaNgan ? <p className="line-clamp-2 text-sm text-muted-foreground">{p.moTaNgan}</p> : null}
         {p.doiTuong ? <p className="line-clamp-1 text-xs text-muted-foreground">{t('products.card.for', { audience: p.doiTuong })}</p> : null}
         <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
@@ -69,6 +75,10 @@ export function ProductsPage() {
   const [loai, setLoai] = useState('all')
   const [status, setStatus] = useState<'all' | ProductStatus>('all')
   const [search, setSearch] = useState('')
+  const [params, setParams] = useSearchParams()
+  const brand = params.get('brand') ?? ''
+  const setBrand = (v: string) => setParams((prev) => { const n = new URLSearchParams(prev); if (v) n.set('brand', v); else n.delete('brand'); return n }, { replace: true })
+  const brandNames = useBrandNames()
   const [createOpen, setCreateOpen] = useState(false)
   const [knowledgeOpen, setKnowledgeOpen] = useState(false)
   const [slug, setSlug] = useState<string | null>(null)
@@ -90,12 +100,13 @@ export function ProductsPage() {
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase()
     return products.filter((p) => {
+      if (brand === 'none' ? p.brandId : brand && p.brandId !== brand) return false
       if (loai !== 'all' && p.loai !== loai) return false
       if (status !== 'all' && p.trangThai !== status) return false
       if (!s) return true
       return [p.ten, p.moTaNgan ?? '', ...p.tags].some((x) => x.toLowerCase().includes(s))
     })
-  }, [products, loai, status, search])
+  }, [products, loai, status, search, brand])
 
   const openFolder = async () => {
     try { await productsApi.open() } catch (e) { toast.error(errMsg(e)) }
@@ -147,6 +158,7 @@ export function ProductsPage() {
               <button key={k} type="button" onClick={() => setLoai(k)} className={seg(loai === k)}>{v.nhanLoai} ({v.count})</button>
             ))}
           </div>
+          <BrandFilter value={brand} onChange={setBrand} />
           <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
             <SelectTrigger className="h-8 w-40 bg-card text-[13px]"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -182,7 +194,7 @@ export function ProductsPage() {
           <p className="text-sm text-muted-foreground">{t('products.noMatch')}</p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} />)}
+            {filtered.map((p) => <ProductCard key={p.slug} p={p} onOpen={() => show(p.slug)} brandName={p.brandId ? brandNames.get(p.brandId) ?? p.brandId : null} />)}
           </div>
         )}
       </Page>

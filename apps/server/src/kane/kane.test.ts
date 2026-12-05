@@ -15,6 +15,7 @@ import { kaneRoutes } from './routes.js';
 import { seedKaneSkills } from './skills.js';
 import { tickKane } from './feature.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
+import { CH, DISPATCH_CHANNELS, seedBrand, setProfile } from './kane.testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -41,6 +42,7 @@ beforeEach(() => {
   calls = [];
   n = 0;
   deps = { fetch: mockFetch(), cipher };
+  seedBrand(kit.ctx);
 });
 afterEach(() => kit.cleanup());
 
@@ -60,7 +62,7 @@ async function newIdea(over: Record<string, unknown> = {}) {
   expect(r.status).toBe(201);
   return r.json as { id: number };
 }
-const DISPATCH = { steps: { write: true, review: true, video: true }, videoMode: 'studio', after: 'review', platforms: ['youtube', 'facebook'] };
+const DISPATCH = { steps: { write: true, review: true, video: true }, videoMode: 'studio', after: 'review', brandId: 'brand-1', channelIds: DISPATCH_CHANNELS };
 
 async function dispatchOne(over: Record<string, unknown> = {}, ideaOver: Record<string, unknown> = {}) {
   const f = await newFormat();
@@ -162,12 +164,12 @@ describe('giao việc cho GenBot', () => {
     addBot('w1');
     const f = await newFormat({ skill: 'mkt-kane-reels-untold-stories' });
     const idea = await newIdea({ formatId: f.id, eov: 'aha', angle: 'time', lastDab: 'Chốt', hypothesis: 'H1', summary: 'Tóm tắt ý' });
-    const r = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], ...DISPATCH, brandId: 'brand-1' });
+    const r = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], ...DISPATCH });
     expect(r.status).toBe(200);
     expect(r.json.errors).toEqual([]);
     const job = r.json.jobs[0];
     expect(kaneJobSchema.safeParse(job).success).toBe(true);
-    expect(job).toMatchObject({ stage: 'working', skill: 'mkt-kane-reels-untold-stories', media: 'short', brandId: 'brand-1', botName: 'Bot w1', steps: { write: 'todo', review: 'todo', video: 'todo' }, formatName: 'Jenga tension' });
+    expect(job).toMatchObject({ stage: 'working', skill: 'mkt-kane-reels-untold-stories', media: 'short', brandId: 'brand-1', channelIds: DISPATCH_CHANNELS, platforms: ['youtube', 'facebook'], botName: 'Bot w1', steps: { write: 'todo', review: 'todo', video: 'todo' }, formatName: 'Jenga tension' });
     expect(job.agentTaskId).toBeTruthy();
     expect((await api('GET', '/ideas?status=assigned')).json.map((i: { id: number }) => i.id)).toEqual([idea.id]);
 
@@ -176,7 +178,9 @@ describe('giao việc cho GenBot', () => {
     expect(msg).toContain(job.id);
     expect(msg).toContain('kane_guide');
     expect(msg).toContain('kane_job_get');
-    expect(msg).toContain('video_context');
+    expect(msg).toContain('job_bundle_get');
+    expect(msg).toContain('kane_variant_set');
+    expect(msg).not.toContain('marketing_workspace');
     expect(msg).toContain(`${KANE_BRAIN_DIR}/mkt-kane-reels-untold-stories/SKILL.md`);
     expect(msg).toContain('kane_job_update');
     expect(msg).toContain('KHÔNG dựng video');
@@ -287,28 +291,29 @@ describe('luật chuyển cột', () => {
     const base = { steps: { write: true, review: true, video: false }, after: 'auto' };
 
     const a = await dispatchOne(base);
-    const ja = await applyBotUpdate(kit.ctx, { id: a.job.id, step: 'review', stepState: 'done', score: score(90), finished: true }, deps);
+    const ja = await applyBotUpdate(kit.ctx, { id: a.job.id, script: '# KB', step: 'review', stepState: 'done', score: score(90), finished: true }, deps);
     expect(ja.stage).toBe('approved');
     expect(ja.scheduledAt).toBeTruthy();
     expect(ja.publications.map((p) => p.platform)).toEqual(['youtube', 'facebook']);
+    expect(ja.approval).toMatchObject({ auto: true, by: 'tự động' });
     expect(calls.at(-1)!.url).toContain('gb-p1');
     expect(calls.at(-1)!.body.message).toContain('kane_publication_set');
     expect(kit.ctx.db.prepare("SELECT kind FROM agent_tasks WHERE kind='kane-publish'").all()).toHaveLength(1);
 
     // điểm 75 < 80
     const b = await dispatchOne(base);
-    expect((await applyBotUpdate(kit.ctx, { id: b.job.id, step: 'review', stepState: 'done', score: score(75), finished: true }, deps)).stage).toBe('review');
+    expect((await applyBotUpdate(kit.ctx, { id: b.job.id, script: '# KB', step: 'review', stepState: 'done', score: score(75), finished: true }, deps)).stage).toBe('review');
 
     // format không phải confirmed
     const f = await newFormat({ status: 'watching', name: 'Đang theo dõi' });
     const idea = await newIdea({ formatId: f.id });
     const rc = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], ...DISPATCH, ...base });
-    expect((await applyBotUpdate(kit.ctx, { id: rc.json.jobs[0].id, step: 'review', stepState: 'done', score: score(95), finished: true }, deps)).stage).toBe('review');
+    expect((await applyBotUpdate(kit.ctx, { id: rc.json.jobs[0].id, script: '# KB', step: 'review', stepState: 'done', score: score(95), finished: true }, deps)).stage).toBe('review');
 
     // autoPublish tắt
     setSettings({ autoPublish: false });
     const d = await dispatchOne(base);
-    expect((await applyBotUpdate(kit.ctx, { id: d.job.id, step: 'review', stepState: 'done', score: score(99), finished: true }, deps)).stage).toBe('review');
+    expect((await applyBotUpdate(kit.ctx, { id: d.job.id, script: '# KB', step: 'review', stepState: 'done', score: score(99), finished: true }, deps)).stage).toBe('review');
   });
 
   it('duyệt tay: approve chỉ từ review, đặt giờ mặc định; redo nhắn lại luồng bot và về working', async () => {
@@ -337,7 +342,7 @@ describe('luật chuyển cột', () => {
     addBot('w1');
     const { job } = await dispatchOne({ steps: { write: true, review: false, video: false } });
     expect((await api('POST', `/jobs/${job.id}/publish`)).status).toBe(409);
-    await applyBotUpdate(kit.ctx, { id: job.id, step: 'write', stepState: 'done' }, deps);
+    await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
     await api('POST', `/jobs/${job.id}/approve`);
     kit.ctx.db.prepare("UPDATE bots SET paused = 1").run();
     const r = await api('POST', `/jobs/${job.id}/publish`);
@@ -347,10 +352,11 @@ describe('luật chuyển cột', () => {
 });
 
 describe('đăng, URL và xếp hạng', () => {
+  const chan = (ps: string[]) => ps.map((p) => ({ youtube: CH.yt, facebook: CH.fb, tiktok: CH.tt, instagram: CH.ig })[p as 'youtube']);
   async function approvedJob(platforms = ['youtube', 'facebook']) {
     addBot('w1');
-    const { job } = await dispatchOne({ steps: { write: true, review: false, video: false }, platforms });
-    await applyBotUpdate(kit.ctx, { id: job.id, step: 'write', stepState: 'done' }, deps);
+    const { job } = await dispatchOne({ steps: { write: true, review: false, video: false }, channelIds: chan(platforms) });
+    await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
     expect((await api('POST', `/jobs/${job.id}/approve`)).status).toBe(200);
     return job.id;
   }
@@ -375,35 +381,36 @@ describe('đăng, URL và xếp hạng', () => {
     expect((await api('PUT', `/jobs/${id}/publications/youtube`, { status: 'posted', url: null })).status).toBe(400);
   });
 
-  it('ranked: ≥5 bài đã xếp hạng → tính Gold/Silver/Bronze theo tổng d7; chưa đủ 5 thì chủ tự chọn hạng', async () => {
+  it('ranked: hạng theo mức nền của chính kênh (≥5 bài d7 gần nhất); chưa đủ thì chủ tự chọn hạng', async () => {
     const id = await approvedJob(['youtube', 'tiktok']);
     await api('PUT', `/jobs/${id}/publications/youtube`, { url: 'https://y/1', metrics: { d7: 100 } });
     await api('PUT', `/jobs/${id}/publications/tiktok`, { url: 'https://t/1' });
     expect(getJob(kit.ctx, id).stage).toBe('published');
-    // đủ d7 nhưng chưa có 5 bài xếp hạng → vẫn published
+    // đủ d7 nhưng kênh chưa có đủ 5 bài làm mức nền → vẫn published, chưa có hạng
     const done = await api('PUT', `/jobs/${id}/publications/tiktok`, { metrics: { d7: 50 } });
     expect(done.json.stage).toBe('published');
+    expect(done.json.publications.every((p: any) => p.tier === null)).toBe(true);
     // chủ tự chọn hạng khi chưa đủ mức nền
     expect((await api('PATCH', `/jobs/${id}`, { tier: 'silver', ratio: 1.2 })).json).toMatchObject({ stage: 'ranked', tier: 'silver' });
 
-    // thêm 4 bài ranked nữa (tổng d7 100, 200, 300, 400 + bài 150 ở trên) → trung vị 200
-    const mk = (jid: string, d7: number) => {
+    // kênh YouTube có thêm 4 bài đã đăng (d7 200, 300, 400, 500) + bài 100 ở trên → trung vị 300; bài mới d7 1000 → ×3.33 Gold
+    const mk = (jid: string, d7: number, channel = CH.yt) => {
       const at = new Date().toISOString();
       kit.ctx.db.prepare("INSERT INTO kane_jobs (id,title,media,stage,tier,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(jid, jid, 'short', 'ranked', 'silver', at, at);
-      kit.ctx.db.prepare("INSERT INTO kane_publications (job_id,platform,status,url,d7) VALUES (?,?,?,?,?)").run(jid, 'youtube', 'posted', 'https://y', d7);
+      kit.ctx.db.prepare("INSERT INTO kane_publications (job_id,channel_id,platform,status,url,d7,posted_at) VALUES (?,?,?,?,?,?,?)").run(jid, channel, channel.split(':')[0], 'posted', 'https://y', d7, at);
     };
-    mk('kj_a', 100); mk('kj_b', 200); mk('kj_c', 300); mk('kj_d', 400);
-    // totals: 150 (id), 100, 200, 300, 400 → median 200
+    mk('kj_a', 200); mk('kj_b', 300); mk('kj_c', 400); mk('kj_d', 500);
     const gold = await approvedJobExtra();
     const r1 = await api('PUT', `/jobs/${gold}/publications/youtube`, { url: 'https://y/g', metrics: { d7: 1000 } });
-    expect(r1.json).toMatchObject({ stage: 'ranked', tier: 'gold', ratio: 5 });
+    expect(r1.json).toMatchObject({ stage: 'ranked', tier: 'gold', ratio: 3.33 });
+    expect(r1.json.publications[0]).toMatchObject({ tier: 'gold', ratio: 3.33 });
     const bronze = await approvedJobExtra();
     expect((await api('PUT', `/jobs/${bronze}/publications/youtube`, { url: 'https://y/b', metrics: { d7: 50 } })).json).toMatchObject({ stage: 'ranked', tier: 'bronze' });
   });
 
   async function approvedJobExtra(): Promise<string> {
-    const { job } = await dispatchOne({ steps: { write: true, review: false, video: false }, platforms: ['youtube'] });
-    await applyBotUpdate(kit.ctx, { id: job.id, step: 'write', stepState: 'done' }, deps);
+    const { job } = await dispatchOne({ steps: { write: true, review: false, video: false }, channelIds: [CH.yt] });
+    await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
     await api('POST', `/jobs/${job.id}/approve`);
     return job.id;
   }
@@ -411,7 +418,7 @@ describe('đăng, URL và xếp hạng', () => {
   it('bot ghi URL qua kane_publication_set đánh dấu auto và kết quả format thống kê theo hạng', async () => {
     const id = await approvedJob(['youtube']);
     const tool = TOOLS.find((t) => t.name === 'kane_publication_set')!;
-    const out = (await tool.run(kit.ctx, { id, platform: 'youtube', status: 'posted', url: 'https://y/bot' } as never)) as { job: { stage: string; publications: Array<{ auto: boolean }> } };
+    const out = (await tool.run(kit.ctx, { id, channelId: CH.yt, status: 'posted', url: 'https://y/bot' } as never)) as { job: { stage: string; publications: Array<{ auto: boolean }> } };
     expect(out.job.stage).toBe('published');
     expect(out.job.publications[0]!.auto).toBe(true);
     expect(setPublication(kit.ctx, id, 'youtube', { metrics: { d7: 10 } }, false).publications[0]).toMatchObject({ auto: true, metrics: { d7: 10 } });
@@ -423,7 +430,7 @@ describe('đăng, URL và xếp hạng', () => {
 describe('MCP kane_*', () => {
   it('có đủ công cụ và mô tả tiếng Việt; kane_idea_create ghi source bot, đọc qua API Dream không lỗi', async () => {
     const names = toolList().map((t) => t.name);
-    for (const k of ['kane_guide', 'kane_formats_list', 'kane_format_get', 'kane_format_upsert', 'kane_gsb_add', 'kane_hypothesis_add', 'kane_idea_create', 'kane_job_get', 'kane_job_update', 'kane_publication_set']) expect(names).toContain(k);
+    for (const k of ['kane_guide', 'kane_formats_list', 'kane_format_get', 'kane_format_upsert', 'kane_gsb_add', 'kane_hypothesis_add', 'kane_idea_create', 'kane_job_get', 'kane_job_update', 'kane_publication_set', 'kane_variant_set', 'job_bundle_get']) expect(names).toContain(k);
     const run = (name: string, args: unknown) => TOOLS.find((t) => t.name === name)!.run(kit.ctx, args as never);
 
     const f = (await run('kane_format_upsert', { name: 'Format bot', status: 'watching' })) as { id: string };

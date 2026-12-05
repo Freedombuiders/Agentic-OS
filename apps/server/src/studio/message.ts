@@ -36,7 +36,7 @@ function flowSteps(jobs: StudioJob[]): string[] {
   return [
     '1) mcp__aios__studio_job_get {id}: đầu vào chủ đưa (job.inputs: khoá → đường dẫn ảnh/clip hoặc chữ), nội dung thêm (content, note) và template.plan = kế hoạch chạy từng node của mẫu (công cụ flow-mcp + prompt gốc).',
     '2) mcp__flow__flow_status: đã đăng nhập Flow, có dự án mở, còn credit. Chưa sẵn sàng thì studio_job_update {id, status:"error", error:"<lý do>"} và dừng (anh mở Video Studio › Flow Studio › Kết nối).',
-    '   Có brandId: mcp__aios__video_context để lấy giọng văn/CTA. Có nhân vật nói: mcp__aios__flow_voice_presets trước khi viết cảnh.',
+    '   Có brandId: mcp__aios__video_context để lấy giọng văn/CTA; ảnh/B-roll của brand: mcp__aios__brand_assets {brandId}. Có nhân vật nói: mcp__aios__flow_voice_presets trước khi viết cảnh.',
     '3) NGAY khi bắt đầu: studio_job_update {id, status:"working", note:"đang tạo ảnh"}. Chạy các node theo đúng thứ tự trong plan: ảnh (Nano Banana, 0 credit) trước, gom các cảnh độc lập vào một lần flow_generate; flow_wait tới khi xong. Lưu bảng nX → file.',
     '4) Tạo xong ảnh: studio_job_update {id, status:"review", note:"<đường dẫn các ảnh>"} rồi hỏi anh duyệt ảnh trong chat TRƯỚC khi tạo video (video tốn credit Flow). Anh OK thì tạo các node video theo plan (max_credits giữ mặc định).',
     '5) Ghép: mcp__flow__flow_assemble các clip theo thứ tự node video (thêm nhạc/giọng nếu việc ghi). Xong: studio_job_update {id, status:"done", outputPath:<MP4>, note}.',
@@ -70,7 +70,7 @@ function ghostSteps(): string[] {
     `   Python của skill là venv ${GHOST_VENV} (Python 3.11, đủ numpy/opencv/whisper/google-genai): trước mọi lệnh chạy \`export PATH="${GHOST_VENV}/bin:$PATH"\` để python3 và whisper trỏ vào đó. Không pip install vào Python hệ thống.`,
     '1) mcp__aios__studio_job_get {id}: clip gốc (sourcePath), kiểu (templateRef + câu gọi kiểu), kịch bản (content, có thể trống), ngôn ngữ (lang), thư mục dự án (projectDir), yêu cầu thêm (note).',
     '2) Mỗi phiên kiểm máy một lần: `bash $S/scripts/doctor.sh`. Có dòng MISS ở phần lõi (ffmpeg, node, whisper, numpy, opencv, thư viện âm thanh) thì studio_job_update {id, status:"error", error:"<các dòng MISS + lệnh sửa>"} và dừng, KHÔNG tự cài (anh Hoàng bấm "Giao bot cài đặt" ở Video Studio › Settings). Thiếu GEMINI_API_KEY: vẫn làm, ghi chú là bỏ qua bước kiểm B-roll.',
-    '3) $P = projectDir. Chạy theo Pipeline của SKILL.md: prep.sh → transcribe.py --lang <lang> → face_track.py → chọn take → lên beat theo kiểu. Có brandId: mcp__aios__video_context để lấy màu, chữ, CTA cho đồ hoạ. NGAY khi bắt đầu: studio_job_update {id, status:"working", note:"đang cắt take"}.',
+    '3) $P = projectDir. Chạy theo Pipeline của SKILL.md: prep.sh → transcribe.py --lang <lang> → face_track.py → chọn take → lên beat theo kiểu. Có brandId: mcp__aios__video_context để lấy màu, chữ, CTA cho đồ hoạ; B-roll chèn cảnh lấy từ mcp__aios__brand_assets {brandId, kind:"broll"} (chỉ kho của đúng brand). NGAY khi bắt đầu: studio_job_update {id, status:"working", note:"đang cắt take"}.',
     '4) Các chỗ SKILL.md bảo "WAIT for the user’s yes" (trang duyệt approval, ảnh B-roll, bản xem thử): studio_job_update {id, status:"review", note:"<cần anh xem gì>", outputPath:<file MP4 xem thử nếu có>} rồi hỏi ngắn trong luồng chat này và chờ anh trả lời. Đường dẫn file HTML/ảnh duyệt ghi rõ trong note.',
     '5) Anh OK bản xem thử: finals.py render (+ qa). Xong: studio_job_update {id, status:"done", outputPath:<MP4 bản cuối>, note}.',
     '6) BẮT BUỘC mcp__aios__content_create với source {kind:"studio-job", ref:<mã việc>}, format "video-ngan", hook thật (câu mở đầu đã chọn), assets gồm đường dẫn MP4; rồi mcp__aios__studio_job_update {id, contentId}.',
@@ -98,7 +98,7 @@ export function buildStudioMessage(kind: StudioKind, jobs: StudioJob[], note: st
     : kind === 'motion'
       ? [
           '1) mcp__aios__studio_job_get {id}: lấy nội dung, mẫu, ô nội dung, thời lượng.',
-          '2) Có brandId: mcp__aios__video_context {folderId, brandId, personaId} để lấy giọng văn, CTA, màu. Giọng đọc: dùng audio.voice của việc (tên giọng VieNeu, vd "Hoàng"); "auto" thì dùng giọng VieNeu của nhân vật nếu có.',
+          '2) Có brandId: mcp__aios__video_context {folderId, brandId, personaId} để lấy giọng văn, CTA, màu; ảnh/B-roll của brand: mcp__aios__brand_assets {brandId}. Giọng đọc: dùng audio.voice của việc (tên giọng VieNeu, vd "Hoàng"); "auto" thì dùng giọng VieNeu của nhân vật nếu có.',
           '3) Nội dung chưa chia theo ô của mẫu: mcp__lumreels__rewrite_script.',
           '4) mcp__lumreels__create_video {templateId, content, durationS, ratio, audio, mode} (mode "agent" khi việc ghi bot tự viết, ngược lại "auto"), rồi NGAY mcp__aios__studio_job_update {id, engineJobId, status:"working"}.',
           '   Chế độ agent: đọc PROMPT trả về, viết scene/index.html + audio.json, mcp__lumreels__submit_scene, mcp__lumreels__preview_job (xem lưới 16 khung, đối chiếu mục Tự kiểm), sửa tối đa 2 vòng rồi mcp__lumreels__render_job. Chế độ auto: chờ bằng mcp__lumreels__get_job.',

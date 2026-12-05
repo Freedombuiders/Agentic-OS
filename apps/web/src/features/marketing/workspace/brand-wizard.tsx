@@ -16,14 +16,19 @@ import { platformName } from '../marketing-api'
 import { addressLabel, QuestionsDialog, SuggestDialog, applySuggestion } from './brand-ai'
 import { Field, RefField, SelectField, SourcesField } from './fields'
 import { slug, workspaceApi } from './workspace-api'
+import { BrandLibraryStep } from './brand-library'
+import { useChannelRoutes, usePublishLog } from './brands-api'
+import { PublishFlow, PublishLog, RouteBadge } from './publish-flow'
+import { BrandNiches, BrandProducts } from './brand-commerce'
 
 export const STEPS = [
   { id: 1, title: 'Positioning and message', hint: 'Name, positioning, pillars' },
   { id: 2, title: 'Target audience', hint: 'Who you write for' },
   { id: 3, title: 'Voice and style', hint: 'Address, energy, mix' },
   { id: 4, title: 'Personas and voices', hint: 'Video presenters' },
-  { id: 5, title: 'Channels', hint: 'Assign connected channels' },
-  { id: 6, title: 'Kane content rules', hint: 'Brand level, mistakes to avoid' },
+  { id: 5, title: 'Assets', hint: 'Photos, B-roll, folders' },
+  { id: 6, title: 'Channels', hint: 'Assign channels, publishing route' },
+  { id: 7, title: 'Kane content rules', hint: 'Brand level, mistakes to avoid' },
 ] as const
 const STEP_KEYS = [
   { id: 1, titleKey: 'wizard.step.1.title', hintKey: 'wizard.step.1.hint' },
@@ -32,7 +37,9 @@ const STEP_KEYS = [
   { id: 4, titleKey: 'wizard.step.4.title', hintKey: 'wizard.step.4.hint' },
   { id: 5, titleKey: 'wizard.step.5.title', hintKey: 'wizard.step.5.hint' },
   { id: 6, titleKey: 'wizard.step.6.title', hintKey: 'wizard.step.6.hint' },
+  { id: 7, titleKey: 'wizard.step.7.title', hintKey: 'wizard.step.7.hint' },
 ] as const
+export const STEP_COUNT = STEP_KEYS.length
 const STATUS_KEY = { draft: 'wizard.status.draft', active: 'wizard.status.active', paused: 'wizard.status.paused' } as const
 const KIND_KEY = { personal: 'wizard.kind.personal', company: 'wizard.kind.company', product: 'wizard.kind.product' } as const
 const CTA_STYLE_KEYS: Record<(typeof BRAND_CTA_STYLES)[number], `wizard.cta.${(typeof BRAND_CTA_STYLES)[number]}`> = {
@@ -62,7 +69,8 @@ export function stepDone(b: MarketingBrand, id: number): boolean {
     case 2: return !!b.audience.trim()
     case 3: return !!b.voice.trim() || b.style.lastDabs.length > 0
     case 4: return b.personaIds.length > 0 && !!b.defaultPersonaId
-    case 5: return b.channelIds.length > 0
+    case 5: return b.library.photos.length + b.library.broll.length + b.library.folders.length > 0
+    case 6: return b.channelIds.length > 0
     default: return !!b.rules.trim() || b.style.avoid.length > 0 || b.colors.length > 0 || !!b.logo
   }
 }
@@ -128,7 +136,7 @@ function MixRow({ k, v, onChange }: { k: keyof typeof MIX_KEYS; v: number; onCha
 
 export function BrandWizard({ initial, w, channels, step, onStep, onSaved, onUpdated, quickBrain }: {
   initial: MarketingBrand | null; w: MarketingWorkspace; channels: MktChannel[]; step: number; onStep: (n: number) => void
-  onSaved: (w: MarketingWorkspace, id: string) => void; onUpdated?: () => void; quickBrain?: React.ReactNode
+  onSaved: (w: MarketingWorkspace, id: string, nextStep: number | null) => void; onUpdated?: () => void; quickBrain?: React.ReactNode
 }) {
   const t = marketingI18n.useT()
   const [brand, setBrand] = useState<MarketingBrand>(() => initial ?? { ...marketingBrandSchema.parse({ id: 'new-brand', name: 'New brand' }), name: '' })
@@ -153,15 +161,17 @@ export function BrandWizard({ initial, w, channels, step, onStep, onSaved, onUpd
     const parsed = marketingBrandSchema.safeParse({ ...brand, pillars: brand.pillars.filter((p) => p.trim()), style: { ...brand.style, lastDabs: brand.style.lastDabs.map((x) => x.trim()).filter(Boolean) }, colors: colors.split(/[,\s]+/).filter(Boolean) })
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? t('wizard.checkData')); return }
     setError('')
-    save.mutate(parsed.data, { onSuccess: (r) => { setBase({ folderId: r.workspace.folderId, hash: r.workspace.hash }); setCreated(true); setBrand(parsed.data); onSaved(r.workspace, parsed.data.id); toast.success(t('wizard.savedToast')); if (next) onStep(next) } })
+    save.mutate(parsed.data, { onSuccess: (r) => { setBase({ folderId: r.workspace.folderId, hash: r.workspace.hash }); setCreated(true); setBrand(parsed.data); onSaved(r.workspace, parsed.data.id, next); toast.success(t('wizard.savedToast')) } })
   }
-  const nextLabel = step < 6 ? t('wizard.saveAndNext', { n: step + 1 }) : t('wizard.saveAndFinish')
-  const nextStep = step < 6 ? step + 1 : null
+  const nextLabel = step < STEP_COUNT ? t('wizard.saveAndNext', { n: step + 1 }) : t('wizard.saveAndFinish')
+  const nextStep = step < STEP_COUNT ? step + 1 : null
+  const routes = useChannelRoutes()
+  const log = usePublishLog(created && step === 6 ? brand.id : null)
   const noSteps = (c: MktChannel) => `${platformName(c.platform)} · ${c.status === 'active' ? t('strip.connected') : t('wizard.checkConnection')}`
 
   return <div className="space-y-4">
     <Card className="flex flex-col gap-4 rounded-[14px] px-5 py-4 shadow-xs sm:flex-row sm:items-center">
-      <div className="min-w-0 flex-1 space-y-2"><div className="flex flex-wrap items-baseline gap-2"><span className="text-2xl font-bold">{count}/6</span><span className="text-sm text-muted-foreground">{count < 6 ? t('wizard.stepsDonePartial') : t('wizard.stepsDoneFull')}</span></div><Progress value={(count / 6) * 100} aria-label={t('wizard.progressAria')} className="h-2" /></div>
+      <div className="min-w-0 flex-1 space-y-2"><div className="flex flex-wrap items-baseline gap-2"><span className="text-2xl font-bold">{count}/{STEP_COUNT}</span><span className="text-sm text-muted-foreground">{count < STEP_COUNT ? t('wizard.stepsDonePartial') : t('wizard.stepsDoneFull')}</span></div><Progress value={(count / STEP_COUNT) * 100} aria-label={t('wizard.progressAria')} className="h-2" /></div>
       <div className="flex flex-wrap gap-1.5">{missing.map((m) => <Badge key={m} variant="outline" className="border-warn-border bg-warn text-warn-foreground">{t('wizard.missing', { name: m })}</Badge>)}</div>
       <Button type="button" onClick={() => setDialog('suggest')} disabled={!brand.name.trim()}><Sparkles aria-hidden />{t('brand.suggest.title')}</Button>
     </Card>
@@ -175,6 +185,7 @@ export function BrandWizard({ initial, w, channels, step, onStep, onSaved, onUpd
           <div className="grid gap-4 py-3 sm:grid-cols-2"><Field label={t('wizard.brandName')} required value={brand.name} onChange={(name) => setBrand((b) => ({ ...b, name, ...(!created && !customId ? { id: slug(name) || 'new-brand' } : {}) }))} /><Field label={t('wizard.brandId')} value={brand.id} disabled={created} onChange={(id) => { setCustomId(true); set('id', id) }} hint={t('wizard.brandIdHint')} /></div>
           <div className="grid gap-4 pb-3 sm:grid-cols-2"><SelectField label={t('wizard.brandType')} value={brand.kind} onChange={(v) => set('kind', v as MarketingBrand['kind'])}><option value="personal">{t('wizard.kind.personal')}</option><option value="company">{t('wizard.kind.company')}</option><option value="product">{t('wizard.kind.product')}</option></SelectField><SelectField label={t('wizard.status')} value={brand.status} onChange={(v) => set('status', v as MarketingBrand['status'])}><option value="draft">{t('wizard.status.draft')}</option><option value="active">{t('wizard.status.active')}</option><option value="paused">{t('wizard.status.paused')}</option></SelectField></div>
           <div className="space-y-4 border-t py-4"><Field label={t('brand.field.positioning')} multiline value={brand.positioning} onChange={(v) => set('positioning', v)} /><Field label={t('brand.field.pillars')} multiline value={brand.pillars.join('\n')} onChange={(v) => set('pillars', v.split('\n'))} hint={t('wizard.pillarsHint')} /><Field label={t('wizard.ctaTarget')} multiline value={brand.cta} onChange={(v) => set('cta', v)} /></div>
+          <BrandNiches brandId={brand.id} value={brand.nicheIds} onChange={(v) => set('nicheIds', v)} />
           <Block title={t('wizard.brainSources')}><SourcesField value={brand.sources} onChange={(v) => set('sources', v)} w={w} /></Block>
         </>}
         {step === 2 && <div className="space-y-4 py-3"><Field label={t('brand.field.audience')} multiline value={brand.audience} onChange={(v) => set('audience', v)} hint={t('wizard.audienceHint')} /></div>}
@@ -183,15 +194,21 @@ export function BrandWizard({ initial, w, channels, step, onStep, onSaved, onUpd
           <p className="text-xs leading-relaxed text-muted-foreground">{t('wizard.personasIntro')}</p>
           {w.catalog.personas.length ? w.catalog.personas.map((p) => <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border p-3 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={brand.personaIds.includes(p.id)} onChange={(e) => setBrand((b) => ({ ...b, personaIds: e.target.checked ? [...b.personaIds, p.id] : b.personaIds.filter((id) => id !== p.id), defaultPersonaId: !e.target.checked && b.defaultPersonaId === p.id ? null : b.defaultPersonaId }))} />{p.name}</label>) : <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{t('wizard.personasEmpty')}</p>}
           <SelectField label={t('wizard.defaultPersona')} value={brand.defaultPersonaId ?? ''} onChange={(v) => set('defaultPersonaId', v || null)}><option value="">{t('wizard.noDefaultPresenter')}</option>{w.catalog.personas.filter((p) => brand.personaIds.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
-          <Button type="button" variant="outline" asChild><Link to="/marketing/setup?tab=personas">{t('wizard.openPersonaLib')}<ArrowRight aria-hidden /></Link></Button>
+          <Button type="button" variant="outline" asChild><Link to="/brands?tab=personas">{t('wizard.openPersonaLib')}<ArrowRight aria-hidden /></Link></Button>
         </div>}
-        {step === 5 && <div className="space-y-3 py-3">
+        {step === 5 && <>
+          <BrandProducts brandId={brand.id} saved={created} />
+          <BrandLibraryStep brand={brand} saved={created} w={w} onChange={(library) => set('library', library)} />
+        </>}
+        {step === 6 && <div className="space-y-3 py-3">
+          <PublishFlow compact />
           <p className="text-xs text-muted-foreground">{t('wizard.channelsIntro')}</p>
-          {channels.length ? channels.map((c) => <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border p-3"><input type="checkbox" className="size-4 accent-primary" checked={brand.channelIds.includes(c.id)} disabled={owned.has(c.id)} onChange={(e) => set('channelIds', e.target.checked ? [...brand.channelIds, c.id] : brand.channelIds.filter((id) => id !== c.id))} /><span className="min-w-0 flex-1"><span className="block text-sm">{c.name}</span><span className="text-xs text-muted-foreground">{noSteps(c)}{owned.has(c.id) ? t('wizard.belongsTo', { name: owned.get(c.id) ?? '' }) : ''}</span></span></label>) : <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{t('wizard.channelsEmpty')}</p>}
+          {channels.length ? channels.map((c) => <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border p-3"><input type="checkbox" className="size-4 accent-primary" checked={brand.channelIds.includes(c.id)} disabled={owned.has(c.id)} onChange={(e) => set('channelIds', e.target.checked ? [...brand.channelIds, c.id] : brand.channelIds.filter((id) => id !== c.id))} /><span className="min-w-0 flex-1"><span className="block text-sm">{c.name}</span><span className="text-xs text-muted-foreground">{noSteps(c)}{routes.data?.[c.id]?.market ? ` · ${t('wizard.marketLang', { market: routes.data[c.id]!.market!, lang: routes.data[c.id]!.language === 'en' ? 'English' : 'Tiếng Việt' })}` : ''}{owned.has(c.id) ? t('wizard.belongsTo', { name: owned.get(c.id) ?? '' }) : ''}</span>{routes.data?.[c.id] && !routes.data[c.id]!.ready && brand.channelIds.includes(c.id) && <span className="block text-xs text-warn-foreground">{routes.data[c.id]!.reason}</span>}</span><RouteBadge target={routes.data?.[c.id]} /></label>) : <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{t('wizard.channelsEmpty')}</p>}
           {brand.channelIds.filter((id) => !channels.some((c) => c.id === id)).map((id) => <label key={id} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked onChange={() => set('channelIds', brand.channelIds.filter((v) => v !== id))} />{t('wizard.notSyncedSuffix', { id })}</label>)}
           <Button type="button" variant="outline" asChild><Link to="/marketing/channels">{t('wizard.connectChannelsBtn')}<ArrowRight aria-hidden /></Link></Button>
+          {created && <Block title={t('pub.log.title')}><PublishLog items={log.data ?? []} /></Block>}
         </div>}
-        {step === 6 && <>
+        {step === 7 && <>
           <Block title={t('wizard.brandLevelTitle')}><p className="text-sm leading-relaxed text-muted-foreground">{t('wizard.brandLevelDesc')}</p>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('wizard.brandLevelTitle')}>{BRAND_LEVELS.map((id) => <button key={id} type="button" role="radio" aria-checked={brand.style.brandLevel === id} onClick={() => setStyle({ brandLevel: id })} className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${brand.style.brandLevel === id ? 'border-tint-border bg-tint text-tint-foreground' : 'bg-card hover:bg-accent'}`}><b className="text-sm font-semibold">{t(LEVEL_KEYS[id].titleKey)}</b><span className="text-xs text-muted-foreground">{t(LEVEL_KEYS[id].descKey)}</span></button>)}</div></Block>
           <Block title={t('wizard.driversTitle')}><ul className="list-disc space-y-1 pl-5 text-sm">{DRIVER_KEYS.map((dk) => <li key={dk}>{t(dk)}</li>)}</ul><p className="text-xs text-muted-foreground">{t('wizard.driversNote')}</p></Block>

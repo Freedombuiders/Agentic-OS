@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type {
   AgentTask, KaneBoard, KaneDispatch, KaneFormat, KaneFormatDetail, KaneFormatInput, KaneGsbInput, KaneGsbRow, KaneHypothesis,
-  KaneIdea, KaneIdeaCreate, KaneJob, KanePublicationInput, KaneSettings, KaneTier, KaneStage, KanePlatform, StudioJob, StudioKind,
+  KaneBundle, KaneIdea, KaneIdeaCreate, KaneJob, KanePublicationInput, KaneSettings, KaneTier, KaneStage, KanePlatform, StudioJob, StudioKind,
 } from '@aios/shared'
 import { api } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
@@ -30,16 +30,18 @@ export const kaneApi = {
   deleteHypothesis: (id: string) => api<{ ok: true }>(`/kane/hypotheses/${enc(id)}`, { method: 'DELETE' }),
   hypothesisToLessons: (id: string) => api<KaneHypothesis>(`/kane/hypotheses/${enc(id)}/send-to-lessons`, { method: 'POST' }),
   formatIdeas: (id: string) => api<AgentTask>(`/kane/formats/${enc(id)}/ideas`, { method: 'POST' }),
-  ideas: (p: { status?: string; formatId?: string } = {}) => {
+  ideas: (p: { status?: string; formatId?: string; brandId?: string; channelId?: string } = {}) => {
     const q = new URLSearchParams()
     if (p.status) q.set('status', p.status)
     if (p.formatId) q.set('formatId', p.formatId)
+    if (p.brandId) q.set('brandId', p.brandId)
+    if (p.channelId) q.set('channelId', p.channelId)
     const s = q.toString()
     return api<KaneIdea[]>(`/kane/ideas${s ? `?${s}` : ''}`)
   },
   createIdea: (b: Partial<KaneIdeaCreate> & { title: string }) => api<KaneIdea>('/kane/ideas', { method: 'POST', body: j(b) }),
   patchIdea: (id: number, b: Record<string, unknown>) => api<KaneIdea>(`/kane/ideas/${id}`, { method: 'PATCH', body: j(b) }),
-  generateIdeas: () => api<AgentTask>('/kane/ideas/generate', { method: 'POST' }),
+  generateIdeas: (b: { brandId?: string; channelIds?: string[]; count?: number } = {}) => api<AgentTask>('/kane/ideas/generate', { method: 'POST', body: j(b) }),
   discoverFormats: (b: { videoIds?: string[]; minRatio?: number; limit?: number } = {}) => api<AgentTask>('/kane/formats/discover', { method: 'POST', body: j(b) }),
   tasks: (kind: 'kane-formats' | 'kane-ideas') => api<AgentTask[]>(`/kane/tasks?kind=${kind}`),
   health: () => api<KaneHealth>('/kane/health'),
@@ -52,6 +54,11 @@ export const kaneApi = {
   publish: (id: string) => api<KaneJob>(`/kane/jobs/${enc(id)}/publish`, { method: 'POST' }),
   startVideo: (id: string, b: { kind?: StudioKind; templateRef?: string } = {}) => api<KaneJob>(`/kane/jobs/${enc(id)}/video`, { method: 'POST', body: j(b) }),
   studioJob: (id: string) => api<StudioJob>(`/studio/jobs/${enc(id)}`),
+  bulkApprove: (ids: string[]) => api<{ jobs: KaneJob[]; errors: string[] }>('/kane/jobs/bulk-approve', { method: 'POST', body: j({ ids }) }),
+  bulkDiscard: (ids: string[]) => api<{ jobs?: KaneJob[]; errors?: string[] }>('/kane/jobs/bulk-discard', { method: 'POST', body: j({ ids }) }),
+  setChannel: (id: string, channelId: string, b: KanePublicationInput) => api<KaneJob>(`/kane/jobs/${enc(id)}/channels/${enc(channelId)}`, { method: 'PUT', body: j(b) }),
+  bundle: (id: string) => api<KaneBundle>(`/kane/jobs/${enc(id)}/bundle`),
+  remix: (id: string, b: { channelIds: string[]; note: string }) => api<KaneIdea[]>(`/kane/jobs/${enc(id)}/remix`, { method: 'POST', body: j(b) }),
   setPublication: (id: string, platform: KanePlatform, b: KanePublicationInput) => api<KaneJob>(`/kane/jobs/${enc(id)}/publications/${platform}`, { method: 'PUT', body: j(b) }),
   settings: () => api<KaneSettings>('/kane/settings'),
   saveSettings: (b: Partial<KaneSettings>) => api<KaneSettings>('/kane/settings', { method: 'PUT', body: j(b) }),
@@ -100,6 +107,7 @@ export function uploadFootage(jobId: string, file: File, onProgress: (pct: numbe
     x.send(file)
   })
 }
+export const useJobBundle = (id: string, enabled = true) => useQuery({ queryKey: ['kane', 'bundle', id], queryFn: () => kaneApi.bundle(id), enabled, retry: false })
 export const useKaneSettings = () => useQuery({ queryKey: kaneKeys.settings, queryFn: kaneApi.settings })
 
 /** Mutation chung: báo lỗi bằng toast, làm mới nhóm query liên quan. */

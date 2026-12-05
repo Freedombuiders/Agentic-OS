@@ -17,6 +17,8 @@ export const contentApi = {
   list: (f: ContentFilter) => api<{ items: ContentItem[] }>(`/content${qs({ ...f })}`).then((r) => r.items),
   patch: (id: string, b: ContentUpdateInput) =>
     api<{ item: ContentItem }>(`/content/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(b) }).then((r) => r.item),
+  analyze: (id: string) =>
+    api<{ item: ContentItem; updated: boolean; filled: string[] }>(`/content/${encodeURIComponent(id)}/analyze`, { method: 'POST' }),
   remove: (id: string) => api<{ ok: boolean }>(`/content/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   taxonomy: () => api<{ taxonomy: ContentTaxonomy }>('/content/taxonomy').then((r) => r.taxonomy),
   learnings: (days: number) => api<{ learnings: ContentLearnings; note: string | null }>(`/content/learnings${qs({ days })}`),
@@ -40,6 +42,13 @@ export function useContentPatch() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: { id: string; body: ContentUpdateInput }) => contentApi.patch(v.id, v.body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['content'] }),
+  })
+}
+export function useContentAnalyze() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => contentApi.analyze(id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['content'] }),
   })
 }

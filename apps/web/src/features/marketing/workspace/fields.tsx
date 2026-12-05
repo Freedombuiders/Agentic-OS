@@ -61,9 +61,11 @@ export function SourcesField({ value, onChange, w }: { value: BrainRef[]; onChan
   </div>)}<Button type="button" variant="outline" onClick={() => onChange([...value, { folderId: w.folderId, path: '', label: '' }])}><Plus aria-hidden />{t('ws.addSource')}</Button></div>
 }
 
-export function MultiRefField({ label, hint, value, primary, onChange, onMakePrimary, w }: {
+export function MultiRefField({ label, hint, value, primary, onChange, onMakePrimary, w, accept = 'image/png,image/jpeg,image/webp', maxMb = 15, uploadLabel }: {
   label: string; hint?: string; value: BrainRef[]; primary?: BrainRef | null
   onChange: (refs: BrainRef[]) => void; onMakePrimary?: (ref: BrainRef) => void; w: MarketingWorkspace
+  /** Loại tệp nhận khi tải lên (mặc định ảnh). Kho B-roll truyền video. */
+  accept?: string; maxMb?: number; uploadLabel?: string
 }) {
   const t = marketingI18n.useT()
   const [uploading, setUploading] = useState(false)
@@ -77,7 +79,7 @@ export function MultiRefField({ label, hint, value, primary, onChange, onMakePri
   async function handleFiles(files: FileList | null) {
     if (!files?.length) return
     const list = [...files]
-    if (list.some((f) => f.size > 15 * 1024 * 1024)) { toast.error(t('ws.eachFileTooBig')); return }
+    if (list.some((f) => f.size > maxMb * 1024 * 1024)) { toast.error(maxMb === 15 ? t('ws.eachFileTooBig') : t('ws.eachFileTooBigN', { n: maxMb })); return }
     setUploading(true)
     try {
       const uploaded: BrainRef[] = []
@@ -108,8 +110,9 @@ export function MultiRefField({ label, hint, value, primary, onChange, onMakePri
       {value.map((ref, i) => {
         const main = isPrimary(ref)
         const isImg = /\.(png|jpe?g|webp)$/i.test(ref.path)
+        const isVideo = /\.(mp4|mov)$/i.test(ref.path)
         return <div key={`${ref.folderId}:${ref.path}:${i}`} className={`group relative flex flex-col rounded-md border p-2 ${main ? 'border-primary bg-primary/5' : 'bg-card'}`}>
-          {isImg ? <img src={assetUrl(ref)} alt={ref.label || ref.path} loading="lazy" className="mb-1.5 h-24 w-full rounded bg-muted/60 object-contain" /> : <div className="mb-1.5 grid h-24 place-items-center rounded bg-muted text-xs text-muted-foreground">{ref.path.split('.').pop()}</div>}
+          {isImg ? <img src={assetUrl(ref)} alt={ref.label || ref.path} loading="lazy" className="mb-1.5 h-24 w-full rounded bg-muted/60 object-contain" /> : isVideo ? <video src={assetUrl(ref)} muted preload="metadata" playsInline aria-label={ref.label || ref.path} className="mb-1.5 h-24 w-full rounded bg-muted/60 object-cover" onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} /> : <div className="mb-1.5 grid h-24 place-items-center rounded bg-muted text-xs text-muted-foreground">{ref.path.split('.').pop()}</div>}
           <Input aria-label={t('ws.photoLabelAria', { n: i + 1 })} value={ref.label} placeholder={t('ws.photoNamePlaceholder')} className="h-7 px-2 text-xs" onChange={(e) => onChange(value.map((r, j) => j === i ? { ...r, label: e.target.value } : r))} />
           <p className="mt-1 truncate text-[10px] text-muted-foreground" title={`${ref.folderId}/${ref.path}`}>{ref.path.split('/').pop()}</p>
           <div className="mt-1.5 flex items-center justify-between gap-1">
@@ -128,8 +131,8 @@ export function MultiRefField({ label, hint, value, primary, onChange, onMakePri
       <div className="flex gap-2"><Button type="button" size="sm" disabled={!draftPath.trim()} onClick={addManual}>{t('ws.addToSet')}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAddingPath(false)}>{t('common.close')}</Button></div>
     </div>}
     <div className="flex flex-wrap items-center gap-2">
-      <Input id={fileId} type="file" multiple className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(e) => { void handleFiles(e.target.files); e.target.value = '' }} />
-      <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => document.getElementById(fileId)?.click()}><Upload aria-hidden />{uploading ? t('common.uploading') : t('ws.uploadPhotos')}</Button>
+      <Input id={fileId} type="file" multiple className="sr-only" accept={accept} disabled={uploading} onChange={(e) => { void handleFiles(e.target.files); e.target.value = '' }} />
+      <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => document.getElementById(fileId)?.click()}><Upload aria-hidden />{uploading ? t('common.uploading') : uploadLabel ?? t('ws.uploadPhotos')}</Button>
       {!addingPath && <Button type="button" variant="outline" size="sm" onClick={() => setAddingPath(true)}><Plus aria-hidden />{t('ws.addPath')}</Button>}
     </div>
   </fieldset>

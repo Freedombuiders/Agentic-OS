@@ -15,7 +15,8 @@ import { productsI18n } from '@/i18n/products'
 import { useLocale } from '@/lib/i18n'
 import { Markdown } from './markdown'
 import { ProductCover } from './product-cover'
-import { discountPct, errMsg, fmtVnd, productKeys, productsApi, useCoverJob, useProduct, useStartCover } from './products-api'
+import { discountPct, errMsg, fmtPrice, productKeys, productsApi, useCoverJob, useProduct, useStartCover } from './products-api'
+import { ProductBrandSelect } from './product-brand'
 import { StatusBadge } from './status-badge'
 
 function EditTab({ product }: { product: Product }) {
@@ -122,7 +123,7 @@ function Overview({ product }: { product: Product }) {
             {product.goi.map((g, i) => (
               <TableRow key={`${g.ten}-${i}`}>
                 <TableCell className="font-medium">{g.ten}</TableCell>
-                <TableCell>{fmtVnd(g.gia, locale)}</TableCell>
+                <TableCell>{fmtPrice(g.gia, product.tienTe, locale)}</TableCell>
                 <TableCell className="whitespace-normal text-muted-foreground">{g.moTa ?? ''}</TableCell>
               </TableRow>
             ))}
@@ -166,8 +167,8 @@ export function ProductSheet({
                   <StatusBadge status={p.trangThai} />
                   {p.gia !== null ? (
                     <span className="flex items-baseline gap-2">
-                      <span className="text-lg font-semibold text-foreground">{fmtVnd(p.gia, locale)}{p.donVi ? `/${p.donVi}` : ''}</span>
-                      {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm line-through">{fmtVnd(p.giaGoc, locale)}</span> : null}
+                      <span className="text-lg font-semibold text-foreground">{fmtPrice(p.gia, p.tienTe, locale)}{p.donVi ? `/${p.donVi}` : ''}</span>
+                      {p.giaGoc !== null && p.giaGoc > p.gia ? <span className="text-sm line-through">{fmtPrice(p.giaGoc, p.tienTe, locale)}</span> : null}
                       {discountPct(p.gia, p.giaGoc) > 0 ? <Badge>-{discountPct(p.gia, p.giaGoc)}%</Badge> : null}
                     </span>
                   ) : null}
@@ -182,7 +183,13 @@ export function ProductSheet({
                   <a href={p.link} target="_blank" rel="noreferrer"><ExternalLink /> {t('products.sheet.openSignup')}</a>
                 </Button>
               ) : null}
+              {p.cuaHang.map((sh) => (
+                <Button key={sh.ten} asChild size="sm" variant="outline">
+                  <a href={sh.url} target="_blank" rel="noreferrer"><ExternalLink /> {sh.ten}</a>
+                </Button>
+              ))}
               <Button variant="outline" size="sm" onClick={() => void open()}><FolderOpen /> {t('products.sheet.openFolder')}</Button>
+              <ProductBrandSelect product={p} />
             </div>
           ) : null}
         </SheetHeader>

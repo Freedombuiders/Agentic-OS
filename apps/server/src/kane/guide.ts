@@ -15,7 +15,7 @@ export const LOOP = [
   '2. Format: thư viện format (confirmed ≥5 lần lặp / watching 2-4 / trend), bảng Gold-Silver-Bronze, giả thuyết H1, H2…',
   '3. Ý tưởng: EOV (cảm xúc chủ đích), góc generalist (money/time/status/fear/curiosity), câu chốt, hạng 1-5 (1 mạnh nhất), format, giả thuyết.',
   '4. Sản xuất: working → review → approved → published → ranked. Bot viết, bot Kiểm duyệt chấm 8 yếu tố, chủ duyệt (trừ khi tự đăng đủ điều kiện).',
-  '5. Đăng & đo: mỗi nền tảng một URL (kane_publication_set), số đo 24h/72h/7 ngày; 7 ngày xếp hạng Gold/Silver/Bronze và học.',
+  '5. Đăng & đo: mỗi KÊNH một URL (kane_publication_set với channelId), số đo 24h/72h/7 ngày; 7 ngày xếp hạng Gold/Silver/Bronze theo mức nền của chính kênh và học.',
 ];
 
 export function kaneGuide(ctx: ServerContext, jobId?: string) {
@@ -29,8 +29,8 @@ export function kaneGuide(ctx: ServerContext, jobId?: string) {
     const w = workspace(ctx);
     const b = brandId ? w.catalog.brands.find((x) => x.id === brandId) : null;
     if (b) brand = { id: b.id, name: b.name, style: b.style };
-    else if (brandId) note = `Không thấy brand "${brandId}" trong Brain: gọi marketing_workspace và hỏi chủ chọn brand.`;
-    else if (job) note = 'Việc chưa gắn brand: gọi marketing_workspace và chọn brand đúng nội dung, không suy từ tên tài khoản.';
+    else if (brandId) note = `Không thấy brand "${brandId}" trong Brain: dừng và báo chủ bằng kane_job_update {waitingFor}, không tự chọn brand khác.`;
+    else if (job) note = 'Việc chưa gắn brand: dừng và báo chủ bằng kane_job_update {waitingFor}, không tự chọn brand.';
   } catch {
     note = 'Chưa đọc được hồ sơ thương hiệu trong Brain: nhắc chủ thiết lập ở Marketing › Thương hiệu & nhân vật.';
   }
@@ -50,7 +50,7 @@ export function kaneGuide(ctx: ServerContext, jobId?: string) {
     brand,
     format: format ? { id: format.id, name: format.name, status: format.status, baselineViews: format.baselineViews, goldThreshold: format.goldThreshold } : null,
     rules: [
-      'Bot không tự đăng bài ngoài việc kane-publish, không tự duyệt: chỉ báo bằng kane_job_update / kane_publication_set.',
+      'Bot không tự đăng bài ngoài việc kane-publish, không tự duyệt: chỉ báo bằng kane_job_update / kane_variant_set / kane_publication_set. Gói bối cảnh của việc: job_bundle_get.',
       'Tuân brand.style: xưng hô (address), năng lượng (energy), mix Cảm xúc/Dữ kiện/Vui, blockValues, blockAutocratic (CTA không ra lệnh), ctaStyle, keepEnglish, lastDabs, avoid.',
       'Tránh 4 lỗi kéo xuống của Kane: thương hiệu quá đà, làm quá kỹ, ảnh/video stock, thẩm mỹ rập khuôn.',
     ],

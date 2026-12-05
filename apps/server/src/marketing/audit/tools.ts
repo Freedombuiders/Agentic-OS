@@ -7,7 +7,7 @@ import { latestAudit } from './store.js';
 
 export const AUDIT_TOOLS: Tool[] = [{
   name: 'content_audit_get',
-  description: 'Audit nội dung kênh của mình (chỉ đọc): công thức thắng (chủ đề × format kể chuyện × kiểu hook), nhóm thắng/thua mỗi chiều kèm hệ số lift (1 = bằng mức nền của kênh) và số bài n, cùng việc nên giữ/bỏ/xem lại từ audit mới nhất. Gọi khi đề xuất ý tưởng hoặc chọn hướng nội dung cho kênh của chủ. scope = "mine" (mặc định, kênh của chủ), "all" (mọi kênh) hoặc mã kênh.',
+  description: 'Audit nội dung kênh của mình (chỉ đọc): công thức thắng (chủ đề × format kể chuyện × kiểu hook), nhóm thắng/thua mỗi chiều kèm hệ số lift (1 = bằng mức nền của kênh) và số bài n, cùng việc nên giữ/bỏ/xem lại từ audit mới nhất. Gọi khi đề xuất ý tưởng hoặc chọn hướng nội dung cho kênh của chủ. scope = "mine" (mặc định, mọi kênh thuộc một brand của chủ), "brand:<id>" (kênh của một brand), "all" (mọi kênh) hoặc mã kênh.',
   schema: z.object({ scope: z.string().max(120).optional() }),
   run: ((ctx, a: { scope?: string }) => {
     const au = latestAudit(ctx, a.scope || 'mine', true);

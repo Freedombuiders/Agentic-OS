@@ -194,7 +194,7 @@ export const SKILLS: Skill[] = [
     bot: 'Marketing',
     botVi: 'Marketing',
     needsOk: false,
-    to: '/marketing/setup',
+    to: '/brands',
     gets: ['Brand profile read by every marketing bot'],
     getsVi: ['Hồ sơ thương hiệu mà mọi bot Marketing đều đọc'],
   },

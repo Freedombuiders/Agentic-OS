@@ -8,10 +8,11 @@ import {
 import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
 import { kaneGuide } from './guide.js';
-import { applyBotUpdate, getJob, setPublication } from './jobs.js';
+import { applyBotUpdate, getJob, setPublication, setVariant } from './jobs.js';
+import { getBundle } from './bundle.js';
 import { skillPath } from './messages.js';
 import {
-  addGsb, addGsbFromVideo, patchGsb, addHypothesis, createFormat, createIdea, findFormat, getFormat, listFormats, listGsb, listHypotheses, patchFormat, onlyPresent,
+  addGsb, addGsbFromVideo, patchGsb, addHypothesis, createFormat, createIdeaChecked, findFormat, getFormat, listFormats, listGsb, listHypotheses, patchFormat, onlyPresent,
 } from './store.js';
 import { findIdea } from './store.js';
 
@@ -93,9 +94,12 @@ export const KANE_TOOLS: Tool[] = [
     }),
 
   tool('kane_idea_create',
-    'Kho nội dung Kane: lưu một ý tưởng bot đề xuất vào hộp thư ý tưởng (source "bot"; chủ chọn rồi mới giao sản xuất). Điền đủ: formatId (từ kane_formats_list), eov (cảm xúc chủ đích), angle (góc generalist), lastDab (câu chốt), rank 1-5 (1 mạnh nhất), hypothesis, media. Gọi một lần cho mỗi ý tưởng, sau khi đã xem dream_ideas/content_learnings để không trùng.',
+    'Kho nội dung Kane: lưu một ý tưởng bot đề xuất vào hộp thư ý tưởng (source "bot"; chủ chọn rồi mới giao sản xuất). Điền đủ: formatId (từ kane_formats_list), eov (cảm xúc chủ đích), angle (góc generalist), lastDab (câu chốt), rank 1-5 (1 mạnh nhất), hypothesis, media. Việc đề xuất cho kênh: điền brandId và channelIds (mkt_channels.id) của kênh đích. Gọi một lần cho mỗi ý tưởng, sau khi đã xem dream_ideas/content_learnings để không trùng. Ý tưởng từ video Dream (videoId): brand khác cùng ngách vừa lấy video đó với cùng góc thì AIOS từ chối; khác góc thì trả warning, giữ góc và hook khác họ.',
     kaneIdeaCreateSchema,
-    (ctx, a) => createIdea(ctx, kaneIdeaCreateSchema.parse(a), 'bot')),
+    (ctx, a) => {
+      const r = createIdeaChecked(ctx, kaneIdeaCreateSchema.parse(a), 'bot');
+      return r.warning ? { ...r.idea, warning: r.warning } : r.idea;
+    }),
 
   tool('kane_job_get',
     'Kho nội dung Kane: đọc một việc sản xuất (mã kj_…): kịch bản hiện tại, bước nào xong, điểm, ý tưởng gốc, format kèm video Gold và giả thuyết, đường dẫn skill cần đọc. Gọi ngay sau kane_guide, và mỗi khi cần đọc lại bản mới nhất (vd để chấm điểm hoặc đăng).',
@@ -112,23 +116,38 @@ export const KANE_TOOLS: Tool[] = [
       };
     }),
 
+  tool('job_bundle_get',
+    'Kho nội dung Kane: GỌI ĐẦU TIÊN khi nhận việc sản xuất kj_… (trước kane_guide). Trả gói bối cảnh đã chốt lúc giao việc: brand (giọng, đối tượng, luật, CTA), từng kênh đích (chủ đề, đối tượng, ngôn ngữ, nhân vật, giọng, mức nền lượt xem), bài học đã kiểm chứng và công thức thắng của kênh, format (nhịp, video Gold), đề bài và cảnh báo (thiếu chủ đề, thiếu nhân vật…). Brand đã chọn sẵn: không tự chọn hay đổi brand. Ưu tiên khi mâu thuẫn: brand > kênh > bài học > format > đề bài.',
+    z.object({ jobId: z.string().min(1).max(40) }),
+    (ctx, a) => getBundle(ctx, getJob(ctx, a.jobId))),
+
+  tool('kane_variant_set',
+    'Kho nội dung Kane: lưu bản riêng của MỘT kênh đích: hook (câu mở đầu) và caption hợp chủ đề, ngôn ngữ, nền tảng của kênh đó. Gọi một lần cho mỗi kênh trong gói bối cảnh sau khi viết kịch bản chung. Sửa sau khi chủ đã duyệt thì việc về Chờ duyệt để duyệt lại.',
+    z.object({ id: z.string().min(1).max(40), channelId: z.string().min(1).max(200), hook: z.string().max(500).optional(), caption: z.string().max(5000).optional() }),
+    (ctx, a) => ({ job: setVariant(ctx, a.id, a.channelId, { hook: a.hook, caption: a.caption }) })),
+
   tool('kane_job_update',
     'Kho nội dung Kane: báo tiến độ việc sản xuất cho AIOS. Gọi khi (1) viết xong: {script, step:"write", stepState:"done"}; (2) chấm xong: {step:"review", stepState:"done", score:{total 0-100, drivers, mix, fixes}}; (3) video xong: {step:"video", stepState:"done", assetUrl}; (4) mọi bước được giao xong: {finished:true}; (5) cần chủ trả lời: {waitingFor}. Điểm dưới ngưỡng thì AIOS tự nhắn viết lại. Bot KHÔNG tự chuyển bài sang đã duyệt hay đăng: server quyết định cột theo luật duyệt.',
     kaneJobBotUpdateSchema,
     async (ctx, a) => ({ job: await applyBotUpdate(ctx, a) })),
 
   tool('kane_publication_set',
-    'Kho nội dung Kane: BẮT BUỘC ngay sau khi đăng (hoặc đăng lỗi) lên từng nền tảng của việc kane-publish: {id, platform, status:"posted", url, account} hoặc {status:"failed", error}. Mỗi nền tảng gọi một lần, không bỏ nền tảng nào. Về sau gọi lại với metrics {h24, h72, d7} (lượt xem). AIOS dùng URL và số d7 để xếp hạng Gold/Silver/Bronze.',
-    z.object({ id: z.string().min(1).max(40), platform: z.enum(KANE_PLATFORMS) }).extend(kanePublicationInputSchema.shape),
+    'Kho nội dung Kane: BẮT BUỘC ngay sau khi đăng (hoặc đăng lỗi) lên từng KÊNH của việc kane-publish: {id, channelId, status:"posted", url, account} hoặc {status:"failed", error}. Mỗi kênh gọi một lần, không bỏ kênh nào. Dùng channelId (ưu tiên); chỉ khi việc cũ chưa gán kênh mới dùng platform. Về sau gọi lại với metrics {h24, h72, d7} (lượt xem). AIOS so số d7 với mức nền của chính kênh đó để xếp hạng Gold/Silver/Bronze.',
+    z.object({ id: z.string().min(1).max(40), channelId: z.string().min(1).max(200).optional(), platform: z.enum(KANE_PLATFORMS).optional() }).extend(kanePublicationInputSchema.shape),
     (ctx, a) => {
-      const { id, platform, ...input } = a;
-      return { job: setPublication(ctx, id, platform, onlyPresent(input, input), true) };
+      const { id, channelId, platform, ...input } = a;
+      const target = channelId ?? platform;
+      if (!target) throw new Error('Cần channelId (hoặc platform cho việc cũ chưa gán kênh).');
+      return { job: setPublication(ctx, id, target, onlyPresent(input, input), true) };
     }),
   tool('kane_task_done',
-    'Kho nội dung Kane: GỌI CUỐI CÙNG khi làm xong việc tìm format (kind "kane-formats") hoặc đề xuất ý tưởng (kind "kane-ideas"). AIOS đánh dấu việc đã xong và hiện ghi chú cho chủ. Không dùng cho việc sản xuất kj_… (dùng kane_job_update).',
-    z.object({ kind: z.enum(['kane-formats', 'kane-ideas']), note: z.string().max(500).optional() }),
+    'Kho nội dung Kane: GỌI CUỐI CÙNG khi làm xong việc tìm format (kind "kane-formats") hoặc đề xuất ý tưởng (kind "kane-ideas"; truyền taskId nếu biết mã việc để đóng đúng việc). AIOS đánh dấu việc đã xong và hiện ghi chú cho chủ. Không dùng cho việc sản xuất kj_… (dùng kane_job_update).',
+    z.object({ kind: z.enum(['kane-formats', 'kane-ideas']), taskId: z.string().max(60).optional(), note: z.string().max(500).optional() }),
     (ctx, a) => {
-      const open = ctx.db.prepare("SELECT id FROM agent_tasks WHERE kind = ? AND status IN ('sent', 'needs_approval') ORDER BY created_at DESC LIMIT 1").get(a.kind) as { id: string } | undefined;
+      // Có taskId thì đóng đúng việc đó (nhiều việc cùng loại có thể đang mở, vd đề xuất ý tưởng cho nhiều brand).
+      const open = (a.taskId
+        ? ctx.db.prepare("SELECT id FROM agent_tasks WHERE id = ? AND kind = ? AND status IN ('sent', 'needs_approval')").get(a.taskId, a.kind)
+        : ctx.db.prepare("SELECT id FROM agent_tasks WHERE kind = ? AND status IN ('sent', 'needs_approval') ORDER BY created_at DESC LIMIT 1").get(a.kind)) as { id: string } | undefined;
       if (!open) return { ok: false, error: 'Không có việc nào đang mở cho loại này.' };
       ctx.db.prepare("UPDATE agent_tasks SET status = 'done', note = COALESCE(?, note), error = NULL, updated_at = ? WHERE id = ?").run(a.note?.trim() || null, new Date().toISOString(), open.id);
       return { ok: true, taskId: open.id };

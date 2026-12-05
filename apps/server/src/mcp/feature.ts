@@ -2,12 +2,14 @@
 // và ghép nội dung với bài đã đăng mỗi 5 phút.
 import type { Feature, ServerContext } from '../context.js';
 import { linkPending } from './content.js';
+import { enrichPendingContents } from './enrich.js';
 import { ensureRegistered } from './genbot-link.js';
 import { autoRegister } from './settings.js';
 
 export function createMcpFeature(): Feature {
   let linkTimer: NodeJS.Timeout | null = null;
   let regTimer: NodeJS.Timeout | null = null;
+  let enrichTimer: NodeJS.Timeout | null = null;
   let stopped = false;
 
   const scheduleReg = (ctx: ServerContext, ms: number) => {
@@ -28,6 +30,17 @@ export function createMcpFeature(): Feature {
     start(ctx) {
       stopped = false;
       scheduleReg(ctx, 5_000); // chờ GenBot supervisor bật GenBot trước
+      enrichTimer = setTimeout(() => {
+        if (stopped) return;
+        void enrichPendingContents(ctx)
+          .then((r) => {
+            if (r.updated) ctx.log(`mcp: đã tự phân tích bổ sung ${r.updated}/${r.checked} nội dung`);
+          })
+          .catch((e) => {
+            ctx.log(`mcp: tự phân tích nội dung nền lỗi (${e instanceof Error ? e.message : e})`);
+          });
+      }, 20_000);
+      enrichTimer.unref();
       linkTimer = setInterval(() => {
         try {
           const n = linkPending(ctx);
@@ -42,6 +55,7 @@ export function createMcpFeature(): Feature {
       stopped = true;
       if (linkTimer) clearInterval(linkTimer);
       if (regTimer) clearTimeout(regTimer);
+      if (enrichTimer) clearTimeout(enrichTimer);
     },
   };
 }

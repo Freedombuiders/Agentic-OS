@@ -17,7 +17,7 @@ export function TaskStrip({ kind }: { kind: 'kane-formats' | 'kane-ideas' }) {
   const tone = task.status === 'error' ? 'warn' : task.status === 'done' ? 'ok' : 'info'
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-[14px] border bg-card px-3 py-2 text-sm" role="status">
-      {task.status === 'sent' ? <Loader2 className="size-4 animate-spin text-primary" aria-hidden /> : null}
+      {task.status === 'sent' || task.status === 'queued' ? <Loader2 className="size-4 animate-spin text-primary" aria-hidden /> : null}
       <span className="font-medium">{t(kind === 'kane-formats' ? 'task.formatsLabel' : 'task.ideasLabel')}</span>
       <Chip tone={tone}>{t(`task.status.${task.status}`)}</Chip>
       <span className="text-xs text-muted-foreground">{t('task.meta', { bot: task.botName, time: fmtDateTime(task.createdAt, locale) })}</span>

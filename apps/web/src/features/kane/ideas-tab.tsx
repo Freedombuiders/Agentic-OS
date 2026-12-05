@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AlertTriangle, ArrowLeft, ExternalLink, ListPlus, Loader2, Pencil, Plus, Send, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { KANE_AFTER, KANE_ANGLES, KANE_EOVS, KANE_MEDIA, KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_VIDEO_MODES, type KaneAfter, type KaneIdea, type KaneIdeaStatus, type KanePlatform, type KaneVideoMode } from '@aios/shared'
+import { KANE_AFTER, KANE_ANGLES, KANE_EOVS, KANE_MEDIA, KANE_VIDEO_MODES, type KaneAfter, type KaneIdea, type KaneIdeaStatus, type KaneVideoMode } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -15,6 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { PlatformIcon } from '@/components/social-icons'
+import { useScope } from '@/components/scope-bar'
+import { useChannels } from '@/features/channels/channels-api'
 import { kaneI18n } from '@/i18n/kane'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -105,30 +107,40 @@ export function IdeasTab() {
   const [edit, setEdit] = useState<KaneIdea | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [steps, setSteps] = useState({ write: true, review: true, video: true })
-  const [videoMode, setVideoMode] = useState<KaneVideoMode>('studio')
+  const [videoMode, setVideoMode] = useState<KaneVideoMode | typeof NONE>(NONE)
   const [after, setAfter] = useState<KaneAfter>('review')
-  const [platforms, setPlatforms] = useState<KanePlatform[]>(['youtube', 'facebook', 'tiktok', 'instagram'])
+  const [errors, setErrors] = useState<string[]>([])
+  const scope = useScope()
+  const chData = useChannels().data
+  const [brandPick, setBrandPick] = useState<string | null>(null)
+  const [chPick, setChPick] = useState<Set<string> | null>(null)
+  const brandId = brandPick ?? scope.brandId ?? chData?.brands[0]?.id ?? ''
+  const chName = (id: string) => chData?.channels.find((c) => c.channel.id === id)?.channel.name ?? id
+  const brandChannels = (chData?.channels ?? []).filter((c) => c.brandId === brandId)
 
   const all = ideas.data ?? []
-  const counts = useMemo(() => Object.fromEntries(STATUS_TABS.map(([s]) => [s, all.filter((i) => i.status === s).length])) as Record<KaneIdeaStatus, number>, [all])
-  const rows = all.filter((i) => i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
+  const counts = useMemo(() => Object.fromEntries(STATUS_TABS.map(([s]) => [s, all.filter((i) => i.status === s && (!scope.brandId || !i.brandId || i.brandId === scope.brandId) && (!scope.channelId || i.channelIds.length === 0 || i.channelIds.includes(scope.channelId))).length])) as Record<KaneIdeaStatus, number>, [all, scope.brandId, scope.channelId])
+  const inScope = (i: KaneIdea) => (!scope.brandId || !i.brandId || i.brandId === scope.brandId) && (!scope.channelId || i.channelIds.length === 0 || i.channelIds.includes(scope.channelId))
+  const rows = all.filter((i) => inScope(i) && i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
   const chosen = all.filter((i) => sel.has(i.id) && (i.status === 'inbox' || i.status === 'shortlist'))
 
-  const generate = useKaneMutation(() => kaneApi.generateIdeas(), { keys: [['kane', 'tasks']], ok: () => toast.success(t('ideas.genToast')) })
+  const suggested = useMemo(() => new Set(chosen.flatMap((i) => i.channelIds)), [chosen])
+  const channelIds = (chPick ? [...chPick] : brandChannels.filter((c) => suggested.has(c.channel.id)).map((c) => c.channel.id)).filter((id) => brandChannels.some((c) => c.channel.id === id))
+  const generate = useKaneMutation(() => kaneApi.generateIdeas({ brandId: scope.brandId ?? undefined, channelIds: scope.channelId ? [scope.channelId] : undefined }), { keys: [['kane', 'tasks']], ok: () => toast.success(t('ideas.genToast')) })
   const discard = useKaneMutation((id: number) => kaneApi.patchIdea(id, { status: 'discarded' }), { keys: [['kane', 'ideas']] })
   const move = useKaneMutation((a: { id: number; status: 'inbox' | 'shortlist' }) => kaneApi.patchIdea(a.id, { status: a.status }), { keys: [['kane', 'ideas']] })
   const dispatch = useKaneMutation(
-    () => kaneApi.dispatch({ ideaIds: chosen.map((i) => i.id), steps, videoMode, after, platforms }),
+    () => kaneApi.dispatch({ ideaIds: chosen.map((i) => i.id), steps, ...(videoMode === NONE ? {} : { videoMode }), after, brandId, channelIds }),
     {
       keys: [['kane']],
       ok: (r) => {
-        for (const e of r.errors ?? []) toast.error(e)
+        setErrors(r.errors ?? [])
         if (r.jobs?.length) { toast.success(t('ideas.dispatchToast', { count: r.jobs.length })); setSel(new Set()); navigate('/content/production') }
       },
     },
   )
   const toggle = (id: number) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const togglePlatform = (p: KanePlatform) => setPlatforms((x) => (x.includes(p) ? x.filter((k) => k !== p) : KANE_PLATFORMS.filter((k) => k === p || x.includes(k))))
+  const toggleCh = (id: string) => setChPick(() => { const n = new Set(channelIds); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const s = settings.data
   const unconfirmed = chosen.filter((i) => i.formatStatus !== 'confirmed').length
 
@@ -182,12 +194,25 @@ export function IdeasTab() {
                     {i.angle ? <Chip>{t('ideas.angleChip', { angle: labels.angle[i.angle] })}</Chip> : null}
                     {i.media ? <Chip>{labels.media[i.media]}</Chip> : null}
                     {i.hypothesis ? <Chip>{i.hypothesis}</Chip> : null}
+                    <Chip tone="info">{i.source === 'manual' ? t('mc.src.manual') : i.source === 'bot' ? t('mc.src.bot') : t('mc.src.auto')}</Chip>
                   </div>
+                  {i.channelIds.length ? (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>{t('mc.suggestedFor')}</span>
+                      {i.channelIds.map((id) => <Chip key={id}>{chName(id)}</Chip>)}
+                    </div>
+                  ) : null}
                   {i.lastDab ? <p className="text-sm italic text-muted-foreground">“{i.lastDab}”</p> : null}
                   {i.video ? (
                     <a href={i.video.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
-                      <ExternalLink className="size-3 shrink-0" /><span className="truncate">{t('ideas.fromVideo', { title: i.video.title, channel: i.video.channelName })}</span>
+                      <ExternalLink className="size-3 shrink-0" /><span className="truncate">{t('ideas.fromVideo', { title: i.video.title, channel: i.video.channelName })}{i.video.ratio != null ? ` · x${i.video.ratio.toFixed(1)}` : ''}</span>
                     </a>
+                  ) : null}
+                  {i.alsoUsedBy.length ? (
+                    <p className={`flex flex-wrap items-center gap-1 text-xs ${i.alsoUsedBy.some((u) => u.conflict) ? 'text-warn-foreground' : 'text-muted-foreground'}`}>
+                      <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                      {t('ideas.alsoUsedBy', { list: i.alsoUsedBy.map((u) => `${u.brandName} (${u.daysAgo === 0 ? t('ideas.today') : t('ideas.daysAgo', { n: u.daysAgo })}${u.angle ? ` · ${u.angle}` : ''})`).join(', ') })}
+                    </p>
                   ) : null}
                 </div>
               </div>
@@ -196,7 +221,7 @@ export function IdeasTab() {
         </div>
       </div>
 
-      <aside className="min-h-0 overflow-y-auto overscroll-contain pb-4">
+      <aside className="min-h-0 overflow-y-auto overscroll-contain pb-4 xl:sticky xl:top-0 xl:self-start xl:max-h-full">
         <Card className="rounded-[14px] shadow-xs"><CardContent className="space-y-4 p-4">
           <h3 className="text-base font-semibold">{t('ideas.sendHeading')}</h3>
           <fieldset className="space-y-2">
@@ -206,8 +231,27 @@ export function IdeasTab() {
             ))}
           </fieldset>
           <div className="space-y-1.5">
+            <Label htmlFor="d-brand">{t('mc.brand')}</Label>
+            <Pick id="d-brand" value={brandId} onChange={(v) => { setBrandPick(v); setChPick(null) }} placeholder={t('mc.brand')} items={(chData?.brands ?? []).map((b): [string, string] => [b.id, b.name])} />
+          </div>
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">{t('mc.channels')}</legend>
+            {brandChannels.length === 0 ? <p className="text-xs text-muted-foreground">{t('mc.noChannels')}</p> : brandChannels.map((c) => {
+              const d = c.runway.daysLeft
+              const low = d != null && d < 2
+              return (
+                <label key={c.channel.id} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={channelIds.includes(c.channel.id)} onCheckedChange={() => toggleCh(c.channel.id)} />
+                  <PlatformIcon platform={c.channel.platform as never} colored className="size-3.5" />
+                  <span className="min-w-0 flex-1 truncate">{c.channel.name}</span>
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-[11px]', low ? 'border border-warn-border bg-warn text-warn-foreground' : 'bg-muted text-muted-foreground')}>{d == null ? t('mc.noSlots') : t('mc.daysLeft', { n: d })}</span>
+                </label>
+              )
+            })}
+          </fieldset>
+          <div className="space-y-1.5">
             <Label htmlFor="d-mode">{t('ideas.videoMethod')}</Label>
-            <Pick id="d-mode" value={videoMode} onChange={(v) => setVideoMode(v as KaneVideoMode)} placeholder={t('ideas.videoMethod')} items={KANE_VIDEO_MODES.map((m): [string, string] => [m, labels.videoMode[m]])} />
+            <Pick id="d-mode" value={videoMode} onChange={(v) => setVideoMode(v as KaneVideoMode)} placeholder={t('ideas.videoMethod')} items={[[NONE, t('mc.channelDefault')], ...KANE_VIDEO_MODES.map((m): [string, string] => [m, labels.videoMode[m]])]} />
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t('ideas.whenDone')}</legend>
@@ -224,23 +268,12 @@ export function IdeasTab() {
               </p>
             ) : null}
           </fieldset>
-          <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">{t('ideas.platformsLegend')}</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {KANE_PLATFORMS.map((p) => {
-                const on = platforms.includes(p)
-                return (
-                  <button key={p} type="button" aria-pressed={on} onClick={() => togglePlatform(p)} className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-tint-border bg-tint text-tint-foreground' : 'text-muted-foreground hover:bg-accent')}>
-                    <PlatformIcon platform={p} colored={on} className="size-3.5" />{KANE_PLATFORM_LABELS[p]}
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
-          <Button className="w-full" disabled={chosen.length === 0 || dispatch.isPending} onClick={() => dispatch.mutate(undefined)}>
+          {chosen.length && channelIds.length ? <p className="rounded-[10px] bg-inner p-2 text-xs">{t('mc.summary', { n: chosen.length, m: channelIds.length, p: chosen.length * channelIds.length })}</p> : null}
+          {errors.length ? <ul role="alert" className="space-y-1 rounded-[10px] border border-warn-border bg-warn p-2 text-xs text-warn-foreground">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul> : null}
+          <Button className="w-full" disabled={chosen.length === 0 || !brandId || channelIds.length === 0 || dispatch.isPending} onClick={() => dispatch.mutate(undefined)}>
             {dispatch.isPending ? <Loader2 className="animate-spin" /> : <Send />} {t('ideas.sendBtn', { count: chosen.length })}
           </Button>
-          {chosen.length === 0 ? <p className="text-xs text-muted-foreground">{t('ideas.tickHint')}</p> : null}
+          {chosen.length === 0 ? <p className="text-xs text-muted-foreground">{t('ideas.tickHint')}</p> : channelIds.length === 0 ? <p className="text-xs text-muted-foreground">{t('mc.pickChannel')}</p> : null}
         </CardContent></Card>
       </aside>
       <IdeaDialog idea={edit} onClose={() => setEdit(null)} />

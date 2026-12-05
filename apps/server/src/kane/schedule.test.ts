@@ -4,7 +4,8 @@ import { makeKit, type Kit } from '../brain/testkit.js';
 import { createCipher } from '../crypto.js';
 import { resetGate } from '../genbot/client.js';
 import type { KaneDeps } from './jobs.js';
-import { getJob, patchJob, setPublication } from './jobs.js';
+import { contentHash, getJob, patchJob, setPublication } from './jobs.js';
+import { CH, seedBrand } from './kane.testkit.js';
 import { PUBLISH_RETRY_MS, tickKaneSchedule } from './schedule.js';
 
 const cipher = createCipher('test-secret');
@@ -26,33 +27,41 @@ function addBot(id: string, role: string) {
   kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('k'), 'test', 500, 0);
 }
-function mkJob(id: string, stage: string, over: Record<string, string | null> = {}) {
+/** Việc một kênh. approved: có script, dòng pending với khung giờ slotAt và mã băm duyệt khớp. */
+function mkJob(id: string, stage: string, over: { slotAt?: string | null; formatId?: string | null; channel?: string } = {}) {
   const at = new Date().toISOString();
-  kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,platforms_json,scheduled_at,format_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Việc ${id}`, 'short', stage, '["youtube"]', over.scheduledAt ?? null, over.formatId ?? null, at, at);
+  const channel = over.channel ?? CH.yt;
+  const platform = channel.split(':')[0]!;
+  kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,platforms_json,channel_ids_json,script,format_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(id, `Việc ${id}`, 'short', stage, JSON.stringify([platform]), JSON.stringify([channel]), 'kịch bản', over.formatId ?? null, at, at);
+  if (stage === 'approved') {
+    kit.ctx.db.prepare("INSERT INTO kane_publications (job_id, channel_id, platform, status, slot_at) VALUES (?,?,?,'pending',?)").run(id, channel, platform, over.slotAt ?? null);
+    kit.ctx.db.prepare('UPDATE kane_jobs SET approved_hash = ?, approved_by = ?, approved_at = ? WHERE id = ?').run(contentHash(getJob(kit.ctx, id)), 'owner', at, id);
+  }
 }
 const T0 = new Date('2026-12-03T10:00:00.000Z');
 const plus = (ms: number) => new Date(T0.getTime() + ms);
-const tries = (id: string) => (kit.ctx.db.prepare('SELECT publish_tries n FROM kane_jobs WHERE id = ?').get(id) as { n: number }).n;
+const tries = (id: string) => (kit.ctx.db.prepare('SELECT tries n FROM kane_publications WHERE job_id = ?').get(id) as { n: number }).n;
 
-beforeEach(() => { kit = makeKit(); resetGate(); calls = []; n = 0; fail = false; deps = { fetch: mockFetch(), cipher }; addBot('p1', 'noi-dung'); });
+beforeEach(() => { kit = makeKit(); seedBrand(kit.ctx); resetGate(); calls = []; n = 0; fail = false; deps = { fetch: mockFetch(), cipher }; addBot('p1', 'noi-dung'); });
 afterEach(() => kit.cleanup());
 
 describe('tự đăng', () => {
   it('tới giờ giao kane-publish đúng một lần; chưa tới giờ thì không', async () => {
-    mkJob('kj_a', 'approved', { scheduledAt: T0.toISOString() });
-    mkJob('kj_b', 'approved', { scheduledAt: plus(3_600_000).toISOString() });
+    mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
+    mkJob('kj_b', 'approved', { slotAt: plus(3_600_000).toISOString() });
     mkJob('kj_c', 'approved');
     await tickKaneSchedule(kit.ctx, T0, deps);
     await tickKaneSchedule(kit.ctx, plus(60_000), deps);
     expect(calls).toHaveLength(1);
     expect(getJob(kit.ctx, 'kj_a').events.some((e) => e.text.includes('Tới giờ hẹn'))).toBe(true);
     expect(kit.ctx.db.prepare('SELECT publish_task_id FROM kane_jobs WHERE id = ?').get('kj_a')).not.toEqual({ publish_task_id: null });
+    expect(tries('kj_c')).toBe(0);
     expect(tries('kj_b')).toBe(0);
   });
 
   it('lỗi: lùi 30 phút, tối đa 3 lần', async () => {
-    mkJob('kj_a', 'approved', { scheduledAt: T0.toISOString() });
+    mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
     fail = true;
     await tickKaneSchedule(kit.ctx, T0, deps);
     expect(tries('kj_a')).toBe(1);
@@ -69,11 +78,11 @@ describe('tự đăng', () => {
 });
 
 describe('số đo', () => {
-  function posted(id: string, url = 'https://y/x') {
-    mkJob(id, 'approved', { scheduledAt: T0.toISOString() });
+  function posted(id: string, url = 'https://y/x', channel: string = CH.yt) {
+    mkJob(id, 'approved', { slotAt: T0.toISOString(), channel });
     return (async () => {
       await tickKaneSchedule(kit.ctx, T0, deps);
-      setPublication(kit.ctx, id, 'youtube', { url, postedAt: T0.toISOString() }, true);
+      setPublication(kit.ctx, id, channel, { url, postedAt: T0.toISOString() }, true);
       calls.length = 0;
     })();
   }
@@ -96,13 +105,13 @@ describe('số đo', () => {
 
   it('lấy số từ Composio (mkt_post_metrics) rồi không nhắc nữa', async () => {
     const url = 'https://www.facebook.com/reel/123456789012';
-    await posted('kj_a', url);
-    kit.ctx.db.prepare("UPDATE kane_publications SET platform = 'facebook' WHERE job_id = 'kj_a'").run();
-    kit.ctx.db.prepare("INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,permalink,external_post_id,sort_at) VALUES ('c#1','c','C','facebook','page','published',?,?,?)")
+    await posted('kj_a', url, CH.fb);
+    kit.ctx.db.prepare("INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,permalink,external_post_id,sort_at) VALUES ('c#1','facebook:fb1','C','facebook','page','published',?,?,?)")
       .run(url, '999_123456789012', T0.toISOString());
     kit.ctx.db.prepare("INSERT INTO mkt_post_metrics (post_id,captured_at,age_hours,milestone,views) VALUES ('c#1',?,25,'24h',777)").run(plus(25 * 3_600_000).toISOString());
     await tickKaneSchedule(kit.ctx, plus(26 * 3_600_000), deps);
     expect(getJob(kit.ctx, 'kj_a').publications[0]!.metrics.h24).toBe(777);
+    expect(kit.ctx.db.prepare("SELECT external_id e FROM kane_publications WHERE job_id = 'kj_a'").get()).toEqual({ e: '999_123456789012' });
     expect(calls).toHaveLength(0);
   });
 });

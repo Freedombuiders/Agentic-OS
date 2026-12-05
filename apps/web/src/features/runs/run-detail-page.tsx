@@ -60,7 +60,8 @@ export function RunDetailPage() {
   if (q.isLoading) return <Page><p className="text-sm text-muted-foreground">{t('runs.detail.loading')}</p></Page>
   if (!task) return <Page><PageTitle title={t('runs.detail.notFound')} description={q.error instanceof Error ? q.error.message : undefined} actions={<Button variant="outline" asChild><Link to="/runs">{t('runs.detail.backToRuns')}</Link></Button>} /></Page>
 
-  const st = STATUS_META[task.status]
+  const st = STATUS_META[task.status] ?? { pill: 'bg-muted text-muted-foreground' }
+  const resultTo = task.contentId ? (task.kind.startsWith('kane-') ? (task.subjectId ? `/content/posts/${encodeURIComponent(task.subjectId)}` : null) : '/content/all') : null
   const subject = SUBJECT_ROUTES[task.kind]
   const copy = () => { void navigator.clipboard?.writeText(task.id).then(() => toast.success(t('runs.detail.copiedId'))) }
 
@@ -73,7 +74,7 @@ export function RunDetailPage() {
           description={<span className="inline-flex items-center gap-2"><span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', st.pill)}><StatusDot status={task.status} />{statusLabel(task.status, locale)}</span>{t('runs.detail.startedAgo', { ago: timeAgo(task.createdAt, locale) })}</span>}
           actions={<>
             {task.genbotBotId && <Button variant="outline" asChild><Link to={chatUrl(task)}><MessageSquare />{t('runs.detail.openChat')}</Link></Button>}
-            {task.contentId && <Button asChild><Link to={`/content/posts/${encodeURIComponent(task.contentId)}`}><ExternalLink />{t('runs.detail.openResult')}</Link></Button>}
+            {resultTo && <Button asChild><Link to={resultTo}><ExternalLink />{t('runs.detail.openResult')}</Link></Button>}
             <Button variant="outline" onClick={copy}><Copy />{t('runs.detail.copyId')}</Button>
           </>}
         />
@@ -85,6 +86,7 @@ export function RunDetailPage() {
             <h2 className="mb-4 text-[16px] font-semibold">{t('runs.detail.timeline')}</h2>
             <ul>
               <Step label={t('runs.detail.stepSent')} detail={`${task.botName || t('runs.detail.bot')} · ${fmt(task.createdAt)}`} state="done" />
+              {task.status === 'queued' && <Step label={statusLabel('queued', locale)} state="warn" />}
               {task.status === 'sent' && <Step label={t('runs.detail.stepWorking')} detail={t('runs.detail.stepWorkingDetail')} state="now" />}
               {task.status === 'needs_approval' && <Step label={t('runs.detail.stepApproval')} detail={t('runs.detail.stepApprovalDetail')} state="warn" />}
               {task.status === 'done' && <Step label={t('runs.detail.stepDone')} detail={`${fmt(task.updatedAt)}${task.contentId ? t('runs.detail.resultSaved') : ''}`} state="done" />}
@@ -143,7 +145,7 @@ export function RunDetailPage() {
           <section className={cn(card, 'flex flex-col gap-2 p-5')}>
             <h2 className="mb-1 text-[16px] font-semibold">{t('runs.detail.touched')}</h2>
             {subject && <Link to={subject.to} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t(subject.labelKey)} →</Link>}
-            {task.contentId && <Link to={`/content/posts/${encodeURIComponent(task.contentId)}`} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.resultInLibrary')}</Link>}
+            {resultTo && <Link to={resultTo} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.resultInLibrary')}</Link>}
             {task.genbotBotId && <Link to={chatUrl(task)} className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-300">{t('runs.detail.genBotChat')}</Link>}
           </section>
         </div>

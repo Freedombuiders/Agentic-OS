@@ -8,6 +8,7 @@ import { JobsTab } from './jobs-tab'
 import { SettingsTab } from './settings-tab'
 import { useStudioTab, type StudioTab } from './studio-nav'
 import { CreateSheet } from './create-sheet'
+import { CastTab } from './cast/cast-tab'
 import { FlowStudio } from './flow/flow-studio'
 import { useJobs } from './studio-api'
 import type { StudioKind } from '@aios/shared'
@@ -24,6 +25,7 @@ export function StudioPage() {
   const TABS: { id: StudioTab; label: string }[] = [
     { id: 'templates', label: t('tab.templates') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
+    { id: 'characters', label: t('tab.characters') },
     { id: 'flow', label: t('tab.flow') },
     { id: 'settings', label: t('tab.settings') },
   ]
@@ -32,7 +34,7 @@ export function StudioPage() {
       <Page>
         <PageTitle
           title={t('page.title')}
-          description={tab === 'flow' ? t('page.descFlow') : t('page.desc')}
+          description={tab === 'flow' ? t('page.descFlow') : tab === 'characters' ? t('page.descCharacters') : t('page.desc')}
           actions={
             <div className="flex w-fit gap-0.5 rounded-[9px] border bg-muted p-[2px]">
               {TABS.map((item) => (
@@ -46,6 +48,7 @@ export function StudioPage() {
         />
         {tab === 'templates' ? <Gallery onPick={setPicked} /> : null}
         {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
+        {tab === 'characters' ? <CastTab /> : null}
         {tab === 'flow' ? <FlowStudio /> : null}
         {tab === 'settings' ? <SettingsTab /> : null}
       </Page>

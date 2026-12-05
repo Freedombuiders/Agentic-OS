@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import {
-kaneDispatchSchema, kaneFormatInputSchema, kaneFormatPatchSchema, kaneGsbInputSchema, kaneHypothesisInputSchema, kaneIdeaCreateSchema,
-  kaneIdeaPatchSchema, kaneJobPatchSchema, kanePublicationInputSchema, KANE_PLATFORMS, KANE_TIERS, type KanePlatform, type KaneBoard, type KaneFormatDetail,
+kaneBulkSchema, kaneDispatchSchema, kaneFormatInputSchema, kaneFormatPatchSchema, kaneGsbInputSchema, kaneHypothesisInputSchema, kaneIdeaCreateSchema,
+  kaneIdeaPatchSchema, kaneJobPatchSchema, kanePublicationInputSchema, kaneRemixSchema, KANE_PLATFORMS, KANE_TIERS, type KanePlatform, type KaneBoard, type KaneFormatDetail,
 } from '@aios/shared';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
@@ -9,12 +9,16 @@ import type { AgentTaskDeps } from '../agent-tasks/service.js';
 import { listLatestAgentTasks } from '../agent-tasks/service.js';
 import { resolveBot, ROLE_LABELS, type KaneRole } from './bots.js';
 import { dispatchFormats } from './discover.js';
-import { approveJob, dispatchIdeas, dispatchJobs, getJob, listJobs, patchJob, publishJob, redoJob, setPublication } from './jobs.js';
+import { approveJob, bulkApprove, bulkDiscard, dispatchChannelIdeas, dispatchIdeas, dispatchJobs, getJob, listJobs, patchJob, publishJob, redoJob, setPublication } from './jobs.js';
+import { getBundle } from './bundle.js';
+import { kaneCalendar } from './calendar.js';
+import { kaneGrowth, remixJob } from './growth.js';
+import { brandOfChannels, safeCatalog } from '../channels/profiles.js';
 import { startKaneVideo, needsFootage, FOOTAGE_WAIT } from './video.js';
 import { saveUpload } from '../studio/uploads.js';
 import { sendHypothesisToLessons } from './lessons.js';
 import {
-  addGsb, addGsbFromVideo, addHypothesis, createFormat, createIdea, deleteFormat, deleteGsb, deleteHypothesis, getFormat, getKaneSettings, getHypothesis, KaneError,
+  addGsb, addGsbFromVideo, addHypothesis, createFormat, createIdeaChecked, deleteFormat, deleteGsb, deleteHypothesis, getFormat, getKaneSettings, getHypothesis, KaneError,
   listFormats, listGsb, listHypotheses, listIdeas, onlyPresent, patchFormat, patchGsb, patchHypothesis, patchIdea, recomputeFormat, setKaneSettings,
 } from './store.js';
 
@@ -28,6 +32,11 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
+  /** Người đang đăng nhập (do middleware auth gắn vào ngữ cảnh); không có thì "owner". */
+  const actor = (c: Context): string => {
+    const p = (c as unknown as { get: (k: string) => { email?: string | null; name?: string | null } | undefined }).get('principal');
+    return p?.email || p?.name || 'owner';
+  };
   const raw = (c: Context) => c.req.json().catch(() => null) as Promise<unknown>;
   const parse = <S extends z.ZodType>(schema: S, value: unknown, msg: string): z.infer<S> => {
     const p = schema.safeParse(value);
@@ -108,9 +117,23 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
 
   // ── Ý tưởng ──
   r.post('/formats/:id/ideas', async (c) => c.json(await dispatchIdeas(ctx, c.req.param('id'), deps)));
-  r.post('/ideas/generate', async (c) => c.json(await dispatchIdeas(ctx, null, deps)));
-  r.get('/ideas', (c) => c.json(listIdeas(ctx, { status: c.req.query('status') || undefined, formatId: c.req.query('formatId') || undefined })));
-  r.post('/ideas', async (c) => c.json(createIdea(ctx, parse(kaneIdeaCreateSchema, await raw(c), 'Ý tưởng không hợp lệ.'), 'manual'), 201));
+  // Có kênh hoặc brand thì đề xuất cho đúng các kênh đó (mỗi kênh `count` ý tưởng, mặc định 3); không thì đề xuất chung theo format.
+  r.post('/ideas/generate', async (c) => {
+    const b = parse(z.object({ brandId: z.string().min(1).max(100).optional(), channelIds: z.array(z.string().min(1).max(200)).max(20).optional(), count: z.number().int().min(1).max(30).optional() }),
+      (await raw(c)) ?? {}, 'Thông tin đề xuất ý tưởng không hợp lệ.');
+    let channelIds = b.channelIds ?? [];
+    if (!channelIds.length && b.brandId) {
+      const brand = brandOfChannels(ctx, safeCatalog(ctx).catalog);
+      channelIds = [...brand.entries()].filter(([, br]) => br.id === b.brandId).map(([id]) => id);
+      if (!channelIds.length) throw new KaneError('Thương hiệu này chưa có kênh nào.', 409);
+    }
+    return c.json(channelIds.length ? await dispatchChannelIdeas(ctx, channelIds, b.count ?? 3, deps) : await dispatchIdeas(ctx, null, deps));
+  });
+  r.get('/ideas', (c) => c.json(listIdeas(ctx, { status: c.req.query('status') || undefined, formatId: c.req.query('formatId') || undefined, brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined })));
+  r.post('/ideas', async (c) => {
+    const { idea, warning } = createIdeaChecked(ctx, parse(kaneIdeaCreateSchema, await raw(c), 'Ý tưởng không hợp lệ.'), 'manual');
+    return c.json(warning ? { ...idea, warning } : idea, 201);
+  });
   r.patch('/ideas/:id', async (c) => {
     const body = await raw(c);
     const id = Number(c.req.param('id'));
@@ -124,12 +147,16 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
     return c.json(body);
   });
   r.post('/jobs/dispatch', async (c) => c.json(await dispatchJobs(ctx, parse(kaneDispatchSchema, await raw(c), 'Lệnh giao việc không hợp lệ.'), deps)));
+  r.post('/jobs/bulk-approve', async (c) => c.json(bulkApprove(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần duyệt.').ids, actor(c))));
+  r.post('/jobs/bulk-discard', async (c) => c.json(bulkDiscard(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần bỏ.').ids, actor(c))));
   r.get('/jobs/:id', (c) => c.json(getJob(ctx, c.req.param('id'))));
+  r.get('/jobs/:id/bundle', (c) => c.json(getBundle(ctx, getJob(ctx, c.req.param('id')))));
   r.patch('/jobs/:id', async (c) => {
     const body = await raw(c);
-    return c.json(patchJob(ctx, c.req.param('id'), onlyPresent(parse(kaneJobPatchSchema, body, 'Thông tin việc không hợp lệ.'), body)));
+    return c.json(patchJob(ctx, c.req.param('id'), onlyPresent(parse(kaneJobPatchSchema, body, 'Thông tin việc không hợp lệ.'), body), actor(c)));
   });
-  r.post('/jobs/:id/approve', (c) => c.json(approveJob(ctx, c.req.param('id'))));
+  r.post('/jobs/:id/approve', (c) => c.json(approveJob(ctx, c.req.param('id'), actor(c))));
+  r.post('/jobs/:id/remix', async (c) => c.json(remixJob(ctx, c.req.param('id'), parse(kaneRemixSchema, await raw(c), 'Chọn kênh cần nhân bài.'))));
   r.post('/jobs/:id/redo', async (c) => c.json(await redoJob(ctx, c.req.param('id'), parse(z.object({ message: z.string().trim().min(1, 'Nhập yêu cầu sửa').max(2000) }), await raw(c), 'Nhập yêu cầu sửa.').message, deps)));
   // Dựng / dựng lại video bằng Video Studio (kind, mẫu tuỳ chọn). Chế độ tự quay/ghost cần footage đã tải lên trước (xem /footage).
   r.post('/jobs/:id/video', async (c) => {
@@ -160,6 +187,14 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
     const platform = c.req.param('platform') as KanePlatform;
     if (!(KANE_PLATFORMS as readonly string[]).includes(platform)) throw new KaneError('Nền tảng không hợp lệ.');
     return c.json(setPublication(ctx, c.req.param('id'), platform, parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false));
+  });
+  r.put('/jobs/:id/channels/:channelId', async (c) => c.json(setPublication(ctx, c.req.param('id'), c.req.param('channelId'), parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false)));
+
+  // ── Lịch theo kênh, tăng trưởng ──
+  r.get('/calendar', (c) => c.json(kaneCalendar(ctx, { from: c.req.query('from') || undefined, to: c.req.query('to') || undefined, brandId: c.req.query('brandId') || undefined, ownerId: c.req.query('ownerId') || undefined })));
+  r.get('/growth', (c) => {
+    const days = c.req.query('days');
+    return c.json(kaneGrowth(ctx, { brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined, days: days ? Number(days) : undefined }));
   });
 
   // ── Cài đặt ──

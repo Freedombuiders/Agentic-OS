@@ -27,30 +27,43 @@ Nguyên tắc: AIOS không tự đăng bài hay gửi tin thay chủ khi chưa �
 const MARKETING = `## Marketing
 | Màn hình | Đường dẫn | Dữ liệu |
 |---|---|---|
-| Thương hiệu & nhân vật | /marketing/setup | Brain: ${P.brandProfile}; thương hiệu, kênh, nhân vật, diện mạo và giọng đọc |
+| Thương hiệu (khai báo đầu tiên) | /brands | Brain: ${P.brandProfile}; thương hiệu → ngách nghiên cứu → tài sản (ảnh, B-roll, thư mục) → sản phẩm (Kho sản phẩm, khoá brand) → kênh + thị trường + đường đăng → nhân vật, giọng. MCP brands_list, brand_products, brand_targets, brand_assets, brand_publish |
 | Chuẩn bị video | /marketing/video | Brain: ${P.videoBriefs}/*.md; kịch bản + bản chụp bối cảnh sản xuất |
 | Social | /social | Số liệu kênh & bài (bảng mkt_posts, mkt_post_metrics, mkt_channel_daily), đồng bộ từ Rocket AI / Composio |
 | Nội dung (Kho nội dung) | /content | Bảng mkt_content: mọi nội dung bot tạo, kèm ý đồ (hook, loại kịch bản…) và kết quả sau khi đăng |
 | Quảng cáo | /marketing/ads | mkt_ad_*: số liệu Meta Ads qua Composio (đọc + ghi: tắt/bật, đổi ngân sách ngày; bảng mkt_ad_actions) hoặc Rocket (chỉ đọc). Chế độ agent manual / approve / auto theo từng tài khoản. MCP ads_overview (xem số liệu) → ads_propose (đề xuất thao tác; chế độ của chủ quyết định chạy hay chờ duyệt), docs/ADS-AGENT.md |
 | Học từ bài đăng | /marketing/learn | Ghi chú bai-dang trong Kho kiến thức + số đo theo mốc 1h/6h/24h/3d/7d/28d; sổ bài học (Playbook) |
 | Kho nội dung Kane | /content/* | Viral Content Model của Brendan Kane: kane_formats, kane_gsb, kane_hypotheses, kane_jobs (cột working → review → approved → published → ranked), kane_publications (URL từng nền tảng); ý tưởng mở rộng dream_ideas. MCP kane_* (xem quy trình Kane bên dưới) |
-| Dream 100 | /dream | Kênh mẫu (dream_channels), video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas), kịch bản (dream_scripts) |
+| Dream 100 | /dream | Nghiên cứu theo ngách (niches; kênh mẫu dream_channels.niche_id): video nổi bật (dream_videos), kho hook (dream_hooks), ý tưởng (dream_ideas, mỗi ý tưởng thuộc một brand), kịch bản (dream_scripts). Nhiều brand dùng chung một ngách (brand.nicheIds). MCP niches_list, dream_outliers {brandId}, docs/NICHES.md. Đề xuất clone: rule của chủ lọc video → danh sách chờ duyệt (dream_clone_rules, dream_clone_rule_save, dream_clone_suggestions, dream_clone_decide; docs/DREAM-CLONE.md) |
 | LinkedIn | /settings (Composio) | Bảng linkedin_posts: bài AIOS đăng lên LinkedIn cá nhân của chủ qua Composio (chỉ bài chữ). MCP linkedin_accounts → linkedin_post (chủ duyệt nguyên văn) → linkedin_delete_post, docs/LINKEDIN.md |
+| Đăng Instagram | /settings (Composio) | Bảng instagram_posts: Reel/ảnh/story AIOS đăng lên Instagram Business/Creator của chủ qua Composio (khoá ở server, bot không cần khoá). MCP instagram_accounts → instagram_post (chủ duyệt file + caption) → instagram_post_status, docs/INSTAGRAM.md |
+| Vận hành kênh | /channels | mkt_channel_profiles: hồ sơ từng kênh (chủ đề, nhân vật, khung giờ đăng, người phụ trách, mức tự động manual/review/auto); brand của kênh nằm trong hồ sơ Brain. MCP channels_list → channel_brief {channelId} (gọi trước khi viết cho một kênh), docs/CHANNELS.md |
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
 | AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
 | Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels (mẫu Flow: MCP flow theo plan; mẫu Viral Shorts vp…: đóng vai master prompt lấy bằng studio_template_get, ý tưởng gửi qua studio_job_update ideas, ảnh/video bằng MCP flow), xong ghi content_create source studio-job |
+| Phòng Bluewind | /bluewind | Giày nữ Bluewind (Shopee + Facebook): khoá sản phẩm bw_products (giá, size, khối lock tiếng Anh, ảnh thật, điều được/không được nói, mâu thuẫn nguồn) + video quảng cáo bw_videos theo công thức 8 bước. MCP bluewind_guide (gọi đầu tiên) → bluewind_product_get → bluewind_video_create → bluewind_script_save → bluewind_prompt_build → flow_generate → bluewind_clip_report → bluewind_assemble → bluewind_qc. Department GenBot "bluewind" (8 bot). docs/BLUEWIND.md |
+
+### Luật Brand → Kênh → Đăng (bắt buộc, docs/BRAND-PUBLISHING.md)
+- Mọi nội dung làm CHO MỘT brand. Bắt đầu bằng brands_list; chưa rõ brand thì hỏi chủ, không đoán.
+- Kênh đăng lấy từ brand: brand_targets {brandId}. Chỉ đăng lên channelId của đúng brand đó.
+- Ảnh của chủ, B-roll, nhạc của brand: brand_assets {brandId, kind}. Không lấy tài sản của brand khác.
+- Sản phẩm của brand (giá theo tiền tệ, link mua Amazon/Shopify/TikTok Shop, USP, điều không được nói): brand_products {brandId}. Không bịa giá, tính năng, đánh giá.
+- Nghiên cứu theo ngách: dream_outliers / dream_hooks / dream_ideas với {brandId} chỉ trả dữ liệu trong ngách brand theo dõi. Nhiều brand có thể chung ngách: video có usedBy.conflict thì chọn góc khác brand kia, đăng lệch ngày.
+- Kênh có thị trường (market) và ngôn ngữ (language) riêng (brand_targets): viết bài riêng cho kênh khác ngôn ngữ/thị trường (textByChannel), giá và link mua theo thị trường.
+- ĐĂNG BÀI CHỈ QUA brand_publish (MCP aios). Bot KHÔNG gọi công cụ đăng của Rocket AI (publish_page_post, schedule_post…) hay Composio (INSTAGRAM_*, YOUTUBE_UPLOAD_*…): hub đã chặn. AIOS kiểm kênh thuộc brand + duyệt rồi tự gọi Rocket AI/Composio.
+- Đăng xong theo dõi bằng brand_publish_status; AIOS tự ghi link vào Kane và Kho nội dung.
 
 ### Quy trình tạo nội dung (bắt buộc theo thứ tự)
-0. Với video: marketing_workspace → chọn brand cụ thể → video_context → soạn kịch bản → video_brief_create. Hồ sơ và tài liệu của brand là nguồn sản xuất. Không áp bộ trụ mặc định Tony hoặc bài học chung sang brand khác nếu chưa đối chiếu.
+0. Với video: brands_list → chọn brand cụ thể → brand_assets (ảnh, B-roll) → marketing_workspace → video_context → soạn kịch bản → video_brief_create. Hồ sơ và tài liệu của brand là nguồn sản xuất. Không áp bộ trụ mặc định Tony hoặc bài học chung sang brand khác nếu chưa đối chiếu.
 1. content_learnings: xem loại kịch bản / kiểu hook / trụ cột nào đang chạy tốt và bài học đã kiểm chứng.
-2. Lấy nguyên liệu: dream_hooks (công thức hook đã chứng minh), dream_ideas (ý tưởng).
+2. Lấy nguyên liệu theo brand: dream_outliers {brandId} (video bùng nổ trong ngách), dream_hooks {brandId} (công thức hook đã chứng minh), dream_ideas {brandId} (ý tưởng), brand_products {brandId} (sản phẩm cần bán).
 3. Viết. Chọn mã từ marketing_taxonomy (hookType, formula, scriptType, pillar, format4a, format).
 4. content_score_draft: chấm bản nháp theo bài học đã kiểm chứng, sửa nếu "chưa khớp".
 5. content_create: lưu tiêu đề, chữ/kịch bản, ý đồ đầy đủ (hook thật, hookType, scriptType, pillar, format4a, format, cta, audience, hypothesis), nguồn (source), kênh. AIOS ghi bản thảo vào Kho kiến thức.
-6. Đăng/lên lịch bằng MCP rocketconnector (publish_page_post / schedule_post) nếu bot có, hoặc để chủ đăng. LinkedIn: linkedin_post của MCP aios (bài chữ, chủ duyệt nguyên văn trước; truyền contentId thì AIOS tự làm bước 7).
-7. content_update ngay sau khi đăng: status published|scheduled, externalPostId (mã bài Rocket/Facebook trả về), permalink, channelId.
+6. Đăng/lên lịch: brand_publish {brandId, channelIds, text, file?, title?, scheduledAt?, contentId, ownerApproved:true} sau khi chủ duyệt nguyên văn. AIOS kiểm kênh thuộc brand rồi đăng qua Rocket AI (Facebook, Instagram, YouTube/Shorts) hoặc Composio (Instagram); có contentId thì AIOS tự làm bước 7. LinkedIn cá nhân: linkedin_post của MCP aios.
+7. Chỉ khi CHỦ tự đăng bằng tay: content_update với status published|scheduled, externalPostId, permalink, channelId.
 8. AIOS tự ghép nội dung với bài đã đăng khi Marketing đồng bộ, chép ý đồ sang ghi chú bai-dang; số đo về theo mốc → lần sau content_learnings đã có số.
-Không bỏ bước 5 và 7: thiếu thì vòng học không biết vì sao bài tốt hay dở.
+Không bỏ bước 5 (và 7 khi chủ tự đăng): thiếu thì vòng học không biết vì sao bài tốt hay dở.
 
 ### Quy trình Kho nội dung Kane (việc có mã kj_…, hoặc việc đề xuất ý tưởng/format)
 1. kane_guide {jobId}: vòng 6 bước, skill Kane trong Kho kiến thức (${P.formulas}/kane/<skill>/SKILL.md, chỉ đọc), brand.style và ngưỡng điểm.
@@ -58,7 +71,7 @@ Không bỏ bước 5 và 7: thiếu thì vòng học không biết vì sao bài
 3. Viết theo skill của việc → kane_job_update {script, step:"write", stepState:"done"}.
 4. Kiểm duyệt (bot Kiểm duyệt hoặc tự chấm) → kane_job_update {step:"review", stepState:"done", score:{total, drivers, mix, fixes}}. Điểm thấp: AIOS nhắn viết lại.
 5. Video (nếu được giao) → kane_job_update {step:"video", stepState:"done", assetUrl}; xong hết → {finished:true}. Bot không tự duyệt hay đăng.
-6. Bot Đăng & Đo (kane-publish): đăng từng nền tảng rồi kane_publication_set {id, platform, status:"posted", url} (hoặc failed + error); số đo sau đó {metrics:{h24,h72,d7}}.
+6. Bot Đăng & Đo (kane-publish): brand_publish {brandId, channelIds, kaneJobId, ownerApproved:true}; AIOS tự ghi publication từng kênh. Kênh brand_targets báo "chưa có đường đăng" thì báo chủ, không đăng bằng đường khác. Số đo sau đó kane_publication_set {metrics:{h24,h72,d7}}.
 Chiến lược ý tưởng: kane_formats_list / kane_format_get → kane_idea_create (formatId, eov, angle, lastDab, rank, hypothesis); format và giả thuyết mới: kane_format_upsert, kane_gsb_add, kane_hypothesis_add.`;
 
 const SALES = `## Sales

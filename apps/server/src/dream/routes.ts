@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addChannelRequestSchema, addVideoRequestSchema, bulkAddChannelsRequestSchema, dreamVideoFilterSchema, dreamVideoFormatSchema, dreamVideoSortSchema, patchChannelFullRequestSchema, saveFilterRequestSchema, scheduleSchema } from '@aios/shared';
+import { addChannelRequestSchema, addVideoRequestSchema, bulkAddChannelsRequestSchema, dreamIsoDateSchema, dreamVideoFilterSchema, dreamVideoFormatSchema, dreamVideoSortSchema, patchChannelFullRequestSchema, saveFilterRequestSchema, scheduleSchema } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { videosToCsv } from './core-csv.js';
 import { DreamError, getDreamService } from './service.js';
@@ -8,6 +8,7 @@ import { getDreamBotId, setDreamBotId } from './bot.js';
 import { enqueueAuto } from './feature.js';
 import { libraryRoutes } from './library-routes.js';
 import { cloneRoutes } from './clone-routes.js';
+import { clonePicksRoutes } from './clone-picks-routes.js';
 
 /** Mount tại /api/dream (xem app.ts). */
 export function dreamRoutes(ctx: ServerContext): Hono {
@@ -33,7 +34,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
   r.post('/channels/bulk', async (c) => {
     const body = bulkAddChannelsRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DreamError('Dán ít nhất một link kênh.');
-    return c.json(await svc().bulkAddChannels(body.data.text, { platform: body.data.platform, group: body.data.group }));
+    return c.json(await svc().bulkAddChannels(body.data.text, { platform: body.data.platform, group: body.data.group, nicheId: body.data.nicheId }));
   });
 
   r.patch('/channels/:id', async (c) => {
@@ -56,6 +57,8 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     };
     const format = dreamVideoFormatSchema.safeParse(q.format);
     const sort = dreamVideoSortSchema.safeParse(q.sort);
+    const postedFrom = dreamIsoDateSchema.safeParse(q.postedFrom);
+    const postedTo = dreamIsoDateSchema.safeParse(q.postedTo);
     return c.json({
       videos: svc().listVideos({
         outliersOnly: q.outliersOnly === '1' || q.outliersOnly === 'true',
@@ -65,6 +68,8 @@ export function dreamRoutes(ctx: ServerContext): Hono {
         minRatio: num(q.minRatio),
         minViews: num(q.minViews),
         days: num(q.days),
+        postedFrom: postedFrom.success ? postedFrom.data : undefined,
+        postedTo: postedTo.success ? postedTo.data : undefined,
         q: q.q?.slice(0, 200) || undefined,
         sort: sort.success ? sort.data : undefined,
         limit: num(q.limit),
@@ -115,7 +120,12 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     return c.json({ ok: true });
   });
 
-  r.post('/scan', (c) => c.json(svc().startScan('manual'), 202));
+  // body {channelIds?}: chỉ quét các kênh này (vd kênh vừa thêm); bỏ trống = mọi kênh đang theo dõi
+  r.post('/scan', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { channelIds?: unknown } | null;
+    const ids = Array.isArray(body?.channelIds) ? body.channelIds.filter((x): x is string => typeof x === 'string').slice(0, 100) : undefined;
+    return c.json(svc().startScan('manual', ids?.length ? ids : undefined), 202);
+  });
   r.get('/scan/latest', (c) => c.json({ run: svc().latestRun() }));
 
   r.get('/schedule', (c) => c.json({ schedule: svc().getSchedule() }));
@@ -136,6 +146,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
   // Phân tích sâu, kho hook, ý tưởng, quy tắc, kịch bản: router con, mỗi router tự bắt DreamError.
   r.route('/', analyzeRoutes(ctx));
   r.route('/', cloneRoutes(ctx));
+  r.route('/', clonePicksRoutes(ctx));
   r.route('/', libraryRoutes(ctx, { enqueue: (videoId) => enqueueAuto(ctx, videoId) }));
 
   return r;

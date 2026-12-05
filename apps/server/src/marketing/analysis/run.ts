@@ -5,6 +5,7 @@ import type { ServerContext } from '../../context.js';
 import { runBotById, runBotForRole } from '../../bots/service.js';
 import { resolveBot } from '../../kane/bots.js';
 import { cleanLine, firstJsonObject, type RunBot } from '../../learn/lean.js';
+import { brandOfChannels, isOwnChannel } from '../../channels/profiles.js';
 import { runChecks, verdictOf } from './checks.js';
 import { buildPrompt, validateItem, type PromptPost } from './prompt.js';
 import { loadTaxonomy, type Taxonomy } from './taxonomy.js';
@@ -24,7 +25,6 @@ interface AnRow {
   checks_json: string | null; verdict: string | null; error: string | null; analyzed_at: string | null; tag_v?: number | null;
 }
 
-export const isTonyChannel = (name: string): boolean => /tony hoang/i.test(name);
 export const isUpcoming = (s: string): boolean => s === 'scheduled' || s === 'draft';
 
 export function postHash(p: Pick<PostRow, 'text' | 'title'>): string {
@@ -124,6 +124,7 @@ export class Analyzer {
   async run(o: { scope: MktAnalysisScope; postId?: string; limit?: number; channelIds?: string[] }): Promise<RunResult> {
     if (this.running) return { picked: 0, analyzed: 0, botCalls: 0, error: 'Đang có một lượt phân tích chạy.' };
     this.running = true;
+    this.brands = null;
     try {
       let posts: PostRow[];
       if (o.scope === 'post') {
@@ -150,7 +151,7 @@ export class Analyzer {
     }
     for (let i = 0; i < todo.length; i += BATCH) {
       const batch = todo.slice(i, i + BATCH);
-      const pp: PromptPost[] = batch.map((p, k) => ({ n: k + 1, text: p.text, isTony: isTonyChannel(p.channel_name) }));
+      const pp: PromptPost[] = batch.map((p, k) => ({ n: k + 1, text: p.text, isTony: this.own(p) }));
       if (!inducted) {
         inducted = true;
         try { if (needsInduction(this.ctx)) await induceTopics(this.ctx, this.runBot, this.now); } catch (e) { this.ctx.log(`analysis topics: ${(e as Error).message}`); }
@@ -187,8 +188,15 @@ export class Analyzer {
     return rows.map((r) => r.hook);
   }
 
+  private brands: ReturnType<typeof brandOfChannels> | null = null;
+  /** Bài của kênh "của mình" (kênh thuộc một brand trong hồ sơ Brain). */
+  private own(p: PostRow): boolean {
+    this.brands ??= brandOfChannels(this.ctx);
+    return isOwnChannel(this.ctx, { id: p.channel_id, name: p.channel_name }, this.brands);
+  }
+
   private save(p: PostRow, t: Taxonomy, it: ReturnType<typeof validateItem>, empty: string | null): void {
-    const tony = isTonyChannel(p.channel_name);
+    const tony = this.own(p);
     const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
     const firstLine = norm(p.text.split('\n').find((l) => l.trim()) ?? '');
     const botHook = it?.hook ? norm(it.hook) : '';

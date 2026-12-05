@@ -1,0 +1,173 @@
+// Tổng quan kênh (màn /channels): hồ sơ + brand + nguồn bài (runway) + số đo so với mức nền của chính kênh + sức khoẻ kết nối.
+import {
+  CHANNEL_GOLD_RATIO, CHANNEL_LOW_DAYS, nextSlots,
+  type ChannelHealth, type ChannelOverview, type ChannelPerson, type ChannelProfile, type ChannelRunway, type ChannelStats, type ChannelsResponse, type MktChannel, type MktPlatform,
+} from '@aios/shared';
+import type { ServerContext } from '../context.js';
+import { brandOfChannels, getProfile, listProfiles, safeCatalog } from './profiles.js';
+import { channelBaseline } from '../kane/ranking.js';
+
+const DAY = 86_400_000;
+export const API_PUBLISH_PLATFORMS = new Set(['instagram', 'linkedin']);
+
+interface ChannelRow {
+  id: string; platform: MktPlatform; name: string; avatar_url: string | null; external_id: string; url: string | null;
+  social_account_id: string | null; inbox_id: string | null; can_publish: number; can_message: number;
+  status: MktChannel['status']; status_note: string | null; enabled: number; label: string | null; last_synced_at: string | null;
+}
+interface PubRow { job_id: string; channel_id: string; status: string; slot_at: string | null; posted_at: string | null; d7: number | null; h72: number | null; h24: number | null; ratio: number | null; stage: string; title: string; updated_at: string; url: string | null }
+
+const toChannel = (r: ChannelRow): MktChannel => ({
+  id: r.id, platform: r.platform, name: r.name, avatarUrl: r.avatar_url, externalId: r.external_id, url: r.url,
+  socialAccountId: r.social_account_id, inboxId: r.inbox_id, canPublish: !!r.can_publish, canMessage: !!r.can_message,
+  status: r.status, statusNote: r.status_note, enabled: !!r.enabled, label: r.label, lastSyncedAt: r.last_synced_at,
+});
+
+export function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+interface SyncedPost { id: string; permalink: string | null; published_at: string; views: number | null }
+
+/** Bài đồng bộ (mkt_posts) của kênh đã đăng từ `since`, kèm lượt xem mới nhất. Bảng thiếu thì trả rỗng. */
+function syncedPosts(ctx: ServerContext, channelId: string, since: string): SyncedPost[] {
+  try {
+    return ctx.db.prepare(
+      `SELECT p.id, p.permalink, p.published_at,
+              (SELECT m.views FROM mkt_post_metrics m WHERE m.post_id = p.id ORDER BY m.captured_at DESC LIMIT 1) AS views
+         FROM mkt_posts p WHERE p.channel_id = ? AND p.published_at IS NOT NULL AND p.published_at >= ? AND p.status = 'published'`,
+    ).all(channelId, since) as SyncedPost[];
+  } catch {
+    return [];
+  }
+}
+
+const pubViews = (p: { d7: number | null; h72: number | null; h24: number | null }): number | null => p.d7 ?? p.h72 ?? p.h24;
+
+export function channelOverview(ctx: ServerContext, row: ChannelRow, now: Date, shared: ReturnType<typeof sharedInputs>): ChannelOverview {
+  const { profile, configured } = shared.profiles.get(row.id) ?? { ...getProfile(ctx, row.id) };
+  const brand = shared.brands.get(row.id) ?? null;
+  const pubs = ctx.db.prepare(
+    `SELECT p.job_id, p.channel_id, p.status, p.slot_at, p.posted_at, p.d7, p.h72, p.h24, p.ratio, p.url, j.stage, j.title, j.updated_at
+       FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id WHERE p.channel_id = ?`,
+  ).all(row.id) as PubRow[];
+
+  // Runway: 7 ngày tới.
+  const end = new Date(now.getTime() + 7 * DAY);
+  const slots = nextSlots(profile.slots, now, 100).filter((d) => d.getTime() <= end.getTime());
+  const inWeek = pubs.filter((p) => p.slot_at && Date.parse(p.slot_at) > now.getTime() && Date.parse(p.slot_at) <= end.getTime());
+  const filledPubs = inWeek.filter((p) => p.status === 'posted' || (p.status === 'pending' && (p.stage === 'approved' || p.stage === 'published')));
+  const last = filledPubs.reduce((m, p) => Math.max(m, Date.parse(p.slot_at!)), 0);
+  const pendingSlots = filledPubs.filter((p) => p.status === 'pending').sort((a, b) => a.slot_at!.localeCompare(b.slot_at!));
+  const inProduction = (ctx.db.prepare(
+    `SELECT COUNT(*) AS n FROM kane_jobs j WHERE j.stage IN ('working','review')
+       AND (EXISTS (SELECT 1 FROM kane_publications p WHERE p.job_id = j.id AND p.channel_id = ?)
+            OR EXISTS (SELECT 1 FROM json_each(j.channel_ids_json) e WHERE e.value = ?))`,
+  ).get(row.id, row.id) as { n: number }).n;
+  const runway: ChannelRunway = {
+    slots: slots.length,
+    filled: filledPubs.length,
+    daysLeft: !profile.slots.length ? null : last ? Math.max(0, Math.ceil((last - now.getTime()) / DAY)) : 0,
+    nextAt: pendingSlots[0]?.slot_at ?? null,
+    nextTitle: pendingSlots[0]?.title ?? null,
+    approvedUnscheduled: pubs.filter((p) => p.status === 'pending' && p.stage === 'approved' && !p.slot_at).length,
+    inProduction,
+  };
+
+  // Số đo.
+  const d7ago = new Date(now.getTime() - 7 * DAY).toISOString();
+  const d30ago = new Date(now.getTime() - 30 * DAY).toISOString();
+  const posted = pubs.filter((p) => p.status === 'posted' && p.posted_at).sort((a, b) => b.posted_at!.localeCompare(a.posted_at!));
+  const kaneUrls = new Set(posted.map((p) => p.url).filter((u): u is string => !!u));
+  const synced = syncedPosts(ctx, row.id, new Date(now.getTime() - 60 * DAY).toISOString()).filter((s) => !s.permalink || !kaneUrls.has(s.permalink));
+  const recentKane = posted.filter((p) => p.posted_at! >= d7ago);
+  const recentSynced = synced.filter((s) => s.published_at >= d7ago);
+  const vals7 = [...recentKane.map(pubViews), ...recentSynced.map((s) => s.views)].filter((v): v is number => v != null);
+  const views7d = vals7.length ? Math.round(vals7.reduce((a, b) => a + b, 0)) : null;
+  // Một định nghĩa mức nền cho mọi màn (Channels, Growth, xếp hạng bài): kane/ranking.ts.
+  const baseline = channelBaseline(ctx, row.id);
+  const lift = baseline && vals7.length ? Math.round((vals7.reduce((a, b) => a + b, 0) / vals7.length / baseline) * 100) / 100 : null;
+  const k30 = posted.filter((p) => p.posted_at! >= d30ago);
+  const s30 = synced.filter((s) => s.published_at >= d30ago);
+  const ratios: number[] = k30.map((p) => p.ratio).filter((v): v is number => v != null);
+  if (baseline) for (const s of s30) if (s.views != null) ratios.push(s.views / baseline);
+  const stats: ChannelStats = {
+    views7d, baseline, lift,
+    winRate: ratios.length ? Math.round((ratios.filter((r) => r >= CHANNEL_GOLD_RATIO).length / ratios.length) * 100) / 100 : null,
+    posts30d: k30.length + s30.length,
+  };
+
+  // Sức khoẻ.
+  const failed = pubs.find((p) => p.status === 'failed' && p.updated_at >= new Date(now.getTime() - 3 * DAY).toISOString());
+  let health: ChannelHealth = 'ok';
+  let healthNote: string | null = null;
+  if (row.status === 'disconnected') { health = 'disconnected'; healthNote = row.status_note ?? 'Kênh đã bị ngắt kết nối.'; }
+  else if (row.status === 'needs_reconnect') { health = 'expiring'; healthNote = row.status_note ?? 'Cần nối lại kênh sớm.'; }
+  else if (failed) { health = 'failed'; healthNote = `Có bài đăng lỗi gần đây: ${failed.title}`.slice(0, 200); }
+
+  const ownerId = profile.ownerId;
+  return {
+    channel: toChannel(row), brandId: brand?.id ?? null, brandName: brand?.name ?? null, profile, configured,
+    ownerName: ownerId ? shared.people.find((p) => p.id === ownerId)?.name ?? ownerId : null,
+    runway, stats, health, healthNote, canPublishApi: API_PUBLISH_PLATFORMS.has(row.platform),
+  };
+}
+
+/** Người có thể phụ trách kênh: chủ máy (từ phiên đăng nhập) và người có passcode. */
+export function listPeople(ctx: ServerContext): ChannelPerson[] {
+  const out = new Map<string, ChannelPerson>();
+  try {
+    for (const r of ctx.db.prepare("SELECT email, name FROM auth_sessions WHERE email IS NOT NULL AND email != '' ORDER BY last_seen_at DESC").all() as { email: string; name: string | null }[]) {
+      if (!out.has(r.email)) out.set(r.email, { id: r.email, name: r.name || r.email });
+    }
+  } catch { /* chưa có bảng */ }
+  try {
+    for (const r of ctx.db.prepare('SELECT id, name FROM auth_passcodes WHERE enabled = 1 ORDER BY name').all() as { id: number; name: string }[]) out.set(String(r.id), { id: String(r.id), name: r.name });
+  } catch { /* chưa có bảng */ }
+  return [...out.values()];
+}
+
+function sharedInputs(ctx: ServerContext) {
+  const { catalog } = safeCatalog(ctx);
+  const stored = listProfiles(ctx);
+  const profiles = new Map<string, { profile: ChannelProfile; configured: boolean }>();
+  for (const [id, profile] of stored) profiles.set(id, { profile, configured: true });
+  return { catalog, brands: brandOfChannels(ctx, catalog), profiles, people: listPeople(ctx) };
+}
+
+function visibleRows(ctx: ServerContext, brandIds: Set<string>): ChannelRow[] {
+  const rows = ctx.db.prepare('SELECT * FROM mkt_channels ORDER BY name COLLATE NOCASE, id').all() as ChannelRow[];
+  return rows.filter((r) => r.enabled || brandIds.has(r.id));
+}
+
+export function channelsOverview(ctx: ServerContext, now = new Date()): ChannelsResponse {
+  const sh = sharedInputs(ctx);
+  const channels = visibleRows(ctx, new Set(sh.brands.keys())).map((r) => channelOverview(ctx, r, now, sh));
+  const reviewWaiting = (ctx.db.prepare("SELECT COUNT(*) AS n FROM kane_jobs WHERE stage = 'review'").get() as { n: number }).n;
+  const d7ago = new Date(now.getTime() - 7 * DAY).toISOString();
+  const winners7d = (ctx.db.prepare("SELECT COUNT(*) AS n FROM kane_publications WHERE status = 'posted' AND posted_at >= ? AND ratio >= ?").get(d7ago, CHANNEL_GOLD_RATIO) as { n: number }).n;
+  return {
+    channels,
+    brands: sh.catalog.brands.map((b) => ({ id: b.id, name: b.name, channelIds: b.channelIds })),
+    people: sh.people,
+    summary: {
+      total: channels.length,
+      slots: channels.reduce((n, c) => n + c.runway.slots, 0),
+      filled: channels.reduce((n, c) => n + c.runway.filled, 0),
+      low: lowChannels(channels).length,
+      reviewWaiting, winners7d,
+    },
+  };
+}
+
+export const lowChannels = (cs: ChannelOverview[]): ChannelOverview[] => cs.filter((c) => c.runway.daysLeft !== null && c.runway.daysLeft < CHANNEL_LOW_DAYS);
+
+export function getChannelOverview(ctx: ServerContext, id: string, now = new Date()): ChannelOverview | null {
+  const row = ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id) as ChannelRow | undefined;
+  if (!row) return null;
+  return channelOverview(ctx, row, now, sharedInputs(ctx));
+}
+

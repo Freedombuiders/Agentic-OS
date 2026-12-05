@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs src/main.ts",
-    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.cpSync('src/migrations','dist/migrations',{recursive:true});fs.cpSync('src/kane/skills','dist/kane/skills',{recursive:true});if(fs.existsSync('src/ke-toan/skills'))fs.cpSync('src/ke-toan/skills','dist/ke-toan/skills',{recursive:true});if(fs.existsSync('src/products/seed'))fs.cpSync('src/products/seed','dist/products/seed',{recursive:true});fs.cpSync('src/scrapers/py','dist/scrapers/py',{recursive:true,filter:(f)=>!f.includes('__pycache__')})\"",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.cpSync('src/migrations','dist/migrations',{recursive:true});fs.cpSync('src/kane/skills','dist/kane/skills',{recursive:true});if(fs.existsSync('src/ke-toan/skills'))fs.cpSync('src/ke-toan/skills','dist/ke-toan/skills',{recursive:true});if(fs.existsSync('src/products/seed'))fs.cpSync('src/products/seed','dist/products/seed',{recursive:true});for(const d of ['souls','skill'])if(fs.existsSync('src/bluewind/'+d))fs.cpSync('src/bluewind/'+d,'dist/bluewind/'+d,{recursive:true});fs.cpSync('src/scrapers/py','dist/scrapers/py',{recursive:true,filter:(f)=>!f.includes('__pycache__')})\"",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",

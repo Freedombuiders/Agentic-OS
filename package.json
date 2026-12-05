@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "scrapers:setup": "bash scripts/setup-scrapers.sh",
+    "storyboard:seed": "tsx scripts/storyboard-seed.ts",
     "studio:demos": "bash scripts/studio-demos.sh",
     "flow:templates": "bash scripts/flow-templates.sh",
     "viral:prompts": "node scripts/viral-prompts.mjs",

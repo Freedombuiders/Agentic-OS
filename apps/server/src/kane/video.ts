@@ -13,6 +13,8 @@ import { listTemplates } from '../studio/templates.js';
 import { viralStudioTemplates } from '../studio/viral.js';
 import { addEvents, applyBotUpdate, getJob, save, type KaneDeps } from './jobs.js';
 import { KaneError } from './store.js';
+import { channelBrief, getProfile } from '../channels/profiles.js';
+import { STUDIO_RATIOS } from '@aios/shared';
 
 /** Chế độ video của Kane → loại việc Video Studio. */
 export const VIDEO_KIND: Partial<Record<KaneVideoMode, StudioKind>> = { studio: 'motion', flow: 'flow', viral: 'viral', ghost: 'ghost', 'self-shot': 'ghost' };
@@ -32,6 +34,14 @@ async function defaultTemplate(kind: StudioKind): Promise<string> {
   return ref;
 }
 
+/** Kịch bản dài hơn giới hạn nội dung của Video Studio thì cắt và dặn bot đọc phần còn lại bằng kane_job_get. */
+export const STUDIO_CONTENT_MAX = 20000;
+export function scriptForStudio(job: Pick<KaneJob, 'id' | 'script'>): string {
+  if (job.script.length <= STUDIO_CONTENT_MAX) return job.script;
+  const note = `\n\n[Kịch bản đã bị cắt vì quá dài. Gọi kane_job_get {id:"${job.id}"} để đọc đủ phần còn lại.]`;
+  return job.script.slice(0, STUDIO_CONTENT_MAX - note.length) + note;
+}
+
 export interface StartVideoOpts { kind?: StudioKind; templateRef?: string; sourcePath?: string }
 
 /** Tạo việc Video Studio cho việc Kane, lưu studioJobId. Việc studio cũ còn chạy thì huỷ. Ném KaneError nếu không tạo được. */
@@ -41,7 +51,13 @@ export async function startKaneVideo(ctx: ServerContext, jobId: string, opts: St
   if (!kind) throw new KaneError('Việc này không làm video.', 409);
   if (!job.script.trim()) throw new KaneError('Chưa có kịch bản để dựng video. Chờ bot viết xong.', 409);
   if (kind === 'ghost' && !opts.sourcePath) throw new KaneError('Talking Head Editor cần footage: tải footage lên trước.', 409);
-  const templateRef = opts.templateRef ?? await defaultTemplate(kind);
+  // Mặc định của kênh đầu tiên: mẫu, tỉ lệ khung hình, nhân vật, diện mạo, giọng.
+  const firstChannel = job.channelIds.find((c) => !c.startsWith('unassigned:'));
+  const profile = firstChannel ? getProfile(ctx, firstChannel).profile : null;
+  const brief = firstChannel ? channelBrief(ctx, firstChannel) : null;
+  const ratio = profile && (STUDIO_RATIOS as readonly string[]).includes(profile.aspect) ? profile.aspect : undefined;
+  const channelRef = opts.templateRef ? undefined : profile?.templateRef ?? undefined;
+  const templateRef = opts.templateRef ?? channelRef ?? await defaultTemplate(kind);
   if (job.studioJobId) {
     const old = findJob(ctx, job.studioJobId);
     if (old && old.status !== 'done' && old.status !== 'cancelled' && old.status !== 'error') {
@@ -49,13 +65,21 @@ export async function startKaneVideo(ctx: ServerContext, jobId: string, opts: St
       cancelJob(ctx, old.id);
     }
   }
+  const channelNote = brief ? ` Kênh đích đầu tiên: ${brief.name} (${brief.platform}, ${brief.language}${brief.persona ? `, nhân vật ${brief.persona.name}` : ''}${brief.look ? `, diện mạo ${brief.look.name}` : ''}${brief.voice ? `, giọng ${brief.voice.name} (${brief.voice.provider} ${brief.voice.voiceId})` : ''}, kênh ${brief.id}).` : '';
+  const make = (ref: string) => createJobs(ctx, studioJobCreateSchema.parse({
+    kind, templateRefs: [ref], title: job.title, content: scriptForStudio(job), source: { kind: 'kane-job', ref: job.id },
+    folderId: undefined, brandId: job.brandId ?? undefined, personaId: brief?.persona?.id, sourcePath: opts.sourcePath, ...(ratio ? { ratio } : {}), ...(brief ? { lang: brief.language } : {}),
+    note: `Từ Kho nội dung Kane, việc ${job.id}. Nội dung là kịch bản đã đạt kiểm duyệt; mẫu "${ref}" ${channelRef && ref === channelRef ? 'là mẫu mặc định của kênh' : 'do AIOS chọn mặc định'}, đổi sang mẫu hợp hơn nếu cần.${channelNote}`,
+  }), deps);
   let created: StudioJob[];
   try {
-    created = await createJobs(ctx, studioJobCreateSchema.parse({
-      kind, templateRefs: [templateRef], title: job.title, content: job.script.slice(0, 4000), source: { kind: 'kane-job', ref: job.id },
-      folderId: undefined, brandId: job.brandId ?? undefined, sourcePath: opts.sourcePath,
-      note: `Từ Kho nội dung Kane, việc ${job.id}. Nội dung là kịch bản đã đạt kiểm duyệt; mẫu "${templateRef}" do AIOS chọn mặc định, đổi sang mẫu hợp hơn nếu cần.`,
-    }), deps);
+    try {
+      created = await make(templateRef);
+    } catch (e) {
+      // Mẫu mặc định của kênh không dùng được cho loại video này: rơi về mẫu AIOS chọn.
+      if (!(channelRef && e instanceof StudioError)) throw e;
+      created = await make(await defaultTemplate(kind));
+    }
   } catch (e) {
     if (e instanceof StudioError) throw new KaneError(e.message, 409);
     throw e;

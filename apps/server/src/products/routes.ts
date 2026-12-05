@@ -6,7 +6,8 @@ import { Hono } from 'hono';
 import { createProductRequestSchema, generateCoverRequestSchema, saveProductRequestSchema } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { getCoverJob, startCoverJob } from './cover.js';
-import { COVER_FILE_RE, ProductError, buildKnowledge, createProduct, ensureSeeded, listProducts, productPath, productsDir, readProduct, saveProductRaw } from './brain.js';
+import { COVER_FILE_RE, ProductError, buildKnowledge, createProduct, ensureSeeded, listProducts, productPath, productsDir, readProduct, saveProductRaw, setProductKey } from './brain.js';
+import { safeCatalog } from '../channels/profiles.js';
 
 export function productsRoutes(ctx: ServerContext): Hono {
   const app = new Hono();
@@ -78,6 +79,14 @@ export function productsRoutes(ctx: ServerContext): Hono {
     const product = readProduct(ctx, c.req.param('slug'));
     if (!product) throw new ProductError('Không tìm thấy sản phẩm.', 404);
     return c.json({ product });
+  });
+
+  /** Gắn sản phẩm vào một brand (ghi khoá `brand` trong frontmatter). brandId null = bỏ gắn. */
+  app.put('/:slug/brand', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { brandId?: unknown } | null;
+    const id = typeof body?.brandId === 'string' && body.brandId ? body.brandId : null;
+    if (id && !safeCatalog(ctx).catalog.brands.some((b) => b.id === id)) throw new ProductError('Không có thương hiệu này.', 404);
+    return c.json({ product: setProductKey(ctx, c.req.param('slug'), 'brand', id) });
   });
 
   app.put('/:slug', async (c) => {

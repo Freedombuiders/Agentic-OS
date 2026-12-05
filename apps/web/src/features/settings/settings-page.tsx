@@ -109,7 +109,7 @@ export function SettingsPage() {
                 <LanguageSwitcher className="w-fit" />
               </Block>
               <Block title={t('settings.general.brandTitle')} description={t('settings.general.brandDesc')}>
-                <Button variant="outline" asChild><Link to="/marketing/setup">{t('settings.general.brandBtn')}</Link></Button>
+                <Button variant="outline" asChild><Link to="/brands">{t('settings.general.brandBtn')}</Link></Button>
               </Block>
             </>
           )}

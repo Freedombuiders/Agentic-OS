@@ -37,7 +37,7 @@ describe('scrapedToVideos', () => {
     const seen: unknown[] = [];
     await listChannelVideos(deps(async (p, o) => { seen.push([p, o.resultsLimit, o.includeReels]); return []; }), { id: 'facebook:a', platform: 'facebook', handle: 'a', url: 'https://www.facebook.com/a' }, true);
     await listChannelVideos(deps(async (p, o) => { seen.push([p, o.resultsLimit]); return []; }), { id: 'linkedin:a', platform: 'linkedin', handle: 'a', url: 'u' }, false);
-    expect(seen).toEqual([['facebook', 40, true], ['linkedin', 20]]);
+    expect(seen).toEqual([['facebook', 120, true], ['linkedin', 20]]); // kênh mới: lấy đủ 3 tháng (trần 120 bài)
     await expect(listChannelVideos(deps(async () => { throw new ScraperError('thiếu', 'NOT_INSTALLED'); }), { id: 'linkedin:a', platform: 'linkedin', handle: 'a', url: 'u' }, true)).rejects.toBeInstanceOf(SourceUnavailableError);
   });
 });
