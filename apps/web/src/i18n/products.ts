@@ -38,6 +38,11 @@ export const productsI18n = createI18n({
 
   // Filters & search
   'products.filterAll': { en: 'All ({count})', vi: 'Tất cả ({count})' },
+  'products.brand.all': { en: 'All brands', vi: 'Mọi thương hiệu' },
+  'products.brand.none': { en: 'No brand', vi: 'Chưa gắn brand' },
+  'products.brand.filterAria': { en: 'Filter by brand', vi: 'Lọc theo thương hiệu' },
+  'products.brand.pickAria': { en: 'Brand that owns this product', vi: 'Thương hiệu sở hữu sản phẩm' },
+  'products.brand.saved': { en: 'Brand saved. Bots now see this product in brand_products.', vi: 'Đã gắn brand. Bot thấy sản phẩm này qua brand_products.' },
   'products.allStatuses': { en: 'All statuses', vi: 'Tất cả trạng thái' },
   'products.searchPlaceholder': { en: 'Search name, description, tags…', vi: 'Tìm theo tên, mô tả, thẻ…' },
 

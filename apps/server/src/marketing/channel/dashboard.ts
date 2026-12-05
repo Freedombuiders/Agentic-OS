@@ -1,6 +1,7 @@
 // Gộp số đo thành bảng điều khiển kênh. Phần tính là hàm thuần (nhận PostFact), phần đọc DB ở cuối file.
 import type { ChannelDashboard, ChannelInsight, ChannelKpi, PillarVerdict } from '@aios/shared';
 import type { ServerContext } from '../../context.js';
+import { isOwnChannel } from '../../channels/profiles.js';
 import { gradeOf, metricsFor } from '../insights/index.js';
 import { addDays, dayRange } from '../util.js';
 import { loadTaxonomy } from '../analysis/taxonomy.js';
@@ -364,7 +365,7 @@ export function readDashboard(ctx: ServerContext, channelId: string, days: numbe
   const connected = platform !== 'facebook' || !!ctx.db.prepare('SELECT 1 FROM mkt_fb_page_accounts WHERE page_id = ? AND connected_account_id IS NOT NULL').get(ch.external_id);
   const lastFol = [...daily].reverse().find((d) => d.followers !== null)?.followers ?? null;
   return buildDashboard({
-    now, days, facts, daily, connected, platform, isTony: /tony hoang/i.test(ch.name),
+    now, days, facts, daily, connected, platform, isTony: isOwnChannel(ctx, ch),
     page: { id: ch.external_id, channelId: ch.id, name: ch.name, avatarUrl: ch.avatar_url, followers: lastFol },
     labels: { pillars: t.pillars, hooks: t.hookTypes, formulas: t.formulas },
     upcoming: ups.map((u) => ({

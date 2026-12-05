@@ -76,7 +76,8 @@ describe('parse', () => {
     const l = listProducts(ctx);
     expect(l.products.map((p) => p.slug)).toEqual(['ok']);
     expect(l.errors.map((e) => e.slug)).toEqual(['hong']);
-    expect(l.templates).toEqual([{ loai: 'khoa-hoc', nhanLoai: 'Khoá học', file: 'khoa-hoc.md' }]);
+    // hang-hoa: mẫu thêm sau lần chép đầu, tự bù vào _mau nếu thiếu (ensureTemplates)
+    expect(l.templates).toEqual([{ loai: 'hang-hoa', nhanLoai: 'Hàng hoá', file: 'hang-hoa.md' }, { loai: 'khoa-hoc', nhanLoai: 'Khoá học', file: 'khoa-hoc.md' }]);
   });
 
   it('sắp xếp: thu_tu rồi tên', () => {

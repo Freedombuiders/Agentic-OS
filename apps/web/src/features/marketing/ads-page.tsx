@@ -432,7 +432,7 @@ function NoSource() {
           <p className="text-sm text-muted-foreground">{t('ads.noSource.desc')}</p>
           <div className="flex flex-wrap gap-2">
             <Button asChild className="h-9"><Link to="/connections">{t('ads.noSource.composio')}</Link></Button>
-            <Button asChild variant="outline" className="h-9"><Link to="/marketing/setup?tab=channels">{t('ads.noSource.rocket')}</Link></Button>
+            <Button asChild variant="outline" className="h-9"><Link to="/brands?tab=channels">{t('ads.noSource.rocket')}</Link></Button>
           </div>
         </CardContent>
       </Card>

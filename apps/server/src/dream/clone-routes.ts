@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { dreamCloneRequestSchema, type DreamContentKind } from '@aios/shared';
 import type { ServerContext } from '../context.js';
-import { AgentTaskError, dispatchAgentTask, listLatestAgentTasks } from '../agent-tasks/service.js';
-import { buildCloneMessage, getCloneBot, getCloneBotId, setCloneBot, type CloneDeps } from './clone.js';
+import { AgentTaskError, listLatestAgentTasks } from '../agent-tasks/service.js';
+import { getCloneBot, setCloneBot, type CloneDeps } from './clone.js';
+import { dispatchClone } from './clone-picks.js';
 import { DreamError, getDreamService } from './service.js';
 
 /** Mount tại /api/dream. */
@@ -31,11 +32,7 @@ export function cloneRoutes(ctx: ServerContext, deps: CloneDeps = {}): Hono {
     if (!body.success) throw new DreamError('Yêu cầu thêm quá dài (tối đa 2000 ký tự).');
     const video = getDreamService(ctx).getVideo(decodeURIComponent(c.req.param('id')));
     if (!video) throw new DreamError('Không thấy nội dung này.', 404);
-    const botId = getCloneBotId(ctx, video.kind);
-    if (!botId) throw new DreamError(video.kind === 'post' ? 'Chưa chọn bot viết bài. Chọn bot ở hộp Clone bài viết.' : 'Chưa chọn bot làm video. Chọn bot ở hộp Clone video.');
-    const task = await dispatchAgentTask(ctx, {
-      kind: 'dream-clone', subjectId: video.id, botId, note: body.data.note, message: buildCloneMessage(ctx, video, body.data.note),
-    }, { fetch: deps.fetch });
+    const task = await dispatchClone(ctx, video, body.data.note, { fetch: deps.fetch });
     return c.json({ task }, 201);
   });
 

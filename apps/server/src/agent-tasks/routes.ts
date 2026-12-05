@@ -5,6 +5,23 @@ import type { ServerContext } from '../context.js';
 import { localDay } from '../bots/service.js';
 import { followUpAgentTask, getAgentTask, listAgentTasks, refreshAgentTasksDone, AgentTaskError } from './service.js';
 
+const count = (ctx: ServerContext, sql: string): number => {
+  try {
+    return (ctx.db.prepare(sql).get() as { n: number }).n;
+  } catch {
+    return 0; // bảng nguồn chưa có
+  }
+};
+
+/** Mọi thứ đang chờ người: việc bot chờ duyệt + bài Kane chờ duyệt + nháp Zalo + thay đổi quảng cáo + video Studio chờ duyệt. */
+export function reviewTotal(ctx: ServerContext, needsApproval: number): number {
+  return needsApproval
+    + count(ctx, "SELECT COUNT(*) AS n FROM kane_jobs WHERE stage = 'review'")
+    + count(ctx, "SELECT COUNT(*) AS n FROM care_drafts WHERE status = 'open'")
+    + count(ctx, "SELECT COUNT(*) AS n FROM mkt_ad_actions WHERE status = 'pending'")
+    + count(ctx, "SELECT COUNT(*) AS n FROM studio_jobs WHERE status = 'review'");
+}
+
 /** Mount tại /api/agent-tasks. */
 export function agentTasksRoutes(ctx: ServerContext): Hono {
   const r = new Hono();
@@ -20,7 +37,6 @@ export function agentTasksRoutes(ctx: ServerContext): Hono {
     const kind = c.req.query('kind');
     const bot = c.req.query('bot');
     const limit = Math.min(500, Math.max(1, Number(c.req.query('limit')) || 100));
-    refreshAgentTasksDone(ctx, 'dream-clone');
     const tasks: AgentTask[] = listAgentTasks(ctx, {
       status: (AGENT_TASK_STATUSES as readonly string[]).includes(status ?? '') ? (status as AgentTaskStatus) : undefined,
       kind: (AGENT_TASK_KINDS as readonly string[]).includes(kind ?? '') ? (kind as AgentTaskKind) : undefined,
@@ -31,11 +47,12 @@ export function agentTasksRoutes(ctx: ServerContext): Hono {
   });
 
   r.get('/stats', (c) => {
-    refreshAgentTasksDone(ctx, 'dream-clone');
+    refreshAgentTasksDone(ctx);
     const today = localDay(new Date());
     const row = ctx.db
       .prepare(
         `SELECT
+           SUM(status = 'queued') AS queued,
            SUM(status = 'sent') AS running,
            SUM(status = 'needs_approval') AS needsApproval,
            SUM(status = 'error') AS failed,
@@ -45,7 +62,8 @@ export function agentTasksRoutes(ctx: ServerContext): Hono {
       )
       .get(today) as Record<string, number | null>;
     const stats: AgentTaskStats = {
-      running: row.running ?? 0, needsApproval: row.needsApproval ?? 0, failed: row.failed ?? 0, doneToday: row.doneToday ?? 0, total: row.total ?? 0,
+      queued: row.queued ?? 0, running: row.running ?? 0, needsApproval: row.needsApproval ?? 0, failed: row.failed ?? 0, doneToday: row.doneToday ?? 0, total: row.total ?? 0,
+      reviewTotal: reviewTotal(ctx, row.needsApproval ?? 0),
     };
     return c.json({ stats });
   });

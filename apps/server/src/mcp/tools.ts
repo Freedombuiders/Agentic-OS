@@ -5,6 +5,7 @@ import { contentCreateSchema, contentListQuerySchema, contentUpdateSchema, CONTE
 import type { ServerContext } from '../context.js';
 import { getLearnService } from '../learn/service.js';
 import { createContent, getContent, listContent, updateContent } from './content.js';
+import { scheduleContentEnrich } from './enrich.js';
 import { contentLearnings } from './learnings.js';
 import { learnFolder } from './settings.js';
 import { AREAS, systemMap } from './system-map.js';
@@ -18,16 +19,27 @@ import { StudioError } from '../studio/errors.js';
 import { ghostStyleBrief } from '../studio/ghost.js';
 import { flowTemplateForBot } from '../studio/flow-templates.js';
 import { viralTemplateForBot } from '../studio/viral.js';
+import { channelBrief, safeCatalog } from '../channels/profiles.js';
+import { channelsOverview } from '../channels/service.js';
+import { channelBaseline } from '../kane/ranking.js';
 import { KANE_TOOLS } from '../kane/tools.js';
 import { AUDIT_TOOLS } from '../marketing/audit/tools.js';
 import { ADS_TOOLS } from '../marketing/ads-tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
+import { BLUEWIND_TOOLS } from '../bluewind/tools.js';
+import { CAST_TOOLS } from '../cast/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
+import { STORYBOARD_TOOLS } from '../storyboard/tools.js';
 import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
 import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
 import { LINKEDIN_TOOLS } from '../linkedin/tools.js';
+import { INSTAGRAM_TOOLS } from '../marketing/instagram/tools.js';
+import { PUBLISH_TOOLS } from '../publish/tools.js';
+import { NICHE_TOOLS } from '../niches/tools.js';
+import { DREAM_CLONE_TOOLS } from '../dream/clone-tools.js';
+import { ideaUses, nichesOfBrand } from '../niches/service.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 
@@ -53,6 +65,9 @@ const tool = <S extends z.ZodType>(name: string, description: string, schema: S,
 const DRAFT_DIR_NOTE = `Bản thảo nằm trong Kho kiến thức ở ${BRAIN_PATHS.drafts}/.`;
 
 export const TOOLS: Tool[] = [
+  ...PUBLISH_TOOLS,
+  ...NICHE_TOOLS,
+  ...DREAM_CLONE_TOOLS,
   tool('marketing_workspace',
     'Đọc nguồn Marketing trong Brain: thương hiệu, kênh của từng brand, nhân vật, diện mạo và giọng đọc. Gọi trước khi tạo video, không suy ra brand từ tên tài khoản. folderId bỏ trống thì đọc kho Marketing đang chọn; giữ lại folderId trả về cho các bước sau.',
     z.object({ folderId: workspaceIdSchema.optional() }),
@@ -109,23 +124,38 @@ export const TOOLS: Tool[] = [
     }),
 
   tool('dream_hooks',
-    'Kho hook đã chứng minh từ video nổi bật của Dream 100: công thức có chỗ trống [..], câu gốc, kênh nguồn, lượt xem. Dùng để chọn/biến tấu hook.',
-    z.object({ q: z.string().max(200).optional(), category: z.string().max(80).optional(), limit: z.number().int().min(1).max(100).default(20) }),
+    'Kho hook đã chứng minh từ video nổi bật của Dream 100: công thức có chỗ trống [..], câu gốc, kênh nguồn, lượt xem. Dùng để chọn/biến tấu hook. Truyền brandId để chỉ lấy hook từ các ngách brand theo dõi (cộng hook chủ tự thêm), hoặc nicheId.',
+    z.object({ q: z.string().max(200).optional(), category: z.string().max(80).optional(), brandId: z.string().max(100).optional(), nicheId: z.string().max(60).optional(), limit: z.number().int().min(1).max(100).default(20) }),
     (ctx, a) => {
       const where: string[] = [];
       const args: unknown[] = [];
-      if (a.q) { where.push('(formula LIKE ? OR example LIKE ?)'); args.push(`%${a.q}%`, `%${a.q}%`); }
-      if (a.category) { where.push('category = ?'); args.push(a.category); }
-      return ctx.db.prepare(`SELECT id, category, formula, example, source_handle AS sourceHandle, source_views AS sourceViews, video_id AS videoId FROM dream_hooks ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY COALESCE(source_views, 0) DESC, id DESC LIMIT ?`).all(...args, a.limit);
+      if (a.q) { where.push('(h.formula LIKE ? OR h.example LIKE ?)'); args.push(`%${a.q}%`, `%${a.q}%`); }
+      if (a.category) { where.push('h.category = ?'); args.push(a.category); }
+      const niches = a.nicheId ? [a.nicheId] : a.brandId ? nichesOfBrand(ctx, a.brandId) : null;
+      if (niches) {
+        where.push(niches.length ? `(h.video_id IS NULL OR c.niche_id IN (${niches.map(() => '?').join(',')}))` : 'h.video_id IS NULL');
+        args.push(...niches);
+      }
+      return ctx.db.prepare(`SELECT h.id, h.category, h.formula, h.example, h.source_handle AS sourceHandle, h.source_views AS sourceViews, h.video_id AS videoId
+        FROM dream_hooks h LEFT JOIN dream_videos v ON v.id = h.video_id LEFT JOIN dream_channels c ON c.id = v.channel_id
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY COALESCE(h.source_views, 0) DESC, h.id DESC LIMIT ?`).all(...args, a.limit);
     }),
 
   tool('dream_ideas',
-    'Ý tưởng nội dung của Dream 100 (từ video nổi bật hoặc chủ thêm): tiêu đề, tóm tắt, các góc khai thác. Khi dùng một ý tưởng, ghi source {kind:"dream-idea", ref:"<id>"} vào content_create.',
-    z.object({ status: z.enum(['inbox', 'shortlist']).optional(), limit: z.number().int().min(1).max(100).default(20) }),
+    'Ý tưởng nội dung của Dream 100 (từ video nổi bật hoặc chủ thêm): tiêu đề, tóm tắt, các góc khai thác, brand của ý tưởng, và usedBy (brand khác đã lấy cùng video gốc). Truyền brandId để chỉ lấy ý tưởng của brand đó. Khi dùng một ý tưởng, ghi source {kind:"dream-idea", ref:"<id>"} vào content_create.',
+    z.object({ status: z.enum(['inbox', 'shortlist']).optional(), brandId: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).default(20) }),
     (ctx, a) => {
-      const rows = ctx.db.prepare(`SELECT id, video_id AS videoId, title, summary, angles_json, notes, status, source FROM dream_ideas WHERE status ${a.status ? '= ?' : "IN ('inbox','shortlist')"} ORDER BY (status = 'shortlist') DESC, updated_at DESC LIMIT ?`)
-        .all(...(a.status ? [a.status] : []), a.limit) as Array<Record<string, unknown> & { angles_json: string }>;
-      return rows.map(({ angles_json, ...r }) => ({ ...r, angles: (() => { try { return JSON.parse(angles_json) as unknown; } catch { return []; } })() }));
+      const where = [a.status ? 'status = ?' : "status IN ('inbox','shortlist')"];
+      const args: unknown[] = a.status ? [a.status] : [];
+      if (a.brandId) { where.push('brand_id = ?'); args.push(a.brandId); }
+      const rows = ctx.db.prepare(`SELECT id, video_id AS videoId, brand_id AS brandId, title, summary, angles_json, angle, notes, status, source FROM dream_ideas WHERE ${where.join(' AND ')} ORDER BY (status = 'shortlist') DESC, updated_at DESC LIMIT ?`)
+        .all(...args, a.limit) as Array<Record<string, unknown> & { angles_json: string; videoId: string | null; brandId: string | null }>;
+      const uses = ideaUses(ctx, rows.map((r) => r.videoId ?? '').filter(Boolean));
+      return rows.map(({ angles_json, ...r }) => ({
+        ...r,
+        angles: (() => { try { return JSON.parse(angles_json) as unknown; } catch { return []; } })(),
+        usedBy: r.videoId ? (uses.get(r.videoId) ?? []).filter((u) => u.brandId !== r.brandId) : [],
+      }));
     }),
 
   tool('content_create',
@@ -134,6 +164,7 @@ export const TOOLS: Tool[] = [
     (ctx, a) => {
       const { bot, ...input } = a;
       const r = createContent(ctx, input, bot ? `bot:${bot}` : 'bot');
+      scheduleContentEnrich(ctx, r.item.id);
       const missing = missingIntent(r.item);
       return {
         item: r.item,
@@ -146,11 +177,14 @@ export const TOOLS: Tool[] = [
     }),
 
   tool('content_update',
-    'Cập nhật một nội dung đã tạo: sửa chữ/ý đồ, đổi trạng thái (draft, ready, scheduled, published, discarded). Gọi NGAY sau khi đăng hoặc lên lịch (vd bằng rocketconnector) với externalPostId = mã bài nền tảng trả về, permalink, channelId, scheduledAt/publishedAt (ISO) — AIOS dùng mã này để ghép số đo.',
+    'Cập nhật một nội dung đã tạo: sửa chữ/ý đồ, đổi trạng thái (draft, ready, scheduled, published, discarded). Đăng qua brand_publish {contentId} thì AIOS tự ghi; chỉ gọi tay khi chủ tự đăng, với externalPostId = mã bài nền tảng trả về, permalink, channelId, scheduledAt/publishedAt (ISO) — AIOS dùng mã này để ghép số đo.',
     contentUpdateSchema.extend({ id: z.string().min(1).max(40) }),
     (ctx, a) => {
       const { id, ...patch } = a;
       const r = updateContent(ctx, id, patch);
+      if (patch.title !== undefined || patch.body !== undefined || patch.intent !== undefined) {
+        scheduleContentEnrich(ctx, r.item.id);
+      }
       const missing = missingIntent(r.item);
       return { item: r.item, note: r.note, ...(missing ? { missing } : {}), linked: r.item.postId ? `Đã ghép với bài ${r.item.postId}.` : r.item.externalPostId ? 'Chưa thấy bài trong Marketing; AIOS sẽ tự ghép sau lần đồng bộ tới.' : null };
     }),
@@ -222,16 +256,35 @@ export const TOOLS: Tool[] = [
       if (!d) throw new StudioError('Không thấy mẫu này.', 404);
       return { kind: d.template.kind, ref: d.template.ref, name: d.template.name, summary: d.summary, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.guidance };
     }),
+  tool('channel_brief',
+    'Hồ sơ MỘT kênh đăng (mã mkt_channels, vd "instagram:1789…"): chủ đề riêng, đối tượng, trụ nội dung, ngôn ngữ, mục tiêu, tỉ lệ khung hình, loại nội dung nhận, cách làm video mặc định, nhân vật + diện mạo + giọng đọc (kênh trước, brand sau), mức tự động (manual/review/auto) và baseline (lượt xem d7 trung vị của chính kênh, null khi chưa đủ 5 bài). Gọi TRƯỚC khi viết ý tưởng, kịch bản hay caption cho một kênh cụ thể và viết đúng giọng/chủ đề của kênh đó, không dùng chung cho mọi kênh. Không biết mã kênh thì gọi channels_list.',
+    z.object({ channelId: z.string().min(1).max(200) }),
+    (ctx, a) => channelBrief(ctx, a.channelId, safeCatalog(ctx).catalog, channelBaseline(ctx, a.channelId)) ?? { ok: false, error: `Không có kênh ${a.channelId}. Gọi channels_list để xem mã kênh.` }),
+
+  tool('channels_list',
+    'Danh sách kênh đăng đang theo dõi: mã kênh, tên, nền tảng, brand, chủ đề, mức tự động và số ngày bài đã xếp lịch còn lại (daysLeft; 0 = hết bài, null = kênh chưa có khung giờ). Gọi khi cần chọn kênh đích cho ý tưởng/bài, hoặc để biết kênh nào sắp hết bài cần bổ sung. Lấy chi tiết một kênh bằng channel_brief.',
+    z.object({}),
+    (ctx) => ({
+      channels: channelsOverview(ctx).channels.map((c) => ({
+        id: c.channel.id, name: c.channel.name, platform: c.channel.platform, brandId: c.brandId, brandName: c.brandName,
+        topic: c.profile.topic, mode: c.profile.mode, daysLeft: c.runway.daysLeft,
+      })),
+    })),
+
   ...KANE_TOOLS,
   ...AUDIT_TOOLS,
   ...ADS_TOOLS,
   ...FLOW_TOOLS,
+  ...CAST_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,
   ...THUMBNAIL_TOOLS,
+  ...STORYBOARD_TOOLS,
+  ...BLUEWIND_TOOLS,
   ...BRAIN_TOOLS,
   ...BMC_TOOLS,
   ...LINKEDIN_TOOLS,
+  ...INSTAGRAM_TOOLS,
 
   tool('ket_noi_danh_sach',
     'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',

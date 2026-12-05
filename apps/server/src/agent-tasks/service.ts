@@ -51,7 +51,58 @@ function record(ctx: ServerContext, id: string, now: Date, ok: boolean, error: s
   }
 }
 
-/** Gửi lời giao việc tới bot (luồng GenBot mới) và lưu lại. Lỗi gửi vẫn được lưu với status 'error'. Chỉ ném lỗi khi bot không dùng được. */
+export const QUEUE_RETRY_MS = 20_000;
+export const QUEUE_MAX_ATTEMPTS = 10;
+const PUMP_BATCH = 3;
+/** Việc đang gửi dở trong tiến trình này: vòng pump không được nhặt lại. */
+const inFlight = new Set<string>();
+
+/** GenBot giới hạn tốc độ (429) hoặc bot đang bận (409): giữ trong hàng đợi và thử lại sau. */
+const retryable = (res: { ok: false; status?: number; error: string }) => res.status === 429 || res.status === 409;
+
+/** Gửi một việc đã ghi sổ và cập nhật hàng. Không ném lỗi: mọi kết quả nằm trong hàng agent_tasks. */
+async function attemptSend(ctx: ServerContext, taskId: string, deps: AgentTaskDeps): Promise<void> {
+  if (inFlight.has(taskId)) return;
+  inFlight.add(taskId);
+  try {
+    const now = (deps.now ?? (() => new Date()))();
+    const t = ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow & { attempts: number } | undefined;
+    if (!t || t.status !== 'queued') return;
+    const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(t.bot_id) as BotRow | undefined;
+    const fail = (msg: string): void => { ctx.db.prepare("UPDATE agent_tasks SET status = 'error', error = ?, next_at = NULL, updated_at = ? WHERE id = ?").run(msg, now.toISOString(), taskId); };
+    if (!row) return fail('Bot đã chọn không còn tồn tại. Chọn lại bot.');
+    if (row.paused) return fail(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`);
+    if (!row.key_cipher) return fail(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`);
+    let key: string;
+    try {
+      key = (deps.cipher ?? createCipher()).decrypt(row.key_cipher);
+    } catch {
+      return fail('Không đọc được khoá đã lưu (sai AIOS_ENCRYPTION_KEY?). Chọn lại bot ở Chăm sóc Zalo để liên kết lại.');
+    }
+    let res: Awaited<ReturnType<typeof sendToBot>>;
+    try {
+      res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message: t.message, wait: 0, fetch: deps.fetch, now: () => now.getTime() });
+    } catch {
+      res = { ok: false, error: 'Lỗi không rõ khi gọi GenBot.' };
+    }
+    if (res.ok) {
+      const status: AgentTaskStatus = 'pending' in res && res.status === 'needs_approval' ? 'needs_approval' : 'sent';
+      const thread = 'thread' in res ? res.thread ?? null : null;
+      ctx.db.prepare('UPDATE agent_tasks SET status = ?, thread = ?, error = NULL, next_at = NULL, updated_at = ? WHERE id = ?').run(status, thread, now.toISOString(), taskId);
+      record(ctx, row.id, now, true, null, t.message.length);
+    } else if (retryable(res) && t.attempts + 1 < QUEUE_MAX_ATTEMPTS) {
+      ctx.db.prepare("UPDATE agent_tasks SET attempts = attempts + 1, next_at = ?, updated_at = ? WHERE id = ?").run(new Date(now.getTime() + QUEUE_RETRY_MS).toISOString(), now.toISOString(), taskId);
+    } else {
+      const msg = retryable(res) ? `Gửi lại ${QUEUE_MAX_ATTEMPTS} lần vẫn bị GenBot từ chối: ${res.error}` : res.error;
+      ctx.db.prepare("UPDATE agent_tasks SET status = 'error', attempts = attempts + 1, error = ?, next_at = NULL, updated_at = ? WHERE id = ?").run(msg, now.toISOString(), taskId);
+      record(ctx, row.id, now, false, msg.slice(0, 300), t.message.length);
+    }
+  } finally {
+    inFlight.delete(taskId);
+  }
+}
+
+/** Ghi sổ việc trước (status 'queued', lưu nguyên lời giao), rồi mới gửi. Bị GenBot giới hạn tốc độ/bận thì giữ 'queued' để pumpAgentTasks gửi lại. Chỉ ném lỗi khi bot không dùng được. */
 export async function dispatchAgentTask(ctx: ServerContext, input: DispatchInput, deps: AgentTaskDeps = {}): Promise<AgentTask> {
   const now = (deps.now ?? (() => new Date()))();
   const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(input.botId) as BotRow | undefined;
@@ -59,57 +110,81 @@ export async function dispatchAgentTask(ctx: ServerContext, input: DispatchInput
   if (row.paused) throw new AgentTaskError(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`, 409);
   if (!row.key_cipher) throw new AgentTaskError(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`, 409);
 
-  let status: AgentTaskStatus = 'error';
-  let thread: string | null = null;
-  let error: string | null = null;
-  let key: string | null = null;
-  try {
-    key = (deps.cipher ?? createCipher()).decrypt(row.key_cipher);
-  } catch {
-    error = 'Không đọc được khoá đã lưu (sai AIOS_ENCRYPTION_KEY?). Chọn lại bot ở Chăm sóc Zalo để liên kết lại.';
-  }
-  if (key) {
-    let res: Awaited<ReturnType<typeof sendToBot>>;
-    try {
-      res = await sendToBot({ baseUrl: row.base_url || getDefaultBaseUrl(ctx), botId: row.bot_id, key, message: input.message, wait: 0, fetch: deps.fetch, now: () => now.getTime() });
-    } catch {
-      res = { ok: false, error: 'Lỗi không rõ khi gọi GenBot.' };
-    }
-    if (!res.ok) {
-      error = res.error;
-    } else if ('pending' in res) {
-      status = res.status === 'needs_approval' ? 'needs_approval' : 'sent';
-      thread = res.thread;
-    } else {
-      status = 'sent';
-      thread = res.thread ?? null;
-    }
-  }
-  record(ctx, row.id, now, status !== 'error', error ? error.slice(0, 300) : null, input.message.length);
-
   const at = now.toISOString();
   const id = `at_${crypto.randomBytes(6).toString('hex')}`;
   ctx.db
-    .prepare('INSERT INTO agent_tasks (id, kind, subject_id, bot_id, genbot_bot_id, bot_name, thread, status, note, error, content_id, message, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,NULL,?,?,?)')
-    .run(id, input.kind, input.subjectId, row.id, row.bot_id, row.name, thread, status, input.note, error, input.message, at, at);
+    .prepare("INSERT INTO agent_tasks (id, kind, subject_id, bot_id, genbot_bot_id, bot_name, thread, status, note, error, content_id, message, created_at, updated_at) VALUES (?,?,?,?,?,?,NULL,'queued',?,NULL,NULL,?,?,?)")
+    .run(id, input.kind, input.subjectId, row.id, row.bot_id, row.name, input.note, input.message, at, at);
+  await attemptSend(ctx, id, deps);
   return toTask(ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(id) as TaskRow);
 }
 
-/** Đánh dấu xong các việc dream-clone đã có nội dung trong Kho nội dung (source.kind 'dream-video', source.ref = id video, tạo sau lúc giao). */
-export function refreshAgentTasksDone(ctx: ServerContext, kind: AgentTaskKind): void {
-  if (kind !== 'dream-clone') return;
-  try {
-    const open = ctx.db.prepare("SELECT id, subject_id, created_at FROM agent_tasks WHERE kind = ? AND status != 'done'").all(kind) as { id: string; subject_id: string; created_at: string }[];
-    const find = ctx.db.prepare(
-      "SELECT id FROM mkt_content WHERE json_extract(source_json,'$.kind') = 'dream-video' AND json_extract(source_json,'$.ref') = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
-    );
-    const upd = ctx.db.prepare("UPDATE agent_tasks SET status = 'done', content_id = ?, error = NULL, updated_at = ? WHERE id = ?");
-    for (const t of open) {
-      const c = find.get(t.subject_id, t.created_at) as { id: string } | undefined;
-      if (c) upd.run(c.id, new Date().toISOString(), t.id);
+/** Gửi các việc 'queued' đã tới hạn (cũ nhất trước, tối đa vài việc mỗi lượt). Trả số việc đã thử. */
+export async function pumpAgentTasks(ctx: ServerContext, deps: AgentTaskDeps = {}): Promise<number> {
+  const now = (deps.now ?? (() => new Date()))();
+  const due = ctx.db
+    .prepare("SELECT id FROM agent_tasks WHERE status = 'queued' AND (next_at IS NULL OR next_at <= ?) ORDER BY created_at, rowid LIMIT ?")
+    .all(now.toISOString(), PUMP_BATCH + inFlight.size) as { id: string }[];
+  let n = 0;
+  for (const t of due) {
+    if (inFlight.has(t.id) || n >= PUMP_BATCH) continue;
+    await attemptSend(ctx, t.id, deps);
+    n++;
+  }
+  return n;
+}
+
+/** Đóng các việc còn mở theo trạng thái của đối tượng gốc, để số "đang chạy" ở màn Runs không phình lên mãi. Chỉ vài câu SQL rẻ. */
+export function refreshAgentTasksDone(ctx: ServerContext, kind?: AgentTaskKind): void {
+  const now = new Date().toISOString();
+  const close = (sql: string, ...args: (string | number)[]): void => {
+    try {
+      ctx.db.prepare(sql).run(...args);
+    } catch (e) {
+      ctx.log(`agent-tasks: ${(e as Error).message}`);
     }
-  } catch (e) {
-    ctx.log(`agent-tasks: ${(e as Error).message}`);
+  };
+  const want = (k: AgentTaskKind) => !kind || kind === k;
+  const OPEN = "t.status IN ('sent','needs_approval')";
+  if (want('dream-clone')) {
+    try {
+      const open = ctx.db.prepare("SELECT id, subject_id, created_at FROM agent_tasks WHERE kind = 'dream-clone' AND status NOT IN ('done','queued')").all() as { id: string; subject_id: string; created_at: string }[];
+      const find = ctx.db.prepare(
+        "SELECT id FROM mkt_content WHERE json_extract(source_json,'$.kind') = 'dream-video' AND json_extract(source_json,'$.ref') = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
+      );
+      const upd = ctx.db.prepare("UPDATE agent_tasks SET status = 'done', content_id = ?, error = NULL, updated_at = ? WHERE id = ?");
+      for (const t of open) {
+        const c = find.get(t.subject_id, t.created_at) as { id: string } | undefined;
+        if (c) upd.run(c.id, now, t.id);
+      }
+    } catch (e) {
+      ctx.log(`agent-tasks: ${(e as Error).message}`);
+    }
+  }
+  // Việc sản xuất xong khi việc Kane rời cột "đang làm" (hoặc đã bị xoá).
+  if (want('kane-produce')) {
+    close(`UPDATE agent_tasks AS t SET status = 'done', updated_at = ? WHERE t.kind = 'kane-produce' AND ${OPEN}
+             AND NOT EXISTS (SELECT 1 FROM kane_jobs j WHERE j.id = t.subject_id AND j.stage = 'working')`, now);
+  }
+  // Kiểm duyệt xong khi việc có điểm mới hơn lúc giao, hoặc đã rời "đang làm".
+  if (want('kane-review')) {
+    close(`UPDATE agent_tasks AS t SET status = 'done', updated_at = ? WHERE t.kind = 'kane-review' AND ${OPEN}
+             AND (NOT EXISTS (SELECT 1 FROM kane_jobs j WHERE j.id = t.subject_id AND j.stage = 'working')
+                  OR EXISTS (SELECT 1 FROM kane_jobs j WHERE j.id = t.subject_id AND j.score_json IS NOT NULL AND j.updated_at > t.created_at))`, now);
+  }
+  // Đăng xong khi không còn lần đăng nào chờ.
+  if (want('kane-publish')) {
+    close(`UPDATE agent_tasks AS t SET status = 'done', updated_at = ? WHERE t.kind = 'kane-publish' AND ${OPEN}
+             AND NOT EXISTS (SELECT 1 FROM kane_publications p WHERE p.job_id = t.subject_id AND p.status = 'pending')`, now);
+  }
+  // Video Studio: theo trạng thái việc Studio gắn với việc này (studio_jobs.task_id).
+  if (want('studio-video')) {
+    close(`UPDATE agent_tasks AS t SET status = 'done', updated_at = ? WHERE t.kind = 'studio-video' AND ${OPEN}
+             AND EXISTS (SELECT 1 FROM studio_jobs s WHERE s.task_id = t.id) AND NOT EXISTS (SELECT 1 FROM studio_jobs s WHERE s.task_id = t.id AND s.status NOT IN ('done','review','error','cancelled'))
+             AND EXISTS (SELECT 1 FROM studio_jobs s WHERE s.task_id = t.id AND s.status IN ('done','review'))`, now);
+    close(`UPDATE agent_tasks AS t SET status = 'error', error = COALESCE((SELECT s.error FROM studio_jobs s WHERE s.task_id = t.id AND s.status IN ('error','cancelled') LIMIT 1), 'Việc Studio lỗi hoặc đã huỷ.'), updated_at = ?
+             WHERE t.kind = 'studio-video' AND ${OPEN}
+             AND EXISTS (SELECT 1 FROM studio_jobs s WHERE s.task_id = t.id) AND NOT EXISTS (SELECT 1 FROM studio_jobs s WHERE s.task_id = t.id AND s.status NOT IN ('error','cancelled'))`, now);
   }
 }
 
@@ -131,6 +206,11 @@ export async function followUpAgentTask(ctx: ServerContext, taskId: string, mess
   const now = (deps.now ?? (() => new Date()))();
   const task = ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow | undefined;
   if (!task) throw new AgentTaskError('Không thấy việc đã giao cho bot.', 404);
+  // Việc còn xếp hàng chưa gửi: nối lời nhắn vào lời giao, bot nhận một lần khi gửi.
+  if (task.status === 'queued') {
+    ctx.db.prepare('UPDATE agent_tasks SET message = message || ?, updated_at = ? WHERE id = ?').run(`\n\n---\n\n${message}`, now.toISOString(), taskId);
+    return toTask(ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow);
+  }
   if (!task.thread) throw new AgentTaskError('Việc này chưa có luồng chat với bot để nhắn tiếp. Giao lại cho bot.', 409);
   const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(task.bot_id) as BotRow | undefined;
   if (!row) throw new AgentTaskError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
@@ -165,6 +245,7 @@ export function listAgentTasks(
   ctx: ServerContext,
   f: { status?: AgentTaskStatus; kind?: AgentTaskKind; botId?: string; limit?: number } = {},
 ): AgentTask[] {
+  refreshAgentTasksDone(ctx);
   const where: string[] = [];
   const args: (string | number)[] = [];
   if (f.status) { where.push('status = ?'); args.push(f.status); }

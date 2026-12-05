@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Link2, Loader2, Play, SlidersHorizontal } from 'lucide-react'
+import { Download, Link2, ListPlus, Loader2, Play, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DreamVideoFilter, DreamVideoFull } from '@aios/shared'
 import { Button } from '@/components/ui/button'
@@ -18,11 +18,12 @@ import { errMsg as msg } from './analysis-common'
 import { CloneVideoDialog, useCloneTasks } from './clone-video'
 import { dreamApi, fmtTime, studioApi, useLatestRun } from './dream-api'
 import { useDreamNav } from './dream-nav'
+import { useResearchNiches } from './niches'
 import { KaneVideoActions } from '@/features/kane/video-actions'
 import { VideoBulkBar } from '@/features/kane/video-bulk-bar'
 import { VideoCard } from './video-card'
 import { useVideoFilter } from './videos-filter'
-import { FilterPanel } from './videos-filters'
+import { DateFilterButton, FilterPanel, isRecentDateFilter } from './videos-filters'
 
 const SORTS = [
   ['ratio', 'videos.sort.ratio'],
@@ -42,6 +43,7 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   const locale = useLocale()
   const qc = useQueryClient()
   const nav = useDreamNav()
+  const nicheScope = useResearchNiches()
   const { filter, setFilter, patchFilter } = useVideoFilter()
   const [showFilters, setShowFilters] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -55,13 +57,22 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
   const cloneTasks = useCloneTasks()
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const addPicks = useMutation({
+    mutationFn: () => studioApi.clonePicksAction({ ids: [...picked].slice(0, 100), action: 'add' }),
+    onSuccess: (r) => {
+      toast.success(t('picks.addedToast', { count: r.changed }))
+      setPicked(new Set())
+      void qc.invalidateQueries({ queryKey: ['dream', 'clone-picks'] })
+    },
+    onError: (e) => toast.error(msg(e, locale)),
+  })
 
   const channels = useQuery({ queryKey: ['dream', 'channels'], queryFn: studioApi.channels })
   const groups = useQuery({ queryKey: ['dream', 'groups'], queryFn: studioApi.groups })
   const saved = useQuery({ queryKey: ['dream', 'filters'], queryFn: studioApi.filters })
   const videos = useQuery({
-    queryKey: ['dream', 'videos', filter],
-    queryFn: () => studioApi.searchVideos({ limit: 200, ...filter }),
+    queryKey: ['dream', 'videos', filter, nicheScope.nicheId, nicheScope.nicheIds],
+    queryFn: () => studioApi.searchVideos({ limit: 200, ...filter, nicheId: nicheScope.nicheId, nicheIds: nicheScope.nicheIds }),
     refetchInterval: (q) => (q.state.data?.some((v) => v.analysisStatus === 'queued' || v.analysisStatus === 'running') ? 3000 : false),
   })
   const run = useLatestRun()
@@ -126,6 +137,7 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
           <SelectTrigger className="w-44" aria-label={t('ideas.sortAria')}><span className="text-muted-foreground">{t('videos.sortPrefix')}</span><SelectValue /></SelectTrigger>
           <SelectContent>{SORTS.map(([k, key]) => <SelectItem key={k} value={k}>{t(key)}</SelectItem>)}</SelectContent>
         </Select>
+        <DateFilterButton filter={filter} onChange={patch} />
         <div role="group" aria-label={t('videos.length.aria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
           {([[undefined, 'videos.length.all'], ['vertical', 'videos.length.short'], ['horizontal', 'videos.length.long']] as const).map(([k, key]) => (
             <button key={key} type="button" aria-pressed={filter.format === k} onClick={() => patch({ format: k })} className={cn('h-8 rounded-[8px] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', filter.format === k ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
@@ -143,7 +155,7 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
           onChange={(ps) => patch({ platform: (ps.length ? ps.join(',') : undefined) as DreamVideoFilter['platform'] })}
         />
         <Button variant="outline" asChild>
-          <a href={studioApi.exportCsvUrl(filter)} download><Download /> {t('videos.exportCsv')}</a>
+          <a href={studioApi.exportCsvUrl({ ...filter, nicheId: nicheScope.nicheId, nicheIds: nicheScope.nicheIds })} download><Download /> {t('videos.exportCsv')}</a>
         </Button>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>
@@ -172,14 +184,35 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
             <div className="space-y-3 rounded-[14px] border bg-card py-12 text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">{t('videos.emptyFilteredTitle')}</p>
               <p>{t('videos.emptyFilteredDesc')}</p>
-              <Button variant="outline" onClick={() => patch({ minRatio: 0, days: 0 })}>{t('videos.loosenBtn')}</Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                {filter.minRatio && filter.minRatio > 0 && isRecentDateFilter(filter) ? (
+                  <Button variant="outline" onClick={() => patch({ minRatio: undefined, sort: !filter.sort || filter.sort === 'ratio' ? 'newest' : filter.sort })}>
+                    {t('videos.date.showNewBtn')}
+                  </Button>
+                ) : null}
+                <Button variant="outline" onClick={() => patch({ minRatio: 0, days: 0, postedFrom: undefined, postedTo: undefined })}>{t('videos.loosenBtn')}</Button>
+              </div>
             </div>
           ) : (
             <>
-              <p className="mb-3 text-sm text-muted-foreground">{t('videos.count', { count: list?.length ?? 0 })}</p>
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span>{t('videos.count', { count: list?.length ?? 0 })}</span>
+                {filter.minRatio && filter.minRatio > 0 && isRecentDateFilter(filter) ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs">
+                    · {t('videos.date.unscoredHint', { ratio: filter.minRatio })}
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                      onClick={() => patch({ minRatio: undefined, sort: !filter.sort || filter.sort === 'ratio' ? 'newest' : filter.sort })}
+                    >
+                      {t('videos.date.showNewBtn')}
+                    </button>
+                  </span>
+                ) : null}
+              </div>
               <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {list?.map((v) => (
-                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} selected={picked.has(v.id)} onToggle={kane ? () => toggle(v.id) : undefined} />
+                  <VideoCard key={v.id} v={v} busy={busyId === v.id} onOpen={() => nav.openAnalysis(v.id)} onAnalyze={() => analyze.mutate(v.id)} cloneTask={cloneTasks.get(v.id)} onClone={() => setCloneVideo(v)} extra={kane ? <KaneVideoActions v={v} /> : undefined} selected={picked.has(v.id)} onToggle={() => toggle(v.id)} />
                 ))}
               </div>
             </>
@@ -188,6 +221,14 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
       </div>
 
       {kane && picked.size ? <VideoBulkBar ids={[...picked]} onClear={() => setPicked(new Set())} /> : null}
+      {!kane && picked.size ? (
+        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-2 rounded-full border bg-background px-3 py-2 shadow-lg">
+          <Button size="sm" onClick={() => addPicks.mutate()} disabled={addPicks.isPending}>
+            {addPicks.isPending ? <Loader2 className="animate-spin" /> : <ListPlus />} {t('picks.addToList', { count: picked.size })}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>{t('picks.clearSelection')}</Button>
+        </div>
+      ) : null}
 
       <CloneVideoDialog video={cloneVideo} open={!!cloneVideo} onOpenChange={(o) => { if (!o) setCloneVideo(null) }} />
 

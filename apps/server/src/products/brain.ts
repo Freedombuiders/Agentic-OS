@@ -6,6 +6,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import {
   PRODUCT_BOT_STATUSES,
+  PRODUCT_CURRENCIES,
   PRODUCT_STATUSES,
   PRODUCT_STATUS_LABEL,
   PRODUCT_TYPE_LABEL,
@@ -13,7 +14,9 @@ import {
   type ProductDoc,
   type ProductKnowledgeResponse,
   type ProductListResponse,
+  type ProductCurrency,
   type ProductPackage,
+  type ProductShop,
   type ProductStatus,
   type ProductTemplate,
 } from '@aios/shared';
@@ -114,6 +117,38 @@ export function formatVnd(n: number): string {
   return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
 }
 
+/** Giá theo tiền tệ của sản phẩm: VND "4.990.000đ", còn lại "24.99 USD". */
+export function formatPrice(n: number, currency: ProductCurrency = 'VND'): string {
+  if (currency === 'VND') return formatVnd(n);
+  return `${Number.isInteger(n) ? n : n.toFixed(2)} ${currency}`;
+}
+
+/** Giá có thể lẻ (24.99) khi không phải VND: chỉ bỏ ký hiệu, giữ dấu chấm thập phân. */
+function parsePriceIn(v: unknown, currency: ProductCurrency): number | null {
+  if (currency === 'VND') return parsePrice(v);
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  const n = Number(v.replace(/[^\d.]/g, ''));
+  return v.replace(/[^\d]/g, '') && Number.isFinite(n) ? n : null;
+}
+
+/** `cua_hang: { amazon: url, shopify: url }` hoặc danh sách [{ ten, url }]. Chỉ giữ link http(s). */
+function toShops(v: unknown, warnings: string[]): ProductShop[] {
+  if (v == null) return [];
+  const pairs: Array<[string, unknown]> = Array.isArray(v)
+    ? v.map((x) => (x && typeof x === 'object' ? [String((x as Record<string, unknown>).ten ?? ''), (x as Record<string, unknown>).url] : ['', null]))
+    : typeof v === 'object' ? Object.entries(v as Record<string, unknown>) : [];
+  if (!pairs.length && typeof v !== 'object') { warnings.push('`cua_hang` phải là danh sách nơi bán: link, đã bỏ qua.'); return []; }
+  const out: ProductShop[] = [];
+  for (const [ten, url] of pairs) {
+    const u = str(url);
+    if (!ten.trim() || !u) continue;
+    if (!/^https?:\/\//i.test(u)) { warnings.push(`Link cửa hàng "${ten}" phải bắt đầu bằng http(s)://, đã bỏ qua.`); continue; }
+    out.push({ ten: ten.trim(), url: u });
+  }
+  return out;
+}
+
 function str(v: unknown): string | null {
   if (v == null) return null;
   const s = (Array.isArray(v) ? v.map(String).join(', ') : String(v)).trim();
@@ -173,6 +208,14 @@ export function buildProduct(slug: string, dir: string, raw: string, data: Recor
   if (st && (PRODUCT_STATUSES as readonly string[]).includes(st)) trangThai = st as ProductStatus;
   else warnings.push(`\`trang_thai\` ${st ? `"${st}" không hợp lệ` : 'đang trống'}, tạm coi là "tam-dung".`);
 
+  let tienTe: ProductCurrency = 'VND';
+  const tt = str(data.tien_te)?.toUpperCase();
+  if (tt && (PRODUCT_CURRENCIES as readonly string[]).includes(tt)) tienTe = tt as ProductCurrency;
+  else if (tt) warnings.push(`\`tien_te\` "${tt}" không hỗ trợ, đang dùng VND.`);
+  const brandRaw = str(data.brand);
+  const brandId = brandRaw && /^[a-z0-9][a-z0-9-]{0,63}$/.test(brandRaw) ? brandRaw : null;
+  if (brandRaw && !brandId) warnings.push(`\`brand\` "${brandRaw.slice(0, 40)}" không phải mã brand hợp lệ (chữ thường, số, "-").`);
+
   const thongTin: Record<string, string> = {};
   if (data.thong_tin != null) {
     if (typeof data.thong_tin === 'object' && !Array.isArray(data.thong_tin)) {
@@ -190,7 +233,7 @@ export function buildProduct(slug: string, dir: string, raw: string, data: Recor
       const o = g as Record<string, unknown>;
       const t = str(o.ten);
       if (!t) continue;
-      goi.push({ ten: t, gia: parsePrice(o.gia), moTa: str(o.mo_ta) });
+      goi.push({ ten: t, gia: parsePriceIn(o.gia, tienTe), moTa: str(o.mo_ta) });
     }
   }
 
@@ -202,12 +245,15 @@ export function buildProduct(slug: string, dir: string, raw: string, data: Recor
     loai,
     nhanLoai: typeLabel(loai, data.nhan_loai),
     trangThai,
-    gia: parsePrice(data.gia),
-    giaGoc: parsePrice(data.gia_goc),
+    gia: parsePriceIn(data.gia, tienTe),
+    giaGoc: parsePriceIn(data.gia_goc, tienTe),
     donVi: str(data.don_vi),
     moTaNgan: str(data.mo_ta_ngan),
     doiTuong: str(data.doi_tuong),
     link: str(data.link),
+    brandId,
+    tienTe,
+    cuaHang: toShops(data.cua_hang, warnings),
     tags: toTags(data.tags),
     thuTu: thuTuRaw != null && Number.isFinite(thuTuRaw) ? thuTuRaw : null,
     docCount: 0,
@@ -310,6 +356,8 @@ export function listProductsFull(ctx: ServerContext): { products: Product[]; err
 }
 
 export function listProducts(ctx: ServerContext): ProductListResponse {
+  ensureSeeded(ctx);
+  ensureTemplates(ctx);
   const { products, errors } = listProductsFull(ctx);
   const summaries = products.map((p) => {
     const { thongTin: _t, goi: _g, body: _b, docs: _d, raw: _r, dir: _dir, ...s } = p;
@@ -378,6 +426,35 @@ export function saveProductRaw(ctx: ServerContext, slug: string, raw: string): P
   return p;
 }
 
+/** Đổi một khoá frontmatter của index.md, giữ nguyên chú thích và phần còn lại. value null = xoá khoá. */
+export function setProductKey(ctx: ServerContext, slug: string, key: 'brand', value: string | null): Product {
+  const dir = productPath(ctx, slug);
+  const indexPath = path.join(dir, 'index.md');
+  if (!fs.existsSync(indexPath)) throw new ProductError('Không tìm thấy sản phẩm.', 404);
+  const raw = fs.readFileSync(indexPath, 'utf8').replace(/^\uFEFF/, '');
+  const m = /^---[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?^---[ \t]*(?:\r?\n|$)/m.exec(raw);
+  if (!m || m.index !== 0) throw new ProductError('Thiếu khối frontmatter (--- … ---) ở đầu file.', 400);
+  const doc = YAML.parseDocument(m[1] ?? '');
+  if (doc.errors.length) throw new ProductError(shortYamlError(doc.errors[0]), 400);
+  if (value === null) doc.delete(key); else doc.set(key, value);
+  writeAtomic(indexPath, `---\n${doc.toString().trimEnd()}\n---\n${raw.slice(m[0].length)}`);
+  const p = readProduct(ctx, slug);
+  if (!p) throw new ProductError('Không tìm thấy sản phẩm.', 404);
+  return p;
+}
+
+/** Mẫu mới thêm sau lần chép đầu (vd hang-hoa): chép vào _mau nếu chưa có, không ghi đè. */
+const LATER_TEMPLATES = ['hang-hoa.md'];
+export function ensureTemplates(ctx: ServerContext, seedDir: string = SEED_DIR): void {
+  const dest = path.join(productsDir(ctx), '_mau');
+  if (!fs.existsSync(dest)) return;
+  for (const f of LATER_TEMPLATES) {
+    const from = path.join(seedDir, 'san-pham', '_mau', f);
+    const to = path.join(dest, f);
+    if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+  }
+}
+
 function stripFirstH1(content: string): string {
   return content.replace(/^\s*#[ \t]+.*\r?\n?/, '').trim();
 }
@@ -385,15 +462,16 @@ function stripFirstH1(content: string): string {
 /** Một mục markdown cho bot cho một sản phẩm. */
 export function productSection(p: Product): string {
   const lines: string[] = [`## ${p.ten} (${p.nhanLoai}, ${PRODUCT_STATUS_LABEL[p.trangThai]})`];
-  if (p.gia != null) lines.push(`- Giá: ${formatVnd(p.gia)}`);
-  if (p.giaGoc != null) lines.push(`- Giá gốc: ${formatVnd(p.giaGoc)}`);
+  if (p.gia != null) lines.push(`- Giá: ${formatPrice(p.gia, p.tienTe)}`);
+  if (p.giaGoc != null) lines.push(`- Giá gốc: ${formatPrice(p.giaGoc, p.tienTe)}`);
   if (p.donVi) lines.push(`- Đơn vị: ${p.donVi}`);
   if (p.doiTuong) lines.push(`- Đối tượng: ${p.doiTuong}`);
   if (p.link) lines.push(`- Link: ${p.link}`);
+  for (const sh of p.cuaHang) lines.push(`- Mua trên ${sh.ten}: ${sh.url}`);
   for (const [k, v] of Object.entries(p.thongTin)) lines.push(`- ${k}: ${v}`);
   if (p.goi.length) {
     lines.push('- Gói:');
-    for (const g of p.goi) lines.push(`  - ${g.ten}${g.gia != null ? `: ${formatVnd(g.gia)}` : ''}${g.moTa ? ` — ${g.moTa}` : ''}`);
+    for (const g of p.goi) lines.push(`  - ${g.ten}${g.gia != null ? `: ${formatPrice(g.gia, p.tienTe)}` : ''}${g.moTa ? ` — ${g.moTa}` : ''}`);
   }
   const body = p.body.trim();
   if (body) lines.push('', body);
@@ -404,9 +482,9 @@ export function productSection(p: Product): string {
   return lines.join('\n');
 }
 
-export function buildKnowledge(ctx: ServerContext, maxChars = 15000): ProductKnowledgeResponse {
+export function buildKnowledge(ctx: ServerContext, maxChars = 15000, brandId?: string): ProductKnowledgeResponse {
   const { products } = listProductsFull(ctx);
-  const sections = products.filter((p) => (PRODUCT_BOT_STATUSES as readonly string[]).includes(p.trangThai)).map(productSection);
+  const sections = products.filter((p) => (PRODUCT_BOT_STATUSES as readonly string[]).includes(p.trangThai) && (!brandId || p.brandId === brandId)).map(productSection);
   if (!sections.length) return { text: '', count: 0, chars: 0, truncated: false };
   const sep = '\n\n';
   let text = sections.join(sep);

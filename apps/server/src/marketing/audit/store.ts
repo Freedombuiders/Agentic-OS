@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import type { AuditCoverage, ContentAudit, ContentAuditSummary } from '@aios/shared';
 import type { ServerContext } from '../../context.js';
-import { isTonyChannel } from '../analysis/run.js';
+import { brandOfChannels, isOwnChannel } from '../../channels/profiles.js';
 import { TAG_V } from '../analysis/topics.js';
 import type { RidgeFit } from './service.js';
 
@@ -56,14 +56,22 @@ export function runningAudit(ctx: ServerContext, scope: string, now = new Date()
   return r.some((x) => now.getTime() - Date.parse(x.created_at) < STALE_MS);
 }
 
-/** Mặc định: kênh của chủ (tên khớp isTonyChannel, cùng quy ước module phân tích). */
+/** Mặc định: kênh của mình (kênh thuộc một brand trong hồ sơ Brain; chưa gán brand nào thì rơi về quy ước cũ). */
 export const DEFAULT_SCOPE = 'mine';
 
-/** Kênh đang bật thuộc phạm vi: 'all' = mọi kênh, 'mine' = kênh của chủ, còn lại là một channelId. */
+/** Kênh đang bật thuộc phạm vi: 'all' = mọi kênh, 'mine' = kênh của mình, 'brand:<id>' = kênh của một brand, còn lại là một channelId. */
 export function scopeChannels(ctx: ServerContext, scope: string): Array<{ id: string; name: string; platform: string }> {
   const rows = ctx.db.prepare('SELECT id, name, platform FROM mkt_channels WHERE enabled = 1 ORDER BY id').all() as Array<{ id: string; name: string; platform: string }>;
   if (scope === 'all') return rows;
-  if (scope === 'mine') return rows.filter((c) => isTonyChannel(c.name));
+  if (scope === 'mine') {
+    const brands = brandOfChannels(ctx);
+    return rows.filter((c) => isOwnChannel(ctx, c, brands));
+  }
+  if (scope.startsWith('brand:')) {
+    const id = scope.slice(6);
+    const brands = brandOfChannels(ctx);
+    return rows.filter((c) => brands.get(c.id)?.id === id);
+  }
   return rows.filter((c) => c.id === scope);
 }
 export const isScope = (ctx: ServerContext, scope: string): boolean => scope === 'all' || scope === 'mine' || scopeChannels(ctx, scope).length > 0;

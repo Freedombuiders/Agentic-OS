@@ -14,6 +14,8 @@ export const workspaceApi = {
   storage: (folderId: string) => api<{ workspace: MarketingWorkspace }>(`${base}/storage`, { method: 'PUT', body: body({ folderId }) }),
   saveBrand: (w: Pick<MarketingWorkspace, 'folderId' | 'hash'>, brand: MarketingBrand, create: boolean) =>
     api<{ workspace: MarketingWorkspace }>(`${base}/brands${create ? '' : `/${brand.id}`}`, { method: create ? 'POST' : 'PUT', body: body({ folderId: w.folderId, expectHash: w.hash, brand }) }),
+  deleteBrand: (w: Pick<MarketingWorkspace, 'folderId' | 'hash'>, id: string) =>
+    api<{ workspace: MarketingWorkspace }>(`${base}/brands/${encodeURIComponent(id)}`, { method: 'DELETE', body: body({ folderId: w.folderId, expectHash: w.hash }) }),
   savePersona: (w: Pick<MarketingWorkspace, 'folderId' | 'hash'>, persona: MarketingPersona, create: boolean) =>
     api<{ workspace: MarketingWorkspace }>(`${base}/personas${create ? '' : `/${persona.id}`}`, { method: create ? 'POST' : 'PUT', body: body({ folderId: w.folderId, expectHash: w.hash, persona }) }),
   importTony: (w: MarketingWorkspace) => api<{ workspace: MarketingWorkspace; added: string[] }>(`${base}/import-tony`, { method: 'POST', body: body({ folderId: w.folderId, expectHash: w.hash }) }),

@@ -1,4 +1,5 @@
 // Client Composio REST v3.1. Không log khoá hay dữ liệu.
+import { createHash } from 'node:crypto';
 export type ComposioErrorKind = 'auth' | 'network' | 'rate' | 'http' | 'parse' | 'tool';
 export class ComposioError extends Error {
   constructor(message: string, readonly kind: ComposioErrorKind) { super(message); }
@@ -17,7 +18,13 @@ export interface ComposioClient {
   createConnectLink(o: { authConfigId: string; userId: string; callbackUrl: string }): Promise<{ redirectUrl: string; connectedAccountId: string }>;
   getConnectedAccount(id: string): Promise<RawAccount>;
   deleteConnectedAccount(id: string): Promise<void>;
-  execute(slug: string, args: Record<string, unknown>, opts: { connectedAccountId: string; userId?: string }): Promise<unknown>;
+  /** timeoutMs: lệnh chạy lâu (vd đăng Reel chờ Instagram xử lý video) cần chờ lâu hơn mặc định 30 giây. */
+  execute(slug: string, args: Record<string, unknown>, opts: { connectedAccountId: string; userId?: string; timeoutMs?: number }): Promise<unknown>;
+  /**
+   * Đưa file lên kho file của Composio để truyền vào tham số kiểu file của một tool (vd video_file của INSTAGRAM_POST_IG_USER_MEDIA).
+   * Hai bước như SDK của Composio: xin URL tải lên (/files/upload/request) rồi PUT nội dung. Trả đúng object tool cần: {name, mimetype, s3key}.
+   */
+  uploadFile(o: { toolkit: string; tool: string; name: string; mimetype: string; bytes: Uint8Array; timeoutMs?: number }): Promise<{ name: string; mimetype: string; s3key: string }>;
   /** Gọi thẳng API của nền tảng bằng kết nối đã nối (vd Graph API của Meta). `data` là JSON nền tảng trả về, `status` là mã HTTP của nền tảng. */
   proxy(o: { connectedAccountId: string; endpoint: string; method: 'GET' | 'POST' | 'DELETE'; userId?: string }): Promise<{ status: number; data: unknown }>;
 }
@@ -32,9 +39,9 @@ export function createComposio(opts: ComposioOpts): ComposioClient {
   const base = (opts.baseUrl ?? COMPOSIO_BASE).replace(/\/+$/, '');
   const authHeader = opts.apiKey.startsWith('uak_') ? 'x-user-api-key' : 'x-api-key';
 
-  async function call(path: string, init: RequestInit = {}): Promise<any> {
+  async function call(path: string, init: RequestInit = {}, ms = timeout): Promise<any> {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeout);
+    const timer = setTimeout(() => ctl.abort(), ms);
     let res: Response;
     try {
       res = await f(`${base}${path}`, {
@@ -101,10 +108,28 @@ export function createComposio(opts: ComposioOpts): ComposioClient {
     async execute(slug, args, o) {
       const body: Record<string, unknown> = { connected_account_id: o.connectedAccountId, arguments: args };
       if (o.userId) body.user_id = o.userId;
-      const r = await call(`/tools/execute/${encodeURIComponent(slug)}`, { method: 'POST', body: JSON.stringify(body) });
+      const r = await call(`/tools/execute/${encodeURIComponent(slug)}`, { method: 'POST', body: JSON.stringify(body) }, o.timeoutMs ?? timeout);
       if (!r || typeof r !== 'object') throw new ComposioError('Composio trả dữ liệu không đọc được.', 'parse');
       if (r.successful === false) throw new ComposioError(String(r.error ?? 'Tool báo lỗi.').slice(0, 300), 'tool');
       return r.data;
+    },
+    async uploadFile(o) {
+      const md5 = createHash('md5').update(o.bytes).digest('hex');
+      const r = await call('/files/upload/request', {
+        method: 'POST', body: JSON.stringify({ toolkit_slug: o.toolkit, tool_slug: o.tool, filename: o.name, mimetype: o.mimetype, md5 }),
+      });
+      const key = r?.key;
+      const url = r?.new_presigned_url ?? r?.newPresignedUrl ?? r?.presigned_url;
+      if (typeof key !== 'string' || !key || typeof url !== 'string' || !/^https:\/\//.test(url)) throw new ComposioError('Composio không cấp được chỗ tải file lên.', 'parse');
+      // URL đã ký sẵn: không gửi khoá Composio sang kho file.
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), o.timeoutMs ?? 10 * 60_000);
+      let res: Response;
+      try {
+        res = await f(url, { method: 'PUT', body: o.bytes as unknown as BodyInit, signal: ctl.signal, headers: { 'Content-Type': o.mimetype, 'Content-Length': String(o.bytes.byteLength) } });
+      } catch { throw new ComposioError('Tải file lên Composio bị ngắt (mạng chậm hoặc file quá lớn).', 'network'); } finally { clearTimeout(timer); }
+      if (!res.ok) throw new ComposioError(`Tải file lên Composio lỗi (${res.status}).`, 'http');
+      return { name: o.name, mimetype: o.mimetype, s3key: key };
     },
     async proxy(o) {
       const body: Record<string, unknown> = { connected_account_id: o.connectedAccountId, endpoint: o.endpoint, method: o.method };

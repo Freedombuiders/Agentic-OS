@@ -306,6 +306,23 @@ describe('Dream mở rộng: kênh, lọc, CSV, video dán tay', () => {
     expect(svc.getVideo('khong')).toBeNull();
   });
 
+  it('search & list: lọc theo khoảng ngày đăng postedFrom / postedTo', () => {
+    const { svc, db } = mk();
+    addCh(db, 'tiktok:@a');
+    const localMs = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h, 0, 0, 0).getTime();
+    addVid(db, 'tiktok:d1', 'tiktok:@a', { posted: localMs(2026, 4, 1) });
+    addVid(db, 'tiktok:d2', 'tiktok:@a', { posted: localMs(2026, 4, 5) });
+    addVid(db, 'tiktok:d3', 'tiktok:@a', { posted: localMs(2026, 4, 10) });
+    addVid(db, 'tiktok:d4', 'tiktok:@a', { posted: null });
+    const ids = (f: Parameters<typeof svc.searchVideos>[0]) => svc.searchVideos({ sort: 'newest', ...f }).map((v) => v.id);
+    expect(ids({ postedFrom: '2026-04-05' })).toEqual(['tiktok:d3', 'tiktok:d2']);
+    expect(ids({ postedTo: '2026-04-05' })).toEqual(['tiktok:d2', 'tiktok:d1']);
+    expect(ids({ postedFrom: '2026-04-02', postedTo: '2026-04-09' })).toEqual(['tiktok:d2']);
+    // postedFrom/postedTo được ưu tiên hơn days nếu cả hai cùng xuất hiện.
+    expect(ids({ postedFrom: '2026-04-01', postedTo: '2026-04-01', days: 1 })).toEqual(['tiktok:d1']);
+    expect(svc.listVideos({ postedFrom: '2026-04-05', postedTo: '2026-04-10', sort: 'newest' }).map((v) => v.id)).toEqual(['tiktok:d3', 'tiktok:d2']);
+  });
+
   it('CSV: escape dấu phẩy, ngoặc kép, xuống dòng; có BOM', () => {
     expect(csvCell('a,b')).toBe('"a,b"');
     expect(csvCell('nói "hay"')).toBe('"nói ""hay"""');

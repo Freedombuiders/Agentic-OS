@@ -66,6 +66,33 @@ describe('hồ sơ Marketing trong Brain', () => {
     expect(() => saveBrand(kit.ctx, 'chinh', w.hash, { ...w.catalog.brands[0]!, personaIds: ['khongco'] }, false)).toThrow('không còn');
   });
 
+  it('xoá brand khỏi hồ sơ nhưng giữ kênh, nhân vật dùng chung, tài liệu và bản video đã lưu', async () => {
+    const w = setup();
+    const brief = createVideoBrief(kit.ctx, videoBriefInputSchema.parse({ ...selection, title: 'Video trước khi xoá', goal: 'Giữ bản nguồn', script: 'Kịch bản.' }));
+    const app = marketingWorkspaceRoutes(kit.ctx);
+    const res = await app.request('/brands/tony', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folderId: 'chinh', expectHash: w.hash }) });
+    expect(res.status).toBe(200);
+    const saved = workspace(kit.ctx);
+    expect(saved.catalog.brands.map((b) => b.id)).toEqual(['rocket']);
+    expect(saved.catalog.personas).toEqual(w.catalog.personas);
+    expect(kit.ctx.db.prepare("SELECT id FROM mkt_channels WHERE id = 'youtube:1'").get()).toBeTruthy();
+    expect(readNote(kit.ctx, 'chinh', 'nguon/tony.md').content).toContain('Giữ câu ngắn');
+    expect(getVideoBrief(kit.ctx, 'chinh', brief.id).context.brand.name).toBe('Tony');
+    expect(() => videoContext(kit.ctx, selection)).toThrow('Không tìm thấy thương hiệu');
+  });
+
+  it('xoá brand kiểm tra phiên bản và trả lỗi khi không tồn tại', async () => {
+    const w = setup();
+    const changed = saveBrand(kit.ctx, 'chinh', w.hash, { ...w.catalog.brands[0]!, name: 'Tony mới' }, false);
+    const app = marketingWorkspaceRoutes(kit.ctx);
+    const remove = (id: string, hash: string | null) => app.request(`/brands/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folderId: 'chinh', expectHash: hash }) });
+    expect((await remove('tony', w.hash)).status).toBe(409);
+    expect(workspace(kit.ctx).hash).toBe(changed.hash);
+    expect((await remove('missing', changed.hash)).status).toBe(404);
+    expect((await app.request('/brands/tony', { method: 'DELETE', headers: { origin: 'https://example.com' } })).status).toBe(403);
+    expect(workspace(kit.ctx).catalog.brands).toHaveLength(2);
+  });
+
   it('chặn tài sản thoát Brain và symlink, kể cả đích upload chưa tồn tại', () => {
     fs.mkdirSync(path.join(kit.dataDir, 'outside'), { recursive: true });
     fs.symlinkSync(path.join(kit.dataDir, 'outside'), path.join(kit.dir, 'link'));

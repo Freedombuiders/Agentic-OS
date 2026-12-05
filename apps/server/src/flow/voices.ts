@@ -42,7 +42,8 @@ export function voiceGuide(ctx: ServerContext, query?: string) {
     base: FLOW_BASE_VOICES.map((v) => ({ name: v.name, gender: v.gender === 'nu' ? 'nữ' : 'nam', desc: v.desc })),
     howTo: [
       'Nhân vật trong video Flow chỉ nói được bằng một trong 15 giọng gốc; giọng custom = giọng gốc + cách nói.',
-      'Tạo nhân vật: flow_character với voice = <base>, và đưa <prompt> vào personality.',
+      'Nhân vật dùng lại (mặt + giọng chủ đã duyệt) nằm ở thư viện nhân vật: gọi cast_list trước, có sẵn thì dùng, không tự tạo nhân vật mới.',
+      'Nhân vật mới tạo trong Founder OS (Video Studio › Characters, hoặc cast_save khi chủ duyệt), KHÔNG tạo bằng flow_character: dùng ảnh nhân vật làm reference_images, voice = <base>, chép <prompt> vào mô tả cảnh.',
       'Trong mỗi cảnh có người nói: viết cách nói theo <prompt> vào mô tả cảnh (Flow diễn theo nhưng vẫn giữ giọng gốc).',
       'Lời đọc ngoài hình: flow_narrate engine "gemini", voice = <base>, style = <prompt> (giữ ngắn, vài chữ).',
       'Không thấy giọng hợp ngữ cảnh thì chọn giọng gốc gần nhất theo giới tính/độ trầm và tự viết cách nói; không bịa tên giọng.',

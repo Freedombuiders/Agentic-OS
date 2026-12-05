@@ -8,6 +8,7 @@ import { writeNote } from '../brain/notes.js';
 import { buildNote, parseNote } from '../learn/fm.js';
 import { LearnService } from '../learn/service.js';
 import { createContent, linkPending, updateContent } from './content.js';
+import { enrichContent, enrichPendingContents } from './enrich.js';
 import { ensureRegistered, resetLinkState } from './genbot-link.js';
 import { contentLearnings } from './learnings.js';
 import { contentRoutes, mcpRoutes } from './routes.js';
@@ -195,6 +196,40 @@ describe('Kho nội dung', () => {
     expect((await app.request('/c_khongco')).status).toBe(404);
     const tax = await (await app.request('/taxonomy')).json() as { taxonomy: { scriptTypes: Record<string, string> } };
     expect(tax.taxonomy.scriptTypes['re-short']).toBeTruthy();
+  });
+
+  it('chuẩn hoá format (reel → video-ngan) và enrichContent tự điền phân loại còn thiếu', async () => {
+    const { item } = createContent(kit.ctx, {
+      ...INPUT,
+      title: '53 tác tử AI vận hành công ty không nhân viên',
+      intent: { hook: 'Thử hình dung công ty chạy cả ngày không cần nhắc', format: 'reel', cta: 'Comment hệ thống' },
+    }, 'bot:video-editor');
+    expect(item.intent.format).toBe('video-ngan');
+    expect(item.unknownCodes).toEqual([]);
+
+    const fakeBot = async () => ({
+      ok: true as const,
+      text: '```json\n{"hook":"Hook mới bị bỏ qua","hookType":"du-bao","formula":"khac","scriptType":"case-study","pillar":4,"format4a":"aspirational","format":"reel","cta":"CTA mới bị bỏ qua","audience":"Chủ doanh nghiệp nhỏ","hypothesis":"Kéo bình luận"}\n```',
+    });
+    const res = await enrichContent(kit.ctx, item.id, { runBot: fakeBot });
+    expect(res.updated).toBe(true);
+    expect(res.item.intent).toMatchObject({
+      hook: 'Thử hình dung công ty chạy cả ngày không cần nhắc',
+      cta: 'Comment hệ thống',
+      hookType: 'du-bao',
+      formula: 'khac',
+      scriptType: 'case-study',
+      pillar: 4,
+      format4a: 'aspirational',
+      format: 'video-ngan',
+      audience: 'Chủ doanh nghiệp nhỏ',
+      hypothesis: 'Kéo bình luận',
+    });
+    expect(res.item.unknownCodes).toEqual([]);
+
+    // Bài đã đủ phân loại thì enrichPendingContents bỏ qua.
+    const batch = await enrichPendingContents(kit.ctx, { runBot: fakeBot });
+    expect(batch).toEqual({ checked: 0, updated: 0, errors: [] });
   });
 });
 

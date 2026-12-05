@@ -359,8 +359,8 @@ function ToolsTab({ c }: { c: Connection }) {
             <ul className="divide-y rounded-lg border">
               {rows.map((t) => {
                 const isAllowed = !t.blocked && t.allowed
-                const stateLabel = t.blocked ? tr('tools.blockedByYou') : !t.allowed ? tr('tools.blockedByPerm') : tr('tools.allowed')
-                const permBlock = !t.allowed && !t.blocked
+                const stateLabel = t.viaBrand ? tr('tools.viaBrand') : t.blocked ? tr('tools.blockedByYou') : !t.allowed ? tr('tools.blockedByPerm') : tr('tools.allowed')
+                const permBlock = !t.allowed && !t.blocked && !t.viaBrand
                 return (
                   <li key={t.name} className="flex items-start gap-3 p-3">
                     <div className="min-w-0 flex-1 space-y-1">
@@ -369,8 +369,8 @@ function ToolsTab({ c }: { c: Connection }) {
                       <Badge variant={isAllowed ? 'secondary' : 'outline'}>{stateLabel}</Badge>
                     </div>
                     <Switch
-                      checked={!t.blocked} disabled={update.isPending} aria-label={tr('tools.toggleAria', { name: t.name })}
-                      title={permBlock ? tr('tools.blockedByPermTitle') : undefined}
+                      checked={!t.blocked && !t.viaBrand} disabled={update.isPending || t.viaBrand} aria-label={tr('tools.toggleAria', { name: t.name })}
+                      title={t.viaBrand ? tr('tools.viaBrandTitle') : permBlock ? tr('tools.blockedByPermTitle') : undefined}
                       onCheckedChange={(v) => toggle(t, v)}
                     />
                   </li>

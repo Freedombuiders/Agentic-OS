@@ -8,7 +8,7 @@ import { marketingBrandSchema, marketingPersonaSchema, videoBriefInputSchema, vi
 import type { ServerContext } from '../../context.js';
 import { BrainError } from '../../brain/errors.js';
 import { afterFoldersChanged } from '../../brain/feature.js';
-import { workspace, chooseStorage, saveBrand, savePersona, resolveAsset, storageFolder } from './store.js';
+import { workspace, chooseStorage, saveBrand, deleteBrand, savePersona, resolveAsset, storageFolder } from './store.js';
 import { createVideoBrief, getVideoBrief, listVideoBriefs, videoContext } from './video.js';
 import { importTony, tonyVault } from './import-tony.js';
 import { getVieneuKey, listWorkspaceVoices, previewVoice, setVieneuKey, VoiceError } from './voices.js';
@@ -18,12 +18,15 @@ import { createContent, getContent } from '../../mcp/content.js';
 import { defaultRunBot, suggest, voiceSample, type RunBot } from './ai.js';
 import { BRAIN_PATHS } from '@aios/shared';
 
-const TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4' };
+const TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.mov': 'video/quicktime' };
 
 export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: RunBot } = {}) {
   const runBot = deps.runBot ?? defaultRunBot(ctx);
   const r = new Hono();
-  r.use('*', bodyLimit({ maxSize: 16 * 1024 * 1024, onError: (c) => c.json({ error: 'Tệp hoặc nội dung vượt quá 16 MB.' }, 413) }));
+  // Tải tài sản (ảnh, clip B-roll) lên Brain: tối đa 250 MB; các lệnh khác 16 MB.
+  const small = bodyLimit({ maxSize: 16 * 1024 * 1024, onError: (c) => c.json({ error: 'Tệp hoặc nội dung vượt quá 16 MB.' }, 413) });
+  const big = bodyLimit({ maxSize: 250 * 1024 * 1024, onError: (c) => c.json({ error: 'Tệp vượt quá 250 MB. Clip lớn hơn: khai báo thư mục B-roll thay vì tải lên.' }, 413) });
+  r.use('*', (c, next) => (c.req.method === 'POST' && c.req.path.endsWith('/asset') ? big(c, next) : small(c, next)));
   r.use('*', async (c, next) => {
     const origin = c.req.header('origin');
     if (origin) {
@@ -70,6 +73,11 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
     const b = workspaceWriteSchema.extend({ brand: marketingBrandSchema }).parse(await json(c));
     if (b.brand.id !== c.req.param('id')) throw new BrainError('Không được đổi mã thương hiệu.');
     return c.json({ workspace: saveBrand(ctx, b.folderId, b.expectHash, b.brand, false) });
+  });
+  r.delete('/brands/:id', async (c) => {
+    const b = workspaceWriteSchema.parse(await json(c));
+    const id = workspaceIdSchema.parse(c.req.param('id'));
+    return c.json({ workspace: deleteBrand(ctx, b.folderId, b.expectHash, id) });
   });
   r.post('/brands/:id/voice-sample', async (c) => {
     const b = z.object({ brand: marketingBrandSchema }).parse(await json(c));
@@ -128,7 +136,7 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
     const file = form.get('file');
     if (!(file instanceof File) || !file.size) throw new BrainError('Chọn tệp ảnh, âm thanh hoặc video.');
     const ext = path.extname(file.name).toLowerCase();
-    if (!TYPES[ext]) throw new BrainError('Chỉ nhận PNG, JPG, WebP, MP3, WAV hoặc MP4.');
+    if (!TYPES[ext]) throw new BrainError('Chỉ nhận PNG, JPG, WebP, MP3, WAV, MP4 hoặc MOV.');
     const rel = `${BRAIN_PATHS.brandAssets}/${crypto.randomUUID()}${ext}`;
     let target = resolveAsset(ctx, folderId, rel, true);
     const bytes = Buffer.from(await file.arrayBuffer());

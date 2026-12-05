@@ -20,7 +20,7 @@ export const authI18n = createI18n({
     en: 'This page holds keys, connections or money. Ask an admin if you need something changed here.',
     vi: 'Trang này chứa khoá, kết nối hoặc tiền. Cần đổi gì ở đây thì nhờ quản trị viên.',
   },
-  'auth.adminOnly.back': { en: 'Back to Hub', vi: 'Về Trung tâm' },
+  'auth.adminOnly.back': { en: 'Back to OS Map', vi: 'Về Bản đồ OS' },
 
   'login.title': { en: 'Sign in', vi: 'Đăng nhập' },
   'login.subtitle': { en: 'Sign in to open Founder OS.', vi: 'Đăng nhập để vào Founder OS.' },

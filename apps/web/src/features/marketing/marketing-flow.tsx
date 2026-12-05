@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { marketingI18n } from '@/i18n/marketing'
 
 const STEPS = [
-  { to: '/marketing/setup', labelKey: 'flow.brandSetup', matches: ['/marketing/setup', '/marketing/channels'] },
+  { to: '/brands', labelKey: 'flow.brandSetup', matches: ['/brands', '/marketing/setup', '/marketing/channels', '/channels'] },
   { to: '/dream', labelKey: 'flow.researchIdeas', matches: ['/dream', '/experts'] },
   { to: '/marketing/video', labelKey: 'flow.videoPrep', matches: ['/marketing/video'] },
   { to: '/content', labelKey: 'flow.content', matches: ['/content'] },

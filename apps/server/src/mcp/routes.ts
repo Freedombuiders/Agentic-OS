@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { contentCreateSchema, contentListQuerySchema, contentUpdateSchema } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { ContentError, createContent, deleteContent, getContent, listContent, updateContent } from './content.js';
+import { enrichContent, enrichPendingContents, scheduleContentEnrich } from './enrich.js';
 import { ensureRegistered, linkStatus, type LinkDeps } from './genbot-link.js';
 import { contentLearnings } from './learnings.js';
 import { handleBody } from './protocol.js';
@@ -82,7 +83,20 @@ export function contentRoutes(ctx: ServerContext): Hono {
     const { topContents: _t, note, ...learnings } = contentLearnings(ctx, q);
     return c.json({ learnings, note });
   });
-  r.post('/', async (c) => c.json({ item: createContent(ctx, contentCreateSchema.parse(await json(c)), 'owner').item }, 201));
+  r.post('/', async (c) => {
+    const saved = createContent(ctx, contentCreateSchema.parse(await json(c)), 'owner');
+    scheduleContentEnrich(ctx, saved.item.id);
+    return c.json({ item: saved.item }, 201);
+  });
+  r.post('/analyze-missing', async (c) => {
+    const res = await enrichPendingContents(ctx);
+    return c.json(res);
+  });
+  r.post('/:id/analyze', async (c) => {
+    const res = await enrichContent(ctx, c.req.param('id'), { force: true });
+    if (res.error && !res.updated) return c.json({ error: res.error, item: res.item }, 502);
+    return c.json({ item: res.item, updated: res.updated, filled: res.filled });
+  });
   r.get('/:id', (c) => c.json({ item: getContent(ctx, c.req.param('id')) }));
   r.patch('/:id', async (c) => c.json({ item: updateContent(ctx, c.req.param('id'), contentUpdateSchema.parse(await json(c)), { replaceIntent: true }).item }));
   r.delete('/:id', (c) => {

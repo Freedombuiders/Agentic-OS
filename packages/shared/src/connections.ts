@@ -207,6 +207,8 @@ export interface ConnectionTool {
   /** Quyền hiện tại có cho gọi không (và không bị chặn tay). */
   allowed: boolean;
   blocked: boolean;
+  /** Công cụ đăng thẳng lên mạng xã hội: AIOS luôn chặn, bot phải dùng brand_publish (docs/BRAND-PUBLISHING.md). */
+  viaBrand?: boolean;
 }
 
 export interface Connection {

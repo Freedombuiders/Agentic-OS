@@ -8,6 +8,7 @@ export const botCityI18n = createI18n({
   'status.idle': { en: 'Idle', vi: 'Đang rảnh' },
 
   // Task statuses
+  'taskStatus.queued': { en: 'queued', vi: 'đang chờ gửi' },
   'taskStatus.sent': { en: 'running', vi: 'đang chạy' },
   'taskStatus.needs_approval': { en: 'needs approval', vi: 'chờ duyệt' },
   'taskStatus.done': { en: 'done', vi: 'xong' },

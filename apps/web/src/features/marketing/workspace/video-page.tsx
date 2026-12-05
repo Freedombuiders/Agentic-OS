@@ -31,7 +31,7 @@ export function VideoPreparationPage() {
   if (q.isPending) return <Page><Skeleton className="h-72" /></Page>
   if (q.isError) return <Page><ErrorCard error={q.error} onRetry={() => void q.refetch()} /></Page>
   const w = q.data.workspace
-  if (!w.catalog.brands.length) return <Page><PageTitle title={t('video.noBrandTitle')} description={t('video.noBrandDesc')} /><div><Button asChild><Link to="/marketing/setup">{t('video.setupBrandBtn')}<ArrowRight aria-hidden /></Link></Button></div></Page>
+  if (!w.catalog.brands.length) return <Page><PageTitle title={t('video.noBrandTitle')} description={t('video.noBrandDesc')} /><div><Button asChild><Link to="/brands">{t('video.setupBrandBtn')}<ArrowRight aria-hidden /></Link></Button></div></Page>
   return <VideoBuilder key={w.folderId} w={w} requestedBrand={params.get('brand')} />
 }
 
@@ -61,7 +61,7 @@ function VideoBuilder({ w, requestedBrand }: { w: MarketingWorkspace; requestedB
     setError(''); save.mutate(parsed.data)
   }
   return <Page>
-    <PageTitle title={t('video.title')} description={t('video.description')} actions={<Button variant="outline" asChild><Link to={`/marketing/setup?brand=${input.brandId}`}>{t('video.editBrandBtn')}<ArrowRight aria-hidden /></Link></Button>} />
+    <PageTitle title={t('video.title')} description={t('video.description')} actions={<Button variant="outline" asChild><Link to={`/brands?brand=${input.brandId}`}>{t('video.editBrandBtn')}<ArrowRight aria-hidden /></Link></Button>} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,.85fr)]">
         <Card className="rounded-[14px] shadow-xs"><CardHeader><CardTitle>{t('video.briefCardTitle')}</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit() }}>
           <div className="grid gap-4 sm:grid-cols-2"><SelectField label={t('video.brand')} value={input.brandId} onChange={(brandId) => { const b = w.catalog.brands.find((b) => b.id === brandId)!; const dp = w.catalog.personas.find((p) => p.id === b.defaultPersonaId); setInput((v) => ({ ...v, brandId, personaId: b.defaultPersonaId, channelId: undefined, lookId: undefined, voiceId: pickVoice(dp, v.language) })); setError('') }}>{w.catalog.brands.map((b) => <option key={b.id} value={b.id} disabled={b.status === 'paused'}>{b.name}{b.status === 'paused' ? t('video.pausedSuffix') : ''}</option>)}</SelectField><SelectField label={t('video.plannedChannel')} value={input.channelId ?? ''} onChange={(v) => set('channelId', v || undefined)}><option value="">{t('video.chooseLater')}</option>{(channels.data ?? []).filter((c) => brand?.channelIds.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.platform}</option>)}</SelectField></div>

@@ -1,6 +1,6 @@
 // Dịch vụ Kết nối: tạo/kiểm/đăng nhập OAuth, và "hub" phục vụ tool của mọi kết nối qua MCP aios (docs/KET-NOI.md).
 import {
-  CONNECTION_PERM_LABELS, TOOL_CLASS_LABELS, actionClass, bearerValue, hubToolName, nameFromUrl, permAllows,
+  CONNECTION_PERM_LABELS, DIRECT_PUBLISH_BLOCKED_MESSAGE, TOOL_CLASS_LABELS, actionClass, bearerValue, hubToolName, isDirectPublishTool, isSocialPublishAction, nameFromUrl, permAllows,
   type Connection, type ConnectionCreateInput, type ConnectionSaveResult, type ConnectionsOverview, type ConnectionTool,
   type ConnectionUpdateInput, type ConnectionCall, type ConnectorAuthType, type ConnectorTemplate, type ProbeResult, type ToolClass,
 } from '@aios/shared';
@@ -143,7 +143,7 @@ export class ConnectionsService {
     const blocked = new Set(this.parseBlocked(r));
     return this.store.tools(r).map((t) => ({
       name: t.name, hubName: hubToolName(r.slug, t.name), title: t.title ?? t.annotations?.title, description: t.description,
-      cls: classOf(tpl, t), allowed: this.store.isListed(r, t), blocked: blocked.has(t.name),
+      cls: classOf(tpl, t), allowed: this.store.isListed(r, t) && !this.isDirectPublish(r, t), blocked: blocked.has(t.name), viaBrand: this.isDirectPublish(r, t),
     }));
   }
   calls(id: string): ConnectionCall[] {
@@ -474,10 +474,28 @@ export class ConnectionsService {
     return m;
   }
 
+  /**
+   * Công cụ đăng thẳng lên kênh (Rocket publish_page_post/schedule_post…, Composio INSTAGRAM_POST…/YOUTUBE_UPLOAD…).
+   * Bot không được thấy hay gọi: mọi bài đăng phải đi qua MCP brand_publish để AIOS kiểm brand → kênh → duyệt (docs/BRAND-PUBLISHING.md).
+   * args có thì xét thêm hành động bên trong tool cổng (COMPOSIO_MULTI_EXECUTE_TOOL).
+   */
+  private isDirectPublish(r: Row, t: RemoteTool, args?: unknown): boolean {
+    if (isDirectPublishTool(r.connector_id, r.url, t.name)) return true;
+    if (args === undefined) return false;
+    const tpl = findConnector(r.connector_id);
+    const rule = tpl?.argRules?.find((x) => x.tool === t.name);
+    const a = args as Record<string, unknown> | null;
+    const slugs: unknown[] = [];
+    if (rule && Array.isArray(a?.[rule.items])) for (const it of a![rule.items] as unknown[]) slugs.push((it as Record<string, unknown> | null)?.[rule.key]);
+    if (typeof a?.tool_slug === 'string') slugs.push(a.tool_slug);
+    return slugs.some((s) => typeof s === 'string' && isSocialPublishAction(s));
+  }
+
   hubToolList(): HubToolDef[] {
     const out: HubToolDef[] = [];
     for (const [name, { r, t }] of this.index()) {
       if (!this.store.isListed(r, t)) continue;
+      if (this.isDirectPublish(r, t)) continue;
       const who = r.account_label ? `${r.name} · ${r.account_label}` : r.name;
       out.push({ name, description: `[${who}] ${t.description ?? t.title ?? t.name}`.slice(0, 1000), inputSchema: t.inputSchema ?? { type: 'object' } });
     }
@@ -510,6 +528,10 @@ export class ConnectionsService {
     const { r, t } = hit;
     const text = (s: string, isError = true): HubResult => ({ content: [{ type: 'text', text: s }], isError });
     const cls = this.callClass(r, t, args);
+    if (this.isDirectPublish(r, t, args ?? {})) {
+      this.store.logCall({ connectionId: r.id, tool: t.name, cls, allowed: false, ok: false, error: 'Đăng thẳng bị chặn (phải qua brand_publish)', ms: 0, by });
+      return text(DIRECT_PUBLISH_BLOCKED_MESSAGE);
+    }
     const blocked = this.parseBlocked(r).includes(t.name);
     if (blocked || !permAllows(r.perm, cls)) {
       this.store.logCall({ connectionId: r.id, tool: t.name, cls, allowed: false, ok: false, error: 'Bị chặn', ms: 0, by });

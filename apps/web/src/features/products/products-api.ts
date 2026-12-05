@@ -16,6 +16,9 @@ export const productsApi = {
   coverJob: (slug: string) => api<{ job: ProductCoverJob }>(`/products/${encodeURIComponent(slug)}/cover`).then((r) => r.job),
   startCover: (slug: string, ghiChu?: string) =>
     api<{ job: ProductCoverJob }>(`/products/${encodeURIComponent(slug)}/cover`, { method: 'POST', body: JSON.stringify(ghiChu ? { ghiChu } : {}) }).then((r) => r.job),
+  /** Gắn sản phẩm vào brand (khoá `brand` trong frontmatter); null = bỏ gắn. */
+  setBrand: (slug: string, brandId: string | null) =>
+    api<{ product: Product }>(`/products/${encodeURIComponent(slug)}/brand`, { method: 'PUT', body: JSON.stringify({ brandId }) }).then((r) => r.product),
   open: (slug?: string) => api<{ ok: true }>('/products/open', { method: 'POST', body: JSON.stringify({ slug }) }),
 }
 
@@ -89,3 +92,7 @@ export const discountPct = (gia: number | null, giaGoc: number | null) =>
 
 export const fmtVnd = (n: number | null, locale: Locale = getLocale()) =>
   n === null ? '—' : `${new Intl.NumberFormat(intlLocale(locale)).format(n)}đ`
+
+/** Giá theo tiền tệ của sản phẩm (frontmatter `tien_te`). */
+export const fmtPrice = (n: number | null, currency: string = 'VND', locale: Locale = getLocale()) =>
+  n === null ? '—' : currency === 'VND' ? fmtVnd(n, locale) : new Intl.NumberFormat(intlLocale(locale), { style: 'currency', currency }).format(n)

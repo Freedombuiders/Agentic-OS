@@ -5,7 +5,8 @@ import { api } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
 import { dreamI18n } from '@/i18n/dream'
 import type {
-  BulkAddResult, DreamAnalysis, DreamChannelFull, DreamHook, DreamIdea, DreamIdeaStatus, DreamPersona, DreamRule, DreamRuleInput,
+  BulkAddResult, DreamAnalysis, DreamChannelFull, DreamClonePick, DreamClonePicksAction, DreamClonePicksQuery, DreamClonePicksResult,
+  DreamClonePickStatus, DreamCloneRule, DreamCloneRuleInput, DreamHook, DreamIdea, DreamIdeaStatus, DreamPersona, DreamRule, DreamRuleInput,
   DreamSavedFilter, DreamScript, DreamScriptStep, DreamVideoFilter, DreamVideoFull,
 } from '@aios/shared'
 
@@ -33,7 +34,9 @@ export const dreamApi = {
     api<{ channel: DreamChannel }>(`/dream/channels/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   schedule: () => api<{ schedule: DreamSchedule }>('/dream/schedule').then((r) => r.schedule),
   saveSchedule: (s: DreamSchedule) => api<{ schedule: DreamSchedule }>('/dream/schedule', { method: 'PUT', body: JSON.stringify(s) }),
-  scanNow: () => api<{ runId: number; alreadyRunning: boolean }>('/dream/scan', { method: 'POST' }),
+  /** channelIds: chỉ quét các kênh này (vd kênh vừa thêm: lấy 3 tháng gần nhất). */
+  scanNow: (channelIds?: string[]) =>
+    api<{ runId: number; alreadyRunning: boolean }>('/dream/scan', { method: 'POST', body: JSON.stringify(channelIds?.length ? { channelIds } : {}) }),
   latestRun: () => api<{ run: ScanRun | null }>('/dream/scan/latest').then((r) => r.run),
 }
 
@@ -85,9 +88,9 @@ export const studioApi = {
   cloneTasks: () => api<{ tasks: AgentTask[] }>('/dream/clone-tasks').then((r) => r.tasks),
   // ---- kênh ----
   channels: () => api<{ channels: DreamChannelFull[] }>('/dream/channels').then((r) => r.channels),
-  bulkAddChannels: (text: string, opts: { platform?: string; group?: string } = {}) =>
+  bulkAddChannels: (text: string, opts: { platform?: string; group?: string; nicheId?: string } = {}) =>
     api<BulkAddResult>('/dream/channels/bulk', { method: 'POST', body: j({ text, ...opts }) }),
-  patchChannel: (id: string, patch: { enabled?: boolean; group?: string | null }) =>
+  patchChannel: (id: string, patch: { enabled?: boolean; group?: string | null; nicheId?: string | null }) =>
     api<{ channel: DreamChannelFull }>(`/dream/channels/${enc(id)}`, { method: 'PATCH', body: j(patch) }).then((r) => r.channel),
   groups: () => api<{ groups: string[] }>('/dream/channels/groups').then((r) => r.groups),
 
@@ -136,6 +139,17 @@ export const studioApi = {
   updateRule: (id: number, r: DreamRuleInput) => api<{ rule: DreamRule }>(`/dream/rules/${id}`, { method: 'PUT', body: j(r) }).then((x) => x.rule),
   deleteRule: (id: number) => api<{ ok: true }>(`/dream/rules/${id}`, { method: 'DELETE' }),
   runRules: () => api<{ queued: number }>('/dream/rules/run', { method: 'POST' }),
+
+  // ---- đề xuất clone ----
+  cloneRules: () => api<{ rules: DreamCloneRule[] }>('/dream/clone-rules').then((r) => r.rules),
+  createCloneRule: (r: DreamCloneRuleInput) => api<{ rule: DreamCloneRule; added: number }>('/dream/clone-rules', { method: 'POST', body: j(r) }),
+  updateCloneRule: (id: number, r: DreamCloneRuleInput) => api<{ rule: DreamCloneRule; added: number }>(`/dream/clone-rules/${id}`, { method: 'PUT', body: j(r) }),
+  deleteCloneRule: (id: number) => api<{ ok: true }>(`/dream/clone-rules/${id}`, { method: 'DELETE' }),
+  previewCloneRule: (r: Partial<DreamCloneRuleInput>) => api<{ count: number; videos: DreamVideoFull[] }>('/dream/clone-rules/preview', { method: 'POST', body: j(r) }),
+  runCloneRules: () => api<{ added: number }>('/dream/clone-rules/run', { method: 'POST' }),
+  clonePicks: (q: DreamClonePicksQuery) =>
+    api<{ picks: DreamClonePick[]; counts: Record<DreamClonePickStatus, number> }>('/dream/clone-picks/search', { method: 'POST', body: j(q) }),
+  clonePicksAction: (a: DreamClonePicksAction) => api<DreamClonePicksResult>('/dream/clone-picks/action', { method: 'POST', body: j(a) }),
 
   // ---- kịch bản ----
   scripts: () => api<{ scripts: DreamScript[] }>('/dream/scripts').then((r) => r.scripts),

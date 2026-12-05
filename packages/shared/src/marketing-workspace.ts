@@ -117,6 +117,23 @@ export const brandStyleSchema = z.object({
 });
 export type BrandStyle = z.infer<typeof brandStyleSchema>;
 
+/** Kho tài sản của brand: ảnh của chủ/sản phẩm, clip B-roll (cảnh quay sẵn) và thư mục trên máy. Bot lấy qua MCP brand_assets. */
+export const BRAND_ASSET_KINDS = ['photo', 'broll', 'music', 'other'] as const;
+export type BrandAssetKind = (typeof BRAND_ASSET_KINDS)[number];
+export const brandAssetFolderSchema = z.object({
+  kind: z.enum(BRAND_ASSET_KINDS),
+  /** Đường dẫn tuyệt đối tới thư mục trên máy chủ AIOS, vd /Users/tony/Movies/B-roll. */
+  path: text(1000).min(1, 'Nhập đường dẫn thư mục').refine((v) => v.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(v) || v.startsWith('~/'), 'Đường dẫn thư mục phải là đường dẫn tuyệt đối'),
+  label: text(160).default(''),
+});
+export type BrandAssetFolder = z.infer<typeof brandAssetFolderSchema>;
+export const brandLibrarySchema = z.object({
+  photos: z.array(brainRefSchema).max(300).default([]),
+  broll: z.array(brainRefSchema).max(500).default([]),
+  folders: z.array(brandAssetFolderSchema).max(20).default([]),
+});
+export type BrandLibrary = z.infer<typeof brandLibrarySchema>;
+
 export const marketingBrandSchema = z.object({
   style: brandStyleSchema.default(brandStyleSchema.parse({})),
   id: workspaceIdSchema, name: text(120).min(1, 'Nhập tên thương hiệu'), kind: z.enum(['personal', 'company', 'product']).default('company'),
@@ -127,7 +144,10 @@ export const marketingBrandSchema = z.object({
   font: text(200).default(''), logo: brainRefSchema.nullable().default(null),
   sources: z.array(brainRefSchema).max(20).default([]),
   channelIds: z.array(text(200).min(1)).max(100).default([]),
+  /** Ngách nghiên cứu brand theo dõi (bảng niches). Nhiều brand dùng chung một ngách. */
+  nicheIds: z.array(text(60).min(1)).max(10).default([]),
   personaIds: z.array(workspaceIdSchema).max(30).default([]), defaultPersonaId: workspaceIdSchema.nullable().default(null),
+  library: brandLibrarySchema.default({ photos: [], broll: [], folders: [] }),
 });
 export type MarketingBrand = z.infer<typeof marketingBrandSchema>;
 export const marketingCatalogSchema = z.object({

@@ -19,15 +19,21 @@ export const KIND_LABEL: Record<AgentTaskKind, string> = {
   jarvis: 'Jarvis job',
   'ke-toan': 'Accounting job',
   thumbnail: 'Make thumbnails',
+  storyboard: 'Make a storyboard video',
+  bluewind: 'Bluewind job',
   bmc: 'Build business model',
   'ads-review': 'Review ads',
 }
 
 export function kindLabel(kind: AgentTaskKind, locale: Locale = getLocale()): string {
-  return workspaceI18n.t(`runs.kind.${kind}`, undefined, locale)
+  const key = `runs.kind.${kind}` as const
+  const label = workspaceI18n.t(key, undefined, locale)
+  // Loại việc do module khác ghi (chưa có bản dịch) thì hiện chính tên loại thay vì khoá thô.
+  return label === key ? kind : label
 }
 
 export const STATUS_META: Record<AgentTaskStatus, { label: string; dot: string; pill: string }> = {
+  queued: { label: 'Queued', dot: 'bg-sky-500', pill: 'bg-muted text-muted-foreground' },
   sent: { label: 'Running', dot: 'bg-emerald-500', pill: 'bg-ok text-ok-foreground' },
   needs_approval: { label: 'Waiting on you', dot: 'bg-amber-500', pill: 'bg-warn text-warn-foreground border-warn-border' },
   done: { label: 'Done', dot: 'bg-muted-foreground/50', pill: 'bg-muted text-muted-foreground' },

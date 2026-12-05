@@ -6,6 +6,7 @@ import {
   type KaneSettings, type KaneTier, KANE_FORMAT_STATUSES,
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
+import { checkIdeaUse, ideaUses, NicheError } from '../niches/service.js';
 
 export class KaneError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 502 = 400) {
@@ -264,7 +265,7 @@ export function setHypothesisLesson(ctx: ServerContext, id: string, path: string
 // ── Ý tưởng (dream_ideas mở rộng) ──────────────────────────────────────────
 interface IdeaRow {
   id: number; title: string; summary: string; status: KaneIdea['status']; source: KaneIdea['source']; format_id: string | null; eov: KaneIdea['eov']; angle: KaneIdea['angle'];
-  last_dab: string; rank: number | null; hypothesis: string; media: KaneIdea['media']; video_id: string | null; created_at: number; updated_at: number;
+  last_dab: string; rank: number | null; hypothesis: string; media: KaneIdea['media']; video_id: string | null; created_at: number; updated_at: number; brand_id: string | null; channel_ids_json: string;
   f_name: string | null; f_status: KaneIdea['formatStatus']; v_title: string | null; v_url: string | null; v_channel: string | null; v_ratio: number | null; v_views: number | null;
 }
 const IDEA_SELECT = `SELECT i.*, f.name f_name, f.status f_status, v.title v_title, v.url v_url, c.name v_channel, v.ratio v_ratio, v.views v_views
@@ -274,15 +275,23 @@ const iso = (ms: number) => new Date(ms).toISOString();
 function toIdea(r: IdeaRow): KaneIdea {
   return {
     id: r.id, title: r.title, summary: r.summary, status: r.status, source: r.source, formatId: r.format_id && r.f_name ? r.format_id : null,
-    formatName: r.f_name, formatStatus: r.f_status, eov: r.eov, angle: r.angle, lastDab: r.last_dab, rank: r.rank, hypothesis: r.hypothesis, media: r.media,
+    formatName: r.f_name, formatStatus: r.f_status, eov: r.eov, angle: r.angle, lastDab: r.last_dab, rank: r.rank, hypothesis: r.hypothesis, media: r.media, brandId: r.brand_id, channelIds: parseJson(r.channel_ids_json, []),
     video: r.v_title === null || !r.video_id ? null : { id: r.video_id, title: r.v_title, url: r.v_url ?? '', channelName: r.v_channel ?? '', ratio: r.v_ratio, views: r.v_views },
+    alsoUsedBy: [],
     createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
   };
 }
 
+/** Gắn danh sách brand khác đã lấy cùng video gốc (docs/NICHES.md). */
+function withUses(ctx: ServerContext, ideas: KaneIdea[]): KaneIdea[] {
+  const uses = ideaUses(ctx, ideas.map((i) => i.video?.id ?? '').filter(Boolean));
+  for (const i of ideas) if (i.video) i.alsoUsedBy = (uses.get(i.video.id) ?? []).filter((u) => u.brandId !== i.brandId);
+  return ideas;
+}
+
 export function findIdea(ctx: ServerContext, id: number): KaneIdea | null {
   const r = ctx.db.prepare(`${IDEA_SELECT} WHERE i.id = ?`).get(id) as IdeaRow | undefined;
-  return r ? toIdea(r) : null;
+  return r ? withUses(ctx, [toIdea(r)])[0]! : null;
 }
 export function getIdea(ctx: ServerContext, id: number): KaneIdea {
   const i = findIdea(ctx, id);
@@ -291,13 +300,15 @@ export function getIdea(ctx: ServerContext, id: number): KaneIdea {
 }
 
 /** Hạng tăng dần (1 mạnh nhất), chưa chấm xuống cuối, mới trước. */
-export function listIdeas(ctx: ServerContext, q: { status?: string; formatId?: string } = {}): KaneIdea[] {
+export function listIdeas(ctx: ServerContext, q: { status?: string; formatId?: string; brandId?: string; channelId?: string } = {}): KaneIdea[] {
   const where: string[] = [];
   const args: unknown[] = [];
   if (q.status) { where.push('i.status = ?'); args.push(q.status); }
   if (q.formatId) { where.push('i.format_id = ?'); args.push(q.formatId); }
+  if (q.brandId) { where.push('i.brand_id = ?'); args.push(q.brandId); }
+  if (q.channelId) { where.push('EXISTS (SELECT 1 FROM json_each(i.channel_ids_json) WHERE value = ?)'); args.push(q.channelId); }
   const rows = ctx.db.prepare(`${IDEA_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY (i.rank IS NULL), i.rank, i.created_at DESC, i.id DESC`).all(...args) as IdeaRow[];
-  return rows.map(toIdea);
+  return withUses(ctx, rows.map(toIdea));
 }
 
 function checkFormatId(ctx: ServerContext, formatId: string | null | undefined): void {
@@ -306,27 +317,47 @@ function checkFormatId(ctx: ServerContext, formatId: string | null | undefined):
 
 /** Tạo ý tưởng. Video đã có ý tưởng (Dream 100 chỉ cho một ý tưởng mỗi video) thì mở rộng chính ý tưởng đó thay vì tạo trùng. */
 export function createIdea(ctx: ServerContext, input: KaneIdeaCreate, source: 'manual' | 'bot' = 'manual'): KaneIdea {
+  return createIdeaChecked(ctx, input, source).idea;
+}
+
+/**
+ * Như createIdea, kèm cảnh báo khi brand khác cùng lấy video gốc này (docs/NICHES.md).
+ * Cùng video, cùng góc, còn trong khoảng giãn cách của ngách thì từ chối (409).
+ */
+export function createIdeaChecked(ctx: ServerContext, input: KaneIdeaCreate, source: 'manual' | 'bot' = 'manual'): { idea: KaneIdea; warning: string | null } {
+  let warning: string | null = null;
+  const own = input.videoId && ctx.db.prepare("SELECT 1 FROM dream_ideas WHERE video_id = ? AND COALESCE(brand_id, '') = ?").get(input.videoId, input.brandId ?? '');
+  if (!own) try {
+    warning = checkIdeaUse(ctx, { videoId: input.videoId, brandId: input.brandId, angle: input.angle }).warning;
+  } catch (e) {
+    if (e instanceof NicheError) throw new KaneError(e.message, 409);
+    throw e;
+  }
+  return { idea: insertIdea(ctx, input, source), warning };
+}
+
+function insertIdea(ctx: ServerContext, input: KaneIdeaCreate, source: 'manual' | 'bot'): KaneIdea {
   checkFormatId(ctx, input.formatId);
   const now = Date.now();
   if (input.videoId) {
-    const exist = ctx.db.prepare('SELECT id FROM dream_ideas WHERE video_id = ?').get(input.videoId) as { id: number } | undefined;
+    const exist = ctx.db.prepare("SELECT id FROM dream_ideas WHERE video_id = ? AND COALESCE(brand_id, '') = ?").get(input.videoId, input.brandId ?? '') as { id: number } | undefined;
     if (exist) {
-      const extra: Record<string, unknown> = { formatId: input.formatId, eov: input.eov, angle: input.angle, lastDab: input.lastDab, rank: input.rank, hypothesis: input.hypothesis, media: input.media };
-      for (const k of Object.keys(extra)) if (extra[k] === null || extra[k] === '') delete extra[k]; // chỉ bù phần có giá trị, không xoá thứ đã có
+      const extra: Record<string, unknown> = { formatId: input.formatId, eov: input.eov, angle: input.angle, lastDab: input.lastDab, rank: input.rank, hypothesis: input.hypothesis, media: input.media, channelIds: input.channelIds };
+      for (const k of Object.keys(extra)) if (extra[k] === null || extra[k] === '' || (Array.isArray(extra[k]) && !(extra[k] as unknown[]).length)) delete extra[k]; // chỉ bù phần có giá trị, không xoá thứ đã có
       patchIdea(ctx, exist.id, extra);
       return getIdea(ctx, exist.id);
     }
     if (!ctx.db.prepare('SELECT 1 FROM dream_videos WHERE id = ?').get(input.videoId)) throw new KaneError('Không thấy video này trong Dream 100.', 404);
   }
   const id = Number(ctx.db.prepare(
-    `INSERT INTO dream_ideas (video_id, title, summary, angles_json, status, source, created_at, updated_at, format_id, eov, angle, last_dab, rank, hypothesis, media)
-     VALUES (?,?,?,'[]','inbox',?,?,?,?,?,?,?,?,?,?)`,
-  ).run(input.videoId, input.title.slice(0, 200), input.summary, source, now, now, input.formatId, input.eov, input.angle, input.lastDab, input.rank, input.hypothesis, input.media).lastInsertRowid);
+    `INSERT INTO dream_ideas (video_id, title, summary, angles_json, status, source, created_at, updated_at, format_id, eov, angle, last_dab, rank, hypothesis, media, brand_id, channel_ids_json)
+     VALUES (?,?,?,'[]','inbox',?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(input.videoId, input.title.slice(0, 200), input.summary, source, now, now, input.formatId, input.eov, input.angle, input.lastDab, input.rank, input.hypothesis, input.media, input.brandId, JSON.stringify(input.channelIds)).lastInsertRowid);
   return getIdea(ctx, id);
 }
 
 const IDEA_COLS: Record<string, string> = {
-  title: 'title', summary: 'summary', status: 'status', formatId: 'format_id', eov: 'eov', angle: 'angle', lastDab: 'last_dab', rank: 'rank', hypothesis: 'hypothesis', media: 'media',
+  title: 'title', summary: 'summary', status: 'status', formatId: 'format_id', eov: 'eov', angle: 'angle', lastDab: 'last_dab', rank: 'rank', hypothesis: 'hypothesis', media: 'media', brandId: 'brand_id', channelIds: 'channel_ids_json',
 };
 export function patchIdea(ctx: ServerContext, id: number, patch: Record<string, unknown>): KaneIdea {
   getIdea(ctx, id);
@@ -337,7 +368,7 @@ export function patchIdea(ctx: ServerContext, id: number, patch: Record<string, 
     const col = IDEA_COLS[k];
     if (!col || v === undefined) continue;
     sets.push(`${col} = ?`);
-    args.push(v);
+    args.push(k === 'channelIds' ? JSON.stringify(v) : v);
   }
   if (sets.length) ctx.db.prepare(`UPDATE dream_ideas SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...args, Date.now(), id);
   return getIdea(ctx, id);

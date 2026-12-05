@@ -2,6 +2,7 @@
 import { scrape as defaultScrape } from '../scrapers/index.js';
 import { ScraperError, type ScrapeOptions, type ScrapedPost } from '../scrapers/types.js';
 import { defaultYtdlpDeps, type VideoIn, type YtdlpDeps } from '../scrapers/ytdlp.js';
+import { DREAM_FIRST_SCAN_DAYS } from '@aios/shared';
 
 export type { VideoIn };
 
@@ -47,14 +48,19 @@ export interface ScanChannel { id: string; platform: string; handle: string; url
 
 const DAY = 86_400_000;
 
-/** Tham số cào theo nền tảng: lần đầu lấy nhiều hơn các lần sau. */
+/**
+ * Tham số cào theo nền tảng. Lần đầu (kênh mới) lấy hết video đăng trong DREAM_FIRST_SCAN_DAYS ngày (có trần số bài để
+ * không quét quá lâu); các lần sau chỉ lấy bài mới.
+ */
 export function scanOptions(ch: ScanChannel, first: boolean, now = Date.now()): ScrapeOptions {
+  const since = now - DREAM_FIRST_SCAN_DAYS * DAY;
   switch (ch.platform) {
-    case 'youtube': return { url: ch.url, resultsLimit: first ? 30 : 15 };
-    case 'tiktok': return { url: ch.url, resultsLimit: first ? 30 : 15 };
-    case 'facebook': return { url: ch.url, resultsLimit: first ? 40 : 20, newerThan: now - (first ? 60 : 14) * DAY, includeReels: true };
-    case 'instagram': return { url: ch.url, resultsLimit: first ? 30 : 20 };
-    default: return { url: ch.url, resultsLimit: first ? 30 : 20 };
+    case 'youtube': return first ? { url: ch.url, resultsLimit: 60, newerThan: since } : { url: ch.url, resultsLimit: 15 };
+    case 'tiktok': return first ? { url: ch.url, resultsLimit: 120, newerThan: since } : { url: ch.url, resultsLimit: 15 };
+    case 'facebook': return { url: ch.url, resultsLimit: first ? 120 : 20, newerThan: first ? since : now - 14 * DAY, includeReels: true, ...(first ? { timeoutMs: 10 * 60_000 } : {}) };
+    // Instagram không đăng nhập bị giới hạn tốc độ: lượt đầu chỉ lấy ~30 bài gần nhất (trong 3 tháng), được bao nhiêu dùng bấy nhiêu.
+    case 'instagram': return first ? { url: ch.url, resultsLimit: 30, newerThan: since } : { url: ch.url, resultsLimit: 20 };
+    default: return { url: ch.url, resultsLimit: first ? 30 : 20, ...(first ? { newerThan: since } : {}) };
   }
 }
 

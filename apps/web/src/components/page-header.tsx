@@ -32,10 +32,10 @@ export function Page({ children, className }: { children: ReactNode; className?:
 }
 
 /** Tiêu đề trong khung Page (gọn một hàng, tối ưu diện tích cho phần nội dung chính). */
-export function PageTitle({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageTitle({ title, description, actions, className }: { title: string; description?: ReactNode; actions?: ReactNode; className?: string }) {
   const stringDesc = typeof description === 'string' ? description : undefined
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+    <div className={cn('flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5', className)}>
       <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
         <h1 className="shrink-0 text-[18px] leading-tight font-semibold tracking-[-0.015em]" title={stringDesc}>{title}</h1>
         {description ? (

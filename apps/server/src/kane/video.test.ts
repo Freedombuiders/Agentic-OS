@@ -13,6 +13,7 @@ import { resetTemplateCache } from '../studio/templates.js';
 import { applyBotUpdate, getJob, type KaneDeps } from './jobs.js';
 import { kaneRoutes } from './routes.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
+import { CH, seedBrand } from './kane.testkit.js';
 
 const cipher = createCipher('test-secret');
 const VENDOR = path.resolve(import.meta.dirname, '../../../../vendor/lumreels');
@@ -23,6 +24,7 @@ let tmp: string;
 
 beforeEach(() => {
   kit = makeKit();
+  seedBrand(kit.ctx);
   resetGate();
   resetTemplateCache();
   n = 0;
@@ -56,7 +58,7 @@ const score = (total: number) => ({ total, drivers: { first3s: 4, generalist: 4,
 async function newJob(over: Record<string, unknown> = {}) {
   const f = (await api('POST', '/formats', { name: 'F', status: 'confirmed', media: 'short' })).json;
   const idea = (await api('POST', '/ideas', { title: 'Ý', formatId: f.id })).json;
-  const r = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], steps: { write: true, review: true, video: true }, videoMode: 'studio', after: 'review', platforms: ['youtube'], ...over });
+  const r = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], steps: { write: true, review: true, video: true }, videoMode: 'studio', after: 'review', brandId: 'brand-1', channelIds: [CH.yt], ...over });
   expect(r.json.errors).toEqual([]);
   return r.json.jobs[0].id as string;
 }

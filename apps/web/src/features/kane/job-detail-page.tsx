@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ExternalLink, Film, Loader2, MessageSquare, Plus, RotateCw, Save, Upload } from 'lucide-react'
-import { KANE_PLATFORMS, KANE_PLATFORM_LABELS, KANE_SCORE_DRIVERS, KANE_TIERS, KANE_TIER_LABELS, type KaneJob, type KanePlatform, type KanePublication, type KaneTier } from '@aios/shared'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ExternalLink, Film, Loader2, MessageSquare, RotateCw, Save, Shuffle, Upload } from 'lucide-react'
+import { KANE_PLATFORM_LABELS, KANE_SCORE_DRIVERS, KANE_TIERS, KANE_TIER_LABELS, type KaneJob, type KanePublication, type KanePublicationInput, type KaneTier } from '@aios/shared'
 import { useKaneLabels } from './labels-en'
 import { Page, PageTitle } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useChannels } from '@/features/channels/channels-api'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformIcon } from '@/components/social-icons'
@@ -15,7 +18,7 @@ import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
-import { errMsg, fmtDateTime, fmtNum, kaneApi, kaneKeys, TIER_CLASS, uploadFootage, useJob, useKaneMutation, useStudioJob } from './kane-api'
+import { errMsg, fmtDateTime, fmtNum, kaneApi, kaneKeys, TIER_CLASS, uploadFootage, useJob, useJobBundle, useKaneMutation, useStudioJob } from './kane-api'
 import { Chip, EmptyState, TierChip } from './kane-ui'
 
 const EMPTY_IDS: ReadonlySet<string> = new Set()
@@ -36,53 +39,167 @@ const PUB_STATUS_KEY = {
   failed: 'job.pub.failed',
   skipped: 'job.pub.skipped',
 } as const
+const FIELD_KEY = { h24: 'job.milestone.h24', h72: 'job.milestone.h72', d7: 'job.milestone.d7' } as const
+const toLocalInput = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(+d) ? '' : new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 
-function PublicationRow({ job, platform, pub }: { job: KaneJob; platform: KanePlatform; pub: KanePublication | undefined }) {
+function MetricInput({ job, pub, field }: { job: KaneJob; pub: KanePublication; field: 'h24' | 'h72' | 'd7' }) {
   const t = kaneI18n.useT()
-  const [url, setUrl] = useState<string | null>(null)
-  const value = url ?? pub?.url ?? ''
-  const selected = job.platforms.includes(platform)
-  const keys = [kaneKeys.job(job.id), kaneKeys.board]
-  const save = useKaneMutation(
-    (u: string) => kaneApi.setPublication(job.id, platform, { url: u || null, status: u ? 'posted' : 'pending' }),
-    { keys, ok: () => setUrl(null) },
-  )
-  const addPlatform = useKaneMutation(() => kaneApi.patchJob(job.id, { platforms: [...job.platforms, platform] }), { keys })
-  const status = pub?.status ?? 'pending'
-  const dirty = url !== null && url !== (pub?.url ?? '')
+  const [v, setV] = useState<string | null>(null)
+  const value = pub.metrics[field]
+  const save = useKaneMutation((n: number | null) => kaneApi.setChannel(job.id, pub.channelId, { metrics: { [field]: n } }), { keys: [kaneKeys.job(job.id), kaneKeys.board], ok: () => setV(null) })
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2 text-sm">
-      <span className="flex w-28 items-center gap-1.5 font-medium"><PlatformIcon platform={platform} colored className="size-4" />{KANE_PLATFORM_LABELS[platform]}</span>
-      {!selected ? (
-        <>
-          <span className="text-muted-foreground">{t('job.pub.notSelected')}</span>
-          <Button size="xs" variant="outline" className="ml-auto" disabled={addPlatform.isPending} onClick={() => addPlatform.mutate(undefined)}><Plus /> {t('job.pub.addPlatform')}</Button>
-        </>
-      ) : (
-        <>
-          <Chip tone={status === 'posted' ? 'ok' : status === 'failed' ? 'warn' : 'muted'}>{t(PUB_STATUS_KEY[status])}</Chip>
-          {pub?.account ? <span className="text-xs text-muted-foreground">{pub.account}</span> : null}
-          {pub?.url ? <Chip tone={pub.auto ? 'info' : 'muted'}>{pub.auto ? t('job.pub.auto') : t('job.pub.pasted')}</Chip> : null}
-          <Input aria-label={t('job.pub.urlAria', { platform: KANE_PLATFORM_LABELS[platform] })} placeholder={t('job.pub.urlPlaceholder')} className="h-8 min-w-48 flex-1" value={value} onChange={(e) => setUrl(e.target.value)} />
-          <Button size="xs" disabled={!dirty || save.isPending} onClick={() => save.mutate(value.trim())}>{save.isPending ? <Loader2 className="animate-spin" /> : <Save />} {t('common.save')}</Button>
-          {pub?.url ? <Button size="icon-xs" variant="ghost" asChild><a href={pub.url} target="_blank" rel="noreferrer" aria-label={t('job.pub.openAria', { platform: KANE_PLATFORM_LABELS[platform] })}><ExternalLink /></a></Button> : null}
-          {pub?.error ? <p className="w-full text-xs text-destructive">{pub.error}</p> : null}
-        </>
-      )}
+    <Input inputMode="numeric" aria-label={`${pub.channelName ?? pub.channelId} ${t(FIELD_KEY[field])}`} className="h-8 w-20 text-right" disabled={save.isPending}
+      value={v ?? (value == null ? '' : String(value))} onChange={(e) => setV(e.target.value)}
+      onBlur={() => { if (v === null) return; const txt = v.replace(/\D/g, ''); const n = txt === '' ? null : Number(txt); if (n !== value) save.mutate(n); else setV(null) }} />
+  )
+}
+
+function ChannelRow({ job, pub }: { job: KaneJob; pub: KanePublication }) {
+  const t = kaneI18n.useT()
+  const [f, setF] = useState<{ hook?: string; caption?: string; slot?: string; url?: string }>({})
+  const keys = [kaneKeys.job(job.id), kaneKeys.board]
+  const save = useKaneMutation((b: KanePublicationInput) => kaneApi.setChannel(job.id, pub.channelId, b), { keys, ok: () => setF({}) })
+  const hook = f.hook ?? pub.hook
+  const caption = f.caption ?? pub.caption
+  const slot = f.slot ?? toLocalInput(pub.slotAt)
+  const url = f.url ?? pub.url ?? ''
+  const textDirty = hook !== pub.hook || caption !== pub.caption || slot !== toLocalInput(pub.slotAt)
+  const urlDirty = url !== (pub.url ?? '')
+  return (
+    <li className="space-y-2 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1.5 font-medium"><PlatformIcon platform={pub.platform} colored className="size-4" />{pub.channelName ?? pub.channelId}<span className="text-xs font-normal text-muted-foreground">{KANE_PLATFORM_LABELS[pub.platform]}</span></span>
+        <Chip tone={pub.status === 'posted' ? 'ok' : pub.status === 'failed' ? 'warn' : 'muted'}>{t(PUB_STATUS_KEY[pub.status])}</Chip>
+        {pub.tier ? <TierChip tier={pub.tier} /> : null}
+        {pub.ratio != null ? <Chip>{t('mc.vsBaseline', { ratio: pub.ratio.toFixed(1) })}</Chip> : null}
+        {pub.url ? <Chip tone={pub.auto ? 'info' : 'muted'}>{pub.auto ? t('job.pub.auto') : t('job.pub.pasted')}</Chip> : null}
+        {pub.url ? <Button size="icon-xs" variant="ghost" asChild><a href={pub.url} target="_blank" rel="noreferrer" aria-label={t('job.pub.openAria', { platform: pub.channelName ?? '' })}><ExternalLink /></a></Button> : null}
+        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+          {(['h24', 'h72', 'd7'] as const).map((k) => <label key={k} className="flex items-center gap-1">{k === 'h24' ? '24h' : k === 'h72' ? '72h' : '7d'}<MetricInput job={job} pub={pub} field={k} /></label>)}
+        </span>
+      </div>
+      <div className="grid gap-2 lg:grid-cols-[1fr_1.5fr_11rem]">
+        <Input aria-label={t('mc.hook')} placeholder={t('mc.hook')} value={hook} onChange={(e) => setF((x) => ({ ...x, hook: e.target.value }))} />
+        <Input aria-label={t('mc.caption')} placeholder={t('mc.caption')} value={caption} onChange={(e) => setF((x) => ({ ...x, caption: e.target.value }))} />
+        <Input type="datetime-local" aria-label={t('mc.slotLabel')} value={slot} onChange={(e) => setF((x) => ({ ...x, slot: e.target.value }))} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="xs" disabled={!textDirty || save.isPending} onClick={() => save.mutate({ hook, caption, slotAt: slot ? new Date(slot).toISOString() : null })}>{save.isPending ? <Loader2 className="animate-spin" /> : <Save />} {t('common.save')}</Button>
+        {job.approval && textDirty ? <span className="text-xs text-warn-foreground">{t('mc.editWarn')}</span> : null}
+        {pub.status !== 'skipped' ? (
+          <>
+            <Input aria-label={t('job.pub.urlAria', { platform: pub.channelName ?? '' })} placeholder={t('job.pub.urlPlaceholder')} className="h-8 min-w-48 flex-1" value={url} onChange={(e) => setF((x) => ({ ...x, url: e.target.value }))} />
+            <Button size="xs" variant="outline" disabled={!urlDirty || save.isPending} onClick={() => save.mutate({ url: url.trim() || null, status: url.trim() ? 'posted' : 'pending' })}>{t('mc.saveUrl')}</Button>
+          </>
+        ) : null}
+        {pub.status === 'failed' ? <Button size="xs" variant="outline" disabled={save.isPending} onClick={() => save.mutate({ status: 'pending', error: null })}><RotateCw /> {t('mc.retry')}</Button> : null}
+        {pub.error ? <p className="w-full text-xs text-destructive">{pub.error}</p> : null}
+      </div>
     </li>
   )
 }
 
-const FIELD_KEY = { h24: 'job.milestone.h24', h72: 'job.milestone.h72', d7: 'job.milestone.d7' } as const
-
-function MetricInput({ job, platform, field, value }: { job: KaneJob; platform: KanePlatform; field: 'h24' | 'h72' | 'd7'; value: number | null }) {
+function StepStrip({ job }: { job: KaneJob }) {
   const t = kaneI18n.useT()
-  const [v, setV] = useState<string | null>(null)
-  const save = useKaneMutation((n: number | null) => kaneApi.setPublication(job.id, platform, { metrics: { [field]: n } }), { keys: [kaneKeys.job(job.id), kaneKeys.board], ok: () => setV(null) })
+  const posted = job.publications.some((p) => p.status === 'posted')
+  const stages = ['working', 'review', 'approved', 'published', 'ranked']
+  const reached = (st: string) => stages.indexOf(job.stage) >= stages.indexOf(st)
+  const steps: Array<[string, boolean]> = [
+    ['brief', true], ['sources', !!job.bundleAt], ['script', !!job.script.trim()], ['video', job.steps.video === 'done' || !!job.assetUrl],
+    ['versions', job.publications.length > 0], ['approval', !!job.approval], ['publish', posted], ['results', reached('ranked') || job.publications.some((p) => p.metrics.h24 != null)],
+  ]
   return (
-    <Input inputMode="numeric" aria-label={`${KANE_PLATFORM_LABELS[platform]} ${t(FIELD_KEY[field])}`} className="h-8 w-24 text-right" disabled={save.isPending}
-      value={v ?? (value == null ? '' : String(value))} onChange={(e) => setV(e.target.value)}
-      onBlur={() => { if (v === null) return; const txt = v.replace(/\D/g, ''); const n = txt === '' ? null : Number(txt); if (n !== value) save.mutate(n); else setV(null) }} />
+    <ol className="flex flex-wrap items-center gap-1.5" aria-label={t('mc.steps.aria')}>
+      {steps.map(([k, done], i) => (
+        <li key={k} className={cn('flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs', done ? 'border-transparent bg-ok text-ok-foreground' : 'text-muted-foreground')}>
+          <span className="font-semibold">{done ? '✓' : i + 1}</span>{t(`mc.step.${k}` as 'mc.step.brief')}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function ApprovalBox({ job }: { job: KaneJob }) {
+  const t = kaneI18n.useT()
+  const locale = useLocale()
+  const keys = [kaneKeys.job(job.id), kaneKeys.board]
+  const approve = useKaneMutation(() => kaneApi.approve(job.id), { keys, ok: t('board.approvedToast') })
+  const unapprove = useKaneMutation(() => kaneApi.patchJob(job.id, { stage: 'review' }), { keys })
+  return (
+    <Section title={t('mc.approval.title')}>
+      {job.approval ? (
+        <p className="text-sm">{t(job.approval.auto ? 'mc.approval.auto' : 'mc.approval.by', { by: job.approval.by, time: fmtDateTime(job.approval.at, locale) })}</p>
+      ) : <p className="text-sm text-muted-foreground">{t('mc.approval.none')}</p>}
+      <p className="text-xs text-muted-foreground">{t('mc.approvalNote')}</p>
+      <div className="flex gap-2">
+        {job.stage === 'review' ? <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(undefined)}>{t('board.btn.approve')}</Button> : null}
+        {job.stage === 'approved' ? <Button size="sm" variant="outline" disabled={unapprove.isPending} onClick={() => unapprove.mutate(undefined)}>{t('mc.unapprove')}</Button> : null}
+      </div>
+    </Section>
+  )
+}
+
+function BundleCard({ job }: { job: KaneJob }) {
+  const t = kaneI18n.useT()
+  const locale = useLocale()
+  const [raw, setRaw] = useState(false)
+  const q = useJobBundle(job.id, !!job.bundleAt)
+  const b = q.data
+  return (
+    <Section title={t('mc.bundle.title')}>
+      {!job.bundleAt ? <p className="text-sm text-muted-foreground">{t('mc.bundle.none')}</p> : q.isLoading ? <Skeleton className="h-20" /> : !b ? <p className="text-sm text-destructive">{q.error ? errMsg(q.error, locale) : t('mc.bundle.none')}</p> : (
+        <div className="space-y-2 text-sm">
+          <dl className="grid grid-cols-[6.5rem_1fr] gap-y-1 rounded-[10px] bg-inner p-3">
+            <dt className="text-muted-foreground">{t('mc.brand')}</dt><dd>{b.brand?.name ?? '—'}</dd>
+            <dt className="text-muted-foreground">{t('mc.channels')}</dt><dd>{b.channels.map((c) => c.name).join(', ') || '—'}</dd>
+            <dt className="text-muted-foreground">{t('mc.bundle.lessons')}</dt><dd>{b.lessons.verified.length + b.lessons.recipes.length + b.lessons.hypotheses.length}</dd>
+            <dt className="text-muted-foreground">{t('ideas.dlg.format')}</dt><dd>{b.format?.name ?? '—'}</dd>
+            <dt className="text-muted-foreground">{t('mc.bundle.task')}</dt><dd>{b.task.title}</dd>
+            <dt className="text-muted-foreground">{t('mc.bundle.frozen')}</dt><dd>{fmtDateTime(b.frozenAt, locale)}</dd>
+          </dl>
+          {b.warnings.length ? <ul className="list-disc space-y-0.5 rounded-[10px] border border-warn-border bg-warn p-2 pl-6 text-xs text-warn-foreground">{b.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul> : null}
+          <Button size="xs" variant="ghost" onClick={() => setRaw((x) => !x)}>{raw ? t('mc.bundle.hideRaw') : t('mc.bundle.showRaw')}</Button>
+          {raw ? <pre className="max-h-96 overflow-auto rounded-[10px] bg-inner p-2 text-xs">{JSON.stringify(b, null, 2)}</pre> : null}
+        </div>
+      )}
+    </Section>
+  )
+}
+
+function RemixButton({ job }: { job: KaneJob }) {
+  const t = kaneI18n.useT()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [pick, setPick] = useState<Set<string>>(new Set())
+  const [note, setNote] = useState('')
+  const chData = useChannels().data
+  const options = (chData?.channels ?? []).filter((c) => c.brandId === job.brandId && !job.channelIds.includes(c.channel.id))
+  const remix = useKaneMutation(() => kaneApi.remix(job.id, { channelIds: [...pick], note }), {
+    keys: [['kane', 'ideas']],
+    ok: (r) => { toast.success(t('mc.remix.done', { count: r.length }), { action: { label: t('mc.remix.open'), onClick: () => navigate('/content/ideas') } }); setOpen(false); setPick(new Set()); setNote('') },
+  })
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}><Shuffle /> {t('mc.remix.btn')}</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('mc.remix.title')}</DialogTitle><DialogDescription>{t('mc.remix.desc')}</DialogDescription></DialogHeader>
+          <div className="space-y-1.5">
+            {options.length === 0 ? <p className="text-sm text-muted-foreground">{t('mc.remix.noOther')}</p> : options.map((c) => (
+              <label key={c.channel.id} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={pick.has(c.channel.id)} onCheckedChange={() => setPick((s) => { const n = new Set(s); if (n.has(c.channel.id)) n.delete(c.channel.id); else n.add(c.channel.id); return n })} />
+                <PlatformIcon platform={c.channel.platform} colored className="size-3.5" />{c.channel.name}
+              </label>
+            ))}
+          </div>
+          <Input aria-label={t('mc.remix.note')} placeholder={t('mc.remix.note')} value={note} onChange={(e) => setNote(e.target.value)} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+            <Button disabled={pick.size === 0 || remix.isPending} onClick={() => remix.mutate(undefined)}>{remix.isPending ? <Loader2 className="animate-spin" /> : null} {t('mc.remix.go')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
@@ -190,9 +307,10 @@ export function JobDetailPage() {
               {job.ratio != null ? <Chip>{t('job.ratioChip', { ratio: job.ratio.toFixed(1) })}</Chip> : null}
               {job.botName ? <Chip>{t('job.botChip', { name: job.botName })}</Chip> : null}
             </span>}
-            actions={job.agentTaskId || job.botName ? <Button variant="outline" size="sm" asChild><Link to={job.chatUrl ?? '/genbot'}><MessageSquare /> {t('job.openChat')}{job.botName ? ` (${job.botName})` : ''}</Link></Button> : null}
+            actions={<div className="flex gap-2"><RemixButton job={job} />{job.agentTaskId || job.botName ? <Button variant="outline" size="sm" asChild><Link to={job.chatUrl ?? '/genbot'}><MessageSquare /> {t('job.openChat')}{job.botName ? ` (${job.botName})` : ''}</Link></Button> : null}</div>}
           />
 
+          <StepStrip job={job} />
           {job.waitingFor ? <p className="rounded-[10px] border border-warn-border bg-warn p-2 text-sm text-warn-foreground">{t('job.waiting', { msg: job.waitingFor })}</p> : null}
 
           <div className="flex flex-wrap items-start gap-[22px]">
@@ -207,34 +325,16 @@ export function JobDetailPage() {
               <Section title={t('job.section.script')}>
                 {job.script.trim() ? <div className="text-sm"><NoteMarkdown text={job.script} source="kane-script.md" ids={EMPTY_IDS} onOpen={noop} /></div> : <p className="text-sm text-muted-foreground">{t('job.noScript')}</p>}
               </Section>
-              <Section title={t('job.section.publish')}>
-                <ul className="divide-y">{KANE_PLATFORMS.map((p) => <PublicationRow key={p} job={job} platform={p} pub={job.publications.find((x) => x.platform === p)} />)}</ul>
+              <Section title={t('mc.versions.title')}>
+                {job.publications.length === 0 ? <p className="text-sm text-muted-foreground">{t('job.noPlatform')}</p> : <ul className="divide-y">{job.publications.map((p) => <ChannelRow key={p.channelId} job={job} pub={p} />)}</ul>}
                 {job.publishedAt ? <p className="text-xs text-muted-foreground">{t('job.publishedAt', { time: fmtDateTime(job.publishedAt, locale) })}</p> : null}
-              </Section>
-              <Section title={t('job.section.metrics')}>
-                {job.platforms.length === 0 ? <p className="text-sm text-muted-foreground">{t('job.noPlatform')}</p> : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[420px] text-sm">
-                      <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1.5 font-medium">{t('job.colPlatform')}</th><th className="text-right font-medium">{t('job.milestone.h24')}</th><th className="text-right font-medium">{t('job.milestone.h72')}</th><th className="text-right font-medium">{t('job.milestone.d7')}</th></tr></thead>
-                      <tbody>
-                        {job.platforms.map((p) => {
-                          const pub = job.publications.find((x) => x.platform === p)
-                          return (
-                            <tr key={p} className="border-b last:border-0">
-                              <td className="py-1.5">{KANE_PLATFORM_LABELS[p]}</td>
-                              {(['h24', 'h72', 'd7'] as const).map((f) => <td key={f} className="py-1 text-right"><MetricInput job={job} platform={p} field={f} value={pub?.metrics[f] ?? null} /></td>)}
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
                 <p className="text-xs text-muted-foreground">{t('job.d7Note', { total: d7Total })}</p>
               </Section>
             </div>
 
             <div className="min-w-0 flex-[1_1_280px] space-y-4">
+              <ApprovalBox job={job} />
+              <BundleCard job={job} />
               <Section title={t('job.section.intent')}>
                 <dl className="grid grid-cols-[7rem_1fr] gap-y-1.5 rounded-[10px] bg-inner p-3 text-sm">
                   <dt className="text-muted-foreground">{t('job.intent.eov')}</dt><dd>{job.intent.eov ? labels.eov[job.intent.eov] : '—'}</dd>

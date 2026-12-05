@@ -132,6 +132,9 @@ export const kaneIdeaFieldsSchema = z.object({
   /** Giả thuyết bài này kiểm, vd "H2" hoặc câu đầy đủ. */
   hypothesis: z.string().trim().max(300).default(''),
   media: z.enum(KANE_MEDIA).nullable().default(null),
+  /** Thương hiệu và kênh đích gợi ý (mkt_channels.id). Trống = chưa gán. */
+  brandId: z.string().max(100).nullable().default(null),
+  channelIds: z.array(z.string().min(1).max(200)).max(20).default([]),
 });
 export const kaneIdeaCreateSchema = kaneIdeaFieldsSchema.extend({
   title: z.string().trim().min(1).max(200),
@@ -159,7 +162,11 @@ export const kaneIdeaSchema = z.object({
   rank: z.number().nullable(),
   hypothesis: z.string(),
   media: z.enum(KANE_MEDIA).nullable(),
+  brandId: z.string().nullable(),
+  channelIds: z.array(z.string()),
   video: z.object({ id: z.string(), title: z.string(), url: z.string(), channelName: z.string(), ratio: z.number().nullable(), views: z.number().nullable() }).nullable(),
+  /** Brand khác đã lấy cùng video gốc (cùng ngách thì dễ đụng khán giả). */
+  alsoUsedBy: z.array(z.object({ brandId: z.string(), brandName: z.string(), ideaId: z.number(), status: z.string(), angle: z.string().nullable(), daysAgo: z.number(), conflict: z.boolean() })).default([]),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -204,8 +211,20 @@ export const kaneScoreSchema = z.object({
 });
 export type KaneScore = z.infer<typeof kaneScoreSchema>;
 
+/** Một lần đăng = một kênh cụ thể (mkt_channels.id). Việc cũ chưa có kênh dùng mã "unassigned:<platform>". */
 export const kanePublicationSchema = z.object({
+  channelId: z.string(),
+  /** Tên kênh (từ mkt_channels); null khi kênh không còn hoặc là mã unassigned. */
+  channelName: z.string().nullable(),
   platform: z.enum(KANE_PLATFORMS),
+  /** Bản riêng của kênh: hook và caption. Trống = dùng kịch bản chung. */
+  hook: z.string(),
+  caption: z.string(),
+  /** Khung giờ đăng đã xếp (ISO). */
+  slotAt: z.string().nullable(),
+  /** Hạng và tỉ lệ so với mức nền của chính kênh, khi đã có d7. */
+  tier: z.enum(['gold', 'silver', 'bronze']).nullable(),
+  ratio: z.number().nullable(),
   /** pending: chọn đăng nhưng chưa đăng · posted: đã đăng, có URL · failed: lỗi · skipped: không đăng kênh này. */
   status: z.enum(['pending', 'posted', 'failed', 'skipped']),
   url: z.string().max(1000).nullable(),
@@ -235,6 +254,8 @@ export const kaneJobSchema = z.object({
   videoMode: z.enum(KANE_VIDEO_MODES),
   after: z.enum(KANE_AFTER),
   platforms: z.array(z.enum(KANE_PLATFORMS)),
+  /** Kênh đích (mkt_channels.id), mỗi kênh một publication. */
+  channelIds: z.array(z.string()),
   score: kaneScoreSchema.nullable(),
   /** Kịch bản bản cuối (markdown) và link thành phẩm. */
   script: z.string(),
@@ -256,6 +277,12 @@ export const kaneJobSchema = z.object({
   publications: z.array(kanePublicationSchema),
   events: z.array(kaneJobEventSchema),
   intent: z.object({ eov: z.enum(KANE_EOVS).nullable(), angle: z.enum(KANE_ANGLES).nullable(), lastDab: z.string(), hypothesis: z.string() }),
+  /** Lần duyệt còn hiệu lực: ai duyệt, lúc nào, mã băm của kịch bản + thành phẩm + caption từng kênh lúc duyệt. Sửa sau duyệt thì null và việc về Chờ duyệt. */
+  approval: z.object({ hash: z.string(), by: z.string(), at: z.string(), auto: z.boolean() }).nullable(),
+  /** Gói bối cảnh đã đóng băng lúc giao (job_bundle_get). null với việc cũ. */
+  bundleAt: z.string().nullable(),
+  /** Người phụ trách (theo kênh đầu tiên). */
+  ownerId: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -269,24 +296,36 @@ export const kaneDispatchSchema = z.object({
   steps: z.object({ write: z.boolean().default(true), review: z.boolean().default(true), video: z.boolean().default(true) }),
   videoMode: z.enum(KANE_VIDEO_MODES).default('studio'),
   after: z.enum(KANE_AFTER).default('review'),
-  platforms: z.array(z.enum(KANE_PLATFORMS)).max(5).default(['youtube', 'facebook', 'tiktok', 'instagram']),
-  brandId: z.string().max(100).optional(),
+  /** Bỏ qua khi có channelIds (nền tảng suy từ kênh). Chỉ còn cho việc cũ. */
+  platforms: z.array(z.enum(KANE_PLATFORMS)).max(5).default([]),
+  /** Bắt buộc: brand và các kênh đích thuộc brand đó. */
+  brandId: z.string().min(1, 'Chọn thương hiệu').max(100),
+  channelIds: z.array(z.string().min(1).max(200)).min(1, 'Chọn ít nhất một kênh').max(20),
 });
 export type KaneDispatch = z.infer<typeof kaneDispatchSchema>;
 
 /** PATCH /api/kane/jobs/:id — chủ thao tác trên bảng. */
+/** stage chỉ nhận các bước chuyển hợp lệ (server kiểm): review→approved (như nút Duyệt), approved→review (bỏ duyệt), *→discarded, published→ranked kèm tier. */
 export const kaneJobPatchSchema = z.object({
   stage: z.enum(KANE_STAGES).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   script: z.string().max(50000).optional(),
   platforms: z.array(z.enum(KANE_PLATFORMS)).max(5).optional(),
+  channelIds: z.array(z.string().min(1).max(200)).min(1).max(20).optional(),
   scheduledAt: z.string().max(40).nullable().optional(),
   tier: z.enum(KANE_TIERS).nullable().optional(),
   ratio: z.number().min(0).nullable().optional(),
 });
 
+/** POST /api/kane/jobs/bulk-approve và /bulk-discard */
+export const kaneBulkSchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(100) });
+
 /** PUT /api/kane/jobs/:id/publications/:platform — lưu URL đã đăng (dán tay hoặc bot). */
+/** PUT /api/kane/jobs/:id/channels/:channelId — một lần đăng của một kênh. (Route cũ .../publications/:platform vẫn nhận, khớp kênh duy nhất của nền tảng đó.) */
 export const kanePublicationInputSchema = z.object({
+  hook: z.string().max(500).optional(),
+  caption: z.string().max(5000).optional(),
+  slotAt: z.string().max(40).nullable().optional(),
   status: z.enum(['pending', 'posted', 'failed', 'skipped']).optional(),
   url: z.string().trim().max(1000).nullable().optional(),
   account: z.string().trim().max(200).nullable().optional(),
@@ -347,3 +386,63 @@ export const KANE_BRAIN_DIR = `${BRAIN_PATHS.formulas}/kane`;
 /** GET /api/kane/board */
 export const kaneBoardSchema = z.object({ jobs: z.array(kaneJobSchema), settings: kaneSettingsSchema });
 export type KaneBoard = z.infer<typeof kaneBoardSchema>;
+
+
+// ── Gói bối cảnh (job_bundle_get) ────────────────────────────────────────
+/** Đóng băng lúc giao việc: bot đọc bằng mã việc, không tự chọn brand. Lớp ưu tiên: brand > kênh > bài học > format > đề bài. */
+export interface KaneBundle {
+  jobId: string;
+  frozenAt: string;
+  hash: string;
+  brand: {
+    id: string; name: string; positioning: string; audience: string; voice: string; speaking: string; rules: string; cta: string;
+    pillars: string[]; colors: string[]; font: string; style: Record<string, unknown>;
+  } | null;
+  channels: import('./channels.js').ChannelBrief[];
+  lessons: {
+    /** Bài học đã kiểm chứng áp dụng (kênh → brand → chung), mỗi dòng ghi phạm vi. */
+    verified: string[];
+    /** Công thức thắng từ audit nội dung của các kênh đích. */
+    recipes: string[];
+    hypotheses: string[];
+  };
+  format: { id: string; name: string; status: string; beats: Array<{ at: string; label: string; note: string }>; skill: string; gold: Array<{ title: string; url: string; views: number | null }> } | null;
+  task: {
+    title: string; summary: string; media: string; eov: string | null; angle: string | null; lastDab: string; hypothesis: string;
+    sourceVideo: { title: string; url: string; channelName: string } | null;
+  };
+  warnings: string[];
+}
+
+// ── Lịch theo kênh (GET /api/kane/calendar?from&to&brandId&ownerId) ─────
+export type KaneCalendarItemStatus = 'posted' | 'scheduled' | 'review' | 'failed' | 'open';
+export interface KaneCalendarItem {
+  at: string;
+  status: KaneCalendarItemStatus;
+  title: string;
+  jobId: string | null;
+  url: string | null;
+  /** kane: việc sản xuất · synced: bài đồng bộ từ nền tảng/Rocket · slot: khung trống. */
+  source: 'kane' | 'synced' | 'slot';
+}
+export interface KaneCalendarChannel {
+  channelId: string; name: string; platform: string; brandId: string | null; brandName: string | null; ownerId: string | null;
+  slots: number; filled: number; items: KaneCalendarItem[];
+}
+export interface KaneCalendar { from: string; to: string; channels: KaneCalendarChannel[]; openSlots: number; approvedUnscheduled: number }
+
+// ── Tăng trưởng & học (GET /api/kane/growth?brandId&channelId&days) ─────
+export interface KaneWinner {
+  jobId: string | null; title: string; channelId: string; channelName: string; platform: string; url: string | null;
+  views: number; ratio: number; milestone: 'h24' | 'h72' | 'd7'; postedAt: string | null;
+  formatName: string | null; hook: string;
+  /** Kênh cùng brand/chủ đề gợi ý để nhân bài. */
+  remixChannelIds: string[];
+}
+export interface KaneLeaderRow {
+  channelId: string; name: string; platform: string; brandId: string | null; brandName: string | null;
+  views7d: number | null; baseline: number | null; lift: number | null; winRate: number | null; postsPlanned: number; postsDone: number;
+}
+export interface KaneGrowth { winners: KaneWinner[]; leaderboard: KaneLeaderRow[] }
+/** POST /api/kane/jobs/:id/remix — tạo ý tưởng làm lại cho các kênh khác. */
+export const kaneRemixSchema = z.object({ channelIds: z.array(z.string().min(1).max(200)).min(1).max(20), note: z.string().max(500).default('') });

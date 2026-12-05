@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { PageHeader } from '@/components/page-header'
+import { ScopeBar } from '@/components/scope-bar'
 import { kaneI18n } from '@/i18n/kane'
 import { cn } from '@/lib/utils'
 import { AlertTriangle } from 'lucide-react'
@@ -66,6 +67,7 @@ export function ContentHub() {
           </div>
         </div>
       ) : null}
+      <div className="px-3 pt-2.5 lg:px-5"><ScopeBar /></div>
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2.5 pb-2 lg:px-5 [&>*]:min-h-0">
         <Outlet />
       </div>

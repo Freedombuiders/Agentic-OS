@@ -79,7 +79,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
     return (new URLSearchParams(search).get('tab') ?? '') === (new URLSearchParams(q).get('tab') ?? '')
   }
   const badge = (b?: NavBadge): { n: number; warn: boolean } | null => {
-    if (b === 'approvals') return sys.tasks.needsApproval ? { n: sys.tasks.needsApproval, warn: true } : null
+    if (b === 'approvals') return (sys.tasks.reviewTotal ?? sys.tasks.needsApproval) ? { n: sys.tasks.reviewTotal ?? sys.tasks.needsApproval, warn: true } : null
     if (b === 'zalo') return sys.zalo.needReply ? { n: sys.zalo.needReply, warn: false } : null
     if (b === 'settings') return sys.needsAttention.length ? { n: sys.needsAttention.length, warn: false } : null
     return null

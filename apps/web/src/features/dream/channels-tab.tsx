@@ -25,6 +25,8 @@ import { useLocale } from '@/lib/i18n'
 import { errMsg as msg } from './analysis-common'
 import { dreamApi, fmtTime, fmtViews, PLATFORM_LABEL, studioApi, useLatestRun } from './dream-api'
 import { channelFilterParam } from './videos-filter'
+import { useDreamNav } from './dream-nav'
+import { inResearchScope, NicheCell, NicheSelect, useResearchNiches } from './niches'
 
 function ScheduleCard() {
   const t = dreamI18n.useT()
@@ -118,7 +120,7 @@ function PlatformSelect({ value, onChange }: { value: string; onChange: (v: stri
   )
 }
 
-function AddChannelDialog({ open, onOpenChange, groups }: { open: boolean; onOpenChange: (o: boolean) => void; groups: string[] }) {
+function AddChannelDialog({ open, onOpenChange, groups, niche }: { open: boolean; onOpenChange: (o: boolean) => void; groups: string[]; niche: string }) {
   const t = dreamI18n.useT()
   const locale = useLocale()
   const qc = useQueryClient()
@@ -127,21 +129,37 @@ function AddChannelDialog({ open, onOpenChange, groups }: { open: boolean; onOpe
   const [text, setText] = useState('')
   const [bulkPlatform, setBulkPlatform] = useState('youtube')
   const [group, setGroup] = useState('')
+  const [nicheId, setNicheId] = useState(niche === 'none' ? '' : niche)
   const [result, setResult] = useState<BulkAddResult | null>(null)
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['dream', 'channels'] }); void qc.invalidateQueries({ queryKey: ['dream', 'groups'] }) }
   const bare = /^@[\w.-]+$/.test(input.trim())
   const add = useMutation({
-    mutationFn: () => dreamApi.addChannel(input.trim(), bare ? platform : undefined),
+    mutationFn: async () => {
+      const r = await dreamApi.addChannel(input.trim(), bare ? platform : undefined)
+      if (nicheId && nicheId !== 'none') await studioApi.patchChannel(r.channel.id, { nicheId })
+      return r
+    },
     onSuccess: ({ channel }) => {
       setInput('')
-      toast.success(channel.scannable ? t('channels.addedToast', { name: channel.name }) : t('channels.savedUnscannableToast', { name: channel.name }))
+      if (channel.scannable) {
+        // kênh mới: quét ngay 3 tháng gần nhất để xem luôn
+        void dreamApi.scanNow([channel.id]).then(() => qc.invalidateQueries({ queryKey: ['dream', 'run'] }))
+        toast.success(t('channels.scanNewToast', { name: channel.name }))
+      } else toast.success(t('channels.savedUnscannableToast', { name: channel.name }))
       refresh(); onOpenChange(false)
     },
     onError: (e) => toast.error(msg(e, locale)),
   })
   const bulk = useMutation({
-    mutationFn: () => studioApi.bulkAddChannels(text, { platform: bulkPlatform as 'youtube', group: group.trim() || undefined }),
-    onSuccess: (r) => { setResult(r); if (r.added.length) { setText(''); refresh() } },
+    mutationFn: () => studioApi.bulkAddChannels(text, { platform: bulkPlatform as 'youtube', group: group.trim() || undefined, nicheId: nicheId && nicheId !== 'none' ? nicheId : undefined }),
+    onSuccess: (r) => {
+      setResult(r)
+      if (r.added.length) {
+        setText(''); refresh()
+        void dreamApi.scanNow(r.added.map((a) => a.channelId)).then(() => qc.invalidateQueries({ queryKey: ['dream', 'run'] }))
+        toast.success(t('channels.scanNewBulkToast', { count: r.added.length }))
+      }
+    },
     onError: (e) => toast.error(msg(e, locale)),
   })
   return (
@@ -151,6 +169,10 @@ function AddChannelDialog({ open, onOpenChange, groups }: { open: boolean; onOpe
           <DialogTitle>{t('channels.addTitle')}</DialogTitle>
           <DialogDescription>{t('channels.addDesc')}</DialogDescription>
         </DialogHeader>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{t('niche.addTo')}</span>
+          <NicheSelect value={nicheId} onChange={setNicheId} className="w-56" />
+        </div>
         <Tabs defaultValue="one">
           <TabsList><TabsTrigger value="one">{t('channels.tabOne')}</TabsTrigger><TabsTrigger value="many">{t('channels.tabMany')}</TabsTrigger></TabsList>
           <TabsContent value="one" className="mt-3">
@@ -165,8 +187,10 @@ function AddChannelDialog({ open, onOpenChange, groups }: { open: boolean; onOpe
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">{t('channels.bareHandleLabel')}</span>
               <PlatformSelect value={bulkPlatform} onChange={setBulkPlatform} />
-              <Input className="min-w-40 flex-1" list="dream-group-suggest" aria-label={t('channels.groupAria')} placeholder={t('channels.groupPlaceholder')} value={group} onChange={(e) => setGroup(e.target.value)} />
-              <datalist id="dream-group-suggest">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+              {groups.length > 0 ? <>
+                <Input className="min-w-40 flex-1" list="dream-group-suggest" aria-label={t('channels.groupAria')} placeholder={t('channels.groupPlaceholder')} value={group} onChange={(e) => setGroup(e.target.value)} />
+                <datalist id="dream-group-suggest">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+              </> : null}
             </div>
             <Button disabled={!text.trim() || bulk.isPending} onClick={() => bulk.mutate()}>{bulk.isPending ? <Loader2 className="animate-spin" /> : null} {t('channels.addAll')}</Button>
             {result ? (
@@ -231,7 +255,8 @@ function ChannelRow({ c, groups, onDelete, onVideos }: { c: DreamChannelFull; gr
         {c.lastError ? <p className="truncate text-xs text-destructive" title={c.lastError}>{c.lastError}</p> : null}
       </TableCell>
       <TableCell className="text-right">{fmtViews(c.followers, locale)}</TableCell>
-      <TableCell><GroupCell c={c} groups={groups} /></TableCell>
+      <TableCell><NicheCell c={c} /></TableCell>
+      {groups.length > 0 ? <TableCell><GroupCell c={c} groups={groups} /></TableCell> : null}
       <TableCell className="text-right">{c.videoCount}</TableCell>
       <TableCell className="text-right text-muted-foreground">{c.medianViews !== null ? fmtViews(c.medianViews, locale) : '—'}</TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground">{fmtTime(c.lastScanAt, locale)}</TableCell>
@@ -249,6 +274,8 @@ export function ChannelsTab() {
   const locale = useLocale()
   const qc = useQueryClient()
   const [, setParams] = useSearchParams()
+  const nav = useDreamNav()
+  const nicheScope = useResearchNiches()
   const [addOpen, setAddOpen] = useState(false)
   const [toDelete, setToDelete] = useState<DreamChannelFull | null>(null)
   const [groupFilter, setGroupFilter] = useState('__all')
@@ -263,6 +290,7 @@ export function ChannelsTab() {
   })
   const all = (channels.data ?? []).filter((c) => c.id !== '_manual')
   const list = all.filter((c) => {
+    if (!inResearchScope(c.nicheId, nicheScope)) return false
     if (groupFilter === NO_GROUP ? c.group : groupFilter !== '__all' && c.group !== groupFilter) return false
     if (sizeFilter !== '__all' && sizeOf(c.followers) !== sizeFilter) return false
     if (platforms.length && !platforms.includes(c.platform as SocialPlatform)) return false
@@ -282,14 +310,14 @@ export function ChannelsTab() {
           <span className="text-sm text-muted-foreground">{t('channels.count', { count: all.length, max: MAX_CHANNELS })}</span>
           <div className="ml-auto flex flex-wrap gap-2">
             <PlatformChips value={platforms} onChange={setPlatforms} counts={platformCounts} />
-            <Select value={groupFilter} onValueChange={setGroupFilter}>
+            {groupList.length > 0 ? <Select value={groupFilter} onValueChange={setGroupFilter}>
               <SelectTrigger className="w-40" aria-label={t('channels.filterGroupAria')}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__all">{t('channels.allGroups')}</SelectItem>
                 <SelectItem value={NO_GROUP}>{t('channels.noGroup')}</SelectItem>
                 {groupList.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
               </SelectContent>
-            </Select>
+            </Select> : null}
             <Select value={sizeFilter} onValueChange={setSizeFilter}>
               <SelectTrigger className="w-48" aria-label={t('channels.filterSizeAria')}><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -318,7 +346,7 @@ export function ChannelsTab() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('channels.colChannel')}</TableHead><TableHead className="text-right">{t('channels.colFollowers')}</TableHead><TableHead>{t('channels.colGroup')}</TableHead>
+                  <TableHead>{t('channels.colChannel')}</TableHead><TableHead className="text-right">{t('channels.colFollowers')}</TableHead><TableHead>{t('niche.col')}</TableHead>{groupList.length > 0 ? <TableHead>{t('channels.colGroup')}</TableHead> : null}
                   <TableHead className="text-right">{t('channels.colVideos')}</TableHead><TableHead className="text-right">{t('channels.colMedian')}</TableHead><TableHead>{t('channels.colLastScan')}</TableHead>
                   <TableHead>{t('channels.colFollow')}</TableHead><TableHead />
                 </TableRow>
@@ -330,7 +358,7 @@ export function ChannelsTab() {
           </div>
         )}
       </div>
-      <AddChannelDialog open={addOpen} onOpenChange={setAddOpen} groups={groupList} />
+      <AddChannelDialog key={`${addOpen}-${nav.niche}`} open={addOpen} onOpenChange={setAddOpen} groups={groupList} niche={nav.niche} />
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

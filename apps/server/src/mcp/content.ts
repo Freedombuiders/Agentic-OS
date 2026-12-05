@@ -7,7 +7,7 @@ import type { ServerContext } from '../context.js';
 import { BrainError } from '../brain/errors.js';
 import { readNote, writeNote, type Principal } from '../brain/notes.js';
 import { buildNote, parseNote, setBlock, setKeys } from '../learn/fm.js';
-import { DEFAULT_TZ, MILESTONES, MO_DAU_LABELS, localDate, localIso, slugify } from '../learn/format.js';
+import { DEFAULT_TZ, FORMAT_TO_DINH_DANG, MILESTONES, MO_DAU_LABELS, localDate, localIso, slugify } from '../learn/format.js';
 import { getSetting, learnFolder } from './settings.js';
 import { contentTaxonomy, unknownCodes } from './taxonomy.js';
 import { BRAIN_PATHS } from '@aios/shared';
@@ -40,6 +40,32 @@ const arr = (s: string): string[] => {
     return [];
   }
 };
+const FORMAT_ALIASES: Record<string, string> = {
+  ...FORMAT_TO_DINH_DANG,
+  reels: 'video-ngan',
+  short: 'video-ngan',
+  shorts: 'video-ngan',
+  video_ngan: 'video-ngan',
+  'short-video': 'video-ngan',
+  image: 'anh',
+  picture: 'anh',
+  post: 'chu',
+  status: 'chu',
+};
+
+/** Chuẩn hoá mã định dạng quen thuộc (vd reel → video-ngan, photo → anh) trước khi lưu. */
+export function normalizeFormat(raw: string | undefined): string | undefined {
+  if (!raw) return raw;
+  const k = raw.trim().toLowerCase();
+  return FORMAT_ALIASES[k] ?? raw.trim();
+}
+
+export function normalizeIntent(intent: ContentIntent): ContentIntent {
+  if (!intent.format) return intent;
+  const format = normalizeFormat(intent.format);
+  return format === intent.format ? intent : { ...intent, format };
+}
+
 function intentOf(s: string): ContentIntent {
   try {
     const p = contentIntentSchema.safeParse(JSON.parse(s));
@@ -298,9 +324,10 @@ export interface Saved { item: ContentItem; note: string | null }
 export function createContent(ctx: ServerContext, input: ContentCreateInput, createdBy: string): Saved {
   const id = `c_${crypto.randomBytes(6).toString('hex')}`;
   const at = nowIso();
+  const intent = normalizeIntent(input.intent);
   ctx.db.prepare(
     'INSERT INTO mkt_content (id, title, body, status, intent_json, source_json, channels_json, assets_json, tags_json, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-  ).run(id, input.title, input.body, input.status, JSON.stringify(input.intent), input.source ? JSON.stringify(input.source) : null,
+  ).run(id, input.title, input.body, input.status, JSON.stringify(intent), input.source ? JSON.stringify(input.source) : null,
     JSON.stringify(input.channels), JSON.stringify(input.assets), JSON.stringify(input.tags), createdBy.slice(0, 120), at, at);
   const r = rowOf(ctx, id)!;
   const note = syncDraftNote(ctx, r, true);
@@ -314,7 +341,10 @@ export function updateContent(ctx: ServerContext, id: string, p: ContentUpdateIn
   const set: Record<string, unknown> = {};
   if (p.title !== undefined) set.title = p.title;
   if (p.body !== undefined) set.body = p.body;
-  if (p.intent !== undefined) set.intent_json = JSON.stringify(o.replaceIntent ? p.intent : { ...intentOf(r.intent_json), ...p.intent });
+  if (p.intent !== undefined) {
+    const merged = o.replaceIntent ? p.intent : { ...intentOf(r.intent_json), ...p.intent };
+    set.intent_json = JSON.stringify(normalizeIntent(merged));
+  }
   if (p.source !== undefined) set.source_json = p.source ? JSON.stringify(p.source) : null;
   if (p.channels !== undefined) set.channels_json = JSON.stringify(p.channels);
   if (p.assets !== undefined) set.assets_json = JSON.stringify(p.assets);

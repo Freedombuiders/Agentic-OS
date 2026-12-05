@@ -1,19 +1,24 @@
-// Việc sản xuất Kane: bảng cột, luật chuyển cột, giao GenBot, URL đã đăng, xếp hạng theo số đo 7 ngày.
+// Việc sản xuất Kane: bảng cột, luật chuyển cột, giao GenBot, URL đã đăng theo kênh, xếp hạng theo mức nền của từng kênh.
 // Luật chuyển cột (docs/CONTENT-KANE.md):
-//   giao → working (ý tưởng → assigned) → bot viết xong → (bot Kiểm duyệt riêng chấm | bot viết tự chấm)
+//   giao (brand + kênh đích, gói bối cảnh đóng băng) → working → bot viết xong → (bot Kiểm duyệt riêng chấm | bot viết tự chấm)
 //   điểm < reviewMinScore → viết lại tối đa maxRewrites lần, quá thì vẫn sang review kèm cờ điểm thấp
-//   xong → approved nếu after=auto + autoPublish + điểm đạt + format confirmed (rồi tự giao kane-publish), không thì review
-//   có publication posted → published; đủ số d7 và ≥5 bài đã xếp hạng → ranked.
+//   xong → approved nếu after=auto + autoPublish + điểm đạt + format confirmed, không thì review
+//   duyệt gắn mã băm (kịch bản + thành phẩm + hook/caption từng kênh): sửa sau duyệt thì về review; đăng chỉ khi mã băm còn khớp
+//   mỗi kênh một publication có khung giờ riêng; có publication posted → published; mọi bài đã đăng có d7 và hạng → ranked.
+import crypto from 'node:crypto';
 import type {
   AgentTask, KaneDispatch, KaneJob, KaneJobBotUpdate, KaneMedia, KanePlatform, KanePublication, KanePublicationInput, KaneScore, KaneStage, KaneStepState, KaneTier,
 } from '@aios/shared';
-import { KANE_PLATFORMS } from '@aios/shared';
+import { KANE_PLATFORMS, KANE_TIERS, nextSlots, tierFromRatio } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { AgentTaskError, dispatchAgentTask, followUpAgentTask, type AgentTaskDeps } from '../agent-tasks/service.js';
 import { DEFAULT_FOLDER_ID } from '../brain/folders.js';
 import { learnFolder } from '../mcp/settings.js';
+import { brandOfChannels, channelBrief, getProfile, safeCatalog } from '../channels/profiles.js';
 import { resolveBot, separateReviewerId } from './bots.js';
-import { ideasMessage, recipeIdeasMessage, type RecipeIdeasInput, pickWritingSkill, produceMessage, publishMessage, redoMessage, reviewMessage, rewriteMessage, type JobMessageCtx } from './messages.js';
+import { channelIdeasMessage, ideasMessage, recipeIdeasMessage, type RecipeIdeasInput, pickWritingSkill, produceMessage, publishMessage, redoMessage, reviewMessage, rewriteMessage, type JobMessageCtx } from './messages.js';
+import { freezeBundle } from './bundle.js';
+import { channelBaseline } from './ranking.js';
 import { beginKaneVideo } from './video.js';
 import { findFormat, getFormat, getIdea, getKaneSettings, hex, KaneError, listFormats, listGsb, listHypotheses, nowIso, parseJson, patchIdea, recomputeFormat } from './store.js';
 
@@ -24,17 +29,41 @@ interface JobRow {
   steps_json: string; video_mode: KaneJob['videoMode']; after: KaneJob['after']; platforms_json: string; score_json: string | null; script: string; asset_url: string | null;
   studio_job_id: string | null; content_id: string | null; agent_task_id: string | null; review_task_id: string | null; publish_task_id: string | null; bot_name: string | null; waiting_for: string | null;
   scheduled_at: string | null; published_at: string | null; tier: KaneTier | null; ratio: number | null; rewrites: number; events_json: string; intent_json: string;
+  channel_ids_json: string; bundle_at: string | null; approved_hash: string | null; approved_by: string | null; approved_at: string | null; approved_auto: number;
   created_at: string; updated_at: string; f_name?: string | null;
 }
-interface PubRow { platform: KanePlatform; status: KanePublication['status']; url: string | null; account: string | null; auto: number; posted_at: string | null; error: string | null; h24: number | null; h72: number | null; d7: number | null }
+interface PubRow {
+  channel_id: string; platform: KanePlatform; status: KanePublication['status']; hook: string; caption: string; slot_at: string | null; url: string | null; account: string | null; auto: number;
+  posted_at: string | null; error: string | null; h24: number | null; h72: number | null; d7: number | null; tier: KaneTier | null; ratio: number | null; tries: number; c_name: string | null;
+}
 
 const SELECT = 'SELECT j.*, f.name AS f_name FROM kane_jobs j LEFT JOIN kane_formats f ON f.id = j.format_id';
+const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+const UNASSIGNED = 'unassigned:';
+export const unassignedId = (platform: string): string => `${UNASSIGNED}${platform}`;
+export const isUnassigned = (channelId: string): boolean => channelId.startsWith(UNASSIGNED);
+/** Marker "đã giao bot đăng, chờ bot báo": lịch không giao lại. Bot báo posted/failed thì xoá. */
+const HANDED = '9999-12-31T00:00:00.000Z';
+const RETRY_MS = 30 * 60_000;
+
+const toPlatform = (p: string | null | undefined): KanePlatform | null => ((KANE_PLATFORMS as readonly string[]).includes(p ?? '') ? (p as KanePlatform) : null);
+
+/** Kênh trong mkt_channels (hoặc mã unassigned:<nền tảng>). platform null = nền tảng Kane chưa đăng được (zalo, other). */
+export function channelInfo(ctx: ServerContext, id: string): { id: string; platform: KanePlatform | null; name: string | null } | null {
+  if (isUnassigned(id)) return { id, platform: toPlatform(id.slice(UNASSIGNED.length)), name: null };
+  const r = ctx.db.prepare('SELECT platform, name FROM mkt_channels WHERE id = ?').get(id) as { platform: string; name: string } | undefined;
+  return r ? { id, platform: toPlatform(r.platform), name: r.name } : null;
+}
 
 export function listPublications(ctx: ServerContext, jobId: string): KanePublication[] {
-  const rows = ctx.db.prepare('SELECT platform, status, url, account, auto, posted_at, error, h24, h72, d7 FROM kane_publications WHERE job_id = ?').all(jobId) as PubRow[];
+  const rows = ctx.db.prepare(
+    `SELECT p.channel_id, p.platform, p.status, p.hook, p.caption, p.slot_at, p.url, p.account, p.auto, p.posted_at, p.error, p.h24, p.h72, p.d7, p.tier, p.ratio, p.tries, c.name c_name
+       FROM kane_publications p LEFT JOIN mkt_channels c ON c.id = p.channel_id WHERE p.job_id = ? ORDER BY p.rowid`,
+  ).all(jobId) as PubRow[];
   const order = (p: string) => KANE_PLATFORMS.indexOf(p as KanePlatform);
   return rows.sort((a, b) => order(a.platform) - order(b.platform)).map((r) => ({
-    platform: r.platform, status: r.status, url: r.url, account: r.account, auto: !!r.auto, postedAt: r.posted_at, error: r.error, metrics: { h24: r.h24, h72: r.h72, d7: r.d7 },
+    channelId: r.channel_id, channelName: isUnassigned(r.channel_id) ? null : r.c_name, platform: r.platform, hook: r.hook, caption: r.caption, slotAt: r.slot_at, tier: r.tier, ratio: r.ratio,
+    status: r.status, url: r.url, account: r.account, auto: !!r.auto, postedAt: r.posted_at, error: r.error, metrics: { h24: r.h24, h72: r.h72, d7: r.d7 },
   }));
 }
 
@@ -51,12 +80,20 @@ function chatUrl(ctx: ServerContext, taskId: string | null): string | null {
 function toJob(ctx: ServerContext, r: JobRow): KaneJob {
   const steps = { write: 'off', review: 'off', video: 'off', ...parseJson<Record<string, string>>(r.steps_json, {}) } as KaneJob['steps'];
   const intent = parseJson<Partial<KaneJob['intent']>>(r.intent_json, {});
+  const channelIds = parseJson<string[]>(r.channel_ids_json, []);
+  const publications = listPublications(ctx, r.id);
+  // Nền tảng suy từ kênh đích và các lần đăng; việc cũ chưa có kênh thì giữ danh sách cũ.
+  const fromChannels = new Set<KanePlatform>([...channelIds.map((id) => channelInfo(ctx, id)?.platform).filter((p): p is KanePlatform => !!p), ...publications.map((p) => p.platform)]);
+  const platforms = fromChannels.size ? KANE_PLATFORMS.filter((p) => fromChannels.has(p)) : parseJson<KanePlatform[]>(r.platforms_json, []);
+  const ownerId = channelIds[0] && !isUnassigned(channelIds[0]) ? getProfile(ctx, channelIds[0]).profile.ownerId : null;
   return {
     id: r.id, title: r.title, ideaId: r.idea_id, formatId: r.f_name ? r.format_id : null, formatName: r.f_name ?? null, brandId: r.brand_id, media: r.media, skill: r.skill, stage: r.stage,
-    steps, videoMode: r.video_mode, after: r.after, platforms: parseJson(r.platforms_json, []), score: parseJson<KaneScore | null>(r.score_json, null), script: r.script,
+    steps, videoMode: r.video_mode, after: r.after, platforms, channelIds, score: parseJson<KaneScore | null>(r.score_json, null), script: r.script,
     assetUrl: r.asset_url, studioJobId: r.studio_job_id ?? null, contentId: r.content_id, agentTaskId: r.agent_task_id, botName: r.bot_name, chatUrl: chatUrl(ctx, r.agent_task_id), waitingFor: r.waiting_for, scheduledAt: r.scheduled_at, publishedAt: r.published_at,
-    tier: r.tier, ratio: r.ratio, publications: listPublications(ctx, r.id), events: parseJson(r.events_json, []),
-    intent: { eov: intent.eov ?? null, angle: intent.angle ?? null, lastDab: intent.lastDab ?? '', hypothesis: intent.hypothesis ?? '' }, createdAt: r.created_at, updatedAt: r.updated_at,
+    tier: r.tier, ratio: r.ratio, publications, events: parseJson(r.events_json, []),
+    intent: { eov: intent.eov ?? null, angle: intent.angle ?? null, lastDab: intent.lastDab ?? '', hypothesis: intent.hypothesis ?? '' },
+    approval: r.approved_hash ? { hash: r.approved_hash, by: r.approved_by ?? 'owner', at: r.approved_at ?? r.updated_at, auto: !!r.approved_auto } : null,
+    bundleAt: r.bundle_at, ownerId, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }
 
@@ -70,11 +107,12 @@ export function listJobs(ctx: ServerContext): KaneJob[] {
 }
 
 const COLS: Record<string, string> = {
-  title: 'title', stage: 'stage', steps: 'steps_json', platforms: 'platforms_json', score: 'score_json', script: 'script', assetUrl: 'asset_url', studioJobId: 'studio_job_id', contentId: 'content_id',
+  title: 'title', stage: 'stage', steps: 'steps_json', platforms: 'platforms_json', channelIds: 'channel_ids_json', score: 'score_json', script: 'script', assetUrl: 'asset_url', studioJobId: 'studio_job_id', contentId: 'content_id',
   agentTaskId: 'agent_task_id', reviewTaskId: 'review_task_id', publishTaskId: 'publish_task_id', botName: 'bot_name', waitingFor: 'waiting_for', scheduledAt: 'scheduled_at',
   publishedAt: 'published_at', tier: 'tier', ratio: 'ratio', rewrites: 'rewrites', events: 'events_json',
+  approvedHash: 'approved_hash', approvedBy: 'approved_by', approvedAt: 'approved_at', approvedAuto: 'approved_auto',
 };
-const JSON_COLS = new Set(['steps', 'platforms', 'score', 'events']);
+const JSON_COLS = new Set(['steps', 'platforms', 'channelIds', 'score', 'events']);
 
 export function save(ctx: ServerContext, id: string, patch: Record<string, unknown>): void {
   const sets: string[] = [];
@@ -95,6 +133,82 @@ export function addEvents(ctx: ServerContext, id: string, ...texts: string[]): v
   const events = [...parseJson<{ at: string; text: string }[]>(r.events_json, []), ...texts.map((text) => ({ at, text: text.slice(0, 500) }))].slice(-100);
   save(ctx, id, { events });
 }
+
+// ── Duyệt gắn mã băm ───────────────────────────────────────────────────────
+/** Mã băm của thứ chủ đã đọc khi duyệt: kịch bản, thành phẩm và bản riêng (hook/caption) của từng kênh. */
+export function contentHash(j: KaneJob): string {
+  const variants = j.publications.map((p) => `${p.channelId}|${p.hook}|${p.caption}`).sort().join('\n');
+  return sha(`${j.script}\n${j.assetUrl ?? ''}\n${variants}`);
+}
+
+const EDITED_AFTER_APPROVAL = 'Đã sửa sau khi duyệt, cần duyệt lại';
+const clearApproval = { approvedHash: null, approvedBy: null, approvedAt: null, approvedAuto: 0 };
+
+/** Việc đã duyệt mà nội dung đổi so với lúc duyệt: bỏ duyệt, đang approved thì về review. Trả true nếu đã bỏ duyệt. */
+function recheckApproval(ctx: ServerContext, id: string): boolean {
+  const r = ctx.db.prepare('SELECT stage, approved_hash FROM kane_jobs WHERE id = ?').get(id) as { stage: KaneStage; approved_hash: string | null } | undefined;
+  if (!r?.approved_hash || (r.stage !== 'approved' && r.stage !== 'published')) return false;
+  if (contentHash(getJob(ctx, id)) === r.approved_hash) return false;
+  save(ctx, id, { ...clearApproval, ...(r.stage === 'approved' ? { stage: 'review' } : {}) });
+  addEvents(ctx, id, EDITED_AFTER_APPROVAL);
+  return true;
+}
+
+// ── Kênh và bản riêng ──────────────────────────────────────────────────────
+/** Tạo dòng pending cho từng kênh (nền tảng Kane chưa đăng được như zalo/other thì bỏ qua). */
+function ensurePending(ctx: ServerContext, id: string, channelIds: string[]): void {
+  const ins = ctx.db.prepare("INSERT OR IGNORE INTO kane_publications (job_id, channel_id, platform, status) VALUES (?,?,?,'pending')");
+  for (const cid of channelIds) {
+    const p = channelInfo(ctx, cid)?.platform;
+    if (p) ins.run(id, cid, p);
+  }
+}
+
+/** Mã kênh hoặc tên nền tảng (đường cũ) → mã kênh của việc: một kênh duy nhất của nền tảng đó, không có thì dòng unassigned:<nền tảng>, nhiều kênh thì 409. */
+export function resolveChannel(ctx: ServerContext, j: KaneJob, target: string): string {
+  const platform = toPlatform(target);
+  if (!platform) return target;
+  const chans = j.channelIds.filter((cid) => channelInfo(ctx, cid)?.platform === platform);
+  if (chans.length === 1) return chans[0]!;
+  if (chans.length > 1) throw new KaneError(`Việc này đăng ${chans.length} kênh ${platform}: gửi channelId (${chans.join(', ')}).`, 409);
+  return unassignedId(platform);
+}
+
+/** Bot viết bản riêng của một kênh: hook và caption. Đổi sau khi duyệt thì bỏ duyệt. */
+export function setVariant(ctx: ServerContext, id: string, target: string, v: { hook?: string; caption?: string }): KaneJob {
+  const j = getJob(ctx, id);
+  const channelId = resolveChannel(ctx, j, target);
+  if (!j.channelIds.includes(channelId) && !j.publications.some((p) => p.channelId === channelId)) throw new KaneError('Kênh này không thuộc việc sản xuất.', 409);
+  ensurePending(ctx, id, [channelId]);
+  const cur = j.publications.find((p) => p.channelId === channelId);
+  if (cur?.status === 'posted') throw new KaneError('Kênh này đã đăng, không sửa bản riêng được nữa.', 409);
+  ctx.db.prepare('UPDATE kane_publications SET hook = ?, caption = ? WHERE job_id = ? AND channel_id = ?').run(v.hook ?? cur?.hook ?? '', v.caption ?? cur?.caption ?? '', id, channelId);
+  recheckApproval(ctx, id);
+  return getJob(ctx, id);
+}
+
+// ── Ngày giờ đăng ──────────────────────────────────────────────────────────
+/** Giờ publishTime hôm nay, hoặc ngày mai nếu đã qua. */
+export function defaultSchedule(publishTime: string, now = new Date()): string {
+  const [h, m] = publishTime.split(':').map(Number) as [number, number];
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return d.toISOString();
+}
+
+/** Xếp khung giờ cho mỗi publication pending chưa có giờ: khung kế tiếp của kênh chưa bị bài khác của kênh chiếm; kênh không có khung thì giờ đăng mặc định. */
+function assignSlots(ctx: ServerContext, id: string, now = new Date()): void {
+  const publishTime = getKaneSettings(ctx).publishTime;
+  const set = ctx.db.prepare('UPDATE kane_publications SET slot_at = ? WHERE job_id = ? AND channel_id = ?');
+  for (const p of listPublications(ctx, id)) {
+    if (p.status !== 'pending' || p.slotAt) continue;
+    const slots = isUnassigned(p.channelId) ? [] : getProfile(ctx, p.channelId).profile.slots;
+    const used = new Set((ctx.db.prepare("SELECT slot_at FROM kane_publications WHERE channel_id = ? AND slot_at IS NOT NULL AND status IN ('pending','posted')").all(p.channelId) as { slot_at: string }[]).map((r) => r.slot_at));
+    const free = nextSlots(slots, now, used.size + 1).map((d) => d.toISOString()).find((iso) => !used.has(iso));
+    set.run(free ?? defaultSchedule(publishTime, now), id, p.channelId);
+  }
+}
+const earliestSlot = (pubs: KanePublication[]): string | null => pubs.filter((p) => p.status === 'pending' && p.slotAt).map((p) => p.slotAt!).sort()[0] ?? null;
 
 // ── Bối cảnh cho lời giao việc ─────────────────────────────────────────────
 function messageCtx(ctx: ServerContext, job: KaneJob): JobMessageCtx {
@@ -129,14 +243,31 @@ async function follow(ctx: ServerContext, taskId: string, message: string, deps:
 }
 
 // ── Giao việc ──────────────────────────────────────────────────────────────
+/** Brand phải có trong hồ sơ Brain và mọi kênh đích phải thuộc brand đó. Ném KaneError 409 tiếng Việt nếu sai. */
+export function checkBrandChannels(ctx: ServerContext, brandId: string, channelIds: string[]) {
+  const { catalog } = safeCatalog(ctx);
+  const brand = catalog.brands.find((b) => b.id === brandId);
+  if (!brand) throw new KaneError(`Thương hiệu "${brandId}" không có trong hồ sơ Brain. Chọn lại thương hiệu ở Marketing › Thương hiệu & nhân vật.`, 409);
+  const ids = [...new Set(channelIds)];
+  const stray = ids.filter((id) => !brand.channelIds.includes(id));
+  if (stray.length) throw new KaneError(`Kênh ${stray.join(', ')} không thuộc thương hiệu "${brand.name}". Gán kênh vào thương hiệu trước hoặc chọn kênh khác.`, 409);
+  const missing = ids.filter((id) => !channelInfo(ctx, id));
+  if (missing.length) throw new KaneError(`Không thấy kênh ${missing.join(', ')} trong danh sách kênh.`, 409);
+  return { brand, ids };
+}
+
 export async function dispatchJobs(ctx: ServerContext, input: KaneDispatch, deps: KaneDeps = {}): Promise<{ jobs: KaneJob[]; errors: string[] }> {
   const errors: string[] = [];
   const jobs: KaneJob[] = [];
+  const { ids: channelIds } = checkBrandChannels(ctx, input.brandId, input.channelIds);
   const writer = resolveBot(ctx, 'writer', input.botId);
   if ('error' in writer) return { jobs, errors: [writer.error] };
+  const firstProfile = getProfile(ctx, channelIds[0]!).profile;
+  const videoMode = firstProfile.videoMode ?? input.videoMode;
+  const platforms = [...new Set(channelIds.map((c) => channelInfo(ctx, c)?.platform).filter((p): p is KanePlatform => !!p))];
   const insert = ctx.db.prepare(
-    `INSERT INTO kane_jobs (id, title, idea_id, format_id, brand_id, media, skill, stage, steps_json, video_mode, after, platforms_json, events_json, intent_json, created_at, updated_at)
-     VALUES (?,?,?,?,?,?,?,'working',?,?,?,?,?,?,?,?)`,
+    `INSERT INTO kane_jobs (id, title, idea_id, format_id, brand_id, media, skill, stage, steps_json, video_mode, after, platforms_json, channel_ids_json, events_json, intent_json, created_at, updated_at)
+     VALUES (?,?,?,?,?,?,?,'working',?,?,?,?,?,?,?,?,?)`,
   );
   for (const ideaId of [...new Set(input.ideaIds)]) {
     let idea;
@@ -150,19 +281,21 @@ export async function dispatchJobs(ctx: ServerContext, input: KaneDispatch, deps
     const format = idea.formatId ? findFormat(ctx, idea.formatId) : null;
     const media: KaneMedia = idea.media ?? format?.media ?? 'short';
     const skill = pickWritingSkill(format?.skill, media);
-    const noVideo = media === 'post' || input.videoMode === 'none';
+    const noVideo = media === 'post' || videoMode === 'none';
     const state = (on: boolean): KaneStepState => (on ? 'todo' : 'off');
     const steps = { write: state(input.steps.write), review: state(input.steps.review), video: state(input.steps.video && !noVideo) };
     const id = `kj_${hex(6)}`;
     const at = nowIso();
     const intent = { eov: idea.eov, angle: idea.angle, lastDab: idea.lastDab, hypothesis: idea.hypothesis };
-    insert.run(id, idea.title, idea.id, format?.id ?? null, input.brandId ?? null, media, skill, JSON.stringify(steps), noVideo ? 'none' : input.videoMode, input.after, JSON.stringify(input.platforms),
+    insert.run(id, idea.title, idea.id, format?.id ?? null, input.brandId, media, skill, JSON.stringify(steps), noVideo ? 'none' : videoMode, input.after, JSON.stringify(platforms), JSON.stringify(channelIds),
       JSON.stringify([{ at, text: 'Giao cho GenBot' }]), JSON.stringify(intent), at, at);
     try {
+      ensurePending(ctx, id, channelIds);
+      freezeBundle(ctx, getJob(ctx, id));
       const msgCtx = messageCtx(ctx, getJob(ctx, id));
       const task = await send(ctx, 'kane-produce', id, writer.id, produceMessage(msgCtx), idea.title, deps);
       save(ctx, id, { agentTaskId: task.id, botName: task.botName });
-      patchIdea(ctx, idea.id, { status: 'assigned' });
+      patchIdea(ctx, idea.id, { status: 'assigned', brandId: input.brandId, channelIds });
       jobs.push(getJob(ctx, id));
     } catch (e) {
       ctx.db.prepare('DELETE FROM kane_jobs WHERE id = ?').run(id);
@@ -172,21 +305,33 @@ export async function dispatchJobs(ctx: ServerContext, input: KaneDispatch, deps
   return { jobs, errors };
 }
 
-// ── Ngày giờ đăng ──────────────────────────────────────────────────────────
-/** Giờ publishTime hôm nay, hoặc ngày mai nếu đã qua. */
-export function defaultSchedule(publishTime: string, now = new Date()): string {
-  const [h, m] = publishTime.split(':').map(Number) as [number, number];
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
-  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
-  return d.toISOString();
+// ── Duyệt, sửa, đăng ───────────────────────────────────────────────────────
+/**
+ * Duyệt một việc ở Chờ duyệt (hoặc việc đã đăng một phần mà nội dung kênh chưa đăng được sửa và cần duyệt lại).
+ * Cần kịch bản khác rỗng và video xong (hoặc không làm video). Ghi mã băm nội dung, người duyệt, rồi xếp khung giờ cho từng kênh.
+ */
+export function approveJob(ctx: ServerContext, id: string, by = 'owner', auto = false): KaneJob {
+  const j = getJob(ctx, id);
+  const reapprove = j.stage === 'published' && !j.approval && j.publications.some((p) => p.status === 'pending');
+  if (j.stage !== 'review' && !reapprove) throw new KaneError('Chỉ duyệt được việc đang ở cột Chờ duyệt.', 409);
+  if (!j.script.trim()) throw new KaneError('Việc chưa có kịch bản nên chưa duyệt được.', 409);
+  if (j.steps.video !== 'off' && j.steps.video !== 'done') throw new KaneError('Video chưa dựng xong nên chưa duyệt được.', 409);
+  ensurePending(ctx, id, j.channelIds);
+  assignSlots(ctx, id);
+  const fresh = getJob(ctx, id);
+  save(ctx, id, {
+    ...(reapprove ? {} : { stage: 'approved' }), approvedHash: contentHash(fresh), approvedBy: by, approvedAt: nowIso(), approvedAuto: auto ? 1 : 0,
+    scheduledAt: earliestSlot(fresh.publications) ?? j.scheduledAt ?? defaultSchedule(getKaneSettings(ctx).publishTime), waitingFor: null,
+  });
+  addEvents(ctx, id, auto ? 'Tự duyệt' : `Chủ đã duyệt (${by})`);
+  return getJob(ctx, id);
 }
 
-// ── Duyệt, sửa, đăng ───────────────────────────────────────────────────────
-export function approveJob(ctx: ServerContext, id: string): KaneJob {
-  const j = getJob(ctx, id);
-  if (j.stage !== 'review') throw new KaneError('Chỉ duyệt được việc đang ở cột Chờ duyệt.', 409);
-  save(ctx, id, { stage: 'approved', scheduledAt: j.scheduledAt ?? defaultSchedule(getKaneSettings(ctx).publishTime), waitingFor: null });
-  addEvents(ctx, id, 'Chủ đã duyệt');
+/** Bỏ duyệt: về Chờ duyệt, xoá mã băm; khung giờ chưa đăng được xếp lại khi duyệt lần sau. */
+function unapproveJob(ctx: ServerContext, id: string): KaneJob {
+  ctx.db.prepare("UPDATE kane_publications SET slot_at = NULL, next_try_at = NULL WHERE job_id = ? AND status = 'pending'").run(id);
+  save(ctx, id, { ...clearApproval, stage: 'review', scheduledAt: null });
+  addEvents(ctx, id, 'Chủ bỏ duyệt, việc về Chờ duyệt');
   return getJob(ctx, id);
 }
 
@@ -196,45 +341,120 @@ export async function redoJob(ctx: ServerContext, id: string, message: string, d
   if (j.stage === 'ranked' || j.stage === 'discarded') throw new KaneError('Việc đã xếp hạng hoặc đã bỏ, không yêu cầu sửa được.', 409);
   await follow(ctx, j.agentTaskId, redoMessage(j, message), deps);
   const steps = { ...j.steps, write: 'doing' as KaneStepState, review: j.steps.review === 'off' ? 'off' as KaneStepState : 'todo' as KaneStepState };
-  save(ctx, id, { stage: 'working', steps, waitingFor: null });
+  save(ctx, id, { stage: 'working', steps, waitingFor: null, ...clearApproval });
   addEvents(ctx, id, `Chủ yêu cầu sửa: ${message.slice(0, 200)}`);
   return getJob(ctx, id);
 }
 
-function ensurePending(ctx: ServerContext, id: string, platforms: KanePlatform[]): void {
-  const ins = ctx.db.prepare("INSERT OR IGNORE INTO kane_publications (job_id, platform, status) VALUES (?,?,'pending')");
-  for (const p of platforms) ins.run(id, p);
-}
-
-/** Giao kane-publish cho bot Đăng & Đo với các nền tảng đã chọn (chưa đăng xong). Dùng cho nút Đăng và chế độ tự đăng. */
-export async function publishJob(ctx: ServerContext, id: string, deps: KaneDeps = {}): Promise<KaneJob> {
+/**
+ * Giao kane-publish cho bot Đăng & Đo với các kênh chưa đăng xong (mặc định mọi kênh của việc, hoặc chỉ channelIds).
+ * Dùng cho nút Đăng, chế độ tự đăng và lịch. Chỉ đăng khi mã băm nội dung còn khớp lần duyệt.
+ */
+export async function publishJob(ctx: ServerContext, id: string, deps: KaneDeps = {}, channelIds?: string[]): Promise<KaneJob> {
   const j = getJob(ctx, id);
   if (j.stage !== 'approved' && j.stage !== 'published') throw new KaneError('Duyệt bài trước khi đăng.', 409);
-  if (!j.platforms.length) throw new KaneError('Chưa chọn nền tảng nào để đăng.', 409);
+  if (!j.approval) {
+    if (j.stage === 'approved') { save(ctx, id, { stage: 'review' }); addEvents(ctx, id, 'Chưa có lần duyệt hợp lệ, việc về Chờ duyệt'); }
+    throw new KaneError('Việc chưa có lần duyệt hợp lệ. Duyệt lại trước khi đăng.', 409);
+  }
+  if (contentHash(j) !== j.approval.hash) {
+    recheckApproval(ctx, id);
+    throw new KaneError('Nội dung đã đổi sau khi duyệt. Duyệt lại trước khi đăng.', 409);
+  }
   const bot = resolveBot(ctx, 'publisher');
   if ('error' in bot) throw new KaneError(bot.error, 409);
-  ensurePending(ctx, id, j.platforms);
-  const todo = j.platforms.filter((p) => j.publications.find((x) => x.platform === p)?.status !== 'posted');
-  if (!todo.length) throw new KaneError('Mọi nền tảng đã chọn đều đã đăng.', 409);
-  const task = await send(ctx, 'kane-publish', id, bot.id, publishMessage(messageCtx(ctx, j), todo), j.title, deps);
+  ensurePending(ctx, id, j.channelIds);
+  const pubs = listPublications(ctx, id);
+  if (!pubs.length) throw new KaneError('Chưa chọn kênh nào để đăng.', 409);
+  const todo = pubs.filter((p) => p.status !== 'posted' && p.status !== 'skipped' && (!channelIds || channelIds.includes(p.channelId)));
+  if (!todo.length) throw new KaneError('Mọi kênh đã chọn đều đã đăng.', 409);
+  const urls = Object.fromEntries(todo.map((p) => [p.channelId, isUnassigned(p.channelId) ? null : (ctx.db.prepare('SELECT url FROM mkt_channels WHERE id = ?').get(p.channelId) as { url: string | null } | undefined)?.url ?? null]));
+  const task = await send(ctx, 'kane-publish', id, bot.id, publishMessage(messageCtx(ctx, j), todo, urls), j.title, deps);
+  const mark = ctx.db.prepare('UPDATE kane_publications SET next_try_at = ? WHERE job_id = ? AND channel_id = ?');
+  for (const p of todo) mark.run(HANDED, id, p.channelId);
   save(ctx, id, { publishTaskId: task.id });
-  addEvents(ctx, id, `Giao bot ${task.botName} đăng: ${todo.join(', ')}`);
+  addEvents(ctx, id, `Giao bot ${task.botName} đăng: ${todo.map((p) => p.channelName ?? p.channelId).join(', ')}`);
   return getJob(ctx, id);
 }
 
 // ── Cập nhật của chủ (kéo thả, sửa chữ) ────────────────────────────────────
-export function patchJob(ctx: ServerContext, id: string, p: { stage?: KaneStage; title?: string; script?: string; platforms?: KanePlatform[]; scheduledAt?: string | null; tier?: KaneTier | null; ratio?: number | null }): KaneJob {
+const STAGE_LABEL: Record<KaneStage, string> = { working: 'GenBot đang làm', review: 'Chờ duyệt', approved: 'Đã duyệt', published: 'Đã đăng', ranked: 'Đã xếp hạng', discarded: 'Đã bỏ' };
+
+export interface JobPatch { stage?: KaneStage; title?: string; script?: string; platforms?: KanePlatform[]; channelIds?: string[]; scheduledAt?: string | null; tier?: KaneTier | null; ratio?: number | null }
+
+/** Chỉ cho các bước chuyển hợp lệ: review→approved, approved→review, (không phải ranked)→discarded, published→ranked kèm hạng. */
+function checkTransition(j: KaneJob, p: JobPatch): void {
+  if (!p.stage || p.stage === j.stage) return;
+  const ok = (p.stage === 'approved' && j.stage === 'review')
+    || (p.stage === 'review' && j.stage === 'approved')
+    || (p.stage === 'discarded' && j.stage !== 'ranked')
+    || (p.stage === 'ranked' && j.stage === 'published' && !!(p.tier ?? j.tier));
+  if (!ok) throw new KaneError(`Không chuyển được việc từ "${STAGE_LABEL[j.stage]}" sang "${STAGE_LABEL[p.stage]}".${p.stage === 'ranked' ? ' Xếp hạng cần chọn hạng.' : ''}`, 409);
+}
+
+export function patchJob(ctx: ServerContext, id: string, p: JobPatch, by = 'owner'): KaneJob {
   const j = getJob(ctx, id);
-  const patch: Record<string, unknown> = { title: p.title, script: p.script, platforms: p.platforms, scheduledAt: p.scheduledAt, tier: p.tier, ratio: p.ratio };
-  let stage = p.stage ?? j.stage;
-  if (p.stage === 'approved' && !(p.scheduledAt ?? j.scheduledAt)) patch.scheduledAt = defaultSchedule(getKaneSettings(ctx).publishTime);
+  checkTransition(j, p);
+  if (p.channelIds) {
+    const brandId = j.brandId;
+    if (brandId && safeCatalog(ctx).catalog.brands.some((b) => b.id === brandId)) checkBrandChannels(ctx, brandId, p.channelIds);
+    else for (const cid of p.channelIds) if (!channelInfo(ctx, cid)) throw new KaneError(`Không thấy kênh ${cid}.`, 409);
+  }
+  const channelIds = p.channelIds ? [...new Set(p.channelIds)] : null;
+  save(ctx, id, { title: p.title, script: p.script, tier: p.tier, ratio: p.ratio, ...(channelIds ? { channelIds } : {}) });
+  if (channelIds) {
+    ensurePending(ctx, id, channelIds);
+    // Kênh bị gỡ: bỏ dòng chưa đăng (dòng đã đăng giữ làm lịch sử); kênh mới đã duyệt thì xếp giờ.
+    for (const pub of j.publications) {
+      if (pub.status === 'pending' && !channelIds.includes(pub.channelId) && !isUnassigned(pub.channelId)) ctx.db.prepare('DELETE FROM kane_publications WHERE job_id = ? AND channel_id = ?').run(id, pub.channelId);
+    }
+    if (j.stage === 'approved') assignSlots(ctx, id);
+  }
+  if (p.platforms) {
+    // Đường cũ: danh sách nền tảng. Nền tảng chưa có kênh nào của việc thì dùng dòng unassigned:<nền tảng>; nền tảng bỏ ra thì bỏ dòng chưa đăng.
+    const cur = getJob(ctx, id);
+    for (const pub of cur.publications) if (pub.status === 'pending' && !p.platforms.includes(pub.platform)) ctx.db.prepare('DELETE FROM kane_publications WHERE job_id = ? AND channel_id = ?').run(id, pub.channelId);
+    const have = new Set(listPublications(ctx, id).map((x) => x.platform));
+    ensurePending(ctx, id, p.platforms.filter((x) => !have.has(x)).map(unassignedId));
+    save(ctx, id, { platforms: p.platforms });
+  }
+  if (p.scheduledAt !== undefined) {
+    save(ctx, id, { scheduledAt: p.scheduledAt });
+    if (p.scheduledAt) ctx.db.prepare("UPDATE kane_publications SET slot_at = ? WHERE job_id = ? AND status = 'pending'").run(p.scheduledAt, id);
+  }
+  recheckApproval(ctx, id);
+  const now = getJob(ctx, id);
+  if (p.stage && p.stage !== now.stage) {
+    if (p.stage === 'approved') return approveJob(ctx, id, by);
+    if (p.stage === 'review' && now.stage === 'approved') return unapproveJob(ctx, id);
+    if (p.stage === 'discarded') {
+      save(ctx, id, { stage: 'discarded' });
+      addEvents(ctx, id, 'Chủ đã bỏ việc');
+      return getJob(ctx, id);
+    }
+  }
   // Chưa đủ 5 bài để tính mức nền: chủ tự chọn hạng, bài đã đăng thì sang Đã xếp hạng.
-  if (p.tier && stage === 'published') stage = 'ranked';
-  if (stage !== j.stage) patch.stage = stage;
-  save(ctx, id, patch);
-  if (stage === 'ranked' && p.tier) feedGsb(ctx, id);
-  if (p.platforms) ensurePending(ctx, id, p.platforms.filter((x) => j.stage === 'published' || j.stage === 'approved'));
+  if (p.tier && (p.stage === 'ranked' || (!p.stage && (now.stage === 'published' || now.stage === 'ranked')))) {
+    save(ctx, id, { stage: 'ranked', tier: p.tier });
+    feedGsb(ctx, id);
+  }
   return getJob(ctx, id);
+}
+
+/** Duyệt hàng loạt: từng việc riêng, việc nào không duyệt được ghi vào errors. */
+export function bulkApprove(ctx: ServerContext, ids: string[], by = 'owner'): { jobs: KaneJob[]; errors: string[] } {
+  const out = { jobs: [] as KaneJob[], errors: [] as string[] };
+  for (const id of [...new Set(ids)]) {
+    try { out.jobs.push(approveJob(ctx, id, by)); } catch (e) { out.errors.push(`${id}: ${e instanceof KaneError ? e.message : 'không duyệt được.'}`); }
+  }
+  return out;
+}
+export function bulkDiscard(ctx: ServerContext, ids: string[], by = 'owner'): { jobs: KaneJob[]; errors: string[] } {
+  const out = { jobs: [] as KaneJob[], errors: [] as string[] };
+  for (const id of [...new Set(ids)]) {
+    try { out.jobs.push(patchJob(ctx, id, { stage: 'discarded' }, by)); } catch (e) { out.errors.push(`${id}: ${e instanceof KaneError ? e.message : 'không bỏ được.'}`); }
+  }
+  return out;
 }
 
 // ── Bot báo tiến độ ────────────────────────────────────────────────────────
@@ -257,10 +477,18 @@ async function finalize(ctx: ServerContext, job: KaneJob, steps: KaneJob['steps'
     addEvents(ctx, job.id, `Xong, chuyển Chờ duyệt${why ? ` (${why})` : ''}${lowFlag ? ' · CỜ ĐIỂM THẤP' : ''}`);
     return;
   }
-  save(ctx, job.id, { steps: done, stage: 'approved', waitingFor: null, scheduledAt: job.scheduledAt ?? defaultSchedule(s.publishTime) });
-  addEvents(ctx, job.id, `Tự duyệt: điểm ${score!.total} ≥ ${s.autoMinScore}, format đã xác nhận`);
+  save(ctx, job.id, { steps: done, stage: 'review', waitingFor: null });
   try {
-    await publishJob(ctx, job.id, deps);
+    approveJob(ctx, job.id, 'tự động', true);
+  } catch (e) {
+    addEvents(ctx, job.id, `Chưa tự duyệt được: ${e instanceof KaneError ? e.message : 'lỗi không rõ'}. Chuyển Chờ duyệt.`);
+    return;
+  }
+  addEvents(ctx, job.id, `Tự duyệt: điểm ${score!.total} ≥ ${s.autoMinScore}, format đã xác nhận`);
+  // Kênh có khung giờ riêng chờ lịch; kênh chưa đặt khung thì đăng ngay như trước.
+  const now = getJob(ctx, job.id).channelIds.filter((cid) => isUnassigned(cid) || !getProfile(ctx, cid).profile.slots.length);
+  try {
+    if (now.length) await publishJob(ctx, job.id, deps, now);
   } catch (e) {
     addEvents(ctx, job.id, `Chưa giao được cho bot Đăng & Đo: ${e instanceof KaneError ? e.message : 'lỗi không rõ'}. Bấm Đăng để thử lại.`);
   }
@@ -313,6 +541,7 @@ export async function applyBotUpdate(ctx: ServerContext, u: KaneJobBotUpdate, de
   }
   patch.steps = steps;
   save(ctx, job.id, patch);
+  recheckApproval(ctx, job.id);
   if (events.length) addEvents(ctx, job.id, ...events);
 
   if (rewrite && job.agentTaskId) {
@@ -354,31 +583,16 @@ export async function applyBotUpdate(ctx: ServerContext, u: KaneJobBotUpdate, de
 }
 
 // ── URL đã đăng và xếp hạng ────────────────────────────────────────────────
-/** Tổng d7 của các nền tảng đã đăng; null nếu chưa đăng nơi nào hoặc còn nơi đã đăng chưa có số d7. */
+/** Tổng d7 của các kênh đã đăng; null nếu chưa đăng nơi nào hoặc còn nơi đã đăng chưa có số d7. */
 export function totalD7(pubs: KanePublication[]): number | null {
   const posted = pubs.filter((p) => p.status === 'posted');
   if (!posted.length || posted.some((p) => p.metrics.d7 === null)) return null;
   return posted.reduce((a, p) => a + (p.metrics.d7 ?? 0), 0);
 }
 
-const median = (xs: number[]): number => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
+const TIER_RANK: Record<KaneTier, number> = { gold: 3, silver: 2, bronze: 1 };
 
-/** Mức nền = trung vị tổng d7 của các bài đã xếp hạng (cần ≥ 5 bài); chưa đủ thì null. */
-export function rankedBaseline(ctx: ServerContext, excludeId?: string): number | null {
-  const ids = ctx.db.prepare("SELECT id FROM kane_jobs WHERE stage = 'ranked' AND id != ?").all(excludeId ?? '') as { id: string }[];
-  const totals = ids.map((r) => totalD7(listPublications(ctx, r.id))).filter((t): t is number => t !== null);
-  return totals.length >= 5 ? median(totals) : null;
-}
-
-export function tierFromTotal(total: number, baseline: number): KaneTier {
-  return total >= baseline * 5 ? 'gold' : total < baseline ? 'bronze' : 'silver';
-}
-
-/** Gọi sau mỗi lần publication đổi: có bài posted thì published; đủ d7 và có mức nền thì ranked. */
+/** Gọi sau mỗi lần publication đổi: có bài posted thì published; mỗi bài có d7 được hạng theo mức nền của chính kênh; mọi bài đã đăng có hạng thì ranked. */
 function settleStage(ctx: ServerContext, id: string): void {
   const j = getJob(ctx, id);
   if (j.stage === 'discarded' || j.stage === 'ranked') return;
@@ -387,16 +601,28 @@ function settleStage(ctx: ServerContext, id: string): void {
   if (j.stage !== 'published') {
     const first = posted.map((p) => p.postedAt).filter((x): x is string => !!x).sort()[0];
     save(ctx, id, { stage: 'published', publishedAt: j.publishedAt ?? first ?? nowIso(), waitingFor: null });
-    addEvents(ctx, id, `Đã đăng: ${posted.map((p) => p.platform).join(', ')}`);
+    addEvents(ctx, id, `Đã đăng: ${posted.map((p) => p.channelName ?? p.platform).join(', ')}`);
   }
-  const total = totalD7(j.publications);
-  if (total === null) return;
-  const base = rankedBaseline(ctx, id);
-  if (base === null || base <= 0) return;
-  const tier = tierFromTotal(total, base);
-  save(ctx, id, { stage: 'ranked', tier, ratio: Math.round((total / base) * 100) / 100 });
-  addEvents(ctx, id, `Xếp hạng ${tier}: tổng d7 ${total} so với mức nền ${base}`);
-  feedGsb(ctx, id);
+  const setTier = ctx.db.prepare('UPDATE kane_publications SET tier = ?, ratio = ? WHERE job_id = ? AND channel_id = ?');
+  for (const p of posted) {
+    if (p.metrics.d7 === null) continue;
+    const base = channelBaseline(ctx, p.channelId, id);
+    if (base === null || base <= 0) continue;
+    const ratio = Math.round((p.metrics.d7 / base) * 100) / 100;
+    setTier.run(tierFromRatio(ratio), ratio, id, p.channelId);
+  }
+  const after = listPublications(ctx, id).filter((p) => p.status === 'posted');
+  const tiered = after.filter((p) => p.tier && p.ratio !== null);
+  if (!tiered.length) return;
+  const best = tiered.reduce((a, p) => (TIER_RANK[p.tier!] > TIER_RANK[a.tier!] ? p : a));
+  const ratio = Math.max(...tiered.map((p) => p.ratio!));
+  save(ctx, id, { tier: best.tier, ratio });
+  // Còn kênh chưa đăng (pending) thì chưa xếp hạng cả việc, để lịch vẫn đăng nốt các kênh đó.
+  if (!listPublications(ctx, id).some((p) => p.status === 'pending') && after.every((p) => p.metrics.d7 !== null && p.tier)) {
+    save(ctx, id, { stage: 'ranked' });
+    addEvents(ctx, id, `Xếp hạng ${best.tier}: ${tiered.map((p) => `${p.channelName ?? p.platform} ×${p.ratio}`).join(', ')} so với mức nền từng kênh`);
+    feedGsb(ctx, id);
+  }
 }
 
 /** Bài của mình đã xếp hạng thì thêm (hoặc cập nhật) một dòng Gold/Silver/Bronze của format, đánh dấu video_id = "own:<jobId>" để không trùng, rồi tính lại ngưỡng. */
@@ -419,22 +645,33 @@ export function feedGsb(ctx: ServerContext, id: string): void {
   addEvents(ctx, id, 'Đã ghi bài vào bảng Gold/Silver/Bronze của format');
 }
 
-/** Lưu URL/trạng thái một nền tảng. auto: true khi do bot (MCP) ghi, false khi chủ dán tay. */
-export function setPublication(ctx: ServerContext, id: string, platform: KanePlatform, input: KanePublicationInput, auto: boolean): KaneJob {
+/** Lưu URL/trạng thái một kênh. target: mã kênh (kênh của việc) hoặc tên nền tảng (đường cũ, khớp kênh duy nhất của nền tảng đó). auto: true khi do bot (MCP) ghi, false khi chủ dán tay. */
+export function setPublication(ctx: ServerContext, id: string, target: string, input: KanePublicationInput, auto: boolean): KaneJob {
   const j = getJob(ctx, id);
-  const cur = j.publications.find((p) => p.platform === platform);
+  const channelId = resolveChannel(ctx, j, target);
+  const info = channelInfo(ctx, channelId);
+  if (!info) throw new KaneError('Không thấy kênh này.', 404);
+  if (!info.platform) throw new KaneError('Nền tảng của kênh này chưa hỗ trợ đăng qua Kane.', 409);
+  const cur = j.publications.find((p) => p.channelId === channelId);
+  const raw = ctx.db.prepare('SELECT tries, next_try_at FROM kane_publications WHERE job_id = ? AND channel_id = ?').get(id, channelId) as { tries: number; next_try_at: string | null } | undefined;
+  const tries = raw?.tries ?? 0;
   const url = input.url !== undefined ? (input.url || null) : cur?.url ?? null;
   const status = input.status ?? (url ? 'posted' : cur?.status ?? 'pending');
   if (status === 'posted' && !url) throw new KaneError('Đã đăng thì cần có link bài.');
   const postedAt = status === 'posted' ? (input.postedAt ?? cur?.postedAt ?? nowIso()) : input.postedAt ?? cur?.postedAt ?? null;
   const m = { h24: input.metrics?.h24 ?? cur?.metrics.h24 ?? null, h72: input.metrics?.h72 ?? cur?.metrics.h72 ?? null, d7: input.metrics?.d7 ?? cur?.metrics.d7 ?? null };
   const error = status === 'failed' ? (input.error ?? cur?.error ?? 'Đăng lỗi.') : (input.error ?? null);
+  const failedNow = status === 'failed' && cur?.status !== 'failed';
   ctx.db.prepare(
-    `INSERT INTO kane_publications (job_id, platform, status, url, account, auto, posted_at, error, h24, h72, d7) VALUES (?,?,?,?,?,?,?,?,?,?,?)
-     ON CONFLICT(job_id, platform) DO UPDATE SET status=excluded.status, url=excluded.url, account=excluded.account, auto=excluded.auto, posted_at=excluded.posted_at, error=excluded.error, h24=excluded.h24, h72=excluded.h72, d7=excluded.d7`,
-  ).run(id, platform, status, url, input.account !== undefined ? input.account : cur?.account ?? null, (url && input.url !== undefined ? auto : cur ? cur.auto : auto) ? 1 : 0, postedAt, error, m.h24, m.h72, m.d7);
-  if (status === 'failed') addEvents(ctx, id, `Đăng ${platform} lỗi: ${error}`);
-  if (!j.platforms.includes(platform)) save(ctx, id, { platforms: [...j.platforms, platform] });
+    `INSERT INTO kane_publications (job_id, channel_id, platform, status, hook, caption, slot_at, url, account, auto, posted_at, error, h24, h72, d7, tries, next_try_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(job_id, channel_id) DO UPDATE SET status=excluded.status, hook=excluded.hook, caption=excluded.caption, slot_at=excluded.slot_at, url=excluded.url, account=excluded.account, auto=excluded.auto,
+       posted_at=excluded.posted_at, error=excluded.error, h24=excluded.h24, h72=excluded.h72, d7=excluded.d7, tries=excluded.tries, next_try_at=excluded.next_try_at`,
+  ).run(id, channelId, info.platform, status, input.hook ?? cur?.hook ?? '', input.caption ?? cur?.caption ?? '', input.slotAt !== undefined ? input.slotAt : cur?.slotAt ?? null, url,
+    input.account !== undefined ? input.account : cur?.account ?? null, (url && input.url !== undefined ? auto : cur ? cur.auto : auto) ? 1 : 0, postedAt, error, m.h24, m.h72, m.d7,
+    failedNow ? tries + 1 : tries, status === 'failed' ? new Date(Date.now() + RETRY_MS).toISOString() : status === 'pending' ? raw?.next_try_at ?? null : null);
+  if (status === 'failed') addEvents(ctx, id, `Đăng ${info.name ?? info.platform} lỗi: ${error}`);
+  if (!j.channelIds.includes(channelId) && !isUnassigned(channelId)) save(ctx, id, { channelIds: [...j.channelIds, channelId] });
+  recheckApproval(ctx, id);
   settleStage(ctx, id);
   return getJob(ctx, id);
 }
@@ -463,4 +700,29 @@ export async function dispatchRecipeIdeas(ctx: ServerContext, input: RecipeIdeas
   if ('error' in bot) throw new KaneError(bot.error, 409);
   const message = recipeIdeasMessage({ input, formats: listFormats(ctx).map((f) => ({ id: f.id, name: f.name })), folderId: learnFolder(ctx) || DEFAULT_FOLDER_ID });
   return send(ctx, 'kane-ideas', 'recipe', bot.id, message, `Công thức: ${input.topic.label} × ${input.storyFormat.label} × ${input.hook.label}`.slice(0, 300), deps);
+}
+
+/**
+ * Giao kane-ideas cho bot Chiến lược cho các kênh của MỘT brand: mỗi kênh `count` ý tưởng, mỗi ý tưởng gắn brandId + channelIds.
+ * 409 nếu kênh không có brand hoặc thuộc nhiều brand.
+ */
+export async function dispatchChannelIdeas(ctx: ServerContext, channelIds: string[], count: number, deps: KaneDeps = {}): Promise<AgentTask> {
+  const ids = [...new Set(channelIds)];
+  if (!ids.length) throw new KaneError('Chọn ít nhất một kênh.', 409);
+  const { catalog } = safeCatalog(ctx);
+  const owners = brandOfChannels(ctx, catalog);
+  const noBrand = ids.filter((id) => !owners.has(id));
+  if (noBrand.length) throw new KaneError(`Kênh ${noBrand.join(', ')} chưa thuộc thương hiệu nào. Gán kênh vào thương hiệu trước.`, 409);
+  const brands = [...new Set(ids.map((id) => owners.get(id)!.id))];
+  if (brands.length > 1) throw new KaneError('Các kênh đã chọn thuộc nhiều thương hiệu. Chọn kênh của một thương hiệu mỗi lần.', 409);
+  const brand = owners.get(ids[0]!)!;
+  const briefs = ids.map((id) => channelBrief(ctx, id, catalog, channelBaseline(ctx, id))).filter((b): b is NonNullable<typeof b> => !!b);
+  if (!briefs.length) throw new KaneError('Không thấy kênh nào trong danh sách kênh.', 409);
+  const bot = resolveBot(ctx, 'strategist');
+  if ('error' in bot) throw new KaneError(bot.error, 409);
+  const message = channelIdeasMessage({
+    brandId: brand.id, brandName: brand.name, channels: briefs, count: Math.max(1, Math.min(30, Math.round(count))),
+    formats: listFormats(ctx).map((f) => ({ id: f.id, name: f.name, status: f.status })), folderId: learnFolder(ctx) || DEFAULT_FOLDER_ID,
+  });
+  return send(ctx, 'kane-ideas', `channels:${brand.id}`, bot.id, message, briefs.map((b) => b.name).join(', ').slice(0, 300), deps);
 }

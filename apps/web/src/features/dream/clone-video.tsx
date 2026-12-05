@@ -14,6 +14,7 @@ import { dreamI18n } from '@/i18n/dream'
 import { studioApi } from './dream-api'
 
 const STATUS_KEY = {
+  queued: 'clone.status.queued',
   sent: 'clone.status.sent',
   needs_approval: 'clone.status.needs_approval',
   done: 'clone.status.done',

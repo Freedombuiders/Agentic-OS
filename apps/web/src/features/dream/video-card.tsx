@@ -8,7 +8,7 @@ import { PlatformIcon } from '@/components/social-icons'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { CloneStatusBadge } from './clone-video'
-import { isVertical, timeAgo } from './video-format'
+import { fmtFullDate, fmtPostedDate, isRecent, isVertical, timeAgo } from './video-format'
 import { fmtPct, fmtRatio, fmtViews, PLATFORM_LABEL } from './dream-api'
 
 export function VideoCard({
@@ -19,6 +19,8 @@ export function VideoCard({
   const vertical = isVertical(v)
   const status = v.analysisStatus
   const running = status === 'queued' || status === 'running'
+  const recent = isRecent(v.postedAt)
+  const postedDate = fmtPostedDate(v.postedAt, locale)
   return (
     <div
       role="button"
@@ -36,9 +38,12 @@ export function VideoCard({
             <Checkbox checked={!!selected} onCheckedChange={onToggle} aria-label={t('videoCard.selectAria', { title: v.title })} />
           </span>
         ) : null}
-        {status === 'done' ? <Badge className="absolute right-2 top-2">{t('videoCard.analyzed')}</Badge> : null}
-        {running ? <Badge variant="outline" className="absolute right-2 top-2 bg-background"><Loader2 className="animate-spin" /> {t('videoCard.analyzing')}</Badge> : null}
-        {status === 'error' ? <Badge variant="destructive" className="absolute right-2 top-2">{t('videoCard.failed')}</Badge> : null}
+        <div className="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
+          {recent ? <Badge className="bg-emerald-600 text-white shadow-xs">{t('videoCard.new')}</Badge> : null}
+          {status === 'done' ? <Badge>{t('videoCard.analyzed')}</Badge> : null}
+          {running ? <Badge variant="outline" className="bg-background"><Loader2 className="animate-spin" /> {t('videoCard.analyzing')}</Badge> : null}
+          {status === 'error' ? <Badge variant="destructive">{t('videoCard.failed')}</Badge> : null}
+        </div>
         <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-gradient-to-t from-black/60 to-transparent p-3 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
           {status === 'done' ? (
             <Button size="sm" onClick={(e) => { e.stopPropagation(); onOpen() }}><Eye /> {t('videoCard.viewAnalysis')}</Button>
@@ -52,11 +57,23 @@ export function VideoCard({
       </div>
       <div className="space-y-2 p-3">
         <p className="line-clamp-2 text-sm font-medium leading-snug">{v.title}</p>
-        <p className="truncate text-xs text-muted-foreground">{v.channelHandle || v.channelName} · {timeAgo(v.postedAt, locale)}</p>
+        <p className="truncate text-xs text-muted-foreground" title={fmtFullDate(v.postedAt, locale)}>
+          {v.channelHandle || v.channelName} · {timeAgo(v.postedAt, locale)}{postedDate ? ` (${postedDate})` : ''}
+        </p>
         <div className="flex flex-wrap gap-1.5 text-xs">
           <span className="rounded bg-ok px-1.5 py-0.5 font-semibold text-ok-foreground">{v.ratio === null ? '—' : fmtRatio(v.ratio, locale)}</span>
-          <span className="rounded bg-muted px-1.5 py-0.5">{t('common.views', { views: fmtViews(v.views, locale) })}</span>
-          <span className="rounded bg-muted px-1.5 py-0.5">{t('common.engagement', { pct: fmtPct(v.engagement, locale) })}</span>
+          {v.views === null && (v.likes !== null || v.comments !== null) ? (
+            // Instagram, LinkedIn: không có lượt xem, hiện like và comment
+            <>
+              {v.likes !== null ? <span className="rounded bg-muted px-1.5 py-0.5">{t('picks.likes', { n: fmtViews(v.likes, locale) })}</span> : null}
+              {v.comments !== null ? <span className="rounded bg-muted px-1.5 py-0.5">{t('picks.comments', { n: fmtViews(v.comments, locale) })}</span> : null}
+            </>
+          ) : (
+            <>
+              <span className="rounded bg-muted px-1.5 py-0.5">{t('common.views', { views: fmtViews(v.views, locale) })}</span>
+              <span className="rounded bg-muted px-1.5 py-0.5">{t('common.engagement', { pct: fmtPct(v.engagement, locale) })}</span>
+            </>
+          )}
         </div>
         {cloneTask ? <CloneStatusBadge task={cloneTask} /> : null}
         {extra}

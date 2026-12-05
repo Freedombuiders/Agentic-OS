@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { contentKindOf, DEFAULT_SCHEDULE, DREAM_MAX_CHANNELS, DREAM_SCANNABLE, type BulkAddResult, type DreamAnalysisStatus, type DreamChannelFull, type DreamPlatform, type DreamSavedFilter, type DreamSchedule, type DreamVideo, type DreamVideoFilter, type DreamVideoFull, type DreamVideosQuery, type ScanRun } from '@aios/shared';
+import { contentKindOf, DEFAULT_SCHEDULE, DREAM_FIRST_SCAN_DAYS, DREAM_MAX_CHANNELS, DREAM_SCANNABLE, type BulkAddResult, type DreamAnalysisStatus, type DreamChannelFull, type DreamPlatform, type DreamSavedFilter, type DreamSchedule, type DreamVideo, type DreamVideoFilter, type DreamVideoFull, type DreamVideosQuery, type ScanRun } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { parseChannelInput, parseVideoUrl, youtubeIdFromPage, type ParsedChannel } from './links.js';
 import { ageBucket, channelMedians, headlineMedian, isOutlier, isShortVideoUrl, scoreChannel, scoreMetric, hasViews, NO_VIEW_PLATFORMS, type AgeBucket, type Reading, type TrackedVideo } from './outliers.js';
@@ -32,7 +32,7 @@ export function defaultDeps(): DreamDeps {
 interface ChannelRow {
   id: string; platform: DreamPlatform; handle: string; name: string; url: string; enabled: number;
   median_views: number | null; median_bucket: string | null; last_scan_at: string | null; last_error: string | null; created_at: string;
-  video_count?: number; followers: number | null; grp: string | null;
+  video_count?: number; followers: number | null; grp: string | null; niche_id?: string | null;
 }
 interface RunRow {
   id: number; trigger: 'manual' | 'auto'; started_at: string; finished_at: string | null; status: ScanRun['status'];
@@ -49,7 +49,7 @@ const toChannel = (r: ChannelRow): DreamChannelFull => ({
   id: r.id, platform: r.platform, handle: r.handle, name: r.name, url: r.url, enabled: !!r.enabled,
   scannable: DREAM_SCANNABLE.includes(r.platform), videoCount: r.video_count ?? 0,
   medianViews: r.median_views, medianBucket: r.median_bucket, lastScanAt: r.last_scan_at, lastError: r.last_error, createdAt: r.created_at,
-  followers: r.followers ?? null, group: r.grp ?? null,
+  followers: r.followers ?? null, group: r.grp ?? null, nicheId: r.niche_id ?? null,
 });
 const toRun = (r: RunRow): ScanRun => ({
   id: r.id, trigger: r.trigger, startedAt: r.started_at, finishedAt: r.finished_at, status: r.status,
@@ -59,6 +59,31 @@ const toRun = (r: RunRow): ScanRun => ({
 
 const foldAccents = (s: string): string =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd');
+
+/** Đổi YYYY-MM-DD sang mốc đầu ngày (00:00:00.000) hoặc cuối ngày (23:59:59.999) theo giờ máy chủ. */
+function parseDateBound(ymd: string, endOfDay: boolean): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]) - 1, day = Number(m[3]);
+  const d = endOfDay ? new Date(y, mo, day, 23, 59, 59, 999) : new Date(y, mo, day, 0, 0, 0, 0);
+  if (d.getFullYear() !== y || d.getMonth() !== mo || d.getDate() !== day) return null;
+  return d.getTime();
+}
+
+function pushPostedDateFilter(where: string[], args: unknown[], now: number, q: { days?: number; postedFrom?: string; postedTo?: string }): void {
+  if (q.postedFrom) {
+    const ms = parseDateBound(q.postedFrom, false);
+    if (ms !== null) { where.push('v.posted_at >= ?'); args.push(ms); }
+  }
+  if (q.postedTo) {
+    const ms = parseDateBound(q.postedTo, true);
+    if (ms !== null) { where.push('v.posted_at <= ?'); args.push(ms); }
+  }
+  if (!q.postedFrom && !q.postedTo && q.days !== undefined && q.days > 0) {
+    where.push('v.posted_at >= ?');
+    args.push(now - q.days * 86_400_000);
+  }
+}
 
 function matchesVideoQuery(rawQuery: string, fields: (string | null | undefined)[]): boolean {
   const q = rawQuery.trim().toLowerCase().normalize('NFC');
@@ -76,6 +101,8 @@ export class DreamService {
   /** Người điều phối nối quy tắc tự động vào đây. */
   onScanDone?: (runId: number) => void;
   private running: number | null = null;
+  /** Kênh xin quét riêng (vd vừa thêm) lúc đang có lượt khác chạy: quét ngay sau lượt đó. */
+  private pending = new Set<string>();
   private timer: NodeJS.Timeout | null = null;
 
   constructor(private ctx: ServerContext, readonly deps: DreamDeps = defaultDeps()) {
@@ -138,13 +165,15 @@ export class DreamService {
   }
 
   /** Dán nhiều link một lúc. Link lỗi không làm dừng các link khác. */
-  async bulkAddChannels(text: string, opts: { platform?: DreamPlatform; group?: string } = {}): Promise<BulkAddResult> {
+  async bulkAddChannels(text: string, opts: { platform?: DreamPlatform; group?: string; nicheId?: string } = {}): Promise<BulkAddResult> {
+    if (opts.nicheId && !this.db.prepare('SELECT 1 FROM niches WHERE id=?').get(opts.nicheId)) throw new DreamError('Không có ngách này.', 404);
     const inputs = [...new Set(text.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean))];
     const out: BulkAddResult = { added: [], failed: [] };
     for (const input of inputs) {
       try {
         const ch = await this.addChannel(input, opts.platform);
         if (opts.group) this.db.prepare('UPDATE dream_channels SET grp=? WHERE id=?').run(opts.group, ch.id);
+        if (opts.nicheId) this.db.prepare('UPDATE dream_channels SET niche_id=? WHERE id=?').run(opts.nicheId, ch.id);
         out.added.push({ input, channelId: ch.id, name: ch.name });
       } catch (e) {
         out.failed.push({ input, error: e instanceof DreamError ? e.message : `Lỗi: ${(e as Error).message}` });
@@ -157,8 +186,12 @@ export class DreamService {
     return (this.db.prepare("SELECT DISTINCT grp FROM dream_channels WHERE hidden=0 AND grp IS NOT NULL AND grp<>'' ORDER BY grp").all() as { grp: string }[]).map((r) => r.grp);
   }
 
-  patchChannel(id: string, p: { enabled?: boolean; group?: string | null }): DreamChannelFull {
+  patchChannel(id: string, p: { enabled?: boolean; group?: string | null; nicheId?: string | null }): DreamChannelFull {
     if (!this.getChannel(id)) throw new DreamError('Không thấy kênh này.', 404);
+    if (p.nicheId) {
+      if (!this.db.prepare('SELECT 1 FROM niches WHERE id=?').get(p.nicheId)) throw new DreamError('Không có ngách này.', 404);
+    }
+    if (p.nicheId !== undefined) this.db.prepare('UPDATE dream_channels SET niche_id=? WHERE id=?').run(p.nicheId || null, id);
     if (p.enabled !== undefined) this.db.prepare('UPDATE dream_channels SET enabled=? WHERE id=?').run(p.enabled ? 1 : 0, id);
     if (p.group !== undefined) this.db.prepare('UPDATE dream_channels SET grp=? WHERE id=?').run(p.group?.trim() || null, id);
     return this.getChannel(id)!;
@@ -200,10 +233,7 @@ export class DreamService {
     if (minRatio > 0) { where.push('v.ratio >= ?'); args.push(minRatio); }
     // nền tảng không có lượt xem (LinkedIn): views NULL, không bị loại bởi sàn lượt xem
     if (minViews > 0) { where.push(`(v.views >= ? OR c.platform IN (${NO_VIEW_PLATFORMS.map((p) => `'${p}'`).join(',')}))`); args.push(minViews); }
-    if (q.days !== undefined && q.days > 0) {
-      where.push('v.posted_at >= ?');
-      args.push(this.deps.now() - q.days * 86_400_000);
-    }
+    pushPostedDateFilter(where, args, this.deps.now(), q);
     const order =
       q.sort === 'views'
         ? '(v.views IS NULL), v.views DESC, (v.ratio IS NULL), v.ratio DESC'
@@ -237,14 +267,28 @@ export class DreamService {
     return r ? toRun(r) : null;
   }
 
-  /** Bắt đầu quét nền. Đang có lượt chạy thì trả mã lượt đó (không chạy 2 lượt cùng lúc). */
-  startScan(trigger: 'manual' | 'auto'): { runId: number; alreadyRunning: boolean } {
-    if (this.running !== null) return { runId: this.running, alreadyRunning: true };
+  /**
+   * Bắt đầu quét nền. onlyIds: chỉ quét các kênh này (vd kênh vừa thêm). Đang có lượt chạy thì trả mã lượt đó
+   * (không chạy 2 lượt cùng lúc); kênh xin quét riêng được giữ lại và quét ngay khi lượt đó xong.
+   */
+  startScan(trigger: 'manual' | 'auto', onlyIds?: string[]): { runId: number; alreadyRunning: boolean } {
+    if (this.running !== null) {
+      for (const id of onlyIds ?? []) this.pending.add(id);
+      return { runId: this.running, alreadyRunning: true };
+    }
+    const only = onlyIds?.length ? new Set(onlyIds) : null;
     const channels = (this.db.prepare("SELECT id, platform, handle, url, name FROM dream_channels WHERE enabled=1 AND hidden=0 ORDER BY created_at, rowid").all() as (ScanChannel & { name: string })[])
-      .filter((c) => DREAM_SCANNABLE.includes(c.platform as DreamPlatform));
+      .filter((c) => DREAM_SCANNABLE.includes(c.platform as DreamPlatform) && (!only || only.has(c.id)));
     const runId = Number(this.db.prepare("INSERT INTO dream_scan_runs (trigger, started_at, status, channels_total) VALUES (?,?, 'running', ?)").run(trigger, iso(this.deps.now()), channels.length).lastInsertRowid);
     this.running = runId;
-    void this.runScan(runId, channels).catch((e) => this.ctx.log(`dream: lượt quét ${runId} lỗi: ${(e as Error).message}`)).finally(() => { this.running = null; });
+    void this.runScan(runId, channels).catch((e) => this.ctx.log(`dream: lượt quét ${runId} lỗi: ${(e as Error).message}`)).finally(() => {
+      this.running = null;
+      if (this.pending.size) {
+        const next = [...this.pending];
+        this.pending.clear();
+        this.startScan('manual', next);
+      }
+    });
     return { runId, alreadyRunning: false };
   }
 
@@ -286,8 +330,10 @@ export class DreamService {
     const counts = this.db.prepare('SELECT COUNT(*) c, COUNT(duration_s) d FROM dream_videos WHERE channel_id=?').get(ch.id) as { c: number; d: number };
     // Quét sâu: kênh mới, hoặc kênh YouTube quét từ trước khi có lượt đọc tab /videos + /shorts (chưa video nào có thời lượng).
     const first = counts.c === 0 || (ch.id.startsWith('youtube:') && counts.d === 0);
-    const videos = await this.deps.listVideos(ch, first);
     const now = this.deps.now();
+    // Kênh mới: chỉ giữ video đăng trong DREAM_FIRST_SCAN_DAYS ngày gần nhất (video không rõ ngày cũng bỏ).
+    const since = now - DREAM_FIRST_SCAN_DAYS * 86_400_000;
+    const videos = (await this.deps.listVideos(ch, first)).filter((v) => !first || (v.postedAt !== null && v.postedAt >= since));
     const platform = ch.id.split(':')[0];
     const upsert = this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s, is_video)
       VALUES (@id,@channel,@title,@url,@thumb,@posted,@views,@likes,@comments,@now,@platform,@shares,@description,@duration,@isVideo)
@@ -380,6 +426,9 @@ export class DreamService {
     const args: unknown[] = [];
     if (f.channels?.length) { where.push(`v.channel_id IN (${f.channels.map(() => '?').join(',')})`); args.push(...f.channels); }
     if (f.group) { where.push('c.grp=?'); args.push(f.group); }
+    if (f.nicheId === 'none') where.push('c.niche_id IS NULL');
+    else if (f.nicheId) { where.push('c.niche_id=?'); args.push(f.nicheId); }
+    else if (f.nicheIds?.length) { where.push(`c.niche_id IN (${f.nicheIds.map(() => '?').join(',')})`); args.push(...f.nicheIds); }
     const plats = (f.platform ?? '').split(',').map((p) => p.trim()).filter(Boolean);
     if (plats.length) { where.push(`${PLAT_SQL} IN (${plats.map(() => '?').join(',')})`); args.push(...plats); }
     const vertical = `(${PLAT_SQL} IN ${VERTICAL_PLATFORMS} OR v.url LIKE '%/shorts/%' OR v.url LIKE '%/reel/%')`;
@@ -392,7 +441,7 @@ export class DreamService {
     range('v.ratio', f.minRatio, f.maxRatio);
     range('v.views', f.minViews, f.maxViews);
     range(ENG_SQL, f.minEngagement, f.maxEngagement);
-    if (f.days !== undefined && f.days > 0) { where.push('v.posted_at >= ?'); args.push(this.deps.now() - f.days * 86_400_000); }
+    pushPostedDateFilter(where, args, this.deps.now(), f);
     const done = "EXISTS (SELECT 1 FROM dream_analyses a WHERE a.video_id=v.id AND a.status='done')";
     if (f.analyzed === 'analyzed') where.push(done);
     else if (f.analyzed === 'unanalyzed') where.push(`NOT ${done}`);

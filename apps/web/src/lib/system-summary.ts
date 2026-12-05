@@ -109,7 +109,7 @@ export function useSystemSummary() {
     total: services.length,
     genbot: { ok: genbotOk, checking: health.isLoading, serverDown: health.isError, bots: bots.data?.length ?? 0, botList: bots.data ?? [] },
     zalo: { accounts: zAcc, needReply: zaloNeedReply },
-    tasks: tasks.data?.stats ?? { running: 0, needsApproval: 0, failed: 0, doneToday: 0, total: 0 },
+    tasks: tasks.data?.stats ?? { running: 0, needsApproval: 0, failed: 0, doneToday: 0, total: 0, queued: 0, reviewTotal: 0 } as AgentTaskStats,
     needsAttention: services.filter((s) => s.state !== 'ok'),
   }
 }

@@ -22,7 +22,16 @@ export const PRODUCT_TYPE_LABEL: Record<string, string> = {
   'khoa-hoc': 'Khoá học',
   coaching: 'Coaching',
   'dich-vu': 'Dịch vụ',
+  'hang-hoa': 'Hàng hoá',
 };
+
+/** Tiền tệ của giá sản phẩm (frontmatter `tien_te`). Mặc định VND. */
+export const PRODUCT_CURRENCIES = ['VND', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'JPY', 'SGD'] as const;
+export type ProductCurrency = (typeof PRODUCT_CURRENCIES)[number];
+
+/** Một nơi bán sản phẩm (frontmatter `cua_hang: { amazon: url, shopify: url }`). */
+export const productShopSchema = z.object({ ten: z.string(), url: z.string() });
+export type ProductShop = z.infer<typeof productShopSchema>;
 
 export const productPackageSchema = z.object({
   ten: z.string(),
@@ -53,6 +62,10 @@ export const productSummarySchema = z.object({
   moTaNgan: z.string().nullable(),
   doiTuong: z.string().nullable(),
   link: z.string().nullable(),
+  /** Brand sở hữu sản phẩm (frontmatter `brand`, mã brand trong hồ sơ Marketing). null = chưa gắn brand. */
+  brandId: z.string().nullable(),
+  tienTe: z.enum(PRODUCT_CURRENCIES),
+  cuaHang: z.array(productShopSchema),
   tags: z.array(z.string()),
   thuTu: z.number().nullable(),
   /** Số file tài liệu thêm (ngoài index.md). */
