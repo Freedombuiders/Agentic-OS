@@ -15,7 +15,7 @@ import {
   Footprints,
   Gauge,
   Film,
-  House,
+  Network,
   Image,
   LayoutGrid,
   List,
@@ -60,7 +60,7 @@ export const NAV: NavGroup[] = [
     label: 'Workspace',
     labelKey: 'nav.group.workspace',
     items: [
-      { title: 'Hub', titleKey: 'nav.hub', to: '/', icon: House },
+      { title: 'OS Map', titleKey: 'nav.hub', to: '/', icon: Network },
       { title: 'Mission Control', titleKey: 'nav.missionControl', to: '/mission-control', icon: Gauge },
       { title: 'Agents', titleKey: 'nav.agents', to: '/genbot', icon: Bot },
       { title: 'Bot City', titleKey: 'nav.botCity', to: '/bot-city', icon: Building2 },

@@ -10,7 +10,7 @@ export const shellI18n = createI18n({
   'nav.group.system': { en: 'System', vi: 'Hệ thống' },
 
   // Nav items
-  'nav.hub': { en: 'Hub', vi: 'Trung tâm' },
+  'nav.hub': { en: 'OS Map', vi: 'Bản đồ OS' },
   'nav.missionControl': { en: 'Mission Control', vi: 'Điều hành' },
   'nav.connections': { en: 'Connections', vi: 'Kết nối' },
   'nav.connections.services': { en: 'Services', vi: 'Dịch vụ' },
@@ -122,7 +122,7 @@ export const shellI18n = createI18n({
 
   // Not found
   'notFound.title': { en: 'Page not found', vi: 'Không tìm thấy trang' },
-  'notFound.backToHub': { en: 'Back to Hub', vi: 'Quay lại Trung tâm' },
+  'notFound.backToHub': { en: 'Back to OS Map', vi: 'Quay lại Bản đồ OS' },
 
   // Platform chips
   'platform.filterAria': { en: 'Filter by platform', vi: 'Lọc theo nền tảng' },
