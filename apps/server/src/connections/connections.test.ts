@@ -78,7 +78,8 @@ describe('connections', () => {
     const { svc } = setup();
     const r = await svc.create({ connectorId: 'notion', redirectBase: 'https://evil.com' });
     expect(r.connection.status).toBe('needs_signin');
-    expect(r.signInUrl).toContain(encodeURIComponent('http://127.0.0.1:4480/api/connections/oauth/callback'));
+    // [BW] cổng 4580
+    expect(r.signInUrl).toContain(encodeURIComponent('http://127.0.0.1:4580/api/connections/oauth/callback'));
     const bad = await svc.finishOAuth('nope', 'c');
     expect(bad.ok).toBe(false);
     const done = await svc.finishOAuth('st1', 'code');

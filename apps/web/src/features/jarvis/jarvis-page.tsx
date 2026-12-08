@@ -112,7 +112,7 @@ export function JarvisPage() {
       className="relative flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[14px] bg-[#030612] text-white"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse 65% 55% at 50% 42%, rgba(34,211,238,0.16), transparent 68%), radial-gradient(ellipse 50% 45% at 15% 85%, rgba(139,92,246,0.14), transparent 70%), linear-gradient(rgba(34,211,238,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.05) 1px, transparent 1px)',
+          'radial-gradient(ellipse 65% 55% at 50% 42%, rgba(34,211,238,0.16), transparent 68%), radial-gradient(ellipse 50% 45% at 15% 85%, rgba(169,106,119,0.14), transparent 70%), linear-gradient(rgba(34,211,238,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.05) 1px, transparent 1px)',
         backgroundSize: '100% 100%, 100% 100%, 36px 36px, 36px 36px',
       }}
     >

@@ -121,7 +121,7 @@ const DARK: Palette = {
   tints: ['#2a2342', '#33262a', '#1f2f2a', '#1f2738', '#32233a', '#2e2c22'], head: '#e9e6f5', visor: '#14121d',
 }
 
-const STATUS_COLOR: Record<BotStatus, string> = { working: '#8b5cf6', waiting: '#f97316', done: '#10b981', idle: '#94a3b8' }
+const STATUS_COLOR: Record<BotStatus, string> = { working: '#A96A77', waiting: '#f97316', done: '#10b981', idle: '#94a3b8' }
 
 /* ---------------- scene ---------------- */
 
@@ -148,7 +148,7 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
       gl={{ antialias: true }}
     >
       <color attach="background" args={[P.bg]} />
-      <hemisphereLight args={[dark ? '#c4b5fd' : '#ffffff', dark ? '#1e1b2e' : '#d9d2ec', dark ? 0.55 : 1.1]} />
+      <hemisphereLight args={[dark ? '#E7BEC5' : '#ffffff', dark ? '#1e1b2e' : '#d9d2ec', dark ? 0.55 : 1.1]} />
       <directionalLight
         castShadow
         position={[size * 0.5, size * 0.9, size * 0.35]}
@@ -162,7 +162,7 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
         shadow-camera-near={0.1}
         shadow-camera-far={size * 4}
       />
-      {dark && <pointLight position={[0, 6, 0]} intensity={18} distance={size * 1.4} color="#a78bfa" />}
+      {dark && <pointLight position={[0, 6, 0]} intensity={18} distance={size * 1.4} color="#C9939E" />}
 
       <Bounds fit clip observe margin={1.0}>
         <group position={[-cx, 0, -cz]}>
@@ -306,7 +306,7 @@ function Commons({ L, P, waiting, done }: { L: Layout; P: Palette; waiting: numb
     if (glow.current) glow.current.emissiveIntensity = waiting ? 1.2 + Math.sin(clock.elapsedTime * 3) * 0.6 : 0.1
   })
   const books = Math.min(done, 24)
-  const bookColors = ['#8b5cf6', '#f97316', '#10b981', '#3b82f6', '#ec4899', '#eab308']
+  const bookColors = ['#A96A77', '#f97316', '#10b981', '#3b82f6', '#ec4899', '#eab308']
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[(c.x0 + c.x1) / 2, 0.008, (c.z0 + c.z1) / 2]} receiveShadow>
@@ -360,10 +360,10 @@ function Commons({ L, P, waiting, done }: { L: Layout; P: Palette; waiting: numb
       {/* máy nước + sofa nhỏ cho đỡ trống */}
       <group position={[c.x0 + 1.0, 0, c.z1 - 0.9]}>
         <RoundedBox args={[1.6, 0.35, 0.6]} radius={0.12} position={[0, 0.25, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#a78bfa" roughness={0.8} />
+          <meshStandardMaterial color="#C9939E" roughness={0.8} />
         </RoundedBox>
         <RoundedBox args={[1.6, 0.45, 0.18]} radius={0.08} position={[0, 0.5, -0.24]} castShadow>
-          <meshStandardMaterial color="#8b5cf6" roughness={0.8} />
+          <meshStandardMaterial color="#A96A77" roughness={0.8} />
         </RoundedBox>
       </group>
       <group position={[c.x0 + 2.4, 0, c.z1 - 0.85]}>
@@ -399,7 +399,7 @@ function DeskMesh({ desk, P }: { desk: Desk; P: Palette }) {
       })
     }
   })
-  const screenColor = status === 'working' ? '#7c3aed' : status === 'waiting' ? '#ea580c' : status === 'done' ? '#059669' : P.screenOff
+  const screenColor = status === 'working' ? '#8E5060' : status === 'waiting' ? '#ea580c' : status === 'done' ? '#059669' : P.screenOff
   const mug = ['#f97316', '#3b82f6', '#ec4899', '#10b981'][seed % 4]
   return (
     <group position={[desk.x, 0, desk.z]}>
@@ -430,7 +430,7 @@ function DeskMesh({ desk, P }: { desk: Desk; P: Palette }) {
             {[0.12, 0.04, -0.04, -0.12].map((y) => (
               <mesh key={y} position={[0, y, 0]}>
                 <planeGeometry args={[0.5, 0.035]} />
-                <meshBasicMaterial color="#ede9fe" toneMapped={false} />
+                <meshBasicMaterial color="#F8E8EB" toneMapped={false} />
               </mesh>
             ))}
           </group>
@@ -451,7 +451,7 @@ function DeskMesh({ desk, P }: { desk: Desk; P: Palette }) {
         <cylinderGeometry args={[0.05, 0.045, 0.12, 12]} />
         <meshStandardMaterial color={mug} roughness={0.5} />
       </mesh>
-      {status === 'working' && <Sparkles count={14} scale={[1.2, 0.8, 0.6]} size={3} speed={0.6} color="#a78bfa" position={[0, 1.45, -0.1]} />}
+      {status === 'working' && <Sparkles count={14} scale={[1.2, 0.8, 0.6]} size={3} speed={0.6} color="#C9939E" position={[0, 1.45, -0.1]} />}
       {/* ghế */}
       <group position={[0, 0, 0.72]}>
         <mesh position={[0, 0.22, 0]} castShadow>
@@ -476,7 +476,7 @@ function Bot({ L, desk, slotX, selected, onSelect, P }: {
 }) {
   const t = botCityI18n.useT()
   const { bot, status } = desk.state
-  const color = bot.color && /^#[0-9a-f]{3,8}$/i.test(bot.color) ? bot.color : '#7C3AED'
+  const color = bot.color && /^#[0-9a-f]{3,8}$/i.test(bot.color) ? bot.color : '#8E5060'
   const root = useRef<THREE.Group>(null)
   const hips = useRef<THREE.Group>(null)
   const head = useRef<THREE.Group>(null)
@@ -601,7 +601,7 @@ function Bot({ L, desk, slotX, selected, onSelect, P }: {
     >
       <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.03, 0]} visible={false}>
         <ringGeometry args={[0.36, 0.44, 32, 1, 0, Math.PI * 1.6]} />
-        <meshBasicMaterial color={selected ? '#7c3aed' : '#a78bfa'} toneMapped={false} />
+        <meshBasicMaterial color={selected ? '#8E5060' : '#C9939E'} toneMapped={false} />
       </mesh>
       <group ref={hips} position={[0, 0.36, 0]}>
         {/* chân */}

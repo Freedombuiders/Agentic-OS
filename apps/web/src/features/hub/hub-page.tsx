@@ -8,6 +8,7 @@ import { useSystemSummary } from '@/lib/system-summary'
 import { hubI18n } from '@/i18n/hub'
 import { ArchitectureCard } from './architecture-card'
 import { FOUNDER } from './architecture-data'
+import { BluewindToday } from './bluewind-today' // [BW]
 import { OS_TEMPLATES, findTemplate } from './templates'
 import { TemplateGallery, TemplateSelect } from './templates-page'
 
@@ -90,6 +91,7 @@ export function HubPage() {
         <TemplateGallery />
       ) : (
         <>
+          {tpl.live && <BluewindToday />}
           <ArchitectureCard
             key={tpl.id}
             template={tpl}

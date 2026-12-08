@@ -3,7 +3,7 @@ import type { OsCategory } from '@/features/hub/os-template'
 
 export const hubI18n = createI18n({
   // Hub page
-  'hub.welcome': { en: 'Welcome back, Tony', vi: 'Chào mừng trở lại, Tony' },
+  'hub.welcome': { en: 'Good day, Bluewind', vi: 'Chào ngày mới, Bluewind' }, // [BW]
   'hub.tab.yourOs': { en: 'Your OS', vi: 'OS của bạn' },
   'hub.tab.templates': { en: 'Templates {count}', vi: 'Mẫu OS {count}' },
   'hub.allTemplates': { en: 'All templates', vi: 'Tất cả mẫu' },

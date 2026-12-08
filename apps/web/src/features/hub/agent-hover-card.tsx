@@ -49,7 +49,7 @@ export function AgentHoverCard({ agent, rect, live }: { agent: HoverAgent; rect:
     >
       <div className="flex items-start gap-2.5">
         {real ? (
-          <span className="flex size-8 flex-none items-center justify-center rounded-[8px] text-[13px] font-bold text-white" style={{ background: agent.color || '#7c3aed' }}>
+          <span className="flex size-8 flex-none items-center justify-center rounded-[8px] text-[13px] font-bold text-white" style={{ background: agent.color || '#8E5060' }}>
             {agent.name.charAt(0).toUpperCase()}
           </span>
         ) : (

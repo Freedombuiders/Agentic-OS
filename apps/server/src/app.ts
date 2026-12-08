@@ -37,6 +37,8 @@ import { missionControlRoutes } from './mission-control/routes.js';
 import { keToanRoutes } from './ke-toan/routes.js';
 import { thumbnailsRoutes } from './thumbnails/routes.js';
 import { businessRoutes } from './business/routes.js';
+import { commerceRoutes } from './commerce/routes.js'; // [BW] bán hàng đa kênh
+import { zaloOaRoutes } from './zalo-oa/routes.js'; // [BW] Zalo OA vào Chăm sóc
 import { contentRoutes, mcpLinkRoutes, mcpRoutes } from './mcp/routes.js';
 import { getDefaultBaseUrl } from './bots/service.js';
 import { genbotServerState } from './genbot/supervisor.js';
@@ -95,6 +97,8 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/marketing', marketingRoutes(deps.ctx));
     app.route('/api/products', productsRoutes(deps.ctx));
     app.route('/api/crm', crmRoutes(deps.ctx));
+    app.route('/api/commerce', commerceRoutes(deps.ctx)); // [BW]
+    app.route('/api/zalo-oa', zaloOaRoutes(deps.ctx)); // [BW]
     app.route('/api/memory', memoryRoutes(deps.ctx));
     app.route('/api/brain', brainRoutes(deps.ctx));
     app.route('/api/subscriptions', subscriptionsRoutes(deps.ctx));
@@ -216,8 +220,8 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
           frameUrl: null,
           reason:
             allowed === 'fixed'
-              ? `GenBot chỉ cho nhúng các địa chỉ đặt lúc khởi động, chưa có ${origin}. Mở AIOS bằng http://127.0.0.1:5273 hoặc thêm địa chỉ này vào OMB_EMBED_ORIGINS.`
-              : `GenBot chưa cho ${origin} nhúng. Mở AIOS bằng http://127.0.0.1:5273, hoặc thêm địa chỉ này ở GenBot › Cài đặt › Thiết bị › Nhúng.`,
+              ? `GenBot chỉ cho nhúng các địa chỉ đặt lúc khởi động, chưa có ${origin}. Mở AIOS bằng http://127.0.0.1:5373 hoặc thêm địa chỉ này vào OMB_EMBED_ORIGINS.`
+              : `GenBot chưa cho ${origin} nhúng. Mở AIOS bằng http://127.0.0.1:5373, hoặc thêm địa chỉ này ở GenBot › Cài đặt › Thiết bị › Nhúng.`,
         });
       }
     }

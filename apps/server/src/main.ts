@@ -27,9 +27,12 @@ const { flowFeature } = await import('./flow/feature.js');
 const { jarvisFeature } = await import('./jarvis/feature.js');
 const { connectionsFeature } = await import('./connections/feature.js');
 const { keToanFeature } = await import('./ke-toan/feature.js');
+const { commerceFeature } = await import('./commerce/channels.js'); // [BW]
+const { zaloOaFeature } = await import('./zalo-oa/service.js'); // [BW]
+const { bluewindFeature } = await import('./bluewind/seed.js'); // [BW]
 type Ctx = import('./context.js').ServerContext;
 
-const port = Number(process.env.AIOS_PORT) || 4480;
+const port = Number(process.env.AIOS_PORT) || 4580;
 const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
 const app = createApp({ ctx });
 // AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
@@ -54,6 +57,9 @@ features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
+features.push(commerceFeature); // [BW] đồng bộ đơn sàn 10 phút/lần
+features.push(zaloOaFeature); // [BW] Zalo OA: hỏi tin mới 20 giây/lần
+features.unshift(bluewindFeature); // [BW] chép tài liệu thương hiệu vào Kho trước khi Kho khởi động
 for (const f of features) {
   try {
     await f.start(ctx);

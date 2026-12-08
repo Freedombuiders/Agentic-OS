@@ -132,7 +132,7 @@ export function Avatar({ bot, size = 28 }: { bot: GenbotBot; size?: number }) {
   return (
     <span
       className="inline-flex flex-none items-center justify-center rounded-md font-bold text-white"
-      style={{ width: size, height: size, background: bot.color || '#7C3AED', fontSize: size * 0.4 }}
+      style={{ width: size, height: size, background: bot.color || '#8E5060', fontSize: size * 0.4 }}
     >
       {initials(bot.name)}
     </span>

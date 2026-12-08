@@ -42,7 +42,7 @@ const MAX_TEXT = 60_000;
 const RANK: Record<ToolClass, number> = { read: 0, write: 1, danger: 2 };
 
 export function loopbackBase(raw: string | undefined): string {
-  const fallback = `http://127.0.0.1:${process.env.AIOS_PORT || 4480}`;
+  const fallback = `http://127.0.0.1:${process.env.AIOS_PORT || 4580}`;
   if (!raw) return fallback;
   try {
     const u = new URL(raw);

@@ -157,8 +157,13 @@ describe('knowledge và withCatalog', () => {
     expect(small.chars).toBeLessThanOrEqual(100);
   });
 
-  it('danh mục rỗng', () => {
-    expect(buildKnowledge(ctx)).toEqual({ text: '', count: 0, chars: 0, truncated: false });
+  // [BW] Seed mặc định có German Trainer đang bán: bot Zalo tư vấn được ngay sau khi cài.
+  it('danh mục mặc định: German Trainer đang bán', () => {
+    const k = buildKnowledge(ctx);
+    expect(k.count).toBe(1);
+    expect(k.text).toContain('German Trainer');
+    expect(k.text).toContain('699.000đ');
+    expect(k.text).toContain('khoảng 4 cm');
   });
 
   it('withCatalog', () => {

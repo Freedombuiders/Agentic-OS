@@ -11,6 +11,8 @@ export interface AdminRule {
 }
 
 export const ADMIN_ONLY: AdminRule[] = [
+  { methods: 'WRITE', pattern: /^\/api\/commerce\/(channels\/[^/]+$|demo$)/, why: '[BW] Kênh bán: lưu/xoá khoá API sàn; nạp/xoá dữ liệu mẫu.' },
+  { methods: 'WRITE', pattern: /^\/api\/zalo-oa\/config$/, why: '[BW] Zalo OA: lưu/xoá khoá và token OA.' },
   { methods: 'ALL', pattern: /^\/api\/connections(\/|$)/, why: 'Kết nối dịch vụ: lưu/đọc khoá API, token, đăng nhập dịch vụ.' },
   { methods: 'ALL', pattern: /^\/api\/composio(\/|$)/, why: 'Composio: khoá API và tài khoản mạng xã hội đã nối.' },
   { methods: 'ALL', pattern: /^\/api\/(ke-toan|accounting)(\/|$)/, why: 'Phòng Kế toán: sổ thu chi, công nợ, tiền.' },

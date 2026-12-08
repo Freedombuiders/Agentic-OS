@@ -27,6 +27,14 @@ export interface SendOpts { quote?: ZaloQuote; mentions?: ZaloMention[]; urgency
 
 export type ActionResult = { ok: true } | { ok: false; code: ZaloSendCode; message: string };
 
+/** [BW] Zalo Official Account: tài khoản id "oa:<oa_id>" đi qua API chính thức (zalo-oa/service.ts), không qua zca-js. */
+export interface OaBridge {
+  send(accountId: string, threadId: number, text: string, attachment?: SendAttachment | SendAttachment[]): Promise<SendResult>;
+  lookupProfile(accountId: string, peerId: string): Promise<ThreadProfile | null>;
+  connection(accountId: string): ZaloConnection;
+}
+export const isOaAccount = (id: string) => id.startsWith('oa:');
+
 export type SendResult =
   | { ok: true; extId: string; sentAt: string; /** Gửi nhiều ảnh một lượt: id Zalo của từng ảnh, theo thứ tự. */ extIds?: string[] }
   | { ok: false; code: ZaloSendCode; message: string };
@@ -275,7 +283,16 @@ export class ZaloManager {
   // ---------- gửi ----------
 
   /** attachment là mảng: gửi nhiều ảnh trong MỘT tin (Zalo gom thành một khối ảnh), tính 1 tin vào hạn mức. */
+  private oa: OaBridge | null = null;
+  /** [BW] Nối cầu Zalo OA (gọi một lần khi bật tính năng zalo-oa). */
+  setOaBridge(b: OaBridge | null): void { this.oa = b; }
+
   async send(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment | SendAttachment[], opts: SendOpts = {}): Promise<SendResult> {
+    if (isOaAccount(accountId)) { // [BW]
+      if (!this.oa) return { ok: false, code: 'NOT_CONNECTED', message: 'Zalo OA chưa bật.' };
+      if (opts.sticker) return { ok: false, code: 'ERROR', message: 'Zalo OA chưa gửi được sticker từ AIOS.' };
+      return this.oa.send(accountId, threadId, text, attachment);
+    }
     const l = this.liveOf(accountId);
     const run = l.chain.then(() => this.doSend(accountId, threadId, text, actor, attachment, opts));
     l.chain = run.catch(() => undefined);
@@ -354,6 +371,7 @@ export class ZaloManager {
    * chưa kết nối, khoá/tắt gửi hoặc khách đã từ chối. Trả true nếu đã gửi được.
    */
   async typing(accountId: string, threadId: number): Promise<boolean> {
+    if (isOaAccount(accountId)) return false; // [BW] OA không có "đang soạn"
     try {
       const l = this.liveOf(accountId);
       if (!l.api?.sendTypingEvent || l.connection !== 'connected') return false;
@@ -425,7 +443,7 @@ export class ZaloManager {
         phone: r.phone ?? null,
         unread: (this.ctx.db.prepare('SELECT COALESCE(SUM(c.unread),0) AS n FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=?').get(r.id) as { n: number }).n,
         needReply: (this.ctx.db.prepare("SELECT COUNT(*) AS n FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=? AND c.status='reply'").get(r.id) as { n: number }).n,
-        connection: l?.connection ?? (saved ? 'connecting' : 'need-login'),
+        connection: isOaAccount(r.id) ? (this.oa?.connection(r.id) ?? 'disconnected') : (l?.connection ?? (saved ? 'connecting' : 'need-login')), // [BW]
         sendEnabled: !!r.send_enabled,
         lockedReason: r.locked_reason,
         warmupWeek: warmupWeek(r, now),
@@ -759,6 +777,7 @@ export class ZaloManager {
 
   /** Lấy tên/ảnh (DM: + SĐT; nhóm: + số thành viên). Best effort, không ném lỗi. */
   async lookupProfile(accountId: string, peerId: string, kind: 'dm' | 'group' = 'dm'): Promise<ThreadProfile | null> {
+    if (isOaAccount(accountId)) return this.oa ? this.oa.lookupProfile(accountId, peerId).catch(() => null) : null; // [BW]
     try {
       if (kind === 'group') return (await this.groupInfo(accountId, [peerId]))[peerId] ?? null;
       const api = this.live.get(accountId)?.api;

@@ -1,3 +1,7 @@
+> **Bluewind Agentic OS** · bản riêng cho thương hiệu giày nữ Bluewind, dựng từ Founder Agentic OS.
+> Chạy `npm install && npm run dev` → web http://localhost:5373, server :4580. Phần riêng của Bluewind (bán hàng đa kênh, tồn kho theo size,
+> Zalo OA, Brand Guard, tài liệu thương hiệu, giao diện): xem [docs/BLUEWIND.md](docs/BLUEWIND.md). Phần dưới là README gốc của Founder.
+
 <p align="center">
   <img src="docs/assets/agentic-os-banner.jpg" alt="Founder Agentic OS: hệ điều hành nơi con người và AI Agents cùng làm việc" width="100%">
 </p>

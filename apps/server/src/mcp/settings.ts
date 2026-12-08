@@ -32,6 +32,6 @@ export const autoRegister = (ctx: ServerContext) => getSetting(ctx, K_AUTO) !== 
 export const learnFolder = (ctx: ServerContext) => getSetting(ctx, 'learn.folder').trim();
 
 export function mcpUrl(): string {
-  const port = Number(process.env.AIOS_PORT) || 4480;
+  const port = Number(process.env.AIOS_PORT) || 4580;
   return `http://127.0.0.1:${port}/api/mcp`;
 }

@@ -210,7 +210,7 @@ export function JarvisCallScreen({ callSrc, emptyText, dragging }: { callSrc: st
             <path d="M 200 6 A 194 194 0 0 1 258 15" fill="none" stroke="rgba(103,232,249,0.75)" strokeWidth="2" strokeLinecap="round" />
             <path d="M 200 394 A 194 194 0 0 1 142 385" fill="none" stroke="rgba(168,85,247,0.7)" strokeWidth="2" strokeLinecap="round" />
             <circle cx="258" cy="15" r="2.5" fill="#67e8f9" />
-            <circle cx="142" cy="385" r="2.5" fill="#c084fc" />
+            <circle cx="142" cy="385" r="2.5" fill="#E7BEC5" />
           </svg>
           <svg aria-hidden viewBox="0 0 400 400" className="jarvis-spin-rev pointer-events-none absolute -inset-1 size-[calc(100%+0.5rem)] opacity-35">
             <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(56,189,248,0.2)" strokeWidth="1" strokeDasharray="24 14 4 14" />

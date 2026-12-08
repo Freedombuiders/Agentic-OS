@@ -100,12 +100,12 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
               <NavLink to="/">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-violet-500 to-violet-700 text-[13px] font-extrabold tracking-tight text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)]">
-                  FO
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-br from-bw-rose via-violet-700 to-bw-wine font-display text-[15px] font-semibold tracking-tight text-[#FFF7F5] italic shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22),0_4px_12px_-4px_rgb(91_43_51/0.5)]">
+                  Bw
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold text-foreground">Founder OS</span>
-                  <span className="truncate text-xs text-muted-foreground">Tony Hoang</span>
+                  <span className="truncate font-display text-[17px] font-semibold tracking-[-0.01em] text-foreground">Bluewind</span>
+                  <span className="truncate text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Agentic OS</span>
                 </div>
               </NavLink>
             </SidebarMenuButton>

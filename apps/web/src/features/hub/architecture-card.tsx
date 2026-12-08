@@ -577,8 +577,8 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           <div className="absolute top-0 left-0 flex items-start justify-between gap-6 px-6 pt-7" style={{ width: W, height: TITLE_H }}>
             <h3 className="max-w-[1000px] text-[46px] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{headline}</h3>
             <div className="flex flex-none items-center gap-2 pt-1 text-[13px] font-semibold text-muted-foreground">
-              <span className="flex size-6 items-center justify-center rounded-[7px] bg-violet-600 text-[10px] font-bold text-white">FO</span>
-              Founder Agentic OS
+              <span className="flex size-6 items-center justify-center rounded-[7px] bg-violet-800 font-display text-[11px] font-semibold italic text-white">Bw</span>
+              Bluewind Agentic OS
             </div>
           </div>
           <div className="absolute left-0" style={{ top: TITLE_H, width: W, height: lay.H }}>
@@ -685,7 +685,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                           onDoubleClick={(e) => e.stopPropagation()}
                           className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] bg-inner px-1.5 py-[3px] text-left ring-violet-500 transition-shadow hover:ring-1"
                         >
-                          <span className="flex size-[15px] flex-none items-center justify-center rounded-[5px] text-[8px] font-bold text-white" style={{ background: a.color || '#7c3aed' }}>{a.name.charAt(0).toUpperCase()}</span>
+                          <span className="flex size-[15px] flex-none items-center justify-center rounded-[5px] text-[8px] font-bold text-white" style={{ background: a.color || '#8E5060' }}>{a.name.charAt(0).toUpperCase()}</span>
                           <div className="min-w-0 leading-[1.2]">
                             <div className="flex items-center gap-1 text-[11px] font-bold">
                               <span className="truncate">{a.name}</span>

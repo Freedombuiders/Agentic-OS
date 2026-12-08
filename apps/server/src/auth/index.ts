@@ -26,6 +26,8 @@ export const RECHECK_MS = 5 * 60_000;
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MCP = /^\/api\/mcp(\/|$)/;
+/** [BW] Webhook Zalo OA: máy chủ Zalo gọi vào, không có phiên đăng nhập; route tự kiểm chữ ký X-ZEvent-Signature. */
+const PUBLIC_WEBHOOK = (method: string, path: string) => method === 'POST' && path === '/api/zalo-oa/webhook';
 
 export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;
@@ -122,7 +124,7 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Chống CSRF: yêu cầu ghi dưới /api/* (trừ /api/mcp, có luật riêng) phải đến từ chính trang AIOS. */
   const originCheck: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
-    if (!path.startsWith('/api/') || SAFE.has(c.req.method) || MCP.test(path)) return next();
+    if (!path.startsWith('/api/') || SAFE.has(c.req.method) || MCP.test(path) || PUBLIC_WEBHOOK(c.req.method, path)) return next();
     const origin = c.req.header('origin');
     const local = c.get('localDirect') ?? isLocalDirect(c, full);
     let ok: boolean;
@@ -135,7 +137,7 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Xác định người gọi cho /api/* (bỏ /api/health, /api/auth/*, /api/mcp) rồi áp luật vai trò. */
   const guard: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
-    if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path)) return next();
+    if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path) || PUBLIC_WEBHOOK(c.req.method, path)) return next();
     const r = await resolve(c);
     if (!r.ok) return unauthorized(c, r);
     c.set('principal', r.principal);

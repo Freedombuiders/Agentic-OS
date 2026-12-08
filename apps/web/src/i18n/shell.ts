@@ -44,6 +44,13 @@ export const shellI18n = createI18n({
   'nav.crm.io': { en: 'Import / Export', vi: 'Nhập / Xuất' },
   'nav.crm.settings': { en: 'Settings', vi: 'Cài đặt' },
   'nav.products': { en: 'Products', vi: 'Sản phẩm' },
+  // [BW] Bán hàng đa kênh + Brand Guard
+  'nav.sales': { en: 'Omnichannel sales', vi: 'Bán hàng đa kênh' },
+  'nav.sales.overview': { en: 'Overview', vi: 'Tổng quan' },
+  'nav.sales.orders': { en: 'Orders', vi: 'Đơn hàng' },
+  'nav.sales.inventory': { en: 'Stock by size', vi: 'Tồn kho theo size' },
+  'nav.sales.channels': { en: 'Channels', vi: 'Kênh bán' },
+  'nav.brandGuard': { en: 'Brand Guard', vi: 'Brand Guard' },
   'nav.content': { en: 'Content', vi: 'Nội dung' },
   'nav.content.dream100': { en: 'Dream 100', vi: 'Dream 100' },
   'nav.content.formats': { en: 'Formats', vi: 'Định dạng' },

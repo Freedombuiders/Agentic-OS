@@ -22,7 +22,7 @@ function loadLocale(): Locale {
   } catch {
     // Bỏ qua khi trình duyệt chặn localStorage.
   }
-  return 'en'
+  return 'vi' // [BW] đội Bluewind dùng tiếng Việt mặc định
 }
 
 function applyLocale(locale: Locale) {

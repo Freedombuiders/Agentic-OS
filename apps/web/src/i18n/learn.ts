@@ -263,7 +263,7 @@ export const thumbnailsI18n = createI18n({
   'lib.preview': { en: 'Thumbnail preview', vi: 'Xem thumbnail' },
   'tpl.note': { en: 'Each version follows one template: layout, face size, lighting, text hierarchy. Face, text and illustration are always fresh. If none is picked, the bot chooses by desire loop.', vi: 'Mỗi bản bám một khuôn: bố cục, cỡ mặt, ánh sáng, thứ bậc chữ. Mặt, chữ, hình minh họa luôn làm mới. Không chọn thì bot tự chọn theo vòng mong muốn.' },
   'tpl.sample': { en: 'Template', vi: 'Mẫu' },
-  'tpl.approved': { en: 'Approved version', vi: 'Bản Tony đã duyệt' },
+  'tpl.approved': { en: 'Approved version', vi: 'Bản chủ đã duyệt' }, // [BW]
   'tpl.loading': { en: 'Loading templates…', vi: 'Đang tải khuôn…' },
   'panel.noTemplates': { en: 'The bot picks 4–6 templates that fit the video promise', vi: 'Bot tự chọn 4–6 khuôn hợp lời hứa video' },
   'panel.remove': { en: 'Remove', vi: 'Bỏ' },

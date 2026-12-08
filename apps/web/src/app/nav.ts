@@ -24,6 +24,8 @@ import {
   Plug,
   Send,
   ShieldCheck,
+  ShieldAlert,
+  ShoppingBag,
   SlidersHorizontal,
   Target,
 } from 'lucide-react'
@@ -77,6 +79,43 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: 'Sales',
+    labelKey: 'nav.group.sales',
+    items: [
+      // [BW] Đơn mọi sàn + tồn kho theo size. to = /sales; mục con theo ?tab=.
+      {
+        title: 'Omnichannel sales',
+        titleKey: 'nav.sales',
+        to: '/sales',
+        icon: ShoppingBag,
+        children: [
+          { title: 'Overview', titleKey: 'nav.sales.overview', to: '/sales' },
+          { title: 'Orders', titleKey: 'nav.sales.orders', to: '/sales?tab=orders' },
+          { title: 'Stock by size', titleKey: 'nav.sales.inventory', to: '/sales?tab=inventory' },
+          { title: 'Channels', titleKey: 'nav.sales.channels', to: '/sales?tab=channels' },
+        ],
+      },
+      { title: 'Zalo Care', titleKey: 'nav.zaloCare', to: '/care', icon: MessageCircle, badge: 'zalo' },
+      {
+        title: 'CRM',
+        titleKey: 'nav.crm',
+        to: '/crm',
+        icon: Target,
+        children: [
+          { title: 'Overview', titleKey: 'nav.crm.overview', to: crmHref('overview') },
+          { title: 'Customers', titleKey: 'nav.crm.customers', to: crmHref('customers') },
+          { title: 'Companies', titleKey: 'nav.crm.companies', to: crmHref('companies') },
+          { title: 'Pipeline', titleKey: 'nav.crm.pipeline', to: crmHref('pipeline') },
+          { title: 'To-dos', titleKey: 'nav.crm.todos', to: crmHref('tasks') },
+          { title: 'Contracts & payments', titleKey: 'nav.crm.contracts', to: crmHref('contracts') },
+          { title: 'Import / Export', titleKey: 'nav.crm.io', to: crmHref('import-export') },
+          { title: 'Settings', titleKey: 'nav.crm.settings', to: crmHref('settings') },
+        ],
+      },
+      { title: 'Products', titleKey: 'nav.products', to: '/products', icon: Package },
+    ],
+  },
+  {
     label: 'Work',
     labelKey: 'nav.group.work',
     items: [
@@ -120,6 +159,7 @@ export const NAV: NavGroup[] = [
         ],
       },
       { title: 'AI Thumbnail Studio', titleKey: 'nav.thumbnails', to: '/thumbnails', icon: Image },
+      { title: 'Brand Guard', titleKey: 'nav.brandGuard', to: '/brand-guard', icon: ShieldAlert }, // [BW] luật cứng R1–R7
       { title: 'Ads', titleKey: 'nav.ads', to: '/marketing/ads', icon: BadgeDollarSign },
       {
         title: 'Brand setup',
@@ -133,30 +173,6 @@ export const NAV: NavGroup[] = [
           { title: 'Brain sources', titleKey: 'nav.brandSetup.brain', to: '/marketing/setup?tab=brain' },
         ],
       },
-    ],
-  },
-  {
-    label: 'Sales',
-    labelKey: 'nav.group.sales',
-    items: [
-      { title: 'Zalo Care', titleKey: 'nav.zaloCare', to: '/care', icon: MessageCircle, badge: 'zalo' },
-      {
-        title: 'CRM',
-        titleKey: 'nav.crm',
-        to: '/crm',
-        icon: Target,
-        children: [
-          { title: 'Overview', titleKey: 'nav.crm.overview', to: crmHref('overview') },
-          { title: 'Customers', titleKey: 'nav.crm.customers', to: crmHref('customers') },
-          { title: 'Companies', titleKey: 'nav.crm.companies', to: crmHref('companies') },
-          { title: 'Pipeline', titleKey: 'nav.crm.pipeline', to: crmHref('pipeline') },
-          { title: 'To-dos', titleKey: 'nav.crm.todos', to: crmHref('tasks') },
-          { title: 'Contracts & payments', titleKey: 'nav.crm.contracts', to: crmHref('contracts') },
-          { title: 'Import / Export', titleKey: 'nav.crm.io', to: crmHref('import-export') },
-          { title: 'Settings', titleKey: 'nav.crm.settings', to: crmHref('settings') },
-        ],
-      },
-      { title: 'Products', titleKey: 'nav.products', to: '/products', icon: Package },
     ],
   },
   {

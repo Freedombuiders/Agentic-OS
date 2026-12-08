@@ -11,6 +11,8 @@ import { ThumbnailsPage } from '@/features/thumbnails/thumbnails-page'
 import { MissionControlPage } from '@/features/mission-control/mission-control-page'
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
+import { SalesPage } from '@/features/commerce/sales-page' // [BW]
+import { BrandGuardPage } from '@/features/bluewind/brand-guard-page' // [BW]
 import { BrainPage } from '@/features/brain/brain-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
@@ -72,6 +74,8 @@ export const router = createBrowserRouter([
       { path: 'jarvis', element: <JarvisPage /> },
       { path: 'care', element: <CareInboxPage /> },
       { path: 'crm', element: <CrmPage /> },
+      { path: 'sales', element: <SalesPage /> },
+      { path: 'brand-guard', element: <BrandGuardPage /> },
       { path: 'zalo-tools', element: <ZaloToolsRedirect /> },
       { path: 'customers', element: <Navigate to="/crm?tab=customers" replace /> },
       { path: 'growth', element: <Navigate to="/crm" replace /> },

@@ -1,4 +1,4 @@
-// Founder Agentic OS architecture diagram. Departments / mock agents / platforms / servers live here.
+// Bluewind Agentic OS architecture diagram (gốc: Founder Agentic OS). Departments / mock agents / platforms / servers live here.
 // Real GenBot bots are mapped onto departments by assignDept(); mock agents fill each department up ("Sample").
 import { BRAIN_AREAS } from '@aios/shared'
 import type { GenbotBot } from '@/features/genbot/bots-api'
@@ -6,12 +6,12 @@ import type { OsTemplate } from './os-template'
 
 export type DeptId = 'sales' | 'marketing' | 'ads' | 'finance' | 'ops' | 'ceo'
 
-export const PLATFORMS = ['zalo', 'facebook', 'messenger', 'tiktok', 'shopee', 'lazada', 'youtube', 'insta', 'gads', 'meta', 'gmail', 'sheet', 'misa', 'kiotviet', 'ghn', 'momo']
+export const PLATFORMS = ['zalo', 'tiktok', 'shopee', 'lazada', 'facebook', 'messenger', 'insta', 'youtube', 'meta', 'gads', 'gmail', 'sheet', 'misa', 'ghn', 'momo', 'kiotviet']
 
-export const SYSTEM_OF_RECORD = ['zalo', 'sheet', 'misa', 'shopee', 'kiotviet', 'ghn']
+export const SYSTEM_OF_RECORD = ['tiktok', 'shopee', 'lazada', 'zalo', 'ghn', 'sheet']
 export const OWNER_INPUT = ['zalo', 'tg', 'gmail', 'facebook', 'user']
 export const KNOWLEDGE_PATHS = ['/customers', '/products', '/pricing', '/scripts', '/brand', '/orders', '/reports', '/sop']
-export const CENTER_APPS = ['zalo', 'meta', 'misa', 'shopee']
+export const CENTER_APPS = ['zalo', 'tiktok', 'shopee', 'lazada']
 
 // SQL half of the DATA column. Row counts are sample numbers.
 export const SQL_DB = {
@@ -19,12 +19,12 @@ export const SQL_DB = {
   file: 'aios.db',
   stat: 'SQLite',
   tables: [
-    { name: 'customers', n: '1,284' },
-    { name: 'orders', n: '3,906' },
-    { name: 'conversations', n: '8,412' },
-    { name: 'content', n: '642' },
-    { name: 'ledger', n: '5,230' },
-    { name: 'agent_tasks', n: '977' },
+    { name: 'crm_contacts', n: '—' },
+    { name: 'com_orders', n: '—' },
+    { name: 'com_skus', n: '12' },
+    { name: 'zalo_messages', n: '—' },
+    { name: 'content', n: '—' },
+    { name: 'agent_tasks', n: '—' },
   ],
 }
 export const BRAIN_LABEL = 'Brain · Obsidian vault'
@@ -47,82 +47,82 @@ export const SERVERS = [
 export type MockAgent = { name: string; nameVi?: string; desc: string; descVi?: string; icons: [string, string] }
 export type Dept = { id: DeptId; title: string; vi: string; tagline: string; taglineVi?: string; mock: MockAgent[] }
 
+// [BW] Đội Wind của Bluewind (12 agent) chia vào 6 phòng; bot GenBot thật được xếp lên trước.
 export const DEPTS: Dept[] = [
   {
-    id: 'sales', title: 'Sales & Zalo Care', vi: 'Kinh doanh & CSKH',
-    tagline: 'Answers customers on Zalo and closes orders',
-    taglineVi: 'Trả lời khách hàng trên Zalo và chốt đơn tự động',
+    id: 'sales', title: 'Sales & Customer Care', vi: 'Bán hàng & CSKH',
+    tagline: 'Zalo OA + personal Zalo, size advice, closing orders',
+    taglineVi: 'Zalo OA + Zalo cá nhân, tư vấn size, chốt đơn',
     mock: [
-      { name: 'Order Confirmer', nameVi: 'Xác nhận đơn hàng', desc: 'Confirms address, size and price by Zalo', descVi: 'Xác nhận địa chỉ, size và giá qua Zalo', icons: ['zalo', 'cart'] },
-      { name: 'COD Follow-up', nameVi: 'Nhắc đơn COD', desc: 'Calls back unconfirmed COD orders', descVi: 'Gọi xác nhận các đơn COD chưa phản hồi', icons: ['zalo', 'ghn'] },
-      { name: 'Lead Qualifier', nameVi: 'Lọc khách tiềm năng', desc: 'Scores new leads hot, warm or cold', descVi: 'Chấm điểm lead mới: nóng, ấm hay lạnh', icons: ['messenger', 'sheet'] },
-      { name: 'Review Replier', nameVi: 'Trả lời đánh giá', desc: 'Replies to reviews in your tone', descVi: 'Trả lời đánh giá đúng giọng điệu thương hiệu', icons: ['shopee', 'star'] },
-      { name: 'Upsell Suggester', nameVi: 'Gợi ý mua thêm', desc: 'Suggests a combo before checkout', descVi: 'Đề xuất combo phù hợp trước khi chốt đơn', icons: ['zalo', 'spark'] },
-      { name: 'Re-engage Sender', nameVi: 'Chăm lại khách cũ', desc: 'Wakes up customers silent for 30 days', descVi: 'Nhắn gợi nhớ khách im lặng quá 30 ngày', icons: ['zalo', 'user'] },
+      { name: 'Wind Care', nameVi: 'Wind Care', desc: 'Answers Zalo/Messenger, Fit Guarantee size advice', descVi: 'CSKH Zalo/Messenger, tư vấn size Fit Guarantee', icons: ['zalo', 'messenger'] },
+      { name: 'Wind Live', nameVi: 'Wind Live', desc: 'Livestream scripts and schedule', descVi: 'Kịch bản & lịch livestream TikTok/Shopee', icons: ['tiktok', 'shopee'] },
+      { name: 'Wind Affiliate', nameVi: 'Wind Affiliate', desc: 'Finds KOCs, sends briefs, checks captions', descVi: 'Tìm KOC, gửi brief, kiểm caption trước khi đăng', icons: ['tiktok', 'user'] },
+      { name: 'COD Confirmer', nameVi: 'Xác nhận đơn COD', desc: 'Confirms size, colour, address before shipping', descVi: 'Xác nhận size, màu, địa chỉ trước khi giao', icons: ['zalo', 'cart'] },
+      { name: 'Review Replier', nameVi: 'Trả lời đánh giá sàn', desc: 'Replies to Shopee/TikTok reviews on-brand', descVi: 'Trả lời đánh giá Shopee/TikTok đúng giọng Bluewind', icons: ['shopee', 'star'] },
+      { name: 'Re-engage Sender', nameVi: 'Chăm lại khách cũ', desc: 'Saves size, suggests the next pair', descVi: 'Lưu size đã mua, gợi ý đôi tiếp theo', icons: ['zalo', 'user'] },
     ],
   },
   {
-    id: 'marketing', title: 'Marketing & Content', vi: 'Marketing & Nội dung',
-    tagline: 'TikTok, Facebook, YouTube content and video',
-    taglineVi: 'Sản xuất nội dung & video cho TikTok, Facebook, YouTube',
+    id: 'marketing', title: 'Content & Video', vi: 'Nội dung & Video',
+    tagline: '5 pillars, 40–60s videos, Brand Guard before posting',
+    taglineVi: '5 trụ nội dung, video 40–60s, Brand Guard trước khi đăng',
     mock: [
-      { name: 'Dream 100 Watcher', nameVi: 'Theo dõi Dream 100', desc: 'Tracks top creators in your niche', descVi: 'Theo dõi các nhà sáng tạo hàng đầu trong ngành', icons: ['tiktok', 'trend'] },
-      { name: 'Livestream Script Writer', nameVi: 'Viết kịch bản live', desc: 'Writes a run-of-show for each live', descVi: 'Soạn khung kịch bản chi tiết cho từng phiên live', icons: ['tiktok', 'doc'] },
-      { name: 'Caption Cutter', nameVi: 'Cắt clip & phụ đề', desc: 'Captions and cuts for Reels and Shorts', descVi: 'Cắt ghép và chèn phụ đề cho Reels, Shorts', icons: ['capcut', 'youtube'] },
-      { name: 'Post Scheduler', nameVi: 'Lên lịch đăng bài', desc: 'Queues posts on Facebook and Instagram', descVi: 'Xếp lịch đăng bài trên Facebook và Instagram', icons: ['facebook', 'insta'] },
-      { name: 'Hook Writer', nameVi: 'Viết câu mở đầu', desc: 'Writes 10 hooks per idea', descVi: 'Viết 10 hook thu hút cho mỗi ý tưởng', icons: ['tiktok', 'spark'] },
-      { name: 'Comment Replier', nameVi: 'Trả lời bình luận', desc: 'Answers comments with the right link', descVi: 'Trả lời bình luận kèm đúng đường dẫn sản phẩm', icons: ['facebook', 'messenger'] },
+      { name: 'Wind Radar', nameVi: 'Wind Radar', desc: 'Scans Dream 100, scores winning videos daily', descVi: 'Quét Dream 100, chấm video win mỗi sáng', icons: ['tiktok', 'trend'] },
+      { name: 'Wind Script', nameVi: 'Wind Script', desc: '5-scene scripts on the 5 pillars', descVi: 'Kịch bản 5 cảnh theo 5 trụ nội dung', icons: ['doc', 'spark'] },
+      { name: 'Wind Studio', nameVi: 'Wind Studio', desc: '7-block prompts with product lock, renders', descVi: 'Prompt 7 khối khoá sản phẩm, render, nối final', icons: ['film', 'youtube'] },
+      { name: 'Wind QC', nameVi: 'Wind QC', desc: '3-layer QC: product, captions, audio', descVi: 'Kiểm 3 lớp: sản phẩm, phụ đề, âm thanh', icons: ['tick', 'film'] },
+      { name: 'Wind Brain', nameVi: 'Wind Brain', desc: 'Brand Guard: blocks R1–R7 violations', descVi: 'Brand Guard: chặn vi phạm quy tắc R1–R7', icons: ['doc', 'alert'] },
+      { name: 'Hook Writer', nameVi: 'Viết hook tôn dáng', desc: '10 hooks per idea, no body-shaming', descVi: '10 hook mỗi ý tưởng, không body-shaming', icons: ['tiktok', 'spark'] },
     ],
   },
   {
     id: 'ads', title: 'Ads', vi: 'Quảng cáo',
-    tagline: 'Meta, TikTok and Google ads, watched daily',
-    taglineVi: 'Theo dõi quảng cáo Meta, TikTok và Google hằng ngày',
+    tagline: 'TikTok, Meta, Shopee ads, watched every 2 hours',
+    taglineVi: 'TikTok, Meta, Shopee Ads, theo dõi mỗi 2 giờ',
     mock: [
-      { name: 'Meta Launcher', nameVi: 'Chạy quảng cáo Meta', desc: 'Builds Facebook and Instagram campaigns', descVi: 'Tạo chiến dịch quảng cáo Facebook & Instagram', icons: ['meta', 'insta'] },
-      { name: 'TikTok Ads Pusher', nameVi: 'Đẩy TikTok Spark Ads', desc: 'Boosts winning posts as Spark Ads', descVi: 'Đẩy các video hiệu quả thành Spark Ads', icons: ['tiktok', 'spark'] },
-      { name: 'Search Ads Writer', nameVi: 'Viết Google Ads', desc: 'Google Ads copy and keywords', descVi: 'Viết mẫu quảng cáo và bộ từ khoá Google Ads', icons: ['gads', 'doc'] },
-      { name: 'Budget Guard', nameVi: 'Gác ngân sách', desc: 'Pauses ads that burn spend', descVi: 'Tự động tạm dừng quảng cáo đốt tiền không ra đơn', icons: ['pause', 'meta'] },
-      { name: 'Creative Rotator', nameVi: 'Xoay vòng nội dung', desc: 'Swaps tired creatives for fresh ones', descVi: 'Thay thế mẫu quảng cáo bão hoà bằng mẫu mới', icons: ['meta', 'film'] },
-      { name: 'ROAS Reporter', nameVi: 'Báo cáo ROAS', desc: 'Daily ROAS per channel to Sheets', descVi: 'Cập nhật ROAS từng kênh vào Google Sheets mỗi ngày', icons: ['gads', 'sheet'] },
+      { name: 'Wind Ads', nameVi: 'Wind Ads', desc: 'Launches camps, tests creatives, scales winners', descVi: 'Lên camp, test creative, scale mẫu thắng', icons: ['tiktok', 'meta'] },
+      { name: 'Spark Ads Pusher', nameVi: 'Đẩy Spark Ads', desc: 'Boosts Before/After winners', descVi: 'Đẩy video Before/After hiệu quả thành Spark Ads', icons: ['tiktok', 'spark'] },
+      { name: 'Shopee Ads Bidder', nameVi: 'Đấu giá Shopee Ads', desc: 'Keyword bids for German Trainer', descVi: 'Đặt giá từ khoá cho German Trainer', icons: ['shopee', 'bars'] },
+      { name: 'Budget Guard', nameVi: 'Gác ngân sách', desc: 'Pauses ads that burn spend', descVi: 'Tạm dừng quảng cáo đốt tiền không ra đơn', icons: ['pause', 'meta'] },
+      { name: 'Creative Rotator', nameVi: 'Xoay vòng creative', desc: 'Swaps tired creatives', descVi: 'Thay creative bão hoà bằng mẫu mới', icons: ['meta', 'film'] },
+      { name: 'ROAS Reporter', nameVi: 'Báo cáo ROAS', desc: 'Daily ROAS per channel', descVi: 'ROAS từng kênh mỗi ngày', icons: ['gads', 'sheet'] },
     ],
   },
   {
     id: 'finance', title: 'Finance & Accounting', vi: 'Kế toán & Tài chính',
-    tagline: 'Debts, cash in and out, invoices and tax',
-    taglineVi: 'Công nợ, dòng tiền thu chi, hoá đơn và thuế',
+    tagline: 'Marketplace payouts, COD, cash in and out, tax',
+    taglineVi: 'Đối soát sàn, tiền COD, thu chi, thuế',
     mock: [
-      { name: 'Invoice Matcher', nameVi: 'Đối chiếu hoá đơn', desc: 'Matches invoices to payments in MISA', descVi: 'Khớp hoá đơn với giao dịch thanh toán trên MISA', icons: ['misa', 'doc'] },
-      { name: 'Debt Reminder', nameVi: 'Nhắc công nợ', desc: 'Nudges customers with overdue debt', descVi: 'Nhắn nhắc khéo khách có công nợ quá hạn', icons: ['zalo', 'alert'] },
-      { name: 'Cash Logger', nameVi: 'Ghi sổ thu chi', desc: 'Logs MoMo and bank transfers daily', descVi: 'Ghi nhận giao dịch MoMo và chuyển khoản mỗi ngày', icons: ['momo', 'sheet'] },
-      { name: 'VAT Prep', nameVi: 'Chuẩn bị thuế GTGT', desc: 'Prepares monthly tax figures', descVi: 'Tổng hợp số liệu kê khai thuế hàng tháng', icons: ['misa', 'bars'] },
-      { name: 'Expense Sorter', nameVi: 'Phân loại chi phí', desc: 'Sorts receipts into categories', descVi: 'Phân loại chứng từ chi phí theo từng hạng mục', icons: ['gmail', 'doc'] },
-      { name: 'Payout Checker', nameVi: 'Kiểm tra đối soát sàn', desc: 'Checks Shopee and Lazada payouts', descVi: 'Đối soát tiền về từ Shopee và Lazada', icons: ['shopee', 'lazada'] },
+      { name: 'Payout Checker', nameVi: 'Đối soát tiền sàn', desc: 'Checks TikTok Shop, Shopee, Lazada payouts', descVi: 'Đối soát tiền về từ TikTok Shop, Shopee, Lazada', icons: ['shopee', 'lazada'] },
+      { name: 'COD Reconciler', nameVi: 'Đối soát COD', desc: 'Matches COD with carrier statements', descVi: 'Khớp tiền COD với bảng kê đơn vị vận chuyển', icons: ['ghn', 'sheet'] },
+      { name: 'Cash Logger', nameVi: 'Ghi sổ thu chi', desc: 'Logs MoMo and bank transfers daily', descVi: 'Ghi giao dịch MoMo và chuyển khoản mỗi ngày', icons: ['momo', 'sheet'] },
+      { name: 'Margin Watcher', nameVi: 'Theo dõi biên lãi', desc: 'Margin per pair after fees and ads', descVi: 'Lãi mỗi đôi sau phí sàn và quảng cáo', icons: ['bars', 'trend'] },
+      { name: 'VAT Prep', nameVi: 'Chuẩn bị thuế', desc: 'Prepares monthly tax figures', descVi: 'Tổng hợp số liệu kê khai thuế hằng tháng', icons: ['misa', 'bars'] },
     ],
   },
   {
-    id: 'ops', title: 'Operations & Orders', vi: 'Vận hành & Đơn hàng',
-    tagline: 'Orders, stock and delivery across every channel',
-    taglineVi: 'Đơn hàng, tồn kho và giao vận đồng bộ đa kênh',
+    id: 'ops', title: 'Orders & Stock', vi: 'Đơn hàng & Tồn kho',
+    tagline: 'Orders from every marketplace, stock by size 35–40',
+    taglineVi: 'Đơn từ mọi sàn, tồn kho theo size 35–40',
     mock: [
-      { name: 'Order Syncer', nameVi: 'Đồng bộ đơn hàng', desc: 'Pulls Shopee, Lazada, TikTok Shop orders', descVi: 'Kéo đơn tự động từ Shopee, Lazada, TikTok Shop', icons: ['shopee', 'lazada'] },
-      { name: 'Stock Watcher', nameVi: 'Cảnh báo tồn kho', desc: 'Warns before an item runs out', descVi: 'Cảnh báo sớm trước khi sản phẩm sắp hết hàng', icons: ['kiotviet', 'box'] },
-      { name: 'Shipping Booker', nameVi: 'Đặt đơn vận chuyển', desc: 'Books GHN and GHTK pickups', descVi: 'Tạo đơn lấy hàng tự động qua GHN và GHTK', icons: ['ghn', 'box'] },
-      { name: 'Shopee Listing Writer', nameVi: 'Viết mô tả Shopee', desc: 'Writes titles and descriptions', descVi: 'Viết tiêu đề chuẩn SEO và mô tả sản phẩm', icons: ['shopee', 'doc'] },
-      { name: 'Return Handler', nameVi: 'Xử lý đổi trả', desc: 'Handles returns and refunds', descVi: 'Tiếp nhận và xử lý yêu cầu đổi trả, hoàn tiền', icons: ['lazada', 'alert'] },
-      { name: 'Delivery Tracker', nameVi: 'Theo dõi giao hàng', desc: 'Tells customers where the parcel is', descVi: 'Cập nhật hành trình kiện hàng cho khách qua Zalo', icons: ['ghn', 'zalo'] },
+      { name: 'Wind Shop', nameVi: 'Wind Shop', desc: 'Syncs TikTok Shop / Shopee / Lazada + POS', descVi: 'Đồng bộ TikTok Shop / Shopee / Lazada + POS', icons: ['shopee', 'lazada'] },
+      { name: 'Size Stock Watcher', nameVi: 'Canh tồn theo size', desc: 'Warns before a size runs out', descVi: 'Cảnh báo trước khi một size hết hàng', icons: ['box', 'alert'] },
+      { name: 'Shipping Booker', nameVi: 'Đặt đơn vận chuyển', desc: 'Books GHN/GHTK pickups', descVi: 'Tạo đơn lấy hàng GHN/GHTK', icons: ['ghn', 'box'] },
+      { name: 'Exchange Handler', nameVi: 'Xử lý đổi size', desc: 'Fit Guarantee: first size swap in 7 days', descVi: 'Fit Guarantee: đổi size lần đầu trong 7 ngày', icons: ['zalo', 'box'] },
+      { name: 'Listing Writer', nameVi: 'Viết mô tả sàn', desc: 'Titles and descriptions, R1–R7 checked', descVi: 'Tiêu đề, mô tả sản phẩm đã qua R1–R7', icons: ['shopee', 'doc'] },
+      { name: 'Delivery Tracker', nameVi: 'Báo hành trình đơn', desc: 'Tells customers where the parcel is', descVi: 'Báo khách đơn đang ở đâu qua Zalo', icons: ['ghn', 'zalo'] },
     ],
   },
   {
     id: 'ceo', title: 'CEO Office', vi: 'Văn phòng CEO',
-    tagline: 'Reports, KPIs, calendar and Jarvis',
-    taglineVi: 'Báo cáo, KPI, lịch trình và trợ lý Jarvis',
+    tagline: 'Wind Conductor routes work, Wind Report at 08:00 & 21:00',
+    taglineVi: 'Wind Conductor điều phối, Wind Report báo cáo 08:00 & 21:00',
     mock: [
-      { name: 'Daily KPI Reporter', nameVi: 'Báo cáo KPI mỗi sáng', desc: 'One-page KPI summary at 7:00', descVi: 'Gửi bảng tóm tắt KPI 1 trang lúc 7:00 sáng', icons: ['sheet', 'bars'] },
-      { name: 'Weekly Reviewer', nameVi: 'Tổng kết tuần', desc: 'What worked, what to fix next week', descVi: 'Đánh giá việc hiệu quả và điểm cần sửa tuần tới', icons: ['doc', 'trend'] },
-      { name: 'Calendar Keeper', nameVi: 'Quản lý lịch họp', desc: 'Books meetings and sends reminders', descVi: 'Sắp xếp lịch hẹn và gửi nhắc lịch tự động', icons: ['gmail', 'user'] },
-      { name: 'Approval Router', nameVi: 'Điều phối phê duyệt', desc: 'Sends decisions to you on Zalo or Telegram', descVi: 'Gửi yêu cầu cần duyệt tới Zalo hoặc Telegram của bạn', icons: ['tg', 'tick'] },
-      { name: 'Inbox Triage', nameVi: 'Phân loại hộp thư', desc: 'Sorts Gmail into act, read, ignore', descVi: 'Phân loại Gmail theo cần xử lý, cần đọc, bỏ qua', icons: ['gmail', 'spark'] },
+      { name: 'Wind Conductor', nameVi: 'Wind Conductor', desc: 'Routes work to the whole Wind team', descVi: 'Điều phối, giao việc cho cả đội Wind', icons: ['tick', 'user'] },
+      { name: 'Wind Report', nameVi: 'Wind Report', desc: 'Morning & evening report for the CEO', descVi: 'Báo cáo sáng/tối: doanh thu, video, ads', icons: ['sheet', 'bars'] },
+      { name: 'Approval Router', nameVi: 'Điều phối phê duyệt', desc: 'Sends decisions to you on Zalo or Telegram', descVi: 'Gửi việc cần duyệt tới Zalo hoặc Telegram', icons: ['tg', 'tick'] },
+      { name: 'Weekly Reviewer', nameVi: 'Tổng kết tuần', desc: 'What sold, what to fix next week', descVi: 'Bán gì tốt, tuần tới sửa gì', icons: ['doc', 'trend'] },
+      { name: 'Inbox Triage', nameVi: 'Phân loại hộp thư', desc: 'Sorts Gmail into act, read, ignore', descVi: 'Phân loại Gmail: cần xử lý, cần đọc, bỏ qua', icons: ['gmail', 'spark'] },
     ],
   },
 ]
@@ -135,7 +135,7 @@ export const HANDOFF = [
 ]
 
 export const STATUS = {
-  command: '$ founder status --live',
+  command: '$ bluewind status --live',
   rows: [
     { k: 'bots online', kVi: 'bot đang chạy', v: '—' },
     { k: 'bot runs (7d)', kVi: 'lượt chạy bot (7 ngày)', v: '—' },
@@ -152,7 +152,8 @@ export const INTERRUPTS: { label: string; labelVi?: string; icons: [string, stri
   { label: 'Bad Review', labelVi: 'Đánh giá xấu', icons: ['star', 'user'] },
   { label: 'Ad Spend Over Budget', labelVi: 'Quảng cáo vượt ngân sách', icons: ['meta', 'user'] },
   { label: 'Invoice Mismatch', labelVi: 'Lệch đối chiếu hoá đơn', icons: ['misa', 'user'] },
-  { label: 'Stock Running Out', labelVi: 'Hàng sắp hết tồn kho', icons: ['box', 'user'] },
+  { label: 'A Size Running Out', labelVi: 'Một size sắp hết hàng', icons: ['box', 'user'] },
+  { label: 'Brand Guard Blocked a Caption', labelVi: 'Brand Guard chặn caption', icons: ['alert', 'user'] },
   { label: 'Zalo Account Locked', labelVi: 'Tài khoản Zalo bị khoá', icons: ['zalo', 'user'] },
   { label: 'New Lead from Ads', labelVi: 'Khách mới từ quảng cáo', icons: ['facebook', 'user'] },
 ]
@@ -205,16 +206,16 @@ export function buildDept(dept: Dept, bots: GenbotBot[]): DiagramAgent[] {
 
 export const FOUNDER: OsTemplate = {
   id: 'founder',
-  name: 'Founder Agentic OS',
-  nameVi: 'Founder Agentic OS',
-  industry: 'Vietnamese SME (live)',
-  industryVi: 'Doanh nghiệp nhỏ Việt Nam (đang chạy)',
+  name: 'Bluewind Agentic OS',
+  nameVi: 'Bluewind Agentic OS',
+  industry: 'Women\'s footwear · Bluewind (live)',
+  industryVi: 'Giày nữ thời trang · Bluewind (đang chạy)',
   region: 'vn',
   category: 'Retail & E-commerce',
   headline: 'How {n} AI agents run your whole business',
   headlineVi: 'Cách {n} AI agent vận hành toàn bộ doanh nghiệp của bạn',
-  pitch: 'Your real setup: GenBot agents in six departments, Zalo first, data in SQL + the Brain vault.',
-  pitchVi: 'Hệ thống thật của bạn: đội ngũ bot GenBot chia theo 6 phòng ban, ưu tiên Zalo, dữ liệu lưu tại SQL + kho Brain.',
+  pitch: 'The Wind team: GenBot agents in six departments, orders from every marketplace, Zalo OA care, Brand Guard on every word.',
+  pitchVi: 'Đội Wind: bot GenBot chia 6 phòng, đơn từ mọi sàn, chăm sóc khách qua Zalo OA, Brand Guard kiểm từng câu chữ.',
   live: true,
   platforms: PLATFORMS,
   systemOfRecord: SYSTEM_OF_RECORD,
