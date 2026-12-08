@@ -7,7 +7,8 @@ import { careIngest } from '../care/wire.js';
 import { getZaloManager } from '../zalo/registry.js';
 import type { OaBridge, SendResult } from '../zalo/manager.js';
 import type { NormalizedMessage } from '../zalo/types.js';
-import { OaError, getOaInfo, listRecentChat, refreshTokens, sendText, userDetail, verifyWebhook, type OaRawMessage } from './client.js';
+import { parseJsonSafe } from '../commerce/adapters/types.js';
+import { OaError, conversation, getOaInfo, listRecentChat, refreshTokens, sendText, splitText, userDetail, verifyWebhook, type OaRawMessage } from './client.js';
 
 interface OaRow {
   app_id: string; oa_id: string; oa_name: string; avatar: string | null; secrets_enc: string | null; token_expires_at: string | null;
@@ -133,8 +134,12 @@ export function disconnect(ctx: ServerContext): OaStatus {
 const KIND: Record<string, string> = { text: 'text', photo: 'image', image: 'image', sticker: 'sticker', gif: 'image', link: 'link', file: 'file', voice: 'voice', location: 'location' };
 const LABEL: Record<string, string> = { image: '[Ảnh]', sticker: '[Sticker]', file: '[Tệp]', voice: '[Tin nhắn thoại]', location: '[Vị trí]', link: '[Liên kết]' };
 
+/** src = 1: khách gửi tới OA; src = 0: OA gửi đi. Thiếu src thì so người gửi với mã OA. */
+const isFromUser = (m: OaRawMessage, oaId: string) => m.src === 1 || (m.src !== 0 && m.from_id !== oaId);
+const peerOf = (m: OaRawMessage, oaId: string) => (isFromUser(m, oaId) ? m.from_id : m.to_id);
+
 function toNormalized(accountId: string, oaId: string, m: OaRawMessage): NormalizedMessage {
-  const fromUser = m.src === 1 || (m.src === undefined && m.from_id !== oaId);
+  const fromUser = isFromUser(m, oaId);
   const kind = KIND[m.type] ?? 'text';
   return {
     accountId,
@@ -151,13 +156,31 @@ function toNormalized(accountId: string, oaId: string, m: OaRawMessage): Normali
   };
 }
 
-/** Hỏi Zalo các tin mới (20 tin gần nhất là đủ cho nhịp 20 giây). Tin đã có thì ingest tự bỏ qua. */
+/** Mỗi lần hỏi tối đa bao nhiêu hội thoại có tin mới (mỗi hội thoại thêm 1 lần gọi API). */
+const MAX_FRESH_CONVERSATIONS = 10;
+
+/**
+ * Hỏi Zalo các tin mới. listrecentchat có thể chỉ trả tin cuối của mỗi hội thoại, nên hội thoại nào có tin mới nhất
+ * chưa lưu thì đọc thêm 10 tin gần nhất của hội thoại đó (khách nhắn liền 3 tin trong 20 giây vẫn đủ). Tin đã có thì ingest tự bỏ qua.
+ */
 export async function pollOnce(ctx: ServerContext): Promise<{ fetched: number }> {
   const r = row(ctx);
   const acc = accountIdOf(r);
   if (!acc) return { fetched: 0 };
   try {
-    const msgs = await withToken(ctx, async (t) => [...(await listRecentChat(t, 0, 10)), ...(await listRecentChat(t, 10, 10))]);
+    const recent = await withToken(ctx, (t) => listRecentChat(t, 0, 10));
+    const newest = new Map<string, OaRawMessage>();
+    for (const m of recent) {
+      const peer = peerOf(m, r.oa_id);
+      if (!/^\d+$/.test(peer)) continue;
+      const cur = newest.get(peer);
+      if (!cur || m.time > cur.time) newest.set(peer, m);
+    }
+    const stored = ctx.db.prepare('SELECT 1 FROM zalo_messages WHERE account_id=? AND ext_id=?');
+    const fresh = [...newest.entries()].filter(([, m]) => !stored.get(acc, m.message_id)).slice(0, MAX_FRESH_CONVERSATIONS);
+    const all = new Map<string, OaRawMessage>(recent.map((m) => [m.message_id, m]));
+    for (const [peer] of fresh) for (const m of await withToken(ctx, (t) => conversation(t, peer, 0, 10))) all.set(m.message_id, m);
+    const msgs = [...all.values()].filter((m) => m.message_id);
     // Cũ trước, mới sau: hộp thư giữ đúng thứ tự, bot chỉ trả lời tin mới nhất.
     for (const m of msgs.sort((a, b) => a.time - b.time)) careIngest(ctx, toNormalized(acc, r.oa_id, m));
     ctx.db.prepare('UPDATE zalo_oa SET last_poll_at=?, last_error=NULL WHERE id=1').run(new Date().toISOString());
@@ -173,7 +196,7 @@ export function handleWebhook(ctx: ServerContext, rawBody: string, signature: st
   const r = row(ctx);
   const s = secretsOf(r);
   let ev: any;
-  try { ev = JSON.parse(rawBody); } catch { return { ok: false, reason: 'bad-json' }; }
+  try { ev = parseJsonSafe(rawBody); } catch { return { ok: false, reason: 'bad-json' }; }
   if (!s.oaSecretKey || !verifyWebhook(r.app_id, rawBody, String(ev.timestamp ?? ''), s.oaSecretKey, signature)) return { ok: false, reason: 'bad-signature' };
   const acc = accountIdOf(r);
   if (!acc) return { ok: false, reason: 'not-configured' };
@@ -206,8 +229,13 @@ function bridge(ctx: ServerContext): OaBridge {
       const th = ctx.db.prepare('SELECT peer_id FROM zalo_threads WHERE id=? AND account_id=?').get(threadId, accountId) as { peer_id: string } | undefined;
       if (!th) return { ok: false, code: 'ERROR', message: 'Không tìm thấy hội thoại.' };
       try {
-        const r = await withToken(ctx, (t) => sendText(t, th.peer_id, text));
-        return { ok: true, extId: r.messageId || `oa-${Date.now()}`, sentAt: new Date().toISOString() };
+        // Tin tư vấn tối đa 2000 ký tự: tin dài hơn thì gửi thành nhiều tin liền nhau.
+        let first = '';
+        for (const part of splitText(text)) {
+          const r = await withToken(ctx, (t) => sendText(t, th.peer_id, part));
+          first ||= r.messageId;
+        }
+        return { ok: true, extId: first || `oa-${Date.now()}`, sentAt: new Date().toISOString() };
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         // Hết khung tương tác (khách chưa nhắn trong thời gian cho phép) hoặc khách chặn OA.

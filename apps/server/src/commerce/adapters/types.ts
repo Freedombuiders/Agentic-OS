@@ -40,12 +40,17 @@ export async function fetchJson(url: string, init: RequestInit = {}, timeoutMs =
   const text = await res.text();
   let body: any;
   try {
-    body = text ? JSON.parse(text) : {};
+    body = text ? parseJsonSafe(text) : {};
   } catch {
     throw new AdapterError(`Sàn trả về không phải JSON (HTTP ${res.status}).`);
   }
   if (res.status === 401 || res.status === 403) throw new AdapterError(`Sàn từ chối khoá (HTTP ${res.status}).`, true);
   return body;
+}
+
+/** JSON.parse nhưng giữ số nguyên từ 16 chữ số trở lên dạng chuỗi: mã đơn/mã khách của sàn và Zalo vượt 2^53, parse thường sẽ bị làm tròn. */
+export function parseJsonSafe(text: string): any {
+  return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")|(-?\d{16,})(?=\s*[,}\]])/g, (m, str) => (str ? m : `"${m}"`)));
 }
 
 /** Số tiền dạng chuỗi của sàn ("699000", "699,000.00") → số nguyên VND. */

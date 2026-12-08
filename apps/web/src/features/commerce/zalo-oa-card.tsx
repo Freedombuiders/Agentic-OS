@@ -142,7 +142,7 @@ export function ZaloOaCard() {
           <li>{tx('Customers who share their phone are matched to orders in CRM.', 'Khách chia sẻ số điện thoại được nối với đơn hàng trong CRM.')}</li>
         </ol>
         <p className="mt-2 text-[11.5px] text-muted-foreground">
-          {tx('Zalo only allows free consultation replies within 7 days of the customer\'s last message. Text only for now.', 'Zalo chỉ cho trả lời tư vấn miễn phí trong 7 ngày kể từ tin cuối của khách. Hiện mới gửi được tin chữ.')}
+          {tx('Zalo allows consultation replies within 7 days of the customer\'s last message: free for the first 48 hours, charged after that. Replies over 2,000 characters are sent in parts. Text only for now.', 'Zalo cho gửi tin tư vấn trong 7 ngày kể từ tin cuối của khách: 48 giờ đầu miễn phí, sau đó tính phí. Tin dài hơn 2.000 ký tự tự chia thành nhiều tin. Hiện mới gửi được tin chữ.')}
         </p>
         <Button size="sm" variant="link" className="mt-1 h-auto px-0" asChild>
           <a href="https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new" target="_blank" rel="noreferrer"><BookOpen />{tx('Zalo OA API docs', 'Tài liệu API Zalo OA')}</a>

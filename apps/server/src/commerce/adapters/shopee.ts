@@ -86,13 +86,15 @@ function toOrder(o: any): NormalizedOrder {
       name: String(it.item_name ?? ''),
       variation: String(it.model_name ?? ''),
       qty: Number(it.model_quantity_purchased ?? 1),
-      priceVnd: money(it.model_discounted_price ?? it.model_original_price),
+      // Hàng trong combo (bundle deal) có model_discounted_price = 0: lấy giá gốc.
+      priceVnd: money(it.model_discounted_price) || money(it.model_original_price),
     })),
     raw: { order_sn: o.order_sn, order_status: o.order_status, update_time: o.update_time },
   };
 }
 
-const DETAIL_FIELDS = 'buyer_username,recipient_address,item_list,total_amount,payment_method,cod,estimated_shipping_fee,actual_shipping_fee,message_to_seller';
+// cod, message_to_seller, create_time, update_time Shopee trả sẵn, không xin thêm.
+const DETAIL_FIELDS = 'buyer_username,recipient_address,item_list,total_amount,payment_method,estimated_shipping_fee,actual_shipping_fee';
 const MAX_RANGE = 15 * 86400;
 
 export const shopeeAdapter: ChannelAdapter = {

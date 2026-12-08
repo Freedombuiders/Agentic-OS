@@ -9,7 +9,8 @@ const API = 'https://api.lazada.vn/rest';
 const AUTH = 'https://auth.lazada.com/rest';
 
 export function lazadaSign(apiPath: string, params: Record<string, string>, secret: string): string {
-  const base = apiPath + Object.keys(params).filter((k) => k !== 'sign').sort().map((k) => k + params[k]).join('');
+  // Tham số tên rỗng hoặc giá trị rỗng không vào chuỗi ký (tài liệu Lazada).
+  const base = apiPath + Object.keys(params).filter((k) => k && k !== 'sign' && params[k] !== '' && params[k] != null).sort().map((k) => k + params[k]).join('');
   return crypto.createHmac('sha256', secret).update(base).digest('hex').toUpperCase();
 }
 
@@ -33,7 +34,8 @@ const STATUS: StatusMap = {
 };
 
 async function call(base: string, creds: Creds, apiPath: string, params: Record<string, string>, withToken = true): Promise<any> {
-  const p: Record<string, string> = { app_key: creds.appKey!, timestamp: String(Date.now()), sign_method: 'sha256', ...params };
+  const p: Record<string, string> = { app_key: creds.appKey!, timestamp: String(Date.now()), sign_method: 'sha256' };
+  for (const [k, v] of Object.entries(params)) if (k && v !== '' && v != null) p[k] = v;
   if (withToken) p.access_token = creds.accessToken!;
   p.sign = lazadaSign(apiPath, p, creds.appSecret!);
   const res = await fetchJson(`${base}${apiPath}?${new URLSearchParams(p)}`);
@@ -63,6 +65,15 @@ async function withRefresh<T>(creds: Creds, fn: (c: Creds) => Promise<T>): Promi
 
 const iso = (sec: number) => new Date(sec * 1000).toISOString().replace(/\.\d{3}Z$/, '+00:00');
 
+/** Ngày Lazada "2026-12-08 10:00:00 +0700" (hoặc ISO, hoặc mili giây) → ISO UTC. Không đọc được thì lấy giờ hiện tại. */
+export function lazadaDate(v: unknown): string {
+  const s = String(v ?? '').trim();
+  if (/^\d{12,}$/.test(s)) return new Date(Number(s)).toISOString();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/);
+  const d = m ? new Date(`${m[1]}T${m[2]}${!m[3] ? '+07:00' : m[3] === 'Z' ? 'Z' : m[3].replace(/^([+-]\d{2}):?(\d{2})$/, '$1:$2')}`) : new Date(s);
+  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
+
 function toOrder(o: any, items: any[]): NormalizedOrder {
   const a = o.address_shipping ?? {};
   const st = String((o.statuses ?? [])[0] ?? '');
@@ -81,7 +92,7 @@ function toOrder(o: any, items: any[]): NormalizedOrder {
     paymentMethod: String(o.payment_method ?? ''),
     cod: /cod/i.test(String(o.payment_method ?? '')),
     note: String(o.remarks ?? ''),
-    orderedAt: new Date(String(o.created_at).replace(' ', 'T')).toISOString(),
+    orderedAt: lazadaDate(o.created_at),
     items: groupUnits(
       items.map((it) => ({
         extSkuId: String(it.sku_id ?? it.shop_sku ?? ''),
@@ -115,7 +126,8 @@ export const lazadaAdapter: ChannelAdapter = {
       const out: NormalizedOrder[] = [];
       for (let i = 0; i < orders.length; i += 50) {
         const chunk = orders.slice(i, i + 50);
-        const res = await call(API, c, '/orders/items/get', { order_ids: JSON.stringify(chunk.map((o) => Number(o.order_id))) });
+        // Ghép tay từ chuỗi: mã đơn dài, đổi sang Number có thể bị làm tròn.
+        const res = await call(API, c, '/orders/items/get', { order_ids: `[${chunk.map((o) => String(o.order_id).replace(/\D/g, '')).join(',')}]` });
         const byId = new Map<string, any[]>((res.data ?? []).map((d: any) => [String(d.order_id), d.order_items ?? []]));
         for (const o of chunk) out.push(toOrder(o, byId.get(String(o.order_id)) ?? []));
       }

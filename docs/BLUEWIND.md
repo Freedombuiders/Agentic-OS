@@ -64,7 +64,15 @@ AIOS hỏi Zalo 20 giây một lần (không cần địa chỉ công khai). Tin
 
 Webhook (tuỳ chọn, nếu máy có địa chỉ công khai, ví dụ Cloudflare Tunnel): `POST /api/zalo-oa/webhook`, điền thêm **OA secret key** để kiểm chữ ký `X-ZEvent-Signature`.
 
-Giới hạn: Zalo chỉ cho tin tư vấn miễn phí trong 7 ngày kể từ tin cuối của khách; AIOS mới gửi tin chữ (ảnh gửi từ trang quản lý OA).
+Giới hạn: Zalo cho gửi tin tư vấn trong 7 ngày kể từ tin cuối của khách (48 giờ đầu miễn phí, sau đó tính phí); tin quá 2.000 ký tự
+tự chia thành nhiều tin; AIOS mới gửi tin chữ (ảnh gửi từ trang quản lý OA).
+
+Đối chiếu tài liệu chính thức (12/2026, chưa chạy thử với tài khoản thật):
+- Đã khớp: cách ký TikTok 202309 / Shopee v2 / Lazada (hex hoa, bỏ tham số rỗng), ngày giờ Lazada dạng "YYYY-MM-DD HH:mm:ss +0700",
+  giá Shopee khi mua combo (model_discounted_price = 0 thì lấy giá gốc), token Zalo OA 25 giờ + refresh token dùng một lần,
+  mã người dùng / mã tin Zalo vượt 2^53 (giữ dạng chuỗi), chữ ký webhook Zalo sha256(appId + body + timestamp + OA secret key).
+- Chưa chắc, cần thử với tài khoản thật: tiền tố "mac=" trong header webhook Zalo (AIOS nhận cả hai dạng), listrecentchat trả một
+  hay nhiều tin mỗi hội thoại (AIOS đọc thêm cả hội thoại khi có tin mới), thời hạn token và tên trạng thái đơn Lazada.
 
 ## Công cụ cho bot (MCP "aios")
 

@@ -3,7 +3,8 @@ import { openDb } from '../db.js';
 import { importCsv, mapStatusText, parseCsv, parseMoney, parseVnDate } from './csv.js';
 import { seedDemo } from './demo.js';
 import { clearDemo, ensureCatalog, getOrder, inventory, listOrders, ordersByPhone, patchOrder, resolveSku, stockLookup, summary, upsertOrder, type NormalizedOrder } from './repo.js';
-import { lazadaSign } from './adapters/lazada.js';
+import { lazadaDate, lazadaSign } from './adapters/lazada.js';
+import { parseJsonSafe } from './adapters/types.js';
 import { tiktokSign } from './adapters/tiktok.js';
 
 function freshDb() {
@@ -116,5 +117,18 @@ describe('commerce', () => {
   it('chữ ký sàn ổn định', () => {
     expect(tiktokSign('/order/202309/orders/search', { app_key: 'k', timestamp: '1', access_token: 'x', sign: 'y' }, '{"a":1}', 's')).toMatch(/^[0-9a-f]{64}$/);
     expect(lazadaSign('/orders/get', { b: '2', a: '1' }, 's')).toMatch(/^[0-9A-F]{64}$/);
+    // [BW] Lazada bỏ tham số rỗng khỏi chuỗi ký.
+    expect(lazadaSign('/orders/get', { a: '1', b: '2', c: '' }, 's')).toBe(lazadaSign('/orders/get', { a: '1', b: '2' }, 's'));
+  });
+
+  it('[BW] ngày giờ Lazada và mã số dài trong JSON', () => {
+    expect(lazadaDate('2026-12-07 10:30:00 +0800')).toBe('2026-12-07T02:30:00.000Z');
+    expect(lazadaDate('2026-12-07 10:30:00')).toBe('2026-12-07T03:30:00.000Z');
+    expect(lazadaDate('1765075800000')).toBe(new Date(1765075800000).toISOString());
+    const j = parseJsonSafe('{"order_id":3021987654321098765,"price":"699000.00","ids":[9007199254740993],"note":"mã 1234567890123456789"}');
+    expect(j.order_id).toBe('3021987654321098765');
+    expect(j.ids).toEqual(['9007199254740993']);
+    expect(j.note).toBe('mã 1234567890123456789');
+    expect(j.price).toBe('699000.00');
   });
 });
