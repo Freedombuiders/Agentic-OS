@@ -95,3 +95,6 @@ export * from './storyboard.js';
 export * from './bluewind.js';
 export * from './publish.js';
 export * from './niches.js';
+
+// Lenxy SMP (module spa)
+export * from './spa/index.js';

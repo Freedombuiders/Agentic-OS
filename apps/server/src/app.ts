@@ -53,6 +53,7 @@ import { createAuth } from './auth/index.js';
 import { authRoutes } from './auth/routes.js';
 import { passcodeAdminRoutes } from './auth/passcode-routes.js';
 import type { AuthDeps, AuthVars } from './auth/types.js';
+import { spaRoutes } from './modules/spa/routes.js';
 
 export const VERSION = '0.2.0';
 
@@ -124,6 +125,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/mcp', mcpRoutes(deps.ctx));
     app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));
     app.route('/api/content', contentRoutes(deps.ctx));
+    app.route('/api/spa', spaRoutes(deps.ctx));
   }
 
   app.get('/api/health', async (c) => {

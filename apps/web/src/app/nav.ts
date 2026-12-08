@@ -57,6 +57,24 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   {
+    label: 'Lenxy SMP',
+    labelKey: 'nav.group.spa',
+    items: [
+      { title: 'Overview', titleKey: 'nav.spa.overview', to: '/spa', icon: Gauge },
+      { title: 'Customers', titleKey: 'nav.spa.customers', to: '/spa/customers', icon: Target },
+      { title: 'Appointments', titleKey: 'nav.spa.appointments', to: '/spa/appointments', icon: CalendarClock },
+      { title: 'Point of sale', titleKey: 'nav.spa.pos', to: '/spa/pos', icon: BadgeDollarSign },
+      { title: 'Orders', titleKey: 'nav.spa.orders', to: '/spa/orders', icon: List },
+      { title: 'Treatment cards', titleKey: 'nav.spa.cards', to: '/spa/cards', icon: LayoutGrid },
+      { title: 'Services', titleKey: 'nav.spa.services', to: '/spa/services', icon: SlidersHorizontal },
+      { title: 'Products', titleKey: 'nav.spa.products', to: '/spa/products', icon: Package },
+      { title: 'Stock', titleKey: 'nav.spa.stock', to: '/spa/stock', icon: Building2 },
+      { title: 'Cash in/out', titleKey: 'nav.spa.cash', to: '/spa/cash', icon: Calculator },
+      { title: 'Revenue reports', titleKey: 'nav.spa.reports', to: '/spa/reports', icon: TrendingUp },
+      { title: 'Team', titleKey: 'nav.spa.staff', to: '/spa/staff', icon: ShieldCheck },
+    ],
+  },
+  {
     label: 'Workspace',
     labelKey: 'nav.group.workspace',
     items: [

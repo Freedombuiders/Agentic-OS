@@ -1,0 +1,23 @@
+/* Lenxy SMP — token lấy từ nhận diện thương hiệu lenxysmp.com (nền đen ấm, nhấn vàng kim).
+   Bọc trong .spa-theme để không ảnh hưởng phần còn lại của AIOS. */
+.spa-theme {
+  --spa-bg: #0B0A0C;
+  --spa-surface: #121014;
+  --spa-surface-2: #17151A;
+  --spa-sidebar: #0E0D10;
+  --spa-border: #241F1D;
+  --spa-border-sub: #1E1A1C;
+  --spa-fg: #FAEFE0;
+  --spa-fg-body: #D6D0C6;
+  --spa-fg-muted: #968C81;
+  --spa-fg-label: #918779;
+  --spa-gold: #FEB152;
+  --spa-gold-deep: #BF953F;
+  --spa-ok: #5FD39A;
+  --spa-warn: #F2834B;
+  --spa-danger: #F2695E;
+  --spa-radius: 12px;
+  background: var(--spa-bg);
+  color: var(--spa-fg-body);
+}
+.spa-theme .spa-num { font-variant-numeric: tabular-nums; }
