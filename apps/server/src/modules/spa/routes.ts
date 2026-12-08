@@ -9,9 +9,13 @@ import { spaAppointmentRoutes } from './appointment/routes.js';
 import { spaStockRoutes } from './stock/routes.js';
 import { spaFinanceRoutes } from './finance/routes.js';
 import { spaTeamRoutes } from './team/routes.js';
+import { spaActorMiddleware } from './team/actor.js';
 
 export function spaRoutes(ctx: ServerContext): Hono {
   const app = new Hono();
+  // Dựng actor cho MỌI route /api/spa trước khi requirePerm chạy.
+  // Phải đứng trước app.route(...) bên dưới, nếu không requirePerm luôn thấy actor rỗng và trả 401.
+  app.use('*', spaActorMiddleware(ctx));
   app.onError((err, c) => {
     const msg = err instanceof Error ? err.message : '';
     if (/UNIQUE constraint/i.test(msg)) return c.json({ error: { code: 'conflict', message: 'Dữ liệu bị trùng.' } }, 409);

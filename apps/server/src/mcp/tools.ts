@@ -30,6 +30,7 @@ import { BLUEWIND_TOOLS } from '../bluewind/tools.js';
 import { CAST_TOOLS } from '../cast/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
+import { SPA_AGENT_TOOLS } from '../modules/spa/agent-tools.js';
 import { STORYBOARD_TOOLS } from '../storyboard/tools.js';
 import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
 import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
@@ -278,6 +279,9 @@ export const TOOLS: Tool[] = [
   ...CAST_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,
+  // Lenxy SMP: 4 tool CHỈ ĐỌC. Agent không có tool ghi tiền (không tạo đơn,
+  // thu tiền, trừ buổi, phát hành thẻ) — xem đầu modules/spa/agent-tools.ts.
+  ...SPA_AGENT_TOOLS,
   ...THUMBNAIL_TOOLS,
   ...STORYBOARD_TOOLS,
   ...BLUEWIND_TOOLS,
