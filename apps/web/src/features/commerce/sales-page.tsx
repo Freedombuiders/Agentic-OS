@@ -1,4 +1,4 @@
-// [BW] /sales: một trang nhiều tab (?tab=), tab hiện thành mục con của "Bán hàng đa kênh" trên thanh bên.
+// [BW] /sales: một trang nhiều tab (?tab=), tab hiện thành mục con của "Đơn hàng & tồn kho" trên thanh bên.
 import { useSearchParams } from 'react-router'
 import { Page, PageTitle } from '@/components/page-header'
 import { useTx } from '@/lib/i18n'

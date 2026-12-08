@@ -14,6 +14,7 @@ import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { SalesPage } from '@/features/commerce/sales-page' // [BW]
 import { BrandGuardPage } from '@/features/bluewind/brand-guard-page' // [BW]
 import { StudioIndex, StudioLayout } from '@/features/bluewind-studio/studio-layout' // [BW]
+import { WithSectionTabs as Tabs } from '@/components/section-tabs' // [BW] tab của mục menu đã gộp
 import StudioCenter from '@/features/bluewind-studio/pages/Hub'
 import StudioRadar from '@/features/bluewind-studio/pages/Radar'
 import StudioFactory from '@/features/bluewind-studio/pages/Factory'
@@ -66,18 +67,18 @@ export const router = createBrowserRouter([
       </AuthGate>
     ),
     children: [
-      { index: true, element: <HubPage /> },
-      { path: 'mission-control', element: <MissionControlPage /> },
-      { path: 'routines', element: <RoutinesPage /> },
+      { index: true, element: <Tabs><HubPage /></Tabs> },
+      { path: 'mission-control', element: <Tabs><MissionControlPage /></Tabs> },
+      { path: 'routines', element: <Tabs><RoutinesPage /></Tabs> },
       { path: 'templates', element: <Navigate to="/?tab=templates" replace /> },
       { path: 'templates/:id', element: <TemplateRedirect /> },
-      { path: 'bot-city', element: <BotCityPage /> },
+      { path: 'bot-city', element: <Tabs><BotCityPage /></Tabs> },
       { path: 'approvals', element: <ApprovalsPage /> },
-      { path: 'runs', element: <RunsPage /> },
+      { path: 'runs', element: <Tabs><RunsPage /></Tabs> },
       { path: 'runs/:id', element: <RunDetailPage /> },
       { path: 'skills', element: <SkillsPage /> },
       { path: 'skills/:id', element: <RunSkillPage /> },
-      { path: 'thumbnails', element: <ThumbnailsPage /> },
+      { path: 'thumbnails', element: <Tabs><ThumbnailsPage /></Tabs> },
       { path: 'jarvis', element: <JarvisPage /> },
       { path: 'care', element: <CareInboxPage /> },
       { path: 'crm', element: <CrmPage /> },
@@ -135,12 +136,12 @@ export const router = createBrowserRouter([
       { path: 'content/all', element: <ContentPage /> },
       { path: 'content/tat-ca', element: <PrefixRedirect to="/content/all" /> },
       { path: 'social', element: <SocialPage /> },
-      { path: 'marketing/ads', element: <AdsPage /> },
+      { path: 'marketing/ads', element: <Tabs><AdsPage /></Tabs> },
       { path: 'marketing/learn', element: <LearnPage /> },
       { path: 'marketing/channels', element: <MarketingChannelsPage /> },
       { path: 'marketing/setup', element: <MarketingSetupPage /> },
-      { path: 'marketing/video', element: <VideoPreparationPage /> },
-      { path: 'genbot', element: <GenbotWorkspacePage /> },
+      { path: 'marketing/video', element: <Tabs><VideoPreparationPage /></Tabs> },
+      { path: 'genbot', element: <Tabs><GenbotWorkspacePage /></Tabs> },
       { path: 'connections', element: <ConnectionsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },

@@ -20,7 +20,7 @@ import {
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { NAV, type NavBadge } from '@/app/nav'
+import { NAV, findNavItem, type NavBadge } from '@/app/nav'
 import { useSystemSummary } from '@/lib/system-summary'
 import { openCommandPalette } from '@/components/command-palette'
 import { shellI18n } from '@/i18n/shell'
@@ -70,8 +70,9 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const sys = useSystemSummary()
   const role = useRole()
   const t = shellI18n.useT()
-  const isActive = (to: string, children?: { to: string }[]) =>
-    to === '/' ? pathname === '/' : pathname.startsWith(to) || !!children?.some((c) => c.to.split('?')[0] === pathname)
+  // [BW] Chỉ một mục sáng: mục sở hữu đường dẫn (khớp đúng → mục con → tiền tố dài nhất), vì nhiều mục có mục con nằm ở trang khác.
+  const owner = findNavItem(pathname)
+  const isActive = (to: string) => owner?.to === to
   // Mục con dạng /x?tab=y: khớp đúng tham số tab (không có tab = mục đầu tiên).
   const subActive = (to: string) => {
     const [p, q = ''] = to.split('?')
@@ -117,7 +118,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           .filter((g) => g.items.length > 0)
           .map((group, gi) => {
           const groupTitle = t(group.labelKey)
-          const isGroupOpen = iconOnly || (groupOpen[group.label] ?? true)
+          const isGroupOpen = iconOnly || !!group.hideLabel || (groupOpen[group.label] ?? true)
           const groupBadge = group.items.reduce<{ n: number; warn: boolean } | null>((acc, it) => {
             const b = badge(it.badge)
             if (!b) return acc
@@ -131,6 +132,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                 gi > 0 && 'mt-1 border-t border-sidebar-border/70 pt-2.5 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:pt-1.5',
               )}
             >
+              {!group.hideLabel && (
               <SidebarGroupLabel asChild className="h-6 px-2">
                 <button
                   type="button"
@@ -160,11 +162,12 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   </span>
                 </button>
               </SidebarGroupLabel>
+              )}
               {isGroupOpen && (
                 <SidebarGroupContent className="mt-0.5">
                   <SidebarMenu className="gap-px">
                     {group.items.map((item) => {
-                      const active = isActive(item.to, item.children)
+                      const active = isActive(item.to)
                       const expanded = open[item.to] ?? active
                       const hasActiveChild = !!item.children?.some((sub) => subActive(sub.to))
                       const strongParentActive = active && (!hasActiveChild || !expanded || iconOnly)
@@ -235,6 +238,11 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                                           />
                                         )}
                                         <span>{t(sub.titleKey)}</span>
+                                        {sub.sim && (
+                                          <span title={t('nav.simTag')} className="ml-auto shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-muted-foreground">
+                                            {t('nav.simTagShort')}
+                                          </span>
+                                        )}
                                       </Link>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
