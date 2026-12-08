@@ -13,6 +13,13 @@ import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { SalesPage } from '@/features/commerce/sales-page' // [BW]
 import { BrandGuardPage } from '@/features/bluewind/brand-guard-page' // [BW]
+import { StudioIndex, StudioLayout } from '@/features/bluewind-studio/studio-layout' // [BW]
+import StudioCenter from '@/features/bluewind-studio/pages/Hub'
+import StudioRadar from '@/features/bluewind-studio/pages/Radar'
+import StudioFactory from '@/features/bluewind-studio/pages/Factory'
+import StudioAds from '@/features/bluewind-studio/pages/Ads'
+import StudioTeam from '@/features/bluewind-studio/pages/Agents'
+import StudioBrand from '@/features/bluewind-studio/pages/Brain'
 import { BrainPage } from '@/features/brain/brain-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
@@ -76,6 +83,17 @@ export const router = createBrowserRouter([
       { path: 'crm', element: <CrmPage /> },
       { path: 'sales', element: <SalesPage /> },
       { path: 'brand-guard', element: <BrandGuardPage /> },
+      // [BW] Bluewind Studio (màn trực quan của bản demo)
+      { path: 'bluewind', element: <StudioLayout />, children: [
+        { index: true, element: <StudioIndex /> },
+        { path: 'center', element: <StudioCenter /> },
+        { path: 'radar', element: <StudioRadar /> },
+        { path: 'factory', element: <StudioFactory /> },
+        { path: 'ads', element: <StudioAds /> },
+        { path: 'team', element: <StudioTeam /> },
+        { path: 'brand', element: <StudioBrand /> },
+        { path: '*', element: <StudioIndex /> },
+      ] },
       { path: 'zalo-tools', element: <ZaloToolsRedirect /> },
       { path: 'customers', element: <Navigate to="/crm?tab=customers" replace /> },
       { path: 'growth', element: <Navigate to="/crm" replace /> },

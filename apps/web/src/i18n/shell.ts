@@ -5,6 +5,7 @@ export const shellI18n = createI18n({
   'nav.group.workspace': { en: 'Workspace', vi: 'Không gian làm việc' },
   'nav.group.work': { en: 'Work', vi: 'Công việc' },
   'nav.group.sales': { en: 'Sales', vi: 'Bán hàng' },
+  'nav.group.bwStudio': { en: 'Bluewind Studio', vi: 'Bluewind Studio' }, // [BW]
   'nav.group.marketing': { en: 'Marketing', vi: 'Marketing' },
   'nav.group.finance': { en: 'Finance', vi: 'Tài chính' },
   'nav.group.system': { en: 'System', vi: 'Hệ thống' },
@@ -51,6 +52,13 @@ export const shellI18n = createI18n({
   'nav.sales.inventory': { en: 'Stock by size', vi: 'Tồn kho theo size' },
   'nav.sales.channels': { en: 'Channels', vi: 'Kênh bán' },
   'nav.brandGuard': { en: 'Brand Guard', vi: 'Brand Guard' },
+  // [BW] Bluewind Studio: các màn trực quan của bản demo
+  'nav.bw.center': { en: 'Command Center', vi: 'Command Center' },
+  'nav.bw.radar': { en: 'Winning Video Radar', vi: 'Radar video win' },
+  'nav.bw.factory': { en: 'AI Video Factory', vi: 'Xưởng video AI' },
+  'nav.bw.ads': { en: 'Ads & Revenue', vi: 'Ads & Doanh thu' },
+  'nav.bw.team': { en: 'Wind agent team', vi: 'Đội Wind' },
+  'nav.bw.brand': { en: 'Brand DNA', vi: 'Brand DNA' },
   'nav.content': { en: 'Content', vi: 'Nội dung' },
   'nav.content.dream100': { en: 'Dream 100', vi: 'Dream 100' },
   'nav.content.formats': { en: 'Formats', vi: 'Định dạng' },

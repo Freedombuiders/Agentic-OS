@@ -15,6 +15,10 @@ import {
   Gauge,
   Film,
   House,
+  LayoutDashboard,
+  LineChart,
+  Radar,
+  Sparkles,
   Image,
   LayoutGrid,
   List,
@@ -76,6 +80,19 @@ export const NAV: NavGroup[] = [
           { title: 'Memory', titleKey: 'nav.brain.memory', to: '/brain?tab=memory' },
         ],
       },
+    ],
+  },
+  {
+    // [BW] Bluewind Studio: 6 màn trực quan của bản demo (số liệu mô phỏng), xem StudioLayout.
+    label: 'Bluewind Studio',
+    labelKey: 'nav.group.bwStudio',
+    items: [
+      { title: 'Command Center', titleKey: 'nav.bw.center', to: '/bluewind/center', icon: LayoutDashboard },
+      { title: 'Winning Video Radar', titleKey: 'nav.bw.radar', to: '/bluewind/radar', icon: Radar },
+      { title: 'AI Video Factory', titleKey: 'nav.bw.factory', to: '/bluewind/factory', icon: Clapperboard },
+      { title: 'Ads & Revenue', titleKey: 'nav.bw.ads', to: '/bluewind/ads', icon: LineChart },
+      { title: 'Wind agent team', titleKey: 'nav.bw.team', to: '/bluewind/team', icon: Sparkles },
+      { title: 'Brand DNA', titleKey: 'nav.bw.brand', to: '/bluewind/brand', icon: Fingerprint },
     ],
   },
   {

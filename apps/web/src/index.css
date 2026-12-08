@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/playfair-display";
+@import "./features/bluewind-studio/studio.css"; /* [BW] Bluewind Studio */
 
 @custom-variant dark (&:is(.dark *));
 

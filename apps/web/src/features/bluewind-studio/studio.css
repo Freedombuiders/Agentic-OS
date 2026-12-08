@@ -1,0 +1,122 @@
+/* [BW] Bluewind Studio: 6 màn trực quan lấy từ bản demo agentic-os-bluewind.
+   Nền than ấm ngả rượu vang + màu nhấn brand. Màu dưới đây chỉ dùng trong .bw-studio (tên không trùng token của AIOS). */
+@theme {
+  --color-paper: #f8f4ee;
+  --color-paper-deep: #efe6df;
+  --color-be: #e6d9cf;
+  --color-blush: #f3e6e2;
+  --color-pink: #e7bec5;
+  --color-pink-soft: #f3d3d8;
+  --color-pink-deep: #b77f8a;
+  --color-gold: #d4b7ad;
+  --color-wine: #5b2b33;
+  --color-wine-deep: #74404a;
+  --color-ink: #443c3c;
+  --color-sage: #4f7a5c;
+  --color-sage-bright: #7fb08c;
+  --color-amber: #e2b26b;
+  --color-danger: #e07a7a;
+
+  --color-bg: #140f10;
+  --color-bg-2: #1a1415;
+  --color-card-2: #2a2223;
+  --color-line: rgba(231, 190, 197, 0.1);
+  --color-line-2: rgba(231, 190, 197, 0.18);
+  --color-fg: #f3ece6;
+  --color-mute: #b4a6a3;
+  --color-dim: #85777a;
+
+  --animate-shimmer: bw-shimmer 2.4s linear infinite;
+  --animate-pulse-soft: bw-pulse-soft 2.2s ease-in-out infinite;
+  --animate-scan: bw-scan 3.2s linear infinite;
+
+  @keyframes bw-shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes bw-pulse-soft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+  @keyframes bw-scan {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+}
+
+.bw-studio {
+  /* Token shadcn trong vùng Studio: bg-card, border mặc định... ra đúng màu demo. */
+  --background: #140f10;
+  --foreground: #f3ece6;
+  --card: #221b1c;
+  --card-foreground: #f3ece6;
+  --popover: #221b1c;
+  --popover-foreground: #f3ece6;
+  --muted-foreground: #b4a6a3;
+  --border: rgba(231, 190, 197, 0.1);
+  --ring: #b77f8a;
+  --bw-serif: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, serif;
+
+  color-scheme: dark;
+  color: var(--color-fg);
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(231, 190, 197, 0.09), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(212, 183, 173, 0.07), transparent 60%),
+    linear-gradient(180deg, #140f10 0%, #1c1617 100%);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(231, 190, 197, 0.18) transparent;
+}
+.bw-studio * { scrollbar-width: thin; scrollbar-color: rgba(231, 190, 197, 0.18) transparent; }
+.bw-studio ::selection { background: rgba(231, 190, 197, 0.35); }
+
+.bw-studio .font-serif,
+.bw-studio .num,
+.bw-studio .wordmark { font-family: var(--bw-serif); }
+.bw-studio .num { font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
+.bw-studio .tabular { font-variant-numeric: tabular-nums; }
+.bw-studio .wordmark { letter-spacing: 0.32em; font-weight: 600; }
+
+.bw-studio .card {
+  background: linear-gradient(180deg, rgba(42, 34, 35, 0.72), rgba(34, 27, 28, 0.72));
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+}
+.bw-studio .card-glow { position: relative; }
+.bw-studio .card-glow::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(231, 190, 197, 0.55), rgba(212, 183, 173, 0.05) 40%, transparent 60%, rgba(231, 190, 197, 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.bw-studio .shimmer-text {
+  background: linear-gradient(90deg, #e7bec5 0%, #f8f4ee 25%, #d4b7ad 50%, #f8f4ee 75%, #e7bec5 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+.bw-studio .shimmer-bar {
+  background: linear-gradient(90deg, transparent, rgba(243, 211, 216, 0.14), transparent);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+.bw-studio .grid-bg {
+  background-image:
+    linear-gradient(rgba(231, 190, 197, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(231, 190, 197, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.bw-studio .recharts-cartesian-axis-tick-value { fill: #85777a; font-size: 11px; }
+.bw-studio .recharts-tooltip-cursor { fill: rgba(231, 190, 197, 0.05); }

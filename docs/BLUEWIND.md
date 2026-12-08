@@ -32,6 +32,25 @@ Lần chạy đầu server tự:
 
 Chưa có dữ liệu thật thì bấm **Nạp dữ liệu mẫu** ở màn Bán hàng (60 ngày đơn giả, số điện thoại dạng `0000…` không có thật). Xoá bằng nút **Xoá dữ liệu mẫu**; đơn thật không bị đụng.
 
+### Bluewind Studio (màn trực quan của bản demo)
+
+Nhóm **Bluewind Studio** trên thanh bên: 6 màn lấy nguyên từ bản demo `agentic-os-bluewind`, giao diện than ấm ngả rượu vang
+(luôn tối, kể cả khi AIOS đang ở chế độ Sáng). Mã ở `apps/web/src/features/bluewind-studio/`, ảnh và video AI ở `apps/web/public/media/`.
+
+| Màn | Đường dẫn | Nội dung |
+|---|---|---|
+| Command Center | `/bluewind/center` | Doanh thu, đơn, ROAS, video, view, lead hôm nay; video win; 60 ngày trước/sau OS; feed agent; phê duyệt |
+| Radar video win | `/bluewind/radar` | Video win của Dream 100, radar đối thủ, hook pattern, heatmap giờ đăng, format đang lên, "Clone vào Factory" |
+| Xưởng video AI | `/bluewind/factory` | Dây chuyền 8 bước, thư viện K1–K10 + 15 video AI phát thật, so sánh model, khoá sản phẩm, prompt 7 khối, QC 3 lớp |
+| Ads & Doanh thu | `/bluewind/ads` | Chi / doanh thu / ROAS / CPA theo nền tảng và kênh, phễu, nhịp ngân sách, creative leaderboard, luật tự động |
+| Đội Wind | `/bluewind/team` | Sơ đồ 12 agent, trạng thái, chat từng agent, hàng chờ duyệt, lịch chạy, nhật ký |
+| Brand DNA | `/bluewind/brand` | DNA, 5 trụ nội dung, 7 quy tắc cứng, sản phẩm, playbook, khách hàng, FAQ size |
+
+Số liệu ở Studio là **mô phỏng 61 ngày** (seed cố định, mọi màn khớp số với nhau), có nhãn "Dữ liệu mô phỏng" ở góc trên.
+Số thật nằm ở Bán hàng đa kênh, CRM, Chăm sóc Zalo. Chat ở Đội Wind trả lời mô phỏng theo Brand Brain; giao việc thật cho bot ở
+mục **Đội ngũ Bot** (GenBot). Màn Kênh & Kết nối và Skills Library của bản demo không chép sang vì AIOS đã có bản thật
+(Bán hàng đa kênh › Kênh bán, Thư viện Kỹ năng).
+
 ## Nối sàn (đơn hàng → tồn kho → CRM)
 
 Vào **Bán hàng › Kênh bán › Kết nối** (chỉ quản trị). Khoá mã hoá trên máy, không gửi đi đâu ngoài API của sàn.
