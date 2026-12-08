@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import type { SpaService, SpaServiceConsumableInput, SpaUnit } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +21,8 @@ import {
   useSpaProducts,
   useSpaServiceCategories,
   useSpaServiceCommission,
+  SPA_CATALOG_KEY,
+  uploadSpaImages,
 } from './api'
 import {
   SpaCommissionBlock,
@@ -29,6 +32,7 @@ import {
   type SpaCommissionDraft,
 } from './commission-block'
 import { SpaCard, spaFieldStyle } from './ui'
+import { SpaImageGallery } from './image-gallery'
 
 const { useT } = spaCatalogI18n
 
@@ -81,6 +85,9 @@ export function SpaServiceForm({
   const [commission, setCommission] = useState<SpaCommissionDraft>(emptyCommissionDraft)
   const [consumables, setConsumables] = useState<SpaServiceConsumableInput[]>([])
   const [error, setError] = useState<string | null>(null)
+  // Ảnh chọn khi đang tạo mới: chờ có mã rồi mới tải lên (xem submit).
+  const [photos, setPhotos] = useState<File[]>([])
+  const qc = useQueryClient()
 
   const categories = useSpaServiceCategories()
   const products = useSpaProducts({ kind: 'tieu_hao', size: 200 })
@@ -93,6 +100,7 @@ export function SpaServiceForm({
   // Mở panel cho dịch vụ nào thì nạp lại bản nháp của đúng dịch vụ đó.
   useEffect(() => {
     if (!open) return
+    setPhotos([])
     setDraft(toDraft(service))
     setMore(false)
     setError(null)
@@ -136,6 +144,14 @@ export function SpaServiceForm({
       })
       await saveCommission.mutateAsync({ serviceId: saved.id, rules: draftToCommission(commission) })
       await saveConsumables.mutateAsync({ serviceId: saved.id, items: consumables.filter((c) => c.product_id && c.qty > 0) })
+      if (photos.length && !service?.id) {
+        try {
+          await uploadSpaImages('service', saved.id, photos)
+          void qc.invalidateQueries({ queryKey: SPA_CATALOG_KEY })
+        } catch (e) {
+          toast.error(t('img.savedNoPhotos', { e: e instanceof Error ? e.message : String(e) }))
+        }
+      }
       toast.success(t('common.saved'))
       onOpenChange(false)
     } catch (e) {
@@ -219,6 +235,10 @@ export function SpaServiceForm({
                 </p>
               </div>
             </div>
+          </SpaCard>
+
+          <SpaCard>
+            <SpaImageGallery kind="service" ownerId={service?.id ?? null} staged={photos} onStagedChange={setPhotos} />
           </SpaCard>
 
           {/* Phần còn lại gom lại, mặc định đóng để form không dài ngoằng */}

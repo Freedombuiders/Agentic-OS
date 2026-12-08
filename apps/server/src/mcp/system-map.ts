@@ -41,7 +41,6 @@ const MARKETING = `## Marketing
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
 | AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
 | Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels (mẫu Flow: MCP flow theo plan; mẫu Viral Shorts vp…: đóng vai master prompt lấy bằng studio_template_get, ý tưởng gửi qua studio_job_update ideas, ảnh/video bằng MCP flow), xong ghi content_create source studio-job |
-| Phòng Bluewind | /bluewind | Giày nữ Bluewind (Shopee + Facebook): khoá sản phẩm bw_products (giá, size, khối lock tiếng Anh, ảnh thật, điều được/không được nói, mâu thuẫn nguồn) + video quảng cáo bw_videos theo công thức 8 bước. MCP bluewind_guide (gọi đầu tiên) → bluewind_product_get → bluewind_video_create → bluewind_script_save → bluewind_prompt_build → flow_generate → bluewind_clip_report → bluewind_assemble → bluewind_qc. Department GenBot "bluewind" (8 bot). docs/BLUEWIND.md |
 
 ### Luật Brand → Kênh → Đăng (bắt buộc, docs/BRAND-PUBLISHING.md)
 - Mọi nội dung làm CHO MỘT brand. Bắt đầu bằng brands_list; chưa rõ brand thì hỏi chủ, không đoán.

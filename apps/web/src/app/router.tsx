@@ -12,7 +12,6 @@ import { MissionControlPage } from '@/features/mission-control/mission-control-p
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { BrainPage } from '@/features/brain/brain-page'
-import { BluewindPage } from '@/features/bluewind/bluewind-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
 import { ProductsPage } from '@/features/products/products-page'
@@ -63,6 +62,7 @@ import { SpaCashPage } from '@/features/spa/cash-page'
 import { SpaReportsPage } from '@/features/spa/reports-page'
 import { SpaStaffPage } from '@/features/spa/staff-page'
 import { SpaRolesPage } from '@/features/spa/roles-page'
+import { SpaBotsPage } from '@/features/spa/bots-page'
 
 export const router = createBrowserRouter([
   // Trang công khai, không cần đăng nhập và không có khung ứng dụng.
@@ -98,7 +98,6 @@ export const router = createBrowserRouter([
       { path: 'growth', element: <Navigate to="/crm" replace /> },
       { path: 'dream', element: <DreamRedirect /> },
       { path: 'studio', element: <StudioPage /> },
-      { path: 'bluewind', element: <BluewindPage /> },
       { path: 'brain', element: <BrainPage /> },
       { path: 'business', element: <BusinessRedirect /> },
       { path: 'products', element: <ProductsPage /> },
@@ -147,6 +146,7 @@ export const router = createBrowserRouter([
       { path: 'spa/reports', element: <SpaReportsPage /> },
       { path: 'spa/staff', element: <SpaStaffPage /> },
       { path: 'spa/roles', element: <SpaRolesPage /> },
+      { path: 'spa/bots', element: <SpaBotsPage /> },
       { path: 'content/posts/:jobId', element: <JobDetailPage /> },
       { path: 'content/bai/:jobId', element: <PrefixRedirect to="/content/posts" keepParam="jobId" /> },
       { path: 'content/all', element: <ContentPage /> },

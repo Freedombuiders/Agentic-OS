@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { spaOrderI18n } from '@/i18n/spa-order'
-import { SpaApiError } from './api'
+import { SpaApiError, useCustomerPrepaidCards } from './api'
 import { parseMoney, parsePercent, vnd } from './format'
 
 const SPA = {
@@ -50,11 +50,11 @@ export function Panel({ title, action, children, className = '' }: { title?: Rea
 }
 
 const STATUS_STYLE: Record<SpaOrderStatus, { bg: string; fg: string }> = {
-  nhap: { bg: 'rgba(150,140,129,.18)', fg: SPA.muted },
-  cho_thanh_toan: { bg: 'rgba(254,177,82,.14)', fg: SPA.gold },
-  ghi_no: { bg: 'rgba(242,131,75,.16)', fg: SPA.warn },
-  da_thanh_toan: { bg: 'rgba(95,211,154,.14)', fg: SPA.ok },
-  huy: { bg: 'rgba(242,105,94,.14)', fg: SPA.danger },
+  nhap: { bg: 'color-mix(in srgb, var(--spa-fg-muted) 18%, transparent)', fg: SPA.muted },
+  cho_thanh_toan: { bg: 'color-mix(in srgb, var(--spa-gold) 14%, transparent)', fg: SPA.gold },
+  ghi_no: { bg: 'color-mix(in srgb, var(--spa-warn) 16%, transparent)', fg: SPA.warn },
+  da_thanh_toan: { bg: 'color-mix(in srgb, var(--spa-ok) 14%, transparent)', fg: SPA.ok },
+  huy: { bg: 'color-mix(in srgb, var(--spa-danger) 14%, transparent)', fg: SPA.danger },
 }
 
 export function StatusBadge({ status }: { status: SpaOrderStatus }) {
@@ -99,7 +99,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const e = error instanceof SpaApiError ? error : null
   const notReady = e?.status === 404 || e?.code === 'server'
   return (
-    <div className="rounded-lg border px-4 py-5" style={{ borderColor: 'rgba(242,105,94,.4)', background: 'rgba(242,105,94,.07)' }}>
+    <div className="rounded-lg border px-4 py-5" style={{ borderColor: 'color-mix(in srgb, var(--spa-danger) 40%, transparent)', background: 'color-mix(in srgb, var(--spa-danger) 7%, transparent)' }}>
       <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SPA.danger }}>
         <AlertTriangle className="size-4" /> {t('error.title')}
       </p>
@@ -127,6 +127,48 @@ export function MethodSelect({ value, onChange, id }: { value: SpaPayMethod; onC
       <SelectContent>
         {PAY_METHODS.map((m) => (
           <SelectItem key={m} value={m}>{t(`method.${m}` as never)}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+const KNOWN_ERRORS = new Set([
+  'refund_approval_required', 'prepaid_card_required', 'prepaid_card_invalid',
+  'prepaid_card_inactive', 'prepaid_insufficient', 'prepaid_refund_exceeds',
+])
+
+/** Lỗi lệnh ghi → câu dễ hiểu theo ngôn ngữ đang chọn (mã lỗi đã biết), còn lại dùng câu của máy chủ. */
+export function useSpaErrorText(): (e: unknown) => string {
+  const t = spaOrderI18n.useT()
+  return (e) => {
+    if (!(e instanceof SpaApiError)) return String(e)
+    if (!KNOWN_ERRORS.has(e.code)) return e.message
+    const threshold = Number(e.details.threshold ?? 0)
+    return t(`error.${e.code}` as never, { threshold: vnd(threshold) } as never)
+  }
+}
+
+/**
+ * Chọn thẻ trả trước (ví) của khách khi thu/hoàn bằng 'tk_tra_truoc'. Thu: chỉ ví đang dùng được; hoàn về ví: thêm
+ * ví đã tiêu hết. Hiện số dư cạnh mã thẻ. Đơn khách lẻ thì báo không dùng ví được.
+ */
+export function PrepaidCardSelect({
+  customerId, value, onChange, mode = 'pay', id,
+}: { customerId: string | null | undefined; value: string | undefined; onChange: (v: string) => void; mode?: 'pay' | 'refund'; id?: string }) {
+  const t = spaOrderI18n.useT()
+  const q = useCustomerPrepaidCards(customerId)
+  if (!customerId) return <p className="text-xs" style={{ color: SPA.warn }}>{t('prepaid.walkin')}</p>
+  if (q.isPending) return <Skeleton className="h-9 w-full" />
+  if (q.isError) return <p className="text-xs" style={{ color: SPA.danger }}>{q.error instanceof Error ? q.error.message : t('error.hint')}</p>
+  const usable = (q.data ?? []).filter((c) => (mode === 'pay' ? c.status === 'active' && c.balance > 0 : c.status !== 'revoked'))
+  if (!usable.length) return <p className="text-xs" style={{ color: SPA.muted }}>{t('prepaid.none')}</p>
+  return (
+    <Select value={value ?? ''} onValueChange={onChange}>
+      <SelectTrigger id={id} className="w-full" aria-label={t('prepaid.label')}><SelectValue placeholder={t('prepaid.pick')} /></SelectTrigger>
+      <SelectContent>
+        {usable.map((c) => (
+          <SelectItem key={c.id} value={c.id}>{t('prepaid.option', { code: c.code, balance: vnd(c.balance) })}</SelectItem>
         ))}
       </SelectContent>
     </Select>

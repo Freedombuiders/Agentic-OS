@@ -9,3 +9,4 @@ export * from './appointment.js';
 export * from './stock.js';
 export * from './finance.js';
 export * from './team.js';
+export * from './bots.js';

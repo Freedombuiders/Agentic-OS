@@ -1,6 +1,37 @@
-/* Lenxy SMP — token lấy từ nhận diện thương hiệu lenxysmp.com (nền đen ấm, nhấn vàng kim).
-   Bọc trong .spa-theme để không ảnh hưởng phần còn lại của AIOS. */
+/* Lenxy SMP — token lấy từ nhận diện thương hiệu lenxysmp.com (nhấn vàng kim).
+   Bọc trong .spa-theme để không ảnh hưởng phần còn lại của AIOS.
+   Hai chế độ đi theo nút Light/Dark ở header AIOS (lib/theme.ts gắn lớp `dark` lên <html>):
+   - mặc định (sáng): nền kem ấm, chữ nâu đậm; vàng kim tối lại để chữ vàng đọc được trên nền sáng.
+   - `.dark .spa-theme`: bảng màu tối gốc (nền đen ấm #0B0A0C, nhấn #FEB152).
+   Mọi cặp chữ/nền đã kiểm WCAG AA (chữ ≥ 4.5:1 trên bg, surface, surface-2). */
 .spa-theme {
+  --spa-bg: #F7F3EC;
+  --spa-surface: #FFFFFF;
+  --spa-surface-2: #F2ECE2;
+  --spa-sidebar: #F3EDE4;
+  --spa-border: #D9CDBC;
+  --spa-border-sub: #E7DED1;
+  --spa-fg: #1F1A14;
+  --spa-fg-body: #3B342C;
+  --spa-fg-muted: #685E52;
+  --spa-fg-label: #655B4F;
+  /* Vàng dùng làm CHỮ/VIỀN/thanh tiến độ: tối lại để đạt 5:1 trên nền sáng. */
+  --spa-gold: #8A5700;
+  --spa-gold-deep: #7D5C1C;
+  /* Vàng dùng làm NỀN nút/huy hiệu, chữ trên đó dùng --spa-on-gold (10:1). */
+  --spa-gold-fill: #FEB152;
+  --spa-gold-fill-hover: #F09A2E;
+  --spa-on-gold: #1A1206;
+  --spa-ok: #1D7148;
+  --spa-warn: #A84D14;
+  --spa-danger: #B8352A;
+  /* Lớp phủ khi rê chuột lên dòng/ô. */
+  --spa-hover: rgba(31, 26, 20, 0.05);
+  --spa-radius: 12px;
+  background: var(--spa-bg);
+  color: var(--spa-fg-body);
+}
+.dark .spa-theme {
   --spa-bg: #0B0A0C;
   --spa-surface: #121014;
   --spa-surface-2: #17151A;
@@ -13,11 +44,12 @@
   --spa-fg-label: #918779;
   --spa-gold: #FEB152;
   --spa-gold-deep: #BF953F;
+  --spa-gold-fill: #FEB152;
+  --spa-gold-fill-hover: #BF953F;
+  --spa-on-gold: #1A1206;
   --spa-ok: #5FD39A;
   --spa-warn: #F2834B;
   --spa-danger: #F2695E;
-  --spa-radius: 12px;
-  background: var(--spa-bg);
-  color: var(--spa-fg-body);
+  --spa-hover: rgba(255, 255, 255, 0.05);
 }
 .spa-theme .spa-num { font-variant-numeric: tabular-nums; }

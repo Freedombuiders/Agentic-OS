@@ -233,7 +233,7 @@ export function listStock(db: Db, q: StockQuery): SpaStockList {
  * Dải tổng quan. Khi còn mã thiếu giá nhập thì `value` để null kèm lý do:
  * in số 0 ở đây sẽ bị đọc nhầm là "kho không có giá trị".
  */
-function summarize(items: SpaStock[]): SpaStockSummary {
+export function summarize(items: SpaStock[]): SpaStockSummary {
   const negative = items.filter((i) => i.state === 'am');
   const missingCost = items.filter((i) => i.cost_price === null && i.qty !== 0);
   const value = items.reduce((s, i) => s + (i.value ?? 0), 0);
@@ -255,7 +255,7 @@ function summarize(items: SpaStock[]): SpaStockSummary {
 
 // ---------- phiếu kho ----------
 
-const DOC_SEQ: Record<string, { seq: string; prefix: string }> = {
+export const DOC_SEQ: Record<string, { seq: string; prefix: string }> = {
   nhap: { seq: 'stock_doc_in', prefix: 'PN' },
   xuat: { seq: 'stock_doc_out', prefix: 'PX' },
   kiem_ke: { seq: 'stock_doc_check', prefix: 'PK' },

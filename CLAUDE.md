@@ -40,6 +40,29 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
   Máy mới thấy ô màu thay ảnh, vẫn dùng bình thường.
 - Mọi lệnh Python của skill phải chạy với `~/.venvs/media/bin` đầu PATH. Không `pip install` vào Python hệ thống.
 
+### Postgres cho Lenxy SMP (module spa)
+
+Từ 08/12/2026 máy chính lưu dữ liệu spa trên Postgres (`SPA_DB_BACKEND=postgres`); phần còn lại của AIOS vẫn ở SQLite.
+Máy mới không cài Postgres thì bỏ hai biến `SPA_*` trong `.env` → spa chạy SQLite như cũ. Chi tiết:
+`docs/lenxy-smp/11-backend-postgres-s3.md`.
+
+```bash
+brew install postgresql@16 && brew services start postgresql@16
+createdb -h 127.0.0.1 lenxy_spa
+# chép dữ liệu spa từ SQLite (chạy migration, đối soát từng hàng trong cùng transaction; --dry-run để thử)
+cd apps/server && npm run spa:db -- import ../../data/aios.db postgres://$USER@127.0.0.1:5432/lenxy_spa
+# rồi thêm vào .env: SPA_DB_BACKEND=postgres và SPA_DATABASE_URL=postgres://$USER@127.0.0.1:5432/lenxy_spa
+```
+
+- Sao lưu: `npm run spa:db -- backup [--keep=N]` (vào `data/backups/`, gitignore). Khôi phục: `createdb <db> && pg_restore -d <db> <file>`.
+- Lịch hằng ngày 02:00 (máy ngủ thì chạy bù khi thức), giữ 30 bản, log `data/backups/backup.log`: LaunchAgent
+  `~/Library/LaunchAgents/com.lenxy.spa-backup.plist` gọi `apps/server/scripts/spa-backup.sh`. Cài trên máy mới:
+  chép plist (sửa đường dẫn) rồi `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lenxy.spa-backup.plist`.
+- Sau khi Postgres đã nhận ghi mới, quay lui = khôi phục bản sao Postgres, **không** đổi `.env` về SQLite (bảng `spa_*`
+  trong `data/aios.db` đã cũ, giữ làm bản đối chiếu).
+- Test nhiều kết nối cần Postgres thật: `SPA_TEST_PG_URL=postgres://$USER@127.0.0.1:5432/postgres npm run test`
+  (mỗi test tạo rồi xoá một database `spa_test_*`).
+
 ### Các phần khác của Video Studio
 
 - **LumReels › Edit video tự quay**: `cd vendor/lumreels && node edit/setup.mjs` (Python 3.10–3.12, ~6 GB gồm whisper large-v3).

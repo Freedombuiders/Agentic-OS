@@ -178,4 +178,40 @@ export const spaCustomerI18n = createI18n({
   'common.saving': { en: 'Saving…', vi: 'Đang lưu…' },
   'common.retry': { en: 'Try again', vi: 'Thử lại' },
   'common.loading': { en: 'Loading…', vi: 'Đang tải…' },
+
+  // --- thanh tác vụ nhanh (đầu mọi màn spa) ---
+  'quick.search': { en: 'Find customers, pages…', vi: 'Tìm khách, trang…' },
+  'quick.new': { en: 'Create', vi: 'Tạo mới' },
+  'quick.newCustomer': { en: 'New customer', vi: 'Khách mới' },
+  'quick.newAppt': { en: 'New appointment', vi: 'Đặt lịch hẹn' },
+  'quick.newOrder': { en: 'New sale (POS)', vi: 'Bán hàng (POS)' },
+
+  // --- nút thao tác với một khách ---
+  'action.call': { en: 'Call', vi: 'Gọi' },
+  'action.book': { en: 'Book', vi: 'Đặt lịch' },
+  'action.sell': { en: 'Sell', vi: 'Bán hàng' },
+
+  // --- danh sách: đếm theo view, xem nhanh ---
+  'seg.label': { en: 'Saved views', vi: 'Chế độ xem đã lưu' },
+  'preview.title': { en: 'Quick view', vi: 'Xem nhanh' },
+  'preview.desc': { en: 'The essentials, without leaving the list.', vi: 'Thông tin chính của khách, không cần rời danh sách.' },
+  'preview.open': { en: 'Open full profile', vi: 'Mở hồ sơ đầy đủ' },
+  'preview.hint': { en: 'Click a row for a quick view; click the name to open the profile.', vi: 'Bấm vào dòng để xem nhanh; bấm vào tên để mở hồ sơ.' },
+
+  // --- hồ sơ 3 cột ---
+  'about.title': { en: 'About', vi: 'Về khách hàng' },
+  'about.birthday': { en: 'Birthday', vi: 'Ngày sinh' },
+  'about.birthdaySoon': { en: 'birthday in {n} days', vi: 'sinh nhật sau {n} ngày' },
+  'about.birthdayToday': { en: 'birthday today', vi: 'sinh nhật hôm nay' },
+  'about.gender': { en: 'Gender', vi: 'Giới tính' },
+  'about.email': { en: 'Email', vi: 'Email' },
+  'about.address': { en: 'Address', vi: 'Địa chỉ' },
+  'about.job': { en: 'Job', vi: 'Nghề nghiệp' },
+  'about.referrer': { en: 'Referred by', vi: 'Người giới thiệu' },
+  'about.since': { en: 'Customer since', vi: 'Khách từ' },
+  'allergy.label': { en: 'Allergy: {text}', vi: 'Dị ứng: {text}' },
+  'side.cards': { en: 'Treatment cards ({n})', vi: 'Thẻ liệu trình ({n})' },
+  'side.appts': { en: 'Upcoming appointments ({n})', vi: 'Lịch hẹn sắp tới ({n})' },
+  'side.sellCard': { en: 'Sell a card', vi: 'Bán thẻ' },
+  'side.book': { en: 'Book', vi: 'Đặt lịch' },
 })

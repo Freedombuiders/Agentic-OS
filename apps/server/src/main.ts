@@ -32,6 +32,13 @@ type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4480;
 const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
+// Dữ liệu spa: SQLite chung (mặc định) hoặc Postgres (SPA_DB_BACKEND=postgres). Postgres hỏng → dừng hẳn.
+const { readSpaDbConfig } = await import('./modules/spa/db/config.js');
+const spaRuntime = await (await import('./modules/spa/db/runtime.js')).openSpaRuntime(readSpaDbConfig(), ctx.log);
+if (spaRuntime) {
+  ctx.spa = spaRuntime.stores;
+  ctx.spaLogin = spaRuntime.login;
+}
 const app = createApp({ ctx });
 // AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
 (await import('./thumbnails/service.js')).recoverThumbnails(ctx);
@@ -68,6 +75,7 @@ const shutdown = async () => {
   if (stopping) return;
   stopping = true;
   for (const f of features.reverse()) await Promise.resolve(f.stop()).catch(() => {});
+  await spaRuntime?.close().catch(() => {});
   ctx.db.close();
   process.exit(0);
 };

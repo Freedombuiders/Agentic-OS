@@ -49,13 +49,13 @@ const notFound = (what: string) => new SpaCatalogError('not_found', `Không tìm
 
 const nowIso = (): string => new Date().toISOString();
 const bool = (v: unknown): boolean => v === 1 || v === true;
-const strOrNull = (v: unknown): string | null => {
+export const strOrNull = (v: unknown): string | null => {
   const s = v == null ? '' : String(v).trim();
   return s === '' ? null : s;
 };
 
 /** Bỏ dấu tiếng Việt để tìm "detox" ra "Detox" và "gội" ra "goi". */
-function norm(s: string): string {
+export function norm(s: string): string {
   return (s ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -79,7 +79,7 @@ const SERVICE_COLS = `s.id, s.code, s.code2, s.name, s.category_id, c.name AS ca
   s.price, s.sale_price, s.duration_min, s.needs_duration, s.sort, s.description,
   s.bookable, s.status, s.legacy_id, s.created_at, s.updated_at`;
 
-function toService(r: Row): SpaService {
+export function toService(r: Row): SpaService {
   return {
     id: String(r.id),
     code: String(r.code),
@@ -368,7 +368,7 @@ const PRODUCT_COLS = `p.id, p.code, p.sku, p.barcode, p.name, p.kind, p.brand_id
   p.status, p.legacy_id, p.created_at, p.updated_at`;
 
 /** Chú ý: hàm này không bao giờ đọc cột cost_price. Giá nhập chỉ đi qua productCost(). */
-function toProduct(r: Row, stockReady: boolean): SpaProduct {
+export function toProduct(r: Row, stockReady: boolean): SpaProduct {
   return {
     id: String(r.id),
     code: String(r.code),

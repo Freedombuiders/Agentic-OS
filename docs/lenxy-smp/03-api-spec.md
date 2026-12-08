@@ -59,9 +59,9 @@ zod trong `packages/shared/src/spa/` để web và server dùng chung kiểu.
 | GET | `/orders/:id` | `order.view` |
 | POST | `/orders` | `order.create` |
 | PATCH | `/orders/:id` | `order.edit` |
-| POST | `/orders/:id/payments` | `order.pay` |
+| POST | `/orders/:id/payments` | `order.pay` — `method: 'tk_tra_truoc'` bắt buộc `prepaid_card_id` (ví của khách của đơn): trừ ví cùng transaction, không sinh phiếu quỹ. Lỗi 422 `prepaid_card_required` · `prepaid_card_invalid` · `prepaid_card_inactive` · `prepaid_insufficient` |
 | DELETE | `/orders/:id/payments/:paymentId` | `order.payment.delete` — ghi đối ứng, không xóa |
-| POST | `/orders/:id/refund` | `order.refund` |
+| POST | `/orders/:id/refund` | `order.refund`; khoản hoàn > `SPA_REFUND_APPROVAL_THRESHOLD` (mặc định 5.000.000đ) cần thêm `order.refund.approve`, thiếu → 403 `refund_approval_required` kèm `threshold`. Hoàn `tk_tra_truoc` cần `prepaid_card_id`, cộng lại ví |
 | POST | `/orders/:id/cancel` | `order.cancel` |
 | GET | `/orders/:id/print` | `order.print` — HTML hóa đơn |
 | GET | `/orders/:id/commissions` | `order.commission.view` |
@@ -114,6 +114,8 @@ Server **tự tính lại** `subtotal/total/paid/debt`; giá trị client gửi 
 | GET | `/prepaid-cards?customer_id=` | `prepaid.list` |
 | POST | `/prepaid-cards` | `prepaid.sell` |
 | GET | `/prepaid-cards/:id/txns` | `prepaid.view` |
+
+Không có endpoint tiêu ví riêng: dùng ví trả đơn luôn đi qua `POST /orders/:id/payments` (phiếu thu + sổ ví cùng transaction, 04-business-rules.md mục 4).
 
 ## 6. Dịch vụ, sản phẩm, kho
 

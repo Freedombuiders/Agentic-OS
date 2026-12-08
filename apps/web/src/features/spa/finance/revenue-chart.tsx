@@ -3,7 +3,7 @@
 // hai đường cho thấy phần đã bán mà chưa thu được tiền.
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
-import { SPA_CHART, monthShort, vnd, vndShort } from './parts'
+import { monthShort, useSpaChartColors, vnd, vndShort } from './parts'
 
 export interface SpaMonthPoint {
   month: string
@@ -11,8 +11,9 @@ export interface SpaMonthPoint {
   paid: number
 }
 
-export function SpaRevenueChart({ data }: { data: SpaMonthPoint[] }) {
+export function SpaRevenueChart({ data, height = 288 }: { data: SpaMonthPoint[]; height?: number }) {
   const t = spaFinanceI18n.useT()
+  const SPA_CHART = useSpaChartColors()
   if (!data.length || data.every((d) => d.gross === 0 && d.paid === 0)) {
     return <p className="py-8 text-center text-xs" style={{ color: 'var(--spa-fg-muted)' }}>{t('rep.chart.empty')}</p>
   }
@@ -20,8 +21,8 @@ export function SpaRevenueChart({ data }: { data: SpaMonthPoint[] }) {
   const names: Record<string, string> = { gross: t('rep.chart.gross'), paid: t('rep.chart.paid') }
 
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 288 }}>
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height }}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid stroke={SPA_CHART.grid} vertical={false} />
           <XAxis dataKey="label" tick={{ fill: SPA_CHART.axis, fontSize: 11 }} tickLine={false} axisLine={{ stroke: SPA_CHART.grid }} />
@@ -33,9 +34,9 @@ export function SpaRevenueChart({ data }: { data: SpaMonthPoint[] }) {
             tickFormatter={(v) => vndShort(Number(v))}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+            cursor={{ fill: SPA_CHART.cursor }}
             contentStyle={{ background: SPA_CHART.tooltipBg, border: `1px solid ${SPA_CHART.grid}`, borderRadius: 10, fontSize: 12 }}
-            labelStyle={{ color: '#FAEFE0' }}
+            labelStyle={{ color: SPA_CHART.tooltipFg }}
             formatter={(v, n) => [vnd(Number(v)), names[String(n)] ?? String(n)]}
           />
           <Legend wrapperStyle={{ fontSize: 12, color: SPA_CHART.axis }} formatter={(v) => names[String(v)] ?? String(v)} />

@@ -38,7 +38,6 @@ Nguồn sự thật là `apps/server/src/mcp/tools.ts` (mô tả từng công c�
 | Đăng bài | `instagram_accounts`, `instagram_post`, `instagram_post_status`, `linkedin_accounts`, `linkedin_post`, `linkedin_delete_post`. Có `kaneJobId` thì máy chủ tự kiểm việc đã duyệt; `ownerApproved` một mình không đủ |
 | Video Studio | `studio_job_get`, `studio_job_update`, `studio_jobs_list`, `studio_templates`, `studio_template_get`, `flow_voice_presets`, `cast_list`, `cast_save` |
 | Thumbnail & Storyboard | `thumbnail_job_get`, `thumbnail_generate`, `thumbnail_wait`, `storyboard_job_get`, `storyboard_save`, `storyboard_draw`, `storyboard_generate`, `storyboard_wait`, `storyboard_report`, `storyboard_render`, `storyboard_list`, `storyboard_create`, `storyboard_approve`, `storyboard_captions` |
-| Bluewind | `bluewind_guide`, `bluewind_product_list`, `bluewind_product_get`, `bluewind_video_create`, `bluewind_video_get`, `bluewind_video_list`, `bluewind_script_save`, `bluewind_lint`, `bluewind_prompt_build`, `bluewind_clip_report`, `bluewind_assemble`, `bluewind_qc`, `bluewind_video_update` |
 | Kế toán | `ke_toan_huong_dan`, `ke_toan_tong_quan`, `ke_toan_dong_tien`, `ke_toan_cong_no`, `ke_toan_so_thu_chi`, `ke_toan_rui_ro`, `ke_toan_nhac_no_nhap` |
 | Jarvis | `jarvis_brief`, `jarvis_care`, `jarvis_sales`, `jarvis_content`, `jarvis_tasks`, `jarvis_bots`, `jarvis_delegate`, `ui_open_page`, `ui_read_screen` |
 | Bộ nhớ & Kho kiến thức | `bo_nho`, `nho`, `quen`, `kien_thuc_tim`, `kien_thuc_doc`, `kien_thuc_ghi`, `bmc_doc`, `bmc_ghi` |

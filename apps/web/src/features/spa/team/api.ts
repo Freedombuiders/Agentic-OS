@@ -88,6 +88,15 @@ export function useCreateStaff() {
   })
 }
 
+/** Huỷ liên kết Google của nhân viên (đăng xuất mọi phiên Google của người đó). */
+export function useUnlinkGoogle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => spaApi<{ ok: true }>(`/staff/${encodeURIComponent(id)}/google`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['spa', 'staff'] }),
+  })
+}
+
 export function useUpdateStaff() {
   const qc = useQueryClient()
   return useMutation({

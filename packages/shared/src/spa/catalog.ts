@@ -80,6 +80,9 @@ export const SpaService = z.object({
   legacy_id: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  /** Ảnh bìa (ảnh đầu tiên) và số ảnh; route gắn thêm sau khi đọc, xem catalog/images.ts. */
+  cover_url: z.string().nullable().optional(),
+  image_count: z.number().int().optional(),
 });
 export type SpaService = z.infer<typeof SpaService>;
 
@@ -215,6 +218,9 @@ export const SpaProduct = z.object({
   updated_at: z.string(),
   /** Tồn còn lại gộp mọi kho. null khi phân hệ kho chưa chạy migration của nó. */
   stock_qty: z.number().nullable(),
+  /** Ảnh bìa (ảnh đầu tiên) và số ảnh; route gắn thêm sau khi đọc, xem catalog/images.ts. */
+  cover_url: z.string().nullable().optional(),
+  image_count: z.number().int().optional(),
 });
 export type SpaProduct = z.infer<typeof SpaProduct>;
 
@@ -274,3 +280,31 @@ export const SpaProductCost = z.object({
   cost_price: SpaMoney.nullable(),
 });
 export type SpaProductCost = z.infer<typeof SpaProductCost>;
+
+// ---------- ảnh minh hoạ ----------
+
+export const SpaCatalogImageKind = z.enum(['product', 'service']);
+export type SpaCatalogImageKind = z.infer<typeof SpaCatalogImageKind>;
+
+/** Một ảnh của sản phẩm/dịch vụ. Ảnh sort nhỏ nhất là ảnh bìa. `url` đọc qua /api/spa/media (cần đăng nhập). */
+export const SpaCatalogImage = z.object({
+  id: z.string(),
+  owner_kind: SpaCatalogImageKind,
+  owner_id: z.string(),
+  url: z.string(),
+  mime: z.string(),
+  size_bytes: z.number().int(),
+  width: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+  sort: z.number().int(),
+  created_at: z.string(),
+});
+export type SpaCatalogImage = z.infer<typeof SpaCatalogImage>;
+
+/** PUT /products/:id/images/order — thứ tự mới, đủ mọi ảnh của mục. */
+export const SpaCatalogImageOrder = z.object({ ids: z.array(z.string()).min(1).max(50) });
+export type SpaCatalogImageOrder = z.infer<typeof SpaCatalogImageOrder>;
+
+/** Tối đa số ảnh cho một sản phẩm/dịch vụ và dung lượng một ảnh (byte). */
+export const SPA_CATALOG_IMAGE_MAX = 12;
+export const SPA_CATALOG_IMAGE_BYTES = 8 * 1024 * 1024;

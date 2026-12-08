@@ -44,7 +44,7 @@ export function SpaApptFilters({
         <Button variant="outline" size="sm" className="h-8" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <SlidersHorizontal className="size-3.5" />
           {open ? t('filter.hide') : t('filter.advanced')}
-          {active > 0 && <span className="spa-num ml-1 rounded-full px-1.5 text-[10px]" style={{ background: 'var(--spa-gold)', color: '#1A1206' }}>{active}</span>}
+          {active > 0 && <span className="spa-num ml-1 rounded-full px-1.5 text-[10px]" style={{ background: 'var(--spa-gold-fill)', color: 'var(--spa-on-gold)' }}>{active}</span>}
         </Button>
         {active > 0 && (
           <Button variant="ghost" size="sm" className="h-8 text-[12px]" onClick={() => setFilters({ page: 1, size: filters.size })}>

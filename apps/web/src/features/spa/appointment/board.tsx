@@ -186,7 +186,7 @@ export function SpaApptBoardGrid({
                 type="button"
                 aria-label={`${col.staff_name} ${fromMinute(board.open_min + i * slot)}`}
                 onClick={() => onCreate(col.staff_id, board.open_min + i * slot)}
-                className="block w-full border-b transition-colors hover:bg-white/5"
+                className="block w-full border-b transition-colors hover:bg-[var(--spa-hover)]"
                 style={{ height: ROW_H, borderColor: 'var(--spa-border-sub)' }}
               />
             ))}

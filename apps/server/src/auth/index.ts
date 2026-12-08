@@ -8,6 +8,7 @@ import { genbotClient, type GenbotClient } from './genbot-client.js';
 import { isLocalDirect, isLoopbackHttpOrigin } from './local.js';
 import { getPasscode, PasscodeLimiter, readPasscodeConfig } from './passcode.js';
 import { isAdminOnly } from './policy.js';
+import { createSpaLogin } from './better-auth.js';
 import { deleteSessionById, findSession, updateIdentity, type SessionRow } from './store.js';
 import type { AuthDeps, AuthVars, Principal } from './types.js';
 
@@ -26,6 +27,8 @@ export const RECHECK_MS = 5 * 60_000;
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MCP = /^\/api\/mcp(\/|$)/;
+/** Phần duy nhất nhân viên đăng nhập Google được gọi. */
+const SPA = /^\/api\/spa(\/|$)/;
 
 export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;
@@ -36,6 +39,8 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const full: AuthDeps = { ...deps, env };
   const passcode = readPasscodeConfig(env);
   const limiter = new PasscodeLimiter();
+  // Đăng nhập Google cho nhân viên spa (better-auth.ts). Thiếu biến .env thì tắt, không ảnh hưởng phần còn lại.
+  const ba = deps.spaLogin ?? createSpaLogin(db, { env, publicOrigin: config.publicOrigin, spa: deps.spaLoginPg });
 
   /** Cookie phiên có kèm Secure khi yêu cầu đến qua địa chỉ công khai https (không phải máy này). */
   const secureCookie = (c: Context): boolean => !isLocalDirect(c, full) && config.publicOrigin?.startsWith('https:') === true;
@@ -54,6 +59,12 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const ownerPrincipal = (): Principal => ({ kind: 'owner', role: 'admin', email: null, name: null, local: true });
 
   async function resolve(c: Context): Promise<Resolved> {
+    // Phiên Google của nhân viên spa xét TRƯỚC chủ máy: trên localhost, đăng nhập Google rồi thì là nhân viên đó
+    // cho tới khi đăng xuất (giống phiên passcode ở resolveSpaActor).
+    const g = await ba.sessionStaff(c.req.raw.headers);
+    if (g) {
+      return { ok: true, principal: { kind: 'person', role: 'member', email: g.email, name: g.name, local: false, via: 'google', spaStaffId: g.staffId }, session: null };
+    }
     if (config.localTrust && isLocalDirect(c, full)) return { ok: true, principal: ownerPrincipal(), session: null };
     const token = getCookie(c, SESSION_COOKIE);
     const t = now();
@@ -132,18 +143,23 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     return next();
   };
 
-  /** Xác định người gọi cho /api/* (bỏ /api/health, /api/auth/*, /api/mcp) rồi áp luật vai trò. */
+  /** Xác định người gọi cho /api/* (bỏ /api/health, /api/auth/*, /api/mcp, GET /api/branding) rồi áp luật vai trò. */
   const guard: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
     if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path)) return next();
+    // Tên app hiện ở trang đăng nhập nên đọc không cần đăng nhập; đổi tên (PUT) vẫn qua cổng và chỉ quản trị.
+    if (path === '/api/branding' && SAFE.has(c.req.method)) return next();
     const r = await resolve(c);
     if (!r.ok) return unauthorized(c, r);
     c.set('principal', r.principal);
+    if (r.principal.via === 'google' && !SPA.test(path)) {
+      return c.json({ error: 'Tài khoản nhân viên spa chỉ dùng được Lenxy SMP.', code: 'spa_only' }, 403);
+    }
     if (r.principal.role !== 'admin' && isAdminOnly(c.req.method, path)) {
       return c.json({ error: 'Việc này chỉ quản trị viên làm được.', code: 'admin_only' }, 403);
     }
     return next();
   };
 
-  return { config, client, passcode, limiter, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
+  return { config, client, passcode, limiter, ba, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
 }

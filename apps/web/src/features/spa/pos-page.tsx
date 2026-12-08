@@ -1,8 +1,8 @@
 // Màn bán hàng (POS). Hai cột: trái chọn khách và hàng hoá, phải là giỏ hàng và tiền.
 // Mọi con số tiền trên màn này tính bằng spaComputeTotals — đúng hàm server dùng để lưu,
 // nên cái khách nhìn thấy và cái ghi vào sổ không bao giờ lệch nhau.
-import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { CreditCard, Search, UserRound, Wallet, X } from 'lucide-react'
 import { spaComputeTotals, type SpaOrderLineKind, type SpaPayMethod } from '@aios/shared'
@@ -15,17 +15,22 @@ import { SpaShell } from './spa-shell'
 import { Cart, type CartLine } from './order/cart'
 import {
   useCatalog, useCreateOrder, useCustomerCards, useCustomerSearch, useCustomerSnapshot, useStaffList,
-  SpaApiError, type SpaCatalogItem,
+  type SpaCatalogItem,
 } from './order/api'
 import { dmy, parseMoney, vnd } from './order/format'
-import { EMPTY_ADJ, ErrorState, MethodSelect, MoneyBlock, MoneyRow, Panel, SPA, Spinner, TableSkeleton, type Adjustments } from './order/parts'
+import { SpaThumb } from './catalog/image-gallery'
+import {
+  EMPTY_ADJ, ErrorState, MethodSelect, MoneyBlock, MoneyRow, Panel, PrepaidCardSelect, SPA, Spinner, TableSkeleton, useSpaErrorText,
+  type Adjustments,
+} from './order/parts'
 
 const TABS: { kind: Exclude<SpaOrderLineKind, 'tru_buoi'>; }[] = [
   { kind: 'dich_vu' }, { kind: 'san_pham' }, { kind: 'goi_lieu_trinh' }, { kind: 'the_tra_truoc' },
 ]
 
 interface PickedCustomer { id: string; name: string; phone: string }
-interface PayRow { key: string; method: SpaPayMethod; amount: number }
+/** prepaid_card_id: ví trả trước bị trừ khi method = 'tk_tra_truoc' (bắt buộc). */
+interface PayRow { key: string; method: SpaPayMethod; amount: number; prepaid_card_id?: string }
 
 export function SpaPosPage() {
   const t = spaOrderI18n.useT()
@@ -39,6 +44,19 @@ export function SpaPosPage() {
   const [cart, setCart] = useState<CartLine[]>([])
   const [adj, setAdj] = useState<Adjustments>(EMPTY_ADJ)
   const [pays, setPays] = useState<PayRow[]>([{ key: 'p0', method: 'tien_mat', amount: 0 }])
+  /** Đổi khách thì bỏ ví đã chọn ở các dòng thanh toán: ví thuộc khách cũ, server sẽ từ chối. */
+  const pickCustomer = (c: PickedCustomer | null) => {
+    setCustomer(c)
+    setPays((prev) => prev.map((x) => (x.prepaid_card_id ? { ...x, prepaid_card_id: undefined } : x)))
+  }
+  // Mở từ hồ sơ khách (?customer_id=…): chọn sẵn khách, rồi bỏ tham số khỏi URL.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const id = params.get('customer_id')
+    if (!id) return
+    pickCustomer({ id, name: params.get('customer_name') ?? '', phone: params.get('customer_phone') ?? '' })
+    setParams({}, { replace: true })
+  }, [params])
   const [tendered, setTendered] = useState(0)
   const [manual, setManual] = useState({ name: '', price: '' })
 
@@ -48,6 +66,7 @@ export function SpaPosPage() {
   const cards = useCustomerCards(customer?.id ?? null)
   const catalog = useCatalog(tab, q)
   const create = useCreateOrder()
+  const errText = useSpaErrorText()
 
   // ------------------------------------------------------------ tiền
   const totals = useMemo(
@@ -89,7 +108,8 @@ export function SpaPosPage() {
   const removeLine = (key: string) => setCart((prev) => prev.filter((l) => l.key !== key))
 
   // ------------------------------------------------------------ gửi đơn
-  const canSubmit = cart.length > 0 && (!!customer || !!walkinName.trim()) && !create.isPending && over === 0
+  const walletMissing = pays.some((p) => p.amount > 0 && p.method === 'tk_tra_truoc' && !p.prepaid_card_id)
+  const canSubmit = cart.length > 0 && (!!customer || !!walkinName.trim()) && !create.isPending && over === 0 && !walletMissing
   const submit = () => {
     if (!canSubmit) return
     create.mutate(
@@ -113,7 +133,9 @@ export function SpaPosPage() {
         discount_percent: adj.discount_percent,
         service_charge_percent: adj.service_charge_percent,
         vat_percent: adj.vat_percent,
-        payments: pays.filter((p) => p.amount > 0).map((p) => ({ method: p.method, amount: p.amount })),
+        payments: pays
+          .filter((p) => p.amount > 0)
+          .map((p) => ({ method: p.method, amount: p.amount, prepaid_card_id: p.method === 'tk_tra_truoc' ? p.prepaid_card_id : undefined })),
         // Gửi kèm con số màn hình đang hiện để server đối chiếu; lệch thì nó trả 422.
         expect: { subtotal: totals.subtotal, discount: totals.discount, service_charge: totals.service_charge, vat: totals.vat, total: totals.total },
       },
@@ -122,7 +144,7 @@ export function SpaPosPage() {
           toast.success(t('pos.saved', { code: String(res.order.code) }))
           navigate(`/spa/orders/${res.order.id}`)
         },
-        onError: (e) => toast.error(e instanceof SpaApiError ? e.message : String(e)),
+        onError: (e) => toast.error(errText(e)),
       },
     )
   }
@@ -138,7 +160,7 @@ export function SpaPosPage() {
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         {/* ---------------------------------------------- cột trái */}
         <div className="space-y-4">
-          <Panel title={t('pos.customer')} action={customer ? <Button size="sm" variant="ghost" onClick={() => setCustomer(null)}>{t('pos.customer.change')}</Button> : null}>
+          <Panel title={t('pos.customer')} action={customer ? <Button size="sm" variant="ghost" onClick={() => pickCustomer(null)}>{t('pos.customer.change')}</Button> : null}>
             {customer ? (
               <div>
                 <p className="text-sm font-semibold" style={{ color: SPA.fg }}>{customer.name}</p>
@@ -171,7 +193,7 @@ export function SpaPosPage() {
                         <button
                           type="button"
                           className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:opacity-80"
-                          onClick={() => { setCustomer(c); setCustQuery('') }}
+                          onClick={() => { pickCustomer(c); setCustQuery('') }}
                         >
                           <span style={{ color: SPA.fg }}>{c.name}</span>
                           <span className="text-xs" style={{ color: SPA.muted }}>{c.phone}</span>
@@ -227,8 +249,13 @@ export function SpaPosPage() {
                             style={{ borderColor: SPA.border, background: SPA.surface2 }}
                             onClick={() => addItem(item)}
                           >
-                            <p className="line-clamp-2 text-sm font-medium" style={{ color: SPA.fg }}>{item.name}</p>
-                            <p className="spa-num mt-1 text-sm" style={{ color: SPA.gold, fontVariantNumeric: 'tabular-nums' }}>{vnd(item.price)}</p>
+                            <span className="flex items-center gap-2.5">
+                              {tab === 'dich_vu' || tab === 'san_pham' ? <SpaThumb url={item.cover_url} name={item.name} size={44} /> : null}
+                              <span className="min-w-0">
+                                <p className="line-clamp-2 text-sm font-medium" style={{ color: SPA.fg }}>{item.name}</p>
+                                <p className="spa-num mt-1 text-sm" style={{ color: SPA.gold, fontVariantNumeric: 'tabular-nums' }}>{vnd(item.price)}</p>
+                              </span>
+                            </span>
                           </button>
                         </li>
                       ))}
@@ -278,18 +305,28 @@ export function SpaPosPage() {
                       </Button>
                     ) : null}
                   </div>
+                  {p.method === 'tk_tra_truoc' ? (
+                    <div className="col-span-3">
+                      <PrepaidCardSelect
+                        customerId={customer?.id}
+                        value={p.prepaid_card_id}
+                        onChange={(v) => setPays((prev) => prev.map((x) => (x.key === p.key ? { ...x, prepaid_card_id: v } : x)))}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ))}
+              {walletMissing ? <p className="text-xs" style={{ color: SPA.warn }}>{t('prepaid.required')}</p> : null}
 
               <div className="mt-2 border-t pt-2" style={{ borderColor: SPA.border }}>
                 <MoneyRow label={t('money.paid')} value={paySum} />
                 {remaining > 0 ? (
-                  <p className="mt-1 rounded-md px-2 py-1.5 text-xs" style={{ background: 'rgba(242,131,75,.12)', color: SPA.warn }}>
+                  <p className="mt-1 rounded-md px-2 py-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--spa-warn) 12%, transparent)', color: SPA.warn }}>
                     {t('pay.debtWarning', { amount: vnd(remaining) })}
                   </p>
                 ) : null}
                 {over > 0 ? (
-                  <p className="mt-1 rounded-md px-2 py-1.5 text-xs" style={{ background: 'rgba(242,105,94,.12)', color: SPA.danger }}>
+                  <p className="mt-1 rounded-md px-2 py-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--spa-danger) 12%, transparent)', color: SPA.danger }}>
                     {t('pay.overWarning', { amount: vnd(over) })}
                   </p>
                 ) : null}

@@ -8,6 +8,14 @@ import type { SpaStockDoc, SpaStockList, SpaStockMove } from '@aios/shared';
 import { openDb } from '../../../db.js';
 import { checkStockInvariant, consumeForService } from './repo.js';
 import { spaStockRoutes } from './routes.js';
+import { legacyStockStore } from './store.js';
+import { legacyIdempotency } from '../db/idempotency.js';
+import type { SpaStores } from '../stores.js';
+
+/** Chỉ các store lát cắt này cần (không kéo theo store của lát cắt khác). */
+import { legacyImageStore } from '../catalog/images-store.js';
+const legacyOnly = (d: Database.Database): SpaStores =>
+  ({ backend: 'legacy', stock: legacyStockStore(d), images: legacyImageStore(d), idempotency: legacyIdempotency(d) }) as unknown as SpaStores;
 
 const WH = 'wh_main';
 const P_CHAI = 'p_dau_goi'; // base: chai, sub: ml, 1 chai = 100 ml
@@ -61,7 +69,7 @@ function withActor(inner: Hono<any>, defaultStaff: string): Hono {
 beforeEach(() => {
   db = openDb(':memory:');
   seed();
-  app = withActor(spaStockRoutes({ db, dataDir: os.tmpdir(), log: () => {} }), STAFF);
+  app = withActor(spaStockRoutes({ db, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
 });
 
 async function call<T = unknown>(method: string, url: string, body?: unknown): Promise<{ status: number; data: T }> {

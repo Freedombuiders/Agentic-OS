@@ -1,13 +1,16 @@
 // Lenxy SMP — màn Khách hàng (artboard KhachHang-DanhSach, route /spa/customers).
 // Cột đầu là VIỆC CẦN LÀM chứ không phải tên: mở màn ra là biết hôm nay gọi ai.
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+// Phân khúc là các "view lưu sẵn" dạng tab có đếm số; bấm dòng mở ô Xem nhanh bên phải,
+// bấm tên mở hồ sơ đầy đủ (cách HubSpot/Salesforce làm với danh sách bản ghi).
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import type { SpaCustomer, SpaCustomerListItem, SpaCustomerListQuery } from '@aios/shared'
 import { spaCustomerI18n } from '@/i18n/spa-customer'
 import { SpaShell } from './spa-shell'
 import { useSpaCustomerMeta, useSpaCustomers } from './customer/api'
 import { SpaCustomerFormSheet } from './customer/customer-form'
+import { SpaCustomerPreviewSheet } from './customer/preview-sheet'
 import {
   SpaButton,
   SpaCard,
@@ -50,6 +53,15 @@ export function SpaCustomersPage() {
   const [ownerId, setOwnerId] = useState('')
   const [page, setPage] = useState(1)
   const [formOpen, setFormOpen] = useState(false)
+  const [previewId, setPreviewId] = useState<string | null>(null)
+
+  // Thanh "Tạo mới" ở đầu màn spa mở thẳng form: /spa/customers?new=1
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') !== '1') return
+    setFormOpen(true)
+    setParams({}, { replace: true })
+  }, [params, setParams])
 
   const query = useMemo<SpaCustomerListQuery>(
     () => ({
@@ -99,27 +111,11 @@ export function SpaCustomersPage() {
           </SpaButton>
         </div>
 
-        {/* Chip phân khúc */}
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('seg.all')}>
-          {SEGMENTS.map((seg) => {
-            const on = segment === seg.id
-            return (
-              <button
-                key={seg.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => { setSegment(seg.id); setPage(1) }}
-                className="rounded-full border px-3 py-1 text-[12px] font-medium"
-                style={{
-                  borderColor: on ? 'var(--spa-gold)' : 'var(--spa-border)',
-                  color: on ? 'var(--spa-gold)' : 'var(--spa-fg-body)',
-                  background: on ? 'color-mix(in srgb, var(--spa-gold) 10%, transparent)' : 'transparent',
-                }}
-              >
-                {t(seg.labelKey)}
-              </button>
-            )
-          })}
+        {/* View lưu sẵn: tab có đếm số */}
+        <div className="flex gap-1 overflow-x-auto border-b" role="tablist" aria-label={t('seg.label')} style={{ borderColor: 'var(--spa-border)' }}>
+          {SEGMENTS.map((seg) => (
+            <SegmentTab key={seg.id} seg={seg} on={segment === seg.id} onPick={() => { setSegment(seg.id); setPage(1) }} />
+          ))}
         </div>
 
         {/* Bộ lọc */}
@@ -218,15 +214,23 @@ export function SpaCustomersPage() {
                       <tr
                         key={c.id}
                         tabIndex={0}
-                        role="link"
-                        onClick={() => openCustomer(c)}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCustomer(c) } }}
+                        role="button"
+                        aria-label={`${t('preview.title')}: ${c.full_name}`}
+                        onClick={() => setPreviewId(c.id)}
+                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setPreviewId(c.id) } }}
                         className="cursor-pointer border-t outline-none focus-visible:ring-1"
                         style={{ borderColor: 'var(--spa-border-sub)' }}
                       >
                         <td className="px-3 py-2.5 align-top"><SpaTodoCell todo={c.todo} hint={hint} /></td>
                         <td className="px-3 py-2.5 align-top">
-                          <div className="font-medium" style={{ color: 'var(--spa-fg)' }}>{c.full_name}</div>
+                          <Link
+                            to={`/spa/customers/${c.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-medium hover:underline"
+                            style={{ color: 'var(--spa-fg)' }}
+                          >
+                            {c.full_name}
+                          </Link>
                           <div className="spa-num text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
                             {c.code} · {c.phone}
                           </div>
@@ -259,7 +263,8 @@ export function SpaCustomersPage() {
             </div>
 
             {/* Phân trang */}
-            <div className="flex items-center justify-between border-t px-3 py-2.5" style={{ borderColor: 'var(--spa-border-sub)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2.5" style={{ borderColor: 'var(--spa-border-sub)' }}>
+              <span className="text-[12px]" style={{ color: 'var(--spa-fg-muted)' }}>{t('preview.hint')}</span>
               <span className="spa-num text-[12px]" style={{ color: 'var(--spa-fg-muted)' }}>
                 {t('page.count', { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, total), total })}
               </span>
@@ -272,6 +277,8 @@ export function SpaCustomersPage() {
         )}
       </div>
 
+      <SpaCustomerPreviewSheet customerId={previewId} onOpenChange={(v) => { if (!v) setPreviewId(null) }} />
+
       <SpaCustomerFormSheet
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -279,5 +286,31 @@ export function SpaCustomersPage() {
         onOpenDuplicate={(c) => openCustomer(c)}
       />
     </SpaShell>
+  )
+}
+
+/** Một tab view: đếm tổng theo đúng bộ lọc của view (gọi size=1, chỉ lấy `total`). */
+function SegmentTab({ seg, on, onPick }: { seg: (typeof SEGMENTS)[number]; on: boolean; onPick: () => void }) {
+  const t = spaCustomerI18n.useT()
+  const count = useSpaCustomers({ ...seg.query, page: 1, size: 1 })
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      onClick={onPick}
+      className="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium whitespace-nowrap"
+      style={{ borderColor: on ? 'var(--spa-gold)' : 'transparent', color: on ? 'var(--spa-fg)' : 'var(--spa-fg-muted)' }}
+    >
+      {t(seg.labelKey)}
+      {count.data ? (
+        <span
+          className="spa-num rounded-full px-1.5 text-[11px]"
+          style={{ background: on ? 'color-mix(in srgb, var(--spa-gold) 14%, transparent)' : 'var(--spa-surface-2)', color: on ? 'var(--spa-gold)' : 'var(--spa-fg-muted)' }}
+        >
+          {count.data.total}
+        </span>
+      ) : null}
+    </button>
   )
 }

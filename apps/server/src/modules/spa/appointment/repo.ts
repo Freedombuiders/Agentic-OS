@@ -28,7 +28,7 @@ import {
   type SpaSlotResult,
 } from '@aios/shared';
 import { audit } from '../audit.js';
-import { apptCode, nextCode, orderCode } from '../ids.js';
+import { nextCode, orderCode } from '../ids.js';
 
 type Db = Database.Database;
 type Row = Record<string, unknown>;
@@ -94,10 +94,10 @@ export function toVnIso(d: Date): string {
 
 export const nowVn = (): string => toVnIso(new Date());
 export const addMinutes = (iso: string, min: number): string => toVnIso(new Date(parseVn(iso).getTime() + min * 60_000));
-const addDays = (iso: string, days: number): string => addMinutes(iso, days * 24 * 60);
+export const addDays = (iso: string, days: number): string => addMinutes(iso, days * 24 * 60);
 
 /** Cộng tháng theo lịch Việt Nam, kẹp ngày cuối tháng (31/01 + 1 tháng = 28/02). */
-function addMonthsVn(iso: string, months: number): string {
+export function addMonthsVn(iso: string, months: number): string {
   const t = new Date(parseVn(iso).getTime() + VN_OFFSET_MIN * 60_000);
   const y = t.getUTCFullYear();
   const m = t.getUTCMonth() + months;
@@ -108,22 +108,22 @@ function addMonthsVn(iso: string, months: number): string {
 }
 
 /** Ngày YYYY-MM-DD → [đầu ngày, đầu ngày hôm sau) theo giờ Việt Nam. */
-function dayRange(date: string): { from: string; to: string } {
+export function dayRange(date: string): { from: string; to: string } {
   const from = toVnIso(parseVn(date));
   return { from, to: addDays(from, 1) };
 }
 
-const minuteOfDay = (iso: string): number => {
+export const minuteOfDay = (iso: string): number => {
   const m = /T(\d{2}):(\d{2})/.exec(iso);
   return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
 };
 
-const diffMinutes = (from: string, to: string): number =>
+export const diffMinutes = (from: string, to: string): number =>
   Math.round((parseVn(to).getTime() - parseVn(from).getTime()) / 60_000);
 
 // ---------- dịch vụ: chặn thời lượng 0 ----------
 
-interface ServiceRow {
+export interface ServiceRow {
   id: string;
   code: string | null;
   name: string;
@@ -137,8 +137,7 @@ interface ServiceRow {
  * hệ thống cũ chết (27/27 dịch vụ để 0 phút): không có duration_min thì end_at vô nghĩa.
  */
 export function loadServices(db: Db, ids: string[]): ServiceRow[] {
-  const uniq = [...new Set(ids.filter(Boolean))];
-  if (uniq.length === 0) throw new SpaApptError('invalid', 'Chưa chọn dịch vụ cho lịch hẹn.', 400, { field: 'service_ids' });
+  const uniq = uniqServiceIds(ids);
   const rows = db
     .prepare(
       `SELECT id, code, name, COALESCE(duration_min, 0) AS duration_min, COALESCE(price, 0) AS price,
@@ -146,7 +145,11 @@ export function loadServices(db: Db, ids: string[]): ServiceRow[] {
          FROM spa_service WHERE id IN (${uniq.map(() => '?').join(',')})`,
     )
     .all(...uniq) as ServiceRow[];
+  return checkServices(uniq, rows);
+}
 
+/** Kiểm mẻ dịch vụ đã đọc: thiếu → 404, thời lượng 0 → 422. Dùng chung cho bản SQLite và Postgres. */
+export function checkServices(uniq: string[], rows: ServiceRow[]): ServiceRow[] {
   const found = new Set(rows.map((r) => r.id));
   const missing = uniq.filter((id) => !found.has(id));
   if (missing.length > 0) {
@@ -170,7 +173,14 @@ export function loadServices(db: Db, ids: string[]): ServiceRow[] {
   return uniq.map((id) => rows.find((r) => r.id === id) as ServiceRow);
 }
 
-const sumDuration = (rows: ServiceRow[]): number => rows.reduce((s, r) => s + r.duration_min, 0);
+/** Bỏ trùng, bỏ rỗng; rỗng hết thì 400. */
+export function uniqServiceIds(ids: string[]): string[] {
+  const uniq = [...new Set(ids.filter(Boolean))];
+  if (uniq.length === 0) throw new SpaApptError('invalid', 'Chưa chọn dịch vụ cho lịch hẹn.', 400, { field: 'service_ids' });
+  return uniq;
+}
+
+export const sumDuration = (rows: ServiceRow[]): number => rows.reduce((s, r) => s + r.duration_min, 0);
 
 /** Đếm dịch vụ còn thiếu thời lượng — nuôi banner cảnh báo ở đầu màn lịch. */
 export function missingDurationIssue(db: Db): SpaServiceDurationIssue {
@@ -223,10 +233,15 @@ export function findClashes(
 }
 
 function assertFree(db: Db, staffIds: string[], startAt: string, endAt: string, excludeIds: string[] = []): void {
-  const clashes = findClashes(db, staffIds, startAt, endAt, excludeIds);
+  const err = busyError(findClashes(db, staffIds, startAt, endAt, excludeIds));
+  if (err) throw err;
+}
+
+/** Lỗi 409 staff_busy cho mẻ lịch chồng giờ; không có lịch chồng thì null. */
+export function busyError(clashes: SpaApptClash[]): SpaApptError | null {
   const first = clashes[0];
-  if (!first) return;
-  throw new SpaApptError(
+  if (!first) return null;
+  return new SpaApptError(
     'staff_busy',
     `KTV ${first.staff_name ?? first.staff_id} đã có lịch ${first.code} từ ` +
       `${first.start_at.slice(11, 16)} đến ${first.end_at.slice(11, 16)} cùng ngày.`,
@@ -237,7 +252,7 @@ function assertFree(db: Db, staffIds: string[], startAt: string, endAt: string, 
 
 // ---------- đọc & bù thông tin ----------
 
-const APPT_COLS =
+export const APPT_COLS =
   `a.id, a.code, a.customer_id, a.walkin_name, a.walkin_phone, a.branch_id, a.kind, a.start_at, a.end_at,
    a.status, a.source, a.repeat_rule, a.repeat_group_id, a.repeat_index, a.order_id, a.remind_sms,
    a.reminded_at, a.note, a.created_by, a.created_at, a.updated_at, a.legacy_id,
@@ -255,7 +270,6 @@ function hydrate(db: Db, rows: Row[]): SpaAppointment[] {
   const ids = rows.map((r) => String(r.id));
   const marks = ids.map(() => '?').join(',');
 
-  const svcByAppt = new Map<string, SpaAppointmentService[]>();
   const svcRows = db
     .prepare(
       `SELECT x.appointment_id, x.service_id, x.card_item_id,
@@ -264,15 +278,8 @@ function hydrate(db: Db, rows: Row[]): SpaAppointment[] {
          LEFT JOIN spa_service s ON s.id = x.service_id
         WHERE x.appointment_id IN (${marks})`,
     )
-    .all(...ids) as (SpaAppointmentService & { appointment_id: string })[];
-  for (const r of svcRows) {
-    const { appointment_id, ...rest } = r;
-    const list = svcByAppt.get(appointment_id) ?? [];
-    list.push(rest);
-    svcByAppt.set(appointment_id, list);
-  }
+    .all(...ids) as ApptServiceRow[];
 
-  const staffByAppt = new Map<string, SpaAppointmentStaff[]>();
   const staffRows = db
     .prepare(
       `SELECT x.appointment_id, x.staff_id, st.full_name AS staff_name, st.code AS staff_code
@@ -280,13 +287,7 @@ function hydrate(db: Db, rows: Row[]): SpaAppointment[] {
          LEFT JOIN spa_staff st ON st.id = x.staff_id
         WHERE x.appointment_id IN (${marks})`,
     )
-    .all(...ids) as (SpaAppointmentStaff & { appointment_id: string })[];
-  for (const r of staffRows) {
-    const { appointment_id, ...rest } = r;
-    const list = staffByAppt.get(appointment_id) ?? [];
-    list.push(rest);
-    staffByAppt.set(appointment_id, list);
-  }
+    .all(...ids) as ApptStaffRow[];
 
   // order_code đọc rời vì bảng spa_order do lát cắt bán hàng tạo.
   const orderCodes = new Map<string, string>();
@@ -301,7 +302,33 @@ function hydrate(db: Db, rows: Row[]): SpaAppointment[] {
       // chưa có bảng đơn hàng: bỏ qua, mã đơn để null
     }
   }
+  return assembleAppointments(rows, svcRows, staffRows, orderCodes);
+}
 
+export type ApptServiceRow = SpaAppointmentService & { appointment_id: string };
+export type ApptStaffRow = SpaAppointmentStaff & { appointment_id: string };
+
+/** Ghép hàng lịch + dịch vụ + KTV + mã đơn thành DTO. Dùng chung cho bản SQLite và Postgres. */
+export function assembleAppointments(
+  rows: Row[],
+  svcRows: ApptServiceRow[],
+  staffRows: ApptStaffRow[],
+  orderCodes: Map<string, string>,
+): SpaAppointment[] {
+  const svcByAppt = new Map<string, SpaAppointmentService[]>();
+  for (const r of svcRows) {
+    const { appointment_id, ...rest } = r;
+    const list = svcByAppt.get(appointment_id) ?? [];
+    list.push(rest);
+    svcByAppt.set(appointment_id, list);
+  }
+  const staffByAppt = new Map<string, SpaAppointmentStaff[]>();
+  for (const r of staffRows) {
+    const { appointment_id, ...rest } = r;
+    const list = staffByAppt.get(appointment_id) ?? [];
+    list.push(rest);
+    staffByAppt.set(appointment_id, list);
+  }
   return rows.map((r) => {
     const id = String(r.id);
     return {
@@ -417,7 +444,22 @@ export function board(db: Db, date: string, actor?: SpaActor): SpaAppointmentBoa
   } catch {
     staffRows = [];
   }
-  if (own) staffRows = staffRows.filter((s) => s.id === own);
+  return buildBoard(day, from, to, own, items, staffRows, missingDurationIssue(db));
+}
+
+export type BoardStaffRow = { id: string; full_name: string; code: string | null };
+
+/** Chia lịch đã đọc thành cột KTV + dải chưa ai nhận, tính khung giờ. Dùng chung cho bản SQLite và Postgres. */
+export function buildBoard(
+  day: string,
+  from: string,
+  to: string,
+  own: string | null,
+  items: SpaAppointment[],
+  staffAll: BoardStaffRow[],
+  missingDuration: SpaServiceDurationIssue,
+): SpaAppointmentBoard {
+  const staffRows = own ? staffAll.filter((s) => s.id === own) : staffAll;
 
   const byId = new Map(staffRows.map((s) => [s.id, { staff_id: s.id, staff_name: s.full_name, staff_code: s.code, items: [] as SpaAppointment[] }]));
   const unassigned: SpaAppointment[] = [];
@@ -464,7 +506,7 @@ export function board(db: Db, date: string, actor?: SpaActor): SpaAppointmentBoa
     unassigned,
     total: items.length,
     by_status: byStatus,
-    missing_duration: missingDurationIssue(db),
+    missing_duration: missingDuration,
     scoped_to_self: own !== null,
   };
 }
@@ -509,17 +551,16 @@ export function slots(db: Db, q: SpaSlotQueryParsed, actor?: SpaActor): SpaSlotR
 
 // ---------- ghi ----------
 
-/** Mã lịch 4 ký tự; sinh ngẫu nhiên nên phải thử lại khi trùng. */
-function uniqueApptCode(db: Db): string {
-  const stmt = db.prepare('SELECT 1 FROM spa_appointment WHERE code = ?');
-  for (let i = 0; i < 50; i++) {
-    const code = apptCode();
-    if (!stmt.get(code)) return code;
-  }
-  throw new SpaApptError('conflict', 'Không sinh được mã lịch hẹn, thử lại.', 409);
-}
+/**
+ * Mã lịch hẹn tuần tự `LH-<số>` từ bộ đếm spa_seq 'appointment' — cấp nguyên tử trong transaction ghi (như mã đơn/khách),
+ * không còn sinh ngẫu nhiên rồi kiểm-rồi-chèn (11-backend-postgres-s3.md mục 6.4).
+ * Mã cũ (trước migration 075, và mã nhập từ hệ thống cũ) là 4 ký tự ngẫu nhiên không có dấu '-', nên tiền tố LH- không
+ * bao giờ đụng mã cũ. Bản Postgres (pg.ts) dùng cùng hàm định dạng này với nextCodePg.
+ */
+export const APPT_SEQ = 'appointment';
+export const apptSeqCode = (n: number): string => `LH-${n}`;
 
-interface RepeatRule {
+export interface RepeatRule {
   freq: 'DAILY' | 'WEEKLY' | 'MONTHLY';
   interval: number;
 }
@@ -540,7 +581,7 @@ export function parseRepeat(rule?: string | null): RepeatRule | null {
   return { freq, interval };
 }
 
-function occurrenceAt(startAt: string, rule: RepeatRule, index: number): string {
+export function occurrenceAt(startAt: string, rule: RepeatRule, index: number): string {
   if (index === 0) return startAt;
   const step = rule.interval * index;
   if (rule.freq === 'DAILY') return addDays(startAt, step);
@@ -561,7 +602,7 @@ interface InsertArgs {
 /** Chèn một hàng lịch + dịch vụ + KTV. Gọi trong transaction của hàm ngoài. */
 function insertOne(db: Db, a: InsertArgs): string {
   const id = randomUUID();
-  const code = uniqueApptCode(db);
+  const code = nextCode(db, APPT_SEQ, apptSeqCode);
   const now = nowVn();
   const staffIds = [...new Set((a.input.staff_ids ?? []).filter(Boolean))];
   const status: SpaApptStatus = a.input.status ?? (staffIds.length === 0 && a.input.source === 'online' ? 'dat_online' : 'chua_xac_nhan');
@@ -699,7 +740,7 @@ export function updateAppointment(db: Db, id: string, patch: SpaAppointmentPatch
 }
 
 /** Máy trạng thái lịch hẹn — 04-business-rules.md mục 8. */
-const STATUS_NEXT: Record<SpaApptStatus, SpaApptStatus[]> = {
+export const STATUS_NEXT: Record<SpaApptStatus, SpaApptStatus[]> = {
   dat_online: ['chua_xac_nhan', 'huy'],
   chua_xac_nhan: ['xac_nhan', 'huy'],
   xac_nhan: ['da_den', 'khong_den', 'huy'],
@@ -774,6 +815,43 @@ export function removeAppointment(db: Db, id: string, actor: SpaActor): void {
 
 // ---------- tạo đơn từ lịch ----------
 
+/** Kiểm lịch có tạo đơn được không; trả người lập đơn. Dùng chung cho bản SQLite và Postgres. */
+export function orderCreator(appt: SpaAppointment, actor: SpaActor): string {
+  if (appt.order_id) {
+    throw new SpaApptError('conflict', `Lịch này đã có đơn ${appt.order_code ?? appt.order_id}.`, 409);
+  }
+  if (appt.status === 'huy' || appt.status === 'khong_den') {
+    throw new SpaApptError('conflict', 'Lịch đã huỷ hoặc khách không đến, không tạo đơn.', 409);
+  }
+  const createdBy = actor.staffId ?? appt.created_by;
+  if (!createdBy) throw new SpaApptError('invalid', 'Tài khoản chưa gắn với nhân viên nên không ghi được người lập đơn.', 422);
+  return createdBy;
+}
+
+/** Dòng đơn + tổng tiền sinh từ lịch: mỗi dịch vụ một dòng, giá snapshot; buổi trừ thẻ giá 0. */
+export function orderPlan(appt: SpaAppointment, services: ServiceRow[]) {
+  const cardItemOf = new Map(appt.services.map((s) => [s.service_id, s.card_item_id ?? null]));
+  const mainStaff = appt.staff[0]?.staff_id ?? null;
+  const lines = services.map((s) => {
+    const cardItemId = cardItemOf.get(s.id) ?? null;
+    const unitPrice = cardItemId ? 0 : s.sale_price > 0 ? s.sale_price : s.price;
+    return {
+      id: randomUUID(),
+      kind: cardItemId ? 'tru_buoi' : 'dich_vu',
+      service_id: s.id,
+      card_item_id: cardItemId,
+      name: s.name,
+      unit_price: Math.round(unitPrice),
+      amount: Math.round(unitPrice),
+    };
+  });
+  const subtotal = lines.reduce((n, l) => n + l.amount, 0);
+  const total = subtotal; // chưa giảm giá, chưa phí dịch vụ, chưa VAT — thu tiền làm ở màn POS
+  const orderKind: 'ban' | 'tru_buoi' = lines.every((l) => l.kind === 'tru_buoi') ? 'tru_buoi' : 'ban';
+  const status: 'cho_thanh_toan' | 'da_thanh_toan' = total > 0 ? 'cho_thanh_toan' : 'da_thanh_toan';
+  return { lines, subtotal, total, orderKind, status, mainStaff };
+}
+
 /**
  * Sinh đơn hàng từ lịch: mỗi dịch vụ một dòng, giá snapshot tại thời điểm tạo đơn.
  * Buổi trừ thẻ (có card_item_id) thành dòng `tru_buoi` giá 0 theo 04-business-rules.md mục 1.
@@ -781,40 +859,13 @@ export function removeAppointment(db: Db, id: string, actor: SpaActor): void {
 export function createOrderFromAppointment(db: Db, id: string, actor: SpaActor): SpaApptOrderResult {
   const run = db.transaction((): SpaApptOrderResult => {
     const appt = getAppointment(db, id, actor);
-    if (appt.order_id) {
-      throw new SpaApptError('conflict', `Lịch này đã có đơn ${appt.order_code ?? appt.order_id}.`, 409);
-    }
-    if (appt.status === 'huy' || appt.status === 'khong_den') {
-      throw new SpaApptError('conflict', 'Lịch đã huỷ hoặc khách không đến, không tạo đơn.', 409);
-    }
-    const createdBy = actor.staffId ?? appt.created_by;
-    if (!createdBy) throw new SpaApptError('invalid', 'Tài khoản chưa gắn với nhân viên nên không ghi được người lập đơn.', 422);
-
+    const createdBy = orderCreator(appt, actor);
     const services = loadServices(db, appt.services.map((s) => s.service_id));
-    const cardItemOf = new Map(appt.services.map((s) => [s.service_id, s.card_item_id ?? null]));
-    const mainStaff = appt.staff[0]?.staff_id ?? null;
+    const { lines, subtotal, total, orderKind, status, mainStaff } = orderPlan(appt, services);
 
     const orderId = randomUUID();
     const code = nextCode(db, 'order', orderCode);
     const now = nowVn();
-
-    const lines = services.map((s) => {
-      const cardItemId = cardItemOf.get(s.id) ?? null;
-      const unitPrice = cardItemId ? 0 : s.sale_price > 0 ? s.sale_price : s.price;
-      return {
-        id: randomUUID(),
-        kind: cardItemId ? 'tru_buoi' : 'dich_vu',
-        service_id: s.id,
-        card_item_id: cardItemId,
-        name: s.name,
-        unit_price: Math.round(unitPrice),
-        amount: Math.round(unitPrice),
-      };
-    });
-    const subtotal = lines.reduce((n, l) => n + l.amount, 0);
-    const total = subtotal; // chưa giảm giá, chưa phí dịch vụ, chưa VAT — thu tiền làm ở màn POS
-    const orderKind = lines.every((l) => l.kind === 'tru_buoi') ? 'tru_buoi' : 'ban';
-    const status = total > 0 ? 'cho_thanh_toan' : 'da_thanh_toan';
 
     db.prepare(
       `INSERT INTO spa_order

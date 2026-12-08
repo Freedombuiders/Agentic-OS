@@ -4,8 +4,8 @@ import { createI18n } from '@/lib/i18n'
 export const spaApptI18n = createI18n({
   'page.title': { en: 'Appointments', vi: 'Lịch hẹn' },
   'page.subtitle': {
-    en: 'Day view by technician. Columns are technicians, rows are 30-minute slots.',
-    vi: 'Lịch theo ngày, cột là KTV, mỗi hàng là khung 30 phút.',
+    en: 'Pick a day on the left. Week and Month show every booking; Day splits it by technician. Click an empty slot to book.',
+    vi: 'Chọn ngày ở lịch bên trái. Tuần và Tháng xem toàn bộ lịch; Ngày chia theo từng KTV. Bấm vào ô trống để đặt lịch.',
   },
 
   // Thanh điều khiển
@@ -14,6 +14,20 @@ export const spaApptI18n = createI18n({
   'bar.today': { en: 'Today', vi: 'Hôm nay' },
   'bar.viewCalendar': { en: 'Calendar', vi: 'Dạng lịch' },
   'bar.viewTable': { en: 'Table', vi: 'Dạng bảng' },
+  'bar.viewDay': { en: 'Day', vi: 'Ngày' },
+  'bar.viewWeek': { en: 'Week', vi: 'Tuần' },
+  'bar.viewMonth': { en: 'Month', vi: 'Tháng' },
+  'bar.prev': { en: 'Previous', vi: 'Trước' },
+  'bar.next': { en: 'Next', vi: 'Sau' },
+  'bar.countForRange': { en: '{n} appointments', vi: '{n} lịch hẹn' },
+  'cal.prevMonth': { en: 'Previous month', vi: 'Tháng trước' },
+  'cal.nextMonth': { en: 'Next month', vi: 'Tháng sau' },
+  'cal.agendaTitle': { en: '{n} appointments this day', vi: '{n} lịch trong ngày' },
+  'cal.agendaEmpty': { en: 'No appointment. Click an empty slot to book one.', vi: 'Chưa có lịch. Bấm vào ô trống để đặt lịch.' },
+  'cal.add': { en: 'Add', vi: 'Thêm' },
+  'cal.more': { en: '+{n} more', vi: '+{n} lịch nữa' },
+  'cal.openDay': { en: 'Open {date}', vi: 'Xem ngày {date}' },
+  'cal.tooMany': { en: 'Showing the first {n} appointments in this range.', vi: 'Chỉ hiện {n} lịch đầu trong khoảng này.' },
   'bar.newAppointment': { en: 'New appointment', vi: 'Tạo lịch hẹn' },
   'bar.refresh': { en: 'Refresh', vi: 'Tải lại' },
   'bar.date': { en: 'Date', vi: 'Ngày' },

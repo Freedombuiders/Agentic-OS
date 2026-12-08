@@ -207,3 +207,97 @@ export const SpaCardReport = z.object({
   ),
 });
 export type SpaCardReport = z.infer<typeof SpaCardReport>;
+
+/** Khách theo nguồn (Facebook, Zalo OA, giới thiệu…): khách mới tạo trong kỳ và tiền đơn hàng đã thu trong kỳ. */
+export const SpaSourceReport = z.object({
+  period: z.object({ from: z.string(), to: z.string() }),
+  items: z.array(
+    z.object({
+      /** null = khách chưa ghi nguồn. */
+      source_id: z.string().nullable(),
+      name: z.string(),
+      new_customers: z.number().int(),
+      buyers: z.number().int(),
+      orders: z.number().int(),
+      paid: SpaMoney,
+    }),
+  ),
+});
+export type SpaSourceReport = z.infer<typeof SpaSourceReport>;
+
+/**
+ * Sale & marketing cho dashboard spa: chi quảng cáo (bảng mkt_ad_daily của AIOS), hiệu quả bài đăng
+ * (mkt_posts + số đo mới nhất), và khách/doanh thu theo nguồn của spa. Chỉ số ghép (ROAS, CAC) tính ở server.
+ */
+export const SpaMarketingReport = z.object({
+  period: z.object({ from: z.string(), to: z.string() }),
+  ads: z.object({
+    /** Có tài khoản quảng cáo đang bật trong AIOS hay không (false → dashboard mời kết nối). */
+    connected: z.boolean(),
+    currency: z.string(),
+    /** Có tài khoản khác VND: tổng cộng thẳng, dashboard ghi chú. */
+    mixed_currency: z.boolean(),
+    last_synced_at: z.string().nullable(),
+    spend: z.number(),
+    impressions: z.number(),
+    clicks: z.number(),
+    results: z.number(),
+    cpa: z.number().nullable(),
+    ctr: z.number().nullable(),
+    cpc: z.number().nullable(),
+    cpm: z.number().nullable(),
+    monthly_budget: z.number().nullable(),
+    by_day: z.array(z.object({ day: z.string(), spend: z.number(), results: z.number() })),
+    campaigns: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        status: z.string(),
+        spend: z.number(),
+        results: z.number(),
+        clicks: z.number(),
+        cpa: z.number().nullable(),
+      }),
+    ),
+  }),
+  content: z.object({
+    posts: z.number().int(),
+    measured: z.number().int(),
+    views: z.number(),
+    reach: z.number(),
+    engagements: z.number(),
+    /** Tương tác / reach, %. */
+    engagement_rate: z.number().nullable(),
+    by_platform: z.array(z.object({ platform: z.string(), posts: z.number().int(), views: z.number(), engagements: z.number() })),
+    top: z.array(
+      z.object({
+        id: z.string(),
+        platform: z.string(),
+        channel_name: z.string(),
+        title: z.string(),
+        permalink: z.string().nullable(),
+        published_at: z.string().nullable(),
+        views: z.number(),
+        reach: z.number(),
+        engagements: z.number(),
+      }),
+    ),
+  }),
+  sales: z.object({
+    new_customers: z.number().int(),
+    buyers: z.number().int(),
+    paid: SpaMoney,
+    sources: SpaSourceReport.shape.items,
+  }),
+  kpi: z.object({
+    /** Doanh thu đơn đã thu / chi quảng cáo (mọi nguồn). */
+    roas: z.number().nullable(),
+    /** Chi quảng cáo / khách mới. */
+    cac: z.number().nullable(),
+    /** Doanh thu khách nguồn Facebook / chi quảng cáo. */
+    roas_facebook: z.number().nullable(),
+    /** Chi quảng cáo / khách mới nguồn Facebook. */
+    cac_facebook: z.number().nullable(),
+  }),
+});
+export type SpaMarketingReport = z.infer<typeof SpaMarketingReport>;

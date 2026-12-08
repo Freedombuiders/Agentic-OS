@@ -71,7 +71,7 @@ export function SpaUseSessionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('use.title')}</DialogTitle>
           <DialogDescription>{t('use.desc')}</DialogDescription>
@@ -272,7 +272,7 @@ export function SpaExtendCardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{t('extend.title')}</DialogTitle>
           <DialogDescription>{t('extend.desc')}</DialogDescription>

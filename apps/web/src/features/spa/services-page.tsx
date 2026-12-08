@@ -17,6 +17,7 @@ import {
   type SpaServiceFilters,
 } from './catalog/api'
 import { SpaServiceForm } from './catalog/service-form'
+import { SpaThumb } from './catalog/image-gallery'
 import {
   SpaCard,
   SpaEmptyState,
@@ -222,7 +223,19 @@ export function SpaServicesPage() {
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell style={{ color: 'var(--spa-fg)' }}>{s.name}</TableCell>
+                    <TableCell style={{ color: 'var(--spa-fg)' }}>
+                      <span className="flex items-center gap-2.5">
+                        <SpaThumb url={s.cover_url} name={s.name} />
+                        <span className="min-w-0">
+                          <span className="block">{s.name}</span>
+                          {(s.image_count ?? 0) > 1 ? (
+                            <span className="block text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
+                              {t('img.count', { n: s.image_count ?? 0 })}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                    </TableCell>
                     <TableCell className="spa-num text-xs" style={{ color: 'var(--spa-fg-muted)' }}>
                       {s.code}
                     </TableCell>

@@ -3,6 +3,7 @@ import { AlertTriangle, CircleSlash, PackageCheck } from 'lucide-react'
 import type { SpaStock, SpaStockState } from '@aios/shared'
 import { spaStockI18n } from '@/i18n/spa-stock'
 import { qtyFmt, vnd } from '../finance/parts'
+import { SpaThumbEditor } from '../catalog/image-gallery'
 
 const STATE_STYLE: Record<SpaStockState, { color: string; Icon: typeof AlertTriangle }> = {
   am: { color: 'var(--spa-danger)', Icon: AlertTriangle },
@@ -57,8 +58,13 @@ export function SpaStockTable({ items }: { items: SpaStock[] }) {
                 <SpaStockStateTag state={r.state} />
               </td>
               <td className={td}>
-                <div style={{ color: 'var(--spa-fg)' }}>{r.product_name ?? r.product_id}</div>
-                <div className="text-xs" style={{ color: 'var(--spa-fg-muted)' }}>{r.product_code ?? '—'}</div>
+                <div className="flex items-center gap-2.5">
+                  <SpaThumbEditor kind="product" id={r.product_id} name={r.product_name ?? r.product_id} url={r.cover_url} />
+                  <div className="min-w-0">
+                    <div style={{ color: 'var(--spa-fg)' }}>{r.product_name ?? r.product_id}</div>
+                    <div className="text-xs" style={{ color: 'var(--spa-fg-muted)' }}>{r.product_code ?? '—'}</div>
+                  </div>
+                </div>
               </td>
               <td className={td} style={{ color: 'var(--spa-fg-body)' }}>{r.warehouse_name ?? '—'}</td>
               <td className={`${td} spa-num text-right`} style={{ color: 'var(--spa-fg-body)' }}>{qtyFmt(r.opening_qty)}</td>

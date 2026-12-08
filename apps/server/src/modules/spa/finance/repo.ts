@@ -18,9 +18,10 @@ import type {
   SpaProductReport,
   SpaRevenueReport,
   SpaServiceReport,
+  SpaSourceReport,
 } from '@aios/shared';
 import { audit } from '../audit.js';
-import { nextCode, pad } from '../ids.js';
+import { cashEntryCode, nextCode, pad } from '../ids.js';
 
 export class SpaFinanceError extends Error {
   constructor(
@@ -61,7 +62,7 @@ export function period(from?: string, to?: string): Period {
 }
 
 /** Mười hai tháng tính ngược từ tháng của `to`, cũ → mới. */
-function last12Months(to: string): string[] {
+export function last12Months(to: string): string[] {
   const y = Number(to.slice(0, 4));
   const m = Number(to.slice(5, 7));
   const out: string[] = [];
@@ -78,7 +79,7 @@ export const SPA_PAY_METHODS = [
 ] as const;
 type PayMethod = (typeof SPA_PAY_METHODS)[number];
 
-const emptyByMethod = (): Record<PayMethod, number> =>
+export const emptyByMethod = (): Record<PayMethod, number> =>
   Object.fromEntries(SPA_PAY_METHODS.map((m) => [m, 0])) as Record<PayMethod, number>;
 
 // ---------- thu chi ----------
@@ -88,7 +89,7 @@ export function listCategories(db: Db): SpaCashCategory[] {
   return rows.map((r) => ({ id: String(r.id), name: String(r.name), kind: String(r.kind) as SpaCashCategory['kind'], sort: num(r.sort) }));
 }
 
-function mapEntry(r: Row): SpaCashEntry {
+export function mapEntry(r: Row): SpaCashEntry {
   return {
     id: String(r.id),
     code: String(r.code),
@@ -213,19 +214,22 @@ function resolveStaffId(db: Db, explicit?: string | null, fromActor?: string | n
   return r.id;
 }
 
+/** Kiểm loại thu chi của phiếu (dùng chung cho hai backend). `cat` undefined = không tìm thấy. */
+export function assertCashCategory(input: SpaCashEntryInput, cat: { kind: string } | undefined): void {
+  if (!cat) throw new SpaFinanceError('Không tìm thấy loại thu chi.', 404);
+  if (String(cat.kind) !== input.kind) throw new SpaFinanceError('Loại thu chi không khớp chiều tiền của phiếu.');
+}
+
 export function createCash(db: Db, input: SpaCashEntryInput, actorId: string | null, ip?: string): SpaCashEntry {
   if (input.amount <= 0) throw new SpaFinanceError('Số tiền phải lớn hơn 0.');
   if (input.category_id) {
-    const cat = db.prepare('SELECT kind FROM spa_cash_category WHERE id = ?').get(input.category_id) as Row | undefined;
-    if (!cat) throw new SpaFinanceError('Không tìm thấy loại thu chi.', 404);
-    if (String(cat.kind) !== input.kind) throw new SpaFinanceError('Loại thu chi không khớp chiều tiền của phiếu.');
+    const cat = db.prepare('SELECT kind FROM spa_cash_category WHERE id = ?').get(input.category_id) as { kind: string } | undefined;
+    assertCashCategory(input, cat);
   }
   const staffId = resolveStaffId(db, input.created_by ?? null, actorId);
   const id = randomUUID();
   db.transaction(() => {
-    const seq = input.kind === 'thu' ? 'cash_in' : 'cash_out';
-    const prefix = input.kind === 'thu' ? 'PT' : 'PC';
-    const code = nextCode(db, seq, (n) => `${prefix}-${pad(n, 6)}`);
+    const code = cashEntryCode(db, input.kind);
     db.prepare(
       `INSERT INTO spa_cash_entry (id, code, kind, category_id, amount, method, partner_name, partner_phone, payment_id, reason, branch_id, created_by, entry_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -265,7 +269,7 @@ export function getCash(db: Db, id: string): SpaCashEntry {
 
 // ---------- báo cáo doanh thu ----------
 
-const PROFIT_NOTE_NO_EXPENSE =
+export const PROFIT_NOTE_NO_EXPENSE =
   'Kỳ này chưa có phiếu chi nào nên chưa tính được lợi nhuận. Con số thực thu bên trên là doanh thu, không phải lãi: hãy nhập chi phí (lương, mặt bằng, vật tư, marketing) rồi xem lại.';
 
 export function revenueReport(db: Db, from?: string, to?: string): SpaRevenueReport {
@@ -416,9 +420,8 @@ export function monthlySeries(db: Db, to: string): Array<{ month: string; gross:
 
 // ---------- công nợ ----------
 
-export function debtReport(db: Db, from?: string, to?: string): SpaDebtReport {
-  const p = period(from, to);
-  const empty: SpaDebtReport = {
+function emptyDebtReport(p: Period): SpaDebtReport {
+  return {
     period: p,
     total: { count: 0, debt: 0 },
     aging: [
@@ -429,7 +432,11 @@ export function debtReport(db: Db, from?: string, to?: string): SpaDebtReport {
     ],
     items: [],
   };
-  if (!hasTable(db, 'spa_order')) return empty;
+}
+
+export function debtReport(db: Db, from?: string, to?: string): SpaDebtReport {
+  const p = period(from, to);
+  if (!hasTable(db, 'spa_order')) return emptyDebtReport(p);
   const withCustomer = hasTable(db, 'spa_customer');
   const rows = db
     .prepare(
@@ -442,6 +449,11 @@ export function debtReport(db: Db, from?: string, to?: string): SpaDebtReport {
     )
     .all(p.from, p.to) as Row[];
 
+  return buildDebtReport(p, rows);
+}
+
+/** Dựng báo cáo công nợ từ các đơn còn nợ (đã xếp theo nợ giảm dần) — dùng chung cho hai backend. */
+export function buildDebtReport(p: Period, rows: Row[]): SpaDebtReport {
   const today = Date.parse(`${dayOf(nowIso())}T00:00:00Z`);
   const items = rows.map((r) => {
     const orderedAt = String(r.ordered_at);
@@ -460,7 +472,7 @@ export function debtReport(db: Db, from?: string, to?: string): SpaDebtReport {
     };
   });
 
-  const aging = empty.aging.map((b) => ({ ...b }));
+  const aging = emptyDebtReport(p).aging;
   for (const it of items) {
     const i = it.days <= 30 ? 0 : it.days <= 60 ? 1 : it.days <= 90 ? 2 : 3;
     aging[i]!.count += 1;
@@ -482,12 +494,23 @@ function lineReport(db: Db, p: Period, kind: 'dich_vu' | 'san_pham'): Array<{ id
         GROUP BY l.${col}, l.name_snapshot ORDER BY v DESC`,
     )
     .all(kind, p.from, p.to) as Row[];
-  return rows.map((r) => ({ id: str(r.ref), name: String(r.name ?? '—'), qty: num(r.q), revenue: money(r.v) }));
+  return lineAgg(rows);
 }
 
 export function serviceReport(db: Db, from?: string, to?: string): SpaServiceReport {
   const p = period(from, to);
-  const items = lineReport(db, p, 'dich_vu').map((r) => ({ service_id: r.id, name: r.name, qty: r.qty, revenue: r.revenue }));
+  return shapeServiceReport(p, lineReport(db, p, 'dich_vu'));
+}
+
+type LineAgg = Array<{ id: string | null; name: string; qty: number; revenue: number }>;
+
+/** Hàng gộp theo mặt hàng → báo cáo (dùng chung cho hai backend). */
+export function lineAgg(rows: Row[]): LineAgg {
+  return rows.map((r) => ({ id: str(r.ref), name: String(r.name ?? '—'), qty: num(r.q), revenue: money(r.v) }));
+}
+
+export function shapeServiceReport(p: Period, agg: LineAgg): SpaServiceReport {
+  const items = agg.map((r) => ({ service_id: r.id, name: r.name, qty: r.qty, revenue: r.revenue }));
   return {
     period: p,
     total: { qty: items.reduce((s, i) => s + i.qty, 0), revenue: items.reduce((s, i) => s + i.revenue, 0) },
@@ -497,7 +520,11 @@ export function serviceReport(db: Db, from?: string, to?: string): SpaServiceRep
 
 export function productReport(db: Db, from?: string, to?: string): SpaProductReport {
   const p = period(from, to);
-  const items = lineReport(db, p, 'san_pham').map((r) => ({ product_id: r.id, name: r.name, qty: r.qty, revenue: r.revenue }));
+  return shapeProductReport(p, lineReport(db, p, 'san_pham'));
+}
+
+export function shapeProductReport(p: Period, agg: LineAgg): SpaProductReport {
+  const items = agg.map((r) => ({ product_id: r.id, name: r.name, qty: r.qty, revenue: r.revenue }));
   return {
     period: p,
     total: { qty: items.reduce((s, i) => s + i.qty, 0), revenue: items.reduce((s, i) => s + i.revenue, 0) },
@@ -530,6 +557,10 @@ export function commissionReport(db: Db, from?: string, to?: string, staffId?: s
         GROUP BY k.staff_id, k.role ORDER BY amt DESC`,
     )
     .all(...args) as Row[];
+  return shapeCommissionReport(p, rows);
+}
+
+export function shapeCommissionReport(p: Period, rows: Row[]): SpaCommissionReport {
   const items = rows.map((r) => ({
     staff_id: String(r.staff_id),
     staff_name: str(r.staff_name),
@@ -560,13 +591,17 @@ export function customerReport(db: Db, from?: string, to?: string): SpaCustomerR
         GROUP BY o.customer_id ORDER BY paid DESC LIMIT 200`,
     )
     .all(p.from, p.to) as Row[];
-  const newCount = num(
+  const newCount0 = num(
     (
       db
         .prepare('SELECT COUNT(*) AS n FROM spa_customer WHERE deleted_at IS NULL AND substr(created_at, 1, 10) BETWEEN ? AND ?')
         .get(p.from, p.to) as Row
     ).n,
   );
+  return shapeCustomerReport(p, rows, newCount0);
+}
+
+export function shapeCustomerReport(p: Period, rows: Row[], newCount: number): SpaCustomerReport {
   const items = rows.map((r) => ({
     customer_id: String(r.customer_id),
     name: str(r.name),
@@ -581,6 +616,58 @@ export function customerReport(db: Db, from?: string, to?: string): SpaCustomerR
     total: { customers: items.length, new_customers: newCount, paid: items.reduce((s, i) => s + i.paid, 0) },
     items,
   };
+}
+
+// ---------- nguồn khách ----------
+
+export function sourceReport(db: Db, from?: string, to?: string): SpaSourceReport {
+  const p = period(from, to);
+  if (!all(db, ['spa_customer', 'spa_customer_source'])) return { period: p, items: [] };
+  const sources = db.prepare('SELECT id, name FROM spa_customer_source ORDER BY sort, id').all() as Row[];
+  const created = db
+    .prepare(
+      `SELECT source_id, COUNT(*) AS n FROM spa_customer
+        WHERE deleted_at IS NULL AND substr(created_at, 1, 10) BETWEEN ? AND ? GROUP BY source_id`,
+    )
+    .all(p.from, p.to) as Row[];
+  const sales = hasTable(db, 'spa_order')
+    ? (db
+        .prepare(
+          `SELECT c.source_id, COUNT(DISTINCT o.customer_id) AS buyers, COUNT(*) AS orders, COALESCE(SUM(o.paid), 0) AS paid
+             FROM spa_order o JOIN spa_customer c ON c.id = o.customer_id
+            WHERE o.status <> 'huy' AND substr(o.ordered_at, 1, 10) BETWEEN ? AND ? GROUP BY c.source_id`,
+        )
+        .all(p.from, p.to) as Row[])
+    : [];
+  return shapeSourceReport(p, sources, created, sales);
+}
+
+/** Mọi nguồn trong danh mục (kể cả 0) theo thứ tự danh mục; "chưa ghi nguồn" cuối, chỉ khi có số. */
+export function shapeSourceReport(p: Period, sources: Row[], created: Row[], sales: Row[]): SpaSourceReport {
+  const key = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+  const c = new Map(created.map((r) => [key(r.source_id), num(r.n)]));
+  const s = new Map(sales.map((r) => [key(r.source_id), r]));
+  const known = new Set(sources.map((r) => String(r.id)));
+  const row = (id: string | null, name: string) => {
+    const k = id ?? '';
+    const x = s.get(k);
+    return { source_id: id, name, new_customers: c.get(k) ?? 0, buyers: num(x?.buyers), orders: num(x?.orders), paid: money(x?.paid) };
+  };
+  const items = sources.map((r) => row(String(r.id), String(r.name)));
+  // Nguồn đã xoá khỏi danh mục hoặc chưa ghi: gộp vào một dòng.
+  const orphan = [...new Set([...c.keys(), ...s.keys()])].filter((k) => !known.has(k));
+  if (orphan.length) {
+    const o = { source_id: null, name: 'Chưa ghi nguồn', new_customers: 0, buyers: 0, orders: 0, paid: 0 };
+    for (const k of orphan) {
+      const x = row(k || null, '');
+      o.new_customers += x.new_customers;
+      o.buyers += x.buyers;
+      o.orders += x.orders;
+      o.paid += x.paid;
+    }
+    if (o.new_customers || o.orders) items.push(o);
+  }
+  return { period: p, items };
 }
 
 // ---------- thẻ liệu trình ----------
@@ -607,7 +694,10 @@ export function cardReport(db: Db, from?: string, to?: string): SpaCardReport {
         ORDER BY k.created_at DESC LIMIT 500`,
     )
     .all(p.from, p.to) as Row[];
+  return shapeCardReport(p, rows);
+}
 
+export function shapeCardReport(p: Period, rows: Row[]): SpaCardReport {
   const items = rows.map((r) => ({
     card_id: String(r.id),
     code: String(r.code),

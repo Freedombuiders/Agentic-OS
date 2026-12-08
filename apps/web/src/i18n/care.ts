@@ -264,12 +264,12 @@ export const careI18n = createI18n({
   'botSelect.gone': { en: 'Bot no longer in GenBot', vi: 'Bot không còn trên GenBot' },
   'botSelect.loadError': { en: 'Could not load the GenBot bot list.', vi: 'Không thể tải danh sách bot GenBot.' },
   'botSelect.newKeyTitle': {
-    en: 'Create a new key for Founder Agentic OS?',
-    vi: 'Tạo khoá mới cho Founder Agentic OS?',
+    en: 'Create a new key for {app}?',
+    vi: 'Tạo khoá mới cho {app}?',
   },
   'botSelect.newKeyDesc': {
-    en: 'This bot already has Bot API enabled for another app. Create a new key for Founder Agentic OS? The old key will stop working.',
-    vi: 'Bot này đã bật Bot API cho ứng dụng khác. Tạo khoá mới cho Founder Agentic OS? Khoá cũ sẽ ngừng hoạt động.',
+    en: 'This bot already has Bot API enabled for another app. Create a new key for {app}? The old key will stop working.',
+    vi: 'Bot này đã bật Bot API cho ứng dụng khác. Tạo khoá mới cho {app}? Khoá cũ sẽ ngừng hoạt động.',
   },
   'botSelect.newKeyAction': { en: 'Create new key', vi: 'Tạo khoá mới' },
   'botSelect.modePrefix': { en: 'Bot: {mode}', vi: 'Bot: {mode}' },

@@ -44,6 +44,8 @@ export const SpaPayment = z.object({
   created_by: z.string(),
   note: z.string().nullable().default(null),
   reverses_payment_id: z.string().nullable().default(null),
+  /** Ví trả trước bị trừ / được cộng lại bởi phiếu này (chỉ phiếu tk_tra_truoc; phiếu cũ nhập từ MySpa để null). */
+  prepaid_card_id: z.string().nullable().default(null),
   created_at: z.string(),
 });
 export type SpaPayment = z.infer<typeof SpaPayment>;

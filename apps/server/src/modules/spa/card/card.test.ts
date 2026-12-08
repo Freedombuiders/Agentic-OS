@@ -8,7 +8,14 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '../../../db.js';
 import { spaCardRoutes } from './routes.js';
-import { issueCardsForOrder } from './repo.js';
+import { legacyCardStore } from './store.js';
+import { legacyIdempotency } from '../db/idempotency.js';
+import type { SpaStores } from '../stores.js';
+
+/** Chỉ các store lát cắt này cần (không kéo theo store của lát cắt khác). */
+const legacyOnly = (d: Database.Database): SpaStores =>
+  ({ backend: 'legacy', cards: legacyCardStore(d), idempotency: legacyIdempotency(d) }) as unknown as SpaStores;
+import { issueCardsForOrder, spendPrepaid } from './repo.js';
 
 /**
  * Các bảng của lát cắt khác (khách, dịch vụ, sản phẩm, đơn hàng) nằm ở migration 061–063.
@@ -158,7 +165,7 @@ beforeEach(() => {
   );
   db.prepare("INSERT INTO spa_service (id, code, name, price, duration_min) VALUES ('dv_1','DV-00001','Vi chạm nửa đầu',2000000,90)").run();
   db.prepare("INSERT INTO spa_service (id, code, name, price, duration_min) VALUES ('dv_2','DV-00002','Phục hồi nang tóc',1500000,60)").run();
-  app = withActor(spaCardRoutes({ db, dataDir: os.tmpdir(), log: () => {} }), STAFF);
+  app = withActor(spaCardRoutes({ db, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
 });
 
 describe('phát hành thẻ', () => {
@@ -353,6 +360,9 @@ describe('huỷ buổi đã trừ', () => {
     // đơn trừ buổi tương ứng bị huỷ, không xoá
     const order = db.prepare('SELECT * FROM spa_order WHERE id = ?').get(used.data.order_id) as any;
     expect(order.status).toBe('huy');
+    // Bất biến 5: huỷ đơn phải để dấu vết, kể cả đơn trừ buổi 0đ.
+    expect(order.cancelled_at).toBeTruthy();
+    expect(order.cancel_reason).toContain('Trừ nhầm KTV');
     expectUsedMatchesUsages();
   });
 
@@ -364,9 +374,10 @@ describe('huỷ buổi đã trừ', () => {
     expect((db.prepare('SELECT status FROM spa_card WHERE id = ?').get(cardId) as any).status).toBe('done');
     await call('POST', `/cards/${cardId}/usages/${used.data.usages[0].id}/void`, { reason: 'Khách không tới' });
     expect((db.prepare('SELECT status FROM spa_card WHERE id = ?').get(cardId) as any).status).toBe('active');
-    // trừ lại được, và buổi mới vẫn mang seq 1 vì used đã về 0
+    // trừ lại được; buổi mới mang seq 2 (MAX(seq) kể cả buổi đã huỷ + 1 — mục 6.4), không trùng số buổi đã huỷ
     const again = await call('POST', `/cards/${cardId}/use`, { items: [{ card_item_id: item.id, staff_id: STAFF }] });
     expect(again.status).toBe(200);
+    expect(again.data.usages[0].seq).toBe(2);
     expectUsedMatchesUsages();
   });
 
@@ -488,7 +499,7 @@ describe('gia hạn và thu hồi', () => {
 });
 
 describe('ví trả trước', () => {
-  it('mệnh giá MEMBER có sẵn, bán thẻ nạp đúng mệnh giá, tiêu quá số dư là 409', async () => {
+  it('mệnh giá MEMBER có sẵn, bán thẻ nạp đúng mệnh giá, tiêu quá số dư là 409; không còn endpoint tiêu ví riêng', async () => {
     const values = await call('GET', '/prepaid-values');
     expect(values.data.items.find((v: any) => v.name === 'MEMBER').face_value).toBe(5_000_000);
 
@@ -496,12 +507,12 @@ describe('ví trả trước', () => {
     expect(sold.status).toBe(201);
     expect(sold.data.balance).toBe(5_000_000);
 
-    const spend = await call('POST', `/prepaid-cards/${sold.data.id}/spend`, { amount: 2_000_000 });
-    expect(spend.status).toBe(200);
-    expect(spend.data.card.balance).toBe(3_000_000);
+    // Mục 6.2: tiêu ví chỉ đi qua phiếu thu tk_tra_truoc của đơn (order/store.test.ts) — endpoint cũ đã bỏ.
+    expect((await call('POST', `/prepaid-cards/${sold.data.id}/spend`, { amount: 2_000_000 })).status).toBe(404);
 
-    const tooMuch = await call('POST', `/prepaid-cards/${sold.data.id}/spend`, { amount: 9_000_000 });
-    expect(tooMuch.status).toBe(409);
+    // Hợp đồng của chính hàm trừ ví (lát đơn hàng gọi trong transaction thu tiền).
+    expect(spendPrepaid(db, sold.data.id, 2_000_000, null, STAFF2).card.balance).toBe(3_000_000);
+    expect(() => spendPrepaid(db, sold.data.id, 9_000_000, null, STAFF2)).toThrow(/chỉ còn 3000000đ/);
     expect((db.prepare('SELECT balance FROM spa_prepaid_card WHERE id = ?').get(sold.data.id) as any).balance).toBe(3_000_000);
 
     const txns = await call('GET', `/prepaid-cards/${sold.data.id}/txns`);
@@ -509,7 +520,7 @@ describe('ví trả trước', () => {
     expect(txns.data.items[1].balance_after).toBe(3_000_000);
 
     // tiêu hết thì ví chuyển used_up, số dư dừng ở 0 chứ không âm
-    await call('POST', `/prepaid-cards/${sold.data.id}/spend`, { amount: 3_000_000 });
+    spendPrepaid(db, sold.data.id, 3_000_000, null, STAFF2);
     const card = db.prepare('SELECT * FROM spa_prepaid_card WHERE id = ?').get(sold.data.id) as any;
     expect(card.balance).toBe(0);
     expect(card.status).toBe('used_up');

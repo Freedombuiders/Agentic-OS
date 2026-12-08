@@ -2,13 +2,14 @@
 // Một hành động chính duy nhất là "Thêm nhân viên"; form 21 trường nằm ở panel riêng, không nhồi vào màn này.
 import { useMemo, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import type { SpaStaff, SpaStaffDetail } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { spaTeamI18n } from '@/i18n/spa-team'
 import { SpaShell } from './spa-shell'
-import { useRoles, useStaff, useStaffList } from './team/api'
+import { useRoles, useStaff, useStaffList, useUnlinkGoogle } from './team/api'
 import { SpaStaffFormPanel } from './team/staff-form'
 import { EmptyState, ErrorState, OnOff, TableSkeleton, card, cardStyle, dmy, label as labelStyle, muted } from './team/ui'
 
@@ -204,6 +205,14 @@ export function SpaStaffPage() {
 function StaffRow({ s, onOpen }: { s: SpaStaff; onOpen: () => void }) {
   const t = spaTeamI18n.useT()
   const blocked = s.status === 'blocked'
+  const unlink = useUnlinkGoogle()
+  const onUnlink = () => {
+    if (!window.confirm(t('staff.google.confirm', { name: s.full_name }))) return
+    unlink.mutate(s.id, {
+      onSuccess: () => toast.success(t('staff.google.unlinked')),
+      onError: (e) => toast.error(e.message),
+    })
+  }
   return (
     <TableRow>
       <TableCell>
@@ -252,7 +261,18 @@ function StaffRow({ s, onOpen }: { s: SpaStaff; onOpen: () => void }) {
             <OnOff on={s.bookable === 1} size="sm" />
             {s.bookable === 1 ? t('staff.state.bookable') : t('staff.state.notBookable')}
           </span>
-          {s.can_login === 1 && s.has_login === false ? (
+          {/* Đăng nhập Google (Better Auth): liên kết tự ghi lần đầu nhân viên đăng nhập bằng email trong hồ sơ. */}
+          {s.google_email ? (
+            <span className="flex flex-wrap items-center gap-1 text-[11px]" style={{ color: 'var(--spa-ok)' }}>
+              G ✓ {t('staff.google.linked', { email: s.google_email })}
+              <button type="button" className="underline" style={labelStyle} disabled={unlink.isPending} onClick={onUnlink}>
+                {t('staff.google.unlink')}
+              </button>
+            </span>
+          ) : s.can_login === 1 ? (
+            <span className="text-[11px]" style={labelStyle}>G – {t('staff.google.none')}</span>
+          ) : null}
+          {s.can_login === 1 && s.has_login === false && !s.google_email ? (
             <span className="text-[11px]" style={{ color: 'var(--spa-warn)' }}>⚠ {t('staff.state.noPassword')}</span>
           ) : null}
         </div>

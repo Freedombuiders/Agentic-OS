@@ -181,7 +181,7 @@ export function SpaButton({
 }: { variant?: 'primary' | 'outline' | 'ghost' } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const style =
     variant === 'primary'
-      ? { background: 'var(--spa-gold)', color: '#1A1206', borderColor: 'var(--spa-gold)' }
+      ? { background: 'var(--spa-gold-fill)', color: 'var(--spa-on-gold)', borderColor: 'var(--spa-gold-fill)' }
       : { background: 'transparent', color: 'var(--spa-fg)', borderColor: variant === 'ghost' ? 'transparent' : 'var(--spa-border)' }
   return (
     <button

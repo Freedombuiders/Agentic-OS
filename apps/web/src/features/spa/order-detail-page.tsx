@@ -13,13 +13,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { spaOrderI18n } from '@/i18n/spa-order'
 import { SpaShell } from './spa-shell'
 import {
-  SpaApiError, useAddPayment, useCancelOrder, useOrder, useOrderAudit, useOrderCommissions,
+  useAddPayment, useCancelOrder, useOrder, useOrderAudit, useOrderCommissions,
   useRefund, useReversePayment, useSaveCommissions,
 } from './order/api'
 import { dmyHm, parseMoney, vnd } from './order/format'
 import {
   ConfirmWithReason, EmptyState, ErrorState, MethodSelect, MoneyBlock, MoneyRow,
-  Panel, SPA, Spinner, StatusBadge, TableSkeleton,
+  Panel, PrepaidCardSelect, SPA, Spinner, StatusBadge, TableSkeleton, useSpaErrorText,
 } from './order/parts'
 
 export function SpaOrderDetailPage() {
@@ -34,6 +34,10 @@ export function SpaOrderDetailPage() {
 
   const [payMethod, setPayMethod] = useState<SpaPayMethod>('tien_mat')
   const [payAmount, setPayAmount] = useState(0)
+  // Ví trả trước khi thu / hoàn bằng 'tk_tra_truoc' (bắt buộc — server trả 422 prepaid_card_required nếu thiếu).
+  const [payCard, setPayCard] = useState<string | undefined>()
+  const [refundCard, setRefundCard] = useState<string | undefined>()
+  const errText = useSpaErrorText()
   const [refundOpen, setRefundOpen] = useState(false)
   const [refundAmount, setRefundAmount] = useState(0)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -81,7 +85,8 @@ export function SpaOrderDetailPage() {
   }
 
   const live = o.status !== 'huy'
-  const fail = (e: unknown) => toast.error(e instanceof SpaApiError ? e.message : String(e))
+  const fail = (e: unknown) => toast.error(errText(e))
+  const payNeedsCard = payMethod === 'tk_tra_truoc' && !payCard
 
   return (
     <SpaShell title={t('detail.title', { code: o.code })}>
@@ -109,7 +114,7 @@ export function SpaOrderDetailPage() {
       </div>
 
       {o.status === 'huy' ? (
-        <p className="mb-4 rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(242,105,94,.12)', color: SPA.danger }}>
+        <p className="mb-4 rounded-lg px-3 py-2 text-sm" style={{ background: 'color-mix(in srgb, var(--spa-danger) 12%, transparent)', color: SPA.danger }}>
           {t('status.huy')} · {o.cancel_reason ?? ''} · {dmyHm(o.cancelled_at)}
         </p>
       ) : null}
@@ -253,6 +258,12 @@ export function SpaOrderDetailPage() {
                   <Label htmlFor="pay-method">{t('pay.title')}</Label>
                   <MethodSelect id="pay-method" value={payMethod} onChange={setPayMethod} />
                 </div>
+                {payMethod === 'tk_tra_truoc' ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pay-card">{t('prepaid.label')}</Label>
+                    <PrepaidCardSelect id="pay-card" customerId={o.customer_id} value={payCard} onChange={setPayCard} />
+                  </div>
+                ) : null}
                 <div className="space-y-1.5">
                   <Label htmlFor="pay-amount">{t('detail.payAmount')}</Label>
                   <Input id="pay-amount" inputMode="numeric" value={payAmount || ''} onChange={(e) => setPayAmount(parseMoney(e.target.value))} />
@@ -261,10 +272,10 @@ export function SpaOrderDetailPage() {
                 <Button
                   className="w-full"
                   size="lg"
-                  disabled={payAmount <= 0 || addPayment.isPending}
+                  disabled={payAmount <= 0 || addPayment.isPending || payNeedsCard}
                   onClick={() =>
                     addPayment.mutate(
-                      { method: payMethod, amount: payAmount },
+                      { method: payMethod, amount: payAmount, prepaid_card_id: payMethod === 'tk_tra_truoc' ? payCard : undefined },
                       { onSuccess: () => { setPayAmount(0); toast.success(t('detail.pay')) }, onError: fail },
                     )
                   }
@@ -290,11 +301,14 @@ export function SpaOrderDetailPage() {
             <Label htmlFor="refund-amount">{t('detail.payAmount')}</Label>
             <Input id="refund-amount" inputMode="numeric" value={refundAmount || ''} onChange={(e) => setRefundAmount(parseMoney(e.target.value))} />
             <MethodSelect value={payMethod} onChange={setPayMethod} />
+            {payMethod === 'tk_tra_truoc' ? (
+              <PrepaidCardSelect customerId={o.customer_id} value={refundCard} onChange={setRefundCard} mode="refund" />
+            ) : null}
           </div>
         }
         onConfirm={(reason) =>
           refund.mutate(
-            { method: payMethod, amount: refundAmount, reason },
+            { method: payMethod, amount: refundAmount, reason, prepaid_card_id: payMethod === 'tk_tra_truoc' ? refundCard : undefined },
             { onSuccess: () => { setRefundOpen(false); toast.success(t('detail.refund')) }, onError: fail },
           )
         }

@@ -29,6 +29,8 @@ export const SpaStock = z.object({
   product_id: z.string(),
   product_code: z.string().nullable(),
   product_name: z.string().nullable(),
+  /** Ảnh bìa sản phẩm; route gắn sau khi đọc (catalog/images.ts). */
+  cover_url: z.string().nullable().optional(),
   base_unit: z.string().nullable(),
   sub_unit: z.string().nullable(),
   sub_ratio: z.number().nullable(),

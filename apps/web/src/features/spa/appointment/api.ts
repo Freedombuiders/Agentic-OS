@@ -131,6 +131,22 @@ const rows = <T,>(r: unknown): T[] => {
   return Array.isArray(items) ? (items as T[]) : []
 }
 
+/**
+ * Lấy đủ mọi trang của một danh mục. Server chặn size tối đa 200 (gửi 500 là bị 400),
+ * nên đi từng trang 200 tới khi đủ `total`; trần 25 trang để không lặp mãi nếu server trả sai.
+ */
+async function allPages<T>(path: string): Promise<T[]> {
+  const out: T[] = []
+  for (let page = 1; page <= 25; page++) {
+    const r = await spaFetch<unknown>(`${path}?size=200&page=${page}`)
+    const batch = rows<T>(r)
+    out.push(...batch)
+    const total = (r as { total?: unknown } | null)?.total
+    if (Array.isArray(r) || batch.length < 200 || typeof total !== 'number' || out.length >= total) break
+  }
+  return out
+}
+
 export interface ApptServiceOption {
   id: string
   code?: string | null
@@ -153,7 +169,7 @@ export interface ApptCustomerOption {
 export function useApptServices() {
   return useQuery({
     queryKey: spaApptKeys.catalog('services'),
-    queryFn: async () => rows<ApptServiceOption>(await spaFetch<unknown>('/services?size=500')),
+    queryFn: () => allPages<ApptServiceOption>('/services'),
     retry: false,
   })
 }

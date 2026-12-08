@@ -16,6 +16,7 @@ bộ dữ liệu hiện có sang.
 | `06-ui-screens.md` | Dựng màn hình, map với bộ design trên canvas |
 | `07-data-migration.md` | Lấy dữ liệu hệ thống cũ sang, đối soát, cắt chuyển |
 | `08-roadmap.md` | Thứ tự làm theo tuần, chốt chặn không được bỏ |
+| `09-google-login.md` | Nhân viên đăng nhập Google (Better Auth): luật, cách tạo OAuth client, redirect URI |
 
 ## Nền tảng kỹ thuật
 

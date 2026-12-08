@@ -251,26 +251,24 @@ describe('5 bất biến (04-business-rules.md mục 9)', () => {
     db.close();
   });
 
-  it('bất biến 3 và 4 — bỏ qua có lý do khi bảng thẻ / kho chưa tồn tại', () => {
+  it('bất biến 3 và 4 — migration đã dựng bảng thẻ và kho thì hàm kiểm không được bỏ qua', () => {
     const db = freshDb();
     const rep = spaCheckInvariants(db);
-    // Lát cắt thẻ liệu trình và kho nằm ở migration sau; hàm kiểm phải nói rõ là bỏ qua,
-    // chứ không được im lặng coi như đã kiểm.
-    const rules = rep.skipped.map((s) => s.rule).sort();
-    expect(rules).toEqual([3, 4]);
+    // Migration 064 (thẻ) và 066 (kho) chạy cùng openDb, nên mọi bất biến phải được kiểm thật.
+    expect(rep.skipped).toEqual([]);
     expect(rep.violations).toEqual([]);
     db.close();
   });
 
-  it('bất biến 3 — spa_card_item.used bằng số buổi chưa huỷ (khi bảng đã có)', () => {
+  it('bất biến 3 — spa_card_item.used bằng số buổi chưa huỷ', () => {
     const db = freshDb();
-    // Dựng tối thiểu hai bảng của lát cắt thẻ để chạy được phép kiểm ngay hôm nay.
+    // Ghi thẳng vào bảng thật của migration 064 để kiểm riêng hàm kiểm bất biến;
+    // tắt khoá ngoại để khỏi dựng cả chuỗi khách → gói → đơn chỉ cho phép kiểm này.
+    db.pragma('foreign_keys = OFF');
     db.exec(`
-      CREATE TABLE spa_card_item (id TEXT PRIMARY KEY, card_id TEXT, service_id TEXT, total INTEGER, used INTEGER DEFAULT 0);
-      CREATE TABLE spa_card_usage (id TEXT PRIMARY KEY, card_item_id TEXT, order_id TEXT, staff_id TEXT, seq INTEGER,
-        note TEXT, used_at TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT);
+      INSERT INTO spa_card (id, code, customer_id, package_id, value) VALUES ('c1','THE-T-1','cu1','pk1',0);
       INSERT INTO spa_card_item (id, card_id, service_id, total, used) VALUES ('ci1','c1','s1',5,2);
-      INSERT INTO spa_card_usage (id, card_item_id, seq) VALUES ('u1','ci1',1), ('u2','ci1',2);
+      INSERT INTO spa_card_usage (id, card_item_id, order_id, seq) VALUES ('u1','ci1','o1',1), ('u2','ci1','o2',2);
     `);
     expect(spaCheckInvariants(db).violations.filter((v) => v.rule === 3)).toEqual([]);
     // Huỷ một buổi mà quên giảm used → phải bắt được.
@@ -279,19 +277,16 @@ describe('5 bất biến (04-business-rules.md mục 9)', () => {
     db.close();
   });
 
-  it('bất biến 4 — spa_stock.qty bằng tồn đầu cộng biến động (khi bảng đã có)', () => {
+  it('bất biến 4 — spa_stock.qty bằng tồn đầu cộng biến động', () => {
     const db = freshDb();
+    db.pragma('foreign_keys = OFF');
     db.exec(`
-      CREATE TABLE spa_stock (warehouse_id TEXT, product_id TEXT, opening_qty REAL DEFAULT 0, qty REAL DEFAULT 0,
-        PRIMARY KEY (warehouse_id, product_id));
-      CREATE TABLE spa_stock_move (id TEXT PRIMARY KEY, warehouse_id TEXT, product_id TEXT, qty REAL, unit TEXT,
-        ref_kind TEXT, ref_id TEXT, created_at TEXT);
-      INSERT INTO spa_stock (warehouse_id, product_id, opening_qty, qty) VALUES ('w1','p1',10,7);
+      INSERT INTO spa_stock (warehouse_id, product_id, opening_qty, qty) VALUES ('w-test','p-test',10,7);
       INSERT INTO spa_stock_move (id, warehouse_id, product_id, qty, unit, ref_kind, ref_id)
-        VALUES ('m1','w1','p1',-3,'chai','order','o1');
+        VALUES ('m1','w-test','p-test',-3,'chai','order','o1');
     `);
     expect(spaCheckInvariants(db).violations.filter((v) => v.rule === 4)).toEqual([]);
-    db.prepare("UPDATE spa_stock SET qty = 99 WHERE product_id = 'p1'").run();
+    db.prepare("UPDATE spa_stock SET qty = 99 WHERE product_id = 'p-test'").run();
     expect(spaCheckInvariants(db).violations.some((v) => v.rule === 4)).toBe(true);
     db.close();
   });

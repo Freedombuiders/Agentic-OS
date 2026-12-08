@@ -31,6 +31,8 @@ export interface ApptEditorSeed {
   date: string
   time?: string
   staffId?: string
+  /** Khách chọn sẵn khi mở từ hồ sơ khách (?customer_id=…). */
+  customer?: { id: string; name: string }
 }
 
 const REPEAT_OPTIONS = [
@@ -91,8 +93,8 @@ export function SpaApptEditor({
   useEffect(() => {
     if (!open || !seed) return
     const a = seed.appt
-    setCustomerId(a?.customer_id ?? '')
-    setCustomerLabel(a?.customer_name ?? '')
+    setCustomerId(a?.customer_id ?? seed.customer?.id ?? '')
+    setCustomerLabel(a?.customer_name ?? seed.customer?.name ?? '')
     setWalkinName(a?.walkin_name ?? '')
     setWalkinPhone(a?.walkin_phone ?? '')
     setDate(a ? a.start_at.slice(0, 10) : seed.date)
@@ -244,7 +246,7 @@ export function SpaApptEditor({
                       <li key={c.id}>
                         <button
                           type="button"
-                          className="block w-full px-2 py-1.5 text-left text-[12px] hover:bg-white/5"
+                          className="block w-full px-2 py-1.5 text-left text-[12px] hover:bg-[var(--spa-hover)]"
                           onClick={() => { setCustomerId(c.id); setCustomerLabel(c.full_name) }}
                         >
                           {c.full_name}
@@ -295,7 +297,7 @@ export function SpaApptEditor({
                   const bad = (s.duration_min ?? 0) <= 0
                   return (
                     <li key={s.id}>
-                      <label className="flex items-center gap-2 rounded px-1 py-1 text-[12px] hover:bg-white/5">
+                      <label className="flex items-center gap-2 rounded px-1 py-1 text-[12px] hover:bg-[var(--spa-hover)]">
                         <input
                           type="checkbox"
                           checked={serviceIds.includes(s.id)}

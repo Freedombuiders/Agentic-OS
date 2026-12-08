@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getLocale, intlLocale } from '@/lib/i18n'
+import { useTheme } from '@/lib/theme'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
 
 // ---------- định dạng ----------
@@ -43,14 +44,14 @@ export const monthStart = (d = new Date()): string => `${d.getFullYear()}-${Stri
 
 // ---------- khối giao diện ----------
 
-export function SpaPanel({ title, desc, action, children, className = '' }: { title?: ReactNode; desc?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string }) {
+export function SpaPanel({ title, desc, action, children, className = '', dense = false }: { title?: ReactNode; desc?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; dense?: boolean }) {
   return (
     <section
-      className={`rounded-[var(--spa-radius)] border p-4 ${className}`}
+      className={`rounded-[var(--spa-radius)] border ${dense ? 'p-3' : 'p-4'} ${className}`}
       style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)' }}
     >
       {(title || action) && (
-        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <header className={`${dense ? 'mb-2' : 'mb-3'} flex flex-wrap items-start justify-between gap-2`}>
           <div>
             {title ? <h2 className="text-sm font-semibold" style={{ color: 'var(--spa-fg)' }}>{title}</h2> : null}
             {desc ? <p className="mt-0.5 text-xs" style={{ color: 'var(--spa-fg-muted)' }}>{desc}</p> : null}
@@ -74,9 +75,9 @@ const toneColor: Record<Tone, string> = {
 }
 
 /** Ô chỉ số. `value` là chuỗi đã định dạng; khi chưa tính được thì truyền chuỗi lý do vào `hint`. */
-export function SpaStat({ label, value, hint, tone = 'normal', icon, big = false }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: Tone; icon?: ReactNode; big?: boolean }) {
+export function SpaStat({ label, value, hint, tone = 'normal', icon, big = false, dense = false, title }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: Tone; icon?: ReactNode; big?: boolean; dense?: boolean; title?: string }) {
   return (
-    <div className="rounded-[var(--spa-radius)] border p-4" style={{ background: 'var(--spa-surface-2)', borderColor: 'var(--spa-border-sub)' }}>
+    <div title={title} className={`rounded-[var(--spa-radius)] border ${dense ? 'px-3 py-2.5' : 'p-4'}`} style={{ background: 'var(--spa-surface-2)', borderColor: 'var(--spa-border-sub)' }}>
       <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--spa-fg-label)' }}>
         {icon}
         <span>{label}</span>
@@ -84,7 +85,7 @@ export function SpaStat({ label, value, hint, tone = 'normal', icon, big = false
       <p className={`spa-num mt-1 font-semibold ${big ? 'text-2xl' : 'text-lg'}`} style={{ color: toneColor[tone] }}>
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs leading-snug" style={{ color: 'var(--spa-fg-muted)' }}>{hint}</p> : null}
+      {hint ? <p className={`mt-1 text-xs leading-snug ${dense ? 'truncate' : ''}`} style={{ color: 'var(--spa-fg-muted)' }}>{hint}</p> : null}
     </div>
   )
 }
@@ -144,8 +145,9 @@ export function SpaButton({ children, onClick, tone = 'gold', disabled, type = '
       onClick={onClick}
       className={
         gold
-          ? 'border-transparent bg-[var(--spa-gold)] font-semibold text-[#1b1409] hover:bg-[var(--spa-gold-deep)] hover:text-[#1b1409]'
-          : 'border-[var(--spa-border)] bg-transparent text-[var(--spa-fg-body)] hover:bg-[var(--spa-surface-2)] hover:text-[var(--spa-fg)]'
+          ? // dark:* lặp lại vì biến thể outline có dark:bg-input/30 đè nền ở chế độ tối.
+            'border-transparent bg-[var(--spa-gold-fill)] font-semibold text-[var(--spa-on-gold)] hover:bg-[var(--spa-gold-fill-hover)] hover:text-[var(--spa-on-gold)] dark:border-transparent dark:bg-[var(--spa-gold-fill)] dark:hover:bg-[var(--spa-gold-fill-hover)]'
+          : 'border-[var(--spa-border)] bg-transparent text-[var(--spa-fg-body)] hover:bg-[var(--spa-surface-2)] hover:text-[var(--spa-fg)] dark:border-[var(--spa-border)] dark:bg-transparent dark:hover:bg-[var(--spa-surface-2)]'
       }
     >
       {children}
@@ -202,14 +204,34 @@ export function SpaRange({ from, to, onChange }: { from: string; to: string; onC
 }
 
 /**
- * Màu cho recharts. Hai màu loạt số liệu đã chạy qua bộ kiểm palette trên nền tối
- * #17151A: đạt dải sáng, sàn chroma, tách màu cho người mù màu (ΔE 8.2 deutan /
- * 15.2 thị lực thường) và tương phản ≥ 3:1. Đổi màu thì phải kiểm lại.
+ * Màu cho recharts (SVG không đọc được biến CSS qua thuộc tính fill/stroke nên chọn
+ * bảng màu theo chế độ Sáng/Tối của AIOS). Bảng tối đã chạy qua bộ kiểm palette trên
+ * nền #17151A: đạt dải sáng, sàn chroma, tách màu cho người mù màu (ΔE 8.2 deutan /
+ * 15.2 thị lực thường) và tương phản ≥ 3:1. Bảng sáng giữ cùng sắc độ, tối lại để
+ * đạt ≥ 3:1 trên nền trắng và kem (#B07F22 3.6:1, #2E8A5E 4.3:1). Đổi màu thì phải kiểm lại.
  */
-export const SPA_CHART = {
-  gross: '#BF953F',
-  paid: '#46B583',
-  grid: '#241F1D',
-  axis: '#968C81',
-  tooltipBg: '#17151A',
+export const SPA_CHART_PALETTE = {
+  dark: {
+    gross: '#BF953F',
+    paid: '#46B583',
+    grid: '#241F1D',
+    axis: '#968C81',
+    tooltipBg: '#17151A',
+    tooltipFg: '#FAEFE0',
+    cursor: 'rgba(255,255,255,0.04)',
+  },
+  light: {
+    gross: '#B07F22',
+    paid: '#2E8A5E',
+    grid: '#E7DED1',
+    axis: '#685E52',
+    tooltipBg: '#FFFFFF',
+    tooltipFg: '#1F1A14',
+    cursor: 'rgba(31,26,20,0.05)',
+  },
 } as const
+
+/** Bảng màu biểu đồ theo chế độ hiện tại ở header AIOS. */
+export function useSpaChartColors() {
+  return SPA_CHART_PALETTE[useTheme().mode]
+}

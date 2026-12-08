@@ -12,7 +12,6 @@ import {
   CalendarClock,
   Clapperboard,
   Fingerprint,
-  Footprints,
   Gauge,
   Film,
   Network,
@@ -72,6 +71,7 @@ export const NAV: NavGroup[] = [
       { title: 'Cash in/out', titleKey: 'nav.spa.cash', to: '/spa/cash', icon: Calculator },
       { title: 'Revenue reports', titleKey: 'nav.spa.reports', to: '/spa/reports', icon: TrendingUp },
       { title: 'Team', titleKey: 'nav.spa.staff', to: '/spa/staff', icon: ShieldCheck },
+      { title: 'AI team', titleKey: 'nav.spa.bots', to: '/spa/bots', icon: Bot },
     ],
   },
   {
@@ -152,17 +152,6 @@ export const NAV: NavGroup[] = [
           { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
           { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },
           { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=settings' },
-        ],
-      },
-      {
-        title: 'Bluewind',
-        titleKey: 'nav.bluewind',
-        to: '/bluewind',
-        icon: Footprints,
-        children: [
-          { title: 'Products', titleKey: 'nav.bluewind.products', to: '/bluewind' },
-          { title: 'Videos', titleKey: 'nav.bluewind.videos', to: '/bluewind?tab=videos' },
-          { title: 'Team', titleKey: 'nav.bluewind.team', to: '/bluewind?tab=team' },
         ],
       },
       { title: 'AI Thumbnail Studio', titleKey: 'nav.thumbnails', to: '/thumbnails', icon: Image },

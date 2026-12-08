@@ -5,6 +5,11 @@
 //   c.get('actor').id       → bản sao của staffId, giữ cho mã cũ đọc `actor.id`
 //   c.get('actor').perms    → Set<string> khoá quyền, requirePerm() gọi .has(key)
 //
+// Tách hai phần (docs/lenxy-smp/11-backend-postgres-s3.md mục 2):
+//   - XÁC THỰC: phiên AIOS / passcode (bảng auth_* ở SQLite ctx.db), principal Google, AIOS_SPA_ACTOR_STAFF.
+//     Luôn đọc SQLite, kể cả khi spa chạy Postgres.
+//   - TRA NHÂN VIÊN + QUYỀN spa: qua `stores.team` (SQLite cũ hoặc Postgres).
+//
 // FAIL-CLOSED: không dựng được actor thì KHÔNG set gì cả, để perm.ts trả 401.
 // Không có đường tắt nào theo header: ai gửi được header thì ai cũng giả danh được.
 import type { Context, MiddlewareHandler } from 'hono';
@@ -12,6 +17,11 @@ import { getCookie } from 'hono/cookie';
 import type Database from 'better-sqlite3';
 import type { ServerContext } from '../../../context.js';
 import { findSession } from '../../../auth/store.js';
+import type { SpaStores } from '../stores.js';
+import type { SpaTeamStore } from './store.js';
+
+// Bản SQLite đồng bộ của các hàm tra nhân viên, giữ export ở đây cho mã cũ (migration/load, …).
+export { actorForStaff, ensureOwnerStaff, OWNER_USER_ID, permsOfStaff } from './repo.js';
 
 /** Tên cookie phiên của AIOS (auth/index.ts). Chép lại để không kéo vòng phụ thuộc vào createAuth. */
 const SESSION_COOKIE = 'aios_session';
@@ -33,83 +43,58 @@ export interface SpaActor {
   ip?: string;
 }
 
-/** Nạp quyền của một nhân viên: hợp của mọi nhóm quyền đang gán. */
-export function permsOfStaff(db: Database.Database, staffId: string): Set<string> {
-  const rows = db
-    .prepare(
-      `SELECT DISTINCT rp.perm_key AS k
-         FROM spa_staff_role sr
-         JOIN spa_role r ON r.id = sr.role_id AND r.status = 'active'
-         JOIN spa_role_permission rp ON rp.role_id = sr.role_id
-        WHERE sr.staff_id = ?`,
-    )
-    .all(staffId) as { k: string }[];
-  return new Set(rows.map((r) => r.k));
-}
-
-/** Dựng actor từ một hàng spa_staff. Nhân viên bị khoá hoặc không được đăng nhập → null. */
-export function actorForStaff(db: Database.Database, staffId: string): SpaActor | null {
-  const s = db
-    .prepare('SELECT id, code, full_name, branch_id, status, can_login FROM spa_staff WHERE id = ?')
-    .get(staffId) as
-    | { id: string; code: string; full_name: string; branch_id: string | null; status: string; can_login: number }
-    | undefined;
-  if (!s || s.status !== 'active' || s.can_login !== 1) return null;
-  const roleIds = (db.prepare('SELECT role_id FROM spa_staff_role WHERE staff_id = ?').all(s.id) as { role_id: string }[]).map((r) => r.role_id);
-  const isAdmin =
-    roleIds.length > 0 &&
-    ((db
-      .prepare(`SELECT COUNT(*) AS n FROM spa_role WHERE kind = 'quan_tri' AND id IN (${roleIds.map(() => '?').join(',')})`)
-      .get(...roleIds) as { n: number }).n > 0);
-  return {
-    id: s.id,
-    staffId: s.id,
-    code: s.code,
-    fullName: s.full_name,
-    branchId: s.branch_id,
-    roleIds,
-    perms: permsOfStaff(db, s.id),
-    isAdmin,
-  };
-}
-
 /**
  * Tìm nhân viên ứng với phiên đăng nhập AIOS, theo thứ tự:
+ *   0. Phiên Google (Better Auth, auth/better-auth.ts) → principal.spaStaffId, đã tra qua spa_staff_login.
+ *      Có phiên Google thì CHỈ dùng nhánh này, không rơi xuống nhánh khác.
  *   1. Phiên đăng nhập bằng mã → spa_staff.user_id = 'passcode:<id>' (cách cấp mật khẩu ở repo.ts).
- *   2. Email của phiên (GB-SSO) → spa_staff.email.
- *   3. AIOS_SPA_ACTOR_STAFF trong .env → mã hoặc id nhân viên; chỉ dùng khi chạy một mình trên máy.
+ *   2. Chủ máy AIOS → hồ sơ "Chủ máy" (tạo một lần).
+ *   3. Email của phiên (GB-SSO) → spa_staff.email.
+ *   4. AIOS_SPA_ACTOR_STAFF trong .env → mã hoặc id nhân viên; chỉ dùng khi chạy một mình trên máy.
  * Không khớp được thì trả null và người gọi sẽ nhận 401.
+ *
+ * @param db   SQLite của AIOS (ctx.db) — chỉ để đọc phiên đăng nhập.
+ * @param team Store đội ngũ — mọi truy vấn bảng spa_*.
  */
-export function resolveSpaActor(db: Database.Database, c: Context, env: NodeJS.ProcessEnv = process.env): SpaActor | null {
+export async function resolveSpaActor(
+  db: Database.Database,
+  team: SpaTeamStore,
+  c: Context,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<SpaActor | null> {
+  const p = c.get('principal') as { kind?: string; email?: string | null; via?: string; spaStaffId?: string } | undefined;
+  if (p?.via === 'google') return p.spaStaffId ? team.actorForStaff(p.spaStaffId) : null;
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
     const passcodeId = findSession(db, token, Date.now())?.passcode_id ?? null;
     if (passcodeId !== null) {
-      const s = db.prepare('SELECT id FROM spa_staff WHERE user_id = ?').get(`passcode:${passcodeId}`) as { id: string } | undefined;
-      if (s) return actorForStaff(db, s.id);
+      const id = await team.staffIdByUserId(`passcode:${passcodeId}`);
+      if (id) return team.actorForStaff(id);
     }
   }
-  const p = c.get('principal') as { email?: string | null } | undefined;
+  // Chủ máy AIOS (đã qua lớp auth của AIOS) luôn là Admin của spa. Không có nhánh này thì một
+  // cài đặt mới không có spa_staff nào, chủ máy bị 401 ở mọi màn, kể cả màn tạo nhân viên.
+  if (p?.kind === 'owner') return team.actorForStaff(await team.ensureOwnerStaff());
   if (p?.email) {
-    const s = db.prepare('SELECT id FROM spa_staff WHERE lower(email) = lower(?)').get(p.email) as { id: string } | undefined;
-    if (s) return actorForStaff(db, s.id);
+    const id = await team.staffIdByEmail(p.email);
+    if (id) return team.actorForStaff(id);
   }
   const fallback = env.AIOS_SPA_ACTOR_STAFF?.trim();
   if (fallback) {
-    const s = db.prepare('SELECT id FROM spa_staff WHERE id = ? OR code = ?').get(fallback, fallback) as { id: string } | undefined;
-    if (s) return actorForStaff(db, s.id);
+    const id = await team.staffIdByRef(fallback);
+    if (id) return team.actorForStaff(id);
   }
   return null;
 }
 
 /**
  * Middleware gắn actor cho mọi route /api/spa. Mount TRƯỚC các lát cắt:
- *   app.use('*', spaActorMiddleware(ctx))  trong modules/spa/routes.ts
+ *   app.use('*', spaActorMiddleware(ctx, stores))  trong modules/spa/routes.ts
  * Không dựng được actor thì không set gì — requirePerm() chịu trách nhiệm trả 401.
  */
-export function spaActorMiddleware(ctx: ServerContext): MiddlewareHandler {
+export function spaActorMiddleware(ctx: ServerContext, stores: SpaStores): MiddlewareHandler {
   return async (c, next) => {
-    const actor = resolveSpaActor(ctx.db, c);
+    const actor = await resolveSpaActor(ctx.db, stores.team, c);
     if (actor) {
       actor.ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? undefined;
       c.set('actor', actor);

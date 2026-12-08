@@ -16,17 +16,36 @@ import {
 export { spaComputeTotals, spaDebtAgeDays, spaDeriveStatus, spaLineAmount, spaRound };
 export type { SpaOrderTotals, SpaTotalsInput, SpaTotalsLine };
 
-/** Lỗi nghiệp vụ có mã và mã HTTP, routes.ts đổi thẳng thành body { error: { code, message, field? } }. */
+/**
+ * Lỗi nghiệp vụ có mã và mã HTTP, routes.ts đổi thẳng thành body { error: { code, message, field?, ...details } }.
+ * `details` = số liệu kèm theo cho client hiển thị (vd ngưỡng duyệt hoàn tiền).
+ */
 export class SpaOrderError extends Error {
   constructor(
     public code: string,
     message: string,
     public status: 400 | 401 | 403 | 404 | 409 | 422 = 400,
     public field?: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'SpaOrderError';
   }
+}
+
+/** Ngưỡng mặc định của khoản hoàn cần duyệt (đồng). */
+export const SPA_REFUND_APPROVAL_DEFAULT = 5_000_000;
+
+/**
+ * Ngưỡng hoàn tiền cần duyệt (04-business-rules.md mục 1, 11-backend-postgres-s3.md mục 6.3), đọc env
+ * SPA_REFUND_APPROVAL_THRESHOLD mỗi lần gọi (đồng). Không đặt → 5.000.000. 0 → mọi khoản hoàn đều cần duyệt.
+ * Giá trị hỏng (chữ, số âm) → 0: đặt sai cấu hình thì chặt hơn chứ không lỏng hơn.
+ */
+export function spaRefundApprovalThreshold(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.SPA_REFUND_APPROVAL_THRESHOLD?.trim();
+  if (!raw) return SPA_REFUND_APPROVAL_DEFAULT;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
 /** Số nguyên đồng. Mọi giá trị tiền đi vào hệ thống đều qua đây. */

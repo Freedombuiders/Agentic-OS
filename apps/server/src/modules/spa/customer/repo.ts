@@ -10,6 +10,7 @@
 // chứ không ném lỗi, và overview đánh dấu `partial: true` để web biết số đang là tạm.
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
+import { audit } from '../audit.js';
 import { customerCode, nextCode } from '../ids.js';
 import {
   spaNormPhone,
@@ -50,6 +51,12 @@ export class SpaError extends Error {
   }
 }
 
+/** Người thao tác ghi vào nhật ký: id nhân viên / id phiên / 'system', kèm IP. */
+export interface SpaActorRef {
+  actorId: string;
+  ip?: string;
+}
+
 /** Mốc "chưa quay lại": quá ngần này ngày không đến thì hiện việc "Mời quay lại". */
 export const SPA_REVISIT_DAYS = 90;
 
@@ -84,7 +91,7 @@ function tableSet(db: Db, names: string[]): Record<string, boolean> {
 // ---------- ánh xạ cột ----------
 
 /** Các cột người dùng được ghi. Mã (code) và dấu thời gian do server giữ. */
-const WRITABLE = [
+export const WRITABLE = [
   'code2', 'full_name', 'phone', 'email', 'gender', 'birthday', 'job', 'facebook',
   'nationality', 'id_number', 'tax_code', 'address', 'province', 'district', 'ward',
   'branch_id', 'group_id', 'source_id', 'referrer_code', 'owner_staff_id', 'contact_staff_id',
@@ -109,6 +116,9 @@ function cols(body: Record<string, unknown>): Row {
   if (out.full_name === null) throw new SpaError('invalid', 'Chưa nhập tên khách.', 400, 'full_name');
   return out;
 }
+
+/** Cùng luật làm sạch cột cho mọi backend (SQLite cũ và Postgres) — xem customer/store.ts. */
+export const customerWritableColumns = cols;
 
 // ---------- nhãn ----------
 
@@ -201,7 +211,7 @@ function aggParts(db: Db) {
   };
 }
 
-function daysSince(iso: string | null | undefined): number | null {
+export function daysSince(iso: string | null | undefined): number | null {
   if (!iso) return null;
   const t = Date.parse(iso.length <= 10 ? `${iso}T00:00:00` : iso);
   if (Number.isNaN(t)) return null;
@@ -293,7 +303,8 @@ export function listCustomers(db: Db, p: SpaCustomerListQueryParsed): SpaList<Sp
 
 // ---------- tạo / sửa ----------
 
-export function createCustomer(db: Db, body: SpaCustomerInput): SpaCustomer {
+/** Tạo khách + audit "create" trong CÙNG transaction: không có khách nào được tạo mà thiếu nhật ký. */
+export function createCustomer(db: Db, body: SpaCustomerInput, actor: SpaActorRef): SpaCustomer {
   const phone = spaNormPhone(body.phone);
   if (!spaIsValidPhone(phone)) throw new SpaError('invalid', 'Số điện thoại không hợp lệ.', 422, 'phone');
   return db.transaction(() => {
@@ -312,13 +323,15 @@ export function createCustomer(db: Db, body: SpaCustomerInput): SpaCustomer {
       `INSERT INTO spa_customer (${keys.map((k) => `"${k}"`).join(',')}) VALUES (${keys.map(() => '?').join(',')})`,
     ).run(...(values as never[]));
     if (body.tags) setTags(db, id, body.tags);
-    return getCustomer(db, id);
+    const created = getCustomer(db, id);
+    audit(db, { entity: 'spa_customer', entityId: id, action: 'create', after: created, actorId: actor.actorId, ip: actor.ip });
+    return created;
   })();
 }
 
-export function updateCustomer(db: Db, id: string, body: SpaCustomerPatch): SpaCustomer {
+export function updateCustomer(db: Db, id: string, body: SpaCustomerPatch, actor: SpaActorRef): SpaCustomer {
   return db.transaction(() => {
-    getCustomer(db, id); // ném 404 nếu hồ sơ không tồn tại hoặc đã xoá
+    const before = getCustomer(db, id); // ném 404 nếu hồ sơ không tồn tại hoặc đã xoá
     const c = cols(body as Record<string, unknown>);
     if (typeof c.phone === 'string') {
       if (!spaIsValidPhone(String(c.phone))) throw new SpaError('invalid', 'Số điện thoại không hợp lệ.', 422, 'phone');
@@ -335,7 +348,9 @@ export function updateCustomer(db: Db, id: string, body: SpaCustomerPatch): SpaC
       db.prepare('UPDATE spa_customer SET updated_at=? WHERE id=?').run(nowIso(), id);
     }
     if (body.tags) setTags(db, id, body.tags);
-    return getCustomer(db, id);
+    const after = getCustomer(db, id);
+    audit(db, { entity: 'spa_customer', entityId: id, action: 'update', before, after, actorId: actor.actorId, ip: actor.ip });
+    return after;
   })();
 }
 
@@ -560,7 +575,7 @@ export function customerTimeline(db: Db, id: string, p: { page?: number; size?: 
 
 // ---------- hồ sơ y tế ----------
 
-const MEDICAL_FIELDS = ['conditions', 'allergies', 'current_need', 'consult_guidance', 'consult_target', 'symptoms', 'extra'] as const;
+export const MEDICAL_FIELDS = ['conditions', 'allergies', 'current_need', 'consult_guidance', 'consult_target', 'symptoms', 'extra'] as const;
 
 export function getMedical(db: Db, customerId: string): SpaMedicalRecord {
   getCustomer(db, customerId);
@@ -575,7 +590,8 @@ export function getMedical(db: Db, customerId: string): SpaMedicalRecord {
   };
 }
 
-export function saveMedical(db: Db, customerId: string, body: SpaMedicalRecordInput): SpaMedicalRecord {
+/** Ghi hồ sơ y tế, không audit — dùng bên trong saveMedical và mergeCustomers. */
+function saveMedicalRow(db: Db, customerId: string, body: SpaMedicalRecordInput): SpaMedicalRecord {
   return db.transaction(() => {
     getCustomer(db, customerId);
     const values = MEDICAL_FIELDS.map((f) => cell((body as Record<string, unknown>)[f]));
@@ -589,6 +605,15 @@ export function saveMedical(db: Db, customerId: string, body: SpaMedicalRecordIn
   })();
 }
 
+export function saveMedical(db: Db, customerId: string, body: SpaMedicalRecordInput, actor: SpaActorRef): SpaMedicalRecord {
+  return db.transaction(() => {
+    const before = getMedical(db, customerId);
+    const after = saveMedicalRow(db, customerId, body);
+    audit(db, { entity: 'spa_medical_record', entityId: customerId, action: 'update', before, after, actorId: actor.actorId, ip: actor.ip });
+    return after;
+  })();
+}
+
 // ---------- ảnh trước/sau ----------
 
 export function listPhotos(db: Db, customerId: string): SpaPhoto[] {
@@ -596,22 +621,32 @@ export function listPhotos(db: Db, customerId: string): SpaPhoto[] {
   return q<SpaPhoto>(db, 'SELECT * FROM spa_photo WHERE customer_id = ? ORDER BY taken_at DESC', customerId);
 }
 
-export function addPhoto(db: Db, customerId: string, body: SpaPhotoInput, actorStaffId: string | null): SpaPhoto {
-  getCustomer(db, customerId);
-  const id = randomUUID();
-  db.prepare(
-    `INSERT INTO spa_photo (id, customer_id, card_usage_id, phase, region, url, taken_at, created_by)
-     VALUES (?,?,?,?,?,?,?,?)`,
-  ).run(id, customerId, cell(body.card_usage_id), body.phase ?? null, cell(body.region), body.url, body.taken_at || nowIso(), actorStaffId);
-  return q1<SpaPhoto>(db, 'SELECT * FROM spa_photo WHERE id = ?', id)!;
+export function addPhoto(
+  db: Db,
+  customerId: string,
+  body: SpaPhotoInput,
+  actorStaffId: string | null,
+  actor: SpaActorRef,
+): SpaPhoto {
+  return db.transaction(() => {
+    getCustomer(db, customerId);
+    const id = randomUUID();
+    db.prepare(
+      `INSERT INTO spa_photo (id, customer_id, card_usage_id, phase, region, url, taken_at, created_by)
+       VALUES (?,?,?,?,?,?,?,?)`,
+    ).run(id, customerId, cell(body.card_usage_id), body.phase ?? null, cell(body.region), body.url, body.taken_at || nowIso(), actorStaffId);
+    const photo = q1<SpaPhoto>(db, 'SELECT * FROM spa_photo WHERE id = ?', id)!;
+    audit(db, { entity: 'spa_photo', entityId: id, action: 'create', after: photo, actorId: actor.actorId, ip: actor.ip });
+    return photo;
+  })();
 }
 
 // ---------- gộp hồ sơ trùng ----------
 
 /** Bảng có cột customer_id cần chuyển sang hồ sơ giữ lại khi gộp. */
-const MERGE_TABLES = ['spa_order', 'spa_appointment', 'spa_card', 'spa_prepaid_card', 'spa_photo'] as const;
+export const MERGE_TABLES = ['spa_order', 'spa_appointment', 'spa_card', 'spa_prepaid_card', 'spa_photo'] as const;
 
-export function mergeCustomers(db: Db, keepId: string, mergeId: string): SpaCustomerMergeResult {
+export function mergeCustomers(db: Db, keepId: string, mergeId: string, actor: SpaActorRef): SpaCustomerMergeResult {
   if (!keepId || !mergeId || keepId === mergeId) throw new SpaError('invalid', 'Chọn hai hồ sơ khác nhau để gộp.', 422);
   return db.transaction(() => {
     const keep = getCustomer(db, keepId);
@@ -631,12 +666,18 @@ export function mergeCustomers(db: Db, keepId: string, mergeId: string): SpaCust
     const goneMed = q1<Row>(db, 'SELECT * FROM spa_medical_record WHERE customer_id = ?', mergeId);
     if (goneMed) {
       const keepMed = getMedical(db, keepId);
-      const patch: Record<string, string> = {};
+      // saveMedicalRow ghi CẢ bản ghi (ô thiếu trong body thành NULL), nên truyền đủ mọi ô: ô đang có của hồ sơ giữ lại
+      // giữ nguyên, chỉ ô trống mới lấy giá trị hồ sơ bị gộp.
+      const merged: Record<string, string | null> = {};
+      let filled = false;
       for (const f of MEDICAL_FIELDS) {
-        const cur = (keepMed as unknown as Row)[f];
-        if (!cur && goneMed[f]) patch[f] = String(goneMed[f]);
+        const cur = (keepMed as unknown as Row)[f] as string | null;
+        if (!cur && goneMed[f]) {
+          merged[f] = String(goneMed[f]);
+          filled = true;
+        } else merged[f] = cur ?? null;
       }
-      if (Object.keys(patch).length || !keepMed.updated_at) saveMedical(db, keepId, patch);
+      if (filled || !keepMed.updated_at) saveMedicalRow(db, keepId, merged as SpaMedicalRecordInput);
       db.prepare('DELETE FROM spa_medical_record WHERE customer_id = ?').run(mergeId);
     }
 
@@ -660,7 +701,9 @@ export function mergeCustomers(db: Db, keepId: string, mergeId: string): SpaCust
       db.prepare(`UPDATE spa_customer SET ${keys.map((k) => `"${k}"=?`).join(',')}, updated_at=? WHERE id=?`)
         .run(...(Object.values(patch) as never[]), nowIso(), keepId);
     }
-    return { customer: getCustomer(db, keepId), moved };
+    const res = { customer: getCustomer(db, keepId), moved };
+    audit(db, { entity: 'spa_customer', entityId: keepId, action: 'merge', before: { keep, merged: gone }, after: res, actorId: actor.actorId, ip: actor.ip });
+    return res;
   })();
 }
 
@@ -679,4 +722,23 @@ export function listAllTags(db: Db): SpaTag[] {
 export function listStaffBrief(db: Db): { id: string; full_name: string; code: string }[] {
   if (!hasTable(db, 'spa_staff')) return [];
   return q(db, "SELECT id, full_name, code FROM spa_staff WHERE status = 'active' ORDER BY full_name");
+}
+
+export interface SpaCustomerMeta {
+  groups: { id: string; name: string; sort: number }[];
+  sources: { id: string; name: string; sort: number }[];
+  tags: SpaTag[];
+  staff: { id: string; full_name: string; code: string }[];
+  revisit_days: number;
+}
+
+/** Gói danh mục cho bộ lọc / form khách hàng trong một lần gọi. */
+export function customerMeta(db: Db): SpaCustomerMeta {
+  return {
+    groups: listGroups(db),
+    sources: listSources(db),
+    tags: listAllTags(db),
+    staff: listStaffBrief(db),
+    revisit_days: SPA_REVISIT_DAYS,
+  };
 }

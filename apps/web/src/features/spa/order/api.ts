@@ -9,11 +9,14 @@ export class SpaApiError extends Error {
   readonly status: number
   readonly code: string
   readonly field?: string
-  constructor(status: number, code: string, message: string, field?: string) {
+  /** Số liệu kèm lỗi (vd `threshold` của refund_approval_required). */
+  readonly details: Record<string, unknown>
+  constructor(status: number, code: string, message: string, field?: string, details: Record<string, unknown> = {}) {
     super(message)
     this.status = status
     this.code = code
     this.field = field
+    this.details = details
   }
 }
 
@@ -24,10 +27,12 @@ export async function spaApi<T>(path: string, init?: RequestInit): Promise<T> {
   })
   if (!res.ok) {
     await handleAuthResponse(res)
-    const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; field?: string } | string } | null
+    const body = (await res.json().catch(() => null)) as
+      | { error?: ({ code?: string; message?: string; field?: string } & Record<string, unknown>) | string }
+      | null
     const err = body?.error
     if (typeof err === 'string') throw new SpaApiError(res.status, 'error', err)
-    throw new SpaApiError(res.status, err?.code ?? 'error', err?.message ?? `HTTP ${res.status}`, err?.field)
+    throw new SpaApiError(res.status, err?.code ?? 'error', err?.message ?? `HTTP ${res.status}`, err?.field, err ?? {})
   }
   return (await res.json()) as T
 }
@@ -64,6 +69,8 @@ export interface SpaCustomerSnapshot {
 
 /** Mặt hàng rút gọn dùng chung cho 4 tab của POS. */
 export interface SpaCatalogItem {
+  /** Ảnh bìa của sản phẩm/dịch vụ (gói và thẻ trả trước chưa có ảnh). */
+  cover_url?: string | null
   id: string
   code?: string
   name: string
@@ -143,6 +150,7 @@ export function useCatalog(kind: SpaCatalogItem['kind'], q: string) {
         code: r.code ? String(r.code) : undefined,
         name: String(r.name ?? ''),
         price: Number(r.sale_price && Number(r.sale_price) > 0 ? r.sale_price : (r.price ?? r.face_value ?? 0)),
+        cover_url: r.cover_url ? String(r.cover_url) : null,
         kind,
       }))
     },
@@ -194,6 +202,36 @@ export function useCustomerCards(customerId: string | null) {
   })
 }
 
+export interface SpaPrepaidBrief {
+  id: string
+  code: string
+  balance: number
+  status: 'active' | 'used_up' | 'expired' | 'revoked'
+  expires_at: string | null
+}
+
+/**
+ * Thẻ trả trước (ví) của khách — để chọn ví khi thu/hoàn bằng 'tk_tra_truoc'. Lọc trạng thái ở màn gọi:
+ * thu chỉ dùng ví active; hoàn về ví thì cả ví đã tiêu hết (used_up).
+ */
+export function useCustomerPrepaidCards(customerId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['spa', 'prepaid', 'of', customerId],
+    queryFn: async (): Promise<SpaPrepaidBrief[]> => {
+      const raw = await spaApi<{ items?: Record<string, unknown>[] }>(`/prepaid-cards?customer_id=${encodeURIComponent(customerId!)}`)
+      return (raw.items ?? []).map((r) => ({
+        id: String(r.id),
+        code: String(r.code ?? ''),
+        balance: Number(r.balance ?? 0),
+        status: String(r.status ?? 'active') as SpaPrepaidBrief['status'],
+        expires_at: r.expires_at ? String(r.expires_at) : null,
+      }))
+    },
+    enabled: !!customerId,
+    retry: false,
+  })
+}
+
 /**
  * Danh sách KTV để gán cho từng dòng giỏ hàng. Thuộc lát cắt đội ngũ;
  * chưa lên thì trả mảng rỗng và ô chọn KTV tự ẩn đi.
@@ -217,6 +255,8 @@ export function useInvalidateOrders() {
   const qc = useQueryClient()
   return (id?: string) => {
     void qc.invalidateQueries({ queryKey: ORDERS })
+    // Thu/hoàn/đối ứng bằng ví trả trước làm đổi số dư ví.
+    void qc.invalidateQueries({ queryKey: ['spa', 'prepaid'] })
     if (id) void qc.invalidateQueries({ queryKey: [...ORDERS, 'one', id] })
   }
 }
@@ -230,7 +270,7 @@ export interface CreateOrderBody {
   service_charge_percent?: number
   vat_percent?: number
   note?: string
-  payments?: { method: SpaPayMethod; amount: number }[]
+  payments?: { method: SpaPayMethod; amount: number; prepaid_card_id?: string }[]
   expect?: Record<string, number>
 }
 
@@ -245,7 +285,7 @@ export function useCreateOrder() {
 export function useAddPayment(orderId: string) {
   const invalidate = useInvalidateOrders()
   return useMutation({
-    mutationFn: (body: { method: SpaPayMethod; amount: number; note?: string }) =>
+    mutationFn: (body: { method: SpaPayMethod; amount: number; note?: string; prepaid_card_id?: string }) =>
       spaApi<SpaOrder>(`/orders/${orderId}/payments`, writeInit(body)),
     onSuccess: () => invalidate(orderId),
   })
@@ -254,7 +294,7 @@ export function useAddPayment(orderId: string) {
 export function useRefund(orderId: string) {
   const invalidate = useInvalidateOrders()
   return useMutation({
-    mutationFn: (body: { method: SpaPayMethod; amount: number; reason: string }) =>
+    mutationFn: (body: { method: SpaPayMethod; amount: number; reason: string; prepaid_card_id?: string }) =>
       spaApi<SpaOrder>(`/orders/${orderId}/refund`, writeInit(body)),
     onSuccess: () => invalidate(orderId),
   })

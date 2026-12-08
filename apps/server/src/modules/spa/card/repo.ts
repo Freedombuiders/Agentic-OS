@@ -40,8 +40,15 @@ export class SpaCardError extends Error {
     super(message);
   }
 }
-const notFound = (m: string) => new SpaCardError(m, 404, 'not_found');
-const conflict = (m: string) => new SpaCardError(m, 409, 'conflict');
+export const notFound = (m: string) => new SpaCardError(m, 404, 'not_found');
+export const conflict = (m: string) => new SpaCardError(m, 409, 'conflict');
+
+/**
+ * Thông báo "thẻ quá hạn". Route nhận ra lỗi này để đánh dấu thẻ 'expired' SAU khi transaction trừ buổi/tiêu ví
+ * đã cuộn lại (bản Postgres chạy cả lệnh trong một transaction nên không tự giữ được lệnh UPDATE trạng thái).
+ */
+export const CARD_EXPIRED_MSG = 'Thẻ đã quá hạn sử dụng. Gia hạn thẻ trước khi trừ buổi.';
+export const PREPAID_EXPIRED_MSG = 'Thẻ trả trước đã hết hạn.';
 
 // ---------------------------------------------------------------------------
 // Tiện ích chung
@@ -53,25 +60,25 @@ const uid = (): string => randomUUID();
 /** Mã thẻ trả trước. ids.ts chỉ có mã thẻ liệu trình nên mã ví khai tại đây. */
 export const prepaidCardCode = (n: number): string => `THE-TT-${pad(n, 4)}`;
 
-const num = (v: unknown): number => {
+export const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const int = (v: unknown): number => Math.round(num(v));
-const strOrNull = (v: unknown): string | null => {
+export const int = (v: unknown): number => Math.round(num(v));
+export const strOrNull = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
   return s === '' ? null : s;
 };
 
 /** Mốc thời gian về số mili giây. Chịu cả 'YYYY-MM-DD', ISO và 'YYYY-MM-DD HH:MM:SS' của SQLite. */
-function ms(v: unknown): number | null {
+export function ms(v: unknown): number | null {
   const s = strOrNull(v);
   if (!s) return null;
   const t = Date.parse(/\d{4}-\d{2}-\d{2} \d{2}:/.test(s) ? s.replace(' ', 'T') + 'Z' : s);
   return Number.isNaN(t) ? null : t;
 }
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 /** Số ngày trọn vẹn giữa hai mốc, làm tròn xuống. */
 function daysBetween(fromV: unknown, toV: unknown = nowIso()): number | null {
   const a = ms(fromV);
@@ -79,13 +86,13 @@ function daysBetween(fromV: unknown, toV: unknown = nowIso()): number | null {
   if (a === null || b === null) return null;
   return Math.floor((b - a) / DAY);
 }
-function addDays(fromV: unknown, days: number): string | null {
+export function addDays(fromV: unknown, days: number): string | null {
   const a = ms(fromV);
   if (a === null) return null;
   return new Date(a + days * DAY).toISOString();
 }
 /** Thẻ đã quá hạn chưa. expires_at NULL = không giới hạn. */
-function isExpired(expiresAt: unknown, at: string = nowIso()): boolean {
+export function isExpired(expiresAt: unknown, at: string = nowIso()): boolean {
   const e = ms(expiresAt);
   const t = ms(at);
   if (e === null || t === null) return false;
@@ -223,7 +230,7 @@ function writePackageChildren(db: Db, packageId: string, input: SpaPackageInput 
   }
 }
 
-const PACKAGE_FIELDS: Array<keyof SpaPackagePatch> = [
+export const PACKAGE_FIELDS: Array<keyof SpaPackagePatch> = [
   'name', 'code', 'scope', 'face_value', 'discount', 'sale_price', 'validity_days',
   'session_gap_days', 'finish_within_days', 'note', 'status',
 ];
@@ -267,9 +274,6 @@ export function issueCardsForOrder(db: Db, orderId: string, actorId: string): Sp
   if (!order) throw notFound('Không tìm thấy đơn hàng để phát hành thẻ.');
   if (order.status === 'nhap') throw conflict('Đơn còn là nháp, chưa phát hành thẻ được.');
   if (order.status === 'huy') throw conflict('Đơn đã huỷ, không phát hành thẻ.');
-  const customerId = strOrNull(order.customer_id);
-  if (!customerId) throw conflict('Đơn bán gói liệu trình phải gắn khách hàng, không bán cho khách lẻ.');
-
   const lines = db
     .prepare(
       `SELECT id, package_id, name_snapshot, amount FROM spa_order_line
@@ -278,6 +282,9 @@ export function issueCardsForOrder(db: Db, orderId: string, actorId: string): Sp
     )
     .all(orderId) as Array<{ id: string; package_id: string; name_snapshot: string; amount: number }>;
   if (lines.length === 0) return [];
+  // Chỉ chặn khách lẻ khi đơn thật sự có dòng gói: đơn khách lẻ mua sản phẩm/dịch vụ là bình thường.
+  const customerId = strOrNull(order.customer_id);
+  if (!customerId) throw conflict('Đơn bán gói liệu trình phải gắn khách hàng, không bán cho khách lẻ.');
 
   const issuedIds: string[] = [];
   const run = db.transaction(() => {
@@ -369,7 +376,7 @@ function isUnlimitedRow(r: Row): boolean {
   return int(r.unlimited) === 1 || int(r.open_items) > 0 || int(r.total_sessions) === 0;
 }
 
-function toCard(r: Row): SpaCard {
+export function toCard(r: Row): SpaCard {
   const totalSessions = int(r.total_sessions);
   const usedSessions = int(r.used_sessions);
   const unlimited = isUnlimitedRow(r);
@@ -416,7 +423,7 @@ export function getCard(db: Db, id: string): SpaCard {
  * phải có mặt trong công thức. Thẻ unlimited không quy đổi được nên lấy nguyên giá trị thẻ
  * CHỈ để xếp chỗ, không bao giờ cộng vào tổng tiền treo.
  */
-function riskScore(c: SpaCard): number {
+export function riskScore(c: SpaCard): number {
   const pending = c.unused_value ?? (c.unlimited === 1 ? c.value : 0);
   const age = c.age_days ?? 0;
   return pending * (1 + age / 30);
@@ -531,7 +538,7 @@ export function cardUsages(db: Db, cardId: string): SpaCardUsage[] {
 }
 
 /** Nhịp buổi thực tế: mua xong bao lâu mới làm buổi đầu, giãn cách trung bình, tổng thời gian dùng. */
-function rhythmOf(card: SpaCard, usages: SpaCardUsage[]): SpaCardDetail['rhythm'] {
+export function rhythmOf(card: SpaCard, usages: SpaCardUsage[]): SpaCardDetail['rhythm'] {
   const live = usages.filter((u) => !u.voided_at);
   const times = live.map((u) => ms(u.used_at)).filter((t): t is number => t !== null).sort((a, b) => a - b);
   const first = times[0] ?? null;
@@ -582,25 +589,38 @@ export function useCard(db: Db, cardId: string, input: SpaCardUseInput, actorId:
   const usedAt = strOrNull(input.used_at) ?? nowIso();
   let result!: SpaCardUseResult;
 
+  // Đánh dấu hết hạn TRƯỚC transaction trừ buổi: nếu làm bên trong, lệnh UPDATE bị cuộn lại
+  // cùng lỗi 409 và thẻ quá hạn mãi mãi vẫn hiện "active".
+  const pre = db.prepare('SELECT status, expires_at FROM spa_card WHERE id = ?').get(cardId) as Row | undefined;
+  if (pre && pre.status === 'active' && isExpired(pre.expires_at, usedAt)) {
+    db.transaction(() => {
+      db.prepare("UPDATE spa_card SET status = 'expired' WHERE id = ?").run(cardId);
+      audit(db, { entity: 'spa_card', entityId: cardId, action: 'expire', before: { status: 'active' }, after: { status: 'expired' }, actorId });
+    })();
+    throw conflict(CARD_EXPIRED_MSG);
+  }
+
   const run = db.transaction(() => {
     const card = db.prepare('SELECT * FROM spa_card WHERE id = ?').get(cardId) as Row | undefined;
     if (!card) throw notFound('Không tìm thấy thẻ liệu trình.');
     if (card.status !== 'active') throw conflict(`Thẻ đang ở trạng thái "${String(card.status)}", không trừ buổi được.`);
-    if (isExpired(card.expires_at, usedAt)) {
-      db.prepare("UPDATE spa_card SET status = 'expired' WHERE id = ?").run(cardId);
-      audit(db, { entity: 'spa_card', entityId: cardId, action: 'expire', before: { status: 'active' }, after: { status: 'expired' }, actorId });
-      throw conflict('Thẻ đã quá hạn sử dụng. Gia hạn thẻ trước khi trừ buổi.');
-    }
+    if (isExpired(card.expires_at, usedAt)) throw conflict(CARD_EXPIRED_MSG);
 
     // Đếm trước số buổi cần trừ cho từng dịch vụ: một request có thể trừ cùng dịch vụ nhiều lần.
     const want = new Map<string, number>();
     for (const it of input.items) want.set(it.card_item_id, (want.get(it.card_item_id) ?? 0) + 1);
 
-    const itemById = new Map<string, { id: string; total: number; used: number; service_id: string; service_name: string | null }>();
+    const itemById = new Map<
+      string,
+      { id: string; total: number; used: number; maxSeq: number; service_id: string; service_name: string | null }
+    >();
     for (const [itemId, n] of want) {
+      // maxSeq = số thứ tự buổi lớn nhất đã cấp cho item, KỂ CẢ buổi đã huỷ (mục 6.4): buổi mới luôn mang số
+      // tiếp theo, không trùng số của buổi đã huỷ. Đọc trong transaction ghi (SQLite ghi tuần tự).
       const row = db
         .prepare(
-          `SELECT i.id, i.total, i.used, i.service_id, s.name AS service_name
+          `SELECT i.id, i.total, i.used, i.service_id, s.name AS service_name,
+                  (SELECT COALESCE(MAX(u.seq), 0) FROM spa_card_usage u WHERE u.card_item_id = i.id) AS max_seq
              FROM spa_card_item i LEFT JOIN spa_service s ON s.id = i.service_id
             WHERE i.id = ? AND i.card_id = ?`,
         )
@@ -614,7 +634,14 @@ export function useCard(db: Db, cardId: string, input: SpaCardUseInput, actorId:
           `Dịch vụ "${strOrNull(row.service_name) ?? 'không rõ'}" chỉ còn ${Math.max(total - used, 0)} buổi, không trừ được ${n} buổi.`,
         );
       }
-      itemById.set(itemId, { id: itemId, total, used, service_id: String(row.service_id), service_name: strOrNull(row.service_name) });
+      itemById.set(itemId, {
+        id: itemId,
+        total,
+        used,
+        maxSeq: int(row.max_seq),
+        service_id: String(row.service_id),
+        service_name: strOrNull(row.service_name),
+      });
     }
 
     // (1) Đơn trừ buổi: 0đ, đã thanh toán — để mọi buổi đều có chứng từ đối ứng.
@@ -639,11 +666,15 @@ export function useCard(db: Db, cardId: string, input: SpaCardUseInput, actorId:
     const bumpUsed = db.prepare('UPDATE spa_card_item SET used = used + 1 WHERE id = ?');
 
     const usages: SpaCardUseResult['usages'] = [];
-    const nextSeq = new Map<string, number>();
+    const lastSeq = new Map<string, number>();
+    const usedNow = new Map<string, number>();
     for (const it of input.items) {
       const item = itemById.get(it.card_item_id)!;
-      const seq = (nextSeq.get(item.id) ?? item.used) + 1;
-      nextSeq.set(item.id, seq);
+      // seq = MAX(seq) của item (kể cả buổi đã huỷ) + 1; used là số buổi còn hiệu lực, hai số tách nhau.
+      const seq = (lastSeq.get(item.id) ?? item.maxSeq) + 1;
+      lastSeq.set(item.id, seq);
+      const used = (usedNow.get(item.id) ?? item.used) + 1;
+      usedNow.set(item.id, used);
 
       // (2) dòng đơn trỏ đúng card_item và ghi KTV thực hiện
       insLine.run(uid(), orderId, item.service_id, item.id, item.service_name ?? 'Buổi liệu trình', it.staff_id, strOrNull(it.note));
@@ -669,8 +700,8 @@ export function useCard(db: Db, cardId: string, input: SpaCardUseInput, actorId:
         entity: 'spa_card_usage',
         entityId: usageId,
         action: 'use',
-        before: { card_item_id: item.id, used: seq - 1 },
-        after: { card_item_id: item.id, used: seq, order_id: orderId, staff_id: it.staff_id },
+        before: { card_item_id: item.id, used: used - 1 },
+        after: { card_item_id: item.id, used, seq, order_id: orderId, staff_id: it.staff_id },
         actorId,
       });
     }
@@ -692,6 +723,22 @@ export function useCard(db: Db, cardId: string, input: SpaCardUseInput, actorId:
   });
   run();
   return result;
+}
+
+/**
+ * Đánh dấu thẻ 'expired' nếu đang 'active' mà đã quá hạn tại mốc `at` (mặc định bây giờ). Trả true nếu vừa đổi.
+ * Route gọi hàm này SAU khi useCard ném CARD_EXPIRED_MSG: bản SQLite đã tự đánh dấu trước (hàm thành no-op),
+ * bản Postgres thì lệnh UPDATE trong useCard bị cuộn lại cùng lỗi nên phải ghi lại bằng transaction riêng.
+ */
+export function markCardExpiredIfDue(db: Db, cardId: string, at: string | null, actorId: string): boolean {
+  const when = strOrNull(at) ?? nowIso();
+  return db.transaction(() => {
+    const pre = db.prepare('SELECT status, expires_at FROM spa_card WHERE id = ?').get(cardId) as Row | undefined;
+    if (!pre || pre.status !== 'active' || !isExpired(pre.expires_at, when)) return false;
+    db.prepare("UPDATE spa_card SET status = 'expired' WHERE id = ?").run(cardId);
+    audit(db, { entity: 'spa_card', entityId: cardId, action: 'expire', before: { status: 'active' }, after: { status: 'expired' }, actorId });
+    return true;
+  })();
 }
 
 /**
@@ -722,7 +769,10 @@ export function voidUsage(db: Db, cardId: string, usageId: string, reason: strin
       .prepare('SELECT COUNT(*) AS n FROM spa_card_usage WHERE order_id = ? AND voided_at IS NULL')
       .get(String(u.order_id)) as { n: number };
     if (int(liveInOrder.n) === 0) {
-      db.prepare("UPDATE spa_order SET status = 'huy' WHERE id = ?").run(String(u.order_id));
+      // Huỷ phải để dấu vết như mọi lần huỷ đơn khác (bất biến 5): ai, lúc nào, vì sao.
+      db.prepare(
+        "UPDATE spa_order SET status = 'huy', cancelled_at = ?, cancelled_by = ?, cancel_reason = ?, updated_at = ? WHERE id = ?",
+      ).run(at, actorId, `Huỷ buổi liệu trình: ${reason.trim()}`, at, String(u.order_id));
       audit(db, { entity: 'spa_order', entityId: String(u.order_id), action: 'void', after: { status: 'huy', reason: reason.trim() }, actorId });
     }
 
@@ -959,7 +1009,9 @@ export function prepaidTxns(db: Db, cardId: string): SpaPrepaidTxn[] {
 /**
  * Dùng ví trả tiền cho một đơn: một `spa_prepaid_txn` ÂM và trừ `balance`.
  * Số dư không bao giờ âm — tiêu quá số dư là 409, không phải cho nợ ví.
- * Lát cắt đơn hàng gọi hàm này kèm việc ghi `spa_payment` method = 'tk_tra_truoc'.
+ * CHỈ lát cắt đơn hàng gọi hàm này (order/repo.ts insertPayment), trong cùng transaction ghi `spa_payment`
+ * method = 'tk_tra_truoc' (04-business-rules.md mục 4). Không có route/store op nào tiêu ví mà không kèm phiếu thu:
+ * endpoint POST /prepaid-cards/:id/spend cũ (chỉ ghi sổ ví) đã bỏ — mục 6.2.
  */
 export function spendPrepaid(
   db: Db,
@@ -967,25 +1019,29 @@ export function spendPrepaid(
   amount: number,
   orderId: string | null,
   actorId: string,
+  note = 'Dùng ví trả đơn',
 ): { card: SpaPrepaidCard; txn_id: string } {
   const spend = int(amount);
   if (spend <= 0) throw new SpaCardError('Số tiền dùng ví phải lớn hơn 0.', 400);
   let txnId = '';
+  // Như useCard: đánh dấu hết hạn ngoài transaction để lệnh UPDATE không bị cuộn lại cùng lỗi 409.
+  const pre = db.prepare('SELECT status, expires_at FROM spa_prepaid_card WHERE id = ?').get(cardId) as Row | undefined;
+  if (pre && pre.status === 'active' && isExpired(pre.expires_at)) {
+    db.prepare("UPDATE spa_prepaid_card SET status = 'expired' WHERE id = ?").run(cardId);
+    throw conflict(PREPAID_EXPIRED_MSG);
+  }
   const run = db.transaction(() => {
     const card = db.prepare('SELECT * FROM spa_prepaid_card WHERE id = ?').get(cardId) as Row | undefined;
     if (!card) throw notFound('Không tìm thấy thẻ trả trước.');
     if (card.status !== 'active') throw conflict(`Thẻ trả trước đang "${String(card.status)}", không dùng được.`);
-    if (isExpired(card.expires_at)) {
-      db.prepare("UPDATE spa_prepaid_card SET status = 'expired' WHERE id = ?").run(cardId);
-      throw conflict('Thẻ trả trước đã hết hạn.');
-    }
+    if (isExpired(card.expires_at)) throw conflict(PREPAID_EXPIRED_MSG);
     const balance = int(card.balance);
     if (spend > balance) throw conflict(`Số dư ví chỉ còn ${balance}đ, không trả được ${spend}đ.`);
     txnId = uid();
     db.prepare(
-      `INSERT INTO spa_prepaid_txn (id, card_id, amount, order_id, note, created_by)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(txnId, cardId, -spend, orderId, 'Dùng ví trả đơn', actorId);
+      `INSERT INTO spa_prepaid_txn (id, card_id, amount, order_id, note, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(txnId, cardId, -spend, orderId, note, actorId, nowIso());
     const left = balance - spend;
     db.prepare('UPDATE spa_prepaid_card SET balance = ?, status = ? WHERE id = ?').run(
       left, left === 0 ? 'used_up' : 'active', cardId,
@@ -1001,4 +1057,52 @@ export function spendPrepaid(
   });
   run();
   return { card: getPrepaidCard(db, cardId), txn_id: txnId };
+}
+
+/**
+ * Cộng tiền lại vào ví: một `spa_prepaid_txn` DƯƠNG và tăng `balance` — khi đối ứng / hoàn một phiếu thu
+ * 'tk_tra_truoc' đã trừ ví (mục 6.2). Ví 'used_up' có lại tiền thì về 'active'; ví hết hạn / thu hồi giữ trạng thái
+ * (lát cắt đơn hàng đã chặn hoàn về ví thu hồi; đối ứng thì luôn trả ví về như cũ). CHỈ lát cắt đơn hàng gọi, trong
+ * transaction ghi phiếu thu.
+ */
+export function creditPrepaid(
+  db: Db,
+  cardId: string,
+  amount: number,
+  orderId: string | null,
+  actorId: string,
+  note: string,
+): { card: SpaPrepaidCard; txn_id: string } {
+  const add = int(amount);
+  if (add <= 0) throw new SpaCardError('Số tiền cộng lại ví phải lớn hơn 0.', 400);
+  const txnId = uid();
+  db.transaction(() => {
+    const card = db.prepare('SELECT balance, status FROM spa_prepaid_card WHERE id = ?').get(cardId) as Row | undefined;
+    if (!card) throw notFound('Không tìm thấy thẻ trả trước.');
+    const balance = int(card.balance);
+    const left = balance + add;
+    const status = card.status === 'used_up' ? 'active' : String(card.status);
+    db.prepare(
+      `INSERT INTO spa_prepaid_txn (id, card_id, amount, order_id, note, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(txnId, cardId, add, orderId, note, actorId, nowIso());
+    db.prepare('UPDATE spa_prepaid_card SET balance = ?, status = ? WHERE id = ?').run(left, status, cardId);
+    audit(db, {
+      entity: 'spa_prepaid_card',
+      entityId: cardId,
+      action: 'credit',
+      before: { balance, status: card.status },
+      after: { balance: left, status, amount: add, order_id: orderId },
+      actorId,
+    });
+  })();
+  return { card: getPrepaidCard(db, cardId), txn_id: txnId };
+}
+
+/** Như markCardExpiredIfDue nhưng cho ví trả trước (bản cũ không ghi audit cho việc này — giữ nguyên). */
+export function markPrepaidExpiredIfDue(db: Db, cardId: string): boolean {
+  const pre = db.prepare('SELECT status, expires_at FROM spa_prepaid_card WHERE id = ?').get(cardId) as Row | undefined;
+  if (!pre || pre.status !== 'active' || !isExpired(pre.expires_at)) return false;
+  db.prepare("UPDATE spa_prepaid_card SET status = 'expired' WHERE id = ?").run(cardId);
+  return true;
 }

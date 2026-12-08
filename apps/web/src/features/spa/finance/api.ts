@@ -9,6 +9,7 @@ import type {
   SpaCommissionReport,
   SpaCustomerReport,
   SpaDebtReport,
+  SpaMarketingReport,
   SpaProductReport,
   SpaRevenueReport,
   SpaServiceReport,
@@ -97,6 +98,13 @@ export const useSpaCommissionReport = (p: SpaPeriod & { staff_id?: string }) =>
 
 export const useSpaCustomerReport = (p: SpaPeriod) =>
   useQuery({ queryKey: ['spa', 'reports', 'customer', p], queryFn: () => spaApi<SpaCustomerReport>(`/reports/customer${spaQs({ ...p })}`) })
+
+export const useSpaMarketingReport = (p: SpaPeriod) =>
+  useQuery({
+    queryKey: ['spa', 'reports', 'marketing', p],
+    queryFn: () => spaApi<SpaMarketingReport>(`/reports/marketing${spaQs({ ...p })}`),
+    placeholderData: (prev) => prev,
+  })
 
 export const useSpaCardReport = (p: SpaPeriod) =>
   useQuery({ queryKey: ['spa', 'reports', 'cards', p], queryFn: () => spaApi<SpaCardReport>(`/reports/cards${spaQs({ ...p })}`), placeholderData: (prev) => prev })

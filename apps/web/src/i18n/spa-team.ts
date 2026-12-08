@@ -43,6 +43,11 @@ export const spaTeamI18n = createI18n({
   'staff.state.bookable': { en: 'bookable', vi: 'khách đặt được' },
   'staff.state.notBookable': { en: 'not bookable', vi: 'không nhận lịch' },
   'staff.state.noPassword': { en: 'no password set', vi: 'chưa đặt mật khẩu' },
+  'staff.google.linked': { en: 'Google linked: {email}', vi: 'Đã liên kết Google: {email}' },
+  'staff.google.none': { en: 'Google not linked yet', vi: 'Chưa liên kết Google' },
+  'staff.google.unlink': { en: 'Unlink', vi: 'Huỷ liên kết' },
+  'staff.google.confirm': { en: 'Unlink Google for {name}? They are signed out at once and can link again by signing in with Google.', vi: 'Huỷ liên kết Google của {name}? Người này bị đăng xuất ngay; đăng nhập Google lại thì liên kết lại.' },
+  'staff.google.unlinked': { en: 'Google unlinked.', vi: 'Đã huỷ liên kết Google.' },
 
   // khối "vai trò nào đã có người"
   'coverage.title': { en: 'Which job titles have someone', vi: 'Vai trò nào đã có người' },

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Eye, Loader2, Lock } from 'lucide-react'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import type { SpaProduct, SpaProductKind, SpaUnit } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,8 +17,11 @@ import {
   useSpaBrands,
   useSpaProductCategories,
   useSpaProductCost,
+  SPA_CATALOG_KEY,
+  uploadSpaImages,
 } from './api'
 import { SpaCard, spaFieldStyle } from './ui'
+import { SpaImageGallery } from './image-gallery'
 
 const { useT } = spaCatalogI18n
 
@@ -73,6 +77,9 @@ export function SpaProductForm({
   const t = useT()
   const [draft, setDraft] = useState<Draft>(() => toDraft(product))
   const [error, setError] = useState<string | null>(null)
+  // Ảnh chọn khi đang tạo mới: chờ có mã rồi mới tải lên (xem submit).
+  const [photos, setPhotos] = useState<File[]>([])
+  const qc = useQueryClient()
   // Giá nhập: null = chưa mở khoá (hiện ****), chuỗi = đang sửa.
   const [cost, setCost] = useState<string | null>(null)
   const [wantCost, setWantCost] = useState(false)
@@ -84,6 +91,7 @@ export function SpaProductForm({
 
   useEffect(() => {
     if (!open) return
+    setPhotos([])
     setDraft(toDraft(product))
     setError(null)
     setCost(product ? null : '')
@@ -102,7 +110,7 @@ export function SpaProductForm({
     if (num(draft.price) < 0) return setError(t('prd.errPrice'))
     if (draft.sub_unit && num(draft.sub_ratio) <= 0) return setError(t('prd.errSubRatio'))
     try {
-      await save.mutateAsync({
+      const saved = await save.mutateAsync({
         id: product?.id,
         input: {
           name: draft.name.trim(),
@@ -121,6 +129,14 @@ export function SpaProductForm({
           ...(cost !== null ? { cost_price: cost.trim() === '' ? null : Math.round(num(cost)) } : {}),
         },
       })
+      if (photos.length && !product?.id) {
+        try {
+          await uploadSpaImages('product', saved.id, photos)
+          void qc.invalidateQueries({ queryKey: SPA_CATALOG_KEY })
+        } catch (e) {
+          toast.error(t('img.savedNoPhotos', { e: e instanceof Error ? e.message : String(e) }))
+        }
+      }
       toast.success(t('common.saved'))
       onOpenChange(false)
     } catch (e) {
@@ -224,6 +240,10 @@ export function SpaProductForm({
                 </Select>
               </div>
             </div>
+          </SpaCard>
+
+          <SpaCard>
+            <SpaImageGallery kind="product" ownerId={product?.id ?? null} staged={photos} onStagedChange={setPhotos} />
           </SpaCard>
 
           <SpaCard>

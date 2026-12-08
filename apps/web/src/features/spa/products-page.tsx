@@ -12,6 +12,7 @@ import { spaCatalogI18n } from '@/i18n/spa-catalog'
 import { SpaShell } from './spa-shell'
 import { useSpaBrands, useSpaProducts, type SpaProductFilters } from './catalog/api'
 import { SpaProductForm } from './catalog/product-form'
+import { SpaThumb } from './catalog/image-gallery'
 import {
   SpaCard,
   SpaEmptyState,
@@ -206,7 +207,19 @@ export function SpaProductsPage() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell style={{ color: 'var(--spa-fg)' }}>{p.name}</TableCell>
+                    <TableCell style={{ color: 'var(--spa-fg)' }}>
+                      <span className="flex items-center gap-2.5">
+                        <SpaThumb url={p.cover_url} name={p.name} />
+                        <span className="min-w-0">
+                          <span className="block">{p.name}</span>
+                          {(p.image_count ?? 0) > 1 ? (
+                            <span className="block text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
+                              {t('img.count', { n: p.image_count ?? 0 })}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                    </TableCell>
                     <TableCell className="spa-num text-xs" style={{ color: 'var(--spa-fg-muted)' }}>
                       {p.code}
                     </TableCell>

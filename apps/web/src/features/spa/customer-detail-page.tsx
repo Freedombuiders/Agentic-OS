@@ -1,10 +1,13 @@
 // Lenxy SMP — hồ sơ 360 của một khách (artboard KhachHang-HoSo, route /spa/customers/:id).
 // Một số chủ đạo duy nhất trên màn: TỔNG CHI TIÊU, luôn kèm ngữ cảnh để con số có nghĩa.
+// Bố cục 3 cột kiểu trang bản ghi của HubSpot/Salesforce: trái = khách là ai (thông tin, dị ứng,
+// nút Gọi/Đặt lịch/Bán), giữa = số chính + hành trình, phải = việc tiếp theo, thẻ, lịch hẹn.
+// Màn hẹp thì ba cột xếp chồng theo đúng thứ tự đó.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, CalendarClock, CreditCard, FileHeart, Image as ImageIcon, Pencil, Receipt, Sparkles, StickyNote, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarClock, FileHeart, Image as ImageIcon, Pencil, Receipt, Sparkles, StickyNote, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
-import type { SpaCustomerOverview, SpaTimelineItem } from '@aios/shared'
+import type { SpaCustomer, SpaTimelineItem } from '@aios/shared'
 import { spaCustomerI18n } from '@/i18n/spa-customer'
 import { SpaShell } from './spa-shell'
 import {
@@ -16,6 +19,7 @@ import {
   useUpdateSpaCustomer,
 } from './customer/api'
 import { SpaCustomerFormSheet } from './customer/customer-form'
+import { SpaApptsBrief, SpaCardsBrief, SpaCustomerActions, SpaNextStepBlock } from './customer/summary'
 import {
   SpaButton,
   SpaCard,
@@ -23,7 +27,6 @@ import {
   SpaErrorBox,
   SpaLabel,
   SpaPill,
-  SpaProgress,
   SpaStat,
   SpaTableSkeleton,
   SpaTextarea,
@@ -33,14 +36,13 @@ import {
   spaMoneyShort,
 } from './customer/ui'
 
-type TabId = 'journey' | 'cards' | 'appointments' | 'medical' | 'notes'
+/** Thẻ và lịch hẹn đã ra cột phải, nên cột giữa chỉ còn 3 tab. */
+type TabId = 'journey' | 'medical' | 'notes'
 const TABS = [
   { id: 'journey', labelKey: 'tab.journey' },
-  { id: 'cards', labelKey: 'tab.cards' },
-  { id: 'appointments', labelKey: 'tab.appointments' },
   { id: 'medical', labelKey: 'tab.medical' },
   { id: 'notes', labelKey: 'tab.notes' },
-] as const satisfies ReadonlyArray<{ id: TabId; labelKey: 'tab.journey' | 'tab.cards' | 'tab.appointments' | 'tab.medical' | 'tab.notes' }>
+] as const satisfies ReadonlyArray<{ id: TabId; labelKey: 'tab.journey' | 'tab.medical' | 'tab.notes' }>
 
 export function SpaCustomerDetailPage() {
   const t = spaCustomerI18n.useT()
@@ -81,58 +83,60 @@ export function SpaCustomerDetailPage() {
           <SpaCard className="p-0"><SpaTableSkeleton rows={5} cols={4} /></SpaCard>
         ) : (
           <>
-            {/* Dải nhận diện */}
-            <SpaCard className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="text-[18px] leading-tight font-semibold" style={{ color: 'var(--spa-fg)' }}>{c.full_name}</h2>
-                <p className="spa-num mt-1 text-[12px]" style={{ color: 'var(--spa-fg-muted)' }}>
-                  {c.code} · {c.phone}{c.email ? ` · ${c.email}` : ''}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {c.group_name ? <SpaPill tone="gold">{c.group_name}</SpaPill> : null}
-                  {c.source_name ? <SpaPill>{t('common.source')}: {c.source_name}</SpaPill> : null}
-                  {c.owner_staff_name ? <SpaPill>{t('common.owner')}: {c.owner_staff_name}</SpaPill> : null}
-                  {(c.tags ?? []).map((tag) => <SpaPill key={tag.id}>{tag.name}</SpaPill>)}
-                </div>
-              </div>
-              {/* Con số chủ đạo: vàng kim chỉ xuất hiện ở đây trên màn này. */}
-              <div className="text-right">
-                <SpaLabel>{t('detail.spend')}</SpaLabel>
-                <p className="spa-num text-[30px] leading-none font-bold" style={{ color: 'var(--spa-gold)' }}>{spaMoneyShort(o.total_spend)}</p>
-                <p className="mt-1.5 text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
-                  {o.order_count > 0
-                    ? t('detail.spend.ctx', {
-                        orders: o.order_count,
-                        avg: spaMoney(o.avg_order_value),
-                        first: spaDate(o.first_visit_at),
-                      })
-                    : t('detail.spend.none')}
-                </p>
-              </div>
-            </SpaCard>
-
             {o.partial ? (
               <p className="text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>{t('state.partial')}</p>
             ) : null}
 
-            {/* Ô số phụ */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <SpaStat label={t('detail.debt')} value={spaMoney(o.debt)} tone={o.debt > 0 ? 'warn' : 'plain'} />
-              <SpaStat label={t('detail.visits')} value={o.visit_count} hint={o.last_visit_at ? spaDate(o.last_visit_at) : t('common.never')} />
-              <SpaStat label={t('detail.sessions')} value={`${o.session_used}/${o.session_total}`} />
-              <SpaStat label={t('detail.prepaid')} value={spaMoney(o.prepaid_balance)} />
-            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_320px]">
+              {/* Cột trái: khách là ai */}
+              <aside className="flex flex-col gap-3">
+                <SpaCard className="flex flex-col gap-3.5">
+                  <div className="min-w-0">
+                    <h2 className="text-[18px] leading-tight font-semibold" style={{ color: 'var(--spa-fg)' }}>{c.full_name}</h2>
+                    <p className="spa-num mt-1 text-[12px]" style={{ color: 'var(--spa-fg-muted)' }}>{c.code} · {c.phone}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {c.group_name ? <SpaPill tone="gold">{c.group_name}</SpaPill> : null}
+                      {(c.tags ?? []).map((tag) => <SpaPill key={tag.id}>{tag.name}</SpaPill>)}
+                    </div>
+                  </div>
+                  <SpaCustomerActions customer={c} />
+                </SpaCard>
+                <AllergyBanner customerId={id} />
+                <AboutCard customer={c} />
+              </aside>
 
-            <NextStepBlock overview={o} />
+              {/* Cột giữa: số chính + hành trình */}
+              <main className="flex min-w-0 flex-col gap-3">
+                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                  <SpaCard>
+                    <SpaLabel>{t('detail.spend')}</SpaLabel>
+                    {/* Con số chủ đạo: vàng kim chỉ xuất hiện ở đây trên màn này. */}
+                    <p className="spa-num mt-1 text-[26px] leading-none font-bold" style={{ color: 'var(--spa-gold)' }}>{spaMoneyShort(o.total_spend)}</p>
+                    <p className="mt-1.5 text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
+                      {o.order_count > 0
+                        ? t('detail.spend.ctx', { orders: o.order_count, avg: spaMoney(o.avg_order_value), first: spaDate(o.first_visit_at) })
+                        : t('detail.spend.none')}
+                    </p>
+                  </SpaCard>
+                  <SpaStat label={t('detail.debt')} value={spaMoney(o.debt)} tone={o.debt > 0 ? 'warn' : 'plain'} />
+                  <SpaStat label={t('detail.visits')} value={o.visit_count} hint={o.last_visit_at ? spaDate(o.last_visit_at) : t('common.never')} />
+                  <SpaStat label={t('detail.prepaid')} value={spaMoney(o.prepaid_balance)} />
+                </div>
 
-            {/* 5 tab */}
-            <TabBar tab={tab} onChange={setTab} />
-            <div role="tabpanel" id={`spa-tabpanel-${tab}`} aria-labelledby={`spa-tab-${tab}`}>
-              {tab === 'journey' ? <JourneyTab customerId={id} /> : null}
-              {tab === 'cards' ? <CardsTab overview={o} /> : null}
-              {tab === 'appointments' ? <AppointmentsTab overview={o} /> : null}
-              {tab === 'medical' ? <MedicalTab customerId={id} /> : null}
-              {tab === 'notes' ? <NotesTab customerId={id} note={c.note ?? ''} /> : null}
+                <TabBar tab={tab} onChange={setTab} />
+                <div role="tabpanel" id={`spa-tabpanel-${tab}`} aria-labelledby={`spa-tab-${tab}`}>
+                  {tab === 'journey' ? <JourneyTab customerId={id} /> : null}
+                  {tab === 'medical' ? <MedicalTab customerId={id} /> : null}
+                  {tab === 'notes' ? <NotesTab customerId={id} note={c.note ?? ''} /> : null}
+                </div>
+              </main>
+
+              {/* Cột phải: việc tiếp theo + bản ghi liên quan */}
+              <aside className="flex flex-col gap-3 lg:col-span-2 lg:grid lg:grid-cols-3 lg:items-start xl:col-span-1 xl:flex">
+                <SpaNextStepBlock overview={o} />
+                <SpaCardsBrief overview={o} customer={c} />
+                <SpaApptsBrief overview={o} customer={c} />
+              </aside>
             </div>
 
             <SpaCustomerFormSheet open={editOpen} onOpenChange={setEditOpen} customer={c} />
@@ -143,45 +147,77 @@ export function SpaCustomerDetailPage() {
   )
 }
 
-// ---------- việc tiếp theo ----------
+// ---------- cột trái ----------
 
-function NextStepBlock({ overview }: { overview: SpaCustomerOverview }) {
+/** Số ngày tới sinh nhật kế tiếp (0 = hôm nay); null khi không có / sai định dạng ngày sinh. */
+function daysToBirthday(v: string | null | undefined): number | null {
+  const m = v ? /^(\d{4})-(\d{2})-(\d{2})/.exec(v) : null
+  if (!m) return null
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  let next = new Date(now.getFullYear(), Number(m[2]) - 1, Number(m[3]))
+  if (next < today) next = new Date(now.getFullYear() + 1, Number(m[2]) - 1, Number(m[3]))
+  return Math.round((next.getTime() - today.getTime()) / 86_400_000)
+}
+
+function AboutCard({ customer: c }: { customer: SpaCustomer }) {
   const t = spaCustomerI18n.useT()
-  const lines: { icon: ReactNode; text: string; tone: string }[] = []
-  if (overview.debt > 0) {
-    lines.push({ icon: <Wallet className="size-4" aria-hidden />, text: t('detail.next.debt', { amount: spaMoney(overview.debt) }), tone: 'var(--spa-warn)' })
-  }
-  const appt = overview.upcoming_appointments[0]
-  if (appt) {
-    lines.push({ icon: <CalendarClock className="size-4" aria-hidden />, text: t('detail.next.appt', { code: appt.code, when: spaDateTime(appt.start_at) }), tone: 'var(--spa-fg-body)' })
-  }
-  const card = overview.active_cards.find((k) => k.total_sessions > k.used_sessions)
-  if (card && !appt) {
-    lines.push({
-      icon: <CreditCard className="size-4" aria-hidden />,
-      text: t('detail.next.card', { left: card.total_sessions - card.used_sessions, card: card.package_name ?? card.code }),
-      tone: 'var(--spa-fg-body)',
+  const bd = daysToBirthday(c.birthday)
+  const address = [c.address, c.ward, c.district, c.province].filter(Boolean).join(', ')
+  const rows: { label: string; value: ReactNode }[] = []
+  if (c.birthday) {
+    rows.push({
+      label: t('about.birthday'),
+      value: (
+        <>
+          <span className="spa-num">{spaDate(c.birthday)}</span>
+          {bd !== null && bd <= 14 ? (
+            <span className="ml-1 font-medium" style={{ color: 'var(--spa-gold)' }}>
+              · {bd === 0 ? t('about.birthdayToday') : t('about.birthdaySoon', { n: bd })}
+            </span>
+          ) : null}
+        </>
+      ),
     })
   }
-  if (overview.todo === 'moi_quay_lai' && overview.days_since_visit != null) {
-    lines.push({ icon: <Sparkles className="size-4" aria-hidden />, text: t('detail.next.invite', { days: overview.days_since_visit }), tone: 'var(--spa-gold)' })
-  }
+  if (c.gender) rows.push({ label: t('about.gender'), value: t(`gender.${c.gender}` as 'gender.nam') })
+  if (c.email) rows.push({ label: t('about.email'), value: c.email })
+  if (c.job) rows.push({ label: t('about.job'), value: c.job })
+  if (address) rows.push({ label: t('about.address'), value: address })
+  if (c.source_name) rows.push({ label: t('common.source'), value: c.source_name })
+  if (c.referrer_code) rows.push({ label: t('about.referrer'), value: c.referrer_code })
+  if (c.owner_staff_name) rows.push({ label: t('common.owner'), value: c.owner_staff_name })
+  rows.push({ label: t('about.since'), value: <span className="spa-num">{spaDate(c.created_at)}</span> })
   return (
     <SpaCard>
-      <SpaLabel>{t('detail.next.title')}</SpaLabel>
-      {lines.length === 0 ? (
-        <p className="mt-2 text-[13px]" style={{ color: 'var(--spa-fg-muted)' }}>{t('detail.next.none')}</p>
-      ) : (
-        <ul className="mt-2 space-y-1.5">
-          {lines.map((l, i) => (
-            <li key={i} className="flex items-start gap-2 text-[13px]" style={{ color: l.tone }}>
-              <span className="mt-[2px] shrink-0">{l.icon}</span>
-              <span>{l.text}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SpaLabel>{t('about.title')}</SpaLabel>
+      <dl className="mt-2 flex flex-col gap-2.5">
+        {rows.map((r) => (
+          <div key={r.label}>
+            <dt className="text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>{r.label}</dt>
+            <dd className="mt-0.5 text-[13px] break-words" style={{ color: 'var(--spa-fg)' }}>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
     </SpaCard>
+  )
+}
+
+/** Dị ứng phải luôn nhìn thấy, không nằm khuất trong tab. Thiếu quyền xem hồ sơ y tế thì ẩn. */
+function AllergyBanner({ customerId }: { customerId: string }) {
+  const t = spaCustomerI18n.useT()
+  const med = useSpaMedical(customerId)
+  const text = med.data?.allergies?.trim()
+  if (!text) return null
+  return (
+    <div
+      role="note"
+      className="flex items-start gap-2 rounded-[10px] border px-3 py-2.5 text-[13px] font-medium"
+      style={{ borderColor: 'color-mix(in srgb, var(--spa-danger) 40%, transparent)', background: 'color-mix(in srgb, var(--spa-danger) 10%, transparent)', color: 'var(--spa-danger)' }}
+    >
+      <AlertTriangle className="mt-[2px] size-4 shrink-0" aria-hidden />
+      <span>{t('allergy.label', { text })}</span>
+    </div>
   )
 }
 
@@ -287,59 +323,6 @@ function JourneyTab({ customerId }: { customerId: string }) {
           </SpaButton>
         </div>
       ) : null}
-    </SpaCard>
-  )
-}
-
-// ---------- tab Thẻ & chi tiêu ----------
-
-function CardsTab({ overview }: { overview: SpaCustomerOverview }) {
-  const t = spaCustomerI18n.useT()
-  if (overview.active_cards.length === 0) return <SpaEmpty title={t('cards.empty')} />
-  return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {overview.active_cards.map((k) => (
-        <SpaCard key={k.id}>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium" style={{ color: 'var(--spa-fg)' }}>{k.package_name ?? k.code}</p>
-              <p className="spa-num text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>{k.code}</p>
-            </div>
-            <SpaPill tone={k.expires_at ? 'warn' : 'plain'}>
-              {k.expires_at ? t('cards.expires', { date: spaDate(k.expires_at) }) : t('cards.noExpiry')}
-            </SpaPill>
-          </div>
-          <p className="spa-num mt-2.5 text-[12px]" style={{ color: 'var(--spa-fg-body)' }}>
-            {k.total_sessions > 0 ? t('cards.progress', { used: k.used_sessions, total: k.total_sessions }) : t('cards.unlimited')}
-          </p>
-          <div className="mt-1.5"><SpaProgress used={k.used_sessions} total={k.total_sessions} /></div>
-          <p className="spa-num mt-2 text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>
-            {t('cards.value', { value: spaMoney(k.value), paid: spaMoney(k.paid) })}
-          </p>
-        </SpaCard>
-      ))}
-    </div>
-  )
-}
-
-// ---------- tab Lịch hẹn ----------
-
-function AppointmentsTab({ overview }: { overview: SpaCustomerOverview }) {
-  const t = spaCustomerI18n.useT()
-  if (overview.upcoming_appointments.length === 0) return <SpaEmpty title={t('appt.empty')} />
-  return (
-    <SpaCard>
-      <ul className="space-y-2.5">
-        {overview.upcoming_appointments.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 last:border-0 last:pb-0" style={{ borderColor: 'var(--spa-border-sub)' }}>
-            <div className="min-w-0">
-              <p className="spa-num text-[13px]" style={{ color: 'var(--spa-fg)' }}>{spaDateTime(a.start_at)}</p>
-              <p className="spa-num text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>{a.code}{a.note ? ` · ${a.note}` : ''}</p>
-            </div>
-            <SpaPill tone="gold">{a.status}</SpaPill>
-          </li>
-        ))}
-      </ul>
     </SpaCard>
   )
 }

@@ -27,6 +27,7 @@ import { shellI18n } from '@/i18n/shell'
 import { cn } from '@/lib/utils'
 import { useRole } from '@/lib/auth'
 import { UserMenu } from '@/features/auth/user-menu'
+import { appInitials, useAppName } from '@/lib/app-name'
 
 const OPEN_KEY = 'aios.sidebar.open'
 const GROUP_OPEN_KEY = 'aios.sidebar.groups'
@@ -70,6 +71,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const sys = useSystemSummary()
   const role = useRole()
   const t = shellI18n.useT()
+  const appName = useAppName()
   const isActive = (to: string, children?: { to: string }[]) =>
     to === '/' ? pathname === '/' : pathname.startsWith(to) || !!children?.some((c) => c.to.split('?')[0] === pathname)
   // Mục con dạng /x?tab=y: khớp đúng tham số tab (không có tab = mục đầu tiên).
@@ -101,10 +103,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
               <NavLink to="/">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-violet-500 to-violet-700 text-[13px] font-extrabold tracking-tight text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)]">
-                  FO
+                  {appInitials(appName)}
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold text-foreground">Founder OS</span>
+                  <span className="truncate text-sm font-semibold text-foreground" title={appName}>{appName}</span>
                   <span className="truncate text-xs text-muted-foreground">Tony Hoang</span>
                 </div>
               </NavLink>

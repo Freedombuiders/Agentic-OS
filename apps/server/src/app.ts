@@ -16,8 +16,6 @@ import { dreamRoutes } from './dream/routes.js';
 import { scrapersRoutes } from './scrapers/routes.js';
 import { studioRoutes } from './studio/routes.js';
 import { flowRoutes } from './flow/routes.js';
-import { bluewindRoutes } from './bluewind/routes.js';
-import { bluewindTeamRoutes } from './bluewind/team-routes.js';
 import { castRoutes } from './cast/routes.js';
 import { composioRoutes } from './composio/routes.js';
 import { connectionsRoutes } from './connections/routes.js';
@@ -54,6 +52,7 @@ import { authRoutes } from './auth/routes.js';
 import { passcodeAdminRoutes } from './auth/passcode-routes.js';
 import type { AuthDeps, AuthVars } from './auth/types.js';
 import { spaRoutes } from './modules/spa/routes.js';
+import { brandingRoutes } from './branding/routes.js';
 
 export const VERSION = '0.2.0';
 
@@ -65,7 +64,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
   const app = new Hono<{ Variables: AuthVars }>();
 
   // Đăng nhập bằng GenBot (GB-SSO). Phải đăng ký TRƯỚC mọi route để chạy trước chúng. Không có ctx (không có DB) thì bỏ qua.
-  const auth = deps.ctx ? createAuth(deps.ctx.db, deps.auth) : null;
+  const auth = deps.ctx ? createAuth(deps.ctx.db, { ...deps.auth, spaLoginPg: deps.auth?.spaLoginPg ?? deps.ctx.spaLogin }) : null;
   app.use('*', async (c, next) => {
     if (auth) return auth.securityHeaders(c, next);
     return next();
@@ -91,8 +90,6 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/scrapers', scrapersRoutes(deps.ctx));
     app.route('/api/studio', studioRoutes(deps.ctx));
     app.route('/api/flow', flowRoutes(deps.ctx));
-    app.route('/api/bluewind/team', bluewindTeamRoutes(deps.ctx));
-    app.route('/api/bluewind', bluewindRoutes(deps.ctx));
     app.route('/api/cast', castRoutes(deps.ctx));
     app.route('/api/composio', composioRoutes(deps.ctx));
     app.route('/api/connections', connectionsRoutes(deps.ctx));
@@ -126,6 +123,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));
     app.route('/api/content', contentRoutes(deps.ctx));
     app.route('/api/spa', spaRoutes(deps.ctx));
+    app.route('/api/branding', brandingRoutes(deps.ctx));
   }
 
   app.get('/api/health', async (c) => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { CornerDownLeft, Search } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { NAV, EXTRA_PAGES } from '@/app/nav'
@@ -8,6 +9,7 @@ import { SKILLS } from '@/features/skills/catalog'
 import { shellI18n } from '@/i18n/shell'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { spaCustomerApi } from '@/features/spa/customer/api'
 
 const EVENT = 'aios:command-palette'
 
@@ -22,7 +24,7 @@ interface Entry {
   hint: string
   searchText: string
   to: string
-  kind: 'Page' | 'Skill'
+  kind: 'Page' | 'Skill' | 'Customer'
 }
 
 export function CommandPalette() {
@@ -33,6 +35,7 @@ export function CommandPalette() {
   const locale = useLocale()
   const role = useRole()
   const t = shellI18n.useT()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -107,11 +110,37 @@ export function CommandPalette() {
     return [...pages, ...extra, ...skills]
   }, [locale, role])
 
+  // Đang ở module spa: tìm thêm khách theo tên / số điện thoại / mã (5 kết quả đầu, đứng trên cùng).
+  // Thiếu quyền xem khách thì server trả 403 → bỏ qua, ô tìm vẫn tìm trang như cũ.
+  const spaQ = q.trim()
+  const [debouncedQ, setDebouncedQ] = useState('')
+  useEffect(() => {
+    const h = setTimeout(() => setDebouncedQ(spaQ), 200)
+    return () => clearTimeout(h)
+  }, [spaQ])
+  const spaCustomers = useQuery({
+    queryKey: ['spa', 'customer', 'palette', debouncedQ],
+    queryFn: () => spaCustomerApi.list({ q: debouncedQ, size: 5 }),
+    enabled: open && pathname.startsWith('/spa') && debouncedQ.length >= 2,
+    retry: false,
+    staleTime: 30_000,
+  })
+
   const list = useMemo(() => {
     const query = q.trim().toLowerCase()
     const r = query ? all.filter((e) => e.searchText.toLowerCase().includes(query)) : all
-    return r.slice(0, 40)
-  }, [all, q])
+    const customers: Entry[] = query.length >= 2
+      ? (spaCustomers.data?.items ?? []).map((c) => ({
+          id: `spa-customer:${c.id}`,
+          label: c.full_name,
+          hint: `${c.code} · ${c.phone}`,
+          searchText: '',
+          to: `/spa/customers/${c.id}`,
+          kind: 'Customer' as const,
+        }))
+      : []
+    return [...customers, ...r].slice(0, 40)
+  }, [all, q, spaCustomers.data])
 
   const go = (e?: Entry) => {
     if (!e) return
@@ -152,8 +181,8 @@ export function CommandPalette() {
               onClick={() => go(e)}
               className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm', i === idx && 'bg-accent text-accent-foreground')}
             >
-              <span className={cn('rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold', e.kind === 'Skill' ? 'bg-tint text-tint-foreground' : 'bg-muted text-muted-foreground')}>
-                {e.kind === 'Skill' ? t('cmd.kindSkill') : t('cmd.kindPage')}
+              <span className={cn('rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold', e.kind === 'Page' ? 'bg-muted text-muted-foreground' : 'bg-tint text-tint-foreground')}>
+                {e.kind === 'Skill' ? t('cmd.kindSkill') : e.kind === 'Customer' ? t('cmd.kindCustomer') : t('cmd.kindPage')}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">{e.label}</span>
               <span className="hidden max-w-[45%] truncate text-xs text-muted-foreground sm:inline">{e.hint}</span>

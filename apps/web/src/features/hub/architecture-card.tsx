@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { Folder, Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { intlLocale, useLocale } from '@/lib/i18n'
+import { appInitials, useAppName } from '@/lib/app-name'
 import { useSystemSummary } from '@/lib/system-summary'
 import { hubI18n } from '@/i18n/hub'
 import { DEPTS, FOUNDER, buildDept, type DiagramAgent } from './architecture-data'
@@ -392,7 +394,9 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const lay = layoutFor(deptAgents)
   const H = TITLE_H + lay.H
   const total = deptAgents.flat().reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0)
-  const tplName = pickVi(locale, tpl.name, tpl.nameVi)
+  const appName = useAppName()
+  // Sơ đồ chạy thật (live) mang tên app đang đặt ở Settings; các mẫu ngành giữ tên riêng.
+  const tplName = tpl.live ? appName : pickVi(locale, tpl.name, tpl.nameVi)
   const headline = pickVi(locale, tpl.headline, tpl.headlineVi).replace('{n}', String(total))
   const viewRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -577,8 +581,8 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           <div className="absolute top-0 left-0 flex items-start justify-between gap-6 px-6 pt-7" style={{ width: W, height: TITLE_H }}>
             <h3 className="max-w-[1000px] text-[46px] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{headline}</h3>
             <div className="flex flex-none items-center gap-2 pt-1 text-[13px] font-semibold text-muted-foreground">
-              <span className="flex size-6 items-center justify-center rounded-[7px] bg-violet-600 text-[10px] font-bold text-white">FO</span>
-              Founder Agentic OS
+              <span className="flex size-6 items-center justify-center rounded-[7px] bg-violet-600 text-[10px] font-bold text-white">{appInitials(appName)}</span>
+              {appName}
             </div>
           </div>
           <div className="absolute left-0" style={{ top: TITLE_H, width: W, height: lay.H }}>
@@ -646,7 +650,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
             <div className="flex gap-2">{tpl.centerApps.map((k) => <Tile key={k} k={k} size={22} />)}</div>
           </Abs>
 
-          {/* department cards 3x2 */}
+          {/* department cards, 3 per row (6 shared + spa-only team) */}
           {tpl.depts.map((d, i) => {
             const p = lay.pos[i]
             const agents = deptAgents[i]
@@ -655,9 +659,21 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
               ? [d.group ? pickVi(locale, d.group, d.groupVi) : undefined, pickVi(locale, d.tagline, d.taglineVi)].filter(Boolean).join(' · ')
               : [d.group, d.vi, d.tagline].filter(Boolean).join(' · ')
             return (
-              <Abs key={d.id} x={p.x} y={p.y} w={CW} h={p.h} className={cn(LIGHT, 'flex flex-col p-3')}>
+              <Abs key={d.id} x={p.x} y={p.y} w={CW} h={p.h} className={cn(LIGHT, 'flex flex-col p-3', d.scope && 'border-dashed border-amber-500/70')}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="truncate text-[14px] font-bold">{deptTitle}</h3>
+                  <h3 className="flex min-w-0 items-center gap-1.5 text-[14px] font-bold">
+                    <span className="truncate">{deptTitle}</span>
+                    {d.scope && (
+                      <Link
+                        to={d.scope.to}
+                        title={tr('arch.scopeOpen')}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        className="flex-none rounded-full bg-amber-500/15 px-1.5 py-[1px] text-[8.5px] font-semibold uppercase tracking-wide text-amber-700 hover:bg-amber-500/25 dark:text-amber-300"
+                      >
+                        {pickVi(locale, d.scope.label, d.scope.labelVi)}
+                      </Link>
+                    )}
+                  </h3>
                   <span className="whitespace-nowrap text-[10px] text-muted-foreground">
                     {tr('arch.agentsCount', { n: agents.reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0) })}
                   </span>

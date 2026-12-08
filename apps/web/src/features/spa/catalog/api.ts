@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   SpaBrand,
+  SpaCatalogImage,
+  SpaCatalogImageKind,
   SpaCatalogTermInput,
   SpaCommissionRule,
   SpaCommissionRuleInput,
@@ -227,4 +229,71 @@ export function useSaveSpaTerm(path: '/categories/service' | '/categories/produc
         : spaApi(path, { method: 'POST', body: JSON.stringify(input) }),
     onSettled: () => void qc.invalidateQueries({ queryKey: SPA_CATALOG_KEY }),
   })
+}
+
+// ---------- ảnh minh hoạ ----------
+
+const imgBase = (kind: SpaCatalogImageKind, id: string) => `/${kind === 'product' ? 'products' : 'services'}/${id}/images`
+
+export const useSpaCatalogImages = (kind: SpaCatalogImageKind, id: string | null) =>
+  useQuery({
+    queryKey: [...SPA_CATALOG_KEY, 'images', kind, id],
+    enabled: !!id,
+    queryFn: async () => (await spaApi<{ items: SpaCatalogImage[] }>(imgBase(kind, id!))).items,
+  })
+
+/**
+ * Thu nhỏ ảnh trước khi gửi: cạnh dài tối đa 1600px, WebP chất lượng 0.85 (ảnh điện thoại 4–8 MB còn ~200–400 KB).
+ * Trình duyệt không đọc được (HEIC trên Chrome…) hoặc ảnh động GIF thì gửi nguyên bản.
+ */
+export async function shrinkSpaImage(file: File, max = 1600): Promise<File> {
+  if (file.type === 'image/gif') return file
+  try {
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
+    const w = Math.round(bmp.width * scale)
+    const h = Math.round(bmp.height * scale)
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h)
+    bmp.close()
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85))
+    if (!blob || (scale === 1 && blob.size >= file.size)) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
+  } catch {
+    return file
+  }
+}
+
+export async function uploadSpaImages(kind: SpaCatalogImageKind, id: string, files: File[]): Promise<SpaCatalogImage[]> {
+  const fd = new FormData()
+  for (const f of await Promise.all(files.map((f) => shrinkSpaImage(f)))) fd.append('files', f)
+  // Không đặt Content-Type: trình duyệt tự ghi multipart kèm boundary.
+  const res = await fetch(`/api/spa${imgBase(kind, id)}`, { method: 'POST', body: fd })
+  const body = (await res.json().catch(() => null)) as { items?: SpaCatalogImage[]; error?: { code?: string; message?: string } } | null
+  if (!res.ok) throw new SpaApiError(res.status, body?.error?.code ?? 'http', body?.error?.message ?? `HTTP ${res.status}`)
+  return body?.items ?? []
+}
+
+export function useSpaImageActions(kind: SpaCatalogImageKind, id: string | null) {
+  const qc = useQueryClient()
+  const key = [...SPA_CATALOG_KEY, 'images', kind, id]
+  const done = (items: SpaCatalogImage[]) => {
+    qc.setQueryData(key, items)
+    // Danh sách sản phẩm/dịch vụ, tồn kho, POS đều hiện ảnh bìa: làm mới cả nhánh ['spa'] trừ chính danh sách ảnh.
+    void qc.invalidateQueries({ queryKey: ['spa'], predicate: (q) => q.queryKey[2] !== 'images' })
+  }
+  return {
+    upload: useMutation({ mutationFn: (files: File[]) => uploadSpaImages(kind, id!, files), onSuccess: done }),
+    remove: useMutation({
+      mutationFn: async (imageId: string) => (await spaApi<{ items: SpaCatalogImage[] }>(`${imgBase(kind, id!)}/${imageId}`, { method: 'DELETE' })).items,
+      onSuccess: done,
+    }),
+    reorder: useMutation({
+      mutationFn: async (ids: string[]) =>
+        (await spaApi<{ items: SpaCatalogImage[] }>(`${imgBase(kind, id!)}/order`, { method: 'PUT', body: JSON.stringify({ ids }) })).items,
+      onSuccess: done,
+    }),
+  }
 }

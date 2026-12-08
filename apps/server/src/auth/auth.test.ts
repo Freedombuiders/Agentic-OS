@@ -401,9 +401,9 @@ describe('đăng nhập bằng mã (passcode)', () => {
   });
 
   it('options: chưa có mã → passcode false; có mã → true; thiếu khoá hoặc tắt bằng env → không dùng được', async () => {
-    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: false });
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: false, google: false });
     expect((await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).status).toBe(201);
-    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true });
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true, google: false });
     expect((await login('123456')).status).toBe(200);
 
     kit.db.close();

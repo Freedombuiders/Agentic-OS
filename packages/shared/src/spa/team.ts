@@ -51,6 +51,8 @@ export const SpaStaffSchema = z.object({
   branch_name: nullableText,
   /** Người này đã có mã đăng nhập chưa — web hiện ở ô trạng thái, không bao giờ trả mã. */
   has_login: z.boolean().optional(),
+  /** Email Google đã liên kết (spa_staff_login); null = chưa đăng nhập Google lần nào. */
+  google_email: z.string().nullable().optional(),
 });
 export type SpaStaff = z.infer<typeof SpaStaffSchema>;
 

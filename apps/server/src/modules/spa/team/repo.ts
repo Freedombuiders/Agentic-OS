@@ -20,6 +20,7 @@ import {
 } from '@aios/shared';
 import { audit } from '../audit.js';
 import { nextCode, staffCode } from '../ids.js';
+import type { SpaActor } from './actor.js';
 import { readPasscodeConfig, checkCode, insertPasscode, updatePasscode, getPasscode, type PasscodeRow } from '../../../auth/passcode.js';
 
 type Db = Database.Database;
@@ -99,6 +100,8 @@ function toStaff(db: Db, r: Row): SpaStaff {
     ...(r as unknown as SpaStaff),
     roles: rolesOf(db, r.id as string),
     has_login: !!userId,
+    google_email:
+      (db.prepare('SELECT email FROM spa_staff_login WHERE staff_id = ?').get(r.id as string) as { email: string } | undefined)?.email ?? null,
   };
 }
 
@@ -127,8 +130,11 @@ function aiosRole(db: Db, roleIds: string[]): 'admin' | 'member' {
  * Mật khẩu nhân viên dùng **đúng cơ chế đăng nhập bằng mã của AIOS** (apps/server/src/auth/passcode.ts):
  * chỉ lưu HMAC-SHA256(khoá suy từ AIOS_ENCRYPTION_KEY, mật khẩu) trong auth_passcodes.
  * spa_staff.user_id giữ `passcode:<id>` để biết nhân viên này ứng với tài khoản nào.
+ *
+ * Tách làm hai bước để bản Postgres dùng lại được (team/login.ts): kiểm trước (không ghi), ghi sau.
+ * Bảng auth_passcodes LUÔN ở SQLite của AIOS (`db` ở đây phải là ctx.db, kể cả khi spa chạy Postgres).
  */
-function setPassword(db: Db, staff: { id: string; full_name: string; user_id: string | null }, password: string, role: 'admin' | 'member'): string {
+export function checkStaffPassword(db: Db, currentUserId: string | null, password: string): string {
   const cfg = readPasscodeConfig(process.env);
   const bad = checkCode(password);
   if (bad) throw new SpaTeamError(bad, 422, 'bad_password', 'password');
@@ -142,17 +148,33 @@ function setPassword(db: Db, staff: { id: string; full_name: string; user_id: st
   }
   const hash = cfg.hash(password);
   const taken = db.prepare('SELECT id FROM auth_passcodes WHERE code_hash = ?').get(hash) as { id: number } | undefined;
-  const current = passcodeIdOf(staff.user_id);
+  const current = passcodeIdOf(currentUserId);
   if (taken && taken.id !== current) {
     throw new SpaTeamError('Mật khẩu này đã có người dùng, chọn mật khẩu khác.', 409, 'password_taken', 'password');
   }
+  return hash;
+}
+
+/** Ghi mã đã băm: sửa passcode hiện có của nhân viên, chưa có thì tạo mới (`created` = true). */
+export function writeStaffPassword(
+  db: Db,
+  staff: { full_name: string; user_id: string | null },
+  hash: string,
+  role: 'admin' | 'member',
+): { userId: string; created: boolean } {
   const t = Date.now();
+  const current = passcodeIdOf(staff.user_id);
   if (current !== null && getPasscode(db, current)) {
     updatePasscode(db, current, { name: staff.full_name, role, codeHash: hash }, t);
-    return `passcode:${current}`;
+    return { userId: `passcode:${current}`, created: false };
   }
   const row: PasscodeRow = insertPasscode(db, { name: staff.full_name, role, codeHash: hash }, t);
-  return `passcode:${row.id}`;
+  return { userId: `passcode:${row.id}`, created: true };
+}
+
+function setPassword(db: Db, staff: { id: string; full_name: string; user_id: string | null }, password: string, role: 'admin' | 'member'): string {
+  const hash = checkStaffPassword(db, staff.user_id, password);
+  return writeStaffPassword(db, staff, hash, role).userId;
 }
 
 export const passcodeIdOf = (userId: string | null | undefined): number | null => {
@@ -161,7 +183,7 @@ export const passcodeIdOf = (userId: string | null | undefined): number | null =
 };
 
 /** Đồng bộ tên/vai trò/trạng thái của tài khoản đăng nhập sau khi sửa hồ sơ. */
-function syncLogin(db: Db, userId: string | null, patch: { name?: string; role?: 'admin' | 'member'; enabled?: boolean }): void {
+export function syncLogin(db: Db, userId: string | null, patch: { name?: string; role?: 'admin' | 'member'; enabled?: boolean }): void {
   const id = passcodeIdOf(userId);
   if (id === null || !getPasscode(db, id)) return;
   updatePasscode(db, id, patch, Date.now());
@@ -512,7 +534,7 @@ export function updateRole(db: Db, id: string, patch: Record<string, unknown>, a
 
 // ---------- cây quyền ----------
 
-const GROUP_LABEL: Record<string, { label: string; hint: string }> = {
+export const GROUP_LABEL: Record<string, { label: string; hint: string }> = {
   dashboard: { label: 'Tổng quan', hint: 'Màn đầu tiên sau khi đăng nhập và con số doanh thu trên đó.' },
   customer: { label: 'Khách hàng', hint: 'Hồ sơ khách, số điện thoại, chi tiêu, hồ sơ y tế.' },
   appointment: { label: 'Lịch hẹn', hint: 'Đặt lịch, đổi lịch, gán KTV, nhắc khách.' },
@@ -525,6 +547,7 @@ const GROUP_LABEL: Record<string, { label: string; hint: string }> = {
   cash: { label: 'Thu chi', hint: 'Phiếu thu, phiếu chi ngoài bán hàng.' },
   report: { label: 'Báo cáo', hint: 'Doanh thu, công nợ, dịch vụ, hoa hồng và xuất Excel.' },
   system: { label: 'Hệ thống', hint: 'Thông tin phòng khám, cấu hình, khoá API, nhật ký thao tác.' },
+  bot: { label: 'Đội bot AI', hint: 'Xem đội bot, giao việc cho bot, gán bot cho vai và bật lịch chạy.' },
   scope: { label: 'Giới hạn phạm vi dữ liệu', hint: 'Bật để THU HẸP dữ liệu người đó thấy (chỉ hôm nay, chỉ chi nhánh mình…).' },
   hide: { label: 'Ẩn trường trong dữ liệu trả về', hint: 'Bật để che giá trị trong dữ liệu trả về; server trả null kèm cờ.' },
 };
@@ -594,4 +617,202 @@ export function setRolePermissions(db: Db, roleId: string, keys: string[], actor
     })();
   }
   return { role: getRole(db, roleId), keys: want, added, removed, affected_staff: affected };
+}
+
+// ---------- dựng actor: tra nhân viên + quyền (phần XÁC THỰC ở team/actor.ts) ----------
+
+/** Nạp quyền của một nhân viên: hợp của mọi nhóm quyền đang gán (nhóm bị khoá không tính). */
+export function permsOfStaff(db: Db, staffId: string): Set<string> {
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT rp.perm_key AS k
+         FROM spa_staff_role sr
+         JOIN spa_role r ON r.id = sr.role_id AND r.status = 'active'
+         JOIN spa_role_permission rp ON rp.role_id = sr.role_id
+        WHERE sr.staff_id = ?`,
+    )
+    .all(staffId) as { k: string }[];
+  return new Set(rows.map((r) => r.k));
+}
+
+/** Dựng actor từ một hàng spa_staff. Nhân viên bị khoá hoặc không được đăng nhập → null. */
+export function actorForStaff(db: Db, staffId: string): SpaActor | null {
+  const s = db
+    .prepare('SELECT id, code, full_name, branch_id, status, can_login FROM spa_staff WHERE id = ?')
+    .get(staffId) as
+    | { id: string; code: string; full_name: string; branch_id: string | null; status: string; can_login: number }
+    | undefined;
+  if (!s || s.status !== 'active' || s.can_login !== 1) return null;
+  const roleIds = (db.prepare('SELECT role_id FROM spa_staff_role WHERE staff_id = ?').all(s.id) as { role_id: string }[]).map((r) => r.role_id);
+  return {
+    id: s.id,
+    staffId: s.id,
+    code: s.code,
+    fullName: s.full_name,
+    branchId: s.branch_id,
+    roleIds,
+    perms: permsOfStaff(db, s.id),
+    isAdmin: aiosRole(db, roleIds) === 'admin',
+  };
+}
+
+/** Nhân viên gắn với tài khoản đăng nhập (`passcode:<id>`, `aios:owner`). */
+export function staffIdByUserId(db: Db, userId: string): string | null {
+  return (db.prepare('SELECT id FROM spa_staff WHERE user_id = ?').get(userId) as { id: string } | undefined)?.id ?? null;
+}
+
+/** Nhân viên theo email (phiên GB-SSO), không phân biệt hoa thường. */
+export function staffIdByEmail(db: Db, email: string): string | null {
+  return (db.prepare('SELECT id FROM spa_staff WHERE lower(email) = lower(?)').get(email) as { id: string } | undefined)?.id ?? null;
+}
+
+/** Nhân viên theo id hoặc mã NV (AIOS_SPA_ACTOR_STAFF). */
+export function staffIdByRef(db: Db, ref: string): string | null {
+  return (db.prepare('SELECT id FROM spa_staff WHERE id = ? OR code = ?').get(ref, ref) as { id: string } | undefined)?.id ?? null;
+}
+
+/** spa_staff.user_id dành riêng cho chủ máy AIOS. */
+export const OWNER_USER_ID = 'aios:owner';
+
+/**
+ * Tìm (hoặc tạo một lần) hồ sơ nhân viên của chủ máy, gắn nhóm Admin.
+ * Hồ sơ này sửa được ở màn Đội ngũ như mọi nhân viên khác; nếu chủ khoá nó thì actorForStaff trả null → 401.
+ */
+export function ensureOwnerStaff(db: Db): string {
+  const found = staffIdByUserId(db, OWNER_USER_ID);
+  if (found) return found;
+  const id = randomUUID();
+  db.transaction(() => {
+    const code = nextCode(db, 'staff', staffCode);
+    db.prepare(
+      `INSERT INTO spa_staff (id, code, user_id, full_name, phone, email, joined_at, bookable)
+       VALUES (?, ?, ?, 'Chủ máy', '', '', date('now'), 0)`,
+    ).run(id, code, OWNER_USER_ID);
+    db.prepare("INSERT INTO spa_staff_role (staff_id, role_id) VALUES (?, 'role_admin')").run(id);
+    audit(db, { entity: 'spa_staff', entityId: id, action: 'create', after: { code, user_id: OWNER_USER_ID, role: 'role_admin' }, actorId: id });
+  })();
+  return id;
+}
+
+// ---------- tài khoản đăng nhập của nhân viên (team/login.ts điều phối khi spa chạy Postgres) ----------
+
+/** Những gì cần để đồng bộ passcode AIOS với hồ sơ: tên, vai trò AIOS, còn được đăng nhập không. */
+export interface StaffLoginState {
+  id: string;
+  full_name: string;
+  user_id: string | null;
+  /** can_login = 1 VÀ status = 'active'. */
+  enabled: boolean;
+  aios_role: 'admin' | 'member';
+}
+
+export function staffLoginState(db: Db, staffId: string): StaffLoginState | null {
+  const s = db.prepare('SELECT id, full_name, user_id, can_login, status FROM spa_staff WHERE id = ?').get(staffId) as
+    | { id: string; full_name: string; user_id: string | null; can_login: number; status: string }
+    | undefined;
+  if (!s) return null;
+  const roleIds = (db.prepare('SELECT role_id FROM spa_staff_role WHERE staff_id = ?').all(staffId) as { role_id: string }[]).map((r) => r.role_id);
+  return { id: s.id, full_name: s.full_name, user_id: s.user_id ?? null, enabled: s.can_login === 1 && s.status === 'active', aios_role: aiosRole(db, roleIds) };
+}
+
+/** Gắn tài khoản đăng nhập (`passcode:<id>`) vào hồ sơ, ghi nhật ký (không bao giờ ghi mật khẩu). */
+export function setStaffUserId(db: Db, staffId: string, userId: string | null, actorId: string, ip?: string): void {
+  db.transaction(() => {
+    const r = db.prepare('UPDATE spa_staff SET user_id = ? WHERE id = ?').run(userId, staffId);
+    if (r.changes !== 1) throw new SpaTeamError('Không tìm thấy nhân viên.', 404, 'not_found');
+    audit(db, { entity: 'spa_staff', entityId: staffId, action: 'login_set', after: { has_login: !!userId }, actorId, ip });
+  })();
+}
+
+/**
+ * Bù trừ khi tạo nhân viên hỏng ở bước cấp mật khẩu (chỉ dùng trên Postgres, xem team/login.ts):
+ * xoá hồ sơ VỪA tạo (ghi chú, chức vụ xoá theo ON DELETE CASCADE) và ghi nhật ký "create_undo".
+ * Chỉ xoá khi hồ sơ chưa có tài khoản đăng nhập — không bao giờ xoá nhầm một nhân viên đang dùng.
+ */
+export function discardNewStaff(db: Db, staffId: string, actorId: string, ip?: string): boolean {
+  return db.transaction(() => {
+    const r = db.prepare('DELETE FROM spa_staff WHERE id = ? AND user_id IS NULL').run(staffId);
+    if (r.changes !== 1) return false;
+    audit(db, { entity: 'spa_staff', entityId: staffId, action: 'create_undo', after: { reason: 'login_failed' }, actorId, ip });
+    return true;
+  })();
+}
+
+// ---------- đăng nhập Google (Better Auth, auth/better-auth.ts) ----------
+
+/** Trạng thái tối thiểu của nhân viên để quyết định cho đăng nhập Google. can_login: 0/1 như cột SQLite. */
+export interface GoogleStaffState {
+  id: string;
+  status: string;
+  can_login: number;
+}
+
+export const googleUsable = (s: GoogleStaffState | undefined | null): s is GoogleStaffState => !!s && s.status === 'active' && s.can_login === 1;
+
+/** Nhân viên được phép đăng nhập bằng email này mà chưa liên kết với tài khoản Google khác. */
+export function googleEligibleStaff(db: Db, email: string): GoogleStaffState | null {
+  const rows = db
+    .prepare(
+      `SELECT s.id, s.status, s.can_login FROM spa_staff s
+        WHERE lower(s.email) = lower(?) AND s.email <> ''
+          AND NOT EXISTS (SELECT 1 FROM spa_staff_login l WHERE l.staff_id = s.id)`,
+    )
+    .all(email) as GoogleStaffState[];
+  const ok = rows.filter(googleUsable);
+  // Hai nhân viên cùng email (dữ liệu di trú cũ) thì không đoán: từ chối.
+  return ok.length === 1 ? ok[0]! : null;
+}
+
+/** Nhân viên đã liên kết với tài khoản Better Auth này (kể cả đang bị khoá; người gọi tự kiểm). */
+export function googleLinkedStaff(db: Db, baUserId: string): GoogleStaffState | null {
+  return (
+    (db
+      .prepare('SELECT s.id, s.status, s.can_login FROM spa_staff_login l JOIN spa_staff s ON s.id = l.staff_id WHERE l.ba_user_id = ?')
+      .get(baUserId) as GoogleStaffState | undefined) ?? null
+  );
+}
+
+export type GoogleGateResult =
+  | { ok: true; staffId: string }
+  | { ok: false; code: 'not_staff' | 'email_unverified' | 'staff_blocked'; message: string };
+
+/**
+ * Lúc tạo phiên Google: lấy (hoặc lần đầu ghi) liên kết nhân viên rồi kiểm nhân viên còn được đăng nhập.
+ * Bảng ba_user nằm CÙNG nơi với spa (SQLite cũ hoặc Postgres) vì Better Auth dùng chung CSDL đó.
+ */
+export function gateGoogleSession(db: Db, baUserId: string, ip?: string | null): GoogleGateResult {
+  const u = db.prepare('SELECT "id", "email", "emailVerified" FROM ba_user WHERE "id" = ?').get(baUserId) as
+    | { id: string; email: string; emailVerified: number }
+    | undefined;
+  if (!u) return { ok: false, code: 'not_staff', message: 'Không tìm thấy tài khoản.' };
+  let staff = googleLinkedStaff(db, u.id);
+  if (!staff) {
+    if (!u.emailVerified) return { ok: false, code: 'email_unverified', message: 'Email Google chưa được xác minh.' };
+    const found = googleEligibleStaff(db, u.email);
+    if (!found) return { ok: false, code: 'not_staff', message: 'Email này không thuộc nhân viên nào được phép đăng nhập.' };
+    db.transaction(() => {
+      db.prepare("INSERT INTO spa_staff_login (staff_id, ba_user_id, provider, email) VALUES (?, ?, 'google', ?)").run(found.id, u.id, u.email);
+      audit(db, { entity: 'spa_staff', entityId: found.id, action: 'login_link', after: { provider: 'google', email: u.email }, actorId: found.id, ip: ip ?? undefined });
+    })();
+    staff = found;
+  }
+  if (!googleUsable(staff)) return { ok: false, code: 'staff_blocked', message: 'Nhân viên đã bị khoá hoặc không được phép đăng nhập.' };
+  db.prepare("UPDATE spa_staff_login SET last_login_at = datetime('now') WHERE staff_id = ?").run(staff.id);
+  return { ok: true, staffId: staff.id };
+}
+
+/** Huỷ liên kết Google của một nhân viên và đăng xuất mọi phiên của tài khoản đó. Trả false nếu chưa liên kết. */
+export function unlinkGoogle(db: Db, staffId: string, actorId: string, ip?: string): boolean {
+  const row = db.prepare('SELECT ba_user_id, email FROM spa_staff_login WHERE staff_id = ?').get(staffId) as
+    | { ba_user_id: string; email: string }
+    | undefined;
+  if (!row) return false;
+  db.transaction(() => {
+    // Xoá ba_user kéo theo phiên, account và hàng liên kết (ON DELETE CASCADE).
+    db.prepare('DELETE FROM ba_session WHERE "userId" = ?').run(row.ba_user_id);
+    db.prepare('DELETE FROM spa_staff_login WHERE staff_id = ?').run(staffId);
+    db.prepare('DELETE FROM ba_user WHERE "id" = ?').run(row.ba_user_id);
+    audit(db, { entity: 'spa_staff', entityId: staffId, action: 'login_unlink', before: { provider: 'google', email: row.email }, actorId, ip });
+  })();
+  return true;
 }

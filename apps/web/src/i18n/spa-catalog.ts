@@ -2,6 +2,27 @@
 import { createI18n } from '@/lib/i18n'
 
 export const spaCatalogI18n = createI18n({
+  // ----- ảnh minh hoạ -----
+  'img.title': { en: 'Photos', vi: 'Hình ảnh' },
+  'img.hint': { en: 'Up to {n} photos. The first one is the cover shown in lists and at the counter.', vi: 'Tối đa {n} ảnh. Ảnh đầu tiên là ảnh bìa, hiện ở danh sách và màn bán hàng.' },
+  'img.drop': { en: 'Drop photos here, paste, or', vi: 'Kéo thả ảnh vào đây, dán (Ctrl/⌘+V), hoặc' },
+  'img.pick': { en: 'choose files', vi: 'chọn ảnh' },
+  'img.cover': { en: 'Cover', vi: 'Ảnh bìa' },
+  'img.makeCover': { en: 'Make cover', vi: 'Đặt làm bìa' },
+  'img.left': { en: 'Move left', vi: 'Dời sang trái' },
+  'img.right': { en: 'Move right', vi: 'Dời sang phải' },
+  'img.delete': { en: 'Delete photo', vi: 'Xoá ảnh' },
+  'img.deleteConfirm': { en: 'Delete this photo?', vi: 'Xoá ảnh này?' },
+  'img.uploading': { en: 'Uploading {n} photo(s)…', vi: 'Đang tải {n} ảnh…' },
+  'img.uploaded': { en: '{n} photo(s) added', vi: 'Đã thêm {n} ảnh' },
+  'img.staged': { en: 'Photos upload when you save.', vi: 'Ảnh sẽ tải lên khi bấm Lưu.' },
+  'img.full': { en: 'This item already has {n} photos.', vi: 'Mục này đã đủ {n} ảnh.' },
+  'img.notImage': { en: 'Only image files can be added.', vi: 'Chỉ thêm được file ảnh.' },
+  'img.view': { en: 'View photo', vi: 'Xem ảnh' },
+  'img.none': { en: 'No photo', vi: 'Chưa có ảnh' },
+  'img.count': { en: '{n} photos', vi: '{n} ảnh' },
+  'img.savedNoPhotos': { en: 'Saved, but the photos did not upload: {e}', vi: 'Đã lưu, nhưng chưa tải được ảnh: {e}' },
+
   // ----- chung -----
   'common.loading': { en: 'Loading…', vi: 'Đang tải…' },
   'common.retry': { en: 'Try again', vi: 'Thử lại' },

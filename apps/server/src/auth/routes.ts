@@ -29,6 +29,9 @@ export function authRoutes(auth: AuthInstance): Hono {
   const { config, db, now } = auth;
   const fail = (code: 'state_invalid' | 'genbot_down' | 'invalid_grant' | 'failed') => `/login?error=${code}`;
 
+  // Better Auth (đăng nhập Google cho nhân viên spa): /api/auth/ba/sign-in/social, /callback/google, /sign-out…
+  r.on(['GET', 'POST'], '/ba/*', (c) => auth.ba.handler(c.req.raw));
+
   r.get('/login', async (c) => {
     const next = sanitizeNext(c.req.query('next'));
     const local = isLocalDirect(c, auth.deps);
@@ -105,7 +108,7 @@ export function authRoutes(auth: AuthInstance): Hono {
   });
 
   /** Trang /login hỏi có những cách đăng nhập nào. Công khai, không lộ gì ngoài có/không. */
-  r.get('/options', (c) => c.json({ sso: true, passcode: auth.passcode.available && countEnabled(db) > 0 }));
+  r.get('/options', (c) => c.json({ sso: true, passcode: auth.passcode.available && countEnabled(db) > 0, google: auth.ba.enabled }));
 
   /** Đăng nhập bằng mã. Sai quá nhiều lần (theo IP và theo cả máy) thì 429, không kiểm mã nữa cho tới khi hết chờ. */
   r.post('/passcode', async (c) => {
@@ -147,7 +150,7 @@ export function authRoutes(auth: AuthInstance): Hono {
     return c.json({
       user: { kind: p.kind, email: p.email, name: p.name, role: p.role },
       local: p.local,
-      method: p.local ? 'local' : (res.session?.method ?? 'sso'),
+      method: p.via === 'google' ? 'google' : p.local ? 'local' : (res.session?.method ?? 'sso'),
       ...(p.role === 'admin' ? { genbotPeopleUrl: config.genbotPeopleUrl } : {}),
     });
   });
@@ -161,6 +164,8 @@ export function authRoutes(auth: AuthInstance): Hono {
       if (row.method === 'sso') await auth.client.logout(row.sso_handle);
     }
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    // Phiên Google của nhân viên spa (nếu có) cũng đăng xuất luôn.
+    for (const cookie of await auth.ba.signOut(c.req.raw.headers)) c.header('Set-Cookie', cookie, { append: true });
     return c.json({ ok: true, local });
   });
 
