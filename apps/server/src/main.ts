@@ -43,8 +43,9 @@ const webDist = path.resolve(import.meta.dirname, '../../web/dist');
 if (existsSync(path.join(webDist, 'index.html'))) {
   // Đọc lại mỗi lần: build web mới đổi tên file assets, đọc một lần lúc khởi động sẽ trỏ tới file đã xoá (trang trắng).
   const indexHtml = () => readFileSync(path.join(webDist, 'index.html'), 'utf8');
-  app.use('/assets/*', serveStatic({ root: path.relative(process.cwd(), webDist) }));
-  app.use('/favicon.svg', serveStatic({ root: path.relative(process.cwd(), webDist) }));
+  // [BW] Mọi file tĩnh của bản build (assets, favicon, ảnh/video trong public/media…); không có file thì đi tiếp.
+  const serveWeb = serveStatic({ root: path.relative(process.cwd(), webDist) });
+  app.use('*', (c, next) => (c.req.path.startsWith('/api/') ? next() : serveWeb(c, next)));
   // Đường dẫn của React Router (/care, /dream…) đều trả index.html; /api/* không rơi vào đây.
   app.get('*', (c) => (c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/') ? c.notFound() : c.html(indexHtml())));
 }
