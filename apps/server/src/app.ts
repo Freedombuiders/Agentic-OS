@@ -13,6 +13,7 @@ import { outreachDirectoryRoutes } from './zalo-outreach/routes-directory.js';
 import { outreachSendRoutes } from './zalo-outreach/routes-send.js';
 import { careRoutes } from './care/routes.js';
 import { dreamRoutes } from './dream/routes.js';
+import { showcaseRoutes } from './bluewind/showcase-routes.js'; // [BW]
 import { scrapersRoutes } from './scrapers/routes.js';
 import { studioRoutes } from './studio/routes.js';
 import { flowRoutes } from './flow/routes.js';
@@ -98,6 +99,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/products', productsRoutes(deps.ctx));
     app.route('/api/crm', crmRoutes(deps.ctx));
     app.route('/api/commerce', commerceRoutes(deps.ctx)); // [BW]
+    app.route('/api/bluewind/showcase', showcaseRoutes(deps.ctx)); // [BW]
     app.route('/api/zalo-oa', zaloOaRoutes(deps.ctx)); // [BW]
     app.route('/api/memory', memoryRoutes(deps.ctx));
     app.route('/api/brain', brainRoutes(deps.ctx));

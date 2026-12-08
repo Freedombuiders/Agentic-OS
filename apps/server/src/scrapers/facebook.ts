@@ -6,7 +6,7 @@ import { ROOT } from '../env.js';
 import { ScraperError } from './types.js';
 import type { ScrapedMedia, ScrapedPost, ScrapeFn, ScraperStatus } from './types.js';
 
-const PYTHON = path.join(ROOT, 'data/scrapers/venv/bin/python');
+const PYTHON = path.join(ROOT, process.platform === 'win32' ? 'data/scrapers/venv/Scripts/python.exe' : 'data/scrapers/venv/bin/python'); // [BW] Windows
 const VENDOR = path.join(ROOT, 'vendor/fb-graphql-scraper');
 const SCRIPT = path.join(import.meta.dirname, 'py/fb_run.py');
 const DEFAULT_TIMEOUT_MS = 6 * 60_000;
@@ -99,7 +99,7 @@ interface PyResult {
 function runPython(input: object, timeoutMs: number): Promise<PyResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(PYTHON, [SCRIPT], {
-      env: { ...process.env, PYTHONPATH: VENDOR, PYTHONUNBUFFERED: '1' },
+      env: { ...process.env, PYTHONPATH: VENDOR, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }, // [BW] Windows
       stdio: ['pipe', 'pipe', 'pipe'],
       detached: true,
     });

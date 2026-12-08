@@ -75,9 +75,11 @@ export const NAV: NavGroup[] = [
         to: '/',
         icon: House,
         children: [
-          { title: 'Today', titleKey: 'nav.overview.today', to: '/' },
+          // [BW] Bấm Tổng quan là mở thẳng Command Center (bảng số liệu toàn màn); tab 2 là sơ đồ cấu trúc hệ thống.
+          { title: 'Command Center', titleKey: 'nav.bw.center', to: '/', sim: true },
+          { title: 'Structure', titleKey: 'nav.overview.structure', to: '/structure' },
+          { title: 'Today', titleKey: 'nav.overview.today', to: '/today' },
           { title: 'Mission Control', titleKey: 'nav.missionControl', to: '/mission-control' },
-          { title: 'Command Center', titleKey: 'nav.bw.center', to: '/bluewind/center', sim: true },
         ],
       },
       { title: 'Approvals', titleKey: 'nav.approvals', to: '/approvals', icon: ShieldCheck, badge: 'approvals' },
@@ -130,7 +132,8 @@ export const NAV: NavGroup[] = [
         to: '/bluewind/radar',
         icon: Radar,
         children: [
-          { title: 'Winning Video Radar', titleKey: 'nav.bw.radar', to: '/bluewind/radar', sim: true },
+          { title: 'Competitor radar', titleKey: 'nav.bw.radarLive', to: '/bluewind/radar' },
+          { title: 'Winning Video Radar', titleKey: 'nav.bw.radar', to: '/bluewind/radar-demo', sim: true },
           { title: 'Dream 100', titleKey: 'nav.content.dream100', to: '/content/dream100' },
           { title: 'Formats', titleKey: 'nav.content.formats', to: '/content/format' },
           { title: 'Ideas', titleKey: 'nav.content.ideas', to: '/content/ideas' },
@@ -158,7 +161,8 @@ export const NAV: NavGroup[] = [
           { title: 'Templates', titleKey: 'nav.videoStudio.templates', to: '/studio' },
           { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=jobs' },
           { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
-          { title: 'AI Video Factory', titleKey: 'nav.bw.factory', to: '/bluewind/factory', sim: true },
+          { title: 'Video library', titleKey: 'nav.bw.library', to: '/studio?tab=library' },
+          { title: 'AI Video Factory', titleKey: 'nav.bw.factory', to: '/bluewind/factory-demo', sim: true },
           { title: 'AI thumbnails', titleKey: 'nav.videoStudio.thumbnails', to: '/thumbnails' },
           { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },
           { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=settings' },
@@ -187,6 +191,7 @@ export const NAV: NavGroup[] = [
         icon: Fingerprint,
         children: [
           { title: 'Brand DNA', titleKey: 'nav.brandDna.dna', to: '/bluewind/brand', sim: true },
+          { title: 'AI KOLs', titleKey: 'nav.bw.kol', to: '/bluewind/kol' },
           { title: 'Brand setup', titleKey: 'nav.brandSetup', to: '/marketing/setup' },
           { title: 'Personas & voice', titleKey: 'nav.brandSetup.personas', to: '/marketing/setup?tab=personas' },
           { title: 'Channels', titleKey: 'nav.brandSetup.channels', to: '/marketing/setup?tab=channels' },
@@ -221,7 +226,7 @@ export const NAV: NavGroup[] = [
         children: [
           { title: 'Bots', titleKey: 'nav.bots.list', to: '/genbot' },
           { title: 'Bot City', titleKey: 'nav.botCity', to: '/bot-city' },
-          { title: 'Wind agent team', titleKey: 'nav.bw.team', to: '/bluewind/team', sim: true },
+          { title: 'AI staff', titleKey: 'nav.bw.team', to: '/bluewind/team', sim: true },
         ],
       },
       { title: 'Skills Library', titleKey: 'nav.skills', to: '/skills', icon: LayoutGrid },

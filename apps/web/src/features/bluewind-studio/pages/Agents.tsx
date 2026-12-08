@@ -3,14 +3,14 @@ import { useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, X, Clock, Send, Sparkles, Activity, CalendarClock, ListChecks, Network, CircleDot, Bot } from "lucide-react";
 import { Card, CardHead, PageHeader, Badge, Button, AgentAvatar, Dot, Tabs } from "@/features/bluewind-studio/components/ui";
-import { AGENTS, ROUTINES, agentOf, type AgentId } from "@/features/bluewind-studio/data/agents";
+import { AGENTS, ROUTINES, agentOf, agentLabel, type AgentId } from "@/features/bluewind-studio/data/agents";
 import { APPROVALS, RUN_LOG } from "@/features/bluewind-studio/data/ops";
 import { simReply } from "@/features/bluewind-studio/lib/sim";
 import { cn } from "@/features/bluewind-studio/lib/utils";
 
 const STATUS: Record<string, { label: string; color: string; tone: "sage" | "amber" | "mute" }> = {
-  running: { label: "Đang chạy", color: "#7FB08C", tone: "sage" },
-  waiting: { label: "Chờ đầu vào", color: "#E2B26B", tone: "amber" },
+  running: { label: "Đang chạy", color: "#3F8A59", tone: "sage" },
+  waiting: { label: "Chờ đầu vào", color: "#C2862A", tone: "amber" },
   idle: { label: "Chờ lịch", color: "#8C7B7E", tone: "mute" },
 };
 
@@ -22,11 +22,11 @@ function AgentNode({ id, active, onClick }: { id: AgentId; active: boolean; onCl
       <div className="flex items-center gap-2.5">
         <div className="relative">
           <AgentAvatar id={id} size={34} />
-          <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#221B1C]" style={{ background: s.color }} />
+          <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-card" style={{ background: s.color }} />
         </div>
         <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold text-fg">{a.name}</div>
-          <div className="truncate text-[10.5px] text-dim">{s.label}</div>
+          <div className="truncate text-[13px] font-semibold text-fg">{a.name} <span className="text-[10.5px] font-normal text-dim">· {s.label}</span></div>
+          <div className="line-clamp-2 text-[10.5px] leading-tight text-pink-deep">{a.title}</div>
         </div>
       </div>
       <div className="mt-2 line-clamp-2 min-h-[30px] text-[11px] leading-snug text-mute">{a.task}</div>
@@ -52,18 +52,18 @@ function OrgChart({ sel, setSel }: { sel: AgentId; setSel: (a: AgentId) => void 
   const running = AGENTS.filter((a) => a.status === "running").length;
   return (
     <Card>
-      <CardHead icon={<Network className="h-4 w-4" />} title="Sơ đồ đội agent" sub={`${AGENTS.length} agent · ${running} đang chạy · bấm một agent để xem chi tiết và trò chuyện`} />
+      <CardHead icon={<Network className="h-4 w-4" />} title="Sơ đồ đội nhân sự AI" sub={`${AGENTS.length} người · ${running} đang làm việc · bấm một người để xem trách nhiệm và trò chuyện`} />
       <div className="px-5 pb-5">
         <div className="mx-auto w-[240px]"><AgentNode id="conductor" active={sel === "conductor"} onClick={() => setSel("conductor")} /></div>
         <div className="mx-auto h-5 w-px bg-line-2" />
         <div className="mx-[16.5%] h-px bg-line-2" />
         <div className="grid grid-cols-3 gap-4 pt-5">
           {TEAMS.map((t) => (
-            <div key={t.name} className="relative rounded-2xl border border-line bg-black/10 p-3">
+            <div key={t.name} className="relative rounded-2xl border border-line bg-wine/[0.035] p-3">
               <div className="absolute -top-5 left-1/2 h-5 w-px bg-line-2" />
               <div className="mb-2.5 flex items-center justify-between px-1">
                 <span className="text-[11px] font-semibold tracking-wide text-pink uppercase">{t.name}</span>
-                <span className="text-[10.5px] text-dim">{t.ids.length} agent</span>
+                <span className="text-[10.5px] text-dim">{t.ids.length} người</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {t.ids.map((id) => <AgentNode key={id} id={id} active={sel === id} onClick={() => setSel(id)} />)}
@@ -135,7 +135,7 @@ function Chat({ agent }: { agent: AgentId }) {
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
         <AgentAvatar id={agent} size={40} ring />
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-fg">{a.name}</div>
+          <div className="text-sm font-semibold text-fg">{a.name} <span className="font-normal text-pink-deep">· {a.title}</span></div>
           <div className="truncate text-[11.5px] text-dim">{a.role}</div>
         </div>
         <Badge tone={mode === "live" ? "sage" : "mute"}>{mode === "live" ? <><Sparkles className="h-3 w-3" />AI thật</> : mode === "sim" ? "Mô phỏng" : "…"}</Badge>
@@ -144,13 +144,17 @@ function Chat({ agent }: { agent: AgentId }) {
         <div><span className="text-dim">Skill:</span> <span className="text-mute">{a.skills.join(", ")}</span></div>
         <div><span className="text-dim">Công cụ:</span> <span className="text-mute">{a.tools.join(", ")}</span></div>
         {a.routine && <div><span className="text-dim">Lịch:</span> <span className="text-mute">{a.routine}</span></div>}
-        <div><span className="text-dim">Báo cáo cho:</span> <span className="text-mute">{a.reportsTo ? agentOf(a.reportsTo).name : "CEO"}</span></div>
+        <div><span className="text-dim">Báo cáo cho:</span> <span className="text-mute">{a.reportsTo ? agentLabel(a.reportsTo) : "CEO"}</span></div>
+        <div className="col-span-2 mt-1">
+          <span className="text-dim">Phụ trách:</span>
+          <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-mute">{a.duties.map((d) => <li key={d}>{d}</li>)}</ul>
+        </div>
       </div>
       <div ref={box} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
         {list.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center text-center">
             <Bot className="h-8 w-8 text-pink/50" />
-            <div className="mt-2 text-sm text-mute">Hỏi {a.name} bất cứ điều gì về việc của agent này</div>
+            <div className="mt-2 text-sm text-mute">Hỏi {a.name} bất cứ điều gì về phần việc {a.name} phụ trách</div>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {SUGGEST[agent].map((s) => (
                 <button key={s} onClick={() => send(s)} className="rounded-full border border-pink/25 bg-pink/[0.07] px-3 py-1 text-xs text-pink-soft hover:bg-pink/15 cursor-pointer">{s}</button>
@@ -161,7 +165,7 @@ function Chat({ agent }: { agent: AgentId }) {
         {list.map((m, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("flex gap-2", m.role === "user" && "justify-end")}>
             {m.role === "assistant" && <AgentAvatar id={agent} size={26} />}
-            <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap", m.role === "user" ? "rounded-br-md bg-pink/20 text-paper" : "rounded-bl-md border border-line bg-black/25 text-fg/95")}>
+            <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap", m.role === "user" ? "rounded-br-md bg-pink/20 text-paper" : "rounded-bl-md border border-line bg-wine/[0.035] text-fg/95")}>
               {m.content}
             </div>
           </motion.div>
@@ -169,14 +173,14 @@ function Chat({ agent }: { agent: AgentId }) {
         {busy && (
           <div className="flex items-center gap-2">
             <AgentAvatar id={agent} size={26} />
-            <div className="flex gap-1 rounded-2xl border border-line bg-black/25 px-3 py-3">
+            <div className="flex gap-1 rounded-2xl border border-line bg-wine/[0.035] px-3 py-3">
               {[0, 1, 2].map((i) => <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-pink" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }} />)}
             </div>
           </div>
         )}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex gap-2 border-t border-line p-3">
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Nhắn ${a.name}…`} className="h-10 flex-1 rounded-xl border border-line bg-black/25 px-3 text-sm text-fg outline-none placeholder:text-dim focus:border-pink/40" />
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Nhắn ${a.name}…`} className="h-10 flex-1 rounded-xl border border-line bg-wine/[0.035] px-3 text-sm text-fg outline-none placeholder:text-dim focus:border-pink/40" />
         <Button variant="primary" type="submit" disabled={busy || !input.trim()} className="h-10 w-10 px-0"><Send className="h-4 w-4" /></Button>
       </form>
     </Card>
@@ -193,12 +197,12 @@ function Approvals() {
         {APPROVALS.map((ap) => {
           const s = state[ap.id];
           return (
-            <motion.div layout key={ap.id} className={cn("flex gap-3 rounded-2xl border p-3 transition-colors", s === "ok" ? "border-sage/30 bg-sage/[0.06]" : s === "no" ? "border-line bg-black/10 opacity-60" : ap.risk ? "border-danger/30 bg-danger/[0.04]" : "border-line bg-black/15")}>
+            <motion.div layout key={ap.id} className={cn("flex gap-3 rounded-2xl border p-3 transition-colors", s === "ok" ? "border-sage/30 bg-sage/[0.06]" : s === "no" ? "border-line bg-wine/[0.035] opacity-60" : ap.risk ? "border-danger/30 bg-danger/[0.04]" : "border-line bg-wine/[0.035]")}>
               {ap.thumb ? <img src={ap.thumb} className="h-[74px] w-[52px] shrink-0 rounded-lg object-cover" /> : <div className="pt-0.5"><AgentAvatar id={ap.agent} size={34} /></div>}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge tone={ap.risk ? "danger" : "wine"}>{ap.type}</Badge>
-                  <span className="text-[11px] text-dim">{agentOf(ap.agent).name}</span>
+                  <span className="text-[11px] text-dim">{agentLabel(ap.agent)}</span>
                   {ap.risk && <span className="text-[11px] text-danger">· {ap.risk}</span>}
                 </div>
                 <div className="mt-1 text-[13.5px] font-semibold text-fg">{ap.title}</div>
@@ -236,7 +240,7 @@ function Routines() {
         {ROUTINES.map((r) => (
           <div key={r.time + r.name} className="relative flex items-center gap-3 py-1.5">
             <div className="w-12 text-right text-[12px] font-semibold text-pink-soft tabular">{r.time}</div>
-            <span className="relative z-10 h-2.5 w-2.5 rounded-full bg-pink ring-4 ring-[#221B1C]" />
+            <span className="relative z-10 h-2.5 w-2.5 rounded-full bg-pink ring-4 ring-card" />
             <AgentAvatar id={r.agent} size={26} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[12.5px] text-fg">{r.name}</div>
@@ -262,7 +266,7 @@ function RunLog() {
             {rows.map((r, i) => (
               <tr key={i} className="border-t border-line">
                 <td className="w-12 py-2 text-dim tabular">{r.time}</td>
-                <td className="w-40"><div className="flex items-center gap-2"><AgentAvatar id={r.agent} size={22} /><span className="text-mute">{agentOf(r.agent).name}</span></div></td>
+                <td className="w-40"><div className="flex items-center gap-2"><AgentAvatar id={r.agent} size={22} /><span className="text-mute">{agentLabel(r.agent)}</span></div></td>
                 <td className="font-mono text-[11px] text-pink-soft/90">{r.action}</td>
                 <td className={cn(r.ok ? "text-fg/85" : "text-amber")}>{r.result}</td>
                 <td className="w-20 text-right text-dim tabular">{r.ms >= 60000 ? `${Math.floor(r.ms / 60000)}m${Math.round((r.ms % 60000) / 1000)}s` : r.ms >= 1000 ? `${(r.ms / 1000).toFixed(1)}s` : `${r.ms}ms`}</td>
@@ -285,9 +289,9 @@ export default function Agents() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Ngôi sao #4 · Mission Control"
-        title="Agent Team"
-        sub="12 agent “Wind” chia việc như một phòng marketing: ai làm gì, đang chạy việc gì, cần CEO duyệt gì, và trò chuyện trực tiếp với từng agent."
-        right={<div className="flex items-center gap-2 rounded-xl border border-line bg-black/20 px-3 py-2 text-xs text-mute"><Dot />Hệ thống ổn định · uptime 60/60 ngày</div>}
+        title="Đội nhân sự AI"
+        sub="12 nhân sự AI (mô phỏng), mỗi người một chức danh và phần việc rõ ràng: ai phụ trách gì, đang làm việc gì, cần CEO duyệt gì, và trò chuyện trực tiếp với từng người."
+        right={<div className="flex items-center gap-2 rounded-xl border border-line bg-wine/[0.035] px-3 py-2 text-xs text-mute"><Dot />Hệ thống ổn định · uptime 60/60 ngày</div>}
       />
       <OrgChart sel={sel} setSel={pick} />
       <div className="grid grid-cols-[1fr_1.05fr] gap-6">

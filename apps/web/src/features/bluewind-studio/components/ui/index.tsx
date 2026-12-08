@@ -34,8 +34,8 @@ const toneCls: Record<Tone, string> = {
   sage: "bg-sage/20 text-sage-bright ring-sage/35",
   amber: "bg-amber/12 text-amber ring-amber/25",
   danger: "bg-danger/12 text-danger ring-danger/30",
-  mute: "bg-white/5 text-mute ring-white/10",
-  wine: "bg-wine/50 text-pink-soft ring-pink/20",
+  mute: "bg-wine/5 text-mute ring-wine/10",
+  wine: "bg-wine/10 text-wine ring-wine/20",
 };
 export function Badge({ tone = "mute", className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   return (
@@ -51,9 +51,9 @@ export function Button({ variant = "ghost", size = "md", className, ...rest }: B
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer",
         size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-[13px]",
-        variant === "primary" && "bg-gradient-to-b from-pink-soft to-pink text-wine shadow-[0_6px_20px_-8px_rgba(231,190,197,0.7)] hover:brightness-105",
-        variant === "ghost" && "text-mute hover:bg-white/5 hover:text-fg",
-        variant === "outline" && "border border-line-2 text-fg hover:bg-white/5",
+        variant === "primary" && "bg-gradient-to-b from-[#f3d3d8] to-[#e7bec5] text-wine shadow-[0_6px_20px_-8px_rgba(140,70,85,0.5)] hover:brightness-105",
+        variant === "ghost" && "text-mute hover:bg-wine/5 hover:text-fg",
+        variant === "outline" && "border border-line-2 text-fg hover:bg-wine/5",
         variant === "danger" && "border border-danger/30 text-danger hover:bg-danger/10",
         className,
       )}
@@ -62,7 +62,7 @@ export function Button({ variant = "ghost", size = "md", className, ...rest }: B
   );
 }
 
-export function Dot({ color = "#7FB08C", pulse = true, className }: { color?: string; pulse?: boolean; className?: string }) {
+export function Dot({ color = "#3F8A59", pulse = true, className }: { color?: string; pulse?: boolean; className?: string }) {
   return (
     <span className={cn("relative inline-flex h-2 w-2", className)}>
       {pulse && <span className="absolute inset-0 rounded-full animate-pulse-soft" style={{ background: color, opacity: 0.5 }} />}
@@ -108,8 +108,8 @@ export function AgentAvatar({ id, size = 32, ring }: { id: AgentId; size?: numbe
   return (
     <span
       className={cn("relative inline-flex shrink-0 items-center justify-center rounded-xl", ring && "ring-2 ring-pink/40")}
-      style={{ width: size, height: size, background: `linear-gradient(145deg, ${a.hue}33, #5B2B3355)`, border: `1px solid ${a.hue}44` }}
-      title={a.name}
+      style={{ width: size, height: size, background: `linear-gradient(145deg, ${a.hue}26, ${a.hue}10)`, border: `1px solid ${a.hue}55` }}
+      title={`${a.name} · ${a.title}`}
     >
       <Icon style={{ width: size * 0.5, height: size * 0.5, color: a.hue }} strokeWidth={1.8} />
     </span>
@@ -118,10 +118,10 @@ export function AgentAvatar({ id, size = 32, ring }: { id: AgentId; size?: numbe
 
 export function Progress({ value, className, color }: { value: number; className?: string; color?: string }) {
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/6", className)}>
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-wine/6", className)}>
       <motion.div
         className="h-full rounded-full"
-        style={{ background: color ?? "linear-gradient(90deg,#B77F8A,#E7BEC5)" }}
+        style={{ background: color ?? "linear-gradient(90deg,#B77F8A,#C7808E)" }}
         initial={{ width: 0 }}
         animate={{ width: `${Math.min(100, value)}%` }}
         transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -132,14 +132,14 @@ export function Progress({ value, className, color }: { value: number; className
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={cn("inline-flex rounded-xl border border-line bg-black/20 p-0.5", className)}>
+    <div className={cn("inline-flex rounded-xl border border-line bg-wine/[0.035] p-0.5", className)}>
       {items.map((it) => (
         <button
           key={it.id}
           onClick={() => onChange(it.id)}
           className={cn("relative rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer", value === it.id ? "text-wine" : "text-mute hover:text-fg")}
         >
-          {value === it.id && <motion.span layoutId={`tab-${items.map((i) => i.id).join()}`} className="absolute inset-0 rounded-[10px] bg-pink-soft" transition={{ type: "spring", bounce: 0.15, duration: 0.45 }} />}
+          {value === it.id && <motion.span layoutId={`tab-${items.map((i) => i.id).join()}`} className="absolute inset-0 rounded-[10px] bg-[#f3d3d8]" transition={{ type: "spring", bounce: 0.15, duration: 0.45 }} />}
           <span className="relative">{it.label}</span>
         </button>
       ))}
@@ -165,7 +165,7 @@ export function Modal({ open, onClose, children, className }: { open: boolean; o
             exit={{ scale: 0.97, y: 8 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={onClose} className="absolute top-3 right-3 z-10 rounded-lg p-1.5 text-mute hover:bg-white/10 hover:text-fg cursor-pointer">
+            <button onClick={onClose} className="absolute top-3 right-3 z-10 rounded-lg p-1.5 text-mute hover:bg-wine/10 hover:text-fg cursor-pointer">
               <X className="h-4 w-4" />
             </button>
             {children}
@@ -207,7 +207,7 @@ export function useNow(ms = 30000) {
 export function ChartTip({ active, payload, label, fmtValue, labelFmt }: { active?: boolean; payload?: { name: string; value: number; color: string; dataKey: string }[]; label?: string; fmtValue?: (v: number, key: string) => string; labelFmt?: (l: string) => string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-line-2 bg-[#1c1617]/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+    <div className="rounded-xl border border-line-2 bg-card/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
       {label != null && <div className="mb-1 text-dim">{labelFmt ? labelFmt(String(label)) : label}</div>}
       {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center gap-2">

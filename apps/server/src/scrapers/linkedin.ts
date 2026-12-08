@@ -288,6 +288,7 @@ export function hasCurlCffi(): boolean {
   try {
     if (!fs.existsSync(VENV_PYTHON) || !fs.existsSync(LI_FETCH)) return false;
     const lib = path.join(VENV_DIR, 'lib');
+    if (fs.existsSync(path.join(VENV_DIR, 'Lib/site-packages/curl_cffi'))) return true; // [BW] venv Windows
     return fs.readdirSync(lib).some((d) => fs.existsSync(path.join(lib, d, 'site-packages/curl_cffi')));
   } catch {
     return false;

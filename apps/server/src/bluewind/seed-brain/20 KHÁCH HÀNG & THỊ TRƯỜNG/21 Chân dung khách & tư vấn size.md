@@ -17,7 +17,7 @@
 - Cần: Êm, dễ vệ sinh, mua tặng hoặc mua cho mình sau sinh.
 - Nội dung kích hoạt: Unboxing “5 câu hỏi”, chăm sóc da lộn, Fit Guarantee.
 
-## Câu trả lời chuẩn (Wind Care dùng nguyên văn)
+## Câu trả lời chuẩn (bot CSKH dùng nguyên văn)
 
 **Chân mình dài 23,5 cm thì đi size nào?**
 Đo chiều dài bàn chân buổi chiều, đối chiếu bảng size từng model. Chưa chắc, nhắn shop để được tư vấn theo model và hỗ trợ đổi size lần đầu trong 7 ngày (Fit Guarantee).

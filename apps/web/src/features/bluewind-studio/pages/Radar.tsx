@@ -10,9 +10,9 @@ import { SEED } from "@/features/bluewind-studio/lib/metrics";
 import { compact, fmt, int, cn } from "@/features/bluewind-studio/lib/utils";
 
 function heatColor(g: number) {
-  if (g >= 30) return "#E7BEC5";
-  if (g >= 12) return "#E2B26B";
-  if (g >= 5) return "#D4B7AD";
+  if (g >= 30) return "#C7808E";
+  if (g >= 12) return "#C2862A";
+  if (g >= 5) return "#A5806F";
   return "#85777a";
 }
 
@@ -32,27 +32,27 @@ function RadarScope({ list, active, onPick }: { list: Competitor[]; active: stri
     <svg viewBox={`0 0 ${R * 2} ${R * 2}`} className="h-[300px] w-[300px]">
       <defs>
         <radialGradient id="scopebg">
-          <stop offset="0%" stopColor="#E7BEC5" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#E7BEC5" stopOpacity="0" />
+          <stop offset="0%" stopColor="#C7808E" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#C7808E" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#E7BEC5" stopOpacity="0" />
-          <stop offset="100%" stopColor="#E7BEC5" stopOpacity="0.35" />
+          <stop offset="0%" stopColor="#C7808E" stopOpacity="0" />
+          <stop offset="100%" stopColor="#C7808E" stopOpacity="0.35" />
         </linearGradient>
       </defs>
-      <circle cx={R} cy={R} r={R - 2} fill="url(#scopebg)" stroke="rgba(231,190,197,0.18)" />
-      {[0.33, 0.66].map((k) => <circle key={k} cx={R} cy={R} r={(R - 2) * k} fill="none" stroke="rgba(231,190,197,0.1)" strokeDasharray="2 4" />)}
-      <line x1={R} y1={2} x2={R} y2={R * 2 - 2} stroke="rgba(231,190,197,0.07)" />
-      <line x1={2} y1={R} x2={R * 2 - 2} y2={R} stroke="rgba(231,190,197,0.07)" />
+      <circle cx={R} cy={R} r={R - 2} fill="url(#scopebg)" stroke="rgba(140,70,85,0.18)" />
+      {[0.33, 0.66].map((k) => <circle key={k} cx={R} cy={R} r={(R - 2) * k} fill="none" stroke="rgba(140,70,85,0.1)" strokeDasharray="2 4" />)}
+      <line x1={R} y1={2} x2={R} y2={R * 2 - 2} stroke="rgba(140,70,85,0.07)" />
+      <line x1={2} y1={R} x2={R * 2 - 2} y2={R} stroke="rgba(140,70,85,0.07)" />
       <g className="animate-scan" style={{ transformOrigin: `${R}px ${R}px` }}>
         <path d={`M${R},${R} L${R * 2 - 2},${R} A${R - 2},${R - 2} 0 0,0 ${R + Math.cos(-0.7) * (R - 2)},${R + Math.sin(-0.7) * (R - 2)} Z`} fill="url(#sweep)" />
       </g>
       {pts.map(({ c, x, y, size }) => (
         <g key={c.id} onClick={() => onPick(c.id)} className="cursor-pointer">
-          <circle cx={x} cy={y} r={size + 5} fill={c.isUs ? "#F3D3D8" : heatColor(c.growth)} opacity={active === c.id ? 0.35 : 0.12}>
+          <circle cx={x} cy={y} r={size + 5} fill={c.isUs ? "#B86B7B" : heatColor(c.growth)} opacity={active === c.id ? 0.35 : 0.12}>
             <animate attributeName="r" values={`${size + 2};${size + 7};${size + 2}`} dur={`${2 + (c.followers % 7) / 4}s`} repeatCount="indefinite" />
           </circle>
-          <circle cx={x} cy={y} r={size} fill={c.isUs ? "#F3D3D8" : heatColor(c.growth)} stroke={active === c.id ? "#fff" : "#140f10"} strokeWidth={1.5} />
+          <circle cx={x} cy={y} r={size} fill={c.isUs ? "#B86B7B" : heatColor(c.growth)} stroke={active === c.id ? "#fff" : "#140f10"} strokeWidth={1.5} />
           {c.isUs && <text x={x} y={y + 3} textAnchor="middle" fontSize="8" fontWeight={800} fill="#5B2B33">BN</text>}
           {!c.isUs && (active === c.id || c.growth > 11) && (
             <text x={x} y={y - size - 5} textAnchor="middle" fontSize="9" fill="#b4a6a3">{c.name.length > 14 ? c.name.slice(0, 13) + "…" : c.name}</text>
@@ -83,7 +83,7 @@ export default function RadarPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Ngôi sao #1 · Wind Radar"
+        eyebrow="Ngôi sao #1 · Linh (nghiên cứu đối thủ)"
         title={<span className="flex items-center gap-3">Winning Video Radar <Badge tone="sage" className="text-xs"><Dot className="scale-75" />Quét lúc 06:00 · lần tới 06:00 mai</Badge></span>}
         sub="Dream 100 của ngành giày nữ: hệ thống theo dõi đối thủ trong và ngoài nước mỗi ngày, chấm điểm video win, rút ra hook và format, rồi đẩy thẳng sang AI Video Factory để làm phiên bản Bluewind."
       />
@@ -131,7 +131,7 @@ export default function RadarPage() {
           <div className="flex flex-col items-center">
             <RadarScope list={list} active={active} onPick={setActive} />
             {sel && (
-              <motion.div key={sel.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-2 w-full rounded-2xl border border-line bg-black/20 p-3">
+              <motion.div key={sel.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-2 w-full rounded-2xl border border-line bg-wine/[0.035] p-3">
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-paper">{sel.name}</div>
                   <Badge tone={sel.isUs ? "pink" : "mute"}>{sel.market}</Badge>
@@ -147,7 +147,7 @@ export default function RadarPage() {
           </div>
           <div className="max-h-[470px] overflow-auto rounded-2xl border border-line">
             <table className="w-full text-[12.5px]">
-              <thead className="sticky top-0 bg-[#1d1718] text-[10.5px] tracking-wider text-dim uppercase">
+              <thead className="sticky top-0 bg-card text-[10.5px] tracking-wider text-dim uppercase">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Kênh</th>
                   <th className="px-2 py-2 text-right font-medium">Follower</th>
@@ -159,7 +159,7 @@ export default function RadarPage() {
               </thead>
               <tbody>
                 {list.slice().sort((a, b) => b.growth - a.growth).map((c) => (
-                  <tr key={c.id} onClick={() => setActive(c.id)} className={cn("cursor-pointer border-t border-line transition-colors hover:bg-white/[0.03]", active === c.id && "bg-pink/[0.07]", c.isUs && "bg-pink/[0.04]")}>
+                  <tr key={c.id} onClick={() => setActive(c.id)} className={cn("cursor-pointer border-t border-line transition-colors hover:bg-wine/[0.03]", active === c.id && "bg-pink/[0.07]", c.isUs && "bg-pink/[0.04]")}>
                     <td className="px-3 py-1.5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-wine" style={{ background: c.color }}>{c.isUs ? "BN" : c.name.slice(0, 2).toUpperCase()}</span>
@@ -175,7 +175,7 @@ export default function RadarPage() {
                     <td className="px-2 text-right tabular text-mute">{fmt(c.engagement, 1)}%</td>
                     <td className="px-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-28 overflow-hidden rounded-full bg-white/5">
+                        <div className="h-1.5 w-28 overflow-hidden rounded-full bg-wine/5">
                           <div className="h-full rounded-full" style={{ width: `${Math.min(100, (c.growth / 42) * 100)}%`, background: `linear-gradient(90deg, #74404A, ${heatColor(c.growth)})` }} />
                         </div>
                         <span className="tabular text-[11.5px]" style={{ color: heatColor(c.growth) }}>+{fmt(c.growth, 1)}%</span>
@@ -195,7 +195,7 @@ export default function RadarPage() {
           <CardHead icon={<TrendingUp className="h-4 w-4" />} title="Bảng xếp hạng hook pattern" sub="Từ 412 video quét · tỷ lệ win = % video dùng hook này vượt x3 trung bình kênh" />
           <div className="space-y-2 px-5 pb-5">
             {HOOK_PATTERNS.map((h, i) => (
-              <div key={h.pattern} className="rounded-xl border border-line bg-black/15 px-3 py-2.5">
+              <div key={h.pattern} className="rounded-xl border border-line bg-wine/[0.035] px-3 py-2.5">
                 <div className="flex items-center gap-3">
                   <span className="num w-5 text-lg text-pink-deep">{i + 1}</span>
                   <div className="min-w-0 flex-1">
@@ -204,7 +204,7 @@ export default function RadarPage() {
                   </div>
                   <div className="w-28">
                     <div className="flex justify-between text-[10.5px] text-dim"><span>tỷ lệ win</span><span className="text-fg tabular">{h.winRate}%</span></div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-gradient-to-r from-pink-deep to-pink" style={{ width: `${h.winRate * 2.6}%` }} /></div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-wine/5"><div className="h-full rounded-full bg-gradient-to-r from-pink-deep to-pink" style={{ width: `${h.winRate * 2.6}%` }} /></div>
                   </div>
                   <Badge tone={h.trend >= 0 ? "sage" : "danger"} className="w-14 justify-center">{h.trend >= 0 ? "▲" : "▼"} {Math.abs(h.trend)}%</Badge>
                 </div>
@@ -224,7 +224,7 @@ export default function RadarPage() {
                   <Fragment key={d}>
                     <div className="flex items-center text-[10px] text-dim">{dayNames[d]}</div>
                     {row.map((v, h) => (
-                      <div key={h} title={`${dayNames[d]} ${h}:00 · chỉ số ${v}`} className="aspect-square rounded-[3px] transition-transform hover:scale-125" style={{ background: `rgba(231,190,197,${0.04 + (v / 100) * 0.9})`, boxShadow: v > 85 ? "0 0 8px rgba(231,190,197,.6)" : undefined }} />
+                      <div key={h} title={`${dayNames[d]} ${h}:00 · chỉ số ${v}`} className="aspect-square rounded-[3px] transition-transform hover:scale-125" style={{ background: `rgba(140,70,85,${0.04 + (v / 100) * 0.9})`, boxShadow: v > 85 ? "0 0 8px rgba(140,70,85,.6)" : undefined }} />
                     ))}
                   </Fragment>
                 ))}
@@ -241,12 +241,12 @@ export default function RadarPage() {
             <div className="h-[230px] px-3 pb-4">
               <ResponsiveContainer>
                 <BarChart data={compare} layout="vertical" margin={{ left: 10, right: 40 }}>
-                  <CartesianGrid stroke="rgba(231,190,197,0.06)" horizontal={false} />
+                  <CartesianGrid stroke="rgba(140,70,85,0.06)" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v) => compact(v)} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="name" width={96} axisLine={false} tickLine={false} tick={{ fill: "#b4a6a3", fontSize: 11 }} />
                   <Tooltip content={<ChartTip fmtValue={(v) => compact(v)} />} />
                   <Bar dataKey="views" name="View TB" radius={[0, 6, 6, 0]} barSize={16} label={{ position: "right", fill: "#b4a6a3", fontSize: 10, formatter: (v: unknown) => compact(Number(v)) }}>
-                    {compare.map((c) => <Cell key={c.name} fill={c.us ? "#F3D3D8" : "#5B2B33"} stroke={c.us ? "#E7BEC5" : "rgba(231,190,197,.2)"} />)}
+                    {compare.map((c) => <Cell key={c.name} fill={c.us ? "#B86B7B" : "#5B2B33"} stroke={c.us ? "#C7808E" : "rgba(140,70,85,.2)"} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

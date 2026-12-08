@@ -116,11 +116,14 @@ export const defaultExec: Exec = (bin, args, timeoutMs) =>
 export function findYtdlp(): string | null {
   const dirs = [...(process.env.PATH ?? '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin'];
   for (const d of dirs) {
-    const f = path.join(d, 'yt-dlp');
-    try {
-      fs.accessSync(f, fs.constants.X_OK);
-      return f;
-    } catch { /* thử thư mục kế */ }
+    // [BW] Windows: pip/winget cài yt-dlp.exe
+    for (const name of process.platform === 'win32' ? ['yt-dlp.exe', 'yt-dlp'] : ['yt-dlp']) {
+      const f = path.join(d, name);
+      try {
+        fs.accessSync(f, fs.constants.X_OK);
+        return f;
+      } catch { /* thử tên/thư mục kế */ }
+    }
   }
   return null;
 }

@@ -5,13 +5,14 @@ import { ROOT } from '../env.js';
 import { ScraperError } from './types.js';
 
 export const VENV_DIR = path.join(ROOT, 'data/scrapers/venv');
-export const VENV_PYTHON = path.join(VENV_DIR, 'bin/python');
+// [BW] Windows: venv đặt python ở Scripts\python.exe thay vì bin/python.
+export const VENV_PYTHON = path.join(VENV_DIR, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 export const SETUP_HINT = 'Chạy `npm run scrapers:setup` để cài môi trường cào.';
 
 export function runPyScript<T>(script: string, input: object, timeoutMs: number, label: string, env: Record<string, string> = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const child = spawn(VENV_PYTHON, [script], {
-      env: { ...process.env, PYTHONUNBUFFERED: '1', ...env },
+      env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', ...env }, // [BW] Windows: stdout cp1252 làm vỡ chữ Việt
       stdio: ['pipe', 'pipe', 'pipe'],
       detached: true,
     });

@@ -4,6 +4,7 @@ import type { OsCategory } from '@/features/hub/os-template'
 export const hubI18n = createI18n({
   // Hub page
   'hub.welcome': { en: 'Good day, Bluewind', vi: 'Chào ngày mới, Bluewind' }, // [BW]
+  'hub.structureTitle': { en: 'How Bluewind Agentic OS is built', vi: 'Cấu trúc Bluewind Agentic OS' }, // [BW]
   'hub.tab.yourOs': { en: 'Your OS', vi: 'OS của bạn' },
   'hub.tab.templates': { en: 'Templates {count}', vi: 'Mẫu OS {count}' },
   'hub.allTemplates': { en: 'All templates', vi: 'Tất cả mẫu' },
@@ -72,14 +73,15 @@ export const hubI18n = createI18n({
   'arch.systemOfRecord': { en: 'System of record', vi: 'Hệ thống lưu trữ chính' },
   'arch.ownerInput': { en: 'Owner input (you)', vi: 'Đầu vào từ bạn' },
   'arch.knowledgeLayer': { en: 'Knowledge layer · SQL + Brain', vi: 'Tầng tri thức · SQL + Brain' },
-  'arch.agentsCount': { en: '{n} agents', vi: '{n} agent' },
+  'arch.agentsCount': { en: '{n} agents', vi: '{n} nhân sự' },
   'arch.moreLiveBots': { en: '+{n} more live bots', vi: '+{n} bot thật khác' },
-  'arch.moreAgents': { en: '+{n} more agents', vi: '+{n} agent khác' },
+  'arch.moreAgents': { en: '+{n} more agents', vi: '+{n} người khác' },
   'arch.chatWith': { en: 'Chat with {name}', vi: 'Trò chuyện với {name}' },
   'arch.statusLive': { en: 'Live', vi: 'Chạy' },
   'arch.statusIdle': { en: 'Idle', vi: 'Chờ' },
   'arch.statusNotLinked': { en: 'Not linked', vi: 'Chưa liên kết' },
   'arch.sample': { en: 'Sample', vi: 'Mẫu' },
+  'arch.windSim': { en: 'Simulated', vi: 'Mô phỏng' }, // [BW] nhân sự AI mô phỏng (màn Đội nhân sự AI)
   'arch.observability': { en: 'Data & observability', vi: 'Dữ liệu & giám sát' },
   'arch.handoff': { en: 'Human handoff', vi: 'Chuyển giao con người' },
   'arch.interrupts': { en: 'What interrupts the loop', vi: 'Tình huống cần bạn xử lý' },

@@ -23,7 +23,7 @@ function TemplateCard({ t: tpl }: { t: OsTemplate }) {
   const footerMeta = locale === 'vi' ? categoryLabel(tpl.category, locale) : tpl.industryVi
   return (
     <Link
-      to={`/?os=${tpl.id}`}
+      to={`/structure?os=${tpl.id}`}
       className="group flex flex-col overflow-hidden rounded-[14px] border bg-card shadow-xs transition-[border-color,box-shadow] hover:border-tint-border hover:shadow-sm"
     >
       <div className="relative flex flex-col gap-3 bg-ink-tile p-4 text-white">

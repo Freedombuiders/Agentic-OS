@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../db.js';
 import { importCsv, mapStatusText, parseCsv, parseMoney, parseVnDate } from './csv.js';
-import { seedDemo } from './demo.js';
+import { refreshDemoIfStale, seedDemo } from './demo.js';
 import { clearDemo, ensureCatalog, getOrder, inventory, listOrders, ordersByPhone, patchOrder, resolveSku, stockLookup, summary, upsertOrder, type NormalizedOrder } from './repo.js';
 import { lazadaDate, lazadaSign } from './adapters/lazada.js';
 import { parseJsonSafe } from './adapters/types.js';
@@ -112,6 +112,20 @@ describe('commerce', () => {
     expect(summary(db).hasData).toBe(false);
     expect(stockOf(db as never, 'GT-HONG-37')).toBe(0);
     expect((db.prepare('SELECT COUNT(*) AS n FROM crm_contacts').get() as { n: number }).n).toBe(0);
+  });
+
+  it('[BW] đơn mẫu cũ ngày được nạp lại cho khớp hôm nay; có đơn thật thì không đụng', () => {
+    const db = openDb(':memory:');
+    seedDemo(db, 10);
+    expect(refreshDemoIfStale(db)).toBe(false);
+    // Giả như bộ mẫu nạp từ hôm qua: hôm nay không còn đơn nào.
+    db.prepare("UPDATE com_orders SET ordered_at = strftime('%Y-%m-%dT%H:%M:%fZ', ordered_at, '-1 day')").run();
+    expect(summary(db).today.orders).toBe(0);
+    expect(refreshDemoIfStale(db)).toBe(true);
+    expect(summary(db).today.orders).toBeGreaterThan(0);
+    db.prepare("UPDATE com_orders SET ordered_at = strftime('%Y-%m-%dT%H:%M:%fZ', ordered_at, '-1 day')").run();
+    upsertOrder(db, order({ extId: 'REAL1', orderedAt: '2026-01-01T03:00:00.000Z' }));
+    expect(refreshDemoIfStale(db)).toBe(false);
   });
 
   it('chữ ký sàn ổn định', () => {

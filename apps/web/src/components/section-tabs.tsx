@@ -1,5 +1,5 @@
 // [BW] Thanh tab của một mục menu đã gộp: mỗi mục con là một tab ở đầu trang
-// (vd. Tổng quan = Hôm nay · Điều hành · Command Center; Đội bot = Danh sách bot · Thành phố Bot · Đội Wind).
+// (vd. Tổng quan = Hôm nay · Điều hành · Command Center; Đội bot = Danh sách bot · Thành phố Bot · Đội nhân sự AI).
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { cn } from '@/lib/utils'

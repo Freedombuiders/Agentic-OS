@@ -14,7 +14,7 @@ export function simReply(agent: AgentId, question: string): string {
   if (has(q, "độn đế", "don de"))
     return "Bluewind không gọi sản phẩm là “giày độn đế” (quy tắc R1). Cách nói đúng: “German Trainer có đế khoảng 4 cm, tôn dáng khoảng 3 cm — mang vào là thấy dáng khác.” Độ cao đế chỉ là công cụ tạo hiệu ứng tôn dáng, không phải định vị.";
   if (has(q, "bong đế", "bảo hành"))
-    return "Chính sách bảo hành bong đế chưa được xác nhận nên agent không hứa (quy tắc R6). Khi khách hỏi, Wind Care ghi nhận và chuyển nhân viên trả lời.";
+    return "Chính sách bảo hành bong đế chưa được xác nhận nên agent không hứa (quy tắc R6). Khi khách hỏi, Mai (CSKH) ghi nhận và chuyển nhân viên trả lời.";
   if (has(q, "êm nhất", "không đau", "mọi bàn chân", "độc quyền"))
     return "Câu này overclaim (quy tắc R2). Thay bằng điều chứng minh được: “Lót EVA, mũi giày gập mềm, đi làm cả ngày vẫn ổn” — kèm wear-test thật.";
   if (has(q, "size", "cỡ", "chân"))
@@ -28,7 +28,7 @@ export function simReply(agent: AgentId, question: string): string {
   if (has(q, "roas", "ads", "quảng cáo", "ngân sách"))
     return `ROAS blended 7 ngày ${fmt(t7.roas, 2)}x (chi ${money(t7.spend)}). TikTok Ads đang tốt nhất nhờ K7 và K3; Meta thấp hơn nên đã dời 5% ngân sách sang Shopee Ads. Luật tự động: tắt ad có CPA > 200k, tăng 20% khi ROAS > 4,5x trong 6 giờ.`;
   if (has(q, "đối thủ", "radar", "win", "trend", "viral"))
-    return "Hôm nay Wind Radar thấy 3 format đang lên: Before/After cạnh thước đo (+46%), Lookbook N ngày (+31%) và A/B “Be hay Hồng”. Sheii Height có video đo 3 đôi x5,2 trung bình kênh nhưng dùng chữ “độn đế” — Bluewind làm bản riêng theo trụ Tôn dáng, nói “tôn dáng khoảng 3 cm”.";
+    return "Hôm nay Linh (nghiên cứu đối thủ) thấy 3 format đang lên: Before/After cạnh thước đo (+46%), Lookbook N ngày (+31%) và A/B “Be hay Hồng”. Sheii Height có video đo 3 đôi x5,2 trung bình kênh nhưng dùng chữ “độn đế” — Bluewind làm bản riêng theo trụ Tôn dáng, nói “tôn dáng khoảng 3 cm”.";
   if (has(q, "kịch bản", "video", "hook", "ý tưởng"))
     return "Gợi ý K18 (trụ Tôn dáng, 5 cảnh ~46s): Hook “Đồng nghiệp hỏi mình cao lên à — đây là lý do.” → cùng outfit đứng cạnh cửa phòng họp, trước/sau khi đổi giày, cùng góc máy → cận đế khoảng 4 cm → đi lại văn phòng → chốt 699.000đ, size 35–40, nhắn shop để tư vấn size. Đã qua Brand Guard: không “độn đế”, không body-shaming.";
 

@@ -20,7 +20,11 @@ export type TplDept = {
   taglineVi?: string
   count: number // agents this department claims (>= agents.length); extra shows as "+N more agents"
   agents: TplAgent[] // 5–6 shown in the card
+  /** [BW] Màn hình thật của phòng này (chip bấm được ở cuối thẻ). Chỉ sơ đồ đang chạy có. */
+  modules?: TplModule[]
 }
+
+export type TplModule = { label: string; labelVi?: string; to: string }
 
 export type OsCategory =
   | 'Retail & E-commerce'

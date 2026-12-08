@@ -32,20 +32,71 @@ function Tile({ n, label, to, tone }: { n: number; label: string; to: string; to
   )
 }
 
-export function HubPage() {
+/** [BW] Tab "Hôm nay" của Tổng quan: sản phẩm chủ lực, doanh thu, đơn, size, Zalo + 4 ô việc của bot. */
+export function TodayPage() {
   const t = hubI18n.useT()
   const sys = useSystemSummary()
   const tasks = sys.tasks
-  // Hub có 2 tab: "Your OS" (sơ đồ Founder hoặc template đang xem qua ?os=) và "Templates" (lưới blueprint theo ngành).
+  return (
+    <Page className="gap-3 pt-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.015em]">{t('hub.welcome')}</h1>
+        <HeaderActions />
+      </div>
+      <BluewindToday />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
+        <Tile n={tasks.needsApproval} label={t('hub.tile.waitingOnYou')} to="/approvals" tone="warn" />
+        <Tile n={tasks.failed} label={t('hub.tile.failed')} to="/runs?status=error" />
+        <Tile n={tasks.running} label={t('hub.tile.running')} to="/runs?status=sent" tone="link" />
+        <Tile n={tasks.doneToday} label={t('hub.tile.doneToday')} to="/runs?status=done" />
+      </div>
+    </Page>
+  )
+}
+
+function HeaderActions() {
+  const t = hubI18n.useT()
+  const sys = useSystemSummary()
+  const tasks = sys.tasks
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-2">
+      {sys.loading ? (
+        <Skeleton className="h-8 w-36 rounded-[9px]" />
+      ) : tasks.needsApproval > 0 ? (
+        <Button variant="outline" size="sm" asChild className="h-8">
+          <Link to="/approvals">
+            <ShieldCheck className="text-warn-foreground" />
+            {tasks.needsApproval === 1
+              ? t('hub.draftsOne', { n: tasks.needsApproval })
+              : t('hub.draftsMany', { n: tasks.needsApproval })}
+          </Link>
+        </Button>
+      ) : (
+        <span className="px-1 text-[12.5px] text-muted-foreground">{t('hub.nothingWaits')}</span>
+      )}
+      <Button variant="outline" size="sm" asChild className="h-8">
+        <Link to="/bot-city"><Building2 />{t('hub.botCity')}</Link>
+      </Button>
+      <Button size="sm" asChild className="h-8">
+        <Link to="/skills">{t('hub.openLibrary')} <span aria-hidden>→</span></Link>
+      </Button>
+    </div>
+  )
+}
+
+/** [BW] Tab "Cấu trúc" của Tổng quan: sơ đồ Bluewind Agentic OS (bot GenBot thật + nhân sự AI mô phỏng) và các mẫu OS theo ngành. */
+export function HubPage() {
+  const t = hubI18n.useT()
+  // 2 tab: "OS của bạn" (sơ đồ Bluewind hoặc mẫu đang xem qua ?os=) và "Mẫu OS" (lưới blueprint theo ngành).
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'templates' ? 'templates' : 'os'
   const tpl = findTemplate(params.get('os') ?? undefined) ?? FOUNDER
   const go = (next: Record<string, string>) => setParams(next)
   return (
     <Page className="gap-2.5 pt-2.5">
-      {/* Một hàng gọn: lời chào + tab + nút, để sơ đồ có nhiều chỗ hơn */}
+      {/* Một hàng gọn: tiêu đề + tab + nút, để sơ đồ có nhiều chỗ hơn */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.015em]">{t('hub.welcome')}</h1>
+        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.015em]">{t('hub.structureTitle')}</h1>
         <div className="flex items-center gap-0.5 rounded-[9px] border bg-muted p-[2px] text-[12px]">
           {([
             ['os', t('hub.tab.yourOs')],
@@ -64,48 +115,16 @@ export function HubPage() {
         {tab === 'os' && !tpl.live && (
           <Button variant="ghost" size="sm" className="h-8" onClick={() => go({ tab: 'templates' })}><ArrowLeft />{t('hub.allTemplates')}</Button>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {sys.loading ? (
-            <Skeleton className="h-8 w-36 rounded-[9px]" />
-          ) : tasks.needsApproval > 0 ? (
-            <Button variant="outline" size="sm" asChild className="h-8">
-              <Link to="/approvals">
-                <ShieldCheck className="text-warn-foreground" />
-                {tasks.needsApproval === 1
-                  ? t('hub.draftsOne', { n: tasks.needsApproval })
-                  : t('hub.draftsMany', { n: tasks.needsApproval })}
-              </Link>
-            </Button>
-          ) : (
-            <span className="px-1 text-[12.5px] text-muted-foreground">{t('hub.nothingWaits')}</span>
-          )}
-          <Button variant="outline" size="sm" asChild className="h-8">
-            <Link to="/bot-city"><Building2 />{t('hub.botCity')}</Link>
-          </Button>
-          <Button size="sm" asChild className="h-8">
-            <Link to="/skills">{t('hub.openLibrary')} <span aria-hidden>→</span></Link>
-          </Button>
-        </div>
+        <HeaderActions />
       </div>
       {tab === 'templates' ? (
         <TemplateGallery />
       ) : (
-        <>
-          {tpl.live && <BluewindToday />}
-          <ArchitectureCard
-            key={tpl.id}
-            template={tpl}
-            actions={<TemplateSelect value={tpl.id} onChange={(id) => go(id === FOUNDER.id ? {} : { os: id })} />}
-          />
-          {tpl.live && (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
-              <Tile n={tasks.needsApproval} label={t('hub.tile.waitingOnYou')} to="/approvals" tone="warn" />
-              <Tile n={tasks.failed} label={t('hub.tile.failed')} to="/runs?status=error" />
-              <Tile n={tasks.running} label={t('hub.tile.running')} to="/runs?status=sent" tone="link" />
-              <Tile n={tasks.doneToday} label={t('hub.tile.doneToday')} to="/runs?status=done" />
-            </div>
-          )}
-        </>
+        <ArchitectureCard
+          key={tpl.id}
+          template={tpl}
+          actions={<TemplateSelect value={tpl.id} onChange={(id) => go(id === FOUNDER.id ? {} : { os: id })} />}
+        />
       )}
     </Page>
   )

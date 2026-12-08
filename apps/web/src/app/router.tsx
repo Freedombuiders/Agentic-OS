@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/app-layout'
-import { HubPage } from '@/features/hub/hub-page'
+import { HubPage, TodayPage } from '@/features/hub/hub-page'
 import { BotCityPage } from '@/features/bot-city/bot-city-page'
 import { ApprovalsPage } from '@/features/approvals/approvals-page'
 import { RunsPage } from '@/features/runs/runs-page'
@@ -21,6 +21,9 @@ import StudioFactory from '@/features/bluewind-studio/pages/Factory'
 import StudioAds from '@/features/bluewind-studio/pages/Ads'
 import StudioTeam from '@/features/bluewind-studio/pages/Agents'
 import StudioBrand from '@/features/bluewind-studio/pages/Brain'
+import StudioLibrary from '@/features/bluewind-studio/pages/Library' // [BW] dữ liệu thật
+import StudioRadarLive from '@/features/bluewind-studio/pages/RadarLive' // [BW] dữ liệu thật
+import StudioKol from '@/features/bluewind-studio/pages/Kol' // [BW] dữ liệu thật
 import { BrainPage } from '@/features/brain/brain-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
@@ -67,10 +70,13 @@ export const router = createBrowserRouter([
       </AuthGate>
     ),
     children: [
-      { index: true, element: <Tabs><HubPage /></Tabs> },
+      // [BW] Tổng quan: "/" = Command Center (khung tối của Bluewind Studio), /structure = sơ đồ cấu trúc, /today = số thật hôm nay.
+      { element: <StudioLayout />, children: [{ index: true, element: <StudioCenter /> }] },
+      { path: 'structure', element: <Tabs><HubPage /></Tabs> },
+      { path: 'today', element: <Tabs><TodayPage /></Tabs> },
       { path: 'mission-control', element: <Tabs><MissionControlPage /></Tabs> },
       { path: 'routines', element: <Tabs><RoutinesPage /></Tabs> },
-      { path: 'templates', element: <Navigate to="/?tab=templates" replace /> },
+      { path: 'templates', element: <Navigate to="/structure?tab=templates" replace /> },
       { path: 'templates/:id', element: <TemplateRedirect /> },
       { path: 'bot-city', element: <Tabs><BotCityPage /></Tabs> },
       { path: 'approvals', element: <ApprovalsPage /> },
@@ -87,9 +93,12 @@ export const router = createBrowserRouter([
       // [BW] Bluewind Studio (màn trực quan của bản demo)
       { path: 'bluewind', element: <StudioLayout />, children: [
         { index: true, element: <StudioIndex /> },
-        { path: 'center', element: <StudioCenter /> },
-        { path: 'radar', element: <StudioRadar /> },
-        { path: 'factory', element: <StudioFactory /> },
+        { path: 'center', element: <Navigate to="/" replace /> },
+        { path: 'radar', element: <StudioRadarLive /> },
+        { path: 'radar-demo', element: <StudioRadar /> },
+        { path: 'factory', element: <StudioLibrary /> },
+        { path: 'factory-demo', element: <StudioFactory /> },
+        { path: 'kol', element: <StudioKol /> },
         { path: 'ads', element: <StudioAds /> },
         { path: 'team', element: <StudioTeam /> },
         { path: 'brand', element: <StudioBrand /> },
@@ -160,7 +169,7 @@ function PrefixRedirect({ to, keepParam }: { to: string; keepParam?: string }) {
 /** Link cũ /templates/:id → xem template ngay trong Hub. */
 function TemplateRedirect() {
   const { id } = useParams()
-  return <Navigate to={`/?os=${id ?? ''}`} replace />
+  return <Navigate to={`/structure?os=${id ?? ''}`} replace />
 }
 
 /** Link cũ /business → mở thẳng tab Mô hình kinh doanh trong Brain (giữ view & step). */

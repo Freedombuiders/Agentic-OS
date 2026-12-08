@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { Folder, Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -25,15 +26,16 @@ const ROW_GAP = 22
 const ROW0 = 330
 const CX = COLS.map((x) => x + CW / 2) // 380, 640, 900
 
-/** Card height from what it lists: header + one 35px line per agent (+N more line is shorter). */
-const cardH = (agents: DiagramAgent[]) => Math.min(300, Math.max(150, 62 + agents.reduce((h, a) => h + (a.kind === 'more' ? 31 : 35), 0)))
+/** Card height from what it lists: header + one 35px line per agent (+N more line is shorter) + [BW] a row of screen chips. */
+const MODULES_H = 34
+const cardH = (agents: DiagramAgent[], extra = 0) => Math.min(420, Math.max(150, 62 + extra + agents.reduce((h, a) => h + (a.kind === 'more' ? 31 : 35), 0)))
 
 /** Grid maths for the departments, 3 per row, each row as tall as its tallest card. The bottom block never rises above
  *  y=850 so the left-side loop (errors box) stays connected. */
-function layoutFor(depts: DiagramAgent[][]) {
+function layoutFor(depts: DiagramAgent[][], extra: number[] = []) {
   const n = depts.length
   const rows = Math.max(1, Math.ceil(n / 3))
-  const rowH = Array.from({ length: rows }, (_, r) => Math.max(...depts.slice(r * 3, r * 3 + 3).map(cardH)))
+  const rowH = Array.from({ length: rows }, (_, r) => Math.max(...depts.slice(r * 3, r * 3 + 3).map((d, k) => cardH(d, extra[r * 3 + k] ?? 0))))
   const rowTop = rowH.map((_, r) => ROW0 + rowH.slice(0, r).reduce((a, b) => a + b + ROW_GAP, 0))
   const pos = Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / 3)
@@ -94,7 +96,7 @@ function SqlBox({ sql }: { sql: OsTemplate['sql'] }) {
       <div className="grid grid-cols-2 gap-x-1.5 gap-y-1">
         {sql.tables.slice(0, 6).map((t) => (
           <div key={t.name} className="flex items-center justify-between gap-1 rounded-[6px] bg-inner px-1.5 py-[2px] font-mono text-[9px]">
-            <span className="truncate">{t.name}</span><span className="text-muted-foreground">{t.n}</span>
+            <span className="truncate">{t.name}</span>{t.n && <span className="text-muted-foreground">{t.n}</span>}
           </div>
         ))}
       </div>
@@ -177,7 +179,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
     lastRow,
   ]
 
-  return <StatusTerminal command="$ founder status --live" rows={rows} />
+  return <StatusTerminal command="$ bluewind status --live" rows={rows} />
 }
 
 function BrainBox({ vault, notes, folders }: { vault: string; notes: string; folders: string[] }) {
@@ -389,7 +391,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
     const extra = Math.max(d.count, d.agents.length) - shown.length
     return extra > 0 ? [...shown, { kind: 'more', n: extra }] : shown
   })
-  const lay = layoutFor(deptAgents)
+  const lay = layoutFor(deptAgents, tpl.depts.map((d) => (d.modules?.length ? MODULES_H : 0)))
   const H = TITLE_H + lay.H
   const total = deptAgents.flat().reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0)
   const tplName = pickVi(locale, tpl.name, tpl.nameVi)
@@ -713,7 +715,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                         <div className="min-w-0 leading-[1.2]">
                           <div className="flex items-center gap-1 text-[11px] font-bold">
                             <span className="truncate">{pickVi(locale, a.name, a.nameVi)}</span>
-                            {live && <span className="flex-none text-[8px] font-medium uppercase text-muted-foreground">{tr('arch.sample')}</span>}
+                            {live && <span className="flex-none text-[8px] font-medium uppercase text-muted-foreground">{tr('arch.windSim')}</span>}
                           </div>
                           <div className="truncate text-[9.5px] text-muted-foreground">{pickVi(locale, a.desc, a.descVi)}</div>
                         </div>
@@ -721,6 +723,22 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                     )
                   })}
                 </div>
+                {!!d.modules?.length && (
+                  // [BW] Màn hình thật của phòng: bấm là mở đúng trang trong hệ thống.
+                  <div className="mt-auto flex flex-wrap gap-1 border-t border-dashed pt-1.5">
+                    {d.modules.map((m) => (
+                      <Link
+                        key={m.to}
+                        to={m.to}
+                        data-bot
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        className="rounded-full border bg-card px-2 py-[2px] text-[9.5px] font-semibold text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                      >
+                        {pickVi(locale, m.label, m.labelVi)} →
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </Abs>
             )
           })}

@@ -14,6 +14,7 @@ import type { Picked } from './studio-page'
 import { useTemplates } from './studio-api'
 import { RunsOn, useBotNames } from './runs-on'
 import { Preview } from './thumb'
+import { FinishedVideos, useFinishedCount } from './finished-videos'
 
 const MAX = 12
 const CATEGORY_KEYS = {
@@ -38,10 +39,11 @@ const CATEGORY_KEYS = {
 } as const satisfies Record<StudioCategory, string>
 /**
  * Tab của thư viện. "footage" gộp mọi kiểu edit clip tự quay (Talking Head Editor + edit đơn giản của LumReels): dùng nhiều
- * nhất nên đứng đầu và mở mặc định; video chuyển động (motion) sau đó; mẫu quy trình Google Flow (flow) cuối. Mỗi kind vẫn giao cho bot riêng.
+ * nhất trong các mẫu dựng. Video thành phẩm mở mặc định; mỗi kind mẫu vẫn giao cho bot riêng.
  */
-type Tab = 'footage' | 'motion' | 'flow' | 'viral'
+type Tab = 'finished' | 'footage' | 'motion' | 'flow' | 'viral'
 const TABS = [
+  { id: 'finished', key: 'gallery.kind.finished', kinds: [] },
   { id: 'footage', key: 'gallery.kind.footage', kinds: ['ghost', 'edit'] },
   { id: 'motion', key: 'gallery.kind.motion', kinds: ['motion'] },
   { id: 'flow', key: 'gallery.kind.flow', kinds: ['flow'] },
@@ -49,6 +51,7 @@ const TABS = [
 ] as const satisfies readonly { id: Tab; key: string; kinds: readonly StudioKind[] }[]
 /** Nhóm lọc trong từng tab, theo thứ tự hiện. */
 const CATS_OF: Record<Tab, StudioCategory[]> = {
+  finished: [],
   footage: ['ghost', 'ghost-preset', 'edit'],
   motion: ['faceless', 'ads', 'multi-style', 'viet-nam'],
   flow: ['flow-viral', 'flow-kol', 'flow-fashion', 'flow-motion', 'flow-review', 'flow-story', 'flow-lifestyle', 'flow-explainer', 'flow-tech'],
@@ -157,7 +160,8 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
   const tr = studioI18n.useT()
   const all = useTemplates()
   const botNames = useBotNames()
-  const [tab, setTab] = useState<Tab>('footage')
+  const [tab, setTab] = useState<Tab>('finished')
+  const finishedCount = useFinishedCount()
   const [cat, setCat] = useState<StudioCategory | 'all'>('all')
   const [text, setText] = useState('')
   const [narr, setNarr] = useState(false)
@@ -177,13 +181,13 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
     for (const t of ofKind) c[t.category] = (c[t.category] ?? 0) + 1
     return c
   }, [ofKind])
-  const list = useMemo(() => {
-    const s = norm(text.trim())
-    return ofKind.filter((t) =>
+  const search = norm(text.trim())
+  const list = useMemo(() =>
+    ofKind.filter((t) =>
       (cat === 'all' || t.category === cat) &&
       (!narr || t.narration) && (level === 'all' || levelOf(t.difficulty) === level) && (!readyOnly || t.ready) &&
-      (!s || norm(`${t.name} ${t.blurb} ${t.genre} ${t.viral?.headline ?? ''} ${t.viral?.code ?? ''}`).includes(s)))
-  }, [ofKind, cat, text, narr, level, readyOnly])
+      (!search || norm(`${t.name} ${t.blurb} ${t.genre} ${t.viral?.headline ?? ''} ${t.viral?.code ?? ''}`).includes(search))),
+    [ofKind, cat, search, narr, level, readyOnly])
 
   const cats = CATS_OF[tab].filter((c) => counts[c])
   const click = (t: StudioTemplate) => {
@@ -203,20 +207,25 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
         <div className="inline-flex gap-0.5 rounded-[10px] border bg-muted p-[3px]">
           {TABS.map(({ id, key, kinds }) => (
             <Button key={id} size="sm" variant={tab === id ? 'default' : 'ghost'} onClick={() => switchTab(id)}>
-              {tr(key)} <span className="ml-1 opacity-70">{(all.data ?? []).filter((t) => (kinds as readonly StudioKind[]).includes(t.kind)).length || ''}</span>
+              {tr(key)} <span className="ml-1 opacity-70">{(id === 'finished' ? finishedCount : (all.data ?? []).filter((t) => (kinds as readonly StudioKind[]).includes(t.kind)).length) || ''}</span>
             </Button>
           ))}
         </div>
         <div className="relative min-w-48 flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('gallery.searchPlaceholder')} className="pl-8" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr(tab === 'finished' ? 'gallery.searchFinishedPlaceholder' : 'gallery.searchPlaceholder')} className="pl-8" />
         </div>
-        <div className={cn('ml-auto flex items-center gap-2', tab === 'flow' && 'hidden')}>
+        <div className={cn('ml-auto flex items-center gap-2', (tab === 'flow' || tab === 'finished') && 'hidden')}>
           <Switch id="multi" checked={multi} onCheckedChange={(v) => { setMulti(v); setSel([]) }} />
           <Label htmlFor="multi" className="text-sm">{tr('gallery.selectMultiple')}</Label>
         </div>
       </div>
 
+      {tab === 'finished' ? (
+        <FinishedVideos matchesSearch={({ title, concept, conceptGroup }) =>
+          !search || norm(`${title} ${concept ?? ''} ${conceptGroup ?? ''}`).includes(search)
+        } />
+      ) : <>
       <div className="flex flex-wrap items-center gap-1.5">
         {tab === 'flow' && ofKind.length ? (
           <>
@@ -258,6 +267,8 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
           </div>
         )}
       </div>
+
+      </>}
 
       {multi && sel.length > 0 ? (
         <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-[14px] border bg-card p-3 shadow-sm">

@@ -5,7 +5,7 @@ import { comChannelSaveSchema, comCsvImportSchema, comOrderPatchSchema, comSkuPa
 import type { ServerContext } from '../context.js';
 import { disconnectChannel, listChannels, saveChannel, syncChannel, syncLog, testChannel } from './channels.js';
 import { importCsv } from './csv.js';
-import { seedDemo } from './demo.js';
+import { refreshDemoIfStale, seedDemo } from './demo.js';
 import { CommerceError, adjustStock, clearDemo, getOrder, inventory, listOrders, listSkus, patchOrder, patchSku, summary } from './repo.js';
 
 function parse<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: { message: string }[] } } }, v: unknown): T {
@@ -24,7 +24,10 @@ export function commerceRoutes(ctx: ServerContext): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  app.get('/summary', (c) => c.json(summary(db)));
+  app.get('/summary', (c) => {
+    refreshDemoIfStale(db);
+    return c.json(summary(db));
+  });
 
   app.get('/orders', (c) => {
     const q = c.req.query();

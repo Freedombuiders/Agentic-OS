@@ -20,3 +20,6 @@ vendor/flow-mcp/
 
 # Ghost Editor: ảnh xem trước cắt từ demo của tác giả (chỉ để trên máy, tác giả không cho dùng lại clip demo)
 vendor/ghost-editor/aios-thumbs/
+
+# [BW] Dữ liệu trình diễn của Bluewind Studio là mã nguồn (không phải dữ liệu chạy), phải vào repo.
+!apps/web/src/features/bluewind-studio/data/

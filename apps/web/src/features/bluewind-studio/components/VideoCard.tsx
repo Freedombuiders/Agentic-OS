@@ -68,12 +68,12 @@ export function RadarCard({ v, rank, compactMode }: { v: RadarVideo; rank?: numb
             <button
               onClick={() => {
                 setCloned(true);
-                setTimeout(() => nav("/bluewind/factory?clone=" + v.id), 650);
+                setTimeout(() => nav("/bluewind/factory-demo?clone=" + v.id), 650);
               }}
               className={cn("flex w-full items-center justify-center gap-1.5 rounded-xl border py-1.5 text-xs font-semibold transition-colors cursor-pointer", cloned ? "border-sage/40 bg-sage/15 text-sage-bright" : "border-pink/30 bg-pink/10 text-pink-soft hover:bg-pink/20")}
             >
               {cloned ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {cloned ? "Đã giao Wind Script" : "Clone vào Factory"}
+              {cloned ? "Đã giao Thảo (biên kịch)" : "Clone vào Factory"}
             </button>
           </div>
         )}
@@ -88,14 +88,14 @@ export function RadarCard({ v, rank, compactMode }: { v: RadarVideo; rank?: numb
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[["View 24h", compact(v.views24h)], ["Velocity", `${compact(v.velocity)}/giờ`], ["Vượt TB kênh", `x${fmt(v.multiplier, 1)}`]].map(([k, val]) => (
-                <div key={k} className="rounded-xl border border-line bg-black/20 p-2.5">
+                <div key={k} className="rounded-xl border border-line bg-wine/[0.035] p-2.5">
                   <div className="text-[10.5px] text-dim">{k}</div>
                   <div className="num text-lg text-paper">{val}</div>
                 </div>
               ))}
             </div>
             <div className="rounded-xl border border-pink/20 bg-pink/[0.06] p-3">
-              <div className="text-[11px] font-semibold tracking-wide text-pink uppercase">Wind Radar phân tích vì sao win</div>
+              <div className="text-[11px] font-semibold tracking-wide text-pink uppercase">Linh (nghiên cứu đối thủ) phân tích vì sao win</div>
               <p className="mt-1 text-[13px] leading-relaxed text-fg/90">{v.reason}</p>
             </div>
             <div className="text-[13px] text-mute"><span className="text-pink-soft">Hook 3 giây:</span> “{v.hook}”</div>
@@ -103,7 +103,7 @@ export function RadarCard({ v, rank, compactMode }: { v: RadarVideo; rank?: numb
               <Badge tone="mute">{pillarOf(v.pillar).name}</Badge>
               <Badge tone="mute">{v.format}</Badge>
             </div>
-            <button onClick={() => nav("/bluewind/factory?clone=" + v.id)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-pink-soft to-pink py-2.5 text-sm font-semibold text-wine cursor-pointer">
+            <button onClick={() => nav("/bluewind/factory-demo?clone=" + v.id)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-pink-soft to-pink py-2.5 text-sm font-semibold text-wine cursor-pointer">
               <Copy className="h-4 w-4" />Clone vào Factory — viết bản Bluewind đúng Brand Brain
             </button>
           </div>

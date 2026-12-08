@@ -21,11 +21,11 @@ function CloneBanner({ id }: { id: string }) {
   if (!v) return null;
   const ch = competitorOf(v.channel);
   const lines = [
-    "Wind Radar gửi video + phân tích vì sao win",
-    "Wind Brain nạp Brand Brain, 5 trụ, quy tắc cứng",
-    `Wind Script chuyển format “${v.format}” sang trụ ${pillarOf(v.pillar).name}`,
-    "Wind Brain kiểm: không “độn đế”, không overclaim, không body-shaming",
-    "Kịch bản 5 cảnh sẵn sàng · chuyển Wind Studio viết prompt 7 khối",
+    "Linh (nghiên cứu đối thủ) gửi video + phân tích vì sao win",
+    "Ngọc (kiểm duyệt thương hiệu) nạp Brand Brain, 5 trụ, quy tắc cứng",
+    `Thảo (biên kịch) chuyển format “${v.format}” sang trụ ${pillarOf(v.pillar).name}`,
+    "Ngọc (kiểm duyệt thương hiệu) kiểm: không “độn đế”, không overclaim, không body-shaming",
+    "Kịch bản 5 cảnh sẵn sàng · chuyển Hưng (dựng video AI) viết prompt 7 khối",
   ];
   return (
     <Card glow className="overflow-hidden">
@@ -46,7 +46,7 @@ function CloneBanner({ id }: { id: string }) {
         </div>
         <AnimatePresence>
           {step >= 3 && (
-            <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="rounded-2xl border border-line bg-black/25 p-4">
+            <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="rounded-2xl border border-line bg-wine/[0.035] p-4">
               <div className="text-[11px] font-semibold tracking-wide text-pink uppercase">Bản nháp kịch bản Bluewind · 5 cảnh · ~46 giây</div>
               <div className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed">
                 <div><span className="text-gold">0–6s Hook:</span> “Nhiều bạn hỏi đôi này lên dáng thật không. Nay mình đứng cạnh thước đo, cùng một bộ đồ.”</div>
@@ -67,12 +67,12 @@ function CloneBanner({ id }: { id: string }) {
 function Kanban() {
   return (
     <Card>
-      <CardHead icon={<Layers className="h-4 w-4" />} title="Dây chuyền 8 bước (playbook Bluewind)" sub="Mỗi thẻ là một video đang chạy qua dây chuyền · Wind Conductor tự chuyển cột khi bước trước đạt" />
+      <CardHead icon={<Layers className="h-4 w-4" />} title="Dây chuyền 8 bước (playbook Bluewind)" sub="Mỗi thẻ là một video đang chạy qua dây chuyền · Bảo (điều phối) tự chuyển cột khi bước trước đạt" />
       <div className="grid grid-cols-8 gap-2.5 px-5 pb-5">
         {PLAYBOOK_STEPS.map((s) => {
           const col = KANBAN.find((k) => k.step === s.n)!;
           return (
-            <div key={s.n} className="flex min-h-[260px] flex-col rounded-2xl border border-line bg-black/15 p-2">
+            <div key={s.n} className="flex min-h-[260px] flex-col rounded-2xl border border-line bg-wine/[0.035] p-2">
               <div className="px-1 pb-2">
                 <div className="flex items-center gap-1.5">
                   <span className="flex h-5 w-5 items-center justify-center rounded-md bg-pink/15 text-[10px] font-bold text-pink">{s.n}</span>
@@ -87,7 +87,7 @@ function Kanban() {
                     <div className="text-[11.5px] leading-snug font-medium text-fg">{c.title}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       <span className="rounded px-1.5 text-[9.5px] text-wine" style={{ background: c.color === "Be" ? "#E6D9CF" : "#E7BEC5" }}>{c.color}</span>
-                      {c.model && <span className="rounded bg-white/5 px-1.5 text-[9.5px] text-mute">{c.model}</span>}
+                      {c.model && <span className="rounded bg-wine/5 px-1.5 text-[9.5px] text-mute">{c.model}</span>}
                     </div>
                     {c.flag && <div className="mt-1.5 text-[10px] text-amber">⚠ {c.flag}</div>}
                     {c.progress != null && c.progress < 100 && <Progress value={c.progress} className="mt-2 h-1" />}
@@ -188,7 +188,7 @@ function Library() {
                 return m ? (
                   <div className="mt-5 grid grid-cols-2 gap-2">
                     {[["Độ khớp sản phẩm", `${fmt(m.productMatch, 1)}/10`], ["Chuyển động", `${fmt(m.motion, 1)}/10`], ["Chi phí / 30s", m.costLabel], ["Render", m.render], ["Tiếng Việt", m.vnSpeech], ["Hợp nhất cho", m.best]].map(([k, v]) => (
-                      <div key={k} className="rounded-xl border border-line bg-black/20 p-2.5"><div className="text-[10.5px] text-dim">{k}</div><div className="text-[13px] text-fg">{v}</div></div>
+                      <div key={k} className="rounded-xl border border-line bg-wine/[0.035] p-2.5"><div className="text-[10.5px] text-dim">{k}</div><div className="text-[13px] text-fg">{v}</div></div>
                     ))}
                   </div>
                 ) : null;
@@ -213,7 +213,7 @@ function ModelCompare() {
       <div className="grid grid-cols-[1fr_250px] gap-5 px-5 pb-5">
         <div className="overflow-hidden rounded-2xl border border-line">
           <table className="w-full text-[12.5px]">
-            <thead className="bg-black/25 text-[10.5px] tracking-wider text-dim uppercase">
+            <thead className="bg-wine/[0.035] text-[10.5px] tracking-wider text-dim uppercase">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Model</th>
                 <th className="px-2 py-2 text-left font-medium">Khớp sản phẩm</th>
@@ -225,20 +225,20 @@ function ModelCompare() {
             </thead>
             <tbody>
               {MODELS.map((x) => (
-                <tr key={x.model} onClick={() => setPick(x.model)} className={cn("cursor-pointer border-t border-line hover:bg-white/[0.03]", pick === x.model && "bg-pink/[0.08]")}>
+                <tr key={x.model} onClick={() => setPick(x.model)} className={cn("cursor-pointer border-t border-line hover:bg-wine/[0.03]", pick === x.model && "bg-pink/[0.08]")}>
                   <td className="px-3 py-2">
                     <div className="font-medium text-fg">{x.model}</div>
                     <div className="text-[10px] text-dim">{x.source === "SO-SANH" ? "Số từ SO-SANH.md" : "Chấm từ thư viện"} · {x.perRun}/lần</div>
                   </td>
                   <td className="px-2">
-                    <div className="flex items-center gap-2"><div className="h-1.5 w-20 rounded-full bg-white/5"><div className="h-full rounded-full bg-gradient-to-r from-pink-deep to-pink" style={{ width: `${x.productMatch * 10}%` }} /></div><span className="tabular text-fg">{fmt(x.productMatch, 1)}</span></div>
+                    <div className="flex items-center gap-2"><div className="h-1.5 w-20 rounded-full bg-wine/5"><div className="h-full rounded-full bg-gradient-to-r from-pink-deep to-pink" style={{ width: `${x.productMatch * 10}%` }} /></div><span className="tabular text-fg">{fmt(x.productMatch, 1)}</span></div>
                   </td>
                   <td className="px-2">
-                    <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-white/5"><div className="h-full rounded-full bg-gradient-to-r from-[#74404A] to-gold" style={{ width: `${x.motion * 10}%` }} /></div><span className="tabular text-mute">{fmt(x.motion, 1)}</span></div>
+                    <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-wine/5"><div className="h-full rounded-full bg-gradient-to-r from-[#74404A] to-gold" style={{ width: `${x.motion * 10}%` }} /></div><span className="tabular text-mute">{fmt(x.motion, 1)}</span></div>
                   </td>
                   <td className="px-2 tabular text-mute">{x.costLabel}</td>
                   <td className="px-2">
-                    <div className="flex items-center gap-2"><div className="h-1.5 w-14 rounded-full bg-white/5"><div className="h-full rounded-full bg-sage" style={{ width: `${(x.renderMin / maxRender) * 100}%` }} /></div><span className="text-mute">{x.render}</span></div>
+                    <div className="flex items-center gap-2"><div className="h-1.5 w-14 rounded-full bg-wine/5"><div className="h-full rounded-full bg-sage" style={{ width: `${(x.renderMin / maxRender) * 100}%` }} /></div><span className="text-mute">{x.render}</span></div>
                   </td>
                   <td className="px-3 text-mute">{x.best}</td>
                 </tr>
@@ -255,7 +255,7 @@ function ModelCompare() {
         </div>
       </div>
       <div className="mx-5 mb-5 rounded-2xl border border-gold/20 bg-gold/[0.05] p-3 text-[12.5px] text-fg/90">
-        <span className="font-semibold text-gold">Wind Studio đang định tuyến: </span>
+        <span className="font-semibold text-gold">Hưng (dựng video AI) đang định tuyến: </span>
         hero chất liệu → Kling 4.0 · ad có thoại → Veo 3.1 · review UGC → WAN 3.0 · Before/After & unboxing → Seedance · bản nháp nhanh → Grok. Chi phí trung bình 182k/video, giảm 41% so với dùng một model cho mọi video.
       </div>
     </Card>
@@ -278,9 +278,9 @@ function ProductLock() {
             </div>
           ))}
         </div>
-        <div className="relative mt-3 rounded-xl border border-line bg-black/30 p-3 font-mono text-[11.5px] leading-relaxed text-pink-soft/90">
+        <div className="relative mt-3 rounded-xl border border-line bg-wine/[0.035] p-3 font-mono text-[11.5px] leading-relaxed text-pink-soft/90">
           {text}
-          <button onClick={() => { navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="absolute top-2 right-2 rounded-lg bg-white/5 p-1.5 text-mute hover:text-fg cursor-pointer">
+          <button onClick={() => { navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="absolute top-2 right-2 rounded-lg bg-wine/5 p-1.5 text-mute hover:text-fg cursor-pointer">
             {copied ? <Check className="h-3.5 w-3.5 text-sage-bright" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
         </div>
@@ -318,20 +318,20 @@ function PromptMachine() {
       },
     ];
   }, [s, action, voice]);
-  const colors = ["#E7BEC5", "#D4B7AD", "#E6D9CF", "#7FB08C", "#E2B26B", "#B77F8A", "#F3D3D8"];
+  const colors = ["#C7808E", "#A5806F", "#A8927F", "#3F8A59", "#C2862A", "#B77F8A", "#B86B7B"];
   const full = blocks.map((b) => b.text).join(" ");
   return (
     <Card id="prompt">
       <CardHead icon={<Wand2 className="h-4 w-4" />} title="Máy viết prompt 7 khối" sub="Chỉ thay khối 1 (hành động) và khối 7 (thoại) · 5 khối khoá giữ nguyên để 5 cảnh liền mạch" />
       <div className="space-y-3 px-5 pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <select value={k} onChange={(e) => setK(e.target.value)} className="h-8 rounded-lg border border-line bg-black/30 px-2 text-xs text-fg outline-none">
-            {SCRIPTS.map((x) => <option key={x.id} value={x.id} className="bg-[#221b1c]">{x.code} · {x.title} ({x.color})</option>)}
+          <select value={k} onChange={(e) => setK(e.target.value)} className="h-8 rounded-lg border border-line bg-wine/[0.035] px-2 text-xs text-fg outline-none">
+            {SCRIPTS.map((x) => <option key={x.id} value={x.id} className="bg-card">{x.code} · {x.title} ({x.color})</option>)}
           </select>
           <Tabs value={voice} onChange={setVoice} items={[{ id: "prompt", label: "Voice từ prompt" }, { id: "daily", label: "Thuyết minh daily" }]} />
         </div>
-        <textarea value={action} onChange={(e) => setAction(e.target.value)} rows={2} className="w-full resize-none rounded-xl border border-line bg-black/30 p-2.5 text-xs text-fg outline-none focus:border-pink/40" />
-        <div className="max-h-[260px] overflow-y-auto rounded-xl border border-line bg-black/30 p-3 text-[11.5px] leading-relaxed">
+        <textarea value={action} onChange={(e) => setAction(e.target.value)} rows={2} className="w-full resize-none rounded-xl border border-line bg-wine/[0.035] p-2.5 text-xs text-fg outline-none focus:border-pink/40" />
+        <div className="max-h-[260px] overflow-y-auto rounded-xl border border-line bg-wine/[0.035] p-3 text-[11.5px] leading-relaxed">
           {blocks.map((b) => (
             <span key={b.n} className="group">
               <sup className="mr-0.5 rounded px-1 text-[9px] font-bold text-wine" style={{ background: colors[b.n - 1] }}>{b.n}</sup>
@@ -341,7 +341,7 @@ function PromptMachine() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {PROMPT_BLOCKS.map((b) => (
-            <span key={b.n} className="flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[10.5px] text-mute" title={b.desc}>
+            <span key={b.n} className="flex items-center gap-1 rounded-md bg-wine/[0.04] px-1.5 py-0.5 text-[10.5px] text-mute" title={b.desc}>
               <span className="h-2 w-2 rounded-full" style={{ background: colors[b.n - 1] }} />
               {b.name}{b.changes ? "" : " 🔒"}
             </span>
@@ -365,10 +365,10 @@ function QC() {
   let idx = 0;
   return (
     <Card id="qc">
-      <CardHead icon={<ShieldCheck className="h-4 w-4" />} title="QC 3 lớp · K11 Văn phòng → buổi tối" sub="Wind QC kiểm trên chính file final, không phải clip rời" right={<AgentAvatar id="qc" size={28} />} />
+      <CardHead icon={<ShieldCheck className="h-4 w-4" />} title="QC 3 lớp · K11 Văn phòng → buổi tối" sub="Lan (kiểm định video) kiểm trên chính file final, không phải clip rời" right={<AgentAvatar id="qc" size={28} />} />
       <div className="grid grid-cols-3 gap-3 px-5 pb-4">
         {QC_CHECKLIST.map((l) => (
-          <div key={l.layer} className="rounded-2xl border border-line bg-black/15 p-3">
+          <div key={l.layer} className="rounded-2xl border border-line bg-wine/[0.035] p-3">
             <div className="text-[11px] font-semibold tracking-wide text-pink uppercase">{l.layer}</div>
             <div className="mt-2 space-y-2">
               {l.items.map((it) => {
@@ -385,7 +385,7 @@ function QC() {
           </div>
         ))}
       </div>
-      <div className="mx-5 mb-5 flex items-center justify-between rounded-xl border border-line bg-black/20 px-3 py-2 text-xs">
+      <div className="mx-5 mb-5 flex items-center justify-between rounded-xl border border-line bg-wine/[0.035] px-3 py-2 text-xs">
         <span className="text-mute">Bài học B1: phụ đề cháy ở đoạn 2 → làm lại riêng đoạn 2, không crop, không đè chữ. Bản lỗi giữ tên OLD-SUBS.</span>
         <Badge tone={done >= all.length ? "sage" : "amber"}>{done >= all.length ? "ĐẠT · sẵn sàng giao" : `Đang kiểm ${done}/${all.length}`}</Badge>
       </div>
@@ -399,7 +399,7 @@ export default function Factory() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Ngôi sao #2 · Wind Script + Wind Studio + Wind QC"
+        eyebrow="Ngôi sao #2 · Thảo (biên kịch) + Hưng (dựng video AI) + Lan (kiểm định video)"
         title="AI Video Factory"
         sub="Sản xuất video AI hàng loạt theo đúng playbook 8 bước của Bluewind: kịch bản 5 cảnh, prompt 7 khối có khoá sản phẩm, render nhiều model, QC 3 lớp trên file final."
       />

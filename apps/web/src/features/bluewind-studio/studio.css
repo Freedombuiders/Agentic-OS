@@ -1,5 +1,5 @@
 /* [BW] Bluewind Studio: 6 màn trực quan lấy từ bản demo agentic-os-bluewind.
-   Nền than ấm ngả rượu vang + màu nhấn brand. Màu dưới đây chỉ dùng trong .bw-studio (tên không trùng token của AIOS). */
+   Nền sáng kem + màu nhấn brand (rượu vang, hồng). Màu dưới đây chỉ dùng trong .bw-studio (tên không trùng token của AIOS). */
 @theme {
   --color-paper: #f8f4ee;
   --color-paper-deep: #efe6df;
@@ -44,33 +44,75 @@
   }
 }
 
+/* [BW] Nền sáng cho khớp phần còn lại của AIOS (trước đây nền than tối). Đổi bảng màu ngay trong .bw-studio:
+   cùng tên token nên mã các màn giữ nguyên. Vùng ảnh/video (khung 9:16, 4:5, nền đen) dùng lại bảng tối ở dưới
+   để chữ trên ảnh vẫn đọc được. */
 .bw-studio {
-  /* Token shadcn trong vùng Studio: bg-card, border mặc định... ra đúng màu demo. */
-  --background: #140f10;
-  --foreground: #f3ece6;
-  --card: #221b1c;
-  --card-foreground: #f3ece6;
-  --popover: #221b1c;
-  --popover-foreground: #f3ece6;
-  --muted-foreground: #b4a6a3;
-  --border: rgba(231, 190, 197, 0.1);
+  --color-paper: #2b1e21;
+  --color-paper-deep: #4a383c;
+  --color-pink: #d4919e;
+  --color-pink-soft: #a14f60;
+  --color-pink-deep: #9b5563;
+  --color-gold: #946b5c;
+  --color-sage: #4f7a5c;
+  --color-sage-bright: #2f7a49;
+  --color-amber: #b2761b;
+  --color-danger: #c23f3f;
+  --color-bg: #fbf8f5;
+  --color-bg-2: #f5efeb;
+  --color-card-2: #f6f0ec;
+  --color-line: rgba(91, 43, 51, 0.11);
+  --color-line-2: rgba(91, 43, 51, 0.2);
+  --color-fg: #3a2d30;
+  --color-mute: #6d5f62;
+  --color-dim: #918386;
+
+  /* Token shadcn trong vùng Studio */
+  --background: #fbf8f5;
+  --foreground: #3a2d30;
+  --card: #ffffff;
+  --card-foreground: #3a2d30;
+  --popover: #ffffff;
+  --popover-foreground: #3a2d30;
+  --muted-foreground: #6d5f62;
+  --border: rgba(91, 43, 51, 0.11);
   --ring: #b77f8a;
   --bw-serif: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, serif;
 
-  color-scheme: dark;
+  color-scheme: light;
   color: var(--color-fg);
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   background:
-    radial-gradient(900px 500px at 85% -10%, rgba(231, 190, 197, 0.09), transparent 60%),
-    radial-gradient(700px 500px at -10% 110%, rgba(212, 183, 173, 0.07), transparent 60%),
-    linear-gradient(180deg, #140f10 0%, #1c1617 100%);
+    radial-gradient(900px 500px at 85% -10%, rgba(231, 190, 197, 0.28), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(212, 183, 173, 0.2), transparent 60%),
+    linear-gradient(180deg, #fcfaf8 0%, #f7f1ed 100%);
   scrollbar-width: thin;
-  scrollbar-color: rgba(231, 190, 197, 0.18) transparent;
+  scrollbar-color: rgba(91, 43, 51, 0.18) transparent;
 }
-.bw-studio * { scrollbar-width: thin; scrollbar-color: rgba(231, 190, 197, 0.18) transparent; }
-.bw-studio ::selection { background: rgba(231, 190, 197, 0.35); }
+/* Vùng ảnh/video: giữ bảng màu tối gốc. */
+.bw-studio [class*="aspect-[9/16]"],
+.bw-studio [class*="aspect-[4/5]"],
+.bw-studio .bg-black,
+.bw-studio .bw-dark {
+  --color-paper: #f8f4ee;
+  --color-paper-deep: #efe6df;
+  --color-pink: #e7bec5;
+  --color-pink-soft: #f3d3d8;
+  --color-pink-deep: #b77f8a;
+  --color-gold: #d4b7ad;
+  --color-sage-bright: #7fb08c;
+  --color-amber: #e2b26b;
+  --color-danger: #e07a7a;
+  --color-line: rgba(231, 190, 197, 0.1);
+  --color-line-2: rgba(231, 190, 197, 0.18);
+  --color-fg: #f3ece6;
+  --color-mute: #b4a6a3;
+  --color-dim: #85777a;
+}
+.bw-studio * { scrollbar-width: thin; scrollbar-color: rgba(91, 43, 51, 0.18) transparent; }
+.bw-studio ::selection { background: rgba(231, 190, 197, 0.45); }
 
 .bw-studio .font-serif,
 .bw-studio .num,
@@ -80,11 +122,11 @@
 .bw-studio .wordmark { letter-spacing: 0.32em; font-weight: 600; }
 
 .bw-studio .card {
-  background: linear-gradient(180deg, rgba(42, 34, 35, 0.72), rgba(34, 27, 28, 0.72));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 252, 250, 0.92));
   border: 1px solid var(--color-line);
   border-radius: 18px;
   backdrop-filter: blur(8px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 1px 2px rgba(91, 43, 51, 0.04), 0 18px 40px -28px rgba(91, 43, 51, 0.28);
 }
 .bw-studio .card-glow { position: relative; }
 .bw-studio .card-glow::after {
@@ -93,14 +135,14 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(231, 190, 197, 0.55), rgba(212, 183, 173, 0.05) 40%, transparent 60%, rgba(231, 190, 197, 0.25));
+  background: linear-gradient(135deg, rgba(183, 127, 138, 0.55), rgba(212, 183, 173, 0.08) 40%, transparent 60%, rgba(183, 127, 138, 0.3));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 .bw-studio .shimmer-text {
-  background: linear-gradient(90deg, #e7bec5 0%, #f8f4ee 25%, #d4b7ad 50%, #f8f4ee 75%, #e7bec5 100%);
+  background: linear-gradient(90deg, #9b5563 0%, #c98592 25%, #74404a 50%, #c98592 75%, #9b5563 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -108,15 +150,15 @@
   animation: var(--animate-shimmer);
 }
 .bw-studio .shimmer-bar {
-  background: linear-gradient(90deg, transparent, rgba(243, 211, 216, 0.14), transparent);
+  background: linear-gradient(90deg, transparent, rgba(183, 127, 138, 0.14), transparent);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
 }
 .bw-studio .grid-bg {
   background-image:
-    linear-gradient(rgba(231, 190, 197, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(231, 190, 197, 0.05) 1px, transparent 1px);
+    linear-gradient(rgba(91, 43, 51, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 43, 51, 0.045) 1px, transparent 1px);
   background-size: 28px 28px;
 }
-.bw-studio .recharts-cartesian-axis-tick-value { fill: #85777a; font-size: 11px; }
-.bw-studio .recharts-tooltip-cursor { fill: rgba(231, 190, 197, 0.05); }
+.bw-studio .recharts-cartesian-axis-tick-value { fill: #918386; font-size: 11px; }
+.bw-studio .recharts-tooltip-cursor { fill: rgba(91, 43, 51, 0.04); }

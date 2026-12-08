@@ -11,6 +11,7 @@ const DEFAULT_TIMEOUT_MS = 4 * 60_000;
 function hasInstaloader(): boolean {
   try {
     const lib = path.join(VENV_DIR, 'lib');
+    if (fs.existsSync(path.join(VENV_DIR, 'Lib/site-packages/instaloader'))) return true; // [BW] venv Windows
     return fs.readdirSync(lib).some((d) => fs.existsSync(path.join(lib, d, 'site-packages/instaloader')));
   } catch {
     return false;

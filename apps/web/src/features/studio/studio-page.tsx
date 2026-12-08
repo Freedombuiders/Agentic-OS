@@ -10,6 +10,8 @@ import { useStudioTab, type StudioTab } from './studio-nav'
 import { CreateSheet } from './create-sheet'
 import { FlowStudio } from './flow/flow-studio'
 import { useJobs } from './studio-api'
+import StudioLibrary from '@/features/bluewind-studio/pages/Library'
+import '@/features/bluewind-studio/studio.css'
 import type { StudioKind } from '@aios/shared'
 
 export interface Picked { kind: StudioKind; refs: string[] }
@@ -23,6 +25,7 @@ export function StudioPage() {
   const active = (jobs.data ?? []).filter((j) => ['sent', 'working', 'review'].includes(j.status)).length
   const TABS: { id: StudioTab; label: string }[] = [
     { id: 'templates', label: t('tab.templates') },
+    { id: 'library', label: t('tab.library') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
     { id: 'flow', label: t('tab.flow') },
     { id: 'settings', label: t('tab.settings') },
@@ -45,6 +48,7 @@ export function StudioPage() {
           }
         />
         {tab === 'templates' ? <Gallery onPick={setPicked} /> : null}
+        {tab === 'library' ? <div className="bw-studio rounded-xl px-6 py-7"><StudioLibrary /></div> : null}
         {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
         {tab === 'flow' ? <FlowStudio /> : null}
         {tab === 'settings' ? <SettingsTab /> : null}

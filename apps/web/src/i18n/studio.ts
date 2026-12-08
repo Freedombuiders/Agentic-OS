@@ -14,6 +14,7 @@ export const studioI18n = createI18n({
   'tab.templates': { en: 'Templates', vi: 'Mẫu video' },
   'tab.jobs': { en: 'Jobs', vi: 'Tác vụ' },
   'tab.jobsCount': { en: 'Jobs ({count})', vi: 'Tác vụ ({count})' },
+  'tab.library': { en: 'Library', vi: 'Thư viện' },
   'tab.flow': { en: 'Flow Studio', vi: 'Flow Studio' },
   'tab.settings': { en: 'Settings', vi: 'Cài đặt' },
 
@@ -64,6 +65,7 @@ export const studioI18n = createI18n({
   'gallery.noBot': { en: 'No bot yet (Settings)', vi: 'Chưa chọn bot (Cài đặt)' },
   'gallery.hasPreview': { en: 'Hover to play the demo', vi: 'Rê chuột để xem video demo' },
   'gallery.searchPlaceholder': { en: 'Search templates…', vi: 'Tìm mẫu video…' },
+  'gallery.searchFinishedPlaceholder': { en: 'Search finished videos…', vi: 'Tìm video thành phẩm…' },
   'gallery.selectMultiple': { en: 'Select multiple', vi: 'Chọn nhiều mẫu' },
   'gallery.all': { en: 'All {count}', vi: 'Tất cả {count}' },
   'gallery.loadError': {
@@ -503,6 +505,7 @@ export const studioI18n = createI18n({
 
   // Talking Head Editor
   'gallery.kind.ghost': { en: 'Talking Head Editor', vi: 'Talking Head Editor' },
+  'gallery.kind.finished': { en: 'Finished videos', vi: 'Video thành phẩm' },
   'gallery.kind.footage': { en: 'Talking head & footage', vi: 'Talking head & clip tự quay' },
   'gallery.cat.ghost': { en: 'Talking Head Editor styles', vi: 'Kiểu Talking Head Editor' },
   'gallery.cat.ghost-preset': { en: 'Talking Head Editor presets', vi: 'Preset Talking Head Editor' },

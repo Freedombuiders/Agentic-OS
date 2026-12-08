@@ -129,3 +129,17 @@ export function seedDemo(db: Database.Database, days = 60): { orders: number } {
   })();
   return { orders: orders.length };
 }
+
+/**
+ * [BW] Đơn mẫu được sinh theo giờ lúc nạp, nên sang ngày mới thì "hôm nay" về 0 và màn demo trống.
+ * Gọi trước khi đọc tổng quan: nếu shop CHỈ có đơn mẫu (chưa có đơn thật nào) và đơn mẫu mới nhất đã sang ngày cũ
+ * (giờ VN), nạp lại bộ mẫu cho khớp ngày hôm nay. Có đơn thật thì không bao giờ đụng tới.
+ */
+export function refreshDemoIfStale(db: Database.Database): boolean {
+  const r = db.prepare('SELECT SUM(is_demo=0) AS real, MAX(CASE WHEN is_demo=1 THEN ordered_at END) AS last FROM com_orders').get() as { real: number | null; last: string | null };
+  if (!r.last || (r.real ?? 0) > 0) return false;
+  const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
+  if (vnDay(Date.parse(r.last)) >= vnDay(Date.now())) return false;
+  seedDemo(db);
+  return true;
+}

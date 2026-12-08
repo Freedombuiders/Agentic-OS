@@ -23,7 +23,7 @@ Lần chạy đầu server tự:
 
 | Màn | Đường dẫn | Làm gì |
 |---|---|---|
-| Hub › Hôm nay | `/` | Sản phẩm chủ lực, doanh thu hôm nay, đơn cần xử lý, size sắp hết, Zalo chờ trả lời; sơ đồ đội Wind 12 agent |
+| Hub › Hôm nay | `/` | Sản phẩm chủ lực, doanh thu hôm nay, đơn cần xử lý, size sắp hết, Zalo chờ trả lời; sơ đồ 12 nhân sự AI mô phỏng |
 | Đơn hàng & tồn kho › Tổng quan | `/sales` | KPI, doanh thu theo kênh, việc cần làm, size/màu bán chạy, tỉnh mua nhiều |
 | › Đơn hàng | `/sales?tab=orders` | Lọc theo trạng thái/kênh, tìm theo mã/tên/số, xem chi tiết, nối khách CRM |
 | › Tồn kho | `/sales?tab=inventory` | Ma trận màu × size 35–40, ngày còn bán, nhập/kiểm kho, điểm đặt hàng lại |
@@ -49,7 +49,7 @@ Thanh bên sắp theo phòng ban (kiểu ERP): khối đầu **Tổng quan**, **
 | | Quảng cáo | Facebook Ads `/marketing/ads` · Ads & Doanh thu `/bluewind/ads` |
 | Thương hiệu | Brand DNA | DNA thương hiệu `/bluewind/brand` · Thiết lập thương hiệu (nhân vật, kênh đăng, nguồn kiến thức) |
 | | Brand Guard · Kho kiến thức | |
-| Đội AI | Đội bot | Danh sách bot `/genbot` · Thành phố Bot · Đội Wind `/bluewind/team` |
+| Đội AI | Đội bot | Danh sách bot `/genbot` · Thành phố Bot · Đội nhân sự AI `/bluewind/team` |
 | | Thư viện Kỹ năng · Lịch & lượt chạy | Lịch chạy `/routines` · Lượt chạy `/runs` |
 | Quản trị | Kế toán · Kết nối · Cài đặt | |
 
@@ -60,7 +60,7 @@ chế độ Sáng), xếp vào đúng phòng ban như bảng trên. Mã ở `app
 `apps/web/public/media/`. Trên menu có nhãn **Demo**, trên thanh tab có nhãn **Mô phỏng**.
 
 Số liệu là **mô phỏng 61 ngày** (seed cố định, mọi màn khớp số với nhau). Số thật nằm ở Đơn hàng & tồn kho, Khách hàng (CRM),
-Chăm sóc Zalo. Chat ở Đội Wind trả lời mô phỏng theo Brand Brain; giao việc thật cho bot ở **Đội bot › Danh sách bot** (GenBot).
+Chăm sóc Zalo. Chat ở Đội nhân sự AI trả lời mô phỏng theo Brand Brain; giao việc thật cho bot ở **Đội bot › Danh sách bot** (GenBot).
 Màn Kênh & Kết nối và Skills Library của bản demo không chép sang vì AIOS đã có bản thật (Đơn hàng & tồn kho › Kênh bán,
 Thư viện Kỹ năng).
 
@@ -113,7 +113,7 @@ tự chia thành nhiều tin; AIOS mới gửi tin chữ (ảnh gửi từ trang
 | `bluewind_tra_don` | Khách hỏi đơn tới đâu: tra theo số điện thoại khách đưa |
 | `bluewind_ton_kho` | "Size 37 hồng còn không": tra theo màu/size |
 | `bluewind_kiem_cau_chu` | Trước khi giao caption, kịch bản, bài KOC, tin nhắn: kiểm R1–R7 |
-| `bluewind_ban_hang_hom_nay` | Báo cáo sáng/tối của Wind Report |
+| `bluewind_ban_hang_hom_nay` | Báo cáo sáng/tối (Đức, chuyên viên báo cáo) |
 
 ## Giao diện
 

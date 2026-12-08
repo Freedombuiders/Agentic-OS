@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 import { STUDIO_TAB_ALIASES, useAliasedParam } from '@/lib/tab-alias'
 
-export const STUDIO_TABS = ['templates', 'jobs', 'flow', 'settings'] as const
+export const STUDIO_TABS = ['templates', 'library', 'jobs', 'flow', 'settings'] as const
 export type StudioTab = (typeof STUDIO_TABS)[number]
 
 export function useStudioTab() {
