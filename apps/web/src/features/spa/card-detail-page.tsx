@@ -3,7 +3,7 @@
 // buổi nào cách buổi trước bao lâu, và còn treo bao nhiêu tiền dịch vụ.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, CalendarClock, Ban, Undo2 } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Ban, ClipboardPlus, FileImage, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { spaCardI18n } from '@/i18n/spa-card'
@@ -22,6 +22,10 @@ import {
   SpaTh,
 } from './card/ui'
 import { SpaExtendCardDialog, SpaRevokeCardDialog, SpaUseSessionDialog, SpaVoidSessionDialog } from './card/dialogs'
+import { useSpaCardReports } from './card/report-api'
+import { SpaSessionReportDialog } from './card/report-dialog'
+import { SpaReportProgress } from './card/report-progress'
+import { spaReportI18n } from '@/i18n/spa-report'
 
 export function SpaCardDetailPage() {
   const t = spaCardI18n.useT()
@@ -31,6 +35,10 @@ export function SpaCardDetailPage() {
   const [revokeOpen, setRevokeOpen] = useState(false)
   const [extendOpen, setExtendOpen] = useState(false)
   const [voidUsageId, setVoidUsageId] = useState<string | null>(null)
+  // Báo cáo tình trạng đang mở: theo đơn trừ buổi (một lần khách tới).
+  const [reportVisit, setReportVisit] = useState<{ orderId: string; seq: number | null } | null>(null)
+  const tr = spaReportI18n.useT()
+  const reports = useSpaCardReports(id)
 
   const back = (
     <Button asChild size="sm" variant="ghost">
@@ -69,6 +77,14 @@ export function SpaCardDetailPage() {
 
   const card = detail.data
   const r = card.rhythm
+  const reportByOrder = new Map((reports.data ?? []).map((x) => [x.order_id, x]))
+  // Hàng đầu tiên của mỗi lần tới (một đơn có thể trừ nhiều dịch vụ) mang nút báo cáo; seq nhỏ nhất của đơn là số buổi.
+  const firstRowOfVisit = new Map<string, { id: string; seq: number }>()
+  for (const u of card.usages) {
+    if (u.voided_at) continue
+    const cur = firstRowOfVisit.get(u.order_id)
+    if (!cur || u.seq < cur.seq) firstRowOfVisit.set(u.order_id, { id: u.id, seq: u.seq })
+  }
   const days = (n: number | null | undefined) => (n === null || n === undefined ? t('detail.noData') : t('detail.days', { n: num(n) }))
 
   return (
@@ -148,6 +164,13 @@ export function SpaCardDetailPage() {
       </div>
 
       <div className="mt-4">
+        <SpaReportProgress
+          reports={reports.data ?? []}
+          onOpen={(x) => setReportVisit({ orderId: x.order_id, seq: x.seq ?? null })}
+        />
+      </div>
+
+      <div className="mt-4">
         <SpaPanel title={t('detail.history')} desc={t('detail.historyDesc')}>
           {card.usages.length === 0 ? (
             <SpaEmpty title={t('detail.noHistory')} body={t('state.emptyBody')} />
@@ -164,6 +187,7 @@ export function SpaCardDetailPage() {
                     <SpaTh>{t('hcol.staff')}</SpaTh>
                     <SpaTh>{t('hcol.order')}</SpaTh>
                     <SpaTh>{t('hcol.note')}</SpaTh>
+                    <SpaTh>{tr('col.report')}</SpaTh>
                     <SpaTh />
                   </tr>
                 </thead>
@@ -192,6 +216,19 @@ export function SpaCardDetailPage() {
                         )}
                       </SpaTd>
                       <SpaTd>
+                        {firstRowOfVisit.get(u.order_id)?.id === u.id &&
+                          (() => {
+                            const rep = reportByOrder.get(u.order_id)
+                            const seq = firstRowOfVisit.get(u.order_id)!.seq
+                            return (
+                              <Button size="sm" variant="ghost" onClick={() => setReportVisit({ orderId: u.order_id, seq })}>
+                                {rep ? <FileImage className="size-3.5" aria-hidden /> : <ClipboardPlus className="size-3.5" aria-hidden />}
+                                {rep ? `${tr('action.open')} · ${tr('cell.photos', { n: rep.photos.length })}` : tr('action.add')}
+                              </Button>
+                            )
+                          })()}
+                      </SpaTd>
+                      <SpaTd>
                         {!u.voided_at && (
                           <Button size="sm" variant="ghost" onClick={() => setVoidUsageId(u.id)}>
                             <Undo2 className="size-3.5" aria-hidden /> {t('action.void')}
@@ -207,7 +244,22 @@ export function SpaCardDetailPage() {
         </SpaPanel>
       </div>
 
-      <SpaUseSessionDialog card={card} open={useOpen} onOpenChange={setUseOpen} />
+      <SpaUseSessionDialog
+        card={card}
+        open={useOpen}
+        onOpenChange={setUseOpen}
+        onUsed={(x) => setReportVisit({ orderId: x.order_id, seq: Math.min(...x.usages.map((u) => u.seq)) })}
+      />
+      {reportVisit && (
+        <SpaSessionReportDialog
+          cardId={card.id}
+          orderId={reportVisit.orderId}
+          seq={reportVisit.seq}
+          report={reportByOrder.get(reportVisit.orderId) ?? null}
+          open
+          onOpenChange={(v) => !v && setReportVisit(null)}
+        />
+      )}
       <SpaVoidSessionDialog cardId={card.id} usageId={voidUsageId} onOpenChange={(v) => !v && setVoidUsageId(null)} />
       <SpaRevokeCardDialog cardId={card.id} open={revokeOpen} onOpenChange={setRevokeOpen} />
       <SpaExtendCardDialog cardId={card.id} currentExpiry={card.expires_at} open={extendOpen} onOpenChange={setExtendOpen} />

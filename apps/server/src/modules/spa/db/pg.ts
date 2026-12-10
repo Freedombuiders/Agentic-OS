@@ -8,6 +8,7 @@ import { pgDateText, pgTimestamptzToIso, toSafeInt } from './codec.js';
 import * as m0001 from './migrations/0001_foundation.js';
 import * as m0002 from './migrations/0002_all_slices.js';
 import * as m0003 from './migrations/0003_catalog_image.js';
+import * as m0004 from './migrations/0004_session_report.js';
 import type { SpaPgDatabase } from './schema.js';
 
 export type SpaPg = Kysely<SpaPgDatabase>;
@@ -42,6 +43,7 @@ export const SPA_PG_MIGRATIONS: Record<string, Migration> = {
   '0001_foundation': m0001,
   '0002_all_slices': m0002,
   '0003_catalog_image': m0003,
+  '0004_session_report': m0004,
 };
 
 export interface SpaPgPoolOptions {

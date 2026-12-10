@@ -9,7 +9,9 @@ import type { SpaStoredImage } from './images.js';
 export const MEDIA_FILE_RE = /^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
 const EXT_MIME: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
 
-export const mediaDir = (dataDir: string): string => path.join(dataDir, 'spa-media');
+/** Thư mục ảnh. 'spa-media' = ảnh sản phẩm/dịch vụ; 'spa-session-media' = ảnh khách trong báo cáo buổi (quyền xem khác). */
+export type SpaMediaDir = 'spa-media' | 'spa-session-media';
+export const mediaDir = (dataDir: string, sub: SpaMediaDir = 'spa-media'): string => path.join(dataDir, sub);
 
 /** Nhận diện ảnh theo chữ ký đầu file và đọc kích thước nếu đọc được. null = không phải ảnh được nhận. */
 export function sniffImage(b: Uint8Array): { ext: string; mime: string; width: number | null; height: number | null } | null {
@@ -62,24 +64,24 @@ export function sniffImage(b: Uint8Array): { ext: string; mime: string; width: n
 }
 
 /** Ghi một ảnh xuống đĩa; trả bản ghi để đưa vào bảng. */
-export function saveImage(dataDir: string, bytes: Uint8Array): SpaStoredImage | null {
+export function saveImage(dataDir: string, bytes: Uint8Array, sub: SpaMediaDir = 'spa-media'): SpaStoredImage | null {
   const kind = sniffImage(bytes);
   if (!kind) return null;
-  const dir = mediaDir(dataDir);
+  const dir = mediaDir(dataDir, sub);
   fs.mkdirSync(dir, { recursive: true });
   const file = `${randomUUID()}.${kind.ext}`;
   fs.writeFileSync(path.join(dir, file), bytes);
   return { file, mime: kind.mime, size_bytes: bytes.length, width: kind.width, height: kind.height };
 }
 
-export function removeImageFile(dataDir: string, file: string): void {
+export function removeImageFile(dataDir: string, file: string, sub: SpaMediaDir = 'spa-media'): void {
   if (!MEDIA_FILE_RE.test(file)) return;
-  fs.rmSync(path.join(mediaDir(dataDir), file), { force: true });
+  fs.rmSync(path.join(mediaDir(dataDir, sub), file), { force: true });
 }
 
-export function readImageFile(dataDir: string, file: string): { bytes: Uint8Array; mime: string } | null {
+export function readImageFile(dataDir: string, file: string, sub: SpaMediaDir = 'spa-media'): { bytes: Uint8Array; mime: string } | null {
   if (!MEDIA_FILE_RE.test(file)) return null;
-  const p = path.join(mediaDir(dataDir), file);
+  const p = path.join(mediaDir(dataDir, sub), file);
   if (!fs.existsSync(p)) return null;
   return { bytes: new Uint8Array(fs.readFileSync(p)), mime: EXT_MIME[file.split('.').pop()!] ?? 'application/octet-stream' };
 }

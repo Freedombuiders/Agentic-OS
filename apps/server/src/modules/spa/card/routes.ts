@@ -14,6 +14,11 @@ import {
   SpaPackagePatch,
   SpaPrepaidCardInput,
   SpaPrepaidValueInput,
+  SpaScalpZone,
+  SpaSessionPhotoKind,
+  SpaSessionReportInput,
+  SPA_SESSION_PHOTO_BYTES,
+  SPA_SESSION_PHOTO_MAX,
 } from '@aios/shared';
 import type { ServerContext } from '../../../context.js';
 import { requirePerm } from '../perm.js';
@@ -22,6 +27,8 @@ import { pathParam } from '../http.js';
 import { SpaIdempotencyError, type IdemRequest } from '../db/idempotency.js';
 import { pgError, PG_FK_VIOLATION, PG_UNIQUE_VIOLATION } from '../db/pg.js';
 import type { SpaStores } from '../stores.js';
+import type { SpaStoredImage } from '../catalog/images.js';
+import { readImageFile, removeImageFile, saveImage } from '../catalog/media.js';
 
 export { issueCardsForOrder } from './repo.js';
 
@@ -149,6 +156,62 @@ export function spaCardRoutes(ctx: ServerContext, stores: SpaStores): Hono {
   app.post('/cards/:id/revoke', requirePerm('card.revoke'), async (c) => {
     const b = SpaCardRevokeInput.parse(await body(c));
     return c.json(await s.revokeCard(pathParam(c), b.reason, await actor(c)));
+  });
+
+  // ---------------- Báo cáo tình trạng theo buổi ----------------
+  // Một buổi = một đơn trừ buổi (order_id của spa_card_usage). Xem báo cáo cần quyền xem thẻ; ghi cần quyền trừ buổi
+  // (người check-in khách là người chụp ảnh, soi và nhập chỉ số).
+
+  const reports = stores.reports;
+  const ip = (c: Context): string | undefined => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
+
+  app.get('/cards/:id/reports', requirePerm('card.view'), async (c) => c.json({ items: await reports.listReports(pathParam(c)) }));
+
+  app.put('/cards/:id/visits/:orderId/report', requirePerm('card.session.use'), async (c) => {
+    const input = SpaSessionReportInput.parse(await body(c));
+    return c.json(await reports.saveReport(pathParam(c), pathParam(c, 'orderId'), input, await actor(c), ip(c)));
+  });
+
+  /** Tải ảnh multipart: trường `files` (một hoặc nhiều), `kind` = thuc_te | soi, `zone` (bắt buộc với ảnh soi). */
+  app.post('/cards/:id/visits/:orderId/report/photos', requirePerm('card.session.use'), async (c) => {
+    const form = await c.req.parseBody({ all: true }).catch(() => null);
+    const one = (v: unknown) => (Array.isArray(v) ? v[0] : v);
+    const kind = SpaSessionPhotoKind.parse(one(form?.kind));
+    const zoneRaw = one(form?.zone);
+    const zone = typeof zoneRaw === 'string' && zoneRaw ? SpaScalpZone.parse(zoneRaw) : null;
+    const raw = form?.files ?? form?.['files[]'];
+    const files = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((f): f is File => typeof f !== 'string');
+    if (!files.length) throw new SpaCardError('Chưa chọn ảnh nào.', 400);
+    if (files.length > SPA_SESSION_PHOTO_MAX) throw new SpaCardError(`Mỗi lần tải tối đa ${SPA_SESSION_PHOTO_MAX} ảnh.`, 400);
+    const big = files.find((f) => f.size > SPA_SESSION_PHOTO_BYTES);
+    if (big) throw new SpaCardError(`Ảnh "${big.name}" lớn hơn ${SPA_SESSION_PHOTO_BYTES / 1024 / 1024} MB.`, 400);
+    const saved: SpaStoredImage[] = [];
+    try {
+      for (const f of files) {
+        const one = saveImage(ctx.dataDir, new Uint8Array(await f.arrayBuffer()), 'spa-session-media');
+        if (!one) throw new SpaCardError(`"${f.name}" không phải ảnh JPG, PNG, WebP hoặc GIF.`, 400);
+        saved.push(one);
+      }
+      const who = await actor(c);
+      return c.json(await reports.addReportPhotos(pathParam(c), pathParam(c, 'orderId'), kind, zone, saved, who, ip(c)), 201);
+    } catch (e) {
+      // Ghi DB hỏng (buổi không thuộc thẻ, quá số ảnh…) thì bỏ file vừa ghi, không để file mồ côi.
+      for (const f of saved) removeImageFile(ctx.dataDir, f.file, 'spa-session-media');
+      throw e;
+    }
+  });
+
+  app.delete('/cards/:id/report-photos/:photoId', requirePerm('card.session.use'), async (c) => {
+    const out = await reports.deleteReportPhoto(pathParam(c), pathParam(c, 'photoId'), await actor(c), ip(c));
+    removeImageFile(ctx.dataDir, out.file, 'spa-session-media');
+    return c.json(out.report);
+  });
+
+  // Ảnh khách hàng: chỉ người xem được thẻ mới mở được. Tên file là uuid nên cache lâu được.
+  app.get('/session-media/:file', requirePerm('card.view'), async (c) => {
+    const f = readImageFile(ctx.dataDir, c.req.param('file') ?? '', 'spa-session-media');
+    if (!f) return c.json({ error: { code: 'not_found', message: 'Không có ảnh.' } }, 404);
+    return new Response(Buffer.from(f.bytes), { headers: { 'content-type': f.mime, 'cache-control': 'private, max-age=31536000, immutable' } });
   });
 
   // ---------------- Thẻ trả trước (ví khách) ----------------

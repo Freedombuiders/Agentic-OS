@@ -533,6 +533,43 @@ export interface SpaServiceConsumable {
   unit: string;
 }
 
+export interface SpaSessionMetric {
+  metric: string;
+  report_id: string;
+  score: number;
+  zone: string;
+}
+
+export interface SpaSessionPhoto {
+  created_at: Generated<string>;
+  created_by: string | null;
+  file: string;
+  height: number | null;
+  id: string;
+  kind: string;
+  mime: string;
+  report_id: string;
+  size_bytes: number;
+  sort: Generated<number>;
+  width: number | null;
+  zone: string | null;
+}
+
+export interface SpaSessionReport {
+  card_id: string;
+  created_at: Generated<string>;
+  created_by: string | null;
+  customer_id: string;
+  id: string;
+  note: string | null;
+  order_id: string;
+  scan_code: string | null;
+  scan_score: number | null;
+  scan_type: string | null;
+  updated_at: Generated<string>;
+  updated_by: string | null;
+}
+
 export interface SpaStaff {
   address: string | null;
   birthday: string | null;
@@ -688,6 +725,9 @@ export interface DB {
   spa_service: SpaService;
   spa_service_category: SpaServiceCategory;
   spa_service_consumable: SpaServiceConsumable;
+  spa_session_metric: SpaSessionMetric;
+  spa_session_photo: SpaSessionPhoto;
+  spa_session_report: SpaSessionReport;
   spa_staff: SpaStaff;
   spa_staff_login: SpaStaffLogin;
   spa_staff_note: SpaStaffNote;

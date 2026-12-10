@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import type { SpaCardDetail } from '@aios/shared'
+import type { SpaCardDetail, SpaCardUseResult } from '@aios/shared'
 import { spaCardI18n } from '@/i18n/spa-card'
 import { useExtendCard, useRevokeCard, useSpaStaff, useUseSession, useVoidSession } from './api'
 
@@ -34,10 +34,13 @@ export function SpaUseSessionDialog({
   card,
   open,
   onOpenChange,
+  onUsed,
 }: {
   card: SpaCardDetail
   open: boolean
   onOpenChange: (v: boolean) => void
+  /** Trừ buổi xong: màn chi tiết thẻ mở luôn báo cáo tình trạng của buổi vừa check-in. */
+  onUsed?: (r: SpaCardUseResult) => void
 }) {
   const t = spaCardI18n.useT()
   const staff = useSpaStaff()
@@ -65,7 +68,12 @@ export function SpaUseSessionDialog({
     if (!canSubmit) return
     mutation.mutate(
       { items: [{ card_item_id: itemId, staff_id: staffId.trim(), note: note.trim() || null }] },
-      { onSuccess: () => onOpenChange(false) },
+      {
+        onSuccess: (r) => {
+          onOpenChange(false)
+          onUsed?.(r)
+        },
+      },
     )
   }
 

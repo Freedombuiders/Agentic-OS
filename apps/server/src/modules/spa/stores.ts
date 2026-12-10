@@ -13,6 +13,7 @@ import { legacyImageStore, pgImageStore, type SpaImageStore } from './catalog/im
 import { legacyOrderStore, pgOrderStore, type SpaOrderStore } from './order/store.js';
 import { legacyFinanceStore, pgFinanceStore, type SpaFinanceStore } from './finance/store.js';
 import { legacyCardStore, pgCardStore, type SpaCardStore } from './card/store.js';
+import { legacyReportStore, pgReportStore, type SpaReportStore } from './card/report-store.js';
 import { legacyStockStore, pgStockStore, type SpaStockStore } from './stock/store.js';
 import { legacyAppointmentStore, pgAppointmentStore, type SpaAppointmentStore } from './appointment/store.js';
 import { legacyOpsStore, pgOpsStore, type SpaOpsStore } from './ops/store.js';
@@ -28,6 +29,8 @@ export interface SpaStores {
   orders: SpaOrderStore;
   finance: SpaFinanceStore;
   cards: SpaCardStore;
+  /** Báo cáo tình trạng da đầu theo từng buổi trừ thẻ. */
+  reports: SpaReportStore;
   stock: SpaStockStore;
   appointments: SpaAppointmentStore;
   /** Truy vấn tổng hợp cho agent tools / MCP / báo cáo. */
@@ -47,6 +50,7 @@ export function legacySpaStores(db: Database.Database): SpaStores {
     orders: legacyOrderStore(db),
     finance: legacyFinanceStore(db),
     cards: legacyCardStore(db),
+    reports: legacyReportStore(db),
     stock: legacyStockStore(db),
     appointments: legacyAppointmentStore(db),
     ops: legacyOpsStore(db),
@@ -65,6 +69,7 @@ export function pgSpaStores(pg: SpaPg): SpaStores {
     orders: pgOrderStore(pg),
     finance: pgFinanceStore(pg),
     cards: pgCardStore(pg),
+    reports: pgReportStore(pg),
     stock: pgStockStore(pg),
     appointments: pgAppointmentStore(pg),
     ops: pgOpsStore(pg),

@@ -10,3 +10,4 @@ export * from './stock.js';
 export * from './finance.js';
 export * from './team.js';
 export * from './bots.js';
+export * from './report.js';
