@@ -145,16 +145,29 @@ export function ConversationList({
           ) : null}
         </label>
         {nicks.list.length > 0 ? <NickFilter value={account} onChange={onAccountChange} nicks={nicks.list} /> : null}
+        {/* "Chưa đọc" ở hàng tìm kiếm: cột danh sách hẹp (19rem, còn hẹp hơn khi phóng to chữ) nên hàng tab dưới
+            phải dành trọn cho 3 tab, nếu không chữ tab bị bẻ hai dòng và nút này lệch hàng. */}
+        <button
+          type="button"
+          onClick={() => setUnread((v) => !v)}
+          aria-pressed={unread}
+          className={cn(
+            'h-8 shrink-0 rounded-[8px] border px-2 text-[12px] whitespace-nowrap transition-colors',
+            unread ? 'border-tint-border bg-tint text-tint-foreground' : 'bg-inner text-muted-foreground hover:bg-muted',
+          )}
+        >
+          {tr('list.unread')}
+        </button>
       </div>
-      <div className="flex items-center gap-1.5 border-b px-2.5 pb-2">
-        <div className="flex gap-0.5 rounded-[9px] border bg-muted p-[2px]">
+      <div className="border-b px-2.5 pb-2">
+        <div className="flex w-full gap-0.5 rounded-[9px] border bg-muted p-[2px]">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
               className={cn(
-                'h-[26px] rounded-[6px] px-2 text-[12px] font-medium transition-colors',
+                'h-[26px] min-w-0 flex-auto truncate rounded-[6px] px-1 text-[12px] font-medium whitespace-nowrap transition-colors',
                 tab === t.key ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -162,17 +175,6 @@ export function ConversationList({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setUnread((v) => !v)}
-          aria-pressed={unread}
-          className={cn(
-            'ml-auto h-[26px] rounded-full border px-2 text-[11.5px] transition-colors',
-            unread ? 'border-tint-border bg-tint text-tint-foreground' : 'text-muted-foreground hover:bg-muted',
-          )}
-        >
-          {tr('list.unread')}
-        </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {shown.length === 0 ? (
