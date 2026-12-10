@@ -29,6 +29,8 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MCP = /^\/api\/mcp(\/|$)/;
 /** Phần duy nhất nhân viên đăng nhập Google được gọi. */
 const SPA = /^\/api\/spa(\/|$)/;
+/** Webhook của dịch vụ ngoài (Pancake…): không có phiên, không có Origin; route tự kiểm mã bí mật trong đường dẫn. */
+const HOOKS = /^\/api\/hooks\//;
 
 export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;
@@ -133,7 +135,7 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Chống CSRF: yêu cầu ghi dưới /api/* (trừ /api/mcp, có luật riêng) phải đến từ chính trang AIOS. */
   const originCheck: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
-    if (!path.startsWith('/api/') || SAFE.has(c.req.method) || MCP.test(path)) return next();
+    if (!path.startsWith('/api/') || SAFE.has(c.req.method) || MCP.test(path) || HOOKS.test(path)) return next();
     const origin = c.req.header('origin');
     const local = c.get('localDirect') ?? isLocalDirect(c, full);
     let ok: boolean;
@@ -146,7 +148,7 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Xác định người gọi cho /api/* (bỏ /api/health, /api/auth/*, /api/mcp, GET /api/branding) rồi áp luật vai trò. */
   const guard: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
-    if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path)) return next();
+    if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path) || HOOKS.test(path)) return next();
     // Tên app hiện ở trang đăng nhập nên đọc không cần đăng nhập; đổi tên (PUT) vẫn qua cổng và chỉ quản trị.
     if (path === '/api/branding' && SAFE.has(c.req.method)) return next();
     const r = await resolve(c);

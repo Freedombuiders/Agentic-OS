@@ -7,6 +7,7 @@ import { useAccounts } from './care-api'
 import { CONNECTION, connectionLabel, nickName } from './nick-utils'
 import { NickAvatar } from './nick'
 import { ZaloLoginDialog } from './zalo-login-dialog'
+import { PlatformTag } from './pancake-pages'
 
 /** Account strip: compact single-line chips per Zalo account with connection state, count, quick filter, and Log in action. */
 export function AccountStrip({
@@ -45,6 +46,7 @@ export function AccountStrip({
             >
               <NickAvatar a={a} size={20} />
               <span className="max-w-[160px] truncate font-medium text-foreground">{nickName(a)}</span>
+              {a.channel === 'pancake' ? <PlatformTag platform={a.platform} /> : null}
               <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-muted-foreground">
                 <span className={`size-1.5 rounded-full ${st.dot}`} />
                 {connectionLabel(a.connection, locale)}

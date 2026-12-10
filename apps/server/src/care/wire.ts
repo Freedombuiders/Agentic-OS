@@ -6,6 +6,12 @@ import { catchUpBotTurns, scheduleBotTurn, type BotDeliver } from './bot.js';
 import { sendImagesInConversation, sendInConversation } from './outbox.js';
 
 const wired = new WeakSet<ServerContext>();
+const delivers = new WeakMap<ServerContext, BotDeliver>();
+
+/** Đường gửi của bot (qua ZaloManager; nick Pancake được ZaloManager chuyển sang kênh Pancake). Có sau wireCare. */
+export function careDeliver(ctx: ServerContext): BotDeliver | undefined {
+  return delivers.get(ctx);
+}
 
 /** Nối tin đến của Zalo vào hộp thư care. Gọi nhiều lần vẫn chỉ nối một lần. */
 export function wireCare(ctx: ServerContext): void {
@@ -17,6 +23,7 @@ export function wireCare(ctx: ServerContext): void {
     send: (id, text, requestId, attachment, extras) => sendInConversation(ctx, mgr, id, text, 'auto', requestId, attachment, extras),
     sendImages: (id, images, requestId) => sendImagesInConversation(ctx, mgr, id, images, 'auto', requestId),
   };
+  delivers.set(ctx, deliver);
   mgr.setMessageHandler((m) =>
     ingestMessage(ctx, m, {
       onCustomerMessage: (id) => scheduleBotTurn(ctx, id, deliver),

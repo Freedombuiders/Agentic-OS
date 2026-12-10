@@ -68,7 +68,7 @@ export const activeBroadcastIds = (): number[] => [...active.keys()];
 
 // ---------- CRUD ----------
 function validate(ctx: ServerContext, v: BroadcastInput): Fail | null {
-  if (!ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(v.accountId)) return fail(400, 'Không tìm thấy nick Zalo.');
+  if (!ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=? AND channel=\'zalo\'').get(v.accountId)) return fail(400, 'Không tìm thấy nick Zalo.');
   if (mediaList(ctx, v.mediaIds).length !== v.mediaIds.length) return fail(400, 'Có ảnh không còn tồn tại, hãy tải lại ảnh.');
   return null;
 }

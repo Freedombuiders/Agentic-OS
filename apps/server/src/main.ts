@@ -9,6 +9,7 @@ const { openDb } = await import('./db.js');
 
 const { ROOT } = await import('./env.js');
 const { zaloFeature } = await import('./zalo/feature.js');
+const { pancakeFeature } = await import('./pancake/feature.js');
 const { dreamFeature } = await import('./dream/feature.js');
 const { outreachFeature } = await import('./zalo-outreach/feature.js');
 const { marketingFeature } = await import('./marketing/feature.js');
@@ -62,6 +63,7 @@ features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
+features.push(pancakeFeature); // sau zaloFeature: cần wireCare để bot trả lời tin Pancake
 features.push(agentTasksFeature); // gửi lại việc bot đang xếp hàng khi GenBot giới hạn tốc độ
 for (const f of features) {
   try {

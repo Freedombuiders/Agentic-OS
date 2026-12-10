@@ -20,6 +20,10 @@ export const ZaloAccountSchema = z.object({
   dailyCap: z.number().int(),
   quietNow: z.boolean(),
   lastError: z.string().nullable(),
+  /** 'zalo' = nick Zalo cá nhân (zca-js); 'pancake' = một page Pancake (Facebook, Instagram, Zalo OA…). */
+  channel: z.enum(['zalo', 'pancake']).default('zalo'),
+  /** Kênh gốc của page Pancake (facebook, instagram, zalo_oa, zalo, tiktok…); null với nick Zalo. */
+  platform: z.string().nullable().default(null),
 });
 export type ZaloAccount = z.infer<typeof ZaloAccountSchema>;
 
@@ -42,3 +46,29 @@ export type ZaloSendCode = z.infer<typeof ZaloSendCodeSchema>;
 
 export const ZaloSettingsPatchSchema = z.object({ sendEnabled: z.boolean().optional(), label: z.string().trim().min(1).max(60).optional() });
 export type ZaloSettingsPatch = z.infer<typeof ZaloSettingsPatchSchema>;
+
+// ---------- Pancake ----------
+
+export const PancakePageSchema = z.object({
+  accountId: z.string(),
+  pageId: z.string(),
+  platform: z.string(),
+  label: z.string(),
+  /** URL dán vào Pancake › Cài đặt › Công cụ › Webhook. null khi chưa có địa chỉ công khai. */
+  webhookUrl: z.string().nullable(),
+  /** Đường dẫn webhook (để tự ghép khi chưa đặt địa chỉ công khai). */
+  webhookPath: z.string(),
+  backfillState: z.enum(['pending', 'running', 'done', 'error']),
+  lastWebhookAt: z.string().nullable(),
+  lastSweepAt: z.string().nullable(),
+  connectStatus: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+export type PancakePage = z.infer<typeof PancakePageSchema>;
+
+export const PancakePageCreateSchema = z.object({
+  pageId: z.string().trim().min(3).max(120).regex(/^[A-Za-z0-9_:.-]+$/, 'Mã page không hợp lệ.'),
+  token: z.string().trim().min(10).max(500),
+  label: z.string().trim().max(60).optional(),
+});
+export type PancakePageCreate = z.infer<typeof PancakePageCreateSchema>;
