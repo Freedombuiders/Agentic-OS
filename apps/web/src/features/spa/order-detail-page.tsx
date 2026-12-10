@@ -21,6 +21,7 @@ import {
   ConfirmWithReason, EmptyState, ErrorState, MethodSelect, MoneyBlock, MoneyRow,
   Panel, PrepaidCardSelect, SPA, Spinner, StatusBadge, TableSkeleton, useSpaErrorText,
 } from './order/parts'
+import { useScreenContext } from '@/features/jarvis/screen-context'
 
 export function SpaOrderDetailPage() {
   const t = spaOrderI18n.useT()
@@ -47,6 +48,8 @@ export function SpaOrderDetailPage() {
   const refund = useRefund(id)
   const reverse = useReversePayment(id)
   const cancel = useCancelOrder(id)
+  const od = order.data
+  useScreenContext([od && { kind: 'spa.order', id: od.id, label: od.code, facts: { status: od.status } }])
   const saveCommissions = useSaveCommissions(id)
 
   const o = order.data

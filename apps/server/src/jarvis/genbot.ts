@@ -4,7 +4,7 @@ import { DEFAULT_JARVIS_VOICE, type JarvisCall, type JarvisKeyState, type Jarvis
 import type { ServerContext } from '../context.js';
 import { GenbotLinkError, parseLooseJson } from '../genbot/bots.js';
 import { detectGenbotUi } from '../genbot/ui.js';
-import { applyJarvisBlock, soulIsCurrent } from './soul.js';
+import { applyCeoScreenBlock, applyJarvisBlock, ceoSoulIsCurrent, soulIsCurrent } from './soul.js';
 
 export interface JarvisGenbotDeps {
   fetch?: typeof fetch;
@@ -164,7 +164,7 @@ export async function jarvisStatus(ctx: ServerContext, deps: JarvisGenbotDeps = 
     bot: { id: savedJarvisBotId(ctx), name: null, exists: false, soulOk: false },
     live: { provider: 'openai', configured: false, voice: '', openaiKey: { configured: false, last4: null }, geminiKey: { configured: false, last4: null } },
     call: null,
-    ceo: { id: getSetting(ctx, JARVIS_CEO_SETTING), name: null },
+    ceo: { id: getSetting(ctx, JARVIS_CEO_SETTING), name: null, soulOk: false },
   };
   let ui: string;
   try {
@@ -188,7 +188,8 @@ export async function jarvisStatus(ctx: ServerContext, deps: JarvisGenbotDeps = 
       const bots = await listBots(deps, ui);
       const chosen = getSetting(ctx, JARVIS_CEO_SETTING);
       const ceo = (chosen && bots.find((b) => b.id === chosen)) || bots.find((b) => /\bceo\b/i.test(b.name)) || null;
-      out.ceo = { id: ceo?.id ?? null, name: ceo?.name ?? null };
+      const cs = ceo ? await readSoul(deps, ui, ceo.id) : null;
+      out.ceo = { id: ceo?.id ?? null, name: ceo?.name ?? null, soulOk: !!cs && ceoSoulIsCurrent(cs.soul) };
     }
     const { geminiVoice: _g, openaiVoice: _o, ...live } = liveFrom(await readConfig(deps, ui));
     out.live = live;
@@ -268,7 +269,17 @@ export async function setCeoBot(ctx: ServerContext, botId: string, deps: JarvisG
   const ui = await resolveUi(deps);
   if (!(await listBots(deps, ui)).some((b) => b.id === botId)) throw new GenbotLinkError('NOT_FOUND', 'GenBot không có bot này.', 404);
   setSetting(ctx, JARVIS_CEO_SETTING, botId);
+  await ensureCeoScreenBlock(deps, ui, botId);
   return jarvisStatus(ctx, deps);
+}
+
+/** Chèn/cập nhật khối dặn đọc màn hình vào SOUL bot CEO (chỉ khối aios:begin screen, phần chủ viết giữ nguyên). */
+async function ensureCeoScreenBlock(deps: JarvisGenbotDeps, ui: string, botId: string): Promise<void> {
+  const s = await readSoul(deps, ui, botId);
+  if (!s) throw new GenbotLinkError('GENBOT_ERROR', 'Không đọc được SOUL của bot CEO.', 502);
+  if (ceoSoulIsCurrent(s.soul)) return;
+  const r = await call(deps, `${ui}/api/bots/${encodeURIComponent(botId)}`, { method: 'PATCH', body: JSON.stringify({ soul: applyCeoScreenBlock(s.soul) }) });
+  if (!ok(r.status)) throw new GenbotLinkError('GENBOT_ERROR', errMsg(r.data) ?? 'GenBot không ghi được SOUL của bot CEO.', 502);
 }
 
 // ─── Gọi Jarvis bằng nút của AIOS (không qua khung chat GenBot) ───────────────

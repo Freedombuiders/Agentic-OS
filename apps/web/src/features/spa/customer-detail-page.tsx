@@ -35,6 +35,7 @@ import {
   spaMoney,
   spaMoneyShort,
 } from './customer/ui'
+import { useScreenContext } from '@/features/jarvis/screen-context'
 
 /** Thẻ và lịch hẹn đã ra cột phải, nên cột giữa chỉ còn 3 tab. */
 type TabId = 'journey' | 'medical' | 'notes'
@@ -50,6 +51,8 @@ export function SpaCustomerDetailPage() {
   const overview = useSpaCustomerOverview(id)
   const [tab, setTab] = useState<TabId>('journey')
   const [editOpen, setEditOpen] = useState(false)
+  const cust = overview.data?.customer
+  useScreenContext([cust && { kind: 'spa.customer', id: cust.id, label: `${cust.full_name} (${cust.code})` }])
 
   if (overview.isError) {
     const msg = overview.error instanceof Error ? overview.error.message : undefined

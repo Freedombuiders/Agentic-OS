@@ -26,6 +26,7 @@ import { useSpaCardReports } from './card/report-api'
 import { SpaSessionReportDialog } from './card/report-dialog'
 import { SpaReportProgress } from './card/report-progress'
 import { spaReportI18n } from '@/i18n/spa-report'
+import { useScreenContext } from '@/features/jarvis/screen-context'
 
 export function SpaCardDetailPage() {
   const t = spaCardI18n.useT()
@@ -39,6 +40,8 @@ export function SpaCardDetailPage() {
   const [reportVisit, setReportVisit] = useState<{ orderId: string; seq: number | null } | null>(null)
   const tr = spaReportI18n.useT()
   const reports = useSpaCardReports(id)
+  const cd = detail.data
+  useScreenContext([cd && { kind: 'spa.card', id: cd.id, label: `${cd.code}${cd.customer_name ? ` · ${cd.customer_name}` : ''}` }])
 
   const back = (
     <Button asChild size="sm" variant="ghost">

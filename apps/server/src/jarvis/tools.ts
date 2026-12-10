@@ -5,7 +5,7 @@ import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
 import { AgentTaskError, dispatchAgentTask } from '../agent-tasks/service.js';
 import { buildBrief, careDetail, contentDetail, salesDetail, tasksDetail } from './brief.js';
-import { emitJarvis, getScreen, jarvisSubscriberCount } from './events.js';
+import { emitJarvis, jarvisSubscriberCount, requestScreen } from './events.js';
 
 type Run<A> = (ctx: ServerContext, a: A) => unknown | Promise<unknown>;
 
@@ -83,10 +83,23 @@ export const JARVIS_TOOLS: Tool[] = [
       const delivered = jarvisSubscriberCount();
       return { opened: page.label, path: page.path, delivered, spoken: delivered ? `Đã mở ${page.label}.` : NO_TAB, ...(delivered ? {} : { note: NO_TAB }) };
     }, (r) => `Mở ${(r as { opened: string }).opened}`),
-  mk('ui_read_screen', 'Đọc màn hình', 'Đọc trang AIOS anh đang xem (tiêu đề và chữ đang hiện). Gọi khi anh hỏi "cái này là gì", "trên màn hình có gì", "đọc giúp anh".',
+  mk('ui_read_screen', 'Đọc màn hình',
+    'Đọc trang AIOS anh đang mở trên trình duyệt: đường dẫn, tiêu đề, chữ đang hiện và `entities` (khách, đơn, thẻ… kèm id). ' +
+      'Gọi TRƯỚC KHI trả lời mỗi khi câu hỏi chỉ vào thứ anh đang xem mà không nêu tên: "cái này", "ở đây", "trang này", "khách này", ' +
+      '"đơn này", "số này là gì", "trên màn hình có gì", "sao lại thế này". Đọc ngay lúc gọi nên luôn là màn hình mới nhất. ' +
+      'Dùng id trong `entities` khi gọi tiếp công cụ khác; không đoán id từ chữ.',
     z.object({}),
-    () => {
-      const s = getScreen();
-      return s ? { path: s.path, title: s.title, text: s.text, at: s.at } : { spoken: 'Chưa có tab AIOS nào báo màn hình. Anh mở AIOS trên trình duyệt rồi hỏi lại.' };
+    async () => {
+      const { screen: s, fresh } = await requestScreen();
+      if (!s) return { spoken: 'Chưa có tab AIOS nào báo màn hình. Anh mở AIOS trên trình duyệt rồi hỏi lại.' };
+      return {
+        path: s.path,
+        title: s.title,
+        entities: s.entities,
+        text: s.text,
+        at: s.at,
+        fresh,
+        ...(fresh ? {} : { note: 'Không tab nào đang hiện trả lời kịp; đây là màn hình báo gần nhất, có thể đã cũ.' }),
+      };
     }, (r) => ((r as { title?: string }).title ? `Đọc "${(r as { title: string }).title}"` : 'Chưa có màn hình')),
 ];
