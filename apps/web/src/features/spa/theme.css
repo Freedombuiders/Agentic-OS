@@ -1,8 +1,12 @@
 /* Lenxy SMP — token lấy từ nhận diện thương hiệu lenxysmp.com (nhấn vàng kim).
-   Bọc trong .spa-theme để không ảnh hưởng phần còn lại của AIOS.
+   Hai tầng:
+   1. `.spa-theme` (biến --spa-*): nội dung trang spa và các Sheet/Dialog của spa.
+   2. `:root[data-module='spa']`: khi đang ở /spa (app-layout gắn thuộc tính lên <html>), khung ngoài
+      của AIOS (sidebar, header, popover, bảng lệnh ⌘K) đổi token shadcn sang cùng bảng màu, để khung
+      ngoài và nội dung là một giao diện. Rời /spa thì thuộc tính bị gỡ, AIOS trở về tông tím.
    Hai chế độ đi theo nút Light/Dark ở header AIOS (lib/theme.ts gắn lớp `dark` lên <html>):
    - mặc định (sáng): nền kem ấm, chữ nâu đậm; vàng kim tối lại để chữ vàng đọc được trên nền sáng.
-   - `.dark .spa-theme`: bảng màu tối gốc (nền đen ấm #0B0A0C, nhấn #FEB152).
+   - `.dark`: bảng màu tối gốc (nền đen ấm #0B0A0C, nhấn #FEB152).
    Mọi cặp chữ/nền đã kiểm WCAG AA (chữ ≥ 4.5:1 trên bg, surface, surface-2). */
 .spa-theme {
   --spa-bg: #F7F3EC;
@@ -53,3 +57,95 @@
   --spa-hover: rgba(255, 255, 255, 0.05);
 }
 .spa-theme .spa-num { font-variant-numeric: tabular-nums; }
+/* Trang spa nằm trong khung AIOS: để lộ nền của khung (--page-bg bên dưới) thay vì tự tô một nền
+   khác, nên header và nội dung liền một mặt nền. Sheet/Dialog của spa vẫn giữ nền riêng. */
+.spa-theme.spa-page { background: transparent; }
+
+/* ── Khung ngoài khi đang ở module spa ─────────────────────────────────────────────── */
+:root[data-module='spa'] {
+  /* Một lớp ánh sáng ấm rất nhạt ở góc trên — motif của brand, dùng đúng một lần (06-ui-screens §1). */
+  --page-bg: radial-gradient(900px 480px at 85% -10%, rgb(254 177 82 / 0.16) 0%, rgb(254 177 82 / 0) 70%), #F7F3EC;
+  --background: #F7F3EC;
+  --foreground: #1F1A14;
+  --card: #FFFFFF;
+  --card-foreground: #1F1A14;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1A14;
+  --primary: #FEB152;
+  --primary-foreground: #1A1206;
+  --secondary: #F2ECE2;
+  --secondary-foreground: #1F1A14;
+  --muted: #F2ECE2;
+  --muted-foreground: #685E52;
+  --accent: #F4EDE2;
+  --accent-foreground: #1F1A14;
+  --border: #E7DED1;
+  --input: #DDD2C2;
+  --ring: #E0A040;
+  --sidebar: #FCFAF6;
+  --sidebar-foreground: #4A4137;
+  --sidebar-primary: #FEB152;
+  --sidebar-primary-foreground: #1A1206;
+  --sidebar-accent: #F4EEE5;
+  --sidebar-accent-foreground: #1F1A14;
+  /* Mục menu đang mở là một trong 4 chỗ được dùng vàng kim. Chữ #6E4A06 trên #FCEBCF ≈ 6,8:1. */
+  --sidebar-active: #FCEBCF;
+  --sidebar-active-foreground: #6E4A06;
+  --sidebar-active-border: #F0CD8E;
+  --sidebar-border: #EAE2D6;
+  --sidebar-ring: #E0A040;
+  --nav-accent: #8A5700;
+  --tint: #FCEFD9;
+  --tint-foreground: #7D5C1C;
+  --tint-border: #F0D3A0;
+  --inner: #FAF7F2;
+  --wire: #D9B67A;
+  --ink-tile: #1F1A14;
+  --topbar: rgb(255 252 247 / 0.6);
+  --nav-active-shadow: 0 1px 2px rgb(31 26 20 / 0.06), 0 0 0 1px #EFE7DA;
+  /* Ô logo: đen ấm chữ vàng, đúng cặp màu của lenxysmp.com. */
+  --brand-tile: linear-gradient(135deg, #2B231A, #15110D);
+  --brand-tile-foreground: #FEB152;
+}
+:root.dark[data-module='spa'] {
+  --page-bg: radial-gradient(900px 480px at 85% -10%, rgb(254 177 82 / 0.09) 0%, rgb(254 177 82 / 0) 70%), #0B0A0C;
+  --background: #0B0A0C;
+  --foreground: #FAEFE0;
+  --card: #121014;
+  --card-foreground: #FAEFE0;
+  --popover: #17151A;
+  --popover-foreground: #FAEFE0;
+  --primary: #FEB152;
+  --primary-foreground: #1A1206;
+  --secondary: #17151A;
+  --secondary-foreground: #FAEFE0;
+  --muted: #17151A;
+  --muted-foreground: #968C81;
+  --accent: #211D1F;
+  --accent-foreground: #FAEFE0;
+  --border: #241F1D;
+  --input: #2E2825;
+  --ring: #FEB152;
+  --sidebar: #0E0D10;
+  --sidebar-foreground: #D6D0C6;
+  --sidebar-primary: #FEB152;
+  --sidebar-primary-foreground: #1A1206;
+  --sidebar-accent: #1A1719;
+  --sidebar-accent-foreground: #FAEFE0;
+  --sidebar-active: #2A2115;
+  --sidebar-active-foreground: #FEC77F;
+  --sidebar-active-border: #5C4522;
+  --sidebar-border: #1E1A1C;
+  --sidebar-ring: #FEB152;
+  --nav-accent: #FEB152;
+  --tint: #2A2115;
+  --tint-foreground: #FEB152;
+  --tint-border: #5C4522;
+  --inner: #17151A;
+  --wire: #8A6A35;
+  --ink-tile: #241F1D;
+  --topbar: rgb(11 10 12 / 0.6);
+  --nav-active-shadow: 0 0 0 1px #2E2825;
+  --brand-tile: linear-gradient(135deg, #FEB152, #BF953F);
+  --brand-tile-foreground: #1A1206;
+}

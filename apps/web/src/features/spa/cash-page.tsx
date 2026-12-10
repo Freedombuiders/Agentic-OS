@@ -9,6 +9,7 @@ import { SpaShell } from './spa-shell'
 import { SpaButton, SpaEmptyBlock, SpaErrorBlock, SpaPanel, SpaRange, SpaTableSkeleton, dmy, monthStart, spaFieldClass, todayIso, vnd } from './finance/parts'
 import { useSpaCash } from './finance/api'
 import { SpaCashForm } from './finance/cash-form'
+import { cn } from '@/lib/utils'
 
 const th = 'px-3 py-2 text-left text-xs font-medium'
 const td = 'px-3 py-2 text-sm'
@@ -95,7 +96,7 @@ export function SpaCashPage() {
 
       {/* Bộ lọc phụ nằm trong phần mở rộng để thanh lọc chính chỉ còn chiều tiền. */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <select className={`${spaFieldClass} w-44`} value={kind} onChange={(e) => setKind(e.target.value as '' | SpaCashKind)} aria-label={t('cash.filter.kind')}>
+        <select className={cn(spaFieldClass, 'w-44')} value={kind} onChange={(e) => setKind(e.target.value as '' | SpaCashKind)} aria-label={t('cash.filter.kind')}>
           <option value="">{t('cash.filter.all')}</option>
           <option value="thu">{t('cash.filter.thu')}</option>
           <option value="chi">{t('cash.filter.chi')}</option>
@@ -114,19 +115,19 @@ export function SpaCashPage() {
 
       {moreOpen ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select className={`${spaFieldClass} w-44`} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={t('cash.filter.category')}>
+          <select className={cn(spaFieldClass, 'w-44')} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={t('cash.filter.category')}>
             <option value="">{t('cash.filter.allCategories')}</option>
             {(data?.categories ?? []).map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
-          <select className={`${spaFieldClass} w-44`} value={method} onChange={(e) => setMethod(e.target.value)} aria-label={t('cash.filter.method')}>
+          <select className={cn(spaFieldClass, 'w-44')} value={method} onChange={(e) => setMethod(e.target.value)} aria-label={t('cash.filter.method')}>
             <option value="">{t('cash.filter.allMethods')}</option>
             {Object.keys(data?.by_method ?? {}).map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
           </select>
-          <input className={`${spaFieldClass} w-56`} placeholder={t('cash.filter.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('cash.filter.search')} />
+          <input className={cn(spaFieldClass, 'w-56')} placeholder={t('cash.filter.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('cash.filter.search')} />
         </div>
       ) : null}
 

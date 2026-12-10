@@ -20,7 +20,7 @@ import {
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { NAV, type NavBadge } from '@/app/nav'
+import { NAV, findNavEntry, type NavBadge } from '@/app/nav'
 import { useSystemSummary } from '@/lib/system-summary'
 import { openCommandPalette } from '@/components/command-palette'
 import { shellI18n } from '@/i18n/shell'
@@ -72,8 +72,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const role = useRole()
   const t = shellI18n.useT()
   const appName = useAppName()
-  const isActive = (to: string, children?: { to: string }[]) =>
-    to === '/' ? pathname === '/' : pathname.startsWith(to) || !!children?.some((c) => c.to.split('?')[0] === pathname)
+  // Mỗi đường dẫn chỉ thuộc về MỘT mục menu (khớp đúng, rồi mục con, rồi tiền tố dài nhất — cùng luật với
+  // tiêu đề ở header). Khớp tiền tố trần làm /spa (Tổng quan) sáng cùng /spa/cash (Thu chi).
+  const activeTo = findNavEntry(pathname)?.item.to
+  const isActive = (to: string) => to === activeTo
   // Mục con dạng /x?tab=y: khớp đúng tham số tab (không có tab = mục đầu tiên).
   const subActive = (to: string) => {
     const [p, q = ''] = to.split('?')
@@ -102,7 +104,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
               <NavLink to="/">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-violet-500 to-violet-700 text-[13px] font-extrabold tracking-tight text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)]">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-tile text-[13px] font-extrabold tracking-tight text-brand-tile-foreground shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)]">
                   {appInitials(appName)}
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
@@ -166,7 +168,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                 <SidebarGroupContent className="mt-0.5">
                   <SidebarMenu className="gap-px">
                     {group.items.map((item) => {
-                      const active = isActive(item.to, item.children)
+                      const active = isActive(item.to)
                       const expanded = open[item.to] ?? active
                       const hasActiveChild = !!item.children?.some((sub) => subActive(sub.to))
                       const strongParentActive = active && (!hasActiveChild || !expanded || iconOnly)
@@ -182,16 +184,16 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                             className={cn(
                               'relative h-[34px] px-2.5 font-medium text-sidebar-foreground transition-colors [&_svg]:opacity-75',
                               strongParentActive &&
-                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-nav-accent [&_svg]:opacity-100',
                               softParentActive &&
-                                'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                                'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-nav-accent [&_svg]:opacity-100',
                             )}
                           >
                             <Link to={item.to} aria-current={active && !hasActiveChild ? 'page' : undefined}>
                               {strongParentActive && (
                                 <span
                                   aria-hidden
-                                  className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400 group-data-[collapsible=icon]:hidden"
+                                  className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-nav-accent group-data-[collapsible=icon]:hidden"
                                 />
                               )}
                               <item.icon />
@@ -233,7 +235,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                                         {isSubActive && (
                                           <span
                                             aria-hidden
-                                            className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400"
+                                            className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-nav-accent"
                                           />
                                         )}
                                         <span>{t(sub.titleKey)}</span>

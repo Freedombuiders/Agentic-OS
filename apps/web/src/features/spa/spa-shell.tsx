@@ -18,7 +18,7 @@ import './theme.css'
  */
 export function SpaShell({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="spa-theme min-h-0 flex-1 overflow-y-auto overscroll-contain" role="region" aria-label={title}>
+    <div className="spa-theme spa-page min-h-0 flex-1 overflow-y-auto overscroll-contain" role="region" aria-label={title}>
       <div className="p-5">
         <SpaQuickBar />
         {children}

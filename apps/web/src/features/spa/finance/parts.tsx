@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { getLocale, intlLocale } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
+import { cn } from '@/lib/utils'
 
 // ---------- định dạng ----------
 
@@ -177,11 +178,11 @@ export function SpaRange({ from, to, onChange }: { from: string; to: string; onC
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-1 text-xs" style={{ color: 'var(--spa-fg-muted)' }}>
         {t('common.from')}
-        <input type="date" className={`${spaFieldClass} w-36`} value={from} max={to} onChange={(e) => onChange(e.target.value, to)} />
+        <input type="date" className={cn(spaFieldClass, 'w-36')} value={from} max={to} onChange={(e) => onChange(e.target.value, to)} />
       </label>
       <label className="flex items-center gap-1 text-xs" style={{ color: 'var(--spa-fg-muted)' }}>
         {t('common.to')}
-        <input type="date" className={`${spaFieldClass} w-36`} value={to} min={from} onChange={(e) => onChange(from, e.target.value)} />
+        <input type="date" className={cn(spaFieldClass, 'w-36')} value={to} min={from} onChange={(e) => onChange(from, e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-1">
         {presets.map(([label, fn]) => (
