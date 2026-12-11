@@ -42,6 +42,8 @@ describe('chép bảng lõi từ SQLite sang Postgres', () => {
     db.prepare("INSERT INTO settings (key, value) VALUES ('mcp.token', 'abc'), ('dài', ?)").run('x'.repeat(5000));
     db.prepare("INSERT INTO auth_passcodes (id, name, role, code_hash, enabled, created_at, updated_at, last_used_at) VALUES (7, 'Lan', 'member', 'h7', 1, 1, 2, NULL), (9, 'Minh', 'admin', 'h9', 0, 3, 4, 5)").run();
     db.prepare("INSERT INTO auth_sessions (id, token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id) VALUES (3, 't3', 'person', NULL, 'Lan', 'member', '', 1, 1, 99, 1, NULL, NULL, 'passcode', 7)").run();
+    db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4, max_runs_day, created_at, paused) VALUES ('b1', 'Bot A', 'cskh', 'g1', 'http://x', 'v1:k', 'abcd', 50, '2026-01-02 03:04:05', 1)").run();
+    db.prepare("INSERT INTO bot_runs (id, bot_id, at, day, ok, error, chars) VALUES (41, 'b1', '2026-01-02 03:04:05', '2026-01-02', 1, NULL, 9), (42, 'b1', '2026-01-02 03:05:05', '2026-01-02', 0, 'lỗi', 0)").run();
     return db;
   };
 
@@ -54,7 +56,15 @@ describe('chép bảng lõi từ SQLite sang Postgres', () => {
       ['auth_passcodes', 'imported', 2],
       ['auth_sessions', 'imported', 1],
       ['auth_pending', 'imported', 0],
+      ['connections', 'imported', 0],
+      ['connection_calls', 'imported', 0],
+      ['bots', 'imported', 1],
+      ['bot_runs', 'imported', 2],
     ]);
+    const bots = await pg.selectFrom('bots').selectAll().execute();
+    expect(bots.map((b) => [b.id, b.paused, b.max_runs_day, b.created_at])).toEqual([['b1', 1, 50, '2026-01-02 03:04:05']]);
+    const nextRun = await pg.insertInto('bot_runs').values({ bot_id: 'b1', at: 'x', day: 'y', ok: 1, error: null }).returning('id').executeTakeFirstOrThrow();
+    expect(nextRun.id).toBe(43);
     const pcs = await pg.selectFrom('auth_passcodes').selectAll().orderBy('id').execute();
     expect(pcs.map((p) => [p.id, p.name, p.enabled, p.last_used_at])).toEqual([[7, 'Lan', true, null], [9, 'Minh', false, 5]]);
     expect((await importCoreFromSqlite(sqlite, pg)).every((r) => r.status === 'already')).toBe(true);

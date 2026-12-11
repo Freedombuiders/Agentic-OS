@@ -5,6 +5,7 @@ import type { ServerContext } from '../context.js';
 import { call, fetchBots, GenbotLinkError, linkGenbotBot, resolveUi, type GenbotDeps } from '../genbot/bots.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { settingsOf } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 export const BMC_BOT_SETTING = 'business.bmc_bot_id';
 const BOT_NAME = 'business-model';
@@ -42,7 +43,7 @@ const EMPTY: BmcBot = { botId: null, genbotBotId: null, botName: null, actsAsOwn
 
 export async function getBmcBot(ctx: ServerContext, deps: BotDeps = {}): Promise<BmcBot> {
   const id = getBmcBotId(ctx);
-  const row = id ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) : undefined;
+  const row = id ? (botById(ctx.db, id) as BotRef | undefined) : undefined;
   if (!row) return EMPTY;
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActs(row.bot_id, deps) };
 }
@@ -53,7 +54,7 @@ export async function setBmcBot(ctx: ServerContext, botId: string | null, deps: 
     void settingsOf(ctx.db).set(BMC_BOT_SETTING, null);
     return EMPTY;
   }
-  const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
+  const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new GenbotLinkError('NOT_FOUND', 'Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(BMC_BOT_SETTING, row.id);
   let acts: boolean | null = null;
@@ -102,7 +103,7 @@ Phương pháp: Business Model Canvas của Strategyzer (9 khối: phân khúc k
 export async function ensureBmcBot(ctx: ServerContext, deps: GenbotDeps = {}): Promise<BmcBot> {
   const u = await resolveUi(deps);
   const current = getBmcBotId(ctx);
-  const linked = current ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(current) as BotRef | undefined) : undefined;
+  const linked = current ? (botById(ctx.db, current) as BotRef | undefined) : undefined;
   const bots = await fetchBots(deps, u);
   let genbotId = linked && bots.some((b) => b.id === linked.bot_id) ? linked.bot_id : bots.find((b) => b.name.toLowerCase() === BOT_NAME)?.id ?? null;
 

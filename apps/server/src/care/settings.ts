@@ -1,6 +1,7 @@
 import type { ServerContext } from '../context.js';
 import { CareRulesSchema, DEFAULT_CARE_RULES, type CareRules } from '@aios/shared';
 import { settingsOf, settingRow } from '../pg/settings.js';
+import { listBots, usableBot } from '../bots/store.js';
 
 export interface CareSettings extends CareRules {
   aiEnabled: boolean;
@@ -69,15 +70,14 @@ export function setBotStatus(ctx: ServerContext, missing: boolean, message: stri
 export function getBotStatus(ctx: ServerContext): { missing: boolean; message: string | null } {
   // Kiểm trực tiếp: có bot dùng được (chưa tạm dừng, có khoá) là vai trò CSKH hoặc được ghép cho nick/hội thoại thì không thiếu.
   // Trạng thái lưu ở care.bot_status chỉ dùng để giữ câu báo lỗi của lượt gần nhất khi thật sự chưa có bot nào.
-  const usable = ctx.db
-    .prepare(
-      `SELECT 1 FROM bots b WHERE b.paused = 0 AND b.key_cipher IS NOT NULL AND (
-         b.role = 'cskh'
-         OR b.id IN (SELECT dm_bot_id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments)
-         OR b.id IN (SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL)
-       ) LIMIT 1`,
-    )
-    .get();
+  const bots = listBots(ctx.db).filter(usableBot);
+  const assigned = () =>
+    new Set(
+      (ctx.db
+        .prepare('SELECT dm_bot_id id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments UNION SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL')
+        .all() as { id: string | null }[]).map((r) => r.id),
+    );
+  const usable = bots.some((b) => b.role === 'cskh') || (bots.length > 0 && bots.some((b) => assigned().has(b.id)));
   if (usable) return { missing: false, message: null };
   const r = settingRow(ctx.db, 'care.bot_status');
   try { if (r) { const st = JSON.parse(r.value) as { missing: boolean; message: string | null }; if (st.missing) return st; } } catch { /* bỏ */ }

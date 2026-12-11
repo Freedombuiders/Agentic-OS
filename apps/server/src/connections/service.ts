@@ -147,7 +147,7 @@ export class ConnectionsService {
       cls: classOf(tpl, t), allowed: this.store.isListed(r, t) && !this.isDirectPublish(r, t), blocked: blocked.has(t.name), viaBrand: this.isDirectPublish(r, t),
     }));
   }
-  calls(id: string): ConnectionCall[] {
+  calls(id: string): Promise<ConnectionCall[]> {
     this.need(id);
     return this.store.calls(id, 100);
   }

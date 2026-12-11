@@ -7,6 +7,7 @@ import { TOOLS } from '../mcp/tools.js';
 import { dispatchFormats } from './discover.js';
 import { dispatchIdeas, type KaneDeps } from './jobs.js';
 import { kaneRoutes } from './routes.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -22,8 +23,7 @@ function mockFetch(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 function addBot(id: string, role = 'noi-dung', opts: { paused?: number } = {}) {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('khoa-test'), 'test', 500, opts.paused ?? 0);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('khoa-test'), key_last4: 'test', max_runs_day: 500, paused: opts.paused ?? 0 });
 }
 function addVideos() {
   kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();

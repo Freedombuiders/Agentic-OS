@@ -12,6 +12,7 @@ import {
   saveThumbnailUpload, setThumbnailRunner, startThumbnailImage, uploadFile, waitThumbnailImage,
 } from './service.js';
 import { settingsOf } from '../pg/settings.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -23,7 +24,7 @@ let tmp: string;
 function setup() {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aios-thumb-'));
   const ctx = { db: openDb(':memory:'), dataDir: tmp, log: () => {} };
-  ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','thumbnail','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('k-1234'));
+  addBotRow(ctx.db, { id: 'b1', name: 'thumbnail', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k-1234') });
   ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('youtube:UC1','youtube','@kenh','Kênh Gốc','https://youtube.com/@kenh')").run();
   ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, posted_at, views, likes, comments, captured_at, ratio, thumbnail) VALUES ('youtube:v1','youtube:UC1','Video hay','https://youtube.com/watch?v=v1',1700000000000,50000,1000,50,1700000000000,8.5,'https://i.ytimg.com/vi/v1/hq.jpg')").run();
   void settingsOf(ctx.db).set(THUMBNAIL_BOT_SETTING, 'b1');

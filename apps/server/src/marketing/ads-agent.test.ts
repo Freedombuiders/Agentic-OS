@@ -9,6 +9,7 @@ import { TOOLS } from '../mcp/tools.js';
 import { getMarketingService } from './service.js';
 import { marketingRoutes } from './routes.js';
 import { pickResult, currencyOffset } from './ads-composio.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const KEY = 'ak_secretKEY1234';
 const cipher = createCipher('k');
@@ -293,7 +294,7 @@ describe('MCP ads_propose / ads_overview', () => {
 describe('route và agent bot', () => {
   it('GET accounts, PATCH agent, actions, decision, review', async () => {
     const s = await ready();
-    s.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','Bot Ads','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('k1'));
+    addBotRow(s.db, { id: 'b1', name: 'Bot Ads', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k1') });
     const app = new Hono();
     app.route('/api/marketing', marketingRoutes(s.ctx));
     // marketingRoutes dùng getMarketingService(ctx) -> dùng instance của ctx; dựng lại bằng svc đã đăng ký
@@ -315,7 +316,7 @@ describe('route và agent bot', () => {
 
   it('chọn bot, giao việc xem quảng cáo, mỗi ngày một lần', async () => {
     const s = await ready('approve');
-    s.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','Bot Ads','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('k1'));
+    addBotRow(s.db, { id: 'b1', name: 'Bot Ads', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k1') });
     await expect(s.svc.actions.patchAgent('act_1', { botId: 'nope' })).rejects.toThrow('Không thấy bot');
     await s.svc.actions.patchAgent('act_1', { botId: 'b1', mode: 'auto', maxStepPct: 10 });
     expect(s.svc.ads.fullAccount('act_1').agent).toMatchObject({ botId: 'b1', botName: 'Bot Ads', mode: 'auto', maxStepPct: 10 });

@@ -6,6 +6,7 @@ import { runBotById, runBotForRole, type BotRunResult } from '../bots/service.js
 import { getKaneSettings } from '../kane/store.js';
 import { DreamError } from './service.js';
 import { settingsOf } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 const KEY = 'dream.bot_id';
 
@@ -19,7 +20,7 @@ export function setDreamBotId(ctx: ServerContext, id: string | null): string | n
     void settingsOf(ctx.db).set(KEY, null);
     return null;
   }
-  if (!ctx.db.prepare('SELECT 1 FROM bots WHERE id=?').get(id)) throw new DreamError('Không thấy bot này. Chọn lại bot GenBot.', 404);
+  if (!botById(ctx.db, id)) throw new DreamError('Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(KEY, id);
   return id;
 }
@@ -32,6 +33,6 @@ export async function runDreamBot(ctx: ServerContext, input: { system: string; p
   const r = await runBotForRole(ctx, 'noi-dung', input);
   if (r.ok || r.code !== 'NO_BOT') return r;
   const strategist = getKaneSettings(ctx).bots.strategist;
-  if (strategist && ctx.db.prepare('SELECT 1 FROM bots WHERE id=?').get(strategist)) return runBotById(ctx, strategist, input);
+  if (strategist && botById(ctx.db, strategist)) return runBotById(ctx, strategist, input);
   return { ...r, error: NO_DREAM_BOT };
 }

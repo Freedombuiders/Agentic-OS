@@ -11,6 +11,7 @@ import { loadFolders } from './folders.js';
 import { backlinks, search } from './index.js';
 import { forget, indexText, memoryFolder, overview, remember, searchMemory } from './memory.js';
 import { readNote, writeNote, type Principal } from './notes.js';
+import { findBot } from '../bots/store.js';
 
 // Cùng dạng với helper `tool` trong mcp/tools.ts (khai báo lại để không import vòng).
 const tool = <S extends z.ZodType>(name: string, description: string, schema: S, run: (ctx: ServerContext, args: z.infer<S>) => unknown | Promise<unknown>): Tool =>
@@ -28,7 +29,8 @@ interface BotRef {
 function resolveBot(ctx: ServerContext, name: string | undefined): BotRef | null {
   const n = name?.trim();
   if (!n) return null;
-  return (ctx.db.prepare('SELECT id, name FROM bots WHERE lower(name) = lower(?) OR lower(bot_id) = lower(?) OR id = ? ORDER BY created_at, rowid LIMIT 1').get(n, n, n) as BotRef | undefined) ?? null;
+  const b = findBot(ctx.db, n);
+  return b ? { id: b.id, name: b.name } : null;
 }
 const botBy = (bot: string | undefined): string => `bot:${bot?.trim() || 'không rõ'}`;
 

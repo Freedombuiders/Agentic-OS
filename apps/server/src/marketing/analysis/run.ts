@@ -10,6 +10,7 @@ import { runChecks, verdictOf } from './checks.js';
 import { buildPrompt, validateItem, type PromptPost } from './prompt.js';
 import { loadTaxonomy, type Taxonomy } from './taxonomy.js';
 import { TAG_V, induceTopics, listTopics, needsInduction } from './topics.js';
+import { firstUsableBot } from '../../bots/store.js';
 
 export const BATCH = 5;
 export const RECENT_DAYS = 90;
@@ -80,8 +81,7 @@ export const defaultRunBot = (ctx: ServerContext): RunBot => async (input) => {
 
 /** Có bot dùng được cho phân tích: vai Nội dung hoặc bot Chiến lược. */
 export function contentBotAvailable(ctx: ServerContext): boolean {
-  const n = ctx.db.prepare("SELECT COUNT(*) n FROM bots WHERE role = 'noi-dung' AND paused = 0 AND key_cipher IS NOT NULL").get() as { n: number };
-  return n.n > 0 || 'id' in resolveBot(ctx, 'strategist');
+  return !!firstUsableBot(ctx.db, 'noi-dung') || 'id' in resolveBot(ctx, 'strategist');
 }
 
 export class Analyzer {

@@ -8,6 +8,7 @@ import type { ServerContext } from '../context.js';
 import { normalize } from '../zalo/manager.js';
 import type { NormalizedMessage } from '../zalo/types.js';
 import { createCipher } from '../crypto.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const m = vi.hoisted(() => ({ role: vi.fn(), byId: vi.fn() }));
 vi.mock('../bots/service.js', async (orig) => {
@@ -27,8 +28,7 @@ let seq = 0;
 
 function bot(id: string, o: { paused?: number; role?: string } = {}) {
   const c = createCipher('k');
-  ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, o.role ?? 'cskh', `g-${id}`, 'http://127.0.0.1:8800', c.encrypt('secret-key-abcd'), 'abcd', 50, o.paused ?? 0);
+  addBotRow(ctx.db, { id: id, name: `Bot ${id}`, role: o.role ?? 'cskh', bot_id: `g-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: c.encrypt('secret-key-abcd'), key_last4: 'abcd', max_runs_day: 50, paused: o.paused ?? 0 });
 }
 function msg(o: Partial<NormalizedMessage> & { kind?: 'dm' | 'group' } = {}): NormalizedMessage {
   seq++;

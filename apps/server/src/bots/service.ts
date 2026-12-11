@@ -6,6 +6,7 @@ import { createCipher, type Cipher } from '../crypto.js';
 import { MAX_MESSAGE_CHARS, sendToBot } from '../genbot/client.js';
 import { brainBlockForBot } from '../brain/context.js';
 import { settingRow } from '../pg/settings.js';
+import { countRunsOnDay, recordBotRun, listBots, botById } from './store.js';
 
 export type BotRunResult =
   | { ok: true; text: string; botName: string; /** bots.id đã chạy */ botDbId?: string; /** luồng GenBot của lượt này */ thread?: string; /** số ký tự đã gửi */ chars?: number; /** luồng cũ không dùng được, đã mở luồng mới */ threadReset?: boolean }
@@ -40,12 +41,11 @@ export function getDefaultBaseUrl(ctx: ServerContext): string {
   return row?.value || process.env.GENBOT_BASE_URL || DEFAULT_BASE_URL;
 }
 
-export function runsToday(ctx: ServerContext, id: string, now: Date): number {
-  const r = ctx.db.prepare('SELECT COUNT(*) AS n FROM bot_runs WHERE bot_id = ? AND day = ?').get(id, localDay(now)) as { n: number };
-  return r.n;
+export function runsToday(ctx: ServerContext, id: string, now: Date): Promise<number> {
+  return countRunsOnDay(ctx.db, id, localDay(now));
 }
 
-export function toBot(ctx: ServerContext, r: BotRow, now = new Date()): Bot {
+export async function toBot(ctx: ServerContext, r: BotRow, now = new Date()): Promise<Bot> {
   return {
     id: r.id,
     name: r.name,
@@ -56,16 +56,13 @@ export function toBot(ctx: ServerContext, r: BotRow, now = new Date()): Bot {
     keyLast4: r.key_cipher ? r.key_last4 : null,
     maxRunsDay: r.max_runs_day,
     paused: !!r.paused,
-    runsToday: runsToday(ctx, r.id, now),
+    runsToday: await runsToday(ctx, r.id, now),
   };
 }
 
 function record(ctx: ServerContext, id: string, now: Date, ok: boolean, error: string | null, chars: number) {
-  try {
-    ctx.db.prepare('INSERT INTO bot_runs (bot_id, at, day, ok, error, chars) VALUES (?,?,?,?,?,?)').run(id, localStamp(now), localDay(now), ok ? 1 : 0, error, chars);
-  } catch {
-    /* không để lỗi ghi sổ làm hỏng lượt chạy */
-  }
+  // Không chờ, không ném lỗi: sổ hỏng không làm hỏng lượt chạy.
+  void recordBotRun(ctx.db, { botId: id, at: localStamp(now), day: localDay(now), ok, error, chars });
 }
 
 /** Gửi một tin tới bot đã chọn. Dùng cho cả runBotForRole và nút Kiểm tra. */
@@ -143,7 +140,7 @@ export async function runBotForRole(
 ): Promise<BotRunResult> {
   try {
     const now = (deps.now ?? (() => new Date()))();
-    const rows = ctx.db.prepare('SELECT * FROM bots WHERE role = ? AND paused = 0 ORDER BY created_at, rowid').all(role) as BotRow[];
+    const rows: BotRow[] = listBots(ctx.db).filter((b) => b.role === role && !b.paused);
     if (!rows.length) return { ok: false, code: 'NO_BOT', error: 'Chưa có bot GenBot nào cho vai trò này (hoặc đang tạm dừng). Chọn bot ở Chăm sóc Zalo.' };
     const usable = rows.filter((r) => r.key_cipher);
     if (!usable.length) return { ok: false, code: 'NO_KEY', error: 'Bot chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.' };
@@ -164,7 +161,7 @@ export async function runBotById(
 ): Promise<BotRunResult> {
   try {
     const now = (deps.now ?? (() => new Date()))();
-    const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(botDbId) as BotRow | undefined;
+    const row: BotRow | undefined = botById(ctx.db, botDbId);
     if (!row) return { ok: false, code: 'NOT_FOUND', error: 'Bot đã ghép không còn tồn tại.' };
     if (row.paused) return { ok: false, code: 'PAUSED', error: `Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc ghép bot khác.` };
     if (!row.key_cipher) return { ok: false, code: 'NO_KEY', error: `Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.` };

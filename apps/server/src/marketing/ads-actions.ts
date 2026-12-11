@@ -10,6 +10,7 @@ import { adsManagerUrl, type AdsSync } from './ads.js';
 import { currencyOffset, toMinor } from './ads-composio.js';
 import { MarketingError, dayIn, fmtMoney } from './util.js';
 import { THRESHOLDS } from './rules.js';
+import { botById } from '../bots/store.js';
 
 export const AUTO_UP_COOLDOWN_MS = 3 * 86400_000;
 const PAUSED = new Set(['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED']);
@@ -46,7 +47,7 @@ export class AdsActions {
   // ── Chuyển dữ liệu ──────────────────────────────────────────────────────
   private botName(id: string | null): string | null {
     if (!id) return null;
-    return (this.db.prepare('SELECT name FROM bots WHERE id = ?').get(id) as { name: string } | undefined)?.name ?? null;
+    return (botById(this.db, id) as { name: string } | undefined)?.name ?? null;
   }
   agentOf(a: AccRow): MktAdAgent {
     return { mode: a.agent_mode, botId: a.agent_bot_id, botName: this.botName(a.agent_bot_id), maxStepPct: a.max_step_pct, maxDailyBudget: a.max_daily_budget, lastReviewDay: a.agent_last_review_day };
@@ -247,7 +248,7 @@ export class AdsActions {
   async patchAgent(accountId: string, p: MktPatchAdAgent): Promise<void> {
     const a = this.needWritable(accountId);
     if (p.botId !== undefined && p.botId !== null) {
-      const bot = this.db.prepare('SELECT id, bot_id FROM bots WHERE id = ?').get(p.botId) as { id: string; bot_id: string } | undefined;
+      const bot = botById(this.db, p.botId) as { id: string; bot_id: string } | undefined;
       if (!bot) throw new MarketingError('Không thấy bot này. Chọn lại bot GenBot.', 404);
       // Bot gọi được MCP aios (ads_overview, ads_propose) chỉ khi bật "Acts as me".
       await enableActsAsOwner(bot.bot_id, this.deps().bot ?? {});

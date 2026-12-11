@@ -7,6 +7,7 @@ import type { KaneDeps } from './jobs.js';
 import { contentHash, getJob, patchJob, setPublication } from './jobs.js';
 import { CH, seedBrand } from './kane.testkit.js';
 import { PUBLISH_RETRY_MS, tickKaneSchedule } from './schedule.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -24,8 +25,7 @@ function mockFetch(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 function addBot(id: string, role: string) {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('k'), 'test', 500, 0);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k'), key_last4: 'test', max_runs_day: 500, paused: 0 });
 }
 /** Việc một kênh. approved: có script, dòng pending với khung giờ slotAt và mã băm duyệt khớp. */
 function mkJob(id: string, stage: string, over: { slotAt?: string | null; formatId?: string | null; channel?: string } = {}) {

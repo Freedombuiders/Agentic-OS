@@ -10,6 +10,7 @@ import { applyBotUpdate, defaultSchedule, dispatchChannelIdeas, getJob, publishJ
 import { kaneRoutes } from './routes.js';
 import { tickKaneSchedule } from './schedule.js';
 import { CH, seedBrand, setProfile } from './kane.testkit.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -32,8 +33,7 @@ beforeEach(() => {
     }) as unknown as typeof fetch,
   };
   for (const id of ['w1', 'p1']) {
-    kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, `Bot ${id}`, 'noi-dung', `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('k'), 'test', 500, 0);
+    addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: 'noi-dung', bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k'), key_last4: 'test', max_runs_day: 500, paused: 0 });
   }
 });
 afterEach(() => kit.cleanup());
@@ -342,7 +342,7 @@ describe('lịch, tăng trưởng, nhân bài', () => {
 
 describe('ý tưởng cho kênh và kane_task_done', () => {
   it('dispatchChannelIdeas đưa hồ sơ kênh vào tin nhắn; kênh không có brand → 409; ý tưởng lưu brand/kênh', async () => {
-    kit.ctx.db.prepare("INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES ('s1','Bot s1','noi-dung','gb-s1','http://127.0.0.1:8800',?,?,500,0)").run(cipher.encrypt('k'), 'test');
+    addBotRow(kit.ctx.db, { id: 's1', name: 'Bot s1', role: 'noi-dung', bot_id: 'gb-s1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k'), key_last4: 'test', max_runs_day: 500, paused: 0 });
     setProfile(kit.ctx, CH.fb, { topic: 'Phối đồ sneaker' });
     const task = await dispatchChannelIdeas(kit.ctx, [CH.fb, CH.yt], 4, deps);
     expect(task).toMatchObject({ kind: 'kane-ideas' });

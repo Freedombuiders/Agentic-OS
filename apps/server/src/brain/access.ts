@@ -4,6 +4,7 @@ import { BRAIN_PATHS, inBrainDir, type BrainBotAccess, type BrainBotAccessInput 
 import type { ServerContext } from '../context.js';
 import { BrainError } from './errors.js';
 import { loadFolders } from './folders.js';
+import { botById, listBots } from '../bots/store.js';
 
 /** Bản cũ `cong-thuc/` vẫn giữ chỉ đọc phòng khi kho khác còn bố cục cũ. */
 export const BOT_READ_ONLY_DIRS = [BRAIN_PATHS.formulas, 'cong-thuc'] as const;
@@ -43,7 +44,7 @@ interface BotRow {
 
 export function listAccess(ctx: ServerContext): BrainBotAccess[] {
   const all = loadFolders(ctx).map((f) => f.id);
-  const bots = ctx.db.prepare('SELECT id, name FROM bots ORDER BY created_at, rowid').all() as BotRow[];
+  const bots: BotRow[] = listBots(ctx.db).map((b) => ({ id: b.id, name: b.name }));
   return bots.map((b) => toAccess(ctx, b, all));
 }
 
@@ -60,7 +61,7 @@ function toAccess(ctx: ServerContext, b: BotRow, allFolders: string[]): BrainBot
 }
 
 export function setAccess(ctx: ServerContext, botId: string, input: BrainBotAccessInput): BrainBotAccess {
-  const bot = ctx.db.prepare('SELECT id, name FROM bots WHERE id = ?').get(botId) as BotRow | undefined;
+  const bot = botById(ctx.db, botId) as BotRow | undefined;
   if (!bot) throw new BrainError('Không tìm thấy bot này.', 404);
   const all = loadFolders(ctx).map((f) => f.id);
   const known = new Set(all);

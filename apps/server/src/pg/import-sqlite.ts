@@ -22,6 +22,8 @@ interface TableSpec {
   bools?: string[];
   /** Cột identity: sau khi chép phải đẩy sequence lên quá id lớn nhất. */
   identity?: string;
+  /** Cột lấy từ biểu thức SQLite thay vì cột cùng tên (vd ord ← rowid để giữ thứ tự thêm vào). */
+  from?: Record<string, string>;
 }
 
 /** Thứ tự chép: bảng được tham chiếu trước. */
@@ -41,6 +43,16 @@ export const CORE_IMPORT_TABLES: TableSpec[] = [
     identity: 'id',
   },
   { name: 'auth_pending', cols: ['state', 'verifier', 'next', 'redirect_uri', 'genbot_base', 'created_at'], key: 'state' },
+  // Giai đoạn 2a
+  {
+    name: 'connections',
+    cols: ['id', 'connector_id', 'name', 'account_label', 'slug', 'transport', 'url', 'command', 'args_json', 'auth_type', 'secret_enc', 'oauth_enc', 'perm', 'enabled', 'is_default', 'blocked_json', 'status', 'last_error', 'checked_at', 'tools_json', 'expires_at', 'created_at', 'updated_at'],
+    key: 'id',
+  },
+  { name: 'connection_calls', cols: ['id', 'connection_id', 'tool', 'cls', 'allowed', 'ok', 'error', 'ms', 'by', 'at'], key: 'id', identity: 'id' },
+  // ord ← rowid: nhiều bot tạo cùng một giây, mã cũ chọn "bot đầu tiên của vai" theo (created_at, rowid).
+  { name: 'bots', cols: ['id', 'name', 'role', 'bot_id', 'base_url', 'key_cipher', 'key_last4', 'max_runs_day', 'created_at', 'paused', 'ord'], key: 'id', identity: 'ord', from: { ord: 'rowid' } },
+  { name: 'bot_runs', cols: ['id', 'bot_id', 'at', 'day', 'ok', 'error', 'chars'], key: 'id', identity: 'id' },
 ];
 
 export interface ImportReport {
@@ -77,7 +89,7 @@ async function importTable(trx: Transaction<CoreDatabase>, sqlite: Database.Data
   if (existing.rows[0]!.n > 0) {
     throw new Error(`Bảng ${spec.name} trên Postgres đã có ${existing.rows[0]!.n} hàng nhưng chưa ghi dấu chép từ SQLite. Dừng để không trộn dữ liệu.`);
   }
-  const rows = (sqlite.prepare(`SELECT ${spec.cols.map((c) => `"${c}"`).join(', ')} FROM ${spec.name} ORDER BY "${spec.key}"`).all() as Row[]).map((r) => toPg(spec, r));
+  const rows = (sqlite.prepare(`SELECT ${spec.cols.map((c) => (spec.from?.[c] ? `${spec.from[c]} AS "${c}"` : `"${c}"`)).join(', ')} FROM ${spec.name} ORDER BY "${spec.key}"`).all() as Row[]).map((r) => toPg(spec, r));
   for (let i = 0; i < rows.length; i += 500) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await trx.insertInto(spec.name as any).values(rows.slice(i, i + 500) as any).execute();

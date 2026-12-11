@@ -9,6 +9,7 @@ import { reindex } from './index.js';
 import { getBrainState } from './state.js';
 import { addBot, makeKit, type Kit } from './testkit.js';
 import { localDay } from './usage.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 let kit: Kit;
 beforeEach(() => {
@@ -93,7 +94,7 @@ describe('khối ngữ cảnh', () => {
 describe('gắn vào bots/service', () => {
   const cipher = createCipher('test-secret');
   function addReal(id: string, role: string) {
-    kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,0)').run(id, id, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('secret-key-abcd'), 'abcd', 50);
+    addBotRow(kit.ctx.db, { id: id, name: id, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('secret-key-abcd'), key_last4: 'abcd', max_runs_day: 50, paused: 0 });
   }
   function capture() {
     const sent: string[] = [];

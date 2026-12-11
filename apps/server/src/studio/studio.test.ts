@@ -20,6 +20,7 @@ import { configureGhost, ensureGhostSkillLink, ghostBotSkill, parseDoctor } from
 import { buildGhostSetupMessage } from './message.js';
 import { _setFlowTemplatesDirForTests, flowPlanMarkdown, flowTemplates } from './flow-templates.js';
 import { _setViralDirForTests, viralTemplates } from './viral.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const GHOST = path.resolve(import.meta.dirname, '../../../../vendor/ghost-editor');
 
@@ -38,7 +39,7 @@ beforeEach(() => {
   resetGenbotMcp();
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aios-studio-')));
   ctx = { db: openDb(':memory:'), dataDir: tmp, log: () => {} };
-  ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','Bot Video','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('secret-key-1234'));
+  addBotRow(ctx.db, { id: 'b1', name: 'Bot Video', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('secret-key-1234') });
   engine = () => j({ error: 'down' }, 500);
   configureGhost({ dir: GHOST, skillsDir: path.join(tmp, 'skills') });
   _setFlowTemplatesDirForTests(path.join(tmp, 'flow-templates')); // mặc định: chưa có mẫu Flow

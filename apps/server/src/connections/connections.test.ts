@@ -4,6 +4,8 @@ import { openDb } from '../db.js';
 import { createCipher } from '../crypto.js';
 import type { ServerContext } from '../context.js';
 import { McpHttpError, type CallToolResult, type McpClientPool, type McpTarget, type OAuthBlob, type RemoteTool } from './net-types.js';
+import { corePgOf } from '../pg/core.js';
+import { tableOf } from '../pg/cached-table.js';
 import { ConnectionsService, getConnectionsService, shapeResult, ConnectionsError, type OAuthDeps } from './service.js';
 import { connectionsRoutes } from './routes.js';
 import { handleMessage } from '../mcp/protocol.js';
@@ -61,7 +63,7 @@ describe('connections', () => {
     const r = await svc.create({ connectorId: 'github', fields: { token: 'ghp_good' } });
     expect(r.connection).toMatchObject({ status: 'ok', slug: 'github', isDefault: true, perm: 'readonly', toolCount: 3, savedFields: ['token'] });
     expect(JSON.stringify(r)).not.toContain('ghp_good');
-    expect((db.prepare('SELECT secret_enc FROM connections').get() as any).secret_enc).not.toContain('ghp_good');
+    expect(tableOf<{ id: string; secret_enc: string }>(db, 'connections', 'id').all()[0]!.secret_enc).not.toContain('ghp_good');
     await expect(svc.create({ connectorId: 'khong-co' })).rejects.toThrow(ConnectionsError);
   });
 
@@ -128,7 +130,7 @@ describe('connections', () => {
     expect(r!.isError).toBe(true);
     expect((r!.content[0] as any).text).toBe('Bị chặn: kết nối "Composio" đang ở mức Chỉ đọc, công cụ "COMPOSIO_REMOTE_BASH_TOOL" thuộc nhóm Nguy hiểm. Chủ đổi quyền ở AIOS › Kết nối.');
     expect(f.log.some((l) => l.op === 'call')).toBe(false);
-    expect(svc.calls(id)[0]).toMatchObject({ tool: 'COMPOSIO_REMOTE_BASH_TOOL', allowed: false, ok: false });
+    expect((await svc.calls(id))[0]).toMatchObject({ tool: 'COMPOSIO_REMOTE_BASH_TOOL', allowed: false, ok: false });
     expect(await svc.callHubTool('khong__co', {}, 'bot')).toBeNull();
   });
 
@@ -156,7 +158,7 @@ describe('connections', () => {
     expect(r!.isError).toBe(true);
     expect((r!.content[0] as any).text).toMatch(/brand_publish/);
     expect(s.f.log.some((l) => l.op === 'call')).toBe(false);
-    expect(s.svc.calls(c.connection.id)[0]).toMatchObject({ tool: 'schedule_post', allowed: false });
+    expect((await s.svc.calls(c.connection.id))[0]).toMatchObject({ tool: 'schedule_post', allowed: false });
     expect(s.svc.tools(c.connection.id).find((t) => t.name === 'publish_page_post')).toMatchObject({ allowed: false, viaBrand: true });
 
     const g = await withGate('full');
@@ -175,7 +177,7 @@ describe('connections', () => {
     expect(r!.isError).toBe(false);
     const calls = f.log.filter((l) => l.op === 'call');
     expect(calls.map((c) => c.target.headers?.Authorization)).toEqual(['Bearer tok1', 'Bearer tok2']);
-    expect(svc.calls(id)[0]).toMatchObject({ tool: 'COMPOSIO_SEARCH_TOOLS', allowed: true, ok: true, by: 'bot' });
+    expect((await svc.calls(id))[0]).toMatchObject({ tool: 'COMPOSIO_SEARCH_TOOLS', allowed: true, ok: true, by: 'bot' });
   });
 
   it('test: 401 trên oauth không refresh được → needs_signin', async () => {
@@ -200,9 +202,9 @@ describe('connections', () => {
     const { svc, id, db } = await withGate('readonly');
     const st = svc.store;
     for (let i = 0; i < 2005; i++) st.logCall({ connectionId: id, tool: `t${i}`, cls: 'read', allowed: true, ok: true, ms: 1, by: 'bot' });
-    expect((db.prepare('SELECT COUNT(*) c FROM connection_calls').get() as any).c).toBe(2000);
-    expect(svc.calls(id)).toHaveLength(100);
-    expect(svc.calls(id)[0]!.tool).toBe('t2004');
+    expect(await svc.calls(id)).toHaveLength(100); // chờ hàng đợi ghi nhật ký xong
+    expect((await (await corePgOf(db)).selectFrom('connection_calls').selectAll().execute()).length).toBe(2000);
+    expect((await svc.calls(id))[0]!.tool).toBe('t2004');
   });
 
   it('MCP aios: tools/list gộp tool kết nối, tools/call đi qua hub', async () => {

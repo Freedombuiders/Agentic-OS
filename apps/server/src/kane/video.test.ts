@@ -14,6 +14,7 @@ import { applyBotUpdate, getJob, type KaneDeps } from './jobs.js';
 import { kaneRoutes } from './routes.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
 import { CH, seedBrand } from './kane.testkit.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 const VENDOR = path.resolve(import.meta.dirname, '../../../../vendor/lumreels');
@@ -38,8 +39,7 @@ beforeEach(() => {
     }) as unknown as typeof fetch,
   };
   for (const id of ['w1', 'v1']) {
-    kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, `Bot ${id}`, 'noi-dung', `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('khoa'), 'test', 500, 0);
+    addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: 'noi-dung', bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('khoa'), key_last4: 'test', max_runs_day: 500, paused: 0 });
   }
   setKaneSettings(kit.ctx, { ...getKaneSettings(kit.ctx), bots: { writer: 'w1', reviewer: null, strategist: null, publisher: null } });
   setStudioBot(kit.ctx, 'motion', 'v1');

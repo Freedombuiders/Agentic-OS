@@ -5,6 +5,9 @@ import { classifyTool, permAllows, slugifyConnection, hubToolName, type Connecti
 import type { Cipher } from '../crypto.js';
 import { findConnector } from './catalog.js';
 import type { OAuthBlob, RemoteTool } from './net-types.js';
+import { sql } from 'kysely';
+import { corePgOf } from '../pg/core.js';
+import { tableOf } from '../pg/cached-table.js';
 
 export interface Secrets {
   fields: Record<string, string>;
@@ -56,11 +59,16 @@ export const hasArgRule = (tpl: ConnectorTemplate | undefined, tool: string) => 
 export class ConnectionStore {
   constructor(private db: Database.Database, private cipher: () => Cipher, private now: () => Date) {}
 
+  /** Bảng connections trên Postgres, đọc từ bộ nhớ (pg/cached-table.ts). */
+  private get t() {
+    return tableOf<Row & Record<string, unknown>>(this.db, 'connections', 'id');
+  }
+
   rows(): Row[] {
-    return this.db.prepare('SELECT * FROM connections ORDER BY created_at, id').all() as Row[];
+    return this.t.all().sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1));
   }
   row(id: string): Row | undefined {
-    return this.db.prepare('SELECT * FROM connections WHERE id = ?').get(id) as Row | undefined;
+    return this.t.get(id);
   }
 
   tools(r: Row): RemoteTool[] {
@@ -112,7 +120,7 @@ export class ConnectionStore {
   /** Slug duy nhất: notion, notion_2, notion_3… (giữ trong 24 ký tự). */
   uniqueSlug(name: string, exceptId?: string): string {
     const base = slugifyConnection(name);
-    const taken = new Set((this.db.prepare('SELECT slug FROM connections WHERE id != ?').all(exceptId ?? '') as { slug: string }[]).map((x) => x.slug));
+    const taken = new Set(this.rows().filter((x) => x.id !== (exceptId ?? '')).map((x) => x.slug));
     if (!taken.has(base)) return base;
     for (let n = 2; ; n++) {
       const suf = `_${n}`;
@@ -127,46 +135,58 @@ export class ConnectionStore {
 
   insert(r: Omit<Row, 'created_at' | 'updated_at'>): Row {
     const at = this.now().toISOString();
-    const full = { ...r, created_at: at, updated_at: at };
-    const cols = Object.keys(full);
-    this.db.prepare(`INSERT INTO connections (${cols.join(',')}) VALUES (${cols.map((c) => `@${c}`).join(',')})`).run(full);
+    if (this.rows().some((x) => x.slug === r.slug)) throw new Error(`Trùng slug kết nối: ${r.slug}`);
+    void this.t.insert({ ...r, created_at: at, updated_at: at });
     return this.row(r.id)!;
   }
 
   /** Cập nhật vài cột; tự đặt updated_at. */
   patch(id: string, p: Partial<Omit<Row, 'id' | 'created_at'>>): Row {
-    const set = { ...p, updated_at: this.now().toISOString() };
-    const cols = Object.keys(set);
-    this.db.prepare(`UPDATE connections SET ${cols.map((c) => `${c} = @${c}`).join(', ')} WHERE id = @id`).run({ ...set, id });
+    void this.t.patch(id, { ...p, updated_at: this.now().toISOString() });
     return this.row(id)!;
   }
 
   remove(id: string): void {
-    this.db.prepare('DELETE FROM connection_calls WHERE connection_id = ?').run(id);
-    this.db.prepare('DELETE FROM connections WHERE id = ?').run(id);
+    void this.t.remove(id);
+    void corePgOf(this.db).then((pg) => pg.deleteFrom('connection_calls').where('connection_id', '=', id).execute()).catch(() => {});
   }
 
   /** Đặt một kết nối làm mặc định của mẫu, bỏ cờ ở các kết nối cùng mẫu. */
   setDefault(id: string): void {
     const r = this.row(id);
     if (!r?.connector_id) return;
-    this.db.prepare('UPDATE connections SET is_default = 0 WHERE connector_id = ?').run(r.connector_id);
-    this.db.prepare('UPDATE connections SET is_default = 1 WHERE id = ?').run(id);
+    for (const x of this.rows()) if (x.connector_id === r.connector_id && x.id !== id && x.is_default) void this.t.patch(x.id, { is_default: 0 });
+    void this.t.patch(id, { is_default: 1 });
   }
   hasConnector(connectorId: string): boolean {
-    return !!this.db.prepare('SELECT 1 FROM connections WHERE connector_id = ?').get(connectorId);
+    return this.rows().some((x) => x.connector_id === connectorId);
   }
 
-  logCall(c: { connectionId: string; tool: string; cls: ToolClass; allowed: boolean; ok: boolean; error?: string | null; ms: number; by: string }): void {
-    this.db.prepare('INSERT INTO connection_calls (connection_id, tool, cls, allowed, ok, error, ms, by, at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(c.connectionId, c.tool, c.cls, c.allowed ? 1 : 0, c.ok ? 1 : 0, c.error?.slice(0, 500) ?? null, Math.round(c.ms), c.by, this.now().toISOString());
-    this.db.prepare('DELETE FROM connection_calls WHERE connection_id = ? AND id <= COALESCE((SELECT id FROM connection_calls WHERE connection_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?), 0)')
-      .run(c.connectionId, c.connectionId, CALL_KEEP);
+  /** Nhật ký gọi tool: ghi thẳng Postgres theo hàng đợi (giữ thứ tự), không chờ; lỗi chỉ ghi log. Giữ CALL_KEEP dòng mới nhất. */
+  logCall(c: { connectionId: string; tool: string; cls: ToolClass; allowed: boolean; ok: boolean; error?: string | null; ms: number; by: string }): Promise<void> {
+    const at = this.now().toISOString();
+    const write = async () => {
+      const pg = await corePgOf(this.db);
+      await pg
+        .insertInto('connection_calls')
+        .values({ connection_id: c.connectionId, tool: c.tool, cls: c.cls, allowed: c.allowed ? 1 : 0, ok: c.ok ? 1 : 0, error: c.error?.slice(0, 500) ?? null, ms: Math.round(c.ms), by: c.by, at })
+        .execute();
+      await sql`DELETE FROM connection_calls WHERE connection_id = ${c.connectionId} AND id <= COALESCE((SELECT id FROM connection_calls WHERE connection_id = ${c.connectionId} ORDER BY id DESC LIMIT 1 OFFSET ${CALL_KEEP}), 0)`.execute(pg);
+    };
+    const p = this.logQueue.then(write);
+    this.logQueue = p.catch((e) => {
+      console.error(`[connections] ghi nhật ký gọi tool hỏng: ${e instanceof Error ? e.message : String(e)}`);
+    });
+    return p;
   }
 
-  calls(id: string, limit = 100): ConnectionCall[] {
-    const rows = this.db.prepare('SELECT * FROM connection_calls WHERE connection_id = ? ORDER BY id DESC LIMIT ?').all(id, limit) as Array<{ id: number; connection_id: string; tool: string; cls: ToolClass; allowed: number; ok: number; error: string | null; ms: number; by: string; at: string }>;
-    return rows.map((x) => ({ id: x.id, connectionId: x.connection_id, tool: x.tool, cls: x.cls, allowed: !!x.allowed, ok: !!x.ok, error: x.error, ms: x.ms, by: x.by, at: x.at }));
+  private logQueue: Promise<void> = Promise.resolve();
+
+  async calls(id: string, limit = 100): Promise<ConnectionCall[]> {
+    await this.logQueue;
+    const pg = await corePgOf(this.db);
+    const rows = await pg.selectFrom('connection_calls').selectAll().where('connection_id', '=', id).orderBy('id', 'desc').limit(limit).execute();
+    return rows.map((x) => ({ id: x.id, connectionId: x.connection_id, tool: x.tool, cls: x.cls as ToolClass, allowed: !!x.allowed, ok: !!x.ok, error: x.error, ms: x.ms, by: x.by, at: x.at }));
   }
 }
 

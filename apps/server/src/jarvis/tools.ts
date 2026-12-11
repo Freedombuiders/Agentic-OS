@@ -6,6 +6,7 @@ import type { Tool } from '../mcp/tools.js';
 import { AgentTaskError, dispatchAgentTask } from '../agent-tasks/service.js';
 import { buildBrief, careDetail, contentDetail, salesDetail, tasksDetail } from './brief.js';
 import { emitJarvis, jarvisSubscriberCount, requestScreen } from './events.js';
+import { botById, listBots, usableBot } from '../bots/store.js';
 
 type Run<A> = (ctx: ServerContext, a: A) => unknown | Promise<unknown>;
 
@@ -60,13 +61,16 @@ export const JARVIS_TOOLS: Tool[] = [
   mk('jarvis_bots', 'Xem danh sách bot', 'Danh sách bot nhận việc được (đã liên kết, không tạm dừng). Gọi TRƯỚC jarvis_delegate để lấy botId đúng, và khi anh hỏi "có bot nào".',
     z.object({}),
     (ctx) => {
-      const bots = (ctx.db.prepare('SELECT id, name, role FROM bots WHERE key_cipher IS NOT NULL AND paused = 0 ORDER BY name').all() as { id: string; name: string; role: string }[]);
+      const bots = listBots(ctx.db)
+        .filter(usableBot)
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .map((b) => ({ id: b.id, name: b.name, role: b.role as string }));
       return { spoken: bots.length ? `Có ${bots.length} bot nhận việc được: ${bots.map((b) => b.name).join(', ')}.` : 'Chưa có bot nào sẵn sàng nhận việc.', bots };
     }),
   mk('jarvis_delegate', 'Giao việc cho bot', 'Giao một việc cho một bot trong đội. CHỈ gọi sau khi đã đọc lại việc cho anh nghe và anh nói rõ đồng ý. botId lấy từ jarvis_bots. task viết đầy đủ, tự đứng được (bot không nghe được cuộc gọi). Không dùng để gửi tin cho khách hay đăng bài.',
     z.object({ botId: z.string().min(1), task: z.string().trim().min(5).max(4000), why: z.string().trim().max(500).optional() }),
     async (ctx, a) => {
-      const row = ctx.db.prepare('SELECT id, name FROM bots WHERE id = ?').get(a.botId) as { id: string; name: string } | undefined;
+      const row = botById(ctx.db, a.botId) as { id: string; name: string } | undefined;
       if (!row) throw new AgentTaskError('Không có bot này. Gọi jarvis_bots để lấy danh sách rồi chọn lại.', 404);
       const message = `[Jarvis giao việc từ cuộc gọi của anh Hoàng]\n${a.task}${a.why ? `\n\nLý do: ${a.why}` : ''}`;
       const t = await dispatchAgentTask(ctx, { kind: 'jarvis', subjectId: `jarvis-${Date.now()}`, botId: row.id, note: a.why ?? a.task.slice(0, 120), message });

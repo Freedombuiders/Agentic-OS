@@ -6,6 +6,9 @@ import { dispatchAgentTask, listLatestAgentTasks } from '../agent-tasks/service.
 import { buildCloneMessage, getCloneBot, setCloneBot } from './clone.js';
 import { cloneRoutes } from './clone-routes.js';
 import { getDreamService } from './service.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
+import { waitBotRuns } from '../bots/store.js';
+import { corePgOf } from '../pg/core.js';
 
 const cipher = createCipher('test-secret');
 const KEY = 'secret-key-1234';
@@ -13,7 +16,7 @@ const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status
 
 function setup() {
   const ctx = { db: openDb(':memory:'), dataDir: '/tmp', log: () => {} };
-  ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','Bot Video','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt(KEY));
+  addBotRow(ctx.db, { id: 'b1', name: 'Bot Video', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt(KEY) });
   ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('youtube:UC1','youtube','@kenh','Kênh Gốc','https://youtube.com/@kenh')").run();
   ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, posted_at, views, likes, comments, captured_at, ratio) VALUES ('youtube:v1','youtube:UC1','Video hay','https://youtube.com/watch?v=v1',1700000000000,50000,1000,50,1700000000000,8.5)").run();
   return ctx;
@@ -29,7 +32,8 @@ describe('dispatchAgentTask', () => {
     const t = await dispatchAgentTask(ctx, input(), send(() => j({ thread: 'th-1', status: 'working' }, 202)));
     expect(t).toMatchObject({ status: 'sent', thread: 'th-1', botName: 'Bot Video', genbotBotId: 'gb-1', note: 'giọng vui', error: null });
     expect(JSON.stringify(t)).not.toContain(KEY);
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM bot_runs').get()).toEqual({ n: 1 });
+    await waitBotRuns();
+    expect(await (await corePgOf(ctx.db)).selectFrom('bot_runs').selectAll().execute()).toHaveLength(1);
   });
   it('200 reply → sent', async () => {
     const t = await dispatchAgentTask(setup(), input(), send(() => j({ reply: 'ok', thread: 'th-2' })));
@@ -48,7 +52,7 @@ describe('dispatchAgentTask', () => {
   });
   it('bot tạm dừng bị từ chối', async () => {
     const ctx = setup();
-    ctx.db.prepare("UPDATE bots SET paused=1").run();
+    patchAllBots(ctx.db, { paused: 1 });
     await expect(dispatchAgentTask(ctx, input(), send(() => j({})))).rejects.toThrow('tạm dừng');
   });
 });

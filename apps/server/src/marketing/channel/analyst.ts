@@ -5,6 +5,7 @@ import { firstJsonObject, type RunBot } from '../../learn/lean.js';
 import { defaultRunBot } from '../analysis/run.js';
 import { latestInsight, readDashboard } from './dashboard.js';
 import { localParts } from './data.js';
+import { firstUsableBot } from '../../bots/store.js';
 
 export class AnalystError extends Error {
   constructor(msg: string, readonly status: 404 | 409 | 502 = 502) { super(msg); }
@@ -12,7 +13,7 @@ export class AnalystError extends Error {
 export const NO_BOT = 'Chưa có bot nội dung — chọn ở Chăm sóc Zalo';
 
 export function hasContentBot(ctx: ServerContext): boolean {
-  return !!ctx.db.prepare("SELECT 1 FROM bots WHERE role = 'noi-dung' AND paused = 0 AND key_cipher IS NOT NULL LIMIT 1").get();
+  return !!firstUsableBot(ctx.db, 'noi-dung');
 }
 
 /** Bỏ thẻ đóng giả để dữ liệu không thoát khỏi <untrusted>. */

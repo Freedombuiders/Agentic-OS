@@ -14,6 +14,7 @@ import { channelsRoutes } from './routes.js';
 import { channelsOverview } from './service.js';
 import { saveProfile } from './profiles.js';
 import { channelProfileSchema } from '@aios/shared';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 let kit: Kit;
 const NOW = new Date(2026, 11, 4, 12, 0, 0);
@@ -123,7 +124,7 @@ describe('hàng đợi giao việc bot', () => {
     resetGate();
     sent = 0;
     statusSeq = [];
-    kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,0)').run('b1', 'Bot 1', 'noi-dung', 'gb-1', 'http://127.0.0.1:8800', cipher.encrypt('k'), 'k', 500);
+    addBotRow(kit.ctx.db, { id: 'b1', name: 'Bot 1', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k'), key_last4: 'k', max_runs_day: 500, paused: 0 });
   });
   const deps = (now: Date) => ({ fetch: fetchMock, cipher, now: () => now });
 

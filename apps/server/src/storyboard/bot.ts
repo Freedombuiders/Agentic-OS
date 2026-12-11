@@ -9,6 +9,7 @@ import { ROOT } from '../env.js';
 import { call, fetchBots, GenbotLinkError, linkGenbotBot, resolveUi, type GenbotDeps } from '../genbot/bots.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { settingsOf } from '../pg/settings.js';
+import { botById, botByName } from '../bots/store.js';
 
 export const STORYBOARD_BOT_SETTING = 'storyboard.bot_id';
 export const STORYBOARD_BOT_NAME = 'oanh-flow-video';
@@ -28,7 +29,8 @@ const EMPTY: SbBot = { botId: null, genbotBotId: null, botName: null, actsAsOwne
 export function getStoryboardBotId(ctx: ServerContext): string | null {
   const set = (settingsOf(ctx.db).get(STORYBOARD_BOT_SETTING) ?? undefined);
   if (set) return set;
-  const byName = ctx.db.prepare('SELECT id FROM bots WHERE lower(name)=? AND key_cipher IS NOT NULL').get(STORYBOARD_BOT_NAME) as { id: string } | undefined;
+  const named = botByName(ctx.db, STORYBOARD_BOT_NAME);
+  const byName = named?.key_cipher ? named : undefined;
   return byName?.id ?? null;
 }
 
@@ -52,7 +54,7 @@ async function readActs(genbotId: string, deps: BotDeps): Promise<boolean | null
 
 export async function getStoryboardBot(ctx: ServerContext, deps: BotDeps = {}): Promise<SbBot> {
   const id = getStoryboardBotId(ctx);
-  const row = id ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) : undefined;
+  const row = id ? (botById(ctx.db, id) as BotRef | undefined) : undefined;
   if (!row) return EMPTY;
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActs(row.bot_id, deps) };
 }
@@ -116,7 +118,7 @@ export async function setStoryboardBot(ctx: ServerContext, botId: string | null,
     void settingsOf(ctx.db).set(STORYBOARD_BOT_SETTING, null);
     return EMPTY;
   }
-  const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
+  const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new GenbotLinkError('NOT_FOUND', 'Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(STORYBOARD_BOT_SETTING, row.id);
   const acts = await enableActsAsOwner(row.bot_id, deps);
@@ -154,7 +156,7 @@ export function storyboardSoul(): string {
 export async function ensureStoryboardBot(ctx: ServerContext, deps: GenbotDeps = {}): Promise<SbBot> {
   const u = await resolveUi(deps);
   const current = getStoryboardBotId(ctx);
-  const linked = current ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(current) as BotRef | undefined) : undefined;
+  const linked = current ? (botById(ctx.db, current) as BotRef | undefined) : undefined;
   const bots = await fetchBots(deps, u);
   let genbotId = linked && bots.some((b) => b.id === linked.bot_id) ? linked.bot_id : bots.find((b) => b.name.toLowerCase() === STORYBOARD_BOT_NAME)?.id ?? null;
 

@@ -8,6 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 import type Database from 'better-sqlite3';
 import { SPA_PG_PARSERS } from '../modules/spa/db/pg.js';
 import * as m0001 from './migrations/0001_core.js';
+import * as m0002 from './migrations/0002_connections_bots.js';
 import type { CoreDatabase } from './schema.js';
 
 export type CorePg = Kysely<CoreDatabase>;
@@ -15,6 +16,7 @@ export type CorePg = Kysely<CoreDatabase>;
 /** Danh sách migration theo thứ tự. Thêm file mới thì thêm vào đây. */
 export const CORE_PG_MIGRATIONS: Record<string, Migration> = {
   '0001_core': m0001,
+  '0002_connections_bots': m0002,
 };
 
 /** Chạy migration lõi còn thiếu. Bảng migration riêng (aios_kysely_migration), không đụng migration của spa. */

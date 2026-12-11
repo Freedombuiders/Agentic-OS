@@ -54,7 +54,74 @@ export interface AiosSqliteImportTable {
   imported_at: Generated<string>;
 }
 
+export interface ConnectionsTable {
+  id: string;
+  connector_id: string | null;
+  name: string;
+  account_label: string | null;
+  slug: string;
+  transport: string;
+  url: string | null;
+  command: string | null;
+  args_json: string;
+  auth_type: string;
+  secret_enc: string | null;
+  oauth_enc: string | null;
+  perm: string;
+  enabled: number;
+  is_default: number;
+  blocked_json: string;
+  status: string;
+  last_error: string | null;
+  checked_at: string | null;
+  tools_json: string;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConnectionCallsTable {
+  id: Generated<number>;
+  connection_id: string;
+  tool: string;
+  cls: string;
+  allowed: number;
+  ok: number;
+  error: string | null;
+  ms: number;
+  by: string;
+  at: string;
+}
+
+export interface BotsTable {
+  id: string;
+  name: string;
+  role: string;
+  bot_id: string;
+  base_url: string;
+  key_cipher: string | null;
+  key_last4: string | null;
+  max_runs_day: ColumnType<number, number | undefined, number>;
+  created_at: ColumnType<string, string | undefined, string>;
+  paused: ColumnType<number, number | undefined, number>;
+  ord: Generated<number>;
+}
+
+export interface BotRunsTable {
+  id: Generated<number>;
+  bot_id: string;
+  at: string;
+  day: string;
+  ok: number;
+  error: string | null;
+  chars: ColumnType<number, number | undefined, number>;
+}
+
 export interface CoreDatabase {
+  connections: ConnectionsTable;
+  connection_calls: ConnectionCallsTable;
+  bots: BotsTable;
+  bot_runs: BotRunsTable;
   aios_sqlite_import: AiosSqliteImportTable;
   settings: SettingsTable;
   auth_sessions: AuthSessionsTable;

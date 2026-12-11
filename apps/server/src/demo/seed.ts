@@ -7,6 +7,8 @@
 //   - kt_settings: chỉ tạo khi chưa có, ghi lại để gỡ
 import type Database from 'better-sqlite3';
 import { settingsOf, settingRow } from '../pg/settings.js';
+import { corePgOf } from '../pg/core.js';
+import { listBots } from '../bots/store.js';
 
 type Db = Database.Database;
 
@@ -88,10 +90,16 @@ export function isSeeded(db: Db): boolean {
   return !!db.prepare("SELECT 1 FROM crm_deals WHERE external_id LIKE 'DEMO-%' LIMIT 1").get();
 }
 
-export function clearDemo(db: Db): { removed: Record<string, number> } {
+export async function clearDemo(db: Db): Promise<{ removed: Record<string, number> }> {
   const removed: Record<string, number> = {};
+  const log = readLog(db);
+  // bot_runs ở Postgres: xoá trước, ngoài transaction SQLite.
+  if (log?.botRunIds.length) {
+    const pg = await corePgOf(db);
+    const r = await pg.deleteFrom('bot_runs').where('id', 'in', log.botRunIds).executeTakeFirst();
+    removed.bot_runs = Number(r.numDeletedRows);
+  }
   db.transaction(() => {
-    const log = readLog(db);
     const run = (label: string, sql: string, ...a: unknown[]) => {
       removed[label] = db.prepare(sql).run(...a).changes;
     };
@@ -103,10 +111,6 @@ export function clearDemo(db: Db): { removed: Record<string, number> } {
     run('crm_contacts', "DELETE FROM crm_contacts WHERE external_id LIKE 'DEMO-%'");
     run('crm_companies', "DELETE FROM crm_companies WHERE external_id LIKE 'DEMO-%'");
     run('agent_tasks', "DELETE FROM agent_tasks WHERE id LIKE 'demo-%'");
-    if (log?.botRunIds.length) {
-      const del = db.prepare('DELETE FROM bot_runs WHERE id = ?');
-      removed.bot_runs = log.botRunIds.reduce((n, id) => n + del.run(id).changes, 0);
-    }
     if (log?.createdKtSettings) run('kt_settings', 'DELETE FROM kt_settings WHERE id = 1');
     void settingsOf(db).set(KEY, null);
   })();
@@ -122,13 +126,14 @@ function readLog(db: Db): SeedLog | null {
   }
 }
 
-export function seedDemo(db: Db): Record<string, number> {
-  if (isSeeded(db)) clearDemo(db);
+export async function seedDemo(db: Db): Promise<Record<string, number>> {
+  if (isSeeded(db)) await clearDemo(db);
   const r = rng(20261203);
   const counts: Record<string, number> = {};
   const inc = (k: string, n = 1) => (counts[k] = (counts[k] ?? 0) + n);
 
-  const bots = db.prepare('SELECT id, name, bot_id FROM bots').all() as { id: string; name: string; bot_id: string }[];
+  const bots = listBots(db);
+  const runs: { bot_id: string; at: string; day: string; ok: number; error: string | null; chars: number }[] = [];
   // Bot bán hàng/chăm sóc đứng tên một phần cơ hội để đo doanh số do agent mang về.
   const salesBots = bots.filter((b) => /cskh|ban-hang|cham-soc|ceo|sale/i.test(b.name)).map((b) => b.name);
   const owners = [...HUMANS, ...(salesBots.length ? salesBots : ['Agent CSKH'])];
@@ -275,7 +280,6 @@ export function seedDemo(db: Db): Record<string, number> {
     }
 
     // ---- lượt chạy bot 60 ngày (đủ để so kỳ 30 ngày với kỳ trước) ----
-    const insRun = db.prepare('INSERT INTO bot_runs (bot_id, at, day, ok, error, chars) VALUES (?,?,?,?,?,?)');
     const today = day(new Date());
     const ERR = ['GenBot timeout sau 120s', 'Hết hạn mức model', 'Zalo từ chối gửi tin'];
     bots.forEach((b, bi) => {
@@ -294,12 +298,11 @@ export function seedDemo(db: Db): Record<string, number> {
           const at = ago(dAgo, r.int(7, 22), r.int(0, 59));
           if (at.getTime() > Date.now()) continue;
           const ok = r.next() < okRate;
-          const res = insRun.run(b.id, stamp(at), day(at), ok ? 1 : 0, ok ? null : r.pick(ERR), ok ? (video ? r.int(1200, 3200) : r.int(180, 900)) : 0);
-          log.botRunIds.push(Number(res.lastInsertRowid));
+          runs.push({ bot_id: b.id, at: stamp(at), day: day(at), ok: ok ? 1 : 0, error: ok ? null : r.pick(ERR), chars: ok ? (video ? r.int(1200, 3200) : r.int(180, 900)) : 0 });
         }
       }
     });
-    counts.bot_runs = log.botRunIds.length;
+    counts.bot_runs = runs.length;
 
     // ---- tác vụ giao cho agent ----
     const insTaskA = db.prepare(`INSERT INTO agent_tasks (id, kind, subject_id, bot_id, genbot_bot_id, bot_name, thread, status, note, error, message, created_at, updated_at)
@@ -322,7 +325,13 @@ export function seedDemo(db: Db): Record<string, number> {
       }
     });
 
-    void settingsOf(db).set(KEY, JSON.stringify(log));
   })();
+  // Lượt chạy bot ở Postgres: chèn sau khi phần SQLite xong, giữ id để --clear gỡ đúng.
+  const pg = await corePgOf(db);
+  for (let i = 0; i < runs.length; i += 500) {
+    const ids = await pg.insertInto('bot_runs').values(runs.slice(i, i + 500)).returning('id').execute();
+    log.botRunIds.push(...ids.map((x) => Number(x.id)));
+  }
+  await settingsOf(db).set(KEY, JSON.stringify(log));
   return counts;
 }

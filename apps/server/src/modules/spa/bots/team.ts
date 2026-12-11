@@ -22,6 +22,7 @@ import { installSkillForBot } from '../../../genbot/skills.js';
 import { ROLE_TOOLS, defaultTask, skillDir, skillsOf } from './roles.js';
 import { spaStoresFor, type SpaStores } from '../stores.js';
 import { spaBotSoul, spaSectionContext } from './soul.js';
+import { botByName } from '../../../bots/store.js';
 
 export type SpaBotDeps = GenbotDeps &
   AgentTaskDeps & {
@@ -45,7 +46,7 @@ const errText = (data: unknown): string | null => (isObj(data) ? str(data.error)
 
 /** Hàng bảng bots của AIOS cho một vai (tìm theo tên bot GenBot), ưu tiên hàng đã có khoá. */
 const botRow = (ctx: ServerContext, role: SpaBotRole): BotRow | undefined =>
-  ctx.db.prepare('SELECT * FROM bots WHERE lower(name) = ? ORDER BY (key_cipher IS NULL), created_at, rowid').get(spaBotName(role)) as BotRow | undefined;
+  botByName(ctx.db, spaBotName(role)) as BotRow | undefined;
 
 function lastTask(ctx: ServerContext, role: SpaBotRole): SpaBotTeamMember['lastTask'] {
   const t = ctx.db

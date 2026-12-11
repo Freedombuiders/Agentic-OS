@@ -8,6 +8,7 @@ import { buildPrompt, validateItem } from './prompt.js';
 import { DEFAULT_TAXONOMY } from './taxonomy.js';
 import { TAG_V, induceTopics, listTopics, needsInduction, topicLabels } from './topics.js';
 import { settingsOf } from '../../pg/settings.js';
+import { addBotRow, patchAllBots } from '../../bots/testkit.js';
 
 const TONY = 'Tony Hoang AI For Business Growth';
 function mk() {
@@ -202,12 +203,11 @@ describe('bot dự phòng', () => {
   it('không có bot Nội dung thì dùng bot Chiến lược; có thì dùng Nội dung', async () => {
     const { ctx } = mk();
     expect(contentBotAvailable(ctx)).toBe(false);
-    const ins = (id: string, role: string) => ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, id, role, `gb-${id}`, 'http://127.0.0.1:1', 'k', 'test', 500, 0);
+    const ins = (id: string, role: string) => addBotRow(ctx.db, { id: id, name: id, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:1', key_cipher: 'k', key_last4: 'test', max_runs_day: 500, paused: 0 });
     ins('strat', 'tro-ly');
     void settingsOf(ctx.db).set('kane.settings', JSON.stringify({ bots: { strategist: 'strat' } }));
     expect(contentBotAvailable(ctx)).toBe(true);
-    ctx.db.prepare("UPDATE bots SET role = 'noi-dung'").run();
+    patchAllBots(ctx.db, { role: 'noi-dung' });
     void settingsOf(ctx.db).set('kane.settings', null);
     expect(contentBotAvailable(ctx)).toBe(true);
   });

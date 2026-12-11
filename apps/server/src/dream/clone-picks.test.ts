@@ -6,6 +6,7 @@ import { actOnClonePicks, createCloneRule, deleteCloneRule, listClonePicks, list
 import { clonePicksRoutes } from './clone-picks-routes.js';
 import { scanOptions } from './sources.js';
 import { settingsOf } from '../pg/settings.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 const NOW = Date.parse('2026-12-05T12:00:00Z');
@@ -16,7 +17,7 @@ const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status
 
 function setup() {
   const ctx = { db: openDb(':memory:'), dataDir: '/tmp', log: () => {} };
-  ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','Bot Video','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('k'));
+  addBotRow(ctx.db, { id: 'b1', name: 'Bot Video', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k') });
   ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('instagram:nick','instagram','nick','Nick','https://instagram.com/nick')").run();
   ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('youtube:UC1','youtube','@yt','YT','https://youtube.com/@yt')").run();
   const add = ctx.db.prepare('INSERT INTO dream_videos (id, channel_id, platform, title, description, url, posted_at, views, likes, comments, captured_at, ratio, is_video) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');

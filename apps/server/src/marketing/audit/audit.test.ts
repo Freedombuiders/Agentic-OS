@@ -13,6 +13,7 @@ import { auditDue, startAudit, weeklyAudit } from './runner.js';
 import { AuditError, buildRecipe, computeAudit } from './service.js';
 import { DEFAULT_SCOPE, isScope, scopeChannels } from './store.js';
 import { latestAudit, loadAudit } from './store.js';
+import { addBotRow, patchAllBots } from '../../bots/testkit.js';
 
 const NOW = new Date('2026-12-03T03:00:00Z');
 const cipher = createCipher('test-secret');
@@ -44,8 +45,7 @@ function seed(): void {
   }
 }
 function addBot(id: string, role = 'noi-dung'): void {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,0)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('khoa'), 'test', 500);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('khoa'), key_last4: 'test', max_runs_day: 500, paused: 0 });
 }
 const goodBot = async () => ({
   ok: true as const,

@@ -8,6 +8,7 @@ import {
 import type { ServerContext } from '../context.js';
 import { checkIdeaUse, ideaUses, NicheError } from '../niches/service.js';
 import { settingsOf, settingRow } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 export class KaneError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 502 = 400) {
@@ -44,7 +45,7 @@ export function setKaneSettings(ctx: ServerContext, raw: unknown): KaneSettings 
   const p = kaneSettingsSchema.safeParse(raw);
   if (!p.success) throw new KaneError(p.error.issues[0]?.message ? `Cài đặt Kane không hợp lệ: ${p.error.issues[0].message}` : 'Cài đặt Kane không hợp lệ.');
   for (const id of Object.values(p.data.bots)) {
-    if (id && !ctx.db.prepare('SELECT 1 FROM bots WHERE id = ?').get(id)) throw new KaneError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
+    if (id && !botById(ctx.db, id)) throw new KaneError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   }
   void settingsOf(ctx.db).set(SETTINGS_KEY, JSON.stringify(p.data));
   return p.data;

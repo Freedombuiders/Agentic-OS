@@ -5,6 +5,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import type { ServerContext } from '../context.js';
 import { openDb } from '../db.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 export interface Kit {
   ctx: ServerContext;
@@ -40,7 +41,7 @@ export function makeKit(): Kit {
 }
 
 export function addBot(ctx: ServerContext, id: string, name = id): void {
-  ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,0)').run(id, name, 'cskh', `b-${id}`, 'http://127.0.0.1:8800', null, null, 50);
+  addBotRow(ctx.db, { id: id, name: name, role: 'cskh', bot_id: `b-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: null, key_last4: null, max_runs_day: 50, paused: 0 });
 }
 
 export async function until(fn: () => boolean, ms = 8000): Promise<boolean> {

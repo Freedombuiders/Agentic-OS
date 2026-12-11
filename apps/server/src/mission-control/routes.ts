@@ -5,6 +5,9 @@ import { settings as crmSettings, stats as crmStats } from '../crm/repo.js';
 import { overview as ktOverview } from '../ke-toan/finance.js';
 import { receivables as ktReceivables } from '../ke-toan/receivables.js';
 import { settingRow } from '../pg/settings.js';
+import { sql } from 'kysely';
+import { corePgOf } from '../pg/core.js';
+import { listBots } from '../bots/store.js';
 
 /** Ước tính thời gian người làm tương đương: mỗi lượt chạy thành công tiết kiệm 4 phút + 1 phút cho mỗi 300 ký tự bot viết. */
 const MIN_PER_RUN = 4;
@@ -35,32 +38,33 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     }
   };
 
-  app.get('/overview', (c) => {
+  app.get('/overview', async (c) => {
     const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 7));
     const from = daysAgo(days - 1);
     const today = dayStr(new Date());
 
     // Bot runs theo ngày (14 ngày hoặc kỳ dài hơn)
     const span = Math.max(14, days);
-    const runRows = all<{ day: string; ok: number; fail: number }>(
-      `SELECT day, SUM(ok) ok, SUM(1-ok) fail FROM bot_runs WHERE day >= ? GROUP BY day`, daysAgo(span - 1));
+    // bot_runs nằm ở Postgres (pg/), phần còn lại của màn này vẫn đọc SQLite.
+    const pg = await corePgOf(db);
+    const pgAll = async <T,>(q: ReturnType<typeof sql<T>>) => (await q.execute(pg)).rows;
+    const runRows = await pgAll(sql<{ day: string; ok: number; fail: number }>`SELECT day, SUM(ok)::int ok, SUM(1-ok)::int fail FROM bot_runs WHERE day >= ${daysAgo(span - 1)} GROUP BY day`);
     const runMap = new Map(runRows.map((r) => [r.day, r]));
     const runsByDay = Array.from({ length: span }, (_, i) => {
       const d = daysAgo(span - 1 - i);
       const r = runMap.get(d);
       return { day: d, ok: r?.ok ?? 0, fail: r?.fail ?? 0 };
     });
-    const topBots = all<{ botId: string; runs: number }>(
-      `SELECT bot_id botId, COUNT(*) runs FROM bot_runs WHERE day >= ? GROUP BY bot_id ORDER BY runs DESC LIMIT 6`, from);
-    const botNames = new Map(all<{ id: string; name: string }>('SELECT id, name FROM bots').map((b) => [b.id, b.name]));
+    const topBots = await pgAll(sql<{ botId: string; runs: number }>`SELECT bot_id "botId", COUNT(*)::int runs FROM bot_runs WHERE day >= ${from} GROUP BY bot_id ORDER BY runs DESC LIMIT 6`);
+    const botNames = new Map(listBots(db).map((b) => [b.id, b.name]));
 
     // Hiệu quả từng agent: kỳ này so với kỳ trước cùng độ dài.
     const prevFrom = daysAgo(days * 2 - 1);
-    const runAgg = (a: string, b: string) => new Map(all<{ botId: string; runs: number; ok: number; chars: number; lastAt: string | null }>(
-      `SELECT bot_id botId, COUNT(*) runs, SUM(ok) ok, SUM(chars) chars, MAX(at) lastAt FROM bot_runs WHERE day BETWEEN ? AND ? GROUP BY bot_id`, a, b).map((r) => [r.botId, r]));
-    const cur = runAgg(from, today);
-    const prev = runAgg(prevFrom, daysAgo(days));
-    const lastEver = new Map(all<{ botId: string; lastAt: string }>('SELECT bot_id botId, MAX(at) lastAt FROM bot_runs GROUP BY bot_id').map((r) => [r.botId, r.lastAt]));
+    const runAgg = async (a: string, b: string) => new Map((await pgAll(sql<{ botId: string; runs: number; ok: number; chars: number; lastAt: string | null }>`
+      SELECT bot_id "botId", COUNT(*)::int runs, SUM(ok)::int ok, SUM(chars)::bigint::float8 chars, MAX(at) "lastAt" FROM bot_runs WHERE day BETWEEN ${a} AND ${b} GROUP BY bot_id`)).map((r) => [r.botId, r]));
+    const cur = await runAgg(from, today);
+    const prev = await runAgg(prevFrom, daysAgo(days));
+    const lastEver = new Map((await pgAll(sql<{ botId: string; lastAt: string }>`SELECT bot_id "botId", MAX(at) "lastAt" FROM bot_runs GROUP BY bot_id`)).map((r) => [r.botId, r.lastAt]));
     const taskAgg = new Map(all<{ botId: string; total: number; done: number; pending: number; failed: number }>(
       `SELECT bot_id botId, COUNT(*) total, SUM(status = 'done') done, SUM(status IN ('sent','needs_approval')) pending, SUM(status = 'error') failed
        FROM agent_tasks WHERE substr(created_at,1,10) >= ? GROUP BY bot_id`, from).map((r) => [r.botId, r]));
@@ -68,7 +72,7 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     const kindOf = new Map((safe(() => crmSettings(db).stages) ?? []).map((s) => [s.id, s.kind]));
     const deals = all<{ owner: string; stage: string; value: number | null; closedAt: string | null }>(
       `SELECT lower(owner) owner, stage, value_vnd value, closed_at closedAt FROM crm_deals WHERE deleted_at IS NULL AND owner <> ''`);
-    const botList = all<{ id: string; name: string; role: string; paused: number }>('SELECT id, name, role, paused FROM bots ORDER BY name');
+    const botList = listBots(db).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const agents = botList.map((b) => {
       const r = cur.get(b.id);
       const pr = prev.get(b.id);

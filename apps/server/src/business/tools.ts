@@ -8,6 +8,7 @@ import { BrainError } from '../brain/errors.js';
 import type { Principal } from '../brain/notes.js';
 import { createRecord, readRecord, saveRecord } from '../brain/records.js';
 import { getBmcBotId } from './bot.js';
+import { findBot } from '../bots/store.js';
 
 const tool = <S extends z.ZodType>(name: string, description: string, schema: S, run: (ctx: ServerContext, a: z.infer<S>) => unknown | Promise<unknown>): Tool =>
   ({ name, description, schema, run: run as Tool['run'] });
@@ -22,7 +23,8 @@ const blocksSchema = z.object(Object.fromEntries(BMC_BLOCKS.map((b) => [b, z.arr
 function resolveBot(ctx: ServerContext, name: string | undefined): { id: string; name: string } | null {
   const n = name?.trim();
   if (!n) return null;
-  return (ctx.db.prepare('SELECT id, name FROM bots WHERE lower(name) = lower(?) OR lower(bot_id) = lower(?) OR id = ? ORDER BY created_at, rowid LIMIT 1').get(n, n, n) as { id: string; name: string } | undefined) ?? null;
+  const b = findBot(ctx.db, n);
+  return b ? { id: b.id, name: b.name } : null;
 }
 
 const readExisting = (ctx: ServerContext) => {

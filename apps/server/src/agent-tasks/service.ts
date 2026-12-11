@@ -6,6 +6,7 @@ import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { sendToBot } from '../genbot/client.js';
 import { getDefaultBaseUrl, localDay, type BotRow } from '../bots/service.js';
+import { recordBotRun, botById } from '../bots/store.js';
 
 export class AgentTaskError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 = 400) {
@@ -44,11 +45,8 @@ function toTask(r: TaskRow): AgentTask {
 }
 
 function record(ctx: ServerContext, id: string, now: Date, ok: boolean, error: string | null, chars: number) {
-  try {
-    ctx.db.prepare('INSERT INTO bot_runs (bot_id, at, day, ok, error, chars) VALUES (?,?,?,?,?,?)').run(id, localStamp(now), localDay(now), ok ? 1 : 0, error, chars);
-  } catch {
-    /* không để lỗi ghi sổ làm hỏng việc giao */
-  }
+  // Không chờ, không ném lỗi: sổ hỏng không làm hỏng việc giao.
+  void recordBotRun(ctx.db, { botId: id, at: localStamp(now), day: localDay(now), ok, error, chars });
 }
 
 export const QUEUE_RETRY_MS = 20_000;
@@ -68,7 +66,7 @@ async function attemptSend(ctx: ServerContext, taskId: string, deps: AgentTaskDe
     const now = (deps.now ?? (() => new Date()))();
     const t = ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow & { attempts: number } | undefined;
     if (!t || t.status !== 'queued') return;
-    const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(t.bot_id) as BotRow | undefined;
+    const row = botById(ctx.db, t.bot_id) as BotRow | undefined;
     const fail = (msg: string): void => { ctx.db.prepare("UPDATE agent_tasks SET status = 'error', error = ?, next_at = NULL, updated_at = ? WHERE id = ?").run(msg, now.toISOString(), taskId); };
     if (!row) return fail('Bot đã chọn không còn tồn tại. Chọn lại bot.');
     if (row.paused) return fail(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`);
@@ -105,7 +103,7 @@ async function attemptSend(ctx: ServerContext, taskId: string, deps: AgentTaskDe
 /** Ghi sổ việc trước (status 'queued', lưu nguyên lời giao), rồi mới gửi. Bị GenBot giới hạn tốc độ/bận thì giữ 'queued' để pumpAgentTasks gửi lại. Chỉ ném lỗi khi bot không dùng được. */
 export async function dispatchAgentTask(ctx: ServerContext, input: DispatchInput, deps: AgentTaskDeps = {}): Promise<AgentTask> {
   const now = (deps.now ?? (() => new Date()))();
-  const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(input.botId) as BotRow | undefined;
+  const row = botById(ctx.db, input.botId) as BotRow | undefined;
   if (!row) throw new AgentTaskError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   if (row.paused) throw new AgentTaskError(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`, 409);
   if (!row.key_cipher) throw new AgentTaskError(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`, 409);
@@ -212,7 +210,7 @@ export async function followUpAgentTask(ctx: ServerContext, taskId: string, mess
     return toTask(ctx.db.prepare('SELECT * FROM agent_tasks WHERE id = ?').get(taskId) as TaskRow);
   }
   if (!task.thread) throw new AgentTaskError('Việc này chưa có luồng chat với bot để nhắn tiếp. Giao lại cho bot.', 409);
-  const row = ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(task.bot_id) as BotRow | undefined;
+  const row = botById(ctx.db, task.bot_id) as BotRow | undefined;
   if (!row) throw new AgentTaskError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   if (row.paused) throw new AgentTaskError(`Bot "${row.name}" đang tạm dừng. Bật lại bot hoặc chọn bot khác.`, 409);
   if (!row.key_cipher) throw new AgentTaskError(`Bot "${row.name}" chưa có khoá Bot API. Chọn lại bot ở Chăm sóc Zalo để liên kết.`, 409);

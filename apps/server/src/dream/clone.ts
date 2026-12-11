@@ -5,6 +5,7 @@ import { detectGenbotUi } from '../genbot/ui.js';
 import { getAnalysisQueue } from './analyze.js';
 import { DreamError } from './service.js';
 import { settingsOf } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 /** Video dùng khoá cũ; bài viết có bot riêng, chưa chọn thì dùng chung bot video. */
 const KEYS: Record<DreamContentKind, string> = { video: 'dream.clone_bot_id', post: 'dream.clone_post_bot_id' };
@@ -46,7 +47,7 @@ async function readActsAsOwner(genbotId: string, deps: CloneDeps): Promise<boole
 
 export async function getCloneBot(ctx: ServerContext, deps: CloneDeps = {}, kind: DreamContentKind = 'video'): Promise<DreamCloneBot> {
   const id = settingId(ctx, kind);
-  const row = id ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) : undefined;
+  const row = id ? (botById(ctx.db, id) as BotRef | undefined) : undefined;
   if (!row) return { botId: null, genbotBotId: null, botName: null, actsAsOwner: null };
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActsAsOwner(row.bot_id, deps) };
 }
@@ -58,7 +59,7 @@ export async function setCloneBot(ctx: ServerContext, botId: string | null, deps
     void settingsOf(ctx.db).set(KEY, null);
     return { botId: null, genbotBotId: null, botName: null, actsAsOwner: null };
   }
-  const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
+  const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new DreamError('Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(KEY, row.id);
 

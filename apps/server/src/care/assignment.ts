@@ -2,6 +2,7 @@
 // Nhóm: giao theo từng nhóm (hội thoại) > bot nhóm của nick (nếu có) > KHÔNG bot: nhóm chưa giao thì bot không soạn.
 import type { CareAiMode, CareAssignment, CareAssignSource, CareEffective } from '@aios/shared';
 import type { ServerContext } from '../context.js';
+import { botById, firstUsableBot } from '../bots/store.js';
 
 export const DEFAULT_GROUP_DAILY_CAP = 20;
 
@@ -34,11 +35,11 @@ export function setAssignment(ctx: ServerContext, accountId: string, a: CareAssi
     .run(accountId, a.dm.botId, modeToDb(a.dm.mode), a.group.botId, modeToDb(a.group.mode), a.group.dailyCap);
 }
 
-export const botExists = (ctx: ServerContext, id: string): boolean => !!ctx.db.prepare('SELECT 1 FROM bots WHERE id=?').get(id);
+export const botExists = (ctx: ServerContext, id: string): boolean => !!botById(ctx.db, id);
 
 /** Tên bot CSKH đầu tiên dùng được (cùng cách chọn với runBotForRole), hoặc null. */
 function defaultBotName(ctx: ServerContext): string | null {
-  const r = ctx.db.prepare("SELECT name FROM bots WHERE role='cskh' AND paused=0 AND key_cipher IS NOT NULL ORDER BY created_at, rowid LIMIT 1").get() as { name: string } | undefined;
+  const r = firstUsableBot(ctx.db, 'cskh');
   return r?.name ?? null;
 }
 
@@ -65,7 +66,7 @@ export function resolveEffective(
   let droppedBotId: string | null = null;
   let botName: string | null = null;
   if (botId) {
-    const row = ctx.db.prepare('SELECT name FROM bots WHERE id=?').get(botId) as { name: string } | undefined;
+    const row = botById(ctx.db, botId) as { name: string } | undefined;
     if (row) botName = row.name;
     else { droppedBotId = botId; botId = null; botSource = 'default'; }
   }

@@ -24,6 +24,7 @@ import { noteHistory, readNote, revertNote, writeNote } from './notes.js';
 import { createRecord, readRecord, saveRecord } from './records.js';
 import { getBrainState } from './state.js';
 import { DAY_RE, localDay } from './usage.js';
+import { listBots } from '../bots/store.js';
 
 const revertSchema = z.object({ folder: z.string().min(1), path: z.string().min(1), hash: z.string().regex(/^[0-9a-f]{7,64}$/i, 'Mã commit không hợp lệ.') });
 const reindexSchema = z.object({ folderId: z.string().optional(), full: z.boolean().optional() });
@@ -52,7 +53,7 @@ export function brainRoutes(ctx: ServerContext): Hono {
   /** bot nào đọc / ghi mỗi thư mục, theo bảng quyền */
   function folderViews(): BrainFolderView[] {
     ensureConfig(ctx);
-    const bots = (ctx.db.prepare('SELECT id FROM bots').all() as { id: string }[]).map((b) => ({ id: b.id, ...botFolders(ctx, b.id) }));
+    const bots = listBots(ctx.db).map((b) => ({ id: b.id, ...botFolders(ctx, b.id) }));
     return loadFolders(ctx).map((f) =>
       folderView(ctx, f, {
         readers: bots.filter((b) => b.read === null || b.read.has(f.id)).map((b) => b.id),
@@ -150,7 +151,7 @@ export function brainRoutes(ctx: ServerContext): Hono {
     const today = localDay();
     const use = s.usage.byNote({ day: today, folderId: folder, path: rel })[0];
     const byBot = new Map((use?.bots ?? []).map((b) => [b.botId, b]));
-    const bots = (ctx.db.prepare('SELECT id, name, paused FROM bots ORDER BY created_at, rowid').all() as { id: string; name: string; paused: number }[]).map((b) => ({
+    const bots = listBots(ctx.db).map((b) => ({
       id: b.id,
       name: b.name,
       paused: !!b.paused,

@@ -16,6 +16,7 @@ import { seedKaneSkills } from './skills.js';
 import { tickKane } from './feature.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
 import { CH, DISPATCH_CHANNELS, seedBrand, setProfile } from './kane.testkit.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -32,8 +33,7 @@ function mockFetch(): typeof fetch {
 }
 
 function addBot(id: string, role = 'noi-dung', opts: { key?: boolean; paused?: number } = {}) {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', opts.key === false ? null : cipher.encrypt('khoa-test'), 'test', 500, opts.paused ?? 0);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: opts.key === false ? null : cipher.encrypt('khoa-test'), key_last4: 'test', max_runs_day: 500, paused: opts.paused ?? 0 });
 }
 
 beforeEach(() => {
@@ -344,7 +344,7 @@ describe('luật chuyển cột', () => {
     expect((await api('POST', `/jobs/${job.id}/publish`)).status).toBe(409);
     await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
     await api('POST', `/jobs/${job.id}/approve`);
-    kit.ctx.db.prepare("UPDATE bots SET paused = 1").run();
+    patchAllBots(kit.ctx.db, { paused: 1 });
     const r = await api('POST', `/jobs/${job.id}/publish`);
     expect(r.status).toBe(409);
     expect(r.json.error).toContain('Chưa có bot');

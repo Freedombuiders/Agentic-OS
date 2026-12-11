@@ -7,12 +7,13 @@ import { skillFile, ROLE_SKILLS } from './guide.js';
 import { receivables } from './receivables.js';
 import { getSettings } from './settings.js';
 import { KtError, fmtFull, todayStr } from './util.js';
+import { botById } from '../bots/store.js';
 
 export function listTeam(ctx: ServerContext): KtTeamMember[] {
   const s = getSettings(ctx.db);
   return KT_ROLES.map((role) => {
     const botId = s.bots[role] ?? '';
-    const row = botId ? (ctx.db.prepare('SELECT * FROM bots WHERE id = ?').get(botId) as BotRow | undefined) : undefined;
+    const row = botId ? (botById(ctx.db, botId) as BotRow | undefined) : undefined;
     let problem: string | null = null;
     if (!botId) problem = 'Chưa chọn bot cho vai này.';
     else if (!row) problem = 'Bot đã chọn không còn tồn tại. Chọn lại bot.';

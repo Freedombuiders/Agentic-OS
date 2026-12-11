@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { ServerContext as Ctx } from '../context.js';
 import { THUMB_SKILL, thumbSkillDir } from './skill.js';
 import { settingsOf } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 export const THUMBNAIL_BOT_SETTING = 'thumbnails.bot_id';
 const BOT_NAME = 'thumbnail';
@@ -46,7 +47,7 @@ const EMPTY: ThumbnailBot = { botId: null, genbotBotId: null, botName: null, act
 
 export async function getThumbnailBot(ctx: ServerContext, deps: BotDeps = {}): Promise<ThumbnailBot> {
   const id = getThumbnailBotId(ctx);
-  const row = id ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) : undefined;
+  const row = id ? (botById(ctx.db, id) as BotRef | undefined) : undefined;
   if (!row) return EMPTY;
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActs(row.bot_id, deps) };
 }
@@ -71,7 +72,7 @@ export async function setThumbnailBot(ctx: ServerContext, botId: string | null, 
     void settingsOf(ctx.db).set(THUMBNAIL_BOT_SETTING, null);
     return EMPTY;
   }
-  const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
+  const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new GenbotLinkError('NOT_FOUND', 'Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(THUMBNAIL_BOT_SETTING, row.id);
   const acts = await enableActsAsOwner(row.bot_id, deps);
@@ -131,7 +132,7 @@ Làm theo skill mkt-thumbnail-youtube (công thức Kallaway, cách làm THEO KH
 export async function ensureThumbnailBot(ctx: ServerContext, deps: GenbotDeps = {}): Promise<ThumbnailBot> {
   const u = await resolveUi(deps);
   const current = getThumbnailBotId(ctx);
-  const linked = current ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(current) as BotRef | undefined) : undefined;
+  const linked = current ? (botById(ctx.db, current) as BotRef | undefined) : undefined;
   const bots = await fetchBots(deps, u);
   let genbotId = linked && bots.some((b) => b.id === linked.bot_id) ? linked.bot_id : bots.find((b) => b.name.toLowerCase() === BOT_NAME)?.id ?? null;
 
