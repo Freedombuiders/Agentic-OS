@@ -38,6 +38,7 @@ Site chạy riêng, không đụng app Lenxy: container `docs` (nginx, chỉ ngh
 `~/apps/deploy/compose.yaml` của máy omarchy, tunnel cloudflared chuyển `lenxy.ainexus.vn/docs*` vào đó.
 
 ```bash
+npm run docs:deploy   # chạy ở GỐC repo: build bản /docs/ rồi rsync. Làm tay thì hai lệnh dưới:
 cd docs-site && DOCS_URL=https://lenxy.ainexus.vn DOCS_BASE_URL=/docs/ npm run build
 rsync -az --delete build/ omarchy:apps/docs/html/docs/     # nginx đọc thẳng thư mục, không cần restart
 ```

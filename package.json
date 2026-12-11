@@ -27,7 +27,9 @@
     "setup": "npm install && npm run build",
     "postinstall": "npm run build -w @aios/shared",
     "docs:dev": "npm --prefix docs-site start",
-    "docs:shots": "node docs-site/scripts/capture.mjs"
+    "docs:shots": "node docs-site/scripts/capture.mjs",
+    "docs:build": "cd docs-site && DOCS_URL=https://lenxy.ainexus.vn DOCS_BASE_URL=/docs/ npm run build",
+    "docs:deploy": "npm run docs:build && rsync -az --delete docs-site/build/ omarchy:apps/docs/html/docs/"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"
