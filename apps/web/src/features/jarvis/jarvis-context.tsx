@@ -87,6 +87,21 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
   }, [])
   const closeDock = useCallback(() => setDockOpen(false), [])
   const toggleDock = useCallback(() => setDockOpen((v) => !v), [])
+  // [BW] Ctrl+I (⌘I) mở/đóng AI Chat, như Whop.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'i') {
+        e.preventDefault()
+        setDockOpen((open) => {
+          if (open) return false
+          setPanelTab('chat')
+          return true
+        })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [micFx, setMicFxState] = useState(readMicFx)
   const [lastToolAt, setLastToolAt] = useState(0)
   const [loud, setLoud] = useState(false)

@@ -9,6 +9,8 @@ import { jarvisI18n } from '@/i18n/jarvis'
 import { JarvisOrb } from './orb/jarvis-orb'
 import { useJarvis, type JarvisTab } from './jarvis-context'
 import { JarvisCallScreen } from './jarvis-call-screen'
+import { AssistantChat } from '@/features/assistant/assistant-chat'
+import { assistantI18n } from '@/i18n/assistant'
 
 const WIDTH_KEY = 'jarvis.width'
 const DEFAULT_W = 420
@@ -37,12 +39,13 @@ const withBot = (frameUrl: string, botId: string) => `${frameUrl}${frameUrl.incl
 
 /**
  * Thanh Jarvis kéo ra bên phải (kiểu bảng AI chat của Whop), hai chế độ:
- * - Chat: nhắn thẳng với bot CEO (bot chính của GenBot) trong khung GenBot.
+ * - Chat: [BW] AI Chat của Bluewind (features/assistant), server chuyển lời cho bot qua Bot API; mặc định bot Tổng Giám đốc.
  * - Gọi điện: nói chuyện Live với bot Jarvis; quả cầu + phụ đề ở trên, chat GenBot (có nút gọi) ở dưới.
  * Mỗi khung GenBot chỉ tải lần đầu được xem rồi giữ nguyên (ẩn chứ không gỡ), để đóng thanh hay chuyển trang không rớt cuộc gọi.
  */
 export function JarvisPanel() {
   const t = jarvisI18n.useT()
+  const ta = assistantI18n.useT()
   const { status, onCall, orbState, getLevel, dockOpen, panelTab, openDock, closeDock, events } = useJarvis()
   const { pathname } = useLocation()
   const [mounted, setMounted] = useState<Record<JarvisTab, boolean>>({ chat: false, call: false })
@@ -92,18 +95,18 @@ export function JarvisPanel() {
     if (dockOpen) setMounted((m) => (m[panelTab] ? m : { ...m, [panelTab]: true }))
   }, [dockOpen, panelTab])
 
+  // Khung GenBot chỉ còn dùng cho tab Gọi điện; tab Chat là AI Chat của Bluewind.
   const frameQ = useQuery({
     queryKey: ['genbot-frame'],
     queryFn: () => api<{ running: boolean; frameUrl: string | null; reason?: string }>('/genbot/frame'),
-    enabled: dockOpen || mounted.chat || mounted.call,
+    enabled: (dockOpen && panelTab === 'call') || mounted.call,
     refetchInterval: (q) => (q.state.data?.running ? false : 3000),
   })
   const frameUrl = frameQ.data?.frameUrl ?? null
   const jarvisId = status?.bot.id ?? null
   const ceoId = status?.ceo?.id ?? null
-  const chatSrc = frameUrl && ceoId ? withBot(frameUrl, ceoId) : ''
   const callSrc = frameUrl && jarvisId ? withBot(frameUrl, jarvisId) : ''
-  const activeSrc = panelTab === 'chat' ? chatSrc : callSrc
+  const activeSrc = panelTab === 'chat' ? '' : callSrc
 
   const lastTool = events.find((e) => e.type === 'tool')
   const recentTool = lastTool?.type === 'tool' && Date.now() - Date.parse(lastTool.at) < 15_000 ? lastTool : null
@@ -166,7 +169,7 @@ export function JarvisPanel() {
             <div className="text-sm font-semibold leading-tight">Jarvis</div>
             <div className="truncate text-[11px] text-muted-foreground">
               {panelTab === 'chat'
-                ? t('panel.chatWith', { name: status?.ceo?.name ?? t('panel.ceoBotName') })
+                ? ta('title')
                 : onCall
                   ? t('panel.onCallState', { state: orbLabel })
                   : orbLabel}
@@ -201,13 +204,9 @@ export function JarvisPanel() {
           </div>
         </div>
 
-        {/* Tab Chat: GenBot, bot CEO */}
+        {/* [BW] Tab Chat: AI Chat của Bluewind (server chuyển lời qua Bot API), không nhúng GenBot nên máy khác không cần đăng nhập GenBot. */}
         <div className={cn('min-h-0 flex-1', panelTab !== 'chat' && 'hidden')}>
-          {mounted.chat && chatSrc ? (
-            <iframe title={t('panel.chatIframeTitle')} src={chatSrc} className={cn('size-full border-0', dragging && 'pointer-events-none')} allow="microphone; autoplay; clipboard-read; clipboard-write" />
-          ) : (
-            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">{emptyText(ceoId, t('panel.whoCeo'))}</div>
-          )}
+          {mounted.chat && <AssistantChat active={dockOpen && panelTab === 'chat'} />}
         </div>
 
         {/* Tab Call: màn hình cuộc gọi (hướng A) */}

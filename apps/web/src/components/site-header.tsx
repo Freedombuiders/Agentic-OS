@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Bot, Moon, Search, Sun } from 'lucide-react'
 import { useJarvis } from '@/features/jarvis/jarvis-context'
 import { SidebarTrigger } from '@/components/ui/sidebar'
@@ -21,8 +21,7 @@ function detailCrumb(pathname: string): { parentKey?: ShellKey; titleKey: ShellK
 
 export function SiteHeader() {
   const { pathname, search } = useLocation()
-  const navigate = useNavigate()
-  const { status, call, toggleDock } = useJarvis()
+  const { call, toggleDock } = useJarvis()
   const { mode } = useTheme()
   const sys = useSystemSummary()
   const t = shellI18n.useT()
@@ -93,7 +92,8 @@ export function SiteHeader() {
 
       <button
         type="button"
-        onClick={() => (status?.bot.exists || status?.ceo?.id ? toggleDock() : navigate('/jarvis'))}
+        onClick={() => toggleDock()}
+        title="AI Chat (Ctrl+I)"
         className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-input bg-card px-2.5 text-[12.5px] font-medium hover:border-ring/50"
       >
         <span className="relative flex size-2.5">

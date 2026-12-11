@@ -10,6 +10,15 @@ export interface Principal {
   name: string | null;
   /** true = tin theo kết nối nội bộ (localDirect), không có phiên đăng nhập. */
   local: boolean;
+  /** [BW] Khoá ổn định của người này để gắn dữ liệu riêng (AI Chat): 'owner', 'email:<email>', 'passcode:<id>'. */
+  ref?: string;
+}
+
+/** [BW] Khoá người dùng cho dữ liệu riêng; thiếu principal (chạy không có auth, test) coi là chủ máy. */
+export function principalRef(p: Principal | undefined): string {
+  if (!p || p.kind === 'owner') return 'owner';
+  if (p.ref) return p.ref;
+  return p.email ? `email:${p.email.toLowerCase()}` : `name:${p.name ?? '?'}`;
 }
 
 /** Biến gắn vào ngữ cảnh Hono. */

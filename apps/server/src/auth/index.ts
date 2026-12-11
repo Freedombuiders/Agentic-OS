@@ -88,7 +88,8 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
         return { ok: false, code: 'genbot_unreachable', clearCookie: false };
       }
     }
-    return { ok: true, principal: { kind: row.kind, role: row.role, email: row.email, name: row.name, local: false }, session: row };
+    const ref = row.method === 'passcode' && row.passcode_id !== null ? `passcode:${row.passcode_id}` : row.email ? `email:${row.email.toLowerCase()}` : undefined;
+    return { ok: true, principal: { kind: row.kind, role: row.role, email: row.email, name: row.name, local: false, ...(ref ? { ref } : {}) }, session: row };
   }
 
   const unauthorized = (c: Context, r: Extract<Resolved, { ok: false }>) => {
