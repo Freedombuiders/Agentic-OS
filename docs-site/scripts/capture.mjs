@@ -30,6 +30,7 @@
 //   ],
 //   "clip": "<locator>",                      // tuỳ chọn: chỉ chụp vùng phần tử này
 //   "allowPost": ["/api/spa/xxx"],            // tuỳ chọn: POST chỉ-đọc được phép đi qua
+//   "blur": ["<locator>", …],                 // tuỳ chọn: làm mờ các phần tử này (nội dung chat, danh bạ, khoá API…)
 //   "annotations": [
 //     {"target": "<locator>", "label": {"vi": "...", "en": "..."}, "pad": 4, "nth": 0}
 //   ]
@@ -77,7 +78,7 @@ const fakePhone = (real) => {
 };
 const fakeEmail = (real) => `user${h(real).readUInt16BE(0) % 900 + 100}@example.com`;
 
-const NAME_KEY = /(^|_)(full_name|customer_name|staff_name|nickname|bank_holder|display_name|contact_name|referrer_name|technician_name|consultant_name|cashier_name|creator_name|owner_name)$|^(owner|contact|tech|consultant|cashier|created_by|creator|doctor|seller|receiver|payer|staff|customer)_?(staff_)?name$/i;
+const NAME_KEY = /(^|_)(full_name|customer_name|staff_name|nickname|bank_holder|contact_name|referrer_name|technician_name|consultant_name|cashier_name|creator_name|owner_name)$|^(owner|contact|tech|consultant|cashier|created_by|creator|doctor|seller|receiver|payer|staff|customer)_?(staff_)?name$/i;
 const PHONE_KEY = /(^|_)phone\d?$|^tel$|^mobile$/i;
 const EMAIL_KEY = /(^|_)email$/i;
 const WIPE_KEY = /(^|_)(address|ward|district|id_number|id_issued_by|tax_code|bank_account|facebook|zalo_id|avatar_url)$/i;
@@ -130,14 +131,16 @@ async function capture(browser, shot, lang) {
     localStorage.setItem('aios.theme.mode', 'light');
   }, lang);
   const allowPost = shot.allowPost ?? [];
-  await ctx.route('**/*', async (route) => {
+  await ctx.route('**/*', (route) => handle(route).catch(() => {}));
+  // Trang đóng khi request còn dở thì bỏ qua (không làm sập cả lượt chụp).
+  async function handle(route) {
     const req = route.request();
     const url = new URL(req.url());
     if (!['localhost', '127.0.0.1'].includes(url.hostname) && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return route.abort();
-    if (!url.pathname.startsWith('/api/')) return route.continue();
-    if (req.method() !== 'GET' && !allowPost.some((p) => url.pathname.startsWith(p))) {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()) && !allowPost.some((p) => url.pathname.startsWith(p))) {
       return route.fulfill({status: 200, contentType: 'application/json', body: '{}'});
     }
+    if (!url.pathname.startsWith('/api/')) return route.continue();
     if (url.pathname.includes('/stream') || req.headers().accept?.includes('text/event-stream')) return route.abort();
     const res = await route.fetch();
     const type = res.headers()['content-type'] ?? '';
@@ -145,13 +148,15 @@ async function capture(browser, shot, lang) {
     let body;
     try {
       const json = await res.json();
-      collect(json);
+      // Chỉ gom tên NGƯỜI từ dữ liệu spa (khách, nhân viên). Gom ở module khác sẽ bắt cả tên bot/module
+      // ("Video Studio"…) rồi thay bừa trong mọi chuỗi.
+      if (url.pathname.startsWith('/api/spa/')) collect(json);
       body = JSON.stringify(scrub(json));
     } catch {
       return route.fulfill({response: res});
     }
     return route.fulfill({response: res, body, headers: {...res.headers(), 'content-length': String(Buffer.byteLength(body))}});
-  });
+  }
   const page = await ctx.newPage();
   const loc = (sel) => page.locator(pick(sel, lang));
   const problems = [];
@@ -173,6 +178,18 @@ async function capture(browser, shot, lang) {
     await page.evaluate(() => document.fonts?.ready);
     await page.waitForTimeout(400);
 
+    // Lời chào ở Bản đồ OS ghi cứng tên chủ máy ("Welcome back, Tony"): bỏ phần tên.
+    await page.evaluate(() => document.querySelectorAll('h1').forEach((h) => { h.textContent = h.textContent.replace(/(Welcome back|Chào mừng trở lại), Tony$/, '$1'); }));
+    // Luôn làm mờ tên chủ máy ở đầu sidebar (không đi qua API nên bộ ẩn danh không đổi được).
+    await page.locator('[data-sidebar="header"] .text-muted-foreground').evaluateAll((els) => els.forEach((el) => el.style.setProperty('filter', 'blur(7px)', 'important')));
+    // Làm mờ phần nhạy cảm mà bộ ẩn danh JSON không bắt được (tin nhắn, danh bạ Zalo, token…).
+    for (const b of shot.blur ?? []) {
+      const n = await loc(b).evaluateAll((els) => {
+        for (const el of els) el.style.setProperty('filter', 'blur(7px)', 'important');
+        return els.length;
+      });
+      if (!n) problems.push(`  ! [${lang}] ${shot.id}: blur không khớp phần tử nào ${JSON.stringify(pick(b, lang))}`);
+    }
     let origin = {x: 0, y: 0};
     let clipBox = null;
     if (shot.clip) {
@@ -205,6 +222,7 @@ async function capture(browser, shot, lang) {
     problems.push(`  ✗ [${lang}] ${shot.id}: ${String(e.message ?? e).split('\n')[0]}`);
     return {data: null, problems};
   } finally {
+    await ctx.unrouteAll({behavior: 'ignoreErrors'}).catch(() => {});
     await ctx.close();
   }
 }

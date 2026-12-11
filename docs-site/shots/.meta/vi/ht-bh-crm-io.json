@@ -1,0 +1,1 @@
+{"w":1440,"h":760,"title":"Màn Nhập / Xuất của CRM","boxes":[{"n":1,"x":248,"y":87,"w":1168,"h":121,"label":"Xuất CSV từng loại dữ liệu, mở thẳng bằng Excel"},{"n":2,"x":248,"y":216,"w":1168,"h":125,"label":"Nhập từ CSV: chọn loại dữ liệu, chọn tệp, ánh xạ cột"},{"n":3,"x":248,"y":349,"w":1168,"h":171,"label":"Nhập từ plugin Obsidian cũ (chỉ đọc)"}]}

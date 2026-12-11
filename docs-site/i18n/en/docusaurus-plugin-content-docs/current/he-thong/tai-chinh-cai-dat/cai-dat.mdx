@@ -1,0 +1,92 @@
+---
+title: Settings
+description: Change the app name and language, check GenBot, connect Composio, list paid subscriptions and issue a login code to each person.
+sidebar_position: 4
+---
+
+The **Settings** screen (menu **System › Settings**, admins only) holds app-wide settings. The left column has three groups:
+
+- **You**: **General**.
+- **Workspace**: **Engine**, **Connections and keys**.
+- **Account and data**: **Subscriptions**, **Login codes**, **Data**.
+
+## General
+
+<Shot id="ht-tc-settings-general" />
+
+- **App name**: shown in the sidebar, the browser tab and the sign-in page. Type a new name and press **Save**; **Use default**
+  goes back to the original name. Only admins can change it.
+- **Language**: Vietnamese or English. You can also switch with the **EN / VI** button in the top bar, where the Light/Dark
+  switch also lives.
+- **Brand, channels and characters**: press **Open Marketing setup** to set up the Marketing source in Brain (used when writing
+  content and making [videos](../video-studio/chuan-bi-video.mdx)).
+
+## Engine
+
+GenBot runs every bot on this computer. The **Address** field is GenBot's Bot API address (default `http://127.0.0.1:8800`).
+Press **Check**: "GenBot is running at …" means all is well; **Cannot reach GenBot yet** means open GenBot on this computer and
+check again.
+
+## Connections and keys \{#composio}
+
+<Shot id="ht-tc-integrations" />
+
+- **Connect tools for your bots**: press **Open Connections** to connect Notion, Linear, GitHub… (see
+  [Connections](./ket-noi.mdx)).
+- **Composio**: pulls post metrics from Facebook, Instagram, YouTube, TikTok and Google Analytics.
+  1. Get a key from Composio dashboard › Settings › Project Settings › API Keys (it starts with `ak_`).
+  2. Paste it into **Paste Composio API key** and press **Save and check**.
+  3. Press **Connect Facebook** (or another platform). A permission window opens; for Facebook, pick **all** the Pages you want
+     to track. If the browser blocks the pop-up, press **Open the permission page**.
+  4. Connected accounts appear under **Connected accounts** tagged **Active**; **Disconnect** removes one.
+
+  Connecting accounts requires opening the app at `127.0.0.1` or `localhost`. TikTok needs your own TikTok app; Composio cannot
+  connect it directly yet. Disconnecting Composio deletes the key from this computer; accounts connected on Composio stay.
+- **Zalo**: coming in a later phase.
+
+## Subscriptions
+
+<Shot id="ht-tc-subscriptions" />
+
+List the plans you pay for to keep the bot team running (Claude, ChatGPT, Composio, hosting…), so you see the monthly total and
+renewal dates.
+
+1. Press **Add subscription** (or **Add your first subscription**).
+2. Fill in the service, plan, **Monthly price (USD)**, **Next renewal** and **Used by** (bot names, comma separated). Press
+   **Save**.
+
+The screen shows the **Per month** total, the number of plans and a **Next renewals** block (soonest first, tagged **Overdue**,
+**Today**, **Tomorrow**, **In N days**). Edit or delete a plan with the icons at the end of its row.
+
+**Pay-per-call fallback**: when a plan runs out, bots can use pay-per-call APIs such as treg.to or Apify. It is **off** by
+default. If you turn it on, set a **Monthly spend cap (USD)** and keep **Ask me before going over** on. For now the app only
+stores the cap; it does not yet track pay-per-call spending.
+
+## Login codes
+
+<Shot id="ht-tc-passcodes" />
+
+Let staff sign in with a simple code instead of a GenBot account. Each person gets their own code.
+
+### Issuing a code to someone
+
+1. In the **Add a code** block, enter the **Name** (e.g. "Sales desk").
+2. Choose the **Role**: **Member** or **Admin**. Admins can see Accounting, Connections and Settings.
+3. Type a code (6 to 64 characters) or press **Generate** for a random one.
+4. Press **Add**. A "Send this code to …" message appears with a **Copy** button: copy it and send it privately to that person.
+   The code is shown only this once.
+
+The code table shows **Name**, **Role**, an **On** switch, **Last used** and the number of active sign-in sessions.
+
+- Turn the **On** switch off to lock someone out temporarily.
+- **Change code**: issue a new code if you suspect it leaked; the new code is shown only once.
+- Bin icon: deletes the code and signs that person out at once.
+
+:::warning
+An admin code opens API keys, connections and money: use a long code and never share it. When signing in from another computer,
+too many wrong codes pause code sign-in for a while.
+:::
+
+## Data
+
+Data from the old version will be moved over in a later phase; for now this section holds only a note.

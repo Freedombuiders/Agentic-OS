@@ -1,0 +1,79 @@
+---
+title: Ads
+description: Connect Meta Ads, read turn-off and raise-budget recommendations, and let the ads agent propose or apply changes within the limits you set.
+sidebar_position: 7
+---
+
+The **Marketing › Facebook Ads** screen (titled **Ads**) reads Meta Ads numbers per campaign and ad set, suggests what to do,
+and for accounts connected through Composio lets you (or a bot) pause, resume and change daily budgets right inside AIOS.
+
+<Shot id="ht-mk-ads" />
+
+## Connect an ad account
+
+There are two ways, offered in the **Connect Meta Ads first** box:
+
+| Option | What it can do |
+|---|---|
+| **Connect Meta Ads (Composio)** | Read numbers **and** take action: pause, resume, edit daily budget. The account badge says **Composio · writable** |
+| **Connect Rocket AI** | **Read-only** numbers. The badge says **Rocket · read-only** |
+
+An admin does the connecting on the **Connections** screen (a Meta account with ads management rights is needed). AIOS syncs every
+hour: campaigns for the last 30 days, ad sets for the last 7.
+
+## Set goals
+
+For each account, open **Goals** and enter the **Target CPA** (cost per result: one lead, one message, one order…) and the
+**Monthly budget**. AIOS pre-fills a suggested CPA from the period you're viewing. Turn on **Track this account** to include it in
+reports.
+
+## The To do panel
+
+Based on the target CPA, AIOS gives each campaign and ad set a recommendation:
+
+| Recommendation | Meaning |
+|---|---|
+| **Turn off now** | Spending a lot with no results, or CPA far above target |
+| **Should turn off** | CPA consistently above target |
+| **Raise budget** | CPA better than target; raise by 20% |
+| **Watch** | Not enough data to decide |
+
+Each item has **Apply** (Composio accounts), **Open Ads Manager**, **Mark done** or **Snooze 24h**.
+
+:::warning
+These are real ads spending real money. Changes you click here (pause, resume, budget) take effect on Meta **immediately**, after
+one confirmation step. AIOS never deletes or archives ads.
+:::
+
+## Ads agent
+
+The **Ads agent** panel sets, per account, how much a bot helps:
+
+| Mode | Who acts |
+|---|---|
+| **Manual** | Suggestions only; you click yourself |
+| **Agent proposes · you approve** | Recommendations and the bot's proposals go to **Awaiting your review**; they only run when you click **Approve** |
+| **Agent runs by itself** | The agent applies changes within the limits below; anything beyond the limits still waits for approval |
+
+The last two modes need an account connected through Composio. To turn it on:
+
+1. Pick a **GenBot bot (optional)**. Without one, only the built-in rules are used. With a bot, once a day after the sync the bot
+   reviews the numbers and proposes actions.
+2. Set **Max % per budget change** (default 20) and the **Daily budget cap** (leave it on **No cap** if you don't need one).
+   Click **Save limits**.
+3. Choose the mode. Choosing **Agent runs by itself** asks you to confirm once before it's switched on.
+4. To have the bot look right away, click **Ask the agent to review now**; **Open chat** shows what the bot is thinking.
+
+Limits in self-running mode:
+
+- Pausing ads: always allowed.
+- **Resuming** ads: never done automatically, always waits for your approval.
+- Budget changes: no more than the set % per change, never above the cap, and each item is raised at most once every 3 days.
+
+Every change (by you, a rule or the bot) is listed under **Recent changes** with the status **Applied**, **Failed** (Meta refused)
+or **Skipped**.
+
+:::tip
+Gold posts in [Growth & Learning](./ket-qua-do-luong.mdx) have a **Send to Ads** button: a post that already won organically
+usually makes a good ad.
+:::

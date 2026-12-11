@@ -1,0 +1,68 @@
+---
+title: Bộ nhớ của bot
+description: Những gì đội bot ghi nhớ về bạn và doanh nghiệp — thêm, sửa, quên một điều, hoàn tác thay đổi và bật/tắt cho bot tự nhớ.
+sidebar_position: 2
+---
+
+Tab **Bộ nhớ** (menu **Kho kiến thức › Bộ nhớ**) giữ những điều mọi bot nên biết sẵn, không cần hỏi lại: bạn là ai, bạn muốn
+bot làm việc thế nào, thông tin doanh nghiệp, những việc đã chốt. Ví dụ “Shop nghỉ Chủ nhật”, “Không dùng emoji khi trả lời
+khách”, “Giá gói Cá nhân là 499.000đ/tháng”.
+
+:::info Bot dùng Bộ nhớ thế nào
+- Đầu mỗi cuộc trò chuyện, bot đọc **mục lục** bộ nhớ (mỗi ký ức một dòng ngắn), cần chi tiết thì tra thêm.
+- Bạn dặn bot trong chat “nhớ giúp: …” thì bot tự lưu thành một ký ức, ghi rõ bot nào lưu. Bảo “quên chuyện … đi” thì bot quên.
+- Mọi thay đổi đều hiện ở **Thay đổi gần đây**, bạn hoàn tác được.
+- Chữ trông giống mật khẩu hay khoá API thì không được lưu.
+:::
+
+<Shot id="ht-kt-brain-memory" />
+
+## Bốn nhóm ký ức
+
+| Nhóm | Ghi gì |
+|---|---|
+| **Về bạn** | Bạn là ai, vai trò, hoàn cảnh |
+| **Cách bạn muốn làm việc** | Giọng văn, thói quen, điều nên và không nên |
+| **Doanh nghiệp** | Sản phẩm, giá, giờ mở cửa, khách hàng, kênh |
+| **Quyết định đã chốt** | Việc đã quyết, để bot không hỏi lại hay làm ngược |
+
+Mỗi ký ức là một ghi chú trong thư mục `bo-nho/` của kho chính, nên cũng tìm và mở được ở tab [Kho ghi chú](./kho-kien-thuc.mdx).
+Có hơn 8 ký ức thì hiện thêm ô **Tìm ký ức…**.
+
+## Thêm một điều cần nhớ
+
+1. Ở khối **Thêm điều cần nhớ**, chọn nhóm (mặc định **Doanh nghiệp**). Dòng chữ nhỏ dưới ô nhắc nhóm đó dùng cho gì.
+2. Viết nội dung vào ô **Viết điều bạn muốn bot ghi nhớ**. Viết một ý, ngắn và rõ.
+3. Thêm **Tiêu đề** nếu muốn (bỏ trống thì app tự lấy từ nội dung).
+4. Bấm **Ghi nhớ**. Trùng nội dung với ký ức có sẵn thì app báo đã có.
+
+## Sửa hoặc quên một ký ức
+
+- Bấm **Sửa** trên thẻ ký ức: đổi nhóm, tiêu đề hoặc nội dung rồi bấm **Lưu**.
+- Bấm **Quên** rồi xác nhận: bot quên điều này và **không học lại** từ các cuộc trò chuyện cũ.
+
+:::warning
+**Quên** xoá ký ức khỏi bộ nhớ, nhưng lịch sử Git và bản sao lưu cũ của kho vẫn còn nội dung trước đây. Đừng dùng Bộ nhớ
+để giữ mật khẩu, số tài khoản hay thông tin riêng tư.
+:::
+
+## Thay đổi gần đây và hoàn tác
+
+Khối **Thay đổi gần đây** liệt kê từng lần **Đã nhớ**, **Đã sửa**, **Đã quên**, kèm ai làm (bạn hay bot nào) và lúc nào.
+Bấm **Hoàn tác** để trả ký ức về như trước lần thay đổi đó (với lần thêm mới thì ký ức bị gỡ). Chỉ hoàn tác được khi ký ức
+chưa bị đổi tiếp sau đó. Bấm **Xem thêm** để thấy các lần cũ hơn.
+
+## Bật / tắt cho bot tự nhớ
+
+Công tắc **Cho phép bot lưu ký ức mới** ở góc phải trên:
+
+- **Bật**: bot được tự thêm ký ức khi bạn dặn trong chat.
+- **Tắt**: bot vẫn đọc được bộ nhớ hiện có nhưng không tự thêm mới. Bạn vẫn thêm tay được ở màn này.
+
+Bấm **Mục lục bot đang đọc** ở cuối trang để xem đúng đoạn chữ bot nhận ở đầu mỗi cuộc trò chuyện. Mục lục có giới hạn độ dài:
+nhiều ký ức quá thì mỗi dòng được rút gọn, nhưng không ký ức nào bị mất.
+
+## Liên quan
+
+- [Kho kiến thức](./kho-kien-thuc.mdx): ghi chú dài, tài liệu, quy trình. Bộ nhớ chỉ dành cho những điều ngắn bot cần nhớ mọi lúc.
+- [Mô hình kinh doanh](./mo-hinh-kinh-doanh.mdx): bức tranh đầy đủ về khách hàng, giá trị và cách kiếm tiền.

@@ -1,0 +1,970 @@
+[
+  {
+    "id": "ht-mk-brands",
+    "route": "/brands",
+    "title": {
+      "vi": "Màn Thương hiệu",
+      "en": "Brands screen"
+    },
+    "waitFor": {
+      "vi": "text=Bài đăng đi tới kênh thế nào",
+      "en": "text=How a post reaches a channel"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Quy trình Marketing\"]",
+          "en": "nav[aria-label=\"Marketing workflow\"]"
+        },
+        "label": {
+          "vi": "Sáu bước của quy trình Marketing; bước đang mở được tô sáng",
+          "en": "The six steps of the marketing workflow; the current one is highlighted"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm thương hiệu\")",
+          "en": "button:has-text(\"Add brand\")"
+        },
+        "label": {
+          "vi": "Thêm một thương hiệu mới",
+          "en": "Add a new brand"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Nhập từ Tony Brain\"]",
+          "en": "button[aria-label=\"Import from Tony Brain\"]"
+        },
+        "label": {
+          "vi": "Nhập hồ sơ thương hiệu có sẵn từ kho ghi chú",
+          "en": "Import an existing brand profile from the notes vault"
+        }
+      },
+      {
+        "target": "nav:has(> button[aria-pressed])",
+        "label": {
+          "vi": "Nền tảng (danh sách brand), Thư viện nhân vật, Nguồn Brain",
+          "en": "Foundation (brand list), Persona library, Brain sources"
+        }
+      },
+      {
+        "target": {
+          "vi": "section[aria-label=\"Bài đăng đi tới kênh thế nào\"]",
+          "en": "section[aria-label=\"How posts reach your channels\"]"
+        },
+        "label": {
+          "vi": "Đường đi của một bài đăng: bot không bao giờ đăng thẳng",
+          "en": "How a post travels: bots never post directly"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-channels",
+    "route": "/channels",
+    "title": {
+      "vi": "Màn Kênh",
+      "en": "Channels screen"
+    },
+    "waitFor": {
+      "vi": "text=Khung đã có bài tuần này",
+      "en": "text=Slots filled this week"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "a:text-is(\"Kết nối kênh\")",
+          "en": "a:text-is(\"Connect a channel\")"
+        },
+        "label": {
+          "vi": "Kết nối thêm tài khoản mạng xã hội",
+          "en": "Connect another social account"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Xin ý tưởng cho\")",
+          "en": "button:has-text(\"Top up\")"
+        },
+        "label": {
+          "vi": "Nhờ bot nghĩ ý tưởng cho mọi kênh sắp hết bài",
+          "en": "Ask the bot for ideas for every channel running low"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> span:text-is(\"Đang xem\"))",
+          "en": "div.flex-wrap:has(> span:text-is(\"Working on\"))"
+        },
+        "label": {
+          "vi": "Lọc theo thương hiệu, kênh, người phụ trách",
+          "en": "Filter by brand, channel and owner"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.grid:has(span:text-is(\"Sắp hết bài\"))",
+          "en": "div.grid:has(span:text-is(\"Running low\"))"
+        },
+        "label": {
+          "vi": "Bốn số cần nhìn mỗi ngày",
+          "en": "Four numbers to check every day"
+        },
+        "nth": -1
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-dream-videos",
+    "route": "/content/dream100",
+    "title": {
+      "vi": "Dream 100: tab Video",
+      "en": "Dream 100: Videos tab"
+    },
+    "allowPost": [
+      "/api/dream/videos/search",
+      "/api/dream/clone-picks/search"
+    ],
+    "viewport": [
+      1440,
+      1150
+    ],
+    "waitFor": "text=/^x[\\d.,]+$/",
+    "steps": [
+      {
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.inline-flex:has(> button:text-is(\"Đề xuất clone\"))",
+          "en": "div.inline-flex:has(> button:text-is(\"Clone picks\"))"
+        },
+        "label": {
+          "vi": "Sáu tab của Dream 100",
+          "en": "The six Dream 100 tabs"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Dán link video\")",
+          "en": "button:has-text(\"Paste video link\")"
+        },
+        "label": {
+          "vi": "Thêm một video lẻ bằng link",
+          "en": "Add a single video by link"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Sắp xếp:\")",
+          "en": "button:has-text(\"Sort:\")"
+        },
+        "label": {
+          "vi": "Sắp xếp: mặc định theo hệ số vượt nền",
+          "en": "Sort: by outlier ratio by default"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Quét ngay\")",
+          "en": "button:has-text(\"Scan now\")"
+        },
+        "label": {
+          "vi": "Quét lại các kênh theo dõi ngay",
+          "en": "Rescan tracked channels now"
+        }
+      },
+      {
+        "target": "aside",
+        "label": {
+          "vi": "Bộ lọc chi tiết: kênh, hệ số, lượt xem, thời gian đăng",
+          "en": "Detailed filters: channel, ratio, views, posting time"
+        }
+      },
+      {
+        "target": "text=/^x[\\d.,]+$/",
+        "label": {
+          "vi": "Hệ số: video này gấp bao nhiêu lần mức thường của kênh",
+          "en": "Ratio: how many times the channel's usual level this video got"
+        },
+        "nth": 0
+      }
+    ],
+    "blur": [
+      "text=/@(Noelle|Gisou|nalilychav)/i"
+    ]
+  },
+  {
+    "id": "ht-mk-dream-channels",
+    "route": "/content/dream100",
+    "title": {
+      "vi": "Dream 100: Kênh theo dõi",
+      "en": "Dream 100: Tracked channels"
+    },
+    "allowPost": [
+      "/api/dream/videos/search",
+      "/api/dream/clone-picks/search"
+    ],
+    "steps": [
+      {
+        "click": {
+          "vi": "button:text-is(\"Kênh theo dõi\")",
+          "en": "button:text-is(\"Tracked channels\")"
+        }
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "[data-slot=\"card\"]:has(:text-is(\"Lịch quét\"))",
+          "en": "[data-slot=\"card\"]:has(:text-is(\"Scan schedule\"))"
+        },
+        "label": {
+          "vi": "Lịch quét tự động mỗi sáng",
+          "en": "Automatic scan every morning"
+        },
+        "nth": 0
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm kênh\")",
+          "en": "button:has-text(\"Add channel\")"
+        },
+        "label": {
+          "vi": "Thêm kênh đối thủ (tối đa 100)",
+          "en": "Add a competitor channel (up to 100)"
+        }
+      },
+      {
+        "target": "table thead",
+        "label": {
+          "vi": "Mỗi kênh: người theo dõi, ngách, nhóm, số video, lượt xem trung vị",
+          "en": "Per channel: followers, niche, group, videos, median views"
+        }
+      },
+      {
+        "target": "table tbody tr:first-child button[role=switch]",
+        "label": {
+          "vi": "Tắt để ngừng quét kênh mà không xoá",
+          "en": "Turn off to stop scanning without deleting"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-dream-clone",
+    "route": "/content/dream100",
+    "title": {
+      "vi": "Dream 100: Đề xuất clone",
+      "en": "Dream 100: Clone picks"
+    },
+    "allowPost": [
+      "/api/dream/videos/search",
+      "/api/dream/clone-picks/search"
+    ],
+    "steps": [
+      {
+        "click": {
+          "vi": "button:text-is(\"Đề xuất clone\")",
+          "en": "button:text-is(\"Clone picks\")"
+        }
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Rule mới\")",
+          "en": "button:has-text(\"New rule\")"
+        },
+        "label": {
+          "vi": "Tạo rule lọc video đáng clone",
+          "en": "Create a rule that picks videos worth cloning"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> :text-is(\"Chưa có rule. Tạo nhanh từ:\"))",
+          "en": "div:has(> :text-is(\"No rule yet. Start from:\"))"
+        },
+        "label": {
+          "vi": "Mẫu rule nhanh",
+          "en": "Quick rule templates"
+        },
+        "nth": 0
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Chạy rule ngay\")",
+          "en": "button:has-text(\"Run rules now\")"
+        },
+        "label": {
+          "vi": "Chạy lại mọi rule đang bật",
+          "en": "Run every active rule again"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.inline-flex:has(> button:has-text(\"Đã bỏ qua\"))",
+          "en": "div.inline-flex:has(> button:has-text(\"Skipped\"))"
+        },
+        "label": {
+          "vi": "Ba ngăn: Đề xuất, Đã giao bot, Đã bỏ qua",
+          "en": "Three trays: Suggested, Sent to bot, Skipped"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-format",
+    "route": "/content/format",
+    "title": {
+      "vi": "Xưởng nội dung: Định dạng",
+      "en": "Content Studio: Formats"
+    },
+    "waitFor": {
+      "vi": "text=Chưa có định dạng nào.",
+      "en": "text=No formats yet."
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Các bước sản xuất nội dung\"]",
+          "en": "nav[aria-label=\"Content steps\"]"
+        },
+        "label": {
+          "vi": "Bảy bước của Xưởng nội dung",
+          "en": "The seven Content Studio steps"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Cài đặt Kho nội dung\"]",
+          "en": "[aria-label=\"Content settings\"]"
+        },
+        "label": {
+          "vi": "Cài đặt: bot cho từng vai, giờ chạy, ngưỡng điểm",
+          "en": "Settings: bot per role, schedules, score thresholds"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Lọc theo trạng thái định dạng\"]",
+          "en": "[aria-label=\"Filter by format status\"]"
+        },
+        "label": {
+          "vi": "Lọc: Đã xác nhận, Đang theo dõi, Trend",
+          "en": "Filter: Confirmed, Watching, Trend"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Định dạng mới\")",
+          "en": "button:has-text(\"New format\")"
+        },
+        "label": {
+          "vi": "Tự tạo một định dạng",
+          "en": "Create a format by hand"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Bot tìm format từ Dream 100\")",
+          "en": "button:has-text(\"Bot: find formats from Dream 100\")"
+        },
+        "label": {
+          "vi": "Nhờ bot Chiến lược gom format từ video vượt nền",
+          "en": "Ask the Strategist bot to group formats from outlier videos"
+        },
+        "nth": 0
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-ideas",
+    "route": "/content/ideas",
+    "title": {
+      "vi": "Xưởng nội dung: Ý tưởng",
+      "en": "Content Studio: Ideas"
+    },
+    "waitFor": {
+      "vi": "text=Giao cho GenBot",
+      "en": "text=Send to GenBot"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm ý tưởng\")",
+          "en": "button:has-text(\"Add idea\")"
+        },
+        "label": {
+          "vi": "Tự thêm một ý tưởng",
+          "en": "Add an idea yourself"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Đề xuất thêm\")",
+          "en": "button:has-text(\"Suggest more\")"
+        },
+        "label": {
+          "vi": "Nhờ bot Chiến lược đề xuất ngay",
+          "en": "Ask the Strategist bot for ideas now"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Lọc theo trạng thái ý tưởng\"]",
+          "en": "[aria-label=\"Filter by idea status\"]"
+        },
+        "label": {
+          "vi": "Ngăn: Mới, Đã chọn, Đã giao, Đã bỏ",
+          "en": "Trays: New, Shortlisted, Assigned, Discarded"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> h2:text-is(\"Giao cho GenBot\")), div:has(> :text-is(\"Giao cho GenBot\"))",
+          "en": "div:has(> :text-is(\"Send to GenBot\"))"
+        },
+        "label": {
+          "vi": "Chọn bước, thương hiệu, kênh, cách làm video rồi giao",
+          "en": "Pick steps, brand, channels and video method, then send"
+        },
+        "nth": -1
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-settings",
+    "route": "/content/production",
+    "title": {
+      "vi": "Cài đặt Kho nội dung",
+      "en": "Content settings"
+    },
+    "steps": [
+      {
+        "click": {
+          "vi": "[aria-label=\"Cài đặt Kho nội dung\"]",
+          "en": "[aria-label=\"Content settings\"]"
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "fieldset:has(legend:text-is(\"Bot theo vai\"))",
+          "en": "fieldset:has(legend:text-is(\"Bots per role\"))"
+        },
+        "label": {
+          "vi": "Bot GenBot cho bốn vai",
+          "en": "GenBot bot for each of the four roles"
+        }
+      },
+      {
+        "target": {
+          "vi": "fieldset:has(legend:text-is(\"Lịch chạy\"))",
+          "en": "fieldset:has(legend:text-is(\"Schedule\"))"
+        },
+        "label": {
+          "vi": "Giờ bot đề xuất ý tưởng, số ý tưởng, giờ đăng",
+          "en": "When ideas are suggested, how many, posting time"
+        }
+      },
+      {
+        "target": {
+          "vi": "fieldset:has(legend:text-is(\"Chất lượng và tự đăng\"))",
+          "en": "fieldset:has(legend:text-is(\"Quality and auto-publish\"))"
+        },
+        "label": {
+          "vi": "Ngưỡng điểm, số lần viết lại, công tắc tự đăng",
+          "en": "Score thresholds, rewrites, auto-publish switch"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-board",
+    "route": "/content/production",
+    "title": {
+      "vi": "Xưởng nội dung: Sản xuất",
+      "en": "Content Studio: Production"
+    },
+    "waitFor": {
+      "vi": "section[aria-label=\"Chờ duyệt\"]",
+      "en": "section[aria-label=\"Needs review\"]"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "[aria-label=\"Tự đăng không cần duyệt\"]",
+          "en": "[aria-label=\"Auto-post without review\"]"
+        },
+        "label": {
+          "vi": "Công tắc tự đăng (mặc định tắt)",
+          "en": "Auto-post switch (off by default)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Giờ đăng mặc định\"]",
+          "en": "[aria-label=\"Default post time\"]"
+        },
+        "label": {
+          "vi": "Giờ đăng mặc định khi kênh chưa có khung giờ",
+          "en": "Default post time for channels without slots"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Tìm việc\"]",
+          "en": "[aria-label=\"Search jobs\"]"
+        },
+        "label": {
+          "vi": "Tìm việc; các chip bên cạnh lọc nhanh",
+          "en": "Search jobs; the chips next to it are quick filters"
+        }
+      },
+      {
+        "target": {
+          "vi": "section[aria-label=\"GenBot đang làm\"]",
+          "en": "section[aria-label=\"GenBot working\"]"
+        },
+        "label": {
+          "vi": "Bot đang viết, chấm điểm, dựng video",
+          "en": "Bots writing, scoring, building video"
+        }
+      },
+      {
+        "target": {
+          "vi": "section[aria-label=\"Chờ duyệt\"]",
+          "en": "section[aria-label=\"Needs review\"]"
+        },
+        "label": {
+          "vi": "Bài chờ bạn duyệt",
+          "en": "Posts waiting for your review"
+        }
+      },
+      {
+        "target": {
+          "vi": "section[aria-label=\"Đã duyệt · chờ đăng\"]",
+          "en": "section[aria-label=\"Approved · ready to post\"]"
+        },
+        "label": {
+          "vi": "Đã duyệt, đã xếp khung giờ, chờ đăng",
+          "en": "Approved, slotted, waiting to post"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-calendar",
+    "route": "/content/calendar",
+    "title": {
+      "vi": "Xưởng nội dung: Lịch đăng",
+      "en": "Content Studio: Calendar"
+    },
+    "waitFor": {
+      "vi": "button:text-is(\"Hôm nay\")",
+      "en": "button:text-is(\"Today\")"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> span:text-is(\"Đang xem\"))",
+          "en": "div.flex-wrap:has(> span:text-is(\"Working on\"))"
+        },
+        "label": {
+          "vi": "Xem lịch của một thương hiệu, kênh hoặc người",
+          "en": "View one brand, channel or person"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Hôm nay\")",
+          "en": "button:text-is(\"Today\")"
+        },
+        "label": {
+          "vi": "Về tuần hiện tại; hai mũi tên bên trái để lùi, tới một tuần",
+          "en": "Back to this week; the arrows on the left move a week back or forward"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.ml-auto:has(> span:has-text(\"Khung trống\"))",
+          "en": "div.ml-auto:has(> span:has-text(\"Open slot\"))"
+        },
+        "label": {
+          "vi": "Chú thích màu",
+          "en": "Colour legend"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-results",
+    "route": "/content/results",
+    "title": {
+      "vi": "Tăng trưởng & học",
+      "en": "Growth & Learning"
+    },
+    "waitFor": {
+      "vi": "text=Bảng xếp hạng",
+      "en": "text=Leaderboard"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.flex:has(> button:text-is(\"Công thức thắng\"))",
+          "en": "div.flex:has(> button:text-is(\"Winning formulas\"))"
+        },
+        "label": {
+          "vi": "Bốn tab: Bài thắng, Công thức thắng, Bài học, Mọi bài đăng",
+          "en": "Four tabs: Winners, Winning formulas, Lessons, All posts"
+        },
+        "nth": 0
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Bài thắng\"), h3:text-is(\"Bài thắng\")",
+          "en": "h2:text-is(\"Winners\"), h3:text-is(\"Winners\")"
+        },
+        "label": {
+          "vi": "Bài vượt mức nền của kênh, kèm nút nhân bài",
+          "en": "Posts beating their channel baseline, with a remix button"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Bảng xếp hạng\"), h3:text-is(\"Bảng xếp hạng\")",
+          "en": "h2:text-is(\"Leaderboard\"), h3:text-is(\"Leaderboard\")"
+        },
+        "label": {
+          "vi": "Mỗi kênh một dòng: lượt xem 7 ngày, so với nền, tỉ lệ thắng",
+          "en": "One row per channel: 7-day views, vs baseline, win rate"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-audit",
+    "route": "/content/audit",
+    "title": {
+      "vi": "Audit chiến lược nội dung",
+      "en": "Content Strategy Audit"
+    },
+    "waitFor": {
+      "vi": "button:has-text(\"Chạy audit\")",
+      "en": "button:has-text(\"Run audit\")"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Các bước sản xuất nội dung\"]",
+          "en": "nav[aria-label=\"Content steps\"]"
+        },
+        "label": {
+          "vi": "Audit là bước cuối, đổ công thức thắng về tab Ý tưởng",
+          "en": "Audit is the last step and feeds winning formulas back to Ideas"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> span:text-is(\"Đang xem\"))",
+          "en": "div.flex-wrap:has(> span:text-is(\"Working on\"))"
+        },
+        "label": {
+          "vi": "Chọn phạm vi: mọi kênh, một brand hoặc một kênh",
+          "en": "Pick the scope: all channels, one brand or one channel"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Chạy audit\")",
+          "en": "button:has-text(\"Run audit\")"
+        },
+        "label": {
+          "vi": "Chạy audit trên 50 bài gần nhất",
+          "en": "Run the audit on the latest 50 posts"
+        },
+        "nth": 0
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-all",
+    "route": "/content/all",
+    "title": {
+      "vi": "Tất cả nội dung",
+      "en": "All content"
+    },
+    "waitFor": {
+      "vi": "text=Tất cả trạng thái",
+      "en": "text=All statuses"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=\"tablist\"]:has(button:text-is(\"Học theo mục tiêu\"))",
+          "en": "[role=\"tablist\"]:has(button:text-is(\"Learn by intent\"))"
+        },
+        "label": {
+          "vi": "Thư viện hoặc Học theo mục tiêu",
+          "en": "Library or Learn by intent"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"GenBot đã nối MCP\")",
+          "en": "button:has-text(\"GenBot connected to MCP\")"
+        },
+        "label": {
+          "vi": "Trạng thái nối giữa GenBot và AIOS",
+          "en": "Connection status between GenBot and AIOS"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> div.relative > input[placeholder=\"Tìm tiêu đề, hook\"])",
+          "en": "div.flex-wrap:has(> div.relative > input[placeholder=\"Search title, hook\"])"
+        },
+        "label": {
+          "vi": "Lọc theo trạng thái, kiểu kịch bản, kiểu hook, từ khoá",
+          "en": "Filter by status, script type, hook type, keyword"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-social",
+    "route": "/social",
+    "title": {
+      "vi": "Mạng xã hội",
+      "en": "Social"
+    },
+    "waitFor": {
+      "vi": "button:has-text(\"Lấy số liệu mới nhất\")",
+      "en": "button:has-text(\"Fetch latest numbers\")"
+    },
+    "annotations": [
+      {
+        "target": "[data-slot=\"toggle-group\"]",
+        "label": {
+          "vi": "Kỳ xem: 7, 30 hoặc 90 ngày",
+          "en": "Period: 7, 30 or 90 days"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Lấy số liệu mới nhất\")",
+          "en": "button:has-text(\"Fetch latest numbers\")"
+        },
+        "label": {
+          "vi": "Đồng bộ số liệu ngay",
+          "en": "Sync numbers now"
+        }
+      },
+      {
+        "target": {
+          "vi": "main a[href=\"/marketing/channels\"]",
+          "en": "main a[href=\"/marketing/channels\"]"
+        },
+        "label": {
+          "vi": "Chưa nối nguồn số liệu thì bấm đây để dán token Rocket AI",
+          "en": "Until a data source is connected, click here to paste a Rocket AI token"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-social-channels",
+    "route": "/marketing/channels",
+    "title": {
+      "vi": "Kênh mạng xã hội",
+      "en": "Social channels"
+    },
+    "waitFor": {
+      "vi": "text=Nguồn dữ liệu: Rocket AI",
+      "en": "text=Data source: Rocket AI"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Quy trình Marketing\"]",
+          "en": "nav[aria-label=\"Marketing workflow\"]"
+        },
+        "label": {
+          "vi": "Màn này thuộc bước 1 của quy trình",
+          "en": "This screen belongs to step 1 of the workflow"
+        }
+      },
+      {
+        "target": {
+          "vi": "[data-slot=\"card\"]:has([data-slot=\"card-title\"]:text-is(\"Nguồn dữ liệu: Rocket AI\"))",
+          "en": "[data-slot=\"card\"]:has([data-slot=\"card-title\"]:text-is(\"Data source: Rocket AI\"))"
+        },
+        "label": {
+          "vi": "Trạng thái nối Rocket AI",
+          "en": "Rocket AI connection status"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Kết nối\")",
+          "en": "main button:text-is(\"Connect\")"
+        },
+        "label": {
+          "vi": "Nối Rocket AI rồi bấm Đồng bộ để lấy danh sách kênh",
+          "en": "Connect Rocket AI, then Sync to pull your channels"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-ads",
+    "route": "/marketing/ads",
+    "title": {
+      "vi": "Quảng cáo",
+      "en": "Ads"
+    },
+    "waitFor": {
+      "vi": "a:has-text(\"Nối Meta Ads (Composio)\")",
+      "en": "a:has-text(\"Connect Meta Ads (Composio)\")"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Quy trình Marketing\"]",
+          "en": "nav[aria-label=\"Marketing workflow\"]"
+        },
+        "label": {
+          "vi": "Quảng cáo nằm ở bước Đăng & đo lường",
+          "en": "Ads sit in the Publish & measure step"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Nối Meta Ads (Composio)\")",
+          "en": "a:has-text(\"Connect Meta Ads (Composio)\")"
+        },
+        "label": {
+          "vi": "Xem và điều khiển quảng cáo (tắt/bật, ngân sách)",
+          "en": "Read and manage ads (pause/resume, budget)"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Nối Rocket AI\")",
+          "en": "a:has-text(\"Connect Rocket AI\")"
+        },
+        "label": {
+          "vi": "Chỉ xem số liệu",
+          "en": "Read-only numbers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-mk-thumbs",
+    "route": "/thumbnails",
+    "title": {
+      "vi": "Xưởng Thumbnail AI",
+      "en": "AI Thumbnail Studio"
+    },
+    "viewport": [
+      1440,
+      1500
+    ],
+    "steps": [
+      {
+        "click": {
+          "vi": "button:text-is(\"Cảm hứng Dream 100\")",
+          "en": "button:text-is(\"Dream 100 inspiration\")"
+        }
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "div:has(> button:text-is(\"Khuôn Kallaway\"))",
+          "en": "div:has(> button:text-is(\"Kallaway templates\"))"
+        },
+        "label": {
+          "vi": "Khuôn Kallaway, Cảm hứng Dream 100, Thư viện ảnh đã tạo",
+          "en": "Kallaway templates, Dream 100 inspiration, Library of made images"
+        },
+        "nth": -1
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Tất cả\")",
+          "en": "button:text-is(\"All\")"
+        },
+        "label": {
+          "vi": "Lọc thumbnail đối thủ theo kênh; bấm một ảnh để dùng làm mẫu",
+          "en": "Filter competitor thumbnails by channel; click one to use as a model"
+        },
+        "nth": 0
+      },
+      {
+        "target": {
+          "vi": "label:text-is(\"Tiêu đề video\")",
+          "en": "label:text-is(\"Video title\")"
+        },
+        "label": {
+          "vi": "Tiêu đề video",
+          "en": "Video title"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> :text-is(\"Vòng mong muốn\"))",
+          "en": "div:has(> :text-is(\"Desire loop\"))"
+        },
+        "label": {
+          "vi": "Vòng mong muốn: nỗi đau, lời giải, niềm tin sai",
+          "en": "Desire loop: pain, promise, false belief"
+        },
+        "nth": -1
+      },
+      {
+        "target": {
+          "vi": "label:text-is(\"Chữ trên ảnh\")",
+          "en": "label:text-is(\"Text on image\")"
+        },
+        "label": {
+          "vi": "Chữ trên ảnh, 2–5 từ",
+          "en": "Text on the image, 2–5 words"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Gửi cho bot\")",
+          "en": "button:has-text(\"Send to a bot\")"
+        },
+        "label": {
+          "vi": "Chọn bot rồi gửi",
+          "en": "Pick a bot, then send"
+        },
+        "nth": -1
+      }
+    ],
+    "blur": [
+      "text=/@(Noelle|Gisou|nalilychav)/i"
+    ]
+  }
+]

@@ -1,0 +1,87 @@
+---
+title: Kết quả và đo lường
+description: Đọc bài thắng và bảng xếp hạng kênh, chạy Audit chiến lược nội dung để biết chủ đề, format, hook nào vượt nền, xem mọi nội dung GenBot đã tạo và số liệu mạng xã hội.
+sidebar_position: 6
+---
+
+Đăng xong mới là nửa việc. Nửa còn lại là biết bài nào thắng, vì sao, và cho bot làm tiếp đúng kiểu đó. AIOS đo theo **mức nền
+của từng kênh**, không theo con số tuyệt đối: 5.000 lượt xem có thể là thắng lớn ở kênh nhỏ nhưng là thua ở kênh lớn.
+
+## Mức nền và hạng
+
+- **Mức nền** của một kênh là lượt xem trung vị của khoảng 30 bài gần nhất trên kênh đó (cần ít nhất 5 bài).
+- **Hệ số** của một bài = lượt xem 7 ngày ÷ mức nền. ×2 nghĩa là gấp đôi bình thường.
+- **Hạng**: **Gold** từ ×3 trở lên, **Silver** từ ×1 tới dưới ×3, **Bronze** dưới ×1. Kênh chưa đủ 5 bài thì bạn tự chọn hạng ở
+  trang chi tiết bài.
+
+Số đo được lấy ở ba mốc tính từ lúc đăng: 24 giờ, 72 giờ, 7 ngày. AIOS tự lấy số từ dữ liệu đã đồng bộ (Facebook, Instagram,
+YouTube); thiếu thì nhắc bot Đăng & Đo điền.
+
+## Tăng trưởng & học
+
+<Shot id="ht-mk-results" />
+
+Mở **Marketing › Tăng trưởng & Học hỏi** (hoặc tab **Tăng trưởng & học** trong Xưởng nội dung). Bốn tab:
+
+- **Bài thắng và bảng xếp hạng**:
+  - **Bài thắng**: bài từ ×3 mức nền của kênh trở lên trong 7 ngày qua. Mỗi bài có nút **Nhân cho … kênh tương tự** (bot viết
+    lại cho các kênh khác cùng thương hiệu, ý tưởng mới vào tab Ý tưởng), **Lưu thành công thức** và **Đưa sang Quảng cáo**.
+  - **Bảng xếp hạng**: mỗi kênh một dòng với lượt xem 7 ngày, so với nền, tỉ lệ thắng và số bài theo kế hoạch.
+- **Công thức thắng**: Audit chiến lược nội dung (xem dưới).
+- **Bài học**: các bài học bot đã kiểm chứng và tự áp dụng cho việc mới. **Mở trang bài học** để xem sổ đầy đủ.
+- **Mọi bài đăng**: danh sách bài đã đăng, hạng, hệ số, định dạng, nền tảng, lượt xem 7 ngày. Bài chưa đủ 7 ngày ghi **Đang đo**.
+
+## Audit chiến lược nội dung
+
+<Shot id="ht-mk-audit" />
+
+Audit trả lời: **trên kênh của mình**, chủ đề nào, format kể chuyện nào, kiểu hook nào kéo lượt xem vượt nền; video tiếp theo nên
+ghép gì. AIOS tự chạy audit sáng thứ Hai hằng tuần (50 bài gần nhất của mọi kênh). Muốn chạy ngay:
+
+1. Mở tab **Audit** (hoặc **Tăng trưởng & học › Công thức thắng**).
+2. Chọn phạm vi ở thanh **Đang xem**: mọi kênh, một thương hiệu hoặc một kênh.
+3. Bấm **Chạy audit**. AIOS tính số trước, rồi bot viết nhận định; màn tự cập nhật khi xong.
+
+Kết quả gồm ba phần:
+
+- **Hiệu quả theo**: format kể chuyện, chủ đề, hook, kỹ thuật kịch bản, trụ nội dung. Mỗi nhóm có thanh hệ số so với mức nền: xanh
+  là vượt nền, cam là dưới nền, xám là **chưa đủ mẫu** (dưới 3 bài). Bấm một nhóm để đọc nhận định và xem **Video minh chứng**.
+- **Công thức thắng**: “Làm một video về [chủ đề], dùng format kể chuyện [format], và hook [kiểu hook]”, kèm **Vì sao hiệu quả**.
+  Đổi từng phần ở ô chọn (phần đã đổi được khoá), bấm **Xáo trộn** để thử tổ hợp khác. Bấm **Nhờ bot viết 5 ý tưởng** để bot
+  Chiến lược viết ý tưởng theo công thức; ý tưởng vào tab Ý tưởng.
+- **Bạn đang thực thi thế nào**: so với lần audit trước, việc nào **Nên giữ**, **Nên bỏ**, **Cần tìm hiểu**. Mục này có từ lần
+  audit thứ hai.
+
+:::info
+Dòng “Đã gắn nhãn …/… bài” cho biết bao nhiêu bài đã được bot gắn chủ đề, format, kỹ thuật. Bài chưa gắn nhãn không vào audit.
+Bấm **Gắn nhãn tất cả** nếu còn nhiều bài chờ. Bài dưới khoảng 2,5 ngày tuổi chưa được tính. Chọn audit cũ ở dòng **Tạo lúc …**.
+:::
+
+:::tip
+Nhóm chỉ có 2 bài may mắn bị kéo về gần ×1, nhóm 12 bài đều tay giữ gần nguyên hệ số. Vì vậy tin nhóm có nhiều bài hơn là nhóm
+có số đẹp nhất.
+:::
+
+## Tất cả nội dung
+
+<Shot id="ht-mk-all" />
+
+Màn **Tất cả nội dung** (mở bằng ô tìm kiếm <kbd>⌘</kbd> + <kbd>K</kbd>) liệt kê mọi nội dung bot GenBot đã tạo, kèm hook, kiểu
+kịch bản, trạng thái và kết quả sau khi đăng. Lọc theo trạng thái, kiểu kịch bản, kiểu hook hoặc gõ từ khoá. Tab **Học theo
+mục tiêu** gom bài theo nhóm và cho biết tỉ lệ tương tác, lượt tiếp cận trung vị của từng nhóm (dưới 3 bài chỉ là giả thuyết).
+
+Nút **GenBot đã nối MCP** cho biết bot đã nối được với AIOS chưa. Chưa nối thì bot không ghi nội dung vào đây được.
+
+## Mạng xã hội
+
+<Shot id="ht-mk-social" />
+
+Màn **Mạng xã hội** (`/social`, bước **Đăng & đo lường**) đọc số liệu kênh qua Rocket AI. Chọn kỳ **7 ngày**, **30 ngày** hoặc
+**90 ngày**; bấm **Lấy số liệu mới nhất** để đồng bộ ngay (AIOS cũng tự đồng bộ hằng giờ). Bốn tab:
+
+- **Tổng quan**: lượt xem, người theo dõi mới, click, tin nhắn so với kỳ trước; biểu đồ theo ngày; video gần đây.
+- **Lịch đăng**: bài đã và sẽ đăng trên mọi kênh, kể cả bài không do bot làm.
+- **Kiểm duyệt**: bài chờ xem lại.
+- **Bài đăng**: bảng từng bài với số đo; bấm một bài để xem đường tăng lượt xem.
+
+Chưa nối Rocket AI thì màn chỉ hiện ô **Chưa kết nối Rocket AI**: bấm **Kết nối** và dán token (cần quyền quản trị).

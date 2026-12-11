@@ -1,0 +1,74 @@
+---
+title: Jarvis
+description: Trợ lý giọng nói và khung chat luôn sẵn ở mọi màn — hỏi số liệu, mở trang, giao việc cho đội bot bằng lời.
+sidebar_position: 8
+---
+
+**Jarvis** là trợ lý bạn có thể *gọi điện* nói chuyện bằng giọng tự nhiên: hỏi “hôm nay có gì gấp?”, bảo “mở màn công nợ”,
+hay nhờ “giao bot nội dung làm video cho sản phẩm mới”. Jarvis đọc số liệu của AIOS, tự chuyển trang và giao việc cho đội bot
+— nhưng chỉ giao khi bạn nói rõ đồng ý.
+
+Có hai cách dùng: màn **Jarvis** riêng và **bảng Jarvis** mở bên phải ở mọi màn.
+
+## Màn Jarvis
+
+Mở bằng nút **Jarvis** trên thanh đầu trang (khi chưa cài bot) hoặc tìm “Jarvis” ở ô tìm kiếm (<kbd>⌘</kbd> + <kbd>K</kbd>).
+
+<Shot id="ht-dh-jarvis" />
+
+- **Quả cầu** giữa màn cho biết trạng thái: **Sẵn sàng**, **Đang nghe**, **Đang xử lý**, **Đang nói** hoặc **Ngoại tuyến**.
+- **Thẻ số liệu** hai bên: Chăm sóc Zalo (cuộc cần trả lời), Bán hàng (deal đang mở, việc tới hạn), Nội dung (bài chờ duyệt),
+  Việc giao bot (đang chạy hoặc chờ duyệt), Video Studio (video đang dựng). Thẻ đổi sang vàng hoặc đỏ khi có việc cần chú ý.
+- **Tóm tắt**: đúng câu Jarvis sẽ nói khi bạn gọi. Tự cập nhật mỗi 30 giây.
+- **Hội thoại**: lời bạn và Jarvis trong cuộc gọi đang diễn ra.
+- **Hoạt động**: việc Jarvis vừa làm — đọc số, mở trang nào, giao việc gì — kèm thời gian.
+
+### Gọi Jarvis
+
+1. Bấm **Gọi Jarvis**. Lần đầu, trình duyệt hỏi quyền dùng micro: chọn **Cho phép**.
+2. Cứ nói tự nhiên, có thể ngắt lời Jarvis bất cứ lúc nào.
+3. Khi Jarvis đề nghị giao việc cho bot, Jarvis sẽ đọc lại việc và hỏi; chỉ khi bạn đồng ý thì việc mới được giao. Việc đã giao
+   hiện ở [Lượt chạy](./luot-chay.mdx).
+4. Bấm **Kết thúc** để cúp máy. Cuộc gọi vẫn tiếp tục khi bạn chuyển sang màn khác.
+
+:::info
+Jarvis không gửi tin cho khách, không đăng bài và không xoá dữ liệu. Mọi thứ gửi ra ngoài vẫn đi qua [Chờ duyệt](./cho-duyet.mdx).
+:::
+
+Công tắc **Phản ứng theo giọng nói** chỉ để quả cầu nhún theo giọng bạn; tắt đi nếu máy chậm.
+
+## Cài đặt lần đầu
+
+<Shot id="ht-dh-jarvis-settings" />
+
+Bấm **Cài đặt** trên màn Jarvis:
+
+1. Dòng **GenBot** phải ghi **Đang chạy**. Chưa chạy thì mở ứng dụng GenBot trước.
+2. **Bot Jarvis**: nếu ghi **Chưa tạo**, bấm **Tạo bot Jarvis**. Nếu ghi **Cần cập nhật SOUL**, bấm **Cập nhật SOUL** để bot nhận
+   lời dặn mới nhất.
+3. Chọn **Nhà cung cấp giọng nói**: Gemini (khoá Google AI Studio, giọng Việt tự nhiên, rẻ) hoặc OpenAI (khoá có quyền GPT-Live).
+4. Bấm **Lấy khoá** để mở trang lấy khoá, dán vào ô **Dán khoá tại đây**, bấm **Lưu**. Khoá được gửi thẳng sang GenBot, AIOS không lưu.
+5. Chọn **Giọng đọc**.
+6. **Tab Chat trò chuyện với**: chọn bot cho tab Chat của bảng Jarvis (mặc định là bot CEO điều phối cả đội).
+
+:::warning
+Khoá giọng nói là thông tin bí mật và tính tiền theo phút dùng. Chỉ người quản trị nên nhập; đừng chụp màn hình ô khoá gửi
+cho người khác.
+:::
+
+## Bảng Jarvis ở mọi màn
+
+<Shot id="ht-dh-jarvis-panel" />
+
+Đang ở màn nào cũng có thể bấm nút **Jarvis** trên thanh đầu trang (hoặc quả cầu nhỏ ở góc phải dưới) để mở bảng bên phải:
+
+- Tab **Chat**: nhắn tin với bot CEO ngay cạnh màn đang làm. Bot đọc được màn bạn đang mở, nên có thể hỏi “khách này còn nợ
+  bao nhiêu?” khi đang mở hồ sơ khách.
+- Tab **Gọi điện**: gọi Jarvis bằng giọng nói như trên màn Jarvis.
+- Kéo mép trái bảng để đổi bề rộng (nhấp đúp để về mặc định); nút mở rộng/thu gọn, **Mở trong tab mới** và **Đóng** ở đầu bảng.
+- Đang gọi mà đóng bảng thì cuộc gọi **vẫn tiếp tục**; quả cầu ở góc màn hiện trạng thái cuộc gọi.
+
+:::tip
+Nếu bot trả lời “cái này” sai chỗ, vào **Cài đặt** Jarvis: khi bot ở tab Chat chưa được dặn đọc màn AIOS, khung cài đặt hiện
+cảnh báo kèm nút **Thêm lời dặn**.
+:::

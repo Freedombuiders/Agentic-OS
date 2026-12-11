@@ -1,0 +1,89 @@
+---
+title: Quy trình bán hàng và hợp đồng
+description: Đưa cơ hội qua các giai đoạn trên bảng Kanban, chốt thắng hoặc thua, lập hợp đồng, chia đợt và ghi nhận tiền thu.
+sidebar_position: 2
+---
+
+Mỗi lần có khả năng bán được một gói, bạn tạo một **cơ hội**. Cơ hội đi qua các giai đoạn tới **Thắng** hoặc **Thua**. Thắng thì
+lập **hợp đồng**, chia **đợt thanh toán** và ghi nhận từng lần thu tiền. Hai tab dùng ở đây: **CRM › Quy trình bán hàng** và
+**CRM › Hợp đồng & công nợ**.
+
+## Bảng Kanban
+
+<Shot id="ht-bh-pipeline" />
+
+Mỗi cột là một giai đoạn. Mặc định: **Mới** → **Đã liên hệ** → **Tư vấn / Demo** → **Đã gửi báo giá** → **Thương lượng** →
+**Thắng** / **Thua**. Đầu cột ghi số cơ hội và tổng tiền. Đổi tên, thêm bớt giai đoạn ở
+[Cài đặt CRM](./crm-nhap-xuat-cai-dat.mdx#cài-đặt).
+
+Ba ô trên cùng tính trên mọi cơ hội: **Đang mở** (tổng giá trị chưa chốt), **Dự báo (× xác suất)** (giá trị nhân xác suất của
+giai đoạn, ví dụ 100 triệu ở **Đã gửi báo giá** 60% tính 60 triệu) và **Thắng tháng này**.
+
+Mỗi thẻ cơ hội có tên, khách / công ty, giá trị, ngày dự kiến chốt, người phụ trách và việc kế tiếp. **Ngày dự kiến chốt** hoặc
+**việc** đã qua hạn thì hiện màu đỏ.
+
+### Thêm cơ hội
+
+<Shot id="ht-bh-deal-new" />
+
+1. Bấm **+ Cơ hội** ở góc phải, hoặc nút **+** ở đầu một cột để thêm thẳng vào giai đoạn đó.
+2. Nhập **Tiêu đề**, nên ghi cả sản phẩm lẫn khách, ví dụ “Gói tư vấn 6 tháng — Công ty A”.
+3. Gắn **Khách hàng** và **Công ty**: gõ để tìm; chưa có thì chọn **Tạo nhanh “…”**.
+4. Nhập **Giá trị** (gõ `150tr` cũng hiểu), **Dự kiến chốt**, sản phẩm, nguồn, người phụ trách.
+5. Bấm **Thêm cơ hội**.
+
+### Đưa cơ hội qua giai đoạn
+
+- **Kéo thả** thẻ sang cột khác, hoặc chọn giai đoạn trong ô chọn ở chân thẻ.
+- Kéo vào **Thua**: hệ thống hỏi **Lý do thua** (bắt buộc). Ghi thật để sau này rút kinh nghiệm, rồi bấm **Đánh dấu thua**.
+- Kéo vào **Thắng**: hiện hộp **Chốt thắng** để nhập **Ngày chốt** và **Giá trị chốt**. Tích
+  **Tạo hợp đồng ngay** nếu muốn có luôn hợp đồng đã ký, một đợt thanh toán bằng giá trị chốt. Bấm **Chốt thắng**.
+
+Bấm vào thẻ để mở chi tiết bên phải: sửa mọi trường, ghi chú, mở hồ sơ khách. Sửa xong bấm **Lưu thay đổi**. Nút **Xoá** chuyển
+cơ hội vào thùng rác (xoá mềm).
+
+:::tip
+Lọc nhanh ở hàng trên bảng: ô tìm, trạng thái (**Tất cả**, **Đang mở**, **Thắng**, **Thua**), người phụ trách. Nút bên phải đổi
+giữa **Bảng Kanban** và **Danh sách**; danh sách hợp để xem nhiều cơ hội cùng lúc và đổi giai đoạn ngay trên dòng.
+:::
+
+## Hợp đồng & công nợ
+
+<Shot id="ht-bh-contracts" />
+
+Bốn ô trên cùng: **Tổng giá trị đã ký**, **Đã thu**, **Còn phải thu** (cam khi còn tiền), **Đợt quá hạn** (đỏ khi có).
+
+- Tab **Hợp đồng**: danh sách hợp đồng với mã, tiêu đề, khách / công ty, giá trị, đã thu, còn lại. Lọc theo trạng thái
+  (**Nháp**, **Đã ký**, **Đang thực hiện**, **Hoàn thành**, **Huỷ**) hoặc bấm **Có đợt quá hạn**.
+- Tab **Công nợ**: mọi đợt chưa thu của hợp đồng đã ký, chia **Quá hạn** (đỏ), **7 ngày tới** (vàng) và **Sau đó**, mỗi nhóm có
+  tổng tiền. Đây là danh sách để gọi nhắc khách mỗi tuần.
+
+### Lập hợp đồng và chia đợt
+
+<Shot id="ht-bh-contract-form" />
+
+1. Bấm **+ Hợp đồng** (hoặc tích **Tạo hợp đồng ngay** khi chốt thắng một cơ hội).
+2. Để trống **Mã HĐ** thì hệ thống tự tạo mã dạng `HD-2026-0001`. Chọn **Trạng thái**, nhập **Tiêu đề**.
+3. Gắn **Khách hàng**, **Công ty**, **Cơ hội**; điền người bán, ngày ký, ngày bắt đầu / kết thúc.
+4. Nhập **Giá trị** và **Chiết khấu** nếu có.
+5. Ở **Tiến độ thanh toán**: nhập số đợt rồi bấm **Chia N đợt** để chia đều phần còn phải thu (đợt đầu hạn ngày ký, các đợt sau cách nhau khoảng một tháng; đợt đã thu được giữ nguyên), hoặc bấm
+   **Thêm đợt** để nhập tay. Sửa tên, hạn, số tiền từng đợt nếu cần.
+6. Bấm **Tạo hợp đồng**.
+
+Tổng các đợt lệch với *giá trị − chiết khấu* thì form báo khoản chênh. Vẫn lưu được, nhưng nên sửa cho khớp để số công nợ đúng.
+
+### Ghi nhận tiền thu
+
+1. Mở hợp đồng (bấm vào dòng), hoặc vào tab **Công nợ**.
+2. Ở đợt khách vừa trả, bấm **Đã thu**. Đợt chuyển sang “Đã thu … ngày …” màu xanh và số **Đã thu** / **Còn phải thu** cập
+   nhật ngay.
+3. Bấm nhầm thì bấm **Huỷ thu** ở đợt đó.
+
+:::warning
+Nút **Đã thu** chỉ bấm được sau khi hợp đồng đã lưu và không còn sửa dở. Đang sửa hợp đồng thì bấm lưu trước, rồi mới ghi thu.
+:::
+
+## Liên quan
+
+- [CRM — khách hàng, công ty, việc cần làm](./crm.mdx)
+- [Nhập / Xuất và Cài đặt CRM](./crm-nhap-xuat-cai-dat.mdx): đổi giai đoạn, xác suất, xuất danh sách hợp đồng và đợt thanh toán ra Excel.

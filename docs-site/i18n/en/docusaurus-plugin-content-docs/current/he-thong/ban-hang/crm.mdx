@@ -1,0 +1,110 @@
+---
+title: CRM — customers, companies, to-dos
+description: See the sales overview, find and add contacts, read a contact profile, manage companies and follow-ups.
+sidebar_position: 1
+---
+
+**CRM** (menu **Sales › CRM**) is the shared customer book for selling: leads, contacts in consultation, signed customers, the
+companies they work for, deals, contracts and call-backs. The CRM items in the sidebar are tabs of one page: **Overview**,
+**Customers**, **Companies**, **Pipeline**, **To-dos**, **Contracts & payments**, **Import / Export**, **Settings**.
+
+:::info CRM is not the spa customer list
+Spa customers (appointments, treatment cards, payments at the desk) live in [Lenxy SMP › Customers](../../spa/khach-hang.mdx),
+not in CRM. CRM is for selling by deal and contract: business clients, consulting packages, partners, leads from Zalo groups.
+:::
+
+## Overview
+
+<Shot id="ht-bh-crm-overview" />
+
+CRM opens on **Overview**. Pick a period with the buttons at the top (**This month**, **Last month**, **90 days**, **This year**,
+or **Custom** and type two dates); every figure below follows that period.
+
+- **Eight figures**: new contacts in the period (with the total), open pipeline value, **Forecast value** (value times the
+  probability of each stage), deals won in the period, **Win rate**, money collected, **Outstanding** (orange when money is
+  owed) and **Overdue payments** (red when there are any).
+- **Pipeline by stage**: money sitting in each stage. Click **Open pipeline** to go to the Kanban board.
+- **Contacts by lifecycle** and **Contacts by source**: click a lifecycle row to open the contact list already filtered.
+- **Due today & overdue**: to-dos that are due; tick one to mark it done right here. **Recent contacts** and
+  **Deals closing soon** are at the bottom.
+
+While CRM has no data, a **Get started with CRM** block sits at the top with shortcuts: add your first contact, import from CSV,
+import from 10X Tony Business Growth OS, edit stages and sources.
+
+## Customers
+
+The **Customers** tab lists everyone you sell to. Each row has name, phone, **Lifecycle**, source, owner, tags,
+**Last activity**, **Next task** (red when overdue) and total contract value.
+
+### Lifecycle
+
+| Lifecycle | Meaning |
+|---|---|
+| **Lead** | You know the name, no consultation yet |
+| **Prospect** | You have talked, there is a need |
+| **Customer** | Has bought or signed |
+| **Past customer** | Bought before, no running contract now |
+| **Inactive** | No longer followed |
+
+### Find a contact
+
+1. Type into **Search name, phone, email, company…**. Vietnamese without accents works too.
+2. Narrow down with **All lifecycles**, **All sources**, **All owners**, **All tags**; change the order in the last box
+   (**Recently updated**, **Last activity**, **Newest**, **Name A–Z**).
+3. Click a row to open the profile on the right; the list stays on the left.
+
+:::tip
+Deleted contacts are not gone: pick **Deleted** in the lifecycle filter, open the profile and click **Restore**.
+:::
+
+### Add a contact
+
+<Shot id="ht-bh-crm-contact-form" />
+
+1. Click **Add contact** in the top-right corner.
+2. Type the **Name**. It is the only required field.
+3. Fill in phone and email if you have them. If the number or email already belongs to someone else, the form says
+   “This contact may already exist” with that contact's name. Open the existing contact instead of creating a duplicate.
+4. Fill **Zalo** only if the Zalo number differs from the phone; empty means the phone is used.
+5. Pick a company (type to search, or type a new name to quick-create), source, owner, lifecycle, tags (type and press Enter).
+6. Click **Add contact**.
+
+### Contact profile
+
+The profile shows:
+
+- **Header**: name, phone (click to call), email, **Zalo** link, company, and a **Lifecycle** box you can change straight away.
+- **Details**: edit every field, including your own **Custom fields**. Click **Save** when done; an “Unsaved changes” note
+  reminds you if you forget.
+- The contact's **Deals** and **Contracts**. Click **+ Deal** to create a deal already linked to the contact.
+- **To-dos**: add tasks such as “call back about the quote” with a due date.
+- **Timeline**: log each contact you have (**Note**, **Call**, **Message**, **Email**, **Meeting**) and click **Log**.
+  **System** entries are written by the app itself (for example when profiles are merged).
+- **Possible duplicates**: shown when another contact has the same phone or email. Click **Merge**, pick the profile to keep,
+  then **Confirm merge**: activity, deals, contracts and tasks of the other profile move over.
+
+:::warning
+A merge cannot be split again. Check both profiles' phone and email before you click **Confirm merge**.
+:::
+
+## Companies
+
+The **Companies** tab works like Customers but for businesses: search by name, tax ID, industry; the **Contacts** column counts
+the people who work there. Click **Add company**, type the **Company name** (required), tax ID, phone, industry, size, owner.
+A company profile lists its **People**, plus the deals and contracts of the whole company. Deleting a company is a soft delete;
+its contacts stay.
+
+## To-dos
+
+The **To-dos** tab gathers follow-ups across all customers, grouped as **Overdue** (red), **Today**, **Next 7 days**, **Later**,
+**No due date** and **Done (recent)**.
+
+1. Click **Add task**, type the title, **Due date**, time (optional), and link a **Related contact** and **Related deal** if any.
+2. When it is done, tick the box at the start of the row. Not done in time? Click **+1 day** or **+1 week** to push it back.
+3. Filter by person in **All owners** so each person sees their own tasks.
+
+## Related
+
+- [Pipeline and contracts](./quy-trinh-ban-hang.mdx): move deals through stages, write contracts, collect money.
+- [CRM Import / Export and Settings](./crm-nhap-xuat-cai-dat.mdx): bring in your old contact list, edit stages and sources.
+- [Broadcasts](./gui-tin-hang-loat.mdx): members scanned from Zalo groups can go straight into CRM.

@@ -1,0 +1,88 @@
+---
+title: Kế toán — Tổng quan và cài đặt
+description: Đọc tiền hiện có, lãi lỗ tháng, thời gian trụ tiền, dòng tiền 13 tuần, cảnh báo rủi ro; nhập số dư đầu kỳ, khoản định kỳ và gán bot kế toán.
+sidebar_position: 1
+---
+
+Màn **Kế toán** (menu **Tài chính › Kế toán**, chỉ quản trị thấy) trả lời ba câu hỏi của chủ: còn bao nhiêu tiền và đủ sống bao
+lâu, tháng này lãi hay lỗ, đang có rủi ro gì. Số liệu gộp từ sổ thu chi, hợp đồng và đợt thanh toán trong CRM, chi phí quảng
+cáo. Bốn tab: **Tổng quan**, **Công nợ**, **Sổ thu chi**, **Cài đặt**.
+
+:::info
+Đây là kế toán của doanh nghiệp (công ty dùng AIOS). Thu chi của phòng khám spa nằm ở [Lenxy SMP › Thu chi](../../spa/thu-chi.mdx).
+:::
+
+## Tổng quan
+
+<Shot id="ht-tc-overview" />
+
+Đầu màn ghi **Tài chính, tháng …**; dùng mũi tên hoặc ô chọn tháng ở bên phải để xem tháng khác. Dưới năm ô số là các chip
+nguồn dữ liệu (số dư tiền, sao kê/sổ MISA, hợp đồng CRM, quảng cáo Meta, khoản định kỳ), mỗi chip ghi nguồn đó đã có hay còn thiếu.
+
+### Năm số chính
+
+| Ô | Nghĩa |
+|---|---|
+| **Tiền hiện có** | Số dư đầu kỳ cộng thu trừ chi đến hôm nay. Ghi **Chưa có số dư đầu kỳ** thì vào **Cài đặt** nhập số dư |
+| **Doanh thu tháng** | Tiền thu trong tháng, kèm % so với tháng trước |
+| **Chi phí tháng** | Tiền chi trong tháng, kèm % so với tháng trước |
+| **Lợi nhuận** | Doanh thu trừ chi phí, kèm **biên** lợi nhuận |
+| **Thời gian trụ tiền** | Tiền hiện có chia chi phí trung bình 3 tháng gần nhất: còn bao nhiêu tháng nếu không thu thêm |
+
+Mở **Cách tính số liệu** dưới các ô để xem từng số lấy từ đâu. Số nào sai thì sửa ở [Sổ thu chi](./cong-no-so-thu-chi.mdx#so-thu-chi),
+không sửa trên màn này.
+
+### Dòng tiền 13 tuần
+
+Biểu đồ dự báo tiền trong 13 tuần tới. **Nét liền** là thực tế, **nét đứt** là dự báo, **vùng mờ** là khoảng từ kịch bản xấu
+đến tốt. Bấm **Xấu / Cơ sở / Tốt** để đổi kịch bản; đường ngang **An toàn** là ngưỡng tiền bạn đặt. Bên dưới có **Thu dự kiến**,
+**Chi dự kiến**, mức **Thấp nhất** và danh sách **Giả định đang dùng**. Dòng “Còn thiếu: …” kèm nút **Bổ sung** chỉ ra dữ liệu
+cần nhập để dự báo sát hơn (thường là số dư đầu kỳ và các khoản định kỳ).
+
+Dưới nữa là biểu đồ **Doanh thu, chi phí và lợi nhuận 12 tháng** và **Cơ cấu chi phí** của tháng đang chọn (kèm tỉ lệ quảng
+cáo trên doanh thu).
+
+### Cảnh báo rủi ro
+
+Ứng dụng tự tính cảnh báo từ số liệu; bot chỉ giải thích, không tự đặt ra cảnh báo. Mỗi cảnh báo có mức **Cao**, **Vừa** hoặc
+**Thấp** và nguồn. Bấm vào cảnh báo để mở màn xử lý. Ví dụ:
+
+| Cảnh báo | Khi nào | Mức |
+|---|---|---|
+| Tiền dưới ngưỡng | Dự báo có tuần tiền xuống dưới ngưỡng an toàn | Cao |
+| Thời gian trụ tiền ngắn | Dưới 3 tháng | Cao |
+| Nợ quá hạn | Đợt thanh toán quá hạn hơn 30 ngày (hơn 60 ngày là Cao) | Vừa / Cao |
+| Quảng cáo kém hiệu quả | Chi quảng cáo tăng hơn 30% mà doanh thu tăng dưới 10% trong 30 ngày | Vừa |
+| Tập trung doanh thu | Một khách chiếm hơn 30% doanh thu quý | Thấp |
+| Chi phí bất thường | Một nhóm chi tăng hơn 50% so với trung bình 3 tháng | Thấp |
+
+### Đội ngũ kế toán AI
+
+Bốn vị trí, mỗi vị trí một bot GenBot: **Kế toán trưởng**, **Công nợ**, **Chứng từ & sổ**, **Thuế**. Bot soạn nháp, bạn duyệt;
+bot không chuyển tiền, không nộp tờ khai, không gửi gì ra ngoài.
+
+- **Giao việc**: giao cho bot làm việc thường lệ của vị trí đó (báo cáo, soát công nợ…). Dòng **Việc gần nhất** hiện trạng thái.
+- **Mở chat**: mở cuộc trò chuyện của việc gần nhất.
+- **Chưa gán bot** kèm link **Gán bot trong Cài đặt**: vị trí chưa có bot.
+
+## Cài đặt kế toán \{#cai-dat-ke-toan}
+
+<Shot id="ht-tc-settings" />
+
+Làm một lần khi bắt đầu, để các số trên Tổng quan có nghĩa.
+
+1. **Thông tin doanh nghiệp**: **Tên doanh nghiệp**, **Chế độ kế toán** (TT133 cho doanh nghiệp nhỏ, TT200, hoặc hộ kinh doanh),
+   **Kỳ kê khai GTGT** (tháng hay quý).
+2. **Ngưỡng tiền an toàn (VND)**: mức tiền tối thiểu muốn giữ. Để 0 là không cảnh báo theo ngưỡng.
+3. **Số dư tiền đầu kỳ (VND)** và **Ngày chốt số dư**: tổng tiền mặt và ngân hàng vào cuối ngày chốt. Thiếu số này thì không tính
+   được **Tiền hiện có**, thời gian trụ tiền và dự báo dòng tiền.
+4. Bấm **Lưu** của khối này.
+5. **Bot phụ trách từng vị trí**: chọn một bot GenBot đã liên kết với AIOS cho mỗi vị trí, bấm **Lưu** của khối.
+6. **Khoản thu chi định kỳ**: thêm lương, tiền thuê, phí công cụ… với loại (thu/chi), danh mục, số tiền, **Chu kỳ** (tuần,
+   tháng, quý, năm) và **Ngày** (thứ trong tuần hoặc ngày trong tháng). Công tắc **Đang bật** để tạm ngưng một khoản mà không xoá.
+   Bấm **Thêm khoản** để lưu. Các khoản này dùng cho dự báo dòng tiền và danh sách phải chi.
+
+:::tip
+Mỗi đầu tháng, cập nhật số dư đầu kỳ theo số dư ngân hàng thật và nhập sổ thu chi tháng trước. Dự báo và cảnh báo chỉ đúng khi
+sổ đủ.
+:::

@@ -1,0 +1,75 @@
+---
+title: Video Studio settings
+description: Choose a bot for each kind of video, check the LumReels engine and Talking Head Editor, the Google Flow and Viral Shorts libraries; setup notes for admins.
+sidebar_position: 6
+---
+
+The **Settings** tab (menu **Video Studio › Settings**) shows which kinds of video this computer can build and which bot takes
+each job. Most of it is done once, when the computer is set up.
+
+<Shot id="ht-vs-settings" />
+
+## Choosing a bot for each kind of video
+
+The **Video bot** block has five rows: **Motion video**, **Edit your own footage**, **Talking Head Editor**, **Google Flow
+templates** and **Viral Shorts**. Pick a GenBot bot for each row; Viral Shorts can share the Google Flow bot. Your choice saves
+immediately.
+
+- A red line saying the bot does not have "Acts as me" turned on: the bot cannot use the video tools. Turn that permission on
+  for the bot in GenBot.
+- Picking a bot for Talking Head Editor installs the Talking Head Editor skill into that bot automatically.
+- Rows showing **No bot selected** leave jobs of that kind **Unassigned** in [Jobs](./tac-vu.mdx).
+
+## Talking Head Editor \{#talking-head-editor}
+
+The tag next to the name shows the state: **Ready**, **N missing** (N parts missing) or **Not checked**. A green tick means OK,
+a red cross means missing, a dash means optional.
+
+1. Press **Check this computer** (up to 1 minute). The app only checks, installs nothing, and lists each part (press **Show all
+   N checks** to see everything).
+2. If anything is missing, press **Hand setup to the bot**: the Talking Head Editor bot installs the missing parts (ffmpeg,
+   Whisper, Python packages, sound library) and asks you for a free Gemini key in chat. Optional parts are installed only if
+   you say so.
+3. When the bot reports it is done, press **Check this computer** again.
+
+A missing **ffmpeg libass** line is normal; nothing needs installing.
+
+## Google Flow and Viral Shorts libraries
+
+The **Google Flow templates** and **Viral Shorts templates** blocks show how many templates this computer has. 0 means the pack
+has not been copied in, so the matching library tab is empty. Both packs are purchased content for internal use only and are
+not part of the source code.
+
+## Video engine (LumReels)
+
+The builder for the **Motion video** and **Simple edits** groups, running on this computer. The **Running** / **Stopped** tag
+shows its state; the list below shows each required part. **Edit your own footage: not installed** means the self-filmed clip
+editing part has not been installed.
+
+- **Restart**: the engine is stuck or shows stopped.
+- **Register with GenBot again**: the **GenBot link** line says not registered, so bots cannot see the builder tools.
+- **Local voice (VieNeu)**: a Vietnamese voice running on this computer. This server must be started by hand; the app does not
+  start it.
+
+## Admin setup \{#cai-dat-cho-quan-tri}
+
+`npm install` only installs the app itself. The parts below are installed once per computer; without them the screens still
+open, but bots cannot build that kind of video. After each step, come back to this Settings tab to check.
+
+| Part | Needed for | How to install |
+|---|---|---|
+| Talking Head Editor | Talking head group | macOS on Apple silicon, Homebrew, `uv`, about 4 GB. Create the dedicated Python `~/.venvs/media`, fetch the music/SFX library with `library_restore.py --licensed-only`, add `GEMINI_API_KEY` to `vendor/ghost-editor/.env`, then run `doctor.sh`. Or press **Hand setup to the bot** |
+| Self-filmed clip editing (LumReels) | Simple edits | `cd vendor/lumreels && node edit/setup.mjs` (Python 3.10–3.12, about 6 GB) |
+| Motion template demo videos | Demo on hover | `npm run studio:demos` (about 120 MB). Without it the browser plays them from the LumReels site (needs internet) |
+| Google Flow templates | Google Flow tab | `npm run flow:templates` (about 300 MB, copied from the source machine over ssh) |
+| Viral Shorts templates | Viral Shorts tab | `npm run viral:prompts [source path]` (about 36 MB) |
+| flow-mcp | Google Flow, Viral Shorts | `cd vendor/flow-mcp && npm install && npm run build`, needs Google Chrome; then sign in under [Flow Studio](./nhan-vat-flow.mdx#ket-noi-flow) |
+| VieNeu voice | Vietnamese voice running on this computer | Start the VieNeu server at `http://127.0.0.1:8000` by hand |
+| GenBot | Every kind of video | GenBot must be running on this computer to take jobs |
+
+Step-by-step commands are in the "Cài thêm sau khi clone" section of the repo's `CLAUDE.md` and in `docs/VIDEO-STUDIO.md`.
+
+:::warning
+Run every Talking Head Editor Python command with `~/.venvs/media/bin` first on PATH; never `pip install` into the system
+Python. Don't rebuild ffmpeg to fix the libass line: that replaces ffmpeg for the whole computer.
+:::

@@ -1,0 +1,69 @@
+---
+title: Nhân vật và Flow Studio
+description: Lưu nhân vật dùng lại cho video AI (ảnh, ngoại hình, giọng) và thiết lập Google Flow để bot tạo ảnh, video bằng credit gói Flow.
+sidebar_position: 4
+---
+
+Video AI hay cần cùng một người xuất hiện ở nhiều cảnh, nhiều tập (ví dụ một cặp bố con trong series video ngắn). Tab
+**Nhân vật** lưu những nhân vật đó một lần để bot dùng lại. Tab **Flow Studio** thiết lập Google Flow, công cụ bot dùng để tạo ảnh
+và video AI bằng credit gói Google Flow của bạn.
+
+## Nhân vật
+
+<Shot id="ht-vs-characters" />
+
+Mỗi nhân vật gồm: **ảnh tham chiếu**, **ngoại hình** (mô tả bằng tiếng Anh), **tính cách**, **giọng gốc** (một trong 15 giọng
+của Flow), **mô tả giọng** và **câu nghe thử giọng**. Bot dùng ảnh làm tham chiếu khi tạo cảnh và chép ngoại hình, giọng vào
+prompt nguyên văn, nên nhân vật giữ được mặt và giọng giữa các video.
+
+### Tạo một nhân vật
+
+1. Bấm **Nhân vật mới**.
+2. Nhập **Tên** (bắt buộc) và **Vai trong video** (ví dụ con gái, bố doanh nhân, khách hàng).
+3. Thả ảnh vào **Ảnh tham chiếu** (JPG, PNG hoặc WEBP, tối đa 15 MB). Chưa có ảnh thì bỏ qua, vẽ sau ở bước 6.
+4. Viết **Ngoại hình** bằng tiếng Anh: khuôn mặt, tóc, dáng người, trang phục gốc. Đoạn này được chép nguyên văn vào prompt video.
+5. Chọn **Giọng gốc**, viết **Mô tả giọng** bằng tiếng Anh (ví dụ “a young Northern Vietnamese woman, clear, bright, speaking
+   fast”) và một **Câu nghe thử giọng**. Lưu.
+6. Chưa có ảnh: bấm **Vẽ chân dung** trên thẻ nhân vật. Codex vẽ theo phần ngoại hình, mất 1–3 phút. **Vẽ lại chân dung** giữ
+   nguyên khuôn mặt hiện tại.
+
+Nút **Chép cho prompt** chép ngoại hình và giọng vào bộ nhớ tạm, để dán khi bạn tự viết prompt hay giao việc trong chat.
+
+:::info
+Nhân vật lưu trong ứng dụng này, không lưu trên Google Flow, nên không phụ thuộc dự án Flow nào. Bot cũng có thể tự thiết kế
+nhân vật và lưu vào thư viện khi bạn đồng ý.
+:::
+
+## Flow Studio
+
+<Shot id="ht-vs-flow" />
+
+Flow Studio chỉ để thiết lập; việc tạo ảnh, video do bot làm khi nhận tác vụ Google Flow hoặc Viral Shorts. Có ba mục:
+
+- **Kết nối**: tài khoản Flow, dự án đang mở, số credit, liên kết với GenBot và chương trình flow-mcp trên máy.
+- **Nhân vật**: nhân vật trong dự án Flow đang mở (Flow vẽ chân dung miễn phí).
+- **Giọng nhân vật**: lọc 15 giọng gốc theo giới tính, cao độ, phong cách; tạo **giọng tuỳ chỉnh** = giọng gốc + cách nói (sếp
+  nam, tư vấn viên, livestream…). Chọn một giọng thì giọng đó được điền sẵn khi tạo nhân vật mới.
+
+### Kết nối Google Flow lần đầu \{#ket-noi-flow}
+
+1. Mở **Flow Studio › Kết nối**, bấm **Kiểm tra**. Một cửa sổ Chrome riêng cho Flow mở ra.
+2. Trong cửa sổ đó, **tự đăng nhập Google** (ứng dụng không bao giờ gõ mật khẩu thay bạn), rồi bấm **Kiểm tra lại**. Dòng
+   **Đã đăng nhập Google** hiện dấu đạt kèm số **credit còn lại**.
+3. Mở một dự án Flow trong cửa sổ đó, hoặc gõ tên ở ô **Dự án mới** rồi bấm **Tạo**. Ảnh, video và nhân vật bot tạo sẽ lưu vào
+   dự án đang mở.
+4. Xem khối **Bot GenBot**: cần dòng “Bot đã có công cụ flow”. Nếu báo chưa liên kết, bấm **Đăng ký lại**.
+
+:::warning
+Trong lúc bot tạo video, máy này phải bật, không ngủ và cửa sổ Chrome của Flow phải mở. Lỡ đóng cửa sổ thì mở lại dự án trước
+khi bot làm tiếp. Video tốn credit gói Flow; bot luôn hỏi bạn trước khi tạo video.
+:::
+
+Khối **flow-mcp trên máy tính này** báo dấu đỏ “Chưa cài flow-mcp” nghĩa là máy chưa cài phần này. Đây là việc của quản trị, xem
+[Cài đặt cho quản trị](./cai-dat.mdx#cai-dat-cho-quan-tri).
+
+### Nghe thử giọng
+
+Để nghe thử giọng ở mục **Giọng nhân vật**, dán một khoá Google AI Studio (miễn phí) vào ô **Khoá Google AI Studio**. Google kiểm
+tra khoá, sau đó khoá chỉ lưu trên máy này và không hiện lại. Nghe thử không tốn credit Flow. Hết hạn mức Google trong ngày thì
+bản nghe thử dùng giọng thay thế và ứng dụng ghi rõ điều đó.

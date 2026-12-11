@@ -1,0 +1,92 @@
+---
+title: Dream 100
+description: Theo dõi kênh đối thủ, tìm video vượt mức thường của kênh, phân tích vì sao thắng, đặt rule đề xuất clone và đưa video sang Định dạng hoặc Ý tưởng.
+sidebar_position: 3
+---
+
+**Dream 100** là danh sách tối đa 100 kênh bạn muốn học theo: đối thủ, người làm hay trong ngành. AIOS quét các kênh này, tính
+xem mỗi video được xem gấp bao nhiêu lần mức thường của chính kênh đó, và đưa những video vượt trội lên đầu. Đây là nguồn
+nguyên liệu cho format và ý tưởng của bạn.
+
+Mở **Xưởng nội dung › Dream 100**. Màn có sáu tab: **Video**, **Đề xuất clone**, **Kịch bản**, **Kho hook**, **Kênh theo dõi**,
+**Tự phân tích**.
+
+## Thêm kênh theo dõi
+
+<Shot id="ht-mk-dream-channels" />
+
+1. Mở tab **Kênh theo dõi**, bấm **Thêm kênh**.
+2. Dán link kênh (YouTube, TikTok, Facebook, LinkedIn, Instagram, Douyin), hoặc dán nhiều link một lúc, mỗi dòng một kênh.
+   Có thể gõ tên **Nhóm** (vd “Ngành tóc - Việt Nam”) để lọc sau này.
+3. AIOS quét ngay kênh mới, lấy video đăng trong 3 tháng gần nhất. Các lần sau chỉ lấy bài mới.
+
+Bật **Tự động quét** trong khung **Lịch quét** và chọn **Giờ quét** để AIOS quét mỗi sáng (mặc định tắt). Cần số mới ngay thì
+bấm **Quét ngay**. Công tắc ở cột **Theo dõi** tạm ngừng quét một kênh mà vẫn giữ video cũ; biểu tượng thùng rác xoá hẳn kênh.
+
+:::info
+**Ngách** gom các kênh đối thủ mà nhiều thương hiệu dùng chung. Bấm **Quản lý ngách** để tạo ngách, rồi xếp kênh vào ở cột
+**Ngách**. Mỗi thương hiệu chọn ngách mình theo dõi ở bước Định vị. Khi chọn một thương hiệu ở thanh **Đang xem**, Dream 100 chỉ
+hiện ngách của thương hiệu đó. Hai thương hiệu lấy cùng một video gốc trong thời gian giãn cách của ngách thì AIOS cảnh báo.
+:::
+
+## Tìm video vượt trội
+
+<Shot id="ht-mk-dream-videos" />
+
+Tab **Video** mặc định hiện video có **hệ số** từ ×2 trở lên trong 30 ngày, xếp theo hệ số giảm dần.
+
+- **Hệ số** (chip xanh “x13,6”) = số đo của video chia cho mức trung vị của các video cùng độ tuổi trên chính kênh đó. ×13,6 nghĩa
+  là video này được xem gấp 13,6 lần bình thường. Video dưới 48 giờ tuổi chưa có hệ số.
+- Lọc ở cột trái: kênh, nhóm kênh, từ khoá, hệ số, lượt xem, tương tác, thời gian đăng. Lưu bộ lọc hay dùng để mở lại nhanh.
+- Lọc nhanh độ dài (**Tất cả**, **Ngắn**, **Dài**) và nền tảng ở hàng nút trên cùng. **Xuất CSV** tải danh sách đang lọc.
+- **Dán link video** thêm một video lẻ không thuộc kênh nào đang theo dõi.
+
+:::tip
+Instagram, LinkedIn, Douyin không công khai lượt xem, nên với các nền tảng này AIOS dùng like và comment để tính.
+:::
+
+### Làm gì với một video
+
+Mỗi thẻ video có các nút:
+
+| Nút | Kết quả |
+|---|---|
+| **Phân tích** | Bot đọc lời thoại, chỉ ra vì sao video thắng, hook (lời nói, chữ trên màn hình, hình ảnh), cách kể chuyện, nhịp cắt và gợi ý góc tiếp cận. Xong thì nhãn đổi thành **Đã phân tích**, bấm **Xem phân tích** để đọc |
+| **→ Định dạng** | Thêm video vào bảng Gold · Silver · Bronze của một format ([Định dạng](./dinh-dang-y-tuong.mdx)) |
+| **Ý tưởng** | Tạo một ý tưởng từ video này, có thể gắn format; ý tưởng vào tab Ý tưởng |
+| **Nhân bản** | Giao bot làm lại video theo kiểu của mình; bài viết thì bot viết lại bài |
+
+Tích ô ở góc nhiều thẻ để làm hàng loạt: **Bot tìm format** từ các video đã chọn, **Thêm vào GSB**, hoặc
+**Thêm vào đề xuất clone**.
+
+Bot phân tích video là bot chọn ở nút **Chọn bot AI** (chấm cam nghĩa là chưa chọn). Chọn bot chuyên làm nội dung, đừng chọn
+bot chăm sóc khách.
+
+## Đề xuất clone
+
+<Shot id="ht-mk-dream-clone" />
+
+Thay vì tự lướt từng video, đặt **rule** để AIOS đề xuất video đáng clone. Rule chỉ **đề xuất**, không tự giao bot.
+
+1. Bấm **Rule mới** (hoặc một mẫu nhanh như **Like ≥ 1.000**, **Vượt trội ×2**).
+2. Chọn kênh, nền tảng và ngưỡng: like, comment, lượt xem, hệ số vượt trội, đăng quá bao nhiêu giờ, trong vòng bao nhiêu ngày,
+   chỉ video, caption có hoặc không có từ khoá. Khung xem trước cho biết ngay bao nhiêu video khớp.
+3. Lưu. Rule chạy khi lưu, sau mỗi lượt quét và khi bấm **Chạy rule ngay**.
+4. Ở ngăn **Đề xuất**, lọc theo rule hoặc kênh, chọn video rồi bấm **Giao bot clone** (mỗi video thành một việc cho bot) hoặc
+   **Bỏ qua** (rule không đề xuất lại video đó).
+
+Video đã giao nằm ở ngăn **Đã giao bot**. Video bỏ qua nằm ở **Đã bỏ qua**, bấm **Đưa lại vào đề xuất** nếu đổi ý.
+
+## Các tab còn lại
+
+- **Kịch bản**: viết kịch bản theo bốn bước Chủ đề → Tư liệu → Hook → Kịch bản, bắt đầu từ một ý tưởng. **Giọng của tôi** lưu
+  mẫu giọng văn để bot viết giống bạn.
+- **Kho hook**: hook hay lưu từ phân tích video (mở phân tích, bấm phím <kbd>H</kbd>) hoặc bấm **Thêm hook thủ công**. Bot dùng
+  kho này khi viết hook mới.
+- **Tự phân tích**: quy tắc (vd hệ số từ ×5, từ 100.000 lượt xem, đăng trong 7 ngày) để sau mỗi lượt quét, video khớp được bot
+  tự phân tích và đưa vào Ý tưởng. Mỗi quy tắc có giới hạn số video mỗi ngày.
+
+:::warning
+Clone là học **cấu trúc** của video thắng, không chép nội dung. Bot nhận lời dặn giữ góc nhìn riêng của thương hiệu; vẫn nên
+đọc kỹ trước khi duyệt.
+:::

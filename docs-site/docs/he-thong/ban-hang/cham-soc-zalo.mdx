@@ -1,0 +1,135 @@
+---
+title: Chăm sóc Zalo — hộp thư
+description: Trả lời khách Zalo và Pancake trong một hộp thư, duyệt tin nháp của bot, nhận và giao lại hội thoại cho bot, thêm nick Zalo và page Pancake.
+sidebar_position: 4
+---
+
+**Chăm sóc Zalo** (menu **Bán hàng › Chăm sóc Zalo**) gom tin nhắn của mọi nick Zalo và mọi page Pancake (Facebook, Instagram,
+Zalo OA, TikTok…) vào một hộp thư. Bot GenBot trả lời khách thay bạn; bạn chỉ vào khi bot báo **Cần bạn xử lý**, hoặc khi muốn
+tự nhắn.
+
+Trang có bảy tab ở góc phải: **Hộp thư**, **Gửi tin hàng loạt**, **Bot & phân công**, **Giả lập**, **Tài khoản Zalo**,
+**Quy tắc**, **Nhật ký**. Trang này nói về **Hộp thư** và **Tài khoản Zalo**. Bot và quy tắc xem ở
+[Bot, quy tắc và giả lập](./bot-quy-tac.mdx); gửi hàng loạt xem ở [Gửi tin hàng loạt](./gui-tin-hang-loat.mdx).
+
+## Hộp thư
+
+<Shot id="ht-bh-care-inbox" />
+
+Từ trên xuống:
+
+- **Dải nick**: mỗi nick / page một chip có tình trạng kết nối và số hội thoại cần trả lời. Bấm chip để chỉ xem hội thoại của
+  nick đó, bấm lần nữa để bỏ lọc. Đèn **xanh** = Đang hoạt động; **vàng** = Đang kết nối…; **đỏ** = Mất kết nối, đang thử lại
+  hoặc Cần đăng nhập lại.
+- **Dải cảnh báo** (khi có việc): chưa có nick nào, nick đang bị khoá gửi tin (kèm lý do), hoặc chưa chọn bot CSKH nên bot
+  chưa soạn được tin.
+- **Cột trái — danh sách hội thoại**, chia ba ngăn:
+
+| Ngăn | Hội thoại nằm ở đây khi |
+|---|---|
+| **Cần trả lời** | Khách nhắn cuối, chưa ai trả lời |
+| **Đang chờ** | Bạn hoặc bot đã trả lời, đang chờ khách |
+| **Đã xong** | Bạn đã bấm **Đánh dấu đã xong**. Khách nhắn tiếp thì hội thoại tự quay về **Cần trả lời** |
+
+  Mỗi dòng có ảnh đại diện, tên, nick nhận tin, giờ, dòng xem trước và nhãn: **Cần bạn xử lý** (vàng cam) khi bot nhường cho
+  người, **Tin nháp** (tím) khi bot đã soạn sẵn câu trả lời, chấm đỏ là số tin chưa đọc. Ô **Tìm kiếm** và nút **Chưa đọc** lọc
+  thêm.
+- **Giữa — khung chat**, và **cột phải — Thông tin hội thoại** (bật / tắt bằng nút **Thông tin hội thoại** trên đầu khung chat).
+
+### Trả lời một khách
+
+1. Mở ngăn **Cần trả lời**, bấm vào hội thoại. Hội thoại có nhãn **Cần bạn xử lý** nên làm trước.
+2. Đọc tin. Đầu khung chat ghi bot nào đang phụ trách và **Tự trả lời: Bật / Tắt**.
+3. Gõ vào ô **Nhắn tin tới …**, nhấn <kbd>Enter</kbd> để gửi (<kbd>Shift</kbd> + <kbd>Enter</kbd> để xuống dòng). Kèm theo được:
+   ảnh, tệp (tối đa 10 tệp, mỗi tệp 25 MB, kéo thả vào khung chat cũng được), nhãn dán, biểu tượng cảm xúc, **Tin nhắn nhanh**
+   (mẫu câu lưu sẵn), và đánh dấu **Quan trọng** / **Khẩn cấp** cho tin kế tiếp.
+4. Rê chuột lên một tin để **Trả lời** (trích dẫn), **Thả cảm xúc**, **Sao chép** hoặc **Thu hồi** tin của mình. Thu hồi không
+   hoàn tác được; khách chỉ thấy “Tin nhắn đã được thu hồi”.
+5. Xong việc với khách thì bấm **Đánh dấu đã xong** (nút trên đầu khung chat hoặc cuối cột thông tin).
+
+:::info
+Sau khi bạn tự nhắn, bot tạm im một lúc (mặc định 30 phút) để không chen ngang. Đổi thời gian này ở tab **Quy tắc**.
+:::
+
+### Duyệt tin nháp của bot
+
+Bot có thể soạn sẵn câu trả lời mà không tự gửi. Khi đó trên ô nhập hiện khung **Tin nháp của bot · chỉ gửi khi bạn duyệt**:
+
+- **Duyệt và gửi**: gửi nguyên văn.
+- **Sửa và gửi**: sửa câu chữ, bỏ ảnh không hợp, rồi gửi.
+- **Bỏ qua**: xoá nháp, không gửi gì.
+
+Muốn bot soạn cho một hội thoại bất kỳ, bấm **Nhờ bot soạn** cạnh ô nhập. Trong nhóm, bot chỉ soạn khi có người @nhắc nick hoặc
+trả lời tin của nick.
+
+### Nhận hội thoại từ bot và giao lại cho bot
+
+Bot tự chuyển hội thoại cho người (nhãn **Cần bạn xử lý**) khi: khách đòi gặp người thật, tin có **từ khoá cần người xử lý**,
+khách chỉ gửi ảnh / tệp bot không đọc được, hoặc bot tự thấy không trả lời được. Trong chat 1-1, bot dừng hẳn cho tới khi bạn
+giao lại.
+
+Cách giao lại:
+
+1. Trả lời khách xong, mở cột **Thông tin hội thoại**.
+2. Ở **Trạng thái**, bấm **Giao lại cho bot**. Nhãn **Cần bạn xử lý** mất, bot trả lời các tin sau như thường.
+
+Muốn bot **không bao giờ** trả lời một khách (khách VIP, khách khó tính), bấm nút bot trên đầu khung chat
+(**Bot cho hội thoại này**) và chọn **Bot: Tắt**. Ô bên cạnh chọn một bot khác cho riêng hội thoại này. Để
+**theo thiết lập nick** là dùng cài đặt chung ở tab **Bot & phân công**.
+
+### Khách không muốn nhận tin
+
+Khách nhắn kiểu “đừng nhắn nữa” thì hệ thống tự bật **Khách từ chối nhận tin** và huỷ nháp đang chờ. Khi bật, ô nhập bị khoá cho
+cả người lẫn bot. Chỉ tắt công tắc này ở cột **Thông tin hội thoại** khi khách đồng ý nhận tin trở lại.
+
+Cột thông tin còn có ô **Ghi chú** về khách: ghi xong bấm ra ngoài là tự lưu.
+
+## Tài khoản Zalo và page Pancake
+
+<Shot id="ht-bh-care-accounts" />
+
+Tab **Tài khoản Zalo** liệt kê từng nick: tình trạng, số tin chưa đọc, số cần trả lời, số tin đã gửi hôm nay, giai đoạn làm ấm.
+Mỗi thẻ có công tắc **Cho phép gửi tin từ ứng dụng**, nút **Hộp thư**, **Bot**, **Đồng bộ** (tải lại tên nhóm, ảnh đại diện,
+tin cũ) và **Đăng xuất**.
+
+### Thêm nick Zalo
+
+1. Bấm ô **Thêm tài khoản Zalo**.
+2. Trên điện thoại, mở Zalo của nick đó, chọn **Quét mã QR**, quét mã trên màn hình rồi xác nhận đăng nhập trên điện thoại.
+3. Nick hiện trong danh sách với đèn xanh. Từ giờ ứng dụng giữ phiên đăng nhập.
+
+:::warning Chống bị Zalo khoá nick
+- **Không mở Zalo Web hoặc Zalo PC** cho nick đang chạy ở đây: hai phiên đẩy nhau đăng xuất.
+- Nên thử bằng nick phụ trước.
+- Nick mới thêm được **làm ấm** ba tuần: tuần 1 gửi tối đa 30 tin/ngày, tuần 2 là 80, tuần 3 là 150; sau đó tối đa 1.000 tin/ngày.
+  Mọi lúc không quá 20 tin trong 30 giây.
+- Zalo từ chối tin nhiều lần liên tiếp thì nick tự **khoá gửi** để an toàn; lý do hiện trên thẻ nick và dải cảnh báo hộp thư.
+- Các giới hạn này cố định, không sửa được.
+:::
+
+Nick báo **Cần đăng nhập lại** thì bấm **Đăng nhập lại** trên thẻ và quét QR lần nữa. **Đăng xuất** gỡ nick khỏi ứng dụng nhưng
+giữ hội thoại cũ.
+
+### Thêm page Pancake (Facebook, Instagram, Zalo OA…)
+
+Chỉ quản trị viên làm được.
+
+1. Trong Pancake, vào page › **Cài đặt › Công cụ › Public API access token**, chép token (cần quyền admin page).
+2. Ở AIOS, bấm **Thêm page Pancake**, dán **Mã page** (có trong đường dẫn page trên Pancake) và **Page Access Token**, đặt tên
+   hiển thị nếu muốn, bấm **Kết nối**. Ứng dụng kiểm token trước khi lưu, rồi đồng bộ hội thoại 30 ngày gần nhất ở nền.
+3. Page mới thêm thì **bot tắt sẵn**. Xem hội thoại đồng bộ về, chọn bot, rồi bật ở tab **Bot & phân công** khi đã sẵn sàng.
+4. Không bắt buộc: chép **URL webhook** trên thẻ page, dán vào Pancake › Cài đặt page › Công cụ › Webhook để tin về ngay.
+   Không có webhook thì tin mới vẫn về, chậm tối đa 2 phút.
+
+:::info Giới hạn của kênh Pancake
+- Facebook và Instagram chỉ cho trả lời trong **24 giờ** kể từ tin cuối của khách. Quá hạn thì tin của bạn được lưu thành nháp,
+  lý do ghi ở tab **Nhật ký**.
+- Chưa hỗ trợ nhãn dán, thả cảm xúc, thu hồi tin. Ảnh gửi đi tự thu nhỏ còn tối đa 500 KB.
+- Không nối cùng một nick Zalo cá nhân vừa trực tiếp ở đây vừa qua Pancake: một nick ở hai nơi dễ bị khoá.
+:::
+
+## Liên quan
+
+- [Bot, quy tắc và giả lập](./bot-quy-tac.mdx): chọn bot cho từng nick, nhóm; giờ nghỉ; từ khoá chuyển người; thử bot.
+- [Gửi tin hàng loạt](./gui-tin-hang-loat.mdx)
+- [Đội bot AI của spa](../../spa/doi-bot-ai.mdx): các bot soạn nháp tin cho khách spa.

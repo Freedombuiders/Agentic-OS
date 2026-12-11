@@ -1,0 +1,107 @@
+---
+title: Brands and channels
+description: Describe your brands, assign social channels, and set each channel's profile and posting slots so bots know what to write, where to post and when.
+sidebar_position: 2
+---
+
+Bots only do good work when they know which **brand** they are writing for and which **channel** they are posting to. This is
+step 1 of the workflow and should come before anything else. There are three screens: **Brands** (brand profiles),
+**Channels** (running each channel day to day) and **Social channels** (connecting accounts, admins only).
+
+## Brands
+
+<Shot id="ht-mk-brands" />
+
+Open **Marketing › Brands**. The screen has three tabs: **Foundation** (the brand list), **Persona library** (on-camera
+presenters, looks and voices shared across brands) and **Brain sources** (notes in the Brain that bots may read).
+
+### Create a brand
+
+1. Click **Add brand** (or **Create your first brand** when there are none). If a brand profile already exists in your notes,
+   click **Import from Tony Brain** to pull it in, then review each step.
+2. Go through the seven steps. You don't have to fill everything before saving: save a draft and complete it over time.
+
+| Step | Content | What bots use it for |
+|---|---|---|
+| 1. **Positioning and message** | Name, positioning, content pillars, call to action, research niches to follow | Every job brief; picking competitor videos in Dream 100 |
+| 2. **Target audience** | Who you write for, their pain points | Writing scripts |
+| 3. **Voice and style** | Form of address, energy, Emotion / Facts / Fun ratio | Writing scripts |
+| 4. **Personas and voices** | On-camera presenter, voice | Building videos |
+| 5. **Assets** | Products, photos, B-roll clips, folders on this machine | Adding images and B-roll to videos |
+| 6. **Channels & publishing** | Assign channels to the brand, see each channel's publishing route, publishing log | Posting |
+| 7. **Kane content rules** | How much branding a video may carry, mistakes to avoid | The Reviewer bot's scoring |
+
+:::info
+Each channel belongs to **one** primary brand. For a large footage library, declare a **folder on this machine** in step 5
+instead of uploading: files stay where they are, bots read them directly and can only read that brand's folders.
+:::
+
+The **How posts reach your channels** panel at the bottom restates the publishing rule: a bot makes the post for one brand, AIOS
+checks it and only then posts. See [Marketing overview](./tong-quan.mdx).
+
+## Channels
+
+<Shot id="ht-mk-channels" />
+
+**Marketing › Channels** is the daily control panel for every live channel. Four numbers at the top:
+
+- **Slots filled this week**: how many posting slots in the next 7 days already have a post, out of the total.
+- **Running low**: channels with posts for less than 2 days. Click **Top up … low channels with ideas** to have the Strategist
+  bot come up with ideas for all of them at once.
+- **Waiting for review**: posts the bots finished that are waiting for someone to approve.
+- **Winners, last 7 days**: posts that reached 3 times their channel's baseline or more.
+
+Each table row is one channel, with the columns **Owner**, **Mode**, **Runway (7 days)**, **Next post**, **7-day views**,
+**Win rate**, **Connection** and **Publishing route**. Group the table by **Brand**, **Platform** or **Owner**; quick filters are
+**Running low**, **Connection problem** and **No owner**.
+
+| Connection column | Meaning | What to do |
+|---|---|---|
+| **Connected** | All good | Nothing |
+| **Expiring** | Access is about to expire | Reconnect the account in Social channels |
+| **Error** | A post failed in the last 3 days | Open the failed post in Production and click **Retry** |
+| **Disconnected** | The account was disconnected | Reconnect the account |
+
+The **Publishing route** column shows whether the channel posts through Rocket AI or Composio. A channel showing **Assign a brand
+first** cannot be posted to by bots: assign it to a brand in step 6 of the brand profile.
+
+### A channel's profile
+
+Click a channel name to open its profile. The **Profile** tab has four parts:
+
+1. **What the channel is about**: brand (only admins can change it), topic, audience, content pillars, language, market (bots
+   write prices and buy links for this market), goal.
+2. **Who appears and how it is made**: persona, look, voice (leave it on **Follow the brand** unless it needs to differ),
+   video method, default template, aspect ratio.
+3. **When it posts**: weekly slots. Click **Add time** for each day. Approved posts drop into the next open slot automatically.
+4. **How much runs without you**: automation level, owner, approver, notes for the bot.
+
+| Mode | Meaning |
+|---|---|
+| **Manual** | You click each step. Bots only help when asked |
+| **Approval** | Bots do the work, a person approves before scheduling |
+| **Auto** | Posts itself when the score and format meet the thresholds |
+
+Click **Save profile**. The right column shows **What every bot receives** (five layers of context: brand, channel, persona, the
+channel's lessons, the current job) and the channel's **Health**: baseline views, runway, 30-day win rate, whether it can post via
+API. **Ask for 5 ideas for this channel** has the Strategist bot think up ideas just for this channel. The **Queue**, **Calendar**
+and **Results** tabs open Production, Calendar and Growth & Learning already filtered to this channel.
+
+:::tip
+A channel's baseline is the median views of its last 30 or so posts. A channel needs at least 5 published posts to have a
+baseline; until then the profile shows “Not enough data” and you rank posts yourself.
+:::
+
+## Social channels
+
+<Shot id="ht-mk-social-channels" />
+
+This screen (menu **System › Connections › Social channels**, admins only) connects the **Rocket AI** data source and brings
+your channel list into AIOS.
+
+1. Click **Connect** and paste your Rocket AI token.
+2. Click **Sync** to pull the Facebook Pages, Instagram accounts and YouTube channels connected in Rocket AI.
+3. Go to the Brands screen and assign each channel to the right brand.
+
+If a YouTube channel isn't in Rocket AI yet, connect it in Rocket AI first, then come back and click **Sync**. Instagram accounts
+not in Rocket AI can still post through Composio if an admin has entered a Composio key on the Connections screen.

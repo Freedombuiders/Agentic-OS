@@ -1,0 +1,1 @@
+{"w":1440,"h":1000,"title":"Hộp nhập sổ thu chi từ file","boxes":[{"n":1,"x":348,"y":406,"w":744,"h":24,"label":"Nhận file .xlsx hoặc .csv"},{"n":2,"x":348,"y":430,"w":744,"h":28,"label":"Xuất sổ từ MISA ra Excel, hoặc dùng sao kê ngân hàng"},{"n":3,"x":348,"y":466,"w":744,"h":128,"label":"Chọn file sao kê hoặc sổ MISA"}]}

@@ -1,0 +1,57 @@
+---
+title: Runs
+description: Every job handed to a bot and where it stands — running, waiting, done, failed; open the detail and message the bot.
+sidebar_position: 6
+---
+
+Every time you (or a screen in AIOS, or Jarvis) hand a job to a bot, a **run** is created. The **Runs** screen (menu
+**Work › Runs**) lists them all, newest first, so you know which jobs are in progress, which are done and which broke.
+
+## The run list
+
+<Shot id="ht-dh-runs" />
+
+The four cards at the top count **Running**, **Waiting on you**, **Done today** and **Failed**.
+
+| Status | Meaning | What to do |
+|---|---|---|
+| **Queued** | Created, not yet with the bot | Wait a few seconds; if it stays, check that GenBot is running |
+| **Running** | The bot is working | Nothing |
+| **Waiting on you** | The bot needs your OK to continue | Open [Review](./cho-duyet.mdx) or the chat in GenBot |
+| **Done** | Finished | Click it to see the result |
+| **Failed** | The bot reported an error or could not finish | Open it, read the error, message the bot or hand the job over again |
+
+The **Run** column shows the kind of job (for example *Spa bot job*, *Make a video*, *Draft a customer reply*) and part of the
+request; **Bot** is the bot doing it; **Started** and **Updated** are when it was handed over and when it last changed.
+
+### Find a run
+
+1. Pick a status tab: **All**, **Running**, **Waiting**, **Done**, **Failed**.
+2. Type in **Search runs** (words from the request or a bot name), or pick one bot in **All bots**.
+3. Click a row to open it.
+
+## Run detail
+
+<Shot id="ht-dh-run-detail" />
+
+- **Timeline**: the steps *Sent to bot* → *Bot working* → *Waiting for your OK* (if any) → *Done* or *Error*, with times.
+- **Instruction sent to the bot**: the exact handoff text. Click the heading to expand or collapse it.
+- **Message the bot**: type a follow-up and click **Send**. It goes into this run's own conversation, so the bot keeps the
+  context. If the run has no GenBot thread, the box says it cannot take follow-ups.
+- **About this run**: engine, bot, kind, subject, started and updated.
+- **Touched**: **Result in content library →** (if the bot saved a result) and **GenBot chat →**.
+
+Buttons at the top: **Open chat in GenBot** (see what the bot did, step by step), **Open result** (when there is one),
+**Copy run ID** (send this ID when you ask a technical person to look into it).
+
+### Handle a failed run
+
+1. Open the run and look at the **Error** step in the **Timeline**.
+2. Click **Open chat in GenBot** to read what went wrong (missing connection, usage limit, missing data…).
+3. If information was missing, type it into **Message the bot** and click **Send**.
+4. If a connection is broken or GenBot is off, fix that first, then hand the job over again from the original screen.
+
+:::tip
+Scheduled jobs (morning report, debt reminders…) have their own history in the **Run history** tab of
+[Routines](./lich-chay.mdx). The **Runs** screen lists jobs handed over from AIOS.
+:::

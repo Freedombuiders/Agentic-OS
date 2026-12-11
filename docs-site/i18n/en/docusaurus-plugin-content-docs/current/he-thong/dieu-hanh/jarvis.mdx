@@ -1,0 +1,78 @@
+---
+title: Jarvis
+description: A voice assistant and chat panel available on every screen — ask for numbers, open pages and hand work to your bots by speaking.
+sidebar_position: 8
+---
+
+**Jarvis** is an assistant you can *call* and talk to naturally: ask “anything urgent today?”, say “open the receivables screen”,
+or ask it to “have the content bot make a video for the new product”. Jarvis reads your AIOS numbers, switches pages for you and
+hands work to the bot team — but only after you clearly say yes.
+
+There are two ways to use it: the **Jarvis** screen and the **Jarvis panel** that opens on the right of any screen.
+
+## The Jarvis screen
+
+Open it with the **Jarvis** button in the top bar (when no bot is set up yet) or search “Jarvis” in the search box
+(<kbd>⌘</kbd> + <kbd>K</kbd>).
+
+<Shot id="ht-dh-jarvis" />
+
+- The **orb** in the middle shows the state: **Ready**, **Listening**, **Working**, **Speaking** or **Offline**.
+- **Number cards** on both sides: Zalo care (chats to reply), Sales (open deals, tasks due), Content (posts waiting for review),
+  Bot jobs (running or waiting), Video Studio (videos being made). A card turns amber or red when something needs attention.
+- **Summary**: exactly what Jarvis will say when you call. Refreshes every 30 seconds.
+- **Conversation**: what you and Jarvis said during the current call.
+- **Activity**: what Jarvis just did — read numbers, which page it opened, what it handed over — with times.
+
+### Call Jarvis
+
+1. Click **Call Jarvis**. The first time, the browser asks for microphone access: choose **Allow**.
+2. Speak naturally; you can interrupt Jarvis at any time.
+3. When Jarvis suggests handing a job to a bot, it reads the job back and asks; the job is only handed over if you agree.
+   Handed-over jobs appear in [Runs](./luot-chay.mdx).
+4. Click **End** to hang up. The call keeps going when you move to another screen.
+
+:::info
+Jarvis does not message customers, post content or delete data. Anything going out still passes through [Review](./cho-duyet.mdx).
+:::
+
+The **Voice reactive** switch only makes the orb move with your voice; turn it off on a slow computer.
+
+## First-time setup
+
+<Shot id="ht-dh-jarvis-settings" />
+
+Click **Settings** on the Jarvis screen:
+
+1. The **GenBot** line must say **Running**. If not, open the GenBot app first.
+2. **Jarvis bot**: if it says **Not created**, click **Create Jarvis bot**. If it says **SOUL needs update**, click
+   **Update SOUL** so the bot gets the latest instructions.
+3. Pick the **Voice provider**: Gemini (Google AI Studio key, natural Vietnamese voice, cheap) or OpenAI (a key with GPT-Live access).
+4. Click **Get a key** to open the page that issues the key, paste it into **Paste key here** and click **Save**. The key goes
+   straight to GenBot; AIOS does not store it.
+5. Pick the **Voice**.
+6. **Chat tab talks to**: pick the bot for the Chat tab of the Jarvis panel (by default the CEO bot that coordinates the team).
+
+:::warning
+The voice key is a secret and is billed per minute of use. Only an admin should enter it; do not share screenshots of the key
+box.
+:::
+
+## The Jarvis panel on every screen
+
+<Shot id="ht-dh-jarvis-panel" />
+
+On any screen, click the **Jarvis** button in the top bar (or the small orb in the bottom-right corner) to open the panel on the
+right:
+
+- **Chat** tab: message the CEO bot next to the screen you are working on. The bot can read the screen you have open, so you
+  can ask “how much does this customer still owe?” while a customer profile is open.
+- **Call** tab: call Jarvis by voice, just like on the Jarvis screen.
+- Drag the panel's left edge to change its width (double-click to reset); the expand/collapse, **Open in new tab** and
+  **Close** buttons are in the panel header.
+- If you close the panel during a call, the call **keeps running**; the orb in the corner shows the call status.
+
+:::tip
+If the bot gets “this one” wrong, open Jarvis **Settings**: when the Chat tab bot has not been told to read the AIOS screen, the
+settings show a warning with an **Add instruction** button.
+:::

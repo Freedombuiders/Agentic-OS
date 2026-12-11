@@ -1,0 +1,70 @@
+---
+title: Bot memory
+description: What your bots remember about you and your business — add, edit or forget a memory, revert changes, and turn bot learning on or off.
+sidebar_position: 2
+---
+
+The **Memory** tab (menu **Brain › Memory**) holds what every bot should know without asking again: who you are, how you like
+bots to work, facts about your business, and decisions already made. For example “The shop is closed on Sundays”, “No emoji when
+replying to customers”, “The Personal plan is 499,000đ a month”.
+
+:::info How bots use memory
+- At the start of every conversation, a bot reads the memory **index** (one short line per memory) and looks up details when
+  needed.
+- Tell a bot in chat “remember: …” and it saves a memory, noting which bot saved it. Say “forget …” and it forgets.
+- Every change shows up under **Recently changed**, and you can revert it.
+- Text that looks like a password or an API key is never saved.
+:::
+
+<Shot id="ht-kt-brain-memory" />
+
+## The four memory groups
+
+| Group | What goes in it |
+|---|---|
+| **About you** | Who you are, your role, and background |
+| **How you like to work** | Tone of voice, habits, dos and don'ts |
+| **Business** | Products, pricing, hours, customers, and channels |
+| **Decisions made** | Settled decisions, so bots don't ask again or contradict them |
+
+Each memory is a note in the `bo-nho/` folder of the main brain, so you can also find and open it in the [Vault](./kho-kien-thuc.mdx).
+Once there are more than 8 memories, a **Search memories…** box appears.
+
+## Add something to remember
+
+1. In **Add something to remember**, pick a group (**Business** by default). The small line under the picker reminds you what
+   the group is for.
+2. Write it in the **Something to remember** box. One idea, short and clear.
+3. Add a **Title** if you like (left empty, the app takes one from the text).
+4. Press **Remember**. If the same memory already exists, the app tells you.
+
+## Edit or forget a memory
+
+- Press **Edit** on a memory card: change the group, title or content, then press **Save**.
+- Press **Forget** and confirm: the bots forget it and **will not relearn it** from old chats.
+
+:::warning
+**Forget** removes the memory, but Git history and old backups of the brain still contain the old text. Do not use Memory to
+keep passwords, account numbers or private information.
+:::
+
+## Recent changes and revert
+
+**Recently changed** lists each **Remembered**, **Updated** and **Forgotten** event, with who did it (you or which bot) and when.
+Press **Revert** to put the memory back as it was before that change (for a new memory, it is removed). You can only revert if
+the memory has not changed again since. Press **Show more** for older events.
+
+## Let bots save memories, or not
+
+The **Let bots save new memories** switch at the top right:
+
+- **On**: bots may add memories when you tell them to in chat.
+- **Off**: bots still read existing memories but cannot add new ones. You can still add them by hand on this screen.
+
+Press **Index the bots read** at the bottom to see the exact text bots get at the start of each conversation. The index has a
+length limit: with many memories each line is shortened, but no memory is ever lost.
+
+## Related
+
+- [Brain](./kho-kien-thuc.mdx): long notes, documents, procedures. Memory is only for short things bots need every time.
+- [Business model](./mo-hinh-kinh-doanh.mdx): the full picture of customers, value and how you make money.

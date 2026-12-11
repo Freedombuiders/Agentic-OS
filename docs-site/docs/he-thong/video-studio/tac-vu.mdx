@@ -1,0 +1,57 @@
+---
+title: Theo dõi tác vụ
+description: Xem video đang dựng, duyệt bản xem thử, chọn ý tưởng Viral Shorts, yêu cầu chỉnh sửa, giao lại hoặc huỷ việc.
+sidebar_position: 3
+---
+
+Tab **Tác vụ** (menu **Xưởng Video › Tác vụ**) liệt kê mọi video đã giao bot, mới nhất ở trên. Số trong ngoặc trên tab, ví dụ
+**Tác vụ (2)**, là số việc đang chạy hoặc đang chờ bạn. Danh sách tự cập nhật mỗi 10 giây, không cần tải lại trang.
+
+<Shot id="ht-vs-jobs" />
+
+Chưa giao việc nào thì tab trống, bấm **Chọn mẫu video** để về [thư viện mẫu](./thu-vien-mau.mdx).
+
+## Một dòng tác vụ
+
+Mỗi việc là một thẻ: ảnh mẫu bên trái, tiêu đề và nhãn trạng thái, dòng phụ ghi tên mẫu, bước bộ dựng đang làm, tên bot và giờ
+tạo. Bot ghi chú thì ghi chú hiện ngay dưới (bấm **Xem thêm** nếu dài). Làm nhiều mẫu một lần thì các việc gộp dưới một dòng
+tiêu đề “… · N video · giờ”.
+
+Việc do Kho nội dung tạo (bài viết cần video) có chip **Từ Kho nội dung** dẫn về bài đó.
+
+### Trạng thái
+
+| Nhãn | Nghĩa | Bạn làm gì |
+|---|---|---|
+| **Chưa giao** | Đã lưu nhưng chưa gửi được cho bot (chưa chọn bot, hoặc GenBot đang tắt) | Chọn bot ở [Cài đặt](./cai-dat.mdx), rồi bấm **Giao lại** |
+| **Bot đã nhận** | Bot đã nhận lời giao việc | Chờ |
+| **Đang dựng** | Bot đang làm. Dòng phụ ghi bước: đang viết cảnh, đang tạo bản xem trước, đang xuất video… | Chờ, hoặc **Mở khung chat** xem bot đang làm gì |
+| **Chờ bạn duyệt** | Bot gửi bản xem thử, ảnh hoặc danh sách ý tưởng | Xem và duyệt (bên dưới) |
+| **Hoàn thành** (nhãn đậm) | Đã có video cuối | **Xem video**, **Tải MP4** |
+| **Lỗi** (nhãn đỏ) | Bot hoặc bộ dựng báo lỗi, lý do ghi màu đỏ dưới thẻ | Đọc lỗi, **Giao lại** hoặc **Yêu cầu chỉnh sửa** |
+| **Đã huỷ** | Bạn đã huỷ | Không cần làm gì |
+
+## Các nút trên mỗi việc
+
+- **Xem video** / **Xem bản thử**: mở trình xem, có **Tải MP4** và **Sao chép đường dẫn** file trên máy.
+- **Duyệt**: chỉ hiện với Talking Head Editor, Google Flow và Viral Shorts khi đang **Chờ bạn duyệt**. Gửi câu duyệt vào đúng
+  cuộc chat của bot để bot làm bước tiếp (xuất bản cuối, hoặc tạo video sau khi bạn đã xem ảnh).
+- **Mở khung chat**: mở cuộc trò chuyện với bot cho đúng việc này, để hỏi hoặc dặn thêm.
+- **Yêu cầu chỉnh sửa**: ghi điều cần sửa (“chữ to hơn, nhạc nhỏ lại, bỏ cảnh cuối”) rồi **Gửi cho bot**.
+- **Giao lại**: gửi lại việc **Chưa giao** hoặc **Lỗi** cho bot.
+- **Huỷ**: dừng việc chưa xong. **Xoá**: bỏ việc khỏi danh sách, không khôi phục được.
+- **Xem ở mục Nội dung**: hiện khi bot đã lưu video vào Kho nội dung, bấm để mở.
+
+## Chọn ý tưởng Viral Shorts
+
+Với mẫu Viral Shorts chọn cách **Tôi chọn trong 10 ý tưởng**, bot gửi danh sách ý tưởng và việc chuyển **Chờ bạn duyệt**:
+
+1. Đọc khung **Chọn một ý tưởng (10)** trong thẻ việc.
+2. Muốn dặn thêm thì gõ vào ô **Dặn thêm cho bot (tuỳ chọn)**.
+3. Bấm **Chọn** cạnh ý tưởng muốn làm. Dòng “Ý tưởng #N: …” thay cho danh sách, bot làm gói sản xuất, tạo ảnh rồi hỏi bạn
+   trước khi tạo video.
+
+:::warning
+Video Google Flow và Viral Shorts tốn credit gói Google Flow của bạn (ảnh thì không). Bot luôn hỏi trước khi tạo video; đừng bấm
+**Duyệt** nếu chưa xem ảnh.
+:::

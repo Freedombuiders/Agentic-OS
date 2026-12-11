@@ -1,0 +1,122 @@
+---
+title: Kho kiến thức (Brain)
+description: Nơi chứa mọi điều đội bot biết — đọc, tìm, sửa ghi chú, xem đồ thị liên kết, thêm thư mục và cấp quyền đọc/ghi cho từng bot.
+sidebar_position: 1
+---
+
+**Kho kiến thức** (menu **Không gian làm việc › Kho kiến thức**, trên trang ghi là **Brain**) là bộ não chung của doanh nghiệp.
+Mỗi kiến thức là một ghi chú Markdown (tệp `.md`) nằm trong một thư mục trên máy, giống Obsidian. Người đọc được, bot đọc được,
+và nhiều màn khác của AIOS cũng ghi vào đây: Sản phẩm, Mô hình kinh doanh, Học từ bài đăng.
+
+Trang có năm tab: **Kho ghi chú**, **Mô hình kinh doanh**, **Đồ thị**, **Thư mục**, **Bộ nhớ**. Trang này nói về Kho ghi chú,
+Đồ thị và Thư mục. Hai tab còn lại có trang riêng: [Bộ nhớ của bot](./bo-nho.mdx) và [Mô hình kinh doanh](./mo-hinh-kinh-doanh.mdx).
+
+:::info Bot dùng Kho kiến thức thế nào
+- Khi AIOS giao việc, bot nhận kèm phần kiến thức liên quan. Khi bạn chat thẳng với bot trong GenBot, bot tự **tìm** và **đọc**
+  ghi chú trong kho bằng công cụ của AIOS.
+- Bot tìm mà không ra thông tin thì AIOS ghi lại thành **lỗ hổng kiến thức** (xem ở tab Đồ thị, chế độ **Còn thiếu**, và trong
+  thông tin từng ghi chú). Đó là gợi ý nên viết thêm gì.
+- Bot chỉ **ghi** vào thư mục bạn đã cho phép ở tab Thư mục. Thư mục `90 BỘ NÃO AI/91 Công thức/` (công thức, kỹ năng của bot)
+  luôn chỉ đọc với bot.
+:::
+
+## Kho ghi chú
+
+<Shot id="ht-kt-brain-notes" />
+
+Cột trái là cây thư mục của kho đang chọn, cột giữa là ghi chú đang mở, cột phải là thông tin của ghi chú đó.
+
+### Tìm và đọc một ghi chú
+
+1. Chọn kho ở ô trên cùng cột trái (hoặc ở nút đổi brain góc phải trên).
+2. Mở dần thư mục trong cây rồi bấm vào ghi chú, **hoặc** gõ ít nhất 2 ký tự vào ô **Tìm ghi chú…**: kết quả hiện kèm đường dẫn
+   và đoạn chữ khớp.
+3. Ghi chú hiện ở cột giữa. Khối **Thuộc tính** ở đầu là phần thông tin khai báo (tên, mô tả, loại…). Liên kết dạng
+   `[[tên ghi chú]]` bấm được để nhảy sang ghi chú khác.
+
+### Sửa một ghi chú
+
+1. Mở ghi chú, bấm **Sửa**. Nội dung chuyển thành ô soạn Markdown.
+2. Sửa xong bấm **Lưu**, hoặc **Huỷ** để bỏ.
+3. Nếu ghi chú vừa bị sửa ở nơi khác (bot ghi, hoặc bạn sửa bằng Obsidian), app **không lưu** để khỏi ghi đè bản mới hơn và báo
+   “Ghi chú này vừa được sửa ở nơi khác”. Bấm **Sao chép bản của tôi**, rồi **Tải lại** để lấy bản mới nhất và dán lại phần
+   của bạn.
+
+### Tạo ghi chú mới
+
+1. Bấm nút **+** cạnh ô chọn kho.
+2. Nhập **Đường dẫn** tính từ gốc kho, có thể kèm thư mục con, ví dụ `ghi-chu/y-tuong.md`.
+3. Viết nội dung (Markdown) rồi bấm **Tạo ghi chú**. Trùng đường dẫn với ghi chú có sẵn thì app báo để bạn đổi tên.
+
+:::tip
+Sửa ghi chú bằng Obsidian hay trình soạn thảo khác cũng được. Quay lại app, bấm **Đồng bộ** ở góc phải trên để AIOS đọc lại
+ngay thay đổi.
+:::
+
+### Thông tin ghi chú (cột phải)
+
+- **Đồ thị quanh ghi chú này** và **Ghi chú liên kết tới đây**: ghi chú này nối với những ghi chú nào.
+- **Bot sử dụng hôm nay**: bot nào có quyền đọc (Đọc) hay ghi (Ghi) thư mục này, kèm số **lượt trúng** (bot tìm được câu trả lời
+  trong ghi chú) và **lượt thiếu** (bot tra tới nhưng ghi chú chưa đủ thông tin).
+- **Lịch sử**: các phiên bản trước, bấm **Hoàn tác** để quay về một bản cũ. Chỉ có khi thư mục là một kho Git.
+- **Câu hỏi bot chưa trả lời được**: câu hỏi trong 7 ngày qua mà bot tìm tới đây nhưng không đủ thông tin. Viết thêm vào ghi
+  chú để lần sau bot trả lời được.
+
+Màn hẹp thì cột này ẩn, bấm **Thông tin ghi chú** để mở.
+
+## Đồ thị
+
+<Shot id="ht-kt-brain-graph" />
+
+Mỗi chấm là một ghi chú, đường nối là liên kết giữa hai ghi chú, chấm càng lớn thì càng nhiều liên kết. Dùng tab này để nhìn
+tổng thể kho: phần nào dày, phần nào rời rạc, bot đang dùng gì.
+
+- **Tất cả**: toàn bộ ghi chú.
+- **AI dùng hôm nay**: chấm sáng là ghi chú bot đã dùng để trả lời trong ngày.
+- **Còn thiếu**: chấm đỏ là ghi chú bot đã tra hôm nay nhưng chưa đủ thông tin. Đây là danh sách nên bổ sung trước.
+
+Thao tác: bấm vào chấm để mở ghi chú ở tab Kho ghi chú; rê chuột để xem ghi chú liên kết; kéo chấm để dời; kéo nền để di
+chuyển; cuộn chuột để phóng to, thu nhỏ. Trong **Cài đặt đồ thị** có ô lọc theo tên, tuỳ chọn **Kèm ghi chú liên kết**,
+**Hiện ghi chú mồ côi** (ghi chú không nối với ai), **Bỏ qua thư mục**, và **Tô màu** theo thư mục hoặc loại ghi chú.
+
+:::note
+Kho quá lớn thì đồ thị chỉ vẽ một phần đầu và báo “Đồ thị chưa hiển thị đầy đủ”. Chọn một thư mục nhỏ hơn hoặc dùng ô lọc.
+:::
+
+## Thư mục
+
+<Shot id="ht-kt-brain-folders" />
+
+Mỗi **brain** là một thư mục ghi chú trên máy, ví dụ kho chính của công ty hoặc một Obsidian vault riêng. Kho chính (**Kho
+chính**) luôn có sẵn; Mô hình kinh doanh và Bộ nhớ lưu ở đây.
+
+### Thêm một brain
+
+1. Bấm **Thêm thư mục** (hoặc **Thêm brain** trong nút đổi brain góc phải trên).
+2. Điền **Tên**, **Đường dẫn** (bấm **Duyệt…** để chọn thư mục trên máy) và **Mô tả** nếu muốn.
+3. Bấm lưu. AIOS đọc và lập chỉ mục mọi ghi chú `.md` trong thư mục đó.
+
+App không bao giờ xoá hay di chuyển tệp của bạn. Bấm thùng rác trên thẻ thư mục chỉ **gỡ** thư mục khỏi Brain và xoá chỉ mục,
+tệp trên đĩa vẫn còn; muốn dùng lại thì thêm lại.
+
+Thẻ thư mục báo **Không tìm thấy trên máy này** khi đường dẫn không còn (ổ ngoài chưa cắm, thư mục bị đổi tên). Bấm bút chì để
+sửa đường dẫn. Kết quả tìm kiếm có vẻ thiếu thì bấm **Lập chỉ mục lại**.
+
+### Cấp quyền cho bot
+
+Bảng **Quyền truy cập của bot** có một dòng cho mỗi bot, mỗi thư mục hai ô **Đọc · Ghi**.
+
+1. Tích **Đọc** để bot được đọc thư mục, tích **Ghi** để bot được tạo và sửa ghi chú trong đó.
+2. Bot chưa chỉnh gì mang nhãn **Mặc định**: đọc mọi thư mục, không ghi đâu cả. Bấm **Mặc định** ở cuối dòng để đưa bot về
+   như cũ.
+
+:::warning
+Chỉ cho quyền **Ghi** ở thư mục bot thật sự cần viết (ví dụ thư mục nội dung cho bot Nội dung). Kho chính không nên chứa đồ cá
+nhân hay danh sách khách có tên, số điện thoại: dữ liệu khách nằm trong CRM và Lenxy SMP.
+:::
+
+## Liên quan
+
+- [Bộ nhớ của bot](./bo-nho.mdx): những điều bot ghi nhớ về bạn và doanh nghiệp.
+- [Sản phẩm](./san-pham.mdx): danh mục sản phẩm lưu thành thư mục trong Kho kiến thức.
+- [Thư viện Kỹ năng](./thu-vien-ky-nang.mdx): kỹ năng **Kho kiến thức (Brain)** mở thẳng màn này.

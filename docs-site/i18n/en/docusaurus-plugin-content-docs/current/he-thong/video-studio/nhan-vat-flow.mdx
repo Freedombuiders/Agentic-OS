@@ -1,0 +1,73 @@
+---
+title: Characters and Flow Studio
+description: Save reusable characters for AI video (image, look, voice) and set up Google Flow so bots make images and videos with your Flow plan credits.
+sidebar_position: 4
+---
+
+AI videos often need the same person across many scenes and episodes (say, a father and daughter in a short-video series). The
+**Characters** tab saves those characters once so bots can reuse them. The **Flow Studio** tab sets up Google Flow, the tool
+bots use to make AI images and videos with your Google Flow plan credits.
+
+## Characters
+
+<Shot id="ht-vs-characters" />
+
+Each character has a **reference image**, a **look** (described in English), a **personality**, a **base voice** (one of
+Flow's 15 voices), a **voice description** and a **voice sample line**. Bots use the image as a reference when making scenes
+and paste the look and voice into prompts word for word, so the character keeps the same face and voice across videos.
+
+### Creating a character
+
+1. Press **New character**.
+2. Enter the **Name** (required) and **Role** (e.g. daughter, businessman father, customer).
+3. Drop an image into **Reference image** (JPG, PNG or WEBP, up to 15 MB). No picture yet? Skip it and draw one in step 6.
+4. Write the **Look** in English: face, hair, build, signature outfit. This text is pasted into video prompts word for word.
+5. Pick the **Flow base voice**, write a **Voice description** in English (e.g. "a young Northern Vietnamese woman, clear,
+   bright, speaking fast") and a **Voice sample line**. Save.
+6. No picture: press **Draw portrait** on the character card. Codex draws it from the look, which takes 1–3 minutes.
+   **Redraw portrait** keeps the current face.
+
+**Copy for prompt** copies the look and voice to the clipboard, for pasting when you write a prompt yourself or brief a bot in
+chat.
+
+:::info
+Characters are stored in this app, not on Google Flow, so they don't depend on any Flow project. Bots can also design a
+character themselves and save it to the library when you agree.
+:::
+
+## Flow Studio
+
+<Shot id="ht-vs-flow" />
+
+Flow Studio is for setup only; bots do the actual image and video making when they take a Google Flow or Viral Shorts job. It
+has three sections:
+
+- **Connection**: the Flow account, the open project, credits, the link to GenBot and the flow-mcp program on this computer.
+- **Characters**: characters in the open Flow project (Flow draws portraits for free).
+- **Character voices**: filter the 15 base voices by gender, pitch and style; create a **custom voice** = base voice + speaking
+  style (male boss, advisor, livestream host…). Selecting a voice pre-fills it when you create a new character.
+
+### Connecting Google Flow the first time \{#ket-noi-flow}
+
+1. Open **Flow Studio › Connection** and press **Check**. A separate Chrome window for Flow opens.
+2. In that window, **sign in to Google yourself** (the app never types passwords for you), then press **Check again**. The line
+   **Signed in to Google** shows a tick plus the **credits left**.
+3. Open a Flow project in that window, or type a name in **New project** and press **Create**. Images, videos and characters the
+   bot makes are saved into the open project.
+4. Look at the **GenBot bot** block: you need the line saying the bot has the "flow" tool. If it says not linked, press
+   **Register again**.
+
+:::warning
+While a bot is making videos, this computer must stay on and awake, and the Flow Chrome window must stay open. If you close it
+by mistake, reopen the project before the bot carries on. Videos use Flow plan credits; the bot always asks you before making a
+video.
+:::
+
+If the **flow-mcp on this computer** block shows a red "flow-mcp is not installed" line, this computer lacks that part. That
+is an admin job; see [Admin setup](./cai-dat.mdx#cai-dat-cho-quan-tri).
+
+### Voice previews
+
+To preview voices under **Character voices**, paste a (free) Google AI Studio key into **Google AI Studio key**. Google checks
+the key; after that it is stored only on this computer and never shown again. Previews use no Flow credits. When the daily
+Google quota runs out, previews use a substitute voice and the app says so.

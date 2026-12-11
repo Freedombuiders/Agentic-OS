@@ -1,0 +1,89 @@
+---
+title: Sản xuất và lịch đăng
+description: Theo dõi bài qua các cột từ lúc bot viết tới khi xếp hạng, duyệt hoặc yêu cầu sửa, đọc trang chi tiết bài và lịch đăng theo từng kênh.
+sidebar_position: 5
+---
+
+Sau khi bạn giao ý tưởng, mọi việc còn lại nằm ở hai tab **Sản xuất** và **Lịch đăng** của Xưởng nội dung. Việc chính của bạn ở
+đây là **duyệt**.
+
+## Bảng sản xuất
+
+<Shot id="ht-mk-board" />
+
+Mỗi thẻ là một việc (một bài, có thể đăng lên nhiều kênh). Thẻ đi từ trái sang phải:
+
+| Cột | Đang xảy ra gì | Bạn cần làm |
+|---|---|---|
+| **GenBot đang làm** | Bot Biên kịch viết, bot Kiểm duyệt chấm, AIOS dựng video. Thẻ có ba chấm tiến độ **Viết · Chấm · Video** | Chờ. Thẻ kẹt lâu thì mở xem bot đang chờ gì |
+| **Chờ duyệt** | Bài đã đủ điểm (hoặc hết lượt viết lại), video đã xong | Đọc, xem video, bấm **Duyệt →** hoặc **Sửa lại** |
+| **Đã duyệt · chờ đăng** | Mỗi kênh đã nhận một khung giờ; thẻ ghi “Lên lịch …” hoặc “Tự đăng lúc …” | Không cần làm gì; cần đăng sớm thì **Đăng ngay** |
+| **Đã đăng · đang đo** | Bài đã lên ít nhất một kênh. AIOS lấy số ở mốc 24 giờ, 72 giờ, 7 ngày | Chờ số |
+| **Đã xếp hạng** | Đủ số 7 ngày, bài nhận hạng Gold / Silver / Bronze | Đọc kết quả, nhân bài thắng |
+
+Cột cuối **Thả vào đây để bỏ**: kéo thẻ vào để bỏ việc (chỉ với việc chưa xếp hạng).
+
+Các chip trên bảng lọc nhanh: **Cần duyệt**, **Đang kẹt**, **Điểm thấp**, **Đang dựng**. Ô **Tìm việc** tìm theo tiêu đề.
+
+### Duyệt bài
+
+1. Bấm vào thẻ ở cột **Chờ duyệt** để mở trang chi tiết.
+2. Đọc **Kịch bản**, xem **Video** và mục **Bản theo kênh** (hook, caption riêng từng kênh). Xem **Điểm Kane** và các yếu tố bị chấm thấp.
+3. Ổn thì bấm **Duyệt →**. Mỗi kênh tự nhận khung giờ trống kế tiếp theo hồ sơ kênh; kênh chưa có khung giờ dùng **Giờ đăng**
+   mặc định (19:00).
+4. Chưa ổn thì bấm **Sửa lại**, ghi yêu cầu (vd “làm hook mạnh hơn, bỏ lời kêu gọi ở cuối”), bấm **Gửi cho bot**. Bài quay về
+   **GenBot đang làm**.
+
+Duyệt nhiều bài một lúc: tích ô ở góc các thẻ rồi bấm **Duyệt và xếp vào các khung trống kế tiếp**, hoặc **Yêu cầu sửa**.
+
+:::warning
+Duyệt là khoá đúng bản bạn đã xem. Sau khi duyệt mà ai sửa kịch bản, video, hook hoặc caption thì bài tự về **Chờ duyệt** và
+cần duyệt lại; bài chưa duyệt lại sẽ không được đăng.
+:::
+
+### Nhãn trên thẻ
+
+- **Điểm** (0–100) do bot Kiểm duyệt chấm, kèm “viết lại N lần” nếu có.
+- **Điểm thấp**: hết số lần viết lại mà vẫn dưới ngưỡng. Đọc kỹ hơn trước khi duyệt.
+- **Thiếu URL: …**: bài đã đăng nhưng chưa có link trên nền tảng đó, nên chưa đo được. Dán link ở trang chi tiết.
+- **Tự đăng**: việc được giao với lựa chọn tự đăng.
+- **Chưa hẹn giờ**: bài đã duyệt nhưng kênh không có khung giờ trống.
+
+Công tắc **Tự đăng không cần duyệt** ở đầu bảng là cùng công tắc **Cho phép tự đăng** trong cài đặt. Đang tắt thì mọi bài đều
+chờ bạn duyệt. Xem điều kiện tự đăng ở [Tổng quan Marketing](./tong-quan.mdx).
+
+## Trang chi tiết bài
+
+Bấm vào một thẻ để mở trang chi tiết. Dải bước ở trên cho biết bài đang ở đâu: **Đề bài → Nguồn → Kịch bản → Video → Bản theo
+kênh → Duyệt → Đăng → Kết quả**.
+
+- **Bot đã được giao những gì**: gói bối cảnh đóng băng lúc giao việc (brand, kênh, nhân vật, bài học, format, đề bài). Dùng để
+  hiểu vì sao bot viết như vậy.
+- **Video**: trạng thái việc ở Xưởng Video. Bấm **Dựng lại** nếu video lỗi, **Mở trong Video Studio** để xem chi tiết. Cách làm
+  “tự quay” thì bấm **Tải footage tự quay**: Talking Head Editor sẽ cắt dựng.
+- **Bản theo kênh và kết quả**: mỗi kênh một dòng với hook, caption, khung giờ, trạng thái (**Chưa đăng**, **Đã đăng**, **Lỗi**,
+  **Bỏ qua**), link bài và số đo. Bài **Lỗi** có nút **Thử lại**; AIOS tự thử lại tối đa 3 lần, cách nhau 30 phút.
+- **Chỉ số theo mốc**: lượt xem ở 24 giờ, 72 giờ, 7 ngày cho từng nền tảng. Bot Đăng & Đo tự điền; bạn cũng nhập tay được.
+- **Xếp hạng thủ công**: dùng khi kênh chưa đủ 5 bài để AIOS tự tính mức nền.
+- **Nhân bài**: tạo ý tưởng mới từ bài này cho các kênh khác cùng thương hiệu. Ý tưởng mới vào ngăn **Đã chọn** ở tab Ý tưởng.
+- **Lịch sử**: mọi sự kiện của việc (giao, viết xong, chấm điểm, duyệt, đăng, lỗi). **Mở chat GenBot** xem trao đổi với bot.
+
+## Lịch đăng
+
+<Shot id="ht-mk-calendar" />
+
+Tab **Lịch đăng** hiện 7 ngày, mỗi kênh một hàng. Dùng mũi tên để lùi, tới; **Hôm nay** về tuần hiện tại. Chọn một thương hiệu
+hoặc kênh ở thanh **Đang xem** để thu gọn.
+
+| Màu | Nghĩa |
+|---|---|
+| Xanh lá | **Đã đăng**. Bấm để mở bài trên nền tảng |
+| Tím | **Đã lên lịch**: đã duyệt, chờ tới giờ |
+| Vàng | **Chờ duyệt**: đã nhắm khung này nhưng chưa duyệt |
+| Đỏ | **Lỗi**: đăng không được |
+| Xám | **Khung trống**: kênh có khung giờ nhưng chưa có bài |
+
+:::tip
+Nhiều khung xám trong 2 ngày tới nghĩa là kênh sắp hết bài. Vào [Kênh](./thuong-hieu-kenh.mdx) bấm **Xin ý tưởng cho … kênh
+sắp hết bài**, hoặc duyệt nhanh các bài đang ở cột Chờ duyệt.
+:::

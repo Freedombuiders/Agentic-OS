@@ -1,0 +1,70 @@
+---
+title: CRM Import / Export and Settings
+description: Bring a contact list from Excel into CRM, export data to CSV, and edit pipeline stages, lead sources, tags and custom fields.
+sidebar_position: 3
+---
+
+## Import / Export
+
+<Shot id="ht-bh-crm-io" />
+
+The **CRM › Import / Export** tab has three blocks.
+
+### Export CSV
+
+Click a button to download a file: **Customers**, **Companies**, **Deals**, **Contracts**, **Payments**, **To-dos**. Files are
+UTF-8 with BOM, so they open directly in Excel without broken Vietnamese characters. Handy for sending to the accountant,
+archiving or slicing further in Excel.
+
+### Import from CSV
+
+Use this when you already have a contact list in Excel or Google Sheets.
+
+1. In Excel / Sheets, save the sheet as **CSV** (comma or semicolon separated both work). The first row should hold column names.
+2. In **Import from CSV**, pick the data type (**Customers**, **Companies**, **Deals** or **Contracts**) and choose the file.
+3. The **Map columns → fields** block appears. The app guesses from the column names (e.g. a “Phone” column goes to the phone
+   field); check each column, change the field if the guess is wrong, or pick **(skip)**. At least the main field (e.g. the
+   contact name) must be mapped.
+4. Check the **Preview** of the first rows to be sure the columns line up.
+5. Choose what happens on a duplicate (same phone / email / code / name): **Skip duplicate rows** or
+   **Update existing record**.
+6. Click **Import N rows**. The result shows **New**, **Updated**, **Skipped** and **Errors**, with the row number of each error.
+
+:::tip
+For a first big import, choose **Skip duplicate rows** so nothing is overwritten. Check a few contacts in CRM, and only then
+import again with **Update existing record** if you need to fill in more details.
+:::
+
+### Import from 10X Tony Business Growth OS
+
+For people who used the old Obsidian plugin. The path box points to the plugin folder; click **Import** to read customers,
+companies, contracts, deals and activities. It is **read-only**: nothing in the Obsidian folder is changed or deleted, and
+importing again creates no duplicates (each record keeps its original ID and is only updated).
+
+## Settings
+
+<Shot id="ht-bh-crm-settings" />
+
+The **CRM › Settings** tab. When you are done with every block, click **Save settings** at the bottom; nothing changes until you do.
+
+- **User**: your name. It is stamped on the activity you create and fills the seller field when a won deal creates a contract.
+- **Pipeline stages**: each row is a column on the Kanban board; top to bottom is left to right.
+  - Stage name: edit it in place.
+  - Kind: **Open**, **Won** or **Lost**. At least one Won and one Lost stage are required.
+  - Probability %: only for open stages, used for **Forecast value**. Won is always 100%, Lost always 0%.
+  - Up / down arrows change the order; the bin deletes. A stage marked “has deals” cannot be removed; move its deals first.
+  - **Add stage** adds a new row.
+- **Lead sources**, **Tags**, **Owner**: suggestion lists for the forms. Type and click **Add**; click × to remove.
+- **Custom fields**: your own info for contacts or companies, such as “Budget” or “Warranty end date”. Choose **Text**,
+  **Number**, **Date** or **Select one** (type the options separated by commas). New fields appear in the **Details** block of
+  the profile.
+
+:::warning
+Renaming a stage does not affect existing deals. Changing a **probability**, however, recalculates **Forecast value** on the
+Overview and the Kanban board right away.
+:::
+
+## Related
+
+- [CRM — customers, companies, to-dos](./crm.mdx)
+- [Pipeline and contracts](./quy-trinh-ban-hang.mdx)

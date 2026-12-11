@@ -1,0 +1,104 @@
+---
+title: Broadcasts
+description: Sync and scan Zalo group members, send one message to many groups on a schedule, send 1-to-1 messages and friend requests in bulk without getting the account locked.
+sidebar_position: 6
+---
+
+The **Broadcasts** tab in **Zalo Care** has five sub-tabs: **Groups**, **Scan members**, **Send to groups**,
+**1-to-1 & friend requests**, **Friends**. The account picker at the top right sets which Zalo account you are working with (the
+coloured dot next to the name is its connection state). Only Zalo accounts can be used; Pancake pages can't broadcast.
+
+If the account is disconnected or needs to sign in again, the tabs show **Account not connected**: reconnect it in the
+**Zalo accounts** tab (see [Zalo Care — inbox](./cham-soc-zalo.mdx#zalo-accounts-and-pancake-pages)) and come back.
+
+:::warning Read this before sending in bulk
+Zalo locks accounts that send too much, too fast, especially to **strangers**. The app already enforces limits: new accounts
+warm up for three weeks (30 → 80 → 150 messages a day), then up to 1,000 a day, never more than 20 in 30 seconds; broadcasts
+count toward the same limits. You should still:
+
+- Keep the **daily cap** low (default 30) when messaging or friend-requesting strangers; raise it slowly over a few weeks if
+  there are no warnings.
+- Use long **pauses**: the longer, the more human it looks.
+- Don't send the exact same text to hundreds of people; use `{ten}` to insert the recipient's name.
+- Use **Mention @All in the group** sparingly: it only works if you are a group admin and gets reported easily.
+- Try on a spare account before using your main one.
+:::
+
+## Groups
+
+The Zalo groups the account is in, with member count, how many were scanned and the last scan.
+
+1. The first time (or after joining new groups), click **Sync groups** to load the list.
+2. Tick the groups you want, then click:
+   - **Scan members**: fetch the member list of those groups; see it in the **Scan members** tab.
+   - **Send a message to these groups**: opens the send-to-groups form with those groups already selected.
+3. The menu at the end of each row: **Open in inbox** to read the group as a conversation, **Leave group** to have the account
+   leave the group on Zalo (rejoining needs the link or a new invite).
+
+**Join a group by link**: paste a Zalo group link and click **Preview group** to see its name and member count. Then choose
+**Join group**, or **Scan members via link** to fetch its members without joining.
+
+## Scan members
+
+The results of your scans. **Recent scans** shows progress (**Queued**, **Scanning**, **Done**, **Partly done**, **Failed**) and
+how many people were found; a running scan can be cancelled.
+
+Filter the list by group, name, **Friends** (already friends / not a friend) and **Admins** (admins only / not admins). Each
+person is tagged **Friend**, **Not a friend**, and **In CRM** if they are already in CRM.
+
+Select people one by one (or **Select page**), or pick a group to target the whole group, then:
+
+- **Add to CRM**: creates contacts in [CRM](./crm.mdx); people already there are skipped.
+- **Download CSV**: saves the list to your computer.
+- **Bulk 1-to-1 messages** or **Bulk friend requests**: opens a campaign form with the recipients filled in.
+
+:::info Personal data
+Member lists are other people's personal information. Only download them when needed, don't share them outside, and delete the
+CSV file when you are done.
+:::
+
+## Send to groups
+
+One message sent to many groups one by one, now or on a schedule.
+
+1. Click **New message** (or select groups in the **Groups** tab and click **Send a message to these groups**).
+2. Give it a memorable name, e.g. “Weekend promo”. Type the **Message** (up to 4,000 characters) and add **Images** if needed.
+3. Choose the **Groups to send to**.
+4. Pick a schedule: **Send now**, **Once** (pick date and time), **Daily** or **Weekly** (pick send times in Vietnam time, the
+   days of the week, and an end date if any).
+5. Set **Pause between groups (seconds)**: a random 20–45 seconds by default. Longer pauses are safer.
+6. Click **Save draft** to review later, or **Save and activate** to start.
+
+In the list, **Status** shows whether a message is **Draft**, **Active**, **Paused**, **Completed** or **Cancelled**;
+**Last run** shows how many groups were sent and how many failed. Each row has buttons to send one run now, pause / activate,
+edit, delete, and **View runs**: each run and each group as **Sent**, **Failed** or **Skipped**, with the reason.
+
+## 1-to-1 & friend requests
+
+A **campaign** sends a private message or a friend request to people one at a time, inside a time window and a daily cap.
+
+1. Click **New campaign** (or select people in **Scan members** and click **Bulk 1-to-1 messages** / **Bulk friend requests**).
+2. Pick the type: **Message** or **Friend request**.
+3. Write the text: messages up to 2,000 characters (images allowed), friend-request notes up to 150 characters. Use `{ten}` to
+   insert the recipient's name, e.g. `Hi {ten}, I saw you in the group…`.
+4. Set the **Send window** (08:00–21:00 by default), **Daily cap** (30 by default), **Pause between people** (60–180 seconds by
+   default, at least 15). Keep **Skip people who are already friends** on if you only want to reach new people.
+5. **Recipients**: one phone number per line, optionally followed by a name after a comma (e.g. `0901234567, Lan`). Opened from
+   scan results, the list is already filled in.
+6. Click **Save draft** to review later, or **Save and activate** to start sending within the window.
+
+**Progress** and **Today** show how many were sent out of the total and out of today's cap. Open **View recipients** to see each
+person as **Waiting**, **Sent**, **Failed** or **Skipped**, and to add more recipients (duplicates are skipped automatically).
+
+When the account reaches its daily limit, gets its sending locked, or has **Allow sending from the app** turned off, the campaign
+**pauses** itself and records the reason. Fix the cause, then click **Activate** again.
+
+## Friends
+
+The account's Zalo friends: click **Sync friends** to load them, search by name. **Sent friend requests** lists pending requests
+with their note and send time; click **Withdraw** to pull back requests that have been waiting a long time.
+
+## Related
+
+- [Zalo Care — inbox](./cham-soc-zalo.mdx): customers who reply to a broadcast land in the inbox like any other chat.
+- [CRM](./crm.mdx)
