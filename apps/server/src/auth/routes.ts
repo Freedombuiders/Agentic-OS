@@ -4,7 +4,8 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { sameHostAs } from '../genbot/ui.js';
 import { isLocalDirect } from './local.js';
-import { countEnabled, findEnabledByHash, normalizeCode, touchPasscode, CODE_MAX } from './passcode.js';
+import { countEnabled, findEnabledByHash, getPasscode, normalizeCode, touchPasscode, CODE_MAX } from './passcode.js';
+import { passcodeIdOf } from '../modules/spa/team/repo.js';
 import { createPending, createSession, deleteSessionById, findSession, PENDING_TTL_MS, randomToken, takePending } from './store.js';
 import { SESSION_COOKIE, STATE_COOKIE, type AuthInstance } from './index.js';
 import { SESSION_TTL_MS } from './store.js';
@@ -108,7 +109,11 @@ export function authRoutes(auth: AuthInstance): Hono {
   });
 
   /** Trang /login hỏi có những cách đăng nhập nào. Công khai, không lộ gì ngoài có/không. */
-  r.get('/options', (c) => c.json({ sso: true, passcode: auth.passcode.available && countEnabled(db) > 0, google: auth.ba.enabled }));
+  r.get('/options', (c) => {
+    const passcode = auth.passcode.available && countEnabled(db) > 0;
+    // Tài khoản + mật khẩu dùng chung bảng mã với passcode (mật khẩu nhân viên cấp ở màn Đội ngũ).
+    return c.json({ sso: true, passcode, password: passcode, google: auth.ba.enabled });
+  });
 
   /** Đăng nhập bằng mã. Sai quá nhiều lần (theo IP và theo cả máy) thì 429, không kiểm mã nữa cho tới khi hết chờ. */
   r.post('/passcode', async (c) => {
@@ -131,6 +136,58 @@ export function authRoutes(auth: AuthInstance): Hono {
     if (!row) {
       auth.limiter.fail(client, t);
       return c.json({ error: 'Mã đăng nhập không đúng.', code: 'invalid_code' }, 401);
+    }
+    auth.limiter.success(client);
+    touchPasscode(db, row.id, t);
+    const token = createSession(
+      db,
+      { kind: 'person', email: null, name: row.name, role: row.role, handle: '', ip: clientIp(c), userAgent: c.req.header('user-agent') ?? null, method: 'passcode', passcodeId: row.id },
+      t,
+    );
+    setCookie(c, SESSION_COOKIE, token, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_MS / 1000, secure: auth.secureCookie(c) });
+    return c.json({ ok: true, next: sanitizeNext(typeof body?.next === 'string' ? body.next : null) });
+  });
+
+  /**
+   * Đăng nhập tài khoản + mật khẩu cho nhân viên spa. Tài khoản = mã NV, số điện thoại hoặc email trong hồ sơ;
+   * mật khẩu = mật khẩu cấp ở màn Đội ngũ (lưu dạng HMAC trong auth_passcodes). Phiên tạo ra giống hệt phiên mã,
+   * nên resolveSpaActor nhận ra nhân viên qua passcode_id. Dùng chung bộ đếm sai với đăng nhập bằng mã.
+   * Sai tài khoản hay sai mật khẩu đều trả cùng một lỗi để không lộ tài khoản nào có thật.
+   */
+  r.post('/password', async (c) => {
+    if (!auth.passcode.available || countEnabled(db) === 0) {
+      return c.json({ error: 'Đăng nhập bằng mật khẩu đang tắt. Hãy đăng nhập bằng GenBot.', code: 'password_disabled' }, 403);
+    }
+    const body = (await c.req.json().catch(() => null)) as { username?: unknown; password?: unknown; next?: unknown } | null;
+    const username = typeof body?.username === 'string' ? body.username.trim() : '';
+    const password = normalizeCode(body?.password);
+    if (!username || username.length > 200 || !password || password.length > CODE_MAX) {
+      return c.json({ error: 'Hãy nhập tài khoản và mật khẩu.', code: 'bad_request' }, 400);
+    }
+
+    const t = now();
+    const client = isLocalDirect(c, auth.deps) ? 'local' : (clientIp(c) ?? 'remote');
+    const wait = auth.limiter.wait(client, t);
+    if (wait > 0) {
+      const retryAfterSec = Math.ceil(wait / 1000);
+      c.header('Retry-After', String(retryAfterSec));
+      return c.json({ error: `Nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(retryAfterSec / 60)} phút.`, code: 'rate_limited', retryAfterSec }, 429);
+    }
+    // Luôn băm mật khẩu (kể cả khi không thấy tài khoản) để thời gian trả lời không lộ tài khoản có thật.
+    const hash = Buffer.from(auth.passcode.hash(password), 'hex');
+    let userId: string | null = null;
+    try {
+      userId = await auth.team.staffUserIdByLogin(username);
+    } catch {
+      return c.json({ error: 'Không tra được tài khoản lúc này. Hãy thử lại.', code: 'failed' }, 503);
+    }
+    const pcId = passcodeIdOf(userId);
+    const row = pcId === null ? null : getPasscode(db, pcId);
+    const stored = row ? Buffer.from(row.code_hash, 'hex') : null;
+    const ok = !!row && row.enabled === 1 && !!stored && stored.length === hash.length && crypto.timingSafeEqual(stored, hash);
+    if (!ok || !row) {
+      auth.limiter.fail(client, t);
+      return c.json({ error: 'Tài khoản hoặc mật khẩu không đúng.', code: 'invalid_credentials' }, 401);
     }
     auth.limiter.success(client);
     touchPasscode(db, row.id, t);

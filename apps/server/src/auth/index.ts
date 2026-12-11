@@ -9,6 +9,7 @@ import { isLocalDirect, isLoopbackHttpOrigin } from './local.js';
 import { getPasscode, PasscodeLimiter, readPasscodeConfig } from './passcode.js';
 import { isAdminOnly } from './policy.js';
 import { createSpaLogin } from './better-auth.js';
+import { legacyTeamStore } from '../modules/spa/team/store.js';
 import { deleteSessionById, findSession, updateIdentity, type SessionRow } from './store.js';
 import type { AuthDeps, AuthVars, Principal } from './types.js';
 
@@ -43,6 +44,8 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const limiter = new PasscodeLimiter();
   // Đăng nhập Google cho nhân viên spa (better-auth.ts). Thiếu biến .env thì tắt, không ảnh hưởng phần còn lại.
   const ba = deps.spaLogin ?? createSpaLogin(db, { env, publicOrigin: config.publicOrigin, spa: deps.spaLoginPg });
+  // Store đội ngũ spa (SQLite cũ hoặc Postgres) để đăng nhập tài khoản + mật khẩu tra nhân viên.
+  const team = deps.spaLoginPg?.team ?? legacyTeamStore(db);
 
   /** Cookie phiên có kèm Secure khi yêu cầu đến qua địa chỉ công khai https (không phải máy này). */
   const secureCookie = (c: Context): boolean => !isLocalDirect(c, full) && config.publicOrigin?.startsWith('https:') === true;
@@ -163,5 +166,5 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     return next();
   };
 
-  return { config, client, passcode, limiter, ba, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
+  return { config, client, passcode, limiter, ba, team, resolve, unauthorized, secureCookie, securityHeaders, classify, originCheck, guard, db, now, detectUi, deps: full };
 }

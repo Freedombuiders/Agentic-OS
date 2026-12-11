@@ -42,6 +42,7 @@ export function LoginPage() {
   // Đăng nhập Google cho nhân viên spa (Better Auth); server báo có/không qua /api/auth/options.
   const [google, setGoogle] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [username, setUsername] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -87,11 +88,15 @@ export function LoginPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (busy) return
-    if (!code.trim()) return setCodeError(t('login.code.bad'))
+    if (!code.trim()) return setCodeError(t(username.trim() ? 'login.password.bad' : 'login.code.bad'))
     setBusy(true)
     setCodeError(null)
     try {
-      const res = await fetch('/api/auth/passcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim(), next }) })
+      // Có tài khoản → đăng nhập tài khoản + mật khẩu (nhân viên); bỏ trống → đăng nhập bằng mã như cũ.
+      const user = username.trim()
+      const res = user
+        ? await fetch('/api/auth/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: code.trim(), next }) })
+        : await fetch('/api/auth/passcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim(), next }) })
       const body = (await res.json().catch(() => null)) as { next?: string; error?: string; retryAfterSec?: number } | null
       if (res.ok) return window.location.assign(safeNext(body?.next ?? next))
       if (res.status === 429) setCodeError(body?.error || t('login.code.limited', { min: Math.max(1, Math.ceil((body?.retryAfterSec ?? 60) / 60)) }))
@@ -159,8 +164,13 @@ export function LoginPage() {
               </div>
               <form onSubmit={submit} className="w-full max-w-xs space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="login-code">{t('login.code.label')}</Label>
-                  <Input id="login-code" type="password" inputMode="numeric" autoComplete="current-password" autoFocus value={code} onChange={(e) => setCode(e.target.value)} disabled={busy} aria-invalid={codeError ? true : undefined} />
+                  <Label htmlFor="login-username">{t('login.user.label')}</Label>
+                  <Input id="login-username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} placeholder={t('login.user.placeholder')} />
+                  <p className="text-xs text-muted-foreground">{t('login.user.hint')}</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="login-code">{username.trim() ? t('login.password.label') : t('login.code.label')}</Label>
+                  <Input id="login-code" type="password" autoComplete="current-password" value={code} onChange={(e) => setCode(e.target.value)} disabled={busy} aria-invalid={codeError ? true : undefined} />
                 </div>
                 {codeError && (
                   <p role="alert" className="text-sm text-destructive">
@@ -168,7 +178,7 @@ export function LoginPage() {
                   </p>
                 )}
                 <Button type="submit" variant="outline" className="w-full" disabled={busy}>
-                  {busy ? t('login.code.submitting') : t('login.code.submit')}
+                  {busy ? t('login.code.submitting') : username.trim() ? t('login.password.submit') : t('login.code.submit')}
                 </Button>
               </form>
             </>

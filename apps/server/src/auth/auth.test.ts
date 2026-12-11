@@ -401,9 +401,9 @@ describe('đăng nhập bằng mã (passcode)', () => {
   });
 
   it('options: chưa có mã → passcode false; có mã → true; thiếu khoá hoặc tắt bằng env → không dùng được', async () => {
-    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: false, google: false });
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: false, password: false, google: false });
     expect((await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).status).toBe(201);
-    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true, google: false });
+    expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true, password: true, google: false });
     expect((await login('123456')).status).toBe(200);
 
     kit.db.close();
@@ -439,6 +439,33 @@ describe('đăng nhập bằng mã (passcode)', () => {
     kit.clock.t += 10 * 60_000;
     expect((await req('/api/auth/me', { headers: { ...TUNNEL, cookie } })).status).toBe(200);
     expect(kit.calls.length).toBe(0);
+  });
+
+  it('tài khoản + mật khẩu: mã NV/SĐT/email của nhân viên đã cấp mật khẩu → phiên; sai thì cùng một lỗi', async () => {
+    const pc = ((await (await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: 'matkhau-lan' })).json()) as { item: { id: number } }).item;
+    kit.db
+      .prepare(`INSERT INTO spa_staff (id, code, user_id, full_name, phone, email, joined_at) VALUES ('st_lan', 'NV-00007', ?, 'Lan', '0901234567', 'lan@x.vn', '2026-01-01')`)
+      .run(`passcode:${pc.id}`);
+    const pw = (username: string, password: string) => post('/api/auth/password', { username, password, next: '/spa' });
+
+    for (const [u, p] of [['NV-00007', 'sai-mat-khau'], ['khong-co', 'matkhau-lan']] as const) {
+      const r = await pw(u, p);
+      expect(r.status).toBe(401);
+      expect(await r.json()).toMatchObject({ code: 'invalid_credentials' });
+    }
+    expect((await pw('', 'matkhau-lan')).status).toBe(400);
+
+    for (const u of ['nv-00007', '0901.234.567', 'LAN@x.vn']) {
+      const ok = await pw(u, 'matkhau-lan');
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toEqual({ ok: true, next: '/spa' });
+      const cookie = `aios_session=${cookieOf(ok, 'aios_session')}`;
+      expect(await (await req('/api/auth/me', { headers: { ...TUNNEL, cookie } })).json()).toMatchObject({ user: { name: 'Lan' }, method: 'passcode' });
+    }
+
+    // Nhân viên bị khoá thì không vào được nữa.
+    kit.db.prepare("UPDATE spa_staff SET status = 'blocked' WHERE id = 'st_lan'").run();
+    expect((await pw('NV-00007', 'matkhau-lan')).status).toBe(401);
   });
 
   it('next lạ bị lọc về /; thiếu Origin qua tunnel bị chặn (CSRF)', async () => {

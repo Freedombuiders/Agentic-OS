@@ -577,6 +577,20 @@ async function staffIdByRef(x: SpaExec, ref: string): Promise<string | null> {
   return (await x.selectFrom('spa_staff').select('id').where((eb) => eb.or([eb('id', '=', ref), eb('code', '=', ref)])).executeTakeFirst())?.id ?? null;
 }
 
+/** Như repo.staffUserIdByLogin: mã NV / SĐT / email → user_id `passcode:<id>` của đúng một nhân viên dùng được. */
+async function staffUserIdByLogin(x: SpaExec, login: string): Promise<string | null> {
+  const v = login.trim();
+  if (!v) return null;
+  const n = spaNormPhone(v);
+  const phone = /^0\d{8,10}$/.test(n) ? n : '';
+  const rows = (
+    await sql<{ id: string; user_id: string }>`SELECT id, user_id FROM spa_staff
+      WHERE status = 'active' AND can_login AND user_id LIKE 'passcode:%'
+        AND (lower(code) = lower(${v}) OR (${phone} <> '' AND phone = ${phone}) OR (email <> '' AND lower(email) = lower(${v})))`.execute(x)
+  ).rows;
+  return rows.length === 1 ? rows[0]!.user_id : null;
+}
+
 /** Hồ sơ "Chủ máy". Khoá tư vấn để hai request đầu tiên cùng lúc không tạo hai hồ sơ. */
 async function ensureOwnerStaff(x: SpaExec): Promise<string> {
   const found = await staffIdByUserId(x, OWNER_USER_ID);
@@ -714,6 +728,7 @@ export const teamPgImpl: PgImpl<TeamOps> = {
   staffIdByUserId,
   staffIdByEmail,
   staffIdByRef,
+  staffUserIdByLogin,
   ensureOwnerStaff,
   staffLoginState,
   setStaffUserId,

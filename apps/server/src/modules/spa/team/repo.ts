@@ -671,6 +671,25 @@ export function staffIdByRef(db: Db, ref: string): string | null {
   return (db.prepare('SELECT id FROM spa_staff WHERE id = ? OR code = ?').get(ref, ref) as { id: string } | undefined)?.id ?? null;
 }
 
+/**
+ * Đăng nhập tài khoản + mật khẩu: tìm nhân viên theo "tài khoản" = mã NV (không phân biệt hoa thường), số điện thoại
+ * (chuẩn hoá như lúc lưu) hoặc email. Chỉ nhận nhân viên đang hoạt động, được đăng nhập, đã cấp mật khẩu
+ * (user_id = `passcode:<id>`). Không khớp hoặc khớp nhiều hơn một người → null (người gọi báo sai chung chung).
+ */
+export function staffUserIdByLogin(db: Db, login: string): string | null {
+  const v = login.trim();
+  if (!v) return null;
+  const phone = spaNormPhone(v);
+  const rows = db
+    .prepare(
+      `SELECT id, user_id FROM spa_staff
+        WHERE status = 'active' AND can_login = 1 AND user_id LIKE 'passcode:%'
+          AND (lower(code) = lower(@v) OR (@phone <> '' AND phone = @phone) OR (email <> '' AND lower(email) = lower(@v)))`,
+    )
+    .all({ v, phone: /^0\d{8,10}$/.test(phone) ? phone : '' }) as { id: string; user_id: string }[];
+  return rows.length === 1 ? rows[0]!.user_id : null;
+}
+
 /** spa_staff.user_id dành riêng cho chủ máy AIOS. */
 export const OWNER_USER_ID = 'aios:owner';
 

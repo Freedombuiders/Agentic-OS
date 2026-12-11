@@ -218,6 +218,13 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
     expect(await team.staffIdByEmail('LAN.ktv@gmail.com')).toBe(s.id);
     expect(await team.staffIdByRef('NV-00001')).toBe(s.id);
     expect(await team.staffIdByRef('khong-co')).toBeNull();
+    // Đăng nhập tài khoản + mật khẩu: mã NV / SĐT (gõ kiểu nào cũng được) / email → user_id passcode.
+    for (const login of ['NV-00001', 'nv-00001', '0901 234 567', '+84901234567', 'lan.ktv@GMAIL.com']) {
+      expect(await team.staffUserIdByLogin(login)).toBe(s.user_id);
+    }
+    expect(await team.staffUserIdByLogin('')).toBeNull();
+    expect(await team.staffUserIdByLogin('khong-co')).toBeNull();
+    expect(await team.staffUserIdByLogin('NV-09000')).toBeNull(); // có hồ sơ nhưng chưa cấp mật khẩu
     const owner = await team.ensureOwnerStaff();
     expect(await team.ensureOwnerStaff()).toBe(owner);
     expect((await team.actorForStaff(owner))?.isAdmin).toBe(true);

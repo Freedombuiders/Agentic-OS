@@ -32,6 +32,8 @@ export const TEAM_OPS = [
   'staffIdByUserId',
   'staffIdByEmail',
   'staffIdByRef',
+  // đăng nhập tài khoản + mật khẩu (auth/routes.ts)
+  'staffUserIdByLogin',
   'ensureOwnerStaff',
   // tài khoản đăng nhập (team/login.ts)
   'staffLoginState',
