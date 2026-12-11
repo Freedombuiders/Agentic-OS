@@ -47,6 +47,7 @@ Một token chỉ được một chương trình đọc tin. Nếu hai máy cùn
 - Bảng `dops_staff`, `dops_days`, `dops_blockers`, `dops_sessions`, `dops_sent`, `dops_audit` (migration `044_daily_ops.sql`).
 - Cấu hình từng người (`dops_staff.config`): `tasks` (việc hằng ngày), `metrics` (số cần điền: `daily` hỏi mỗi tối, `periodic`
   chỉ hỏi ngày kiểm; `sum` cộng dồn các ngày, `latest` lấy số mới nhất; `target` mục tiêu tháng), `kpis` (KPI tháng để hiển thị).
+- [BW] Bản Bluewind không nạp đội mặc định bên dưới: danh sách nhân sự để trống, quản trị tự thêm người ở Daily Ops › Nhân sự.
 - Đội mặc định 14 người nạp một lần từ `apps/server/src/daily-ops/seed.ts` (bộ máy 07/12). Người chưa xác nhận từng phần
   dùng phương án đề xuất; sửa trên màn Nhân sự, không cần sửa code.
 - Token bot lưu mã hoá bằng `AIOS_ENCRYPTION_KEY` (settings `dailyOps.telegramToken`).

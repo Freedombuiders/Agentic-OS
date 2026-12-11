@@ -83,8 +83,7 @@ export class DailyOpsService {
 
   // ---------------- vòng đời ----------------
   start() {
-    const seeded = this.store.seedIfEmpty();
-    if (seeded) this.ctx.log(`daily-ops: đã nạp ${seeded} người mặc định`);
+    // [BW] Bluewind không nạp đội mặc định (danh sách nhân sự Freedom Builders); quản trị tự thêm người ở Daily Ops › Nhân sự.
     this.restartPolling();
     if (!this.tick) {
       this.tick = setInterval(() => void this.runSchedule().catch((e) => this.ctx.log(`daily-ops: lịch lỗi: ${(e as Error).message}`)), 30_000);
