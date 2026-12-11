@@ -1,7 +1,7 @@
 // /api/spa — lát cắt Đội ngũ & phân quyền (03-api-spec.md mục 7).
 // GET|POST /staff · GET|PATCH /staff/:id · DELETE /staff/:id/google · GET /staff/:id/commissions · POST /staff/:id/commissions/pay
 // GET|POST /roles · PATCH /roles/:id · GET /permissions · GET|PUT /roles/:id/permissions
-// Mọi dữ liệu spa đi qua `stores.team` (SQLite cũ hoặc Postgres). Tạo/sửa nhân viên có mật khẩu: team/login.ts.
+// Mọi dữ liệu spa đi qua `stores.team`. Tạo/sửa nhân viên có mật khẩu: team/login.ts.
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import {

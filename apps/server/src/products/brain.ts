@@ -1,4 +1,4 @@
-// Second brain: sản phẩm & dịch vụ nằm trong thư mục markdown (tương thích Obsidian), không nằm trong SQLite.
+// Second brain: sản phẩm & dịch vụ nằm trong thư mục markdown (tương thích Obsidian), không nằm trong CSDL.
 // <brain>/<BRAIN_PATHS.products>/<slug>/index.md (frontmatter YAML + nội dung bán hàng), các file .md khác là tài liệu thêm.
 import fs from 'node:fs';
 import os from 'node:os';

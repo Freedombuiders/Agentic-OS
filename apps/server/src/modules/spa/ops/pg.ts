@@ -8,8 +8,6 @@
 // Mọi hàm chỉ SELECT.
 import { sql, type RawBuilder } from 'kysely';
 import type { SpaExec } from '../db/pg.js';
-import type { PgImpl } from '../db/bind.js';
-import type { OpsOps } from './store.js';
 import {
   aftercareResult,
   addDays,
@@ -446,7 +444,7 @@ export async function spa_service_catalog(x: SpaExec, params: Partial<SpaService
   return serviceCatalogResult(services, packages, true);
 }
 
-export const opsPgImpl: PgImpl<OpsOps> = {
+export const opsPgImpl = {
   spa_customers_needing_care,
   spa_cards_with_remaining_sessions,
   spa_open_debts,

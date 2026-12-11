@@ -1,4 +1,4 @@
-// Dùng chung cho test của Kho kiến thức: ctx với SQLite bộ nhớ, dataDir và thư mục kiến thức tạm.
+// Dùng chung cho test của Kho kiến thức: ctx với Postgres bộ nhớ (PGlite), dataDir và thư mục kiến thức tạm.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

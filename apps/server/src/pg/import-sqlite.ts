@@ -6,7 +6,7 @@
 // - Bảng đã có dấu thì bỏ qua (dữ liệu Postgres là bản thật từ đó). Bảng Postgres đã có hàng mà chưa có dấu
 //   (ai đó ghi tay) → dừng, không trộn.
 // - KHÔNG xoá hay sửa gì ở SQLite: file cũ giữ nguyên làm bản đối chiếu.
-import type Database from 'better-sqlite3';
+import type { LegacySqlite } from './legacy-sqlite.js';
 import { sql, type Transaction } from 'kysely';
 import type { CorePg } from './core.js';
 import type { CoreDatabase } from './schema.js';
@@ -62,7 +62,7 @@ export interface ImportReport {
   rows: number;
 }
 
-const sqliteHas = (db: Database.Database, t: string) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+const sqliteHas = (db: LegacySqlite, t: string) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
 
 /** Giá trị SQLite → giá trị ghi vào Postgres. */
 function toPg(spec: TableSpec, r: Row): Row {
@@ -79,7 +79,7 @@ function norm(spec: TableSpec, r: Row): string {
   return JSON.stringify(spec.cols.map((c) => (r[c] === undefined ? null : r[c])));
 }
 
-async function importTable(trx: Transaction<CoreDatabase>, sqlite: Database.Database, spec: TableSpec): Promise<ImportReport> {
+async function importTable(trx: Transaction<CoreDatabase>, sqlite: LegacySqlite, spec: TableSpec): Promise<ImportReport> {
   const done = await trx.selectFrom('aios_sqlite_import').select('rows').where('tbl', '=', spec.name).executeTakeFirst();
   if (done) return { table: spec.name, status: 'already', rows: Number(done.rows) };
   if (!sqliteHas(sqlite, spec.name)) {
@@ -113,7 +113,7 @@ async function importTable(trx: Transaction<CoreDatabase>, sqlite: Database.Data
  * Chép mọi bảng lõi chưa chép. dryRun: chạy hết kể cả đối soát rồi cuộn lại.
  * Ném lỗi nếu đối soát lệch hoặc Postgres đã có dữ liệu lạ — người gọi (khởi động server) phải dừng.
  */
-export async function importCoreFromSqlite(sqlite: Database.Database, pg: CorePg, opts: { dryRun?: boolean } = {}): Promise<ImportReport[]> {
+export async function importCoreFromSqlite(sqlite: LegacySqlite, pg: CorePg, opts: { dryRun?: boolean } = {}): Promise<ImportReport[]> {
   const ROLLBACK = Symbol('dry-run');
   let out: ImportReport[] = [];
   try {
@@ -143,7 +143,8 @@ const pgTypes = async (trx: Transaction<CoreDatabase>, table: string): Promise<M
 function coerce(v: unknown, type: string | undefined): unknown {
   if (v === null || v === undefined) return null;
   if (typeof v === 'bigint') v = Number(v);
-  if (type === 'text') return Buffer.isBuffer(v) ? v.toString('utf8') : String(v);
+  if (type === 'text') return v instanceof Uint8Array ? Buffer.from(v).toString('utf8') : String(v);
+  if (v instanceof Uint8Array && !Buffer.isBuffer(v)) return Buffer.from(v);
   if ((type === 'bigint' || type === 'double precision') && typeof v === 'string') {
     const n = Number(v);
     if (v.trim() === '' || !Number.isFinite(n)) throw new Error(`giá trị "${v.slice(0, 40)}" không phải số`);
@@ -155,13 +156,13 @@ function coerce(v: unknown, type: string | undefined): unknown {
 const normAll = (cols: string[], r: Row): string =>
   JSON.stringify(cols.map((c) => {
     const v = r[c];
-    return Buffer.isBuffer(v) ? `b64:${v.toString('base64')}` : v === undefined ? null : v;
+    return v instanceof Uint8Array ? `b64:${Buffer.from(v).toString('base64')}` : v === undefined ? null : v;
   }));
 
 /** Hàng mặc định của migration Postgres (0006_seed_rows) — xoá trước khi chép bảng đó từ SQLite. */
 const SEED_ROWS: Record<string, string> = { dream_channels: "id = '_manual'" };
 
-async function importAnyTable(trx: Transaction<CoreDatabase>, sqlite: Database.Database, name: string, info: TableInfo): Promise<ImportReport> {
+async function importAnyTable(trx: Transaction<CoreDatabase>, sqlite: LegacySqlite, name: string, info: TableInfo): Promise<ImportReport> {
   const done = await trx.selectFrom('aios_sqlite_import').select('rows').where('tbl', '=', name).executeTakeFirst();
   if (done) return { table: name, status: 'already', rows: Number(done.rows) };
   if (!sqliteHas(sqlite, name)) {
@@ -213,7 +214,7 @@ async function importAnyTable(trx: Transaction<CoreDatabase>, sqlite: Database.D
  * Chép mọi bảng module (CRM, chăm sóc, Zalo, marketing, kế toán, Brain, Dream…) chưa chép, trong MỘT transaction.
  * dryRun: chạy hết kể cả đối soát rồi cuộn lại. Lệch → ném lỗi, không ghi gì.
  */
-export async function importAllFromSqlite(sqlite: Database.Database, pg: CorePg, opts: { dryRun?: boolean; tables?: string[] } = {}): Promise<ImportReport[]> {
+export async function importAllFromSqlite(sqlite: LegacySqlite, pg: CorePg, opts: { dryRun?: boolean; tables?: string[] } = {}): Promise<ImportReport[]> {
   const ROLLBACK = Symbol('dry-run');
   let out: ImportReport[] = [];
   const names = (opts.tables ?? Object.keys(TABLES)).filter((t) => TABLES[t]);

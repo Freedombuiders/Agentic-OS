@@ -44,7 +44,8 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
 
 Toàn bộ dữ liệu AIOS nằm ở Postgres (`SPA_DATABASE_URL`, **bắt buộc**): spa, lõi (`settings`, đăng nhập `auth_*`, `ba_*`)
 và mọi module (CRM, chăm sóc, Zalo, Pancake, marketing, kế toán, Brain, Dream…). Thiếu Postgres thì server không chạy.
-Server không còn ghi SQLite. Lần đầu chạy bản này, server tự chép mọi bảng từ `data/aios.db` (mở chỉ đọc) sang Postgres
+Mã không còn SQLite (không có gói `better-sqlite3`). Lần đầu chạy, server tự chép mọi bảng từ `data/aios.db` (đọc bằng
+`node:sqlite`, chỉ đọc, cần Node ≥ 22.13) sang Postgres
 (đối soát từng hàng, mỗi bảng một lần, ghi dấu ở `aios_sqlite_import`). `data/aios.db` giữ làm bản đối chiếu.
 Mã lõi: `apps/server/src/pg/` (migration riêng, bảng `aios_kysely_migration`). Chi tiết spa:
 `docs/lenxy-smp/11-backend-postgres-s3.md`.
@@ -52,9 +53,8 @@ Mã lõi: `apps/server/src/pg/` (migration riêng, bảng `aios_kysely_migration
 ```bash
 brew install postgresql@16 && brew services start postgresql@16
 createdb -h 127.0.0.1 lenxy_spa
-# chép dữ liệu spa từ SQLite (chạy migration, đối soát từng hàng trong cùng transaction; --dry-run để thử)
-cd apps/server && npm run spa:db -- import ../../data/aios.db postgres://$USER@127.0.0.1:5432/lenxy_spa
-# rồi thêm vào .env: SPA_DB_BACKEND=postgres và SPA_DATABASE_URL=postgres://$USER@127.0.0.1:5432/lenxy_spa
+# rồi thêm vào .env: SPA_DATABASE_URL=postgres://$USER@127.0.0.1:5432/lenxy_spa
+# server tự chạy migration lúc khởi động; có data/aios.db cũ thì tự chép sang (xem trên)
 ```
 
 - Sao lưu: `npm run spa:db -- backup [--keep=N]` (vào `data/backups/`, gitignore). Khôi phục: `createdb <db> && pg_restore -d <db> <file>`.

@@ -1,6 +1,6 @@
 // Postgres lõi của AIOS: CÙNG CSDL và CÙNG pool với spa (modules/spa/db/pg.ts), migration riêng.
 //
-// Bỏ SQLite (giai đoạn 1): settings + auth_* nằm ở đây. Các module khác chuyển dần ở giai đoạn sau.
+// Phần lõi AIOS trên Postgres: settings, auth_*, connections, bots và mọi bảng module (migration 0004).
 // Không có chế độ "quay về SQLite": thiếu Postgres thì server dừng (main.ts › openCoreRuntime).
 import { Kysely, PGliteDialect } from 'kysely';
 import { Migrator, type Migration } from 'kysely/migration';

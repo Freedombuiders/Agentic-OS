@@ -1,6 +1,6 @@
 // /api/spa — lát cắt bán hàng: đơn hàng, phiếu thu, hoàn tiền, hoa hồng.
 // Toàn bộ phép tính tiền nằm ở money.ts/repo.ts (bản pg ở pg.ts gọi lại đúng các hàm đó); file này chỉ lo HTTP:
-// phân quyền, Idempotency-Key, đổi lỗi nghiệp vụ thành mã HTTP. Dữ liệu đi qua `stores.orders` (SQLite hoặc Postgres).
+// phân quyền, Idempotency-Key, đổi lỗi nghiệp vụ thành mã HTTP. Dữ liệu đi qua `stores.orders`.
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { ServerContext } from '../../../context.js';

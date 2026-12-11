@@ -2,9 +2,6 @@
 //   npm run spa:db -- migrate [url]   chạy migration còn thiếu (gọi đúng MỘT lần mỗi lần deploy, không phải mỗi instance)
 //   npm run spa:db -- types   [url]   dựng DB tạm, chạy migration, sinh lại src/modules/spa/db/schema.gen.ts bằng kysely-codegen
 //   npm run spa:db -- verify  [url]   như `types` nhưng chỉ kiểm schema.gen.ts có khớp migration không (dùng trong CI)
-//   npm run spa:db -- import <file-sqlite> [url] [--replace] [--dry-run]
-//                                     chép dữ liệu spa từ SQLite sang Postgres (chạy migration trước), đối soát từng hàng
-//                                     trong cùng transaction; --dry-run chép + đối soát rồi cuộn lại. Xem import-sqlite.ts.
 //   npm run spa:db -- backup  [url] [--keep=N]   pg_dump (định dạng custom) vào data/backups/spa-<thời điểm>.dump;
 //                                     --keep=N chỉ giữ N bản mới nhất. Lịch hằng ngày: scripts/spa-backup.sh (launchd).
 //                                     Khôi phục: createdb <db-mới> && pg_restore -d <db-mới> <file>.dump
@@ -15,7 +12,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sql } from 'kysely';
-import { importSqliteToPg } from './import-sqlite.js';
+import { loadEnv } from '../../../env.js';
 import { createSpaPg, migrateSpaPg } from './pg.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,32 +22,9 @@ const OUT = path.join(HERE, 'schema.gen.ts');
 const TYPE_MAPPING = JSON.stringify({ int8: 'number', timestamptz: 'string', date: 'string', jsonb: 'unknown', json: 'unknown' });
 
 async function main(): Promise<void> {
+  loadEnv(); // SPA_DATABASE_URL trong .env
   const flags = new Set(process.argv.slice(2).filter((a) => a.startsWith('--')));
   const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  if (args[0] === 'import') {
-    const [, file, impUrl = process.env.SPA_DATABASE_URL] = args;
-    if (!file || !impUrl) {
-      console.error('Cách dùng: spa:db import <file-sqlite> [postgres-url] [--replace] [--dry-run]');
-      process.exit(2);
-    }
-    const db = createSpaPg(impUrl, { max: 2 });
-    try {
-      const done = await migrateSpaPg(db);
-      if (done.length) console.log(`Đã chạy migration: ${done.join(', ')}`);
-      const r = await importSqliteToPg(file, db, {
-        replace: flags.has('--replace'),
-        dryRun: flags.has('--dry-run'),
-        log: (m) => console.log(m),
-      });
-      for (const w of r.warnings) console.log(`  (lưu ý) ${w}`);
-      for (const c of r.checks) console.log(`  ✓ ${c}`);
-      const total = r.tables.reduce((s, t) => s + t.rows, 0);
-      console.log(`${r.dryRun ? 'Chạy thử xong (đã cuộn lại)' : 'Đã chép'}: ${total} hàng, ${r.tables.length} bảng.`);
-    } finally {
-      await db.destroy();
-    }
-    return;
-  }
   if (args[0] === 'backup') {
     const bUrl = args[1] ?? process.env.SPA_DATABASE_URL;
     if (!bUrl) {

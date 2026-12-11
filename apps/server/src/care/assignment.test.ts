@@ -1,8 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { openDb } from '../db.js';
 import type { ServerContext } from '../context.js';
 import { normalize } from '../zalo/manager.js';
@@ -208,24 +204,6 @@ describe('API', () => {
     expect(r.thread).toMatchObject({ aiMode: 'on', aiModeOverride: 'on', botId: null, effective: { botId: 'n1', botName: 'Bot n1', botSource: 'nick-dm', modeSource: 'conversation' } });
     const r2 = await (await app.request(`/threads/${id}`, { method: 'PATCH', body: JSON.stringify({ aiMode: null, botId: null }) })).json() as any;
     expect(r2.thread).toMatchObject({ aiMode: 'off', aiModeOverride: null });
-  });
-});
-
-describe('migration 005 giữ dữ liệu cũ', () => {
-  it('draft mặc định -> NULL, giá trị khác mặc định -> ghi đè', () => {
-    const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
-    const db = new Database(':memory:');
-    db.pragma('foreign_keys = ON');
-    for (const f of fs.readdirSync(dir).filter((x) => x < '005').sort()) db.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
-    db.prepare("INSERT INTO zalo_accounts (id,label) VALUES ('a','A')").run();
-    const th = (peer: string, kind: string) => Number(db.prepare('INSERT INTO zalo_threads (account_id,peer_id,kind) VALUES (?,?,?)').run('a', peer, kind).lastInsertRowid);
-    const cv = (t: number, mode: string) => db.prepare('INSERT INTO care_conversations (thread_id, ai_mode) VALUES (?,?)').run(t, mode);
-    cv(th('1', 'dm'), 'draft'); cv(th('2', 'dm'), 'observe'); cv(th('3', 'group'), 'observe'); cv(th('4', 'group'), 'draft');
-    db.prepare("INSERT INTO zalo_messages (account_id,thread_id,ext_id,sender,sent_at) VALUES ('a',1,'x','customer','t')").run();
-    db.exec(fs.readFileSync(path.join(dir, '005_care_assignment.sql'), 'utf8'));
-    const rows = db.prepare('SELECT t.peer_id p, c.ai_mode_override o, c.bot_id b FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id ORDER BY t.id').all();
-    expect(rows).toEqual([{ p: '1', o: null, b: null }, { p: '2', o: 'observe', b: null }, { p: '3', o: null, b: null }, { p: '4', o: 'draft', b: null }]);
-    expect(db.prepare('SELECT mentions_me, quote_of_mine FROM zalo_messages').get()).toEqual({ mentions_me: 0, quote_of_mine: 0 });
   });
 });
 

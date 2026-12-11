@@ -1,5 +1,5 @@
-// Lenxy SMP — kho trên Postgres. CÙNG hợp đồng với repo.ts (SQLite): cùng tên hàm, cùng tham số (đầu là `x: SpaExec`),
-// cùng DTO, cùng lỗi SpaStockError. Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–5.
+// Lenxy SMP — kho trên Postgres. Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
+// Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–5.
 //
 // BẤT BIẾN như bản SQLite: spa_stock.qty = opening_qty + Σ spa_stock_move.qty, và chỉ recalcStock() ghi qty.
 //
@@ -29,7 +29,6 @@ import { pad } from '../ids.js';
 import { nextCodePg, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
 import { SPA_TZ } from '../db/codec.js';
-import type { PgImpl } from '../db/bind.js';
 import {
   DOC_SEQ,
   SpaStockError,
@@ -40,7 +39,6 @@ import {
   type ProductInfo,
   type StockQuery,
 } from './repo.js';
-import type { StockOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -532,7 +530,7 @@ export async function consumeForService(x: SpaExec, input: ConsumeForServiceInpu
 
 // ---------- gom cho store ----------
 
-export const stockPgImpl: PgImpl<StockOps> = {
+export const stockPgImpl = {
   listWarehouses,
   getWarehouse,
   listStock,

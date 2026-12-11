@@ -1,4 +1,4 @@
-// Tên hiển thị của app: một dòng 'app.name' trong bảng settings (SQLite ctx.db), không lưu thì dùng DEFAULT_APP_NAME.
+// Tên hiển thị của app: một dòng 'app.name' trong bảng settings (settingsOf(db)), không lưu thì dùng DEFAULT_APP_NAME.
 import type { AiosDb } from '../db.js';
 import { DEFAULT_APP_NAME, type Branding } from '@aios/shared';
 import { settingsOf } from '../pg/settings.js';

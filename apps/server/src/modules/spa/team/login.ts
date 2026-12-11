@@ -1,28 +1,26 @@
 // Lenxy SMP — tạo/sửa nhân viên KÈM tài khoản đăng nhập bằng mã của AIOS (auth_passcodes, Postgres lõi).
 // Bảng spa_* và auth_passcodes cùng CSDL nhưng khác store/transaction, nên vẫn giữ thứ tự + bù trừ dưới đây.
 //
-// Ranh giới (docs/lenxy-smp/11-backend-postgres-s3.md mục 2): passcode AIOS luôn ở SQLite (ctx.db); hồ sơ nhân viên
-// ở store spa. Khi spa chạy SQLite cũ, cả hai cùng một CSDL → giữ nguyên MỘT transaction như trước (repo.ts).
-// Khi spa chạy Postgres thì KHÔNG thể chung transaction, nên làm theo thứ tự cố định, mỗi bước có cách khôi phục:
+// Không chung một transaction, nên làm theo thứ tự cố định, mỗi bước có cách khôi phục:
 //
 // Tạo nhân viên (createStaffWithLogin):
-//   1. Kiểm mật khẩu ở SQLite (độ dài, đăng nhập mã đang bật, chưa ai dùng) — KHÔNG ghi gì.
+//   1. Kiểm mật khẩu (độ dài, đăng nhập mã đang bật, chưa ai dùng) — KHÔNG ghi gì.
 //   2. Transaction Postgres: hồ sơ + chức vụ + ghi chú + audit "create", user_id = NULL. Commit.
 //      Hỏng ở đây → chưa có gì để dọn.
-//   3. SQLite: tạo passcode → `passcode:<id>`.
+//   3. Tạo passcode → `passcode:<id>`.
 //      Hỏng (vd. mật khẩu vừa bị người khác lấy) → bù trừ: xoá hồ sơ vừa tạo ở Postgres (discardNewStaff,
-//      audit "create_undo") rồi ném lại lỗi gốc. Người dùng thấy đúng lỗi như bản SQLite, không còn hồ sơ treo.
+//      audit "create_undo") rồi ném lại lỗi gốc. Người dùng thấy đúng lỗi như trước, không còn hồ sơ treo.
 //   4. Postgres: gắn user_id (audit "login_set").
-//      Hỏng → xoá passcode vừa tạo ở SQLite + xoá hồ sơ ở Postgres, ném lại lỗi.
+//      Hỏng → xoá passcode vừa tạo + xoá hồ sơ ở Postgres, ném lại lỗi.
 //   Bù trừ mà cũng hỏng (Postgres mất kết nối giữa chừng) → ghi log "[spa/team] cần dọn tay" kèm id; hồ sơ còn lại
 //   không có user_id nên KHÔNG đăng nhập được bằng mã — an toàn, chỉ thừa một hồ sơ để xoá/sửa tay.
 //
 // Sửa nhân viên (updateStaffWithLogin):
-//   1. Kiểm mật khẩu mới (nếu có) ở SQLite — không ghi.
-//   2. Nếu bản vá KHOÁ đăng nhập (status = blocked / can_login = false): tắt passcode ở SQLite TRƯỚC (thà khoá sớm
+//   1. Kiểm mật khẩu mới (nếu có) — không ghi.
+//   2. Nếu bản vá KHOÁ đăng nhập (status = blocked / can_login = false): tắt passcode TRƯỚC (thà khoá sớm
 //      còn hơn để lọt quyền). Transaction Postgres hỏng thì bật lại như cũ.
 //   3. Transaction Postgres: phần hồ sơ (repo pg). Commit.
-//   4. SQLite: đổi mật khẩu hoặc đồng bộ tên/vai trò/bật-tắt; mật khẩu mới chưa có passcode thì gắn user_id ở Postgres.
+//   4. Passcode: đổi mật khẩu hoặc đồng bộ tên/vai trò/bật-tắt; mật khẩu mới chưa có passcode thì gắn user_id ở Postgres.
 //      Hỏng → hồ sơ ĐÃ lưu, trả lỗi 409 "login_sync_failed" (hoặc lỗi mật khẩu gốc) để người dùng bấm lưu lại:
 //      lưu lại là an toàn (idempotent), bước 4 chạy lại từ đầu.
 //
@@ -61,11 +59,6 @@ export function pgPasscodePort(pg: CorePg): StaffPasscodePort {
 
 const portOf = async (ctx: ServerContext): Promise<StaffPasscodePort> => pgPasscodePort(await corePgOf(ctx.db));
 
-/** Spa trên SQLite đã bỏ: tạo/sửa nhân viên chỉ chạy với store Postgres. */
-function requirePg(stores: SpaStores): void {
-  if (stores.backend === 'legacy') throw new Error('Dữ liệu spa trên SQLite không còn được hỗ trợ. Đặt SPA_DB_BACKEND=postgres.');
-}
-
 async function undoCreate(ctx: ServerContext, stores: SpaStores, staffId: string, actorId: string, ip?: string): Promise<void> {
   try {
     if (!(await stores.team.discardNewStaff(staffId, actorId, ip))) {
@@ -84,7 +77,6 @@ export async function createStaffWithLogin(
   ip?: string,
   port?: StaffPasscodePort,
 ): Promise<SpaStaffDetail> {
-  requirePg(stores);
   port ??= await portOf(ctx);
   const hash = input.can_login !== false ? await port.check(null, input.password) : null;
   const created = await stores.team.createStaff(input, actorId, ip);
@@ -121,7 +113,6 @@ export async function updateStaffWithLogin(
   ip?: string,
   port?: StaffPasscodePort,
 ): Promise<SpaStaffDetail> {
-  requirePg(stores);
   port ??= await portOf(ctx);
 
   const before = await stores.team.staffLoginState(id);

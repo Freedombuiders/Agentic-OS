@@ -1,5 +1,5 @@
-// Lenxy SMP — bản Postgres của lát cắt Thu chi & báo cáo. CÙNG hợp đồng với repo.ts (SQLite): mỗi hàm cùng tên,
-// cùng tham số (x: SpaExec thay cho db), trả Promise của cùng kiểu. Ghép thành store ở store.ts.
+// Lenxy SMP — bản Postgres của lát cắt Thu chi & báo cáo. Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
+// Ghép thành store ở store.ts.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–7.
 //
 // Khác bản SQLite (cố ý):
@@ -24,7 +24,6 @@ import type {
   SpaServiceReport,
   SpaSourceReport,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import { SPA_TZ } from '../db/codec.js';
 import type { SpaExec } from '../db/pg.js';
 import { auditPg, cashEntryCodePg } from '../db/shared-pg.js';
@@ -48,7 +47,6 @@ import {
   type CashQuery,
   type Period,
 } from './repo.js';
-import type { FinanceOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -420,7 +418,7 @@ export async function cardReport(x: SpaExec, from?: string, to?: string): Promis
   return shapeCardReport(p, rows);
 }
 
-export const financePgImpl: PgImpl<FinanceOps> = {
+export const financePgImpl = {
   listCategories,
   listCash,
   createCash,

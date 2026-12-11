@@ -1,5 +1,5 @@
-// Lenxy SMP — bản Postgres của lát cắt Khách hàng. CÙNG hợp đồng với repo.ts (SQLite): mỗi hàm cùng tên, cùng
-// tham số (x: SpaExec thay cho db), trả Promise của cùng kiểu. Ghép thành store ở store.ts.
+// Lenxy SMP — bản Postgres của lát cắt Khách hàng. Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
+// Ghép thành store ở store.ts.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–7.
 //
 // Khác bản SQLite (cố ý):
@@ -30,7 +30,6 @@ import {
   type SpaTag,
   type SpaTimelineItem,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import { parseYmd } from '../db/codec.js';
 import { nextCodePg, pgError, PG_FK_VIOLATION, PG_UNIQUE_VIOLATION, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
@@ -48,7 +47,6 @@ import {
   type SpaActorRef,
   type SpaCustomerMeta,
 } from './repo.js';
-import type { CustomerOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -690,7 +688,7 @@ export async function customerMeta(x: SpaExec): Promise<SpaCustomerMeta> {
   return { groups, sources, tags, staff, revisit_days: SPA_REVISIT_DAYS };
 }
 
-export const customerPgImpl: PgImpl<CustomerOps> = {
+export const customerPgImpl = {
   customerMeta,
   listCustomers,
   checkPhone,

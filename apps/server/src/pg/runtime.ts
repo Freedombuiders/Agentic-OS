@@ -4,7 +4,7 @@
 //   3. nạp settings và các bảng cấu hình nhỏ vào bộ nhớ, gắn vào ctx.db (settingsOf / tableOf)
 // Hỏng bước nào cũng ném ra để server DỪNG — không có chế độ quay về SQLite.
 import type { AiosDb } from '../db.js';
-import { openLegacySqliteReadonly } from '../sqlite-legacy.js';
+import { openLegacySqliteReadonly } from './legacy-sqlite.js';
 import { asCorePg, migrateCorePg, type CorePg } from './core.js';
 import { importAllFromSqlite, importCoreFromSqlite } from './import-sqlite.js';
 import { attachSettings, loadSettings, type Settings } from './settings.js';

@@ -20,7 +20,7 @@ const count = async (ctx: ServerContext, sql: string): Promise<number> => {
 };
 
 const OVERVIEW = `# Founder Agentic OS (AIOS)
-App chạy trên máy của chủ (Hoàng): web http://127.0.0.1:4480, dữ liệu SQLite data/aios.db + Kho kiến thức (thư mục markdown, mở được bằng Obsidian).
+App chạy trên máy của chủ (Hoàng): web http://127.0.0.1:4480, dữ liệu Postgres (SPA_DATABASE_URL) + Kho kiến thức (thư mục markdown, mở được bằng Obsidian).
 Agent duy nhất là GenBot (bạn). AIOS gọi bot qua Bot API; bot đọc/ghi AIOS qua MCP "aios" này.
 Nguyên tắc: AIOS không tự đăng bài hay gửi tin thay chủ khi chưa được duyệt; mọi thứ bot tạo phải được ghi lại để học.`;
 

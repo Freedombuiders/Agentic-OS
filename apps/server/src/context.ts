@@ -7,9 +7,9 @@ export interface ServerContext {
   /** Thư mục dữ liệu runtime (data/ ở gốc repo). Mỗi tính năng dùng thư mục con riêng: data/zalo, data/dream… */
   dataDir: string;
   log: (msg: string) => void;
-  /** Nguồn dữ liệu module spa. Bỏ trống = SQLite cũ (legacySpaStores(db)); lấy qua spaStoresFor(ctx). */
+  /** Nguồn dữ liệu module spa (Postgres, main.ts mở); lấy qua spaStoresFor(ctx). */
   spa?: SpaStores;
-  /** Spa chạy Postgres: chỗ lưu đăng nhập Google (ba_*) + store đội ngũ cho Better Auth. Bỏ trống = SQLite. */
+  /** Chỗ lưu đăng nhập Google (ba_*) + store đội ngũ cho Better Auth. */
   spaLogin?: import('./auth/better-auth.js').SpaLoginPg;
 }
 

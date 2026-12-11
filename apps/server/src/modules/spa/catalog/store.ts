@@ -1,13 +1,10 @@
-// Lenxy SMP — store của lát cắt Catalog: route gọi store, không gọi repo SQLite trực tiếp.
+// Lenxy SMP — store của lát cắt Catalog: route gọi store, không gọi truy vấn trực tiếp.
 // Khuôn chung ở db/bind.ts; xem docs/lenxy-smp/11-backend-postgres-s3.md mục 7.
-//   - legacyCatalogStore: bọc repo.ts (SQLite). Production dùng bản này đến ngày cắt chuyển.
-//   - pgCatalogStore:     pg.ts, cùng hợp đồng trên Postgres.
+// - pgCatalogStore:     pg.ts, cùng hợp đồng trên Postgres.
 // Hai bản qua chung bộ test hợp đồng ở store.test.ts. Mã DV-/SP- sinh bên trong createService/createProduct.
-import type Database from 'better-sqlite3';
-import { bindLegacy, bindPg, pickFns, type StoreOf } from '../db/bind.js';
+import { bindPg, type StoreOf } from '../db/bind.js';
 import type { SpaPg } from '../db/pg.js';
 import { catalogPgImpl } from './pg.js';
-import * as repo from './repo.js';
 
 export const CATALOG_OPS = [
   'serviceSummary',
@@ -31,8 +28,7 @@ export const CATALOG_OPS = [
   'deleteTerm',
 ] as const;
 
-export type CatalogOps = Pick<typeof repo, (typeof CATALOG_OPS)[number]>;
+export type CatalogOps = typeof catalogPgImpl;
 export type SpaCatalogStore = StoreOf<CatalogOps>;
 
-export const legacyCatalogStore = (db: Database.Database): SpaCatalogStore => bindLegacy(pickFns(repo, CATALOG_OPS), db);
-export const pgCatalogStore = (pg: SpaPg): SpaCatalogStore => bindPg<CatalogOps>(catalogPgImpl, pg);
+export const pgCatalogStore = (pg: SpaPg): SpaCatalogStore => bindPg(catalogPgImpl, pg);

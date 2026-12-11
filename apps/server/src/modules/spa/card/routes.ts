@@ -1,5 +1,5 @@
 // Lenxy SMP — /api/spa: gói liệu trình, thẻ liệu trình và thẻ trả trước.
-// Dữ liệu đi qua stores.cards (SQLite cũ hoặc Postgres; transaction + audit nằm trong store),
+// Dữ liệu đi qua stores.cards (transaction + audit nằm trong store),
 // route chỉ lo đọc body, kiểm quyền và Idempotency-Key cho lệnh ghi buổi/tiền.
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -30,7 +30,6 @@ import type { SpaStores } from '../stores.js';
 import type { SpaStoredImage } from '../catalog/images.js';
 import { readImageFile, removeImageFile, saveImage } from '../catalog/media.js';
 
-export { issueCardsForOrder } from './repo.js';
 
 export function spaCardRoutes(ctx: ServerContext, stores: SpaStores): Hono {
   const app = new Hono();
@@ -83,7 +82,7 @@ export function spaCardRoutes(ctx: ServerContext, stores: SpaStores): Hono {
 
   /**
    * Thẻ quá hạn: lệnh trừ buổi/tiêu ví báo 409 và cả transaction cuộn lại. Đánh dấu 'expired' bằng một lệnh riêng
-   * SAU đó để trạng thái thẻ không mãi "active" (bản SQLite đã tự đánh dấu trước → lệnh này là no-op).
+   * SAU đó để trạng thái thẻ không mãi "active".
    */
   const onExpired = async <T>(run: () => Promise<T>, msg: string, mark: () => Promise<boolean>): Promise<T> => {
     try {

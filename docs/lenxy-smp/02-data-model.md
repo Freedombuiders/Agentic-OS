@@ -1,5 +1,8 @@
 # 02 — Mô hình dữ liệu
 
+> **Ghi chú (12/2026):** AIOS đã bỏ hẳn SQLite. Mọi bảng nằm ở Postgres; migration ở `apps/server/src/modules/spa/db/migrations/`
+> (spa) và `apps/server/src/pg/migrations/` (lõi). Phần dưới mô tả thiết kế ban đầu trên SQLite, giữ làm tham khảo.
+
 SQLite (`better-sqlite3`), đặt trong `apps/server/src/migrations/` theo đúng quy ước sẵn có:
 file `NNN_spa_*.sql`, chạy tự động bởi `migrate()` trong `apps/server/src/db.ts`.
 Tiền tố bảng: `spa_`. Tiền luôn là **INTEGER đồng VND**, không dùng số thực.

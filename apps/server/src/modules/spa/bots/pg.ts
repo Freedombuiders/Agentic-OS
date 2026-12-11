@@ -1,9 +1,7 @@
 // Đội bot Spa — bản Postgres của repo.ts. spa_bot_settings.json là jsonb (driver trả object, không phải chuỗi).
 import { spaBotSettingsSchema, SPA_BOT_SETTINGS_DEFAULT, type SpaBotSettings } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import type { SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
-import type { BotOps } from './store.js';
 
 const fresh = (): SpaBotSettings => ({ ...SPA_BOT_SETTINGS_DEFAULT, routines: {} });
 
@@ -71,4 +69,4 @@ async function auditBot(x: SpaExec, e: { actorId: string; action: string; entity
   await auditPg(x, { actorId: e.actorId, action: e.action, entity: 'spa_bot', entityId: e.entityId, after: e.after });
 }
 
-export const botPgImpl: PgImpl<BotOps> = { getBotSettings, saveBotSettings, updateBotSettings, botCustomer, auditBot };
+export const botPgImpl = { getBotSettings, saveBotSettings, updateBotSettings, botCustomer, auditBot };

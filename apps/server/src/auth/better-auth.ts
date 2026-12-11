@@ -64,7 +64,7 @@ export function readBaConfig(env: NodeJS.ProcessEnv, publicOrigin: string | null
   return { enabled: reason === null, reason, clientId, clientSecret, secret, baseURL };
 }
 
-// ---------- Tra nhân viên (qua store đội ngũ: SQLite cũ hoặc Postgres) ----------
+// ---------- Tra nhân viên (qua store đội ngũ spa) ----------
 
 const deny = (code: 'not_staff' | 'email_unverified' | 'staff_blocked', message: string) => new APIError('FORBIDDEN', { code, message });
 

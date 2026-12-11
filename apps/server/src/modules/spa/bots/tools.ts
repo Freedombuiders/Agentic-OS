@@ -6,7 +6,7 @@ import type { Tool } from '../../../mcp/tools.js';
 import { ROLE_TOOLS, SPA_BOT_RULES, defaultTask, skillsOf } from './roles.js';
 import { spaStoresFor } from '../stores.js';
 
-/** Cài đặt đọc qua store spa của ctx (SQLite cũ hoặc Postgres). */
+/** Cài đặt đọc qua store spa của ctx. */
 export async function spaBotGuide(ctx: ServerContext, role?: SpaBotRole) {
   const s = await spaStoresFor(ctx).bots.getBotSettings();
   const roles = (role ? [role] : [...SPA_BOT_ROLES]).map((r) => ({

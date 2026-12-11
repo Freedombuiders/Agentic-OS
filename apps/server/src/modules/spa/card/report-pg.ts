@@ -1,4 +1,4 @@
-// Lenxy SMP — báo cáo tình trạng da đầu theo buổi, bản Postgres. Cùng chữ ký với report.ts (SQLite).
+// Lenxy SMP — báo cáo tình trạng da đầu theo buổi, bản Postgres. Kiểu và kiểm đầu vào dùng chung ở report.ts.
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import {
@@ -8,7 +8,6 @@ import {
   type SpaSessionReport,
   type SpaSessionReportInput,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import type { SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
 import { SpaCardError, notFound } from './repo.js';
@@ -21,7 +20,6 @@ import {
   shapeReports,
   strip,
 } from './report.js';
-import type { ReportOps } from './report-store.js';
 import type { SpaStoredImage } from '../catalog/images.js';
 
 type Row = Record<string, unknown>;
@@ -168,4 +166,4 @@ async function deleteReportPhoto(
   return { file: String(r.file), report: (await loadReports(x, { id: reportId }))[0]! };
 }
 
-export const reportPgImpl: PgImpl<ReportOps> = { listReports, saveReport, addReportPhotos, deleteReportPhoto };
+export const reportPgImpl = { listReports, saveReport, addReportPhotos, deleteReportPhoto };

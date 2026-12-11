@@ -1,4 +1,4 @@
-// Lenxy SMP — lịch hẹn, bản Postgres. Cùng tên hàm, cùng tham số, cùng DTO với ./repo.ts (SQLite).
+// Lenxy SMP — lịch hẹn, bản Postgres. Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
 //
 // Đồng thời (docs/lenxy-smp/11-backend-postgres-s3.md mục 5, "Hai lịch trùng KTV"):
 //   READ COMMITTED không tự chặn hai lịch chồng giờ được tạo cùng lúc (cả hai cùng đọc "chưa ai bận" rồi cùng chèn).
@@ -33,7 +33,6 @@ import {
   type SpaSlotQueryParsed,
   type SpaSlotResult,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import { nextCodePg, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
 import { orderCode } from '../ids.js';
@@ -66,7 +65,6 @@ import {
   type ServiceRow,
   type SpaActor,
 } from './repo.js';
-import type { AppointmentOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -587,7 +585,7 @@ export async function createOrderFromAppointment(x: SpaExec, id: string, actor: 
   return { appointment: after, order: { id: orderId, code, total, status } };
 }
 
-export const appointmentPgImpl: PgImpl<AppointmentOps> = {
+export const appointmentPgImpl = {
   listAppointments,
   board,
   slots,

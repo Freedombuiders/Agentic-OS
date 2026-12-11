@@ -1,7 +1,6 @@
 // Lenxy SMP — phần dùng chung của các truy vấn ĐỌC cho agent/MCP (agent-tools.ts, agent-tools-ops.ts):
 // tham số zod, kiểu hàng, mốc ngày giờ Việt Nam và các bước "nắn" kết quả sau khi đọc.
-// Bản SQLite (ops/repo.ts) và bản Postgres (ops/pg.ts) chỉ khác nhau ở câu SELECT; mọi phép tính sau SELECT
-// đi qua đây để hai backend trả ĐÚNG một hình dạng DTO.
+// Truy vấn ở ops/pg.ts; mọi phép tính sau SELECT đi qua đây.
 import { z } from 'zod';
 
 /** Kết quả chung: luôn có `note` tiếng Việt để agent đọc ra ngữ cảnh thay vì đoán. */

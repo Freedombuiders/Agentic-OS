@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openDb as openSqlite } from '../sqlite-legacy.js';
+import { openScratchSqlite } from './legacy-sqlite.js';
 import { createPgliteCoreDb } from './core.js';
 import { importCoreFromSqlite } from './import-sqlite.js';
 import { loadSettings } from './settings.js';
@@ -36,14 +36,39 @@ describe('settings trên Postgres (đọc đồng bộ từ bộ nhớ)', () => 
   });
 });
 
+/** Lược đồ SQLite cũ của các bảng lõi (đúng như data/aios.db trước khi bỏ SQLite). */
+const OLD_SQLITE_DDL = `
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE auth_passcodes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, role TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,
+  enabled INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, last_used_at INTEGER);
+CREATE TABLE auth_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, email TEXT, name TEXT,
+  role TEXT NOT NULL, sso_handle TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+  checked_at INTEGER NOT NULL, ip TEXT, user_agent TEXT, method TEXT NOT NULL DEFAULT 'sso', passcode_id INTEGER);
+CREATE TABLE auth_pending (state TEXT PRIMARY KEY, verifier TEXT NOT NULL, next TEXT NOT NULL, redirect_uri TEXT NOT NULL,
+  genbot_base TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE connections (id TEXT PRIMARY KEY, connector_id TEXT, name TEXT NOT NULL, account_label TEXT, slug TEXT NOT NULL UNIQUE,
+  transport TEXT NOT NULL, url TEXT, command TEXT, args_json TEXT NOT NULL DEFAULT '[]', auth_type TEXT NOT NULL, secret_enc TEXT,
+  oauth_enc TEXT, perm TEXT NOT NULL DEFAULT 'readonly', enabled INTEGER NOT NULL DEFAULT 1, is_default INTEGER NOT NULL DEFAULT 0,
+  blocked_json TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'unknown', last_error TEXT, checked_at TEXT,
+  tools_json TEXT NOT NULL DEFAULT '[]', expires_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE connection_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, connection_id TEXT NOT NULL, tool TEXT NOT NULL, cls TEXT NOT NULL,
+  allowed INTEGER NOT NULL, ok INTEGER NOT NULL, error TEXT, ms INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL DEFAULT 'bot', at TEXT NOT NULL);
+CREATE TABLE bots (id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, bot_id TEXT NOT NULL, base_url TEXT NOT NULL,
+  key_cipher TEXT, key_last4 TEXT, max_runs_day INTEGER NOT NULL DEFAULT 50, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  paused INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE bot_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
+  ok INTEGER NOT NULL, error TEXT, chars INTEGER NOT NULL DEFAULT 0);
+`;
+
 describe('chép bảng lõi từ SQLite sang Postgres', () => {
   const seed = async () => {
-    const db = openSqlite(':memory:'); // SQLite cũ: nguồn chép
-    await db.prepare("INSERT INTO settings (key, value) VALUES ('mcp.token', 'abc'), ('dài', ?)").run('x'.repeat(5000));
-    await db.prepare("INSERT INTO auth_passcodes (id, name, role, code_hash, enabled, created_at, updated_at, last_used_at) VALUES (7, 'Lan', 'member', 'h7', 1, 1, 2, NULL), (9, 'Minh', 'admin', 'h9', 0, 3, 4, 5)").run();
-    await db.prepare("INSERT INTO auth_sessions (id, token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id) VALUES (3, 't3', 'person', NULL, 'Lan', 'member', '', 1, 1, 99, 1, NULL, NULL, 'passcode', 7)").run();
-    await db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4, max_runs_day, created_at, paused) VALUES ('b1', 'Bot A', 'cskh', 'g1', 'http://x', 'v1:k', 'abcd', 50, '2026-01-02 03:04:05', 1)").run();
-    await db.prepare("INSERT INTO bot_runs (id, bot_id, at, day, ok, error, chars) VALUES (41, 'b1', '2026-01-02 03:04:05', '2026-01-02', 1, NULL, 9), (42, 'b1', '2026-01-02 03:05:05', '2026-01-02', 0, 'lỗi', 0)").run();
+    const db = openScratchSqlite(); // SQLite cũ: nguồn chép
+    db.exec(OLD_SQLITE_DDL);
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mcp.token', 'abc'), ('dài', ?)").get('x'.repeat(5000));
+    db.prepare("INSERT INTO auth_passcodes (id, name, role, code_hash, enabled, created_at, updated_at, last_used_at) VALUES (7, 'Lan', 'member', 'h7', 1, 1, 2, NULL), (9, 'Minh', 'admin', 'h9', 0, 3, 4, 5)").get();
+    db.prepare("INSERT INTO auth_sessions (id, token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id) VALUES (3, 't3', 'person', NULL, 'Lan', 'member', '', 1, 1, 99, 1, NULL, NULL, 'passcode', 7)").get();
+    db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4, max_runs_day, created_at, paused) VALUES ('b1', 'Bot A', 'cskh', 'g1', 'http://x', 'v1:k', 'abcd', 50, '2026-01-02 03:04:05', 1)").get();
+    db.prepare("INSERT INTO bot_runs (id, bot_id, at, day, ok, error, chars) VALUES (41, 'b1', '2026-01-02 03:04:05', '2026-01-02', 1, NULL, 9), (42, 'b1', '2026-01-02 03:05:05', '2026-01-02', 0, 'lỗi', 0)").get();
     return db;
   };
 

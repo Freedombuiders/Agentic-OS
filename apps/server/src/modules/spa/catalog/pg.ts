@@ -1,5 +1,5 @@
 // Lenxy SMP — bản Postgres của lát cắt Catalog (dịch vụ, sản phẩm, danh mục, nhãn hiệu, định mức vật tư, hoa hồng).
-// CÙNG hợp đồng với repo.ts (SQLite): mỗi hàm cùng tên, cùng tham số (x: SpaExec thay cho db), trả Promise cùng kiểu.
+// Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–7.
 //
 // Khác bản SQLite (cố ý):
@@ -32,12 +32,10 @@ import type {
   SpaServiceQuery,
   SpaServiceSummary,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import { nextCodePg, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
 import { productCode, serviceCode } from '../ids.js';
 import { norm, SpaCatalogError, strOrNull, toProduct, toService, type SpaTermKind } from './repo.js';
-import type { CatalogOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -537,7 +535,7 @@ export async function deleteTerm(x: SpaExec, kind: SpaTermKind, id: string, acto
   return { ok: true as const };
 }
 
-export const catalogPgImpl: PgImpl<CatalogOps> = {
+export const catalogPgImpl = {
   serviceSummary,
   listServices,
   getService,

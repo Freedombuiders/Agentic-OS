@@ -46,7 +46,6 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
 
     // Bot runs theo ngày (14 ngày hoặc kỳ dài hơn)
     const span = Math.max(14, days);
-    // bot_runs nằm ở Postgres (pg/), phần còn lại của màn này vẫn đọc SQLite.
     const pg = await corePgOf(db);
     const pgAll = async <T,>(q: ReturnType<typeof sql<T>>) => (await q.execute(pg)).rows;
     const runRows = await pgAll(sql<{ day: string; ok: number; fail: number }>`SELECT day, SUM(ok)::int ok, SUM(1-ok)::int fail FROM bot_runs WHERE day >= ${daysAgo(span - 1)} GROUP BY day`);

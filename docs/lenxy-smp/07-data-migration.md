@@ -1,5 +1,8 @@
 # 07 — Di trú dữ liệu từ hệ thống cũ
 
+> **Ghi chú (12/2026):** dữ liệu MySpa đã chép xong và nằm ở Postgres. Công cụ `npm run spa:migrate` (mã ở
+> `apps/server/src/modules/spa/migration/`) đã gỡ cùng SQLite; cần lại thì lấy từ lịch sử git (commit 5da8adf trở về trước).
+
 Mục tiêu: đưa toàn bộ dữ liệu đang nằm trên `lenxysmp.myspa.vn` sang Lenxy SMP 2.0 mà **không lệch
 một đồng công nợ và không lệch một buổi liệu trình**.
 

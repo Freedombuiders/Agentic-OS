@@ -5,14 +5,11 @@
 //     chỉ để đối chiếu; lệch thì 422 amount_mismatch.
 //  2. Trạng thái đơn suy ra từ tiền, không có đường nào đặt status bằng tay.
 //  3. Không xoá cứng bản ghi tiền. Phiếu thu sai thì lập phiếu đối ứng; đơn sai thì huỷ có dấu vết.
-import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import type { SpaDebtBucket, SpaOrderLineKind } from '@aios/shared';
 import { spaDebtBucket } from '@aios/shared';
-import { audit } from '../audit.js';
-import { cashEntryCode, nextCode, orderCode, pad, paymentCode } from '../ids.js';
-import { creditPrepaid, isExpired, spendPrepaid } from '../card/repo.js';
-import { issueCardsForOrder, tableExists } from './cards.js';
+import type { IssueCardsResult } from './cards.js';
+import { isExpired } from '../card/repo.js';
 import {
   SpaOrderError,
   assertMoneySane,
@@ -25,8 +22,6 @@ import {
   toPercent,
   toQty,
 } from './money.js';
-
-type Db = Database.Database;
 type Row = Record<string, unknown>;
 
 /** Người đang thao tác. staffId luôn là id trong spa_staff (routes.ts giải ra trước khi gọi repo). */
@@ -36,84 +31,7 @@ export interface SpaActor {
 }
 
 export const nowIso = (): string => new Date().toISOString();
-const log = (msg: string): void => {
-  // Ghi ra stderr của tiến trình server; ctx.log được truyền xuống ở routes.ts khi cần.
-  console.warn(msg);
-};
-
 // ---------------------------------------------------------------- đọc
-
-const ORDER_COLS = `id, code, customer_id, walkin_name, walkin_phone, branch_id, kind,
-  subtotal, discount, service_charge, vat, total, paid, debt,
-  discount_amount, discount_percent, service_charge_percent, vat_percent,
-  status, promo_code, room_bed, note, consultant_staff_id, marketing_staff_id,
-  created_by, ordered_at, created_at, updated_at, cancelled_at, cancel_reason`;
-
-function orderRow(db: Db, id: string): Row {
-  const row = db.prepare(`SELECT ${ORDER_COLS} FROM spa_order WHERE id = ?`).get(id) as Row | undefined;
-  if (!row) throw new SpaOrderError('not_found', 'Không tìm thấy đơn hàng.', 404);
-  return row;
-}
-
-function linesOf(db: Db, orderId: string): Row[] {
-  return db
-    .prepare(
-      `SELECT id, order_id, kind, service_id, product_id, package_id, card_item_id, prepaid_value_id,
-              name_snapshot, unit_price, qty, discount, amount, staff_id, note, sort
-         FROM spa_order_line WHERE order_id = ? ORDER BY sort, rowid`,
-    )
-    .all(orderId) as Row[];
-}
-
-function paymentsOf(db: Db, orderId: string): Row[] {
-  return db
-    .prepare(
-      `SELECT id, code, order_id, card_id, method, amount, paid_at, created_by, note,
-              reverses_payment_id, prepaid_card_id, created_at
-         FROM spa_payment WHERE order_id = ? ORDER BY paid_at, rowid`,
-    )
-    .all(orderId) as Row[];
-}
-
-/** Tên nhân viên / khách hàng chỉ tra khi bảng của lát cắt kia đã có. */
-function staffNames(db: Db, ids: (string | null | undefined)[]): Map<string, string> {
-  const out = new Map<string, string>();
-  const list = [...new Set(ids.filter((x): x is string => !!x))];
-  if (!list.length || !tableExists(db, 'spa_staff')) return out;
-  const rows = db
-    .prepare(`SELECT id, full_name FROM spa_staff WHERE id IN (${list.map(() => '?').join(',')})`)
-    .all(...list) as { id: string; full_name: string }[];
-  for (const r of rows) out.set(r.id, r.full_name);
-  return out;
-}
-
-function customerBrief(db: Db, id: string | null): { name: string | null; phone: string | null } {
-  if (!id || !tableExists(db, 'spa_customer')) return { name: null, phone: null };
-  const r = db.prepare('SELECT full_name, phone FROM spa_customer WHERE id = ?').get(id) as
-    | { full_name: string; phone: string }
-    | undefined;
-  return { name: r?.full_name ?? null, phone: r?.phone ?? null };
-}
-
-function shapeOrder(db: Db, row: Row, opts: { lines?: boolean; payments?: boolean } = {}): Row {
-  const id = String(row.id);
-  const cust = customerBrief(db, (row.customer_id as string | null) ?? null);
-  const names = staffNames(db, [row.created_by as string]);
-  const debt = Number(row.debt ?? 0);
-  return {
-    ...row,
-    customer_name: cust.name ?? (row.walkin_name as string | null) ?? null,
-    customer_phone: cust.phone ?? (row.walkin_phone as string | null) ?? null,
-    created_by_name: names.get(String(row.created_by)) ?? null,
-    debt_age_days: debt > 0 ? spaDebtAgeDays(String(row.ordered_at)) : null,
-    lines: opts.lines === false ? [] : linesOf(db, id),
-    payments: opts.payments === false ? [] : paymentsOf(db, id),
-  };
-}
-
-export function getOrder(db: Db, id: string): Row {
-  return shapeOrder(db, orderRow(db, id));
-}
 
 /**
  * GET /orders/customer-snapshot — ảnh chụp nhanh một khách cho màn POS: công nợ hiện có và lần gặp gần nhất.
@@ -125,23 +43,6 @@ export interface CustomerSnapshot {
   debt: number;
   last_at: string | null;
   spend: number;
-}
-
-export function customerSnapshot(db: Db, customerId: string): CustomerSnapshot {
-  const agg = db
-    .prepare(
-      `SELECT COUNT(*) AS orders, COALESCE(SUM(debt), 0) AS debt, MAX(ordered_at) AS last_at,
-              COALESCE(SUM(total), 0) AS spend
-         FROM spa_order WHERE customer_id = ? AND status <> 'huy'`,
-    )
-    .get(customerId) as { orders: number; debt: number; last_at: string | null; spend: number };
-  return { customer_id: customerId, ...agg };
-}
-
-/** Nhân viên đang hoạt động có id này thì trả lại id, không thì null (routes.ts dùng để giải người thao tác). */
-export function activeStaffId(db: Db, id: string): string | null {
-  const r = db.prepare("SELECT id FROM spa_staff WHERE id = ? AND status = 'active'").get(id) as { id: string } | undefined;
-  return r?.id ?? null;
 }
 
 /** Dải công nợ theo tuổi nợ (dùng chung cho hai backend). */
@@ -180,61 +81,6 @@ export interface ListQuery {
 }
 
 export const truthy = (v: unknown): boolean => v === true || v === 1 || v === '1' || v === 'true';
-
-/** GET /orders — lọc status, from, to, customer_id, has_debt; kèm dải công nợ theo tuổi nợ. */
-export function listOrders(db: Db, q: ListQuery): Row {
-  const where: string[] = [];
-  const args: unknown[] = [];
-  if (q.status) {
-    where.push('status = ?');
-    args.push(q.status);
-  }
-  if (q.from) {
-    where.push('ordered_at >= ?');
-    args.push(q.from);
-  }
-  if (q.to) {
-    where.push('ordered_at <= ?');
-    args.push(q.to);
-  }
-  if (q.customer_id) {
-    where.push('customer_id = ?');
-    args.push(q.customer_id);
-  }
-  if (truthy(q.has_debt)) where.push("debt > 0 AND status <> 'huy'");
-  if (q.q) {
-    where.push("(code LIKE ? OR IFNULL(walkin_name, '') LIKE ? OR IFNULL(walkin_phone, '') LIKE ?)");
-    const like = `%${q.q}%`;
-    args.push(like, like, like);
-  }
-  const sql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-
-  const { page, size } = pageOf(q);
-  // sort = 'debt': đơn còn nợ lên trước, nợ lâu nhất lên đầu — đúng thứ tự màn Đơn hàng cần.
-  const order =
-    q.sort === 'debt'
-      ? "CASE WHEN debt > 0 AND status <> 'huy' THEN 0 ELSE 1 END, ordered_at ASC"
-      : 'ordered_at DESC, rowid DESC';
-
-  const total = (db.prepare(`SELECT COUNT(*) AS n FROM spa_order ${sql}`).get(...args) as { n: number }).n;
-  const rows = db
-    .prepare(`SELECT ${ORDER_COLS} FROM spa_order ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`)
-    .all(...args, size, (page - 1) * size) as Row[];
-
-  // Dải công nợ theo tuổi nợ, tính trên toàn bộ tập đã lọc chứ không chỉ trang hiện tại.
-  const debtRows = db
-    .prepare(`SELECT ordered_at, debt FROM spa_order ${sql ? `${sql} AND` : 'WHERE'} debt > 0 AND status <> 'huy'`)
-    .all(...args) as { ordered_at: string; debt: number }[];
-
-  return {
-    items: rows.map((r) => shapeOrder(db, r, { payments: false })),
-    total,
-    page,
-    size,
-    debt_buckets: buildDebtBuckets(debtRows),
-  };
-}
-
 // ---------------------------------------------------------------- chuẩn hoá dòng hàng
 
 export interface NormLine {
@@ -305,32 +151,6 @@ export function snapshotResolve(
   return { name: given, price: givenPrice };
 }
 
-function snapshot(db: Db, raw: Row, index: number): { name: string; price: number } {
-  const plan = snapshotPlan(raw, index);
-  const { kind, given, table, refId } = plan;
-
-  if (kind === 'tru_buoi') {
-    // Dòng trừ buổi luôn 0đ. Tên lấy từ dịch vụ của card_item nếu tra được.
-    let name = given;
-    if (!name && raw.card_item_id && tableExists(db, 'spa_card_item') && tableExists(db, 'spa_service')) {
-      const r = db
-        .prepare('SELECT s.name AS name FROM spa_card_item i JOIN spa_service s ON s.id = i.service_id WHERE i.id = ?')
-        .get(raw.card_item_id) as { name: string } | undefined;
-      name = r?.name ?? null;
-    }
-    return { name: name ?? 'Trừ buổi', price: 0 };
-  }
-
-  if (refId && tableExists(db, table)) {
-    const cols = table === 'spa_package' || table === 'spa_prepaid_value' ? 'name, sale_price, sale_price AS price' : 'name, price, sale_price';
-    const r = db.prepare(`SELECT ${cols} FROM ${table} WHERE id = ?`).get(refId) as
-      | { name: string; price?: number; sale_price?: number }
-      | undefined;
-    return snapshotResolve(plan, index, r ?? null);
-  }
-  return snapshotResolve(plan, index, undefined);
-}
-
 /** Danh sách dòng gửi lên phải là mảng khác rỗng. */
 export function assertLineArray(rawLines: unknown): Row[] {
   if (!Array.isArray(rawLines) || rawLines.length === 0)
@@ -347,13 +167,6 @@ export function checkLineShape(raw: Row, i: number): string {
   if (kind === 'tru_buoi' && !raw.card_item_id)
     throw new SpaOrderError('bad_request', `Dòng ${i + 1}: dòng trừ buổi phải trỏ tới card_item_id.`, 400, `lines.${i}.card_item_id`);
   return kind;
-}
-
-function normalizeLines(db: Db, rawLines: unknown): NormLine[] {
-  return assertLineArray(rawLines).map((raw, i) => {
-    const kind = checkLineShape(raw, i);
-    return toNormLine(raw, i, kind, snapshot(db, raw, i));
-  });
 }
 
 /** Dựng một dòng đã chuẩn hoá từ dòng gửi lên + ảnh chụp tên/giá. */
@@ -389,44 +202,6 @@ export function totalsFromStored(o: Row, lines: Row[], paid: number): Awaited<Re
   });
 }
 
-/**
- * Tính lại toàn bộ tiền của đơn từ dòng hàng + phiếu thu rồi ghi đè.
- * Đây là chỗ duy nhất đặt subtotal/discount/service_charge/vat/total/paid/debt/status —
- * nhờ vậy bất biến 1 và 2 luôn đúng dù đường vào là tạo đơn, sửa đơn, thu tiền hay hoàn tiền.
- */
-export function recalcOrder(db: Db, orderId: string): Row {
-  const o = orderRow(db, orderId);
-  const lines = linesOf(db, orderId);
-  const paid = (db.prepare('SELECT COALESCE(SUM(amount), 0) AS s FROM spa_payment WHERE order_id = ?').get(orderId) as { s: number }).s;
-
-  const totals = totalsFromStored(o, lines, paid);
-
-  const upd = db.prepare('UPDATE spa_order_line SET amount = ? WHERE id = ?');
-  lines.forEach((l, i) => {
-    if (Number(l.amount) !== totals.lineAmounts[i]) upd.run(totals.lineAmounts[i] ?? 0, l.id);
-  });
-
-  // Đơn đã huỷ giữ nguyên status 'huy'; đơn nháp giữ nguyên 'nhap'.
-  const keep = o.status === 'huy' || o.status === 'nhap';
-  db.prepare(
-    `UPDATE spa_order SET subtotal = ?, discount = ?, service_charge = ?, vat = ?, total = ?, paid = ?, debt = ?,
-            kind = ?, status = ?, updated_at = ? WHERE id = ?`,
-  ).run(
-    totals.subtotal,
-    totals.discount,
-    totals.service_charge,
-    totals.vat,
-    totals.total,
-    totals.paid,
-    totals.debt,
-    totals.kind,
-    keep ? o.status : totals.status,
-    nowIso(),
-    orderId,
-  );
-  return orderRow(db, orderId);
-}
-
 // ---------------------------------------------------------------- hoa hồng
 
 export const ROLE_TARGET: Record<string, 'service' | 'product' | 'package'> = {
@@ -434,48 +209,6 @@ export const ROLE_TARGET: Record<string, 'service' | 'product' | 'package'> = {
   san_pham: 'product',
   goi_lieu_trinh: 'package',
 };
-
-/**
- * Sinh hoa hồng khi đơn chuyển sang da_thanh_toan hoặc ghi_no lần đầu (mục 5).
- * Chỉ sinh lại những dòng chưa trả hoa hồng (paid_at IS NULL) để không đụng vào tiền đã chi.
- * Bảng spa_commission_rule thuộc lát cắt danh mục; chưa có thì bỏ qua và ghi log.
- */
-export function generateCommissions(db: Db, orderId: string): number {
-  if (!tableExists(db, 'spa_commission_rule')) {
-    log(`[spa.order] spa_commission_rule chưa tồn tại — bỏ qua sinh hoa hồng cho đơn ${orderId}.`);
-    return 0;
-  }
-  const o = orderRow(db, orderId);
-  if (o.status !== 'da_thanh_toan' && o.status !== 'ghi_no') return 0;
-
-  db.prepare('DELETE FROM spa_commission WHERE order_id = ? AND paid_at IS NULL').run(orderId);
-  const paidLines = new Set(
-    (db.prepare('SELECT line_id FROM spa_commission WHERE order_id = ? AND paid_at IS NOT NULL').all(orderId) as { line_id: string }[]).map(
-      (r) => `${r.line_id}`,
-    ),
-  );
-
-  const rules = db.prepare('SELECT role, basis, amount, rate FROM spa_commission_rule WHERE target = ? AND target_id = ?');
-  let made = 0;
-  for (const l of linesOf(db, orderId)) {
-    const target = ROLE_TARGET[String(l.kind)];
-    if (!target) continue; // trừ buổi và thẻ trả trước không sinh hoa hồng ở đây
-    const refId = (l.service_id ?? l.product_id ?? l.package_id) as string | null;
-    if (!refId) continue;
-    for (const r of rules.all(target, refId) as { role: string; basis: string; amount: number; rate: number }[]) {
-      if (paidLines.has(`${l.id}`)) continue;
-      const staffId = resolveCommissionStaff(o, l, r.role);
-      if (!staffId) continue;
-      const { revenue, amount } = commissionAmount(r, l);
-      db.prepare(
-        `INSERT INTO spa_commission (id, order_id, line_id, staff_id, role, basis, rate, revenue, amount)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(randomUUID(), orderId, l.id, staffId, r.role, r.basis, r.rate, revenue, amount);
-      made += 1;
-    }
-  }
-  return made;
-}
 
 /** Tiền hoa hồng một dòng theo một quy tắc. */
 export function commissionAmount(r: { basis: string; amount: number; rate: number }, l: Row): { revenue: number; amount: number } {
@@ -492,20 +225,6 @@ export function resolveCommissionStaff(order: Row, line: Row, role: string): str
   if (role === 'marketing') return (order.marketing_staff_id as string | null) ?? null;
   if (role === 'ke_toan') return (order.created_by as string) ?? null;
   return null;
-}
-
-export function listCommissions(db: Db, orderId: string): Row[] {
-  orderRow(db, orderId);
-  const rows = db
-    .prepare(
-      `SELECT c.id, c.order_id, c.line_id, c.staff_id, c.role, c.basis, c.rate, c.revenue, c.amount, c.paid_at, c.note,
-              l.name_snapshot AS line_name
-         FROM spa_commission c LEFT JOIN spa_order_line l ON l.id = c.line_id
-        WHERE c.order_id = ? ORDER BY c.rowid`,
-    )
-    .all(orderId) as Row[];
-  const names = staffNames(db, rows.map((r) => r.staff_id as string));
-  return rows.map((r) => ({ ...r, staff_name: names.get(String(r.staff_id)) ?? null }));
 }
 
 /** Giá trị mới của một dòng hoa hồng khi sửa tay (dùng chung cho hai backend). */
@@ -529,30 +248,6 @@ export function assertCommissionItems(items: Row[]): void {
   if (!Array.isArray(items) || items.length === 0) throw new SpaOrderError('bad_request', 'Không có dòng hoa hồng nào để sửa.', 400, 'items');
 }
 
-/** PATCH /orders/:id/commissions — sửa tay từng dòng hoa hồng, luôn ghi audit. */
-export function updateCommissions(db: Db, orderId: string, items: Row[], actor: SpaActor, canEditPaid: boolean): Row[] {
-  assertCommissionItems(items);
-  const run = db.transaction(() => {
-    for (const it of items) {
-      const id = String(it.id ?? '');
-      const cur = db.prepare('SELECT * FROM spa_commission WHERE id = ? AND order_id = ?').get(id, orderId) as Row | undefined;
-      const { amount, rate, staffId, note } = commissionPatch(it, cur, id, canEditPaid);
-      db.prepare('UPDATE spa_commission SET amount = ?, rate = ?, staff_id = ?, note = ? WHERE id = ?').run(amount, rate, staffId, note, id);
-      audit(db, {
-        entity: 'spa_commission',
-        entityId: id,
-        action: 'update',
-        before: cur,
-        after: { ...cur, amount, rate, staff_id: staffId, note },
-        actorId: actor.staffId,
-        ip: actor.ip,
-      });
-    }
-  });
-  run();
-  return listCommissions(db, orderId);
-}
-
 // ---------------------------------------------------------------- quỹ tiền mặt
 
 /**
@@ -565,38 +260,6 @@ export function cashEntryFor(payment: Row): { kind: 'thu' | 'chi'; amount: numbe
   return amount >= 0
     ? { kind: 'thu', amount: Math.abs(amount), reason: 'Bán hàng' }
     : { kind: 'chi', amount: Math.abs(amount), reason: 'Hoàn tiền bán hàng' };
-}
-
-function writeCashEntry(db: Db, payment: Row, actor: SpaActor): void {
-  // Trả/hoàn bằng ví trả trước không phải tiền vào/ra quỹ: tiền đã vào quỹ lúc khách mua thẻ (phiếu thu của đơn bán thẻ).
-  // Ghi thêm phiếu quỹ ở đây sẽ đếm tiền hai lần. Sổ ví (spa_prepaid_txn) mới là nơi ghi biến động này.
-  if (String(payment.method) === 'tk_tra_truoc') return;
-  if (!tableExists(db, 'spa_cash_entry')) {
-    log(`[spa.order] spa_cash_entry chưa tồn tại — bỏ qua ghi quỹ cho phiếu ${payment.code}.`);
-    return;
-  }
-  const amount = Number(payment.amount);
-  let categoryId: string | null = null;
-  if (tableExists(db, 'spa_cash_category')) {
-    const r = db.prepare("SELECT id FROM spa_cash_category WHERE name = 'Bán hàng' LIMIT 1").get() as { id: string } | undefined;
-    categoryId = r?.id ?? null;
-  }
-  const { kind } = cashEntryFor(payment);
-  db.prepare(
-    `INSERT INTO spa_cash_entry (id, code, kind, category_id, amount, method, payment_id, reason, created_by, entry_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    randomUUID(),
-    cashEntryCode(db, kind),
-    kind,
-    categoryId,
-    Math.abs(amount),
-    String(payment.method),
-    String(payment.id),
-    amount >= 0 ? 'Bán hàng' : 'Hoàn tiền bán hàng',
-    actor.staffId,
-    String(payment.paid_at),
-  );
 }
 
 // ---------------------------------------------------------------- ghi phiếu thu
@@ -696,39 +359,6 @@ export function checkPrepaidMove(
 export const prepaidTxnNote = (paymentCode: string, delta: number): string =>
   delta < 0 ? `Trả đơn — phiếu ${paymentCode}` : `Hoàn về ví — phiếu ${paymentCode}`;
 
-function insertPayment(db: Db, orderId: string, input: PaymentInput, actor: SpaActor): Row {
-  assertPaymentInput(input);
-
-  const cardId = prepaidCardIdFor(input);
-  let delta = 0;
-  if (cardId) {
-    const card = db.prepare('SELECT id, customer_id, status, balance, expires_at FROM spa_prepaid_card WHERE id = ?').get(cardId) as Row | undefined;
-    const order = db.prepare('SELECT customer_id FROM spa_order WHERE id = ?').get(orderId) as { customer_id: string | null } | undefined;
-    const via =
-      input.amount < 0 && !input.reverses
-        ? (db.prepare('SELECT COALESCE(SUM(amount), 0) AS s FROM spa_payment WHERE order_id = ? AND prepaid_card_id = ?').get(orderId, cardId) as { s: number }).s
-        : 0;
-    delta = checkPrepaidMove(input, card, order?.customer_id ?? null, via);
-  }
-
-  const id = randomUUID();
-  const code = nextCode(db, 'payment', paymentCode);
-  const paidAt = input.paid_at ?? nowIso();
-  db.prepare(
-    `INSERT INTO spa_payment (id, code, order_id, method, amount, paid_at, created_by, note, reverses_payment_id, prepaid_card_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, code, orderId, input.method, input.amount, paidAt, actor.staffId, input.note ?? null, input.reverses ?? null, cardId);
-
-  // Ví đi cùng phiếu, trong CÙNG transaction của lệnh gọi: lỗi ở đây cuộn lại cả phiếu thu.
-  if (cardId && delta < 0) spendPrepaid(db, cardId, -delta, orderId, actor.staffId, prepaidTxnNote(code, delta));
-  if (cardId && delta > 0) creditPrepaid(db, cardId, delta, orderId, actor.staffId, prepaidTxnNote(code, delta));
-
-  const row = db.prepare('SELECT * FROM spa_payment WHERE id = ?').get(id) as Row;
-  writeCashEntry(db, row, actor);
-  audit(db, { entity: 'spa_payment', entityId: id, action: 'create', after: row, actorId: actor.staffId, ip: actor.ip });
-  return row;
-}
-
 /** Không cho thu quá tổng đơn: tiền thừa là tiền trả lại khách, không ghi vào paid (mục 1). */
 export function assertNoOverpay(total: number, paidAfter: number): void {
   if (paidAfter > total)
@@ -744,71 +374,8 @@ export function assertNoOverpay(total: number, paidAfter: number): void {
 
 export interface CreateResult {
   order: Row;
-  cards: Awaited<ReturnType<typeof issueCardsForOrder>>;
+  cards: IssueCardsResult;
   commissions: number;
-}
-
-export function createOrder(db: Db, body: Row, actor: SpaActor): CreateResult {
-  const lines = normalizeLines(db, body.lines);
-  const { discountAmount, discountPercent, servicePercent, vatPercent, payments, totals, walkin, customerId, orderId, orderedAt } =
-    prepareCreate(body, lines);
-
-  const run = db.transaction(() => {
-    const code = nextCode(db, 'order', orderCode);
-    db.prepare(
-      `INSERT INTO spa_order (id, code, customer_id, walkin_name, walkin_phone, branch_id, kind,
-         subtotal, discount, service_charge, vat, total, paid, debt,
-         discount_amount, discount_percent, service_charge_percent, vat_percent,
-         status, promo_code, room_bed, note, consultant_staff_id, marketing_staff_id,
-         created_by, ordered_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, ?, 'nhap', ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      orderId,
-      code,
-      customerId,
-      walkin?.name ? String(walkin.name) : null,
-      walkin?.phone ? String(walkin.phone) : null,
-      (body.branch_id as string) ?? null,
-      totals.kind,
-      discountAmount,
-      discountPercent,
-      servicePercent,
-      vatPercent,
-      (body.promo_code as string) ?? null,
-      (body.room_bed as string) ?? null,
-      (body.note as string) ?? null,
-      (body.consultant_staff_id as string) ?? null,
-      (body.marketing_staff_id as string) ?? null,
-      actor.staffId,
-      orderedAt,
-    );
-
-    const ins = db.prepare(
-      `INSERT INTO spa_order_line (id, order_id, kind, service_id, product_id, package_id, card_item_id, prepaid_value_id,
-         name_snapshot, unit_price, qty, discount, amount, staff_id, note, sort)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    lines.forEach((l, i) => {
-      ins.run(
-        randomUUID(), orderId, l.kind, l.service_id, l.product_id, l.package_id, l.card_item_id, l.prepaid_value_id,
-        l.name_snapshot, l.unit_price, l.qty, l.discount, totals.lineAmounts[i] ?? 0, l.staff_id, l.note, i,
-      );
-    });
-
-    // Đơn vừa lưu rời trạng thái nhap; tiền quyết định status tiếp theo.
-    db.prepare("UPDATE spa_order SET status = 'cho_thanh_toan' WHERE id = ?").run(orderId);
-    for (const p of payments) insertPayment(db, orderId, p, actor);
-
-    const saved = recalcOrder(db, orderId);
-    audit(db, { entity: 'spa_order', entityId: orderId, action: 'create', after: saved, actorId: actor.staffId, ip: actor.ip });
-
-    const cards = issueCardsForOrder(db, orderId, actor.staffId, log);
-    const commissions = generateCommissions(db, orderId);
-    return { cards, commissions };
-  });
-
-  const extra = run();
-  return { order: getOrder(db, orderId), ...extra };
 }
 
 /** Phần kiểm và tính trước khi ghi của createOrder — không chạm DB, dùng chung cho hai backend. */
@@ -849,81 +416,6 @@ export function prepareCreate(body: Row, lines: NormLine[]) {
 }
 
 // ---------------------------------------------------------------- sửa đơn
-
-/**
- * PATCH /orders/:id. Sửa dòng hàng chỉ được phép khi đơn chưa thu đồng nào —
- * thu rồi mà còn sửa dòng thì số tiền khách đã trả không còn nghĩa gì. Thu rồi muốn đổi:
- * hoàn tiền rồi lập đơn mới. Phần không chạm dòng (ghi chú, phòng giường, người phụ trách)
- * vẫn sửa được bình thường.
- */
-export function updateOrder(db: Db, orderId: string, body: Row, actor: SpaActor): Row {
-  const before = orderRow(db, orderId);
-  // Chụp dòng hàng cũ NGAY ở đây: audit phải giữ được bản trước khi thay, không phải bản sau.
-  const beforeLines = linesOf(db, orderId);
-  assertUpdatable(before, body);
-
-  const lines = body.lines === undefined ? null : normalizeLines(db, body.lines);
-  const { discountAmount, discountPercent, servicePercent, vatPercent, totals } = prepareUpdate(before, body, lines, linesOf(db, orderId));
-
-  const run = db.transaction(() => {
-    const sets: string[] = [];
-    const args: unknown[] = [];
-    const put = (col: string, v: unknown): void => {
-      sets.push(`${col} = ?`);
-      args.push(v);
-    };
-    if (body.customer_id !== undefined) put('customer_id', (body.customer_id as string) ?? null);
-    if (body.walkin !== undefined) {
-      const w = body.walkin as Row | null;
-      put('walkin_name', w?.name ? String(w.name) : null);
-      put('walkin_phone', w?.phone ? String(w.phone) : null);
-    }
-    if (body.branch_id !== undefined) put('branch_id', (body.branch_id as string) ?? null);
-    if (body.ordered_at !== undefined) put('ordered_at', String(body.ordered_at));
-    if (body.promo_code !== undefined) put('promo_code', (body.promo_code as string) ?? null);
-    if (body.room_bed !== undefined) put('room_bed', (body.room_bed as string) ?? null);
-    if (body.note !== undefined) put('note', (body.note as string) ?? null);
-    if (body.consultant_staff_id !== undefined) put('consultant_staff_id', (body.consultant_staff_id as string) ?? null);
-    if (body.marketing_staff_id !== undefined) put('marketing_staff_id', (body.marketing_staff_id as string) ?? null);
-    put('discount_amount', discountAmount);
-    put('discount_percent', discountPercent);
-    put('service_charge_percent', servicePercent);
-    put('vat_percent', vatPercent);
-    db.prepare(`UPDATE spa_order SET ${sets.join(', ')} WHERE id = ?`).run(...args, orderId);
-
-    if (lines) {
-      // Thay toàn bộ dòng của một đơn chưa thu tiền. Bản cũ được giữ nguyên trong audit log.
-      db.prepare('DELETE FROM spa_commission WHERE order_id = ? AND paid_at IS NULL').run(orderId);
-      db.prepare('DELETE FROM spa_order_line WHERE order_id = ?').run(orderId);
-      const ins = db.prepare(
-        `INSERT INTO spa_order_line (id, order_id, kind, service_id, product_id, package_id, card_item_id, prepaid_value_id,
-           name_snapshot, unit_price, qty, discount, amount, staff_id, note, sort)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      lines.forEach((l, i) => {
-        ins.run(
-          randomUUID(), orderId, l.kind, l.service_id, l.product_id, l.package_id, l.card_item_id, l.prepaid_value_id,
-          l.name_snapshot, l.unit_price, l.qty, l.discount, totals.lineAmounts[i] ?? 0, l.staff_id, l.note, i,
-        );
-      });
-    }
-
-    const after = recalcOrder(db, orderId);
-    audit(db, {
-      entity: 'spa_order',
-      entityId: orderId,
-      action: 'update',
-      before: { ...before, lines: beforeLines },
-      after,
-      actorId: actor.staffId,
-      ip: actor.ip,
-    });
-    issueCardsForOrder(db, orderId, actor.staffId, log);
-    generateCommissions(db, orderId);
-  });
-  run();
-  return getOrder(db, orderId);
-}
 
 /** Đơn đã huỷ không sửa; đơn đã thu thì không sửa phần chạm tiền (dùng chung cho hai backend). */
 export function assertUpdatable(before: Row, body: Row): void {
@@ -1039,113 +531,10 @@ export function assertCancellable(before: Row, reason: string): void {
 }
 
 // ---------------------------------------------------------------- thu tiền
-
-export function addPayment(db: Db, orderId: string, body: Row, actor: SpaActor): Row {
-  const before = orderRow(db, orderId);
-  const input = preparePay(before, body);
-
-  const run = db.transaction(() => {
-    insertPayment(db, orderId, input, actor);
-    const after = recalcOrder(db, orderId);
-    audit(db, { entity: 'spa_order', entityId: orderId, action: 'pay', before, after, actorId: actor.staffId, ip: actor.ip });
-    // Lần đầu đơn sang da_thanh_toan hoặc ghi_no thì sinh hoa hồng.
-    issueCardsForOrder(db, orderId, actor.staffId, log);
-    generateCommissions(db, orderId);
-  });
-  run();
-  return getOrder(db, orderId);
-}
-
-/**
- * DELETE /orders/:id/payments/:paymentId — KHÔNG xoá phiếu cũ.
- * Lập một phiếu đối ứng cùng phương thức, số tiền ngược dấu, trỏ về phiếu gốc (bất biến 5).
- */
-export function reversePayment(db: Db, orderId: string, paymentId: string, reason: string, actor: SpaActor): Row {
-  const before = orderRow(db, orderId);
-  const p = db.prepare('SELECT * FROM spa_payment WHERE id = ? AND order_id = ?').get(paymentId, orderId) as Row | undefined;
-  const already = !!p && !!reason?.trim() && !!db.prepare('SELECT id FROM spa_payment WHERE reverses_payment_id = ?').get(paymentId);
-  const input = prepareReverse(p, reason, already, paymentId);
-
-  const run = db.transaction(() => {
-    insertPayment(db, orderId, input, actor);
-    const after = recalcOrder(db, orderId);
-    audit(db, { entity: 'spa_order', entityId: orderId, action: 'payment_reverse', before: { order: before, payment: p }, after, actorId: actor.staffId, ip: actor.ip });
-  });
-  run();
-  return getOrder(db, orderId);
-}
-
-/**
- * POST /orders/:id/refund — hoàn tiền là một phiếu thu âm, không bao giờ sửa phiếu cũ.
- * `canApprove` = người thao tác có quyền order.refund.approve (route kiểm); cần khi khoản hoàn vượt ngưỡng.
- * method 'tk_tra_truoc' = hoàn về ví trả trước (kèm prepaid_card_id), cộng lại ví trong cùng transaction.
- */
-export function refundOrder(db: Db, orderId: string, body: Row, actor: SpaActor, canApprove = false): Row {
-  const before = orderRow(db, orderId);
-  const { input, reason } = prepareRefund(before, body);
-  const approval = checkRefundApproval(-input.amount, canApprove, actor);
-
-  const run = db.transaction(() => {
-    insertPayment(db, orderId, input, actor);
-    const after = recalcOrder(db, orderId);
-    audit(db, {
-      entity: 'spa_order',
-      entityId: orderId,
-      action: 'refund',
-      before,
-      after: { ...after, reason, approval },
-      actorId: actor.staffId,
-      ip: actor.ip,
-    });
-  });
-  run();
-  return getOrder(db, orderId);
-}
-
-/** POST /orders/:id/cancel — huỷ có dấu vết, không xoá. Đơn đã thanh toán phải hoàn tiền trước. */
-export function cancelOrder(db: Db, orderId: string, reason: string, actor: SpaActor): Row {
-  const before = orderRow(db, orderId);
-  assertCancellable(before, reason);
-
-  const run = db.transaction(() => {
-    db.prepare("UPDATE spa_order SET status = 'huy', cancelled_at = ?, cancelled_by = ?, cancel_reason = ?, updated_at = ? WHERE id = ?").run(
-      nowIso(),
-      actor.staffId,
-      reason.trim(),
-      nowIso(),
-      orderId,
-    );
-    // Hoa hồng chưa chi của đơn huỷ thì bỏ; hoa hồng đã chi giữ nguyên để đối soát.
-    db.prepare('DELETE FROM spa_commission WHERE order_id = ? AND paid_at IS NULL').run(orderId);
-    const after = orderRow(db, orderId);
-    audit(db, { entity: 'spa_order', entityId: orderId, action: 'cancel', before, after, actorId: actor.staffId, ip: actor.ip });
-  });
-  run();
-  return getOrder(db, orderId);
-}
-
 // ---------------------------------------------------------------- nhật ký & in
-
-export function orderAudit(db: Db, orderId: string): Row[] {
-  const payIds = (db.prepare('SELECT id FROM spa_payment WHERE order_id = ?').all(orderId) as { id: string }[]).map((r) => r.id);
-  const ids = [orderId, ...payIds];
-  return db
-    .prepare(
-      `SELECT id, entity, entity_id, action, actor_id, created_at
-         FROM spa_audit_log WHERE entity_id IN (${ids.map(() => '?').join(',')})
-        ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-    )
-    .all(...ids) as Row[];
-}
-
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const vnd = (n: number): string => `${new Intl.NumberFormat('vi-VN').format(n)}đ`;
-
-/** GET /orders/:id/print — HTML hoá đơn, in thẳng từ trình duyệt. */
-export function printOrder(db: Db, orderId: string): string {
-  return renderOrderHtml(getOrder(db, orderId));
-}
 
 /** HTML hoá đơn từ DTO đơn (getOrder) — dùng chung cho hai backend. */
 export function renderOrderHtml(o: Row): string {
@@ -1184,5 +573,3 @@ ${payments.length ? `<h2 style="font-size:14px;margin-top:18px">Phiếu thu</h2>
 }
 
 export { SpaOrderError };
-// Op của store: kiểm 5 bất biến (bản pg ở pg.ts).
-export { spaCheckInvariants } from './invariants.js';

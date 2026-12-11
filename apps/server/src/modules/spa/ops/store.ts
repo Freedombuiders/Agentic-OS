@@ -1,9 +1,7 @@
 // Lenxy SMP — store của các truy vấn ĐỌC cho agent/MCP/báo cáo (agent-tools.ts, agent-tools-ops.ts).
-// Tool lấy store qua spaStoresFor(ctx): SQLite cũ (ops/repo.ts) hoặc Postgres (ops/pg.ts), cùng hợp đồng.
-import type Database from 'better-sqlite3';
-import { bindLegacy, bindPg, pickFns, type StoreOf } from '../db/bind.js';
+// Tool lấy store qua spaStoresFor(ctx): bọc ops/pg.ts.
+import { bindPg, type StoreOf } from '../db/bind.js';
 import type { SpaPg } from '../db/pg.js';
-import * as repo from './repo.js';
 import { opsPgImpl } from './pg.js';
 
 export const OPS_OPS = [
@@ -21,8 +19,7 @@ export const OPS_OPS = [
   'spa_service_catalog',
 ] as const;
 
-export type OpsOps = Pick<typeof repo, (typeof OPS_OPS)[number]>;
+export type OpsOps = typeof opsPgImpl;
 export type SpaOpsStore = StoreOf<OpsOps>;
 
-export const legacyOpsStore = (db: Database.Database): SpaOpsStore => bindLegacy(pickFns(repo, OPS_OPS), db);
-export const pgOpsStore = (pg: SpaPg): SpaOpsStore => bindPg<OpsOps>(opsPgImpl, pg);
+export const pgOpsStore = (pg: SpaPg): SpaOpsStore => bindPg(opsPgImpl, pg);

@@ -1,5 +1,8 @@
 # 11 — Kiến trúc backend spa: Postgres, S3, API v1
 
+> **Ghi chú (12/2026):** AIOS đã bỏ hẳn SQLite. Mọi bảng nằm ở Postgres; migration ở `apps/server/src/modules/spa/db/migrations/`
+> (spa) và `apps/server/src/pg/migrations/` (lõi). Phần dưới mô tả thiết kế ban đầu trên SQLite, giữ làm tham khảo.
+
 Trạng thái: **v2**, đã sửa theo review của Codex (gpt-6-astra) ngày 08/12/2026. Bước 0, 1 xong; **production đã chạy Postgres từ 08/12/2026** (cắt chuyển một máy, xem cuối mục 7). Bước 2–3 chưa bắt đầu. Chưa commit.
 
 ## 1. Hiện trạng (đo ngày 08/12/2026)

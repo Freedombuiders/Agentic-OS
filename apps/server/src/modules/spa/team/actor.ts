@@ -6,9 +6,8 @@
 //   c.get('actor').perms    → Set<string> khoá quyền, requirePerm() gọi .has(key)
 //
 // Tách hai phần (docs/lenxy-smp/11-backend-postgres-s3.md mục 2):
-//   - XÁC THỰC: phiên AIOS / passcode (bảng auth_* ở SQLite ctx.db), principal Google, AIOS_SPA_ACTOR_STAFF.
-//     Luôn đọc SQLite, kể cả khi spa chạy Postgres.
-//   - TRA NHÂN VIÊN + QUYỀN spa: qua `stores.team` (SQLite cũ hoặc Postgres).
+//   - XÁC THỰC: phiên AIOS / passcode (bảng auth_*), principal Google, AIOS_SPA_ACTOR_STAFF.
+//   - TRA NHÂN VIÊN + QUYỀN spa: qua `stores.team`.
 //
 // FAIL-CLOSED: không dựng được actor thì KHÔNG set gì cả, để perm.ts trả 401.
 // Không có đường tắt nào theo header: ai gửi được header thì ai cũng giả danh được.
@@ -21,8 +20,7 @@ import { corePgOf } from '../../../pg/core.js';
 import type { SpaStores } from '../stores.js';
 import type { SpaTeamStore } from './store.js';
 
-// Bản SQLite đồng bộ của các hàm tra nhân viên, giữ export ở đây cho mã cũ (migration/load, …).
-export { actorForStaff, ensureOwnerStaff, OWNER_USER_ID, permsOfStaff } from './repo.js';
+export { OWNER_USER_ID } from './repo.js';
 
 /** Tên cookie phiên của AIOS (auth/index.ts). Chép lại để không kéo vòng phụ thuộc vào createAuth. */
 const SESSION_COOKIE = 'aios_session';
@@ -54,7 +52,7 @@ export interface SpaActor {
  *   4. AIOS_SPA_ACTOR_STAFF trong .env → mã hoặc id nhân viên; chỉ dùng khi chạy một mình trên máy.
  * Không khớp được thì trả null và người gọi sẽ nhận 401.
  *
- * @param db   SQLite của AIOS (ctx.db) — chỉ để đọc phiên đăng nhập.
+ * @param db   CSDL của AIOS (ctx.db) — chỉ để đọc phiên đăng nhập.
  * @param team Store đội ngũ — mọi truy vấn bảng spa_*.
  */
 export async function resolveSpaActor(

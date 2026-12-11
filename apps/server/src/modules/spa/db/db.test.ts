@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { parseYmd, toSafeInt } from './codec.js';
-import { assertSpaBackendMatches, readSpaDbConfig, SpaDbConfigError } from './config.js';
+import { readSpaDbConfig, SpaDbConfigError } from './config.js';
 import { migrateSpaPg, nextCodePg } from './pg.js';
 import { createPgliteSpaDb } from './testkit.js';
 
@@ -36,13 +36,6 @@ describe('config', () => {
     expect(() => readSpaDbConfig({ SPA_DB_BACKEND: 'postgres' })).toThrow(SpaDbConfigError);
     expect(() => readSpaDbConfig({ SPA_DB_BACKEND: 'postgres', SPA_DATABASE_URL: 'mysql://h/db' })).toThrow(SpaDbConfigError);
     expect(() => readSpaDbConfig({ SPA_DB_BACKEND: 'pg' })).toThrow(SpaDbConfigError);
-  });
-
-  it('cấu hình Postgres mà route đang gắn SQLite (hoặc ngược lại) thì dừng, không âm thầm ghi nhầm DB', () => {
-    expect(() => assertSpaBackendMatches({ backend: 'legacy' }, 'legacy')).not.toThrow();
-    expect(() => assertSpaBackendMatches({ backend: 'postgres', url: 'postgres://h/db' }, 'postgres')).not.toThrow();
-    expect(() => assertSpaBackendMatches({ backend: 'postgres', url: 'postgres://h/db' }, 'legacy')).toThrow(SpaDbConfigError);
-    expect(() => assertSpaBackendMatches({ backend: 'legacy' }, 'postgres')).toThrow(SpaDbConfigError);
   });
 });
 

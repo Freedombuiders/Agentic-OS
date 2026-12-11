@@ -1,9 +1,8 @@
 // Chọn nơi lưu dữ liệu spa. Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 2 và 7.
 //
-// Nguyên tắc: chọn TƯỜNG MINH, sai là dừng khởi động. Không bao giờ âm thầm quay về SQLite khi
-// cấu hình Postgres hỏng, vì như thế nhân viên sẽ ghi tiền vào một DB khác mà không ai biết.
+// Nguyên tắc: sai cấu hình là dừng khởi động, không âm thầm chạy với một CSDL khác.
 
-export type SpaDbConfig = { backend: 'legacy' } | { backend: 'postgres'; url: string };
+export type SpaDbConfig = { backend: 'postgres'; url: string };
 
 export class SpaDbConfigError extends Error {}
 
@@ -31,16 +30,4 @@ export function readSpaDbConfig(env: NodeJS.ProcessEnv = process.env): SpaDbConf
     throw new SpaDbConfigError('SPA_DATABASE_URL phải bắt đầu bằng postgres:// hoặc postgresql://.');
   }
   return { backend: 'postgres', url };
-}
-
-/**
- * Backend thực sự đang gắn (ctx.spa) phải đúng backend cấu hình. Lệch nghĩa là main.ts chưa mở Postgres
- * (vd một entrypoint khác dựng app) → dừng, không để route âm thầm ghi vào SQLite.
- */
-export function assertSpaBackendMatches(cfg: SpaDbConfig, actual: 'legacy' | 'postgres'): void {
-  if (cfg.backend !== actual) {
-    throw new SpaDbConfigError(
-      `SPA_DB_BACKEND=${cfg.backend} nhưng dữ liệu spa đang gắn là ${actual}. Postgres phải được mở trước khi dựng route (main.ts › openSpaRuntime).`,
-    );
-  }
 }

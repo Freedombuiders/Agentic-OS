@@ -23,7 +23,7 @@ const int = (v: string | undefined, dflt: number): number => {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt;
 };
 
-// Dữ liệu spa đi qua `stores.finance`; ctx.db (SQLite chính của AIOS) chỉ dùng cho số quảng cáo/bài đăng.
+// Dữ liệu spa đi qua `stores.finance`; ctx.db (bảng lõi AIOS) chỉ dùng cho số quảng cáo/bài đăng.
 export function spaFinanceRoutes(ctx: ServerContext, stores: SpaStores): Hono {
   const app = new Hono();
   const fin = stores.finance;

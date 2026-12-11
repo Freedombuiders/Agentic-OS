@@ -1,5 +1,5 @@
 // Lenxy SMP — thẻ liệu trình, gói liệu trình và ví trả trước trên Postgres.
-// CÙNG hợp đồng với repo.ts (SQLite): cùng tên hàm, cùng tham số (đầu là `x: SpaExec`), cùng DTO, cùng SpaCardError.
+// Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
 // Mọi hàm chạy trong transaction của store (bindPg → inSpaTx); audit ghi bằng auditPg trong CÙNG transaction.
 //
 // ĐỒNG THỜI (docs/lenxy-smp/11-backend-postgres-s3.md mục 5). Thứ tự khoá cố định của module:
@@ -35,7 +35,6 @@ import type {
 import { cardCode, orderCode, pad } from '../ids.js';
 import { nextCodePg, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
-import type { PgImpl } from '../db/bind.js';
 import { consumeForService } from '../stock/pg.js';
 import {
   CARD_EXPIRED_MSG,
@@ -56,7 +55,6 @@ import {
   strOrNull,
   toCard,
 } from './repo.js';
-import type { CardOps } from './store.js';
 
 type Row = Record<string, unknown>;
 const uid = (): string => randomUUID();
@@ -853,7 +851,7 @@ export async function markPrepaidExpiredIfDue(x: SpaExec, cardId: string): Promi
 
 // ---------------------------------------------------------------------------
 
-export const cardPgImpl: PgImpl<CardOps> = {
+export const cardPgImpl = {
   resolveActor,
   listPackages,
   getPackage,

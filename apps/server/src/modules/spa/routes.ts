@@ -11,18 +11,19 @@ import { spaFinanceRoutes } from './finance/routes.js';
 import { spaTeamRoutes } from './team/routes.js';
 import { spaBotRoutes } from './bots/routes.js';
 import { spaActorMiddleware } from './team/actor.js';
-import { assertSpaBackendMatches, readSpaDbConfig } from './db/config.js';
+import { SpaDbConfigError } from './db/config.js';
 import { SpaIdempotencyError } from './db/idempotency.js';
 import { spaStoresFor, type SpaStores } from './stores.js';
 
 /**
- * @param stores Nguồn dữ liệu của mọi lát cắt. Bỏ trống = ctx.spa (Postgres, main.ts mở) hoặc SQLite cũ.
- *               Test truyền pgSpaStores(...) để chạy cùng route trên Postgres.
+ * @param stores Nguồn dữ liệu của mọi lát cắt. Bỏ trống = ctx.spa (main.ts mở). Test truyền pgSpaStores(...).
  */
 export function spaRoutes(ctx: ServerContext, stores?: SpaStores): Hono {
-  // Spa chỉ chạy Postgres: ctx.spa phải có (main.ts mở). Thiếu → dừng khởi động, không âm thầm chạy SQLite.
-  // Riêng test (vitest) dựng app không có spa thì vẫn dùng store SQLite cũ cho các route không thuộc spa.
-  if (!stores && !ctx.spa && !process.env.VITEST) assertSpaBackendMatches(readSpaDbConfig(), 'legacy');
+  // ctx.spa phải có (main.ts mở Postgres trước khi dựng route). Riêng test dựng app không có spa thì
+  // spaStoresFor(ctx) dựng store trên chính ctx.db.
+  if (!stores && !ctx.spa && !process.env.VITEST) {
+    throw new SpaDbConfigError('Postgres của spa chưa được mở trước khi dựng route (main.ts › openSpaRuntime).');
+  }
   const s = stores ?? spaStoresFor(ctx);
   const app = new Hono();
   // Dựng actor cho MỌI route /api/spa trước khi requirePerm chạy.

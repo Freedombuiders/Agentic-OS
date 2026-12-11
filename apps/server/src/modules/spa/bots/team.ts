@@ -31,7 +31,7 @@ export type SpaBotDeps = GenbotDeps &
     stores?: SpaStores;
   };
 
-/** Phần dữ liệu spa của đội bot: SQLite cũ hoặc Postgres. Bảng AIOS bots/agent_tasks vẫn đọc ctx.db. */
+/** Phần dữ liệu spa của đội bot: store spa. Bảng AIOS bots/agent_tasks đọc ctx.db. */
 const botStore = (ctx: ServerContext, deps: { stores?: SpaStores }) => (deps.stores ?? spaStoresFor(ctx)).bots;
 
 export class SpaBotError extends Error {

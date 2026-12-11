@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Founder Agentic OS: Agent Stack OS giúp founder tăng trưởng gấp 10 lần bằng cách tạo hàng loạt agent và điều phối chúng làm việc cùng nhau. React 19 + Hono, tầng agent là GenBot.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "workspaces": [
     "apps/*",

@@ -1,5 +1,5 @@
-// Lenxy SMP — bản Postgres của lát cắt Bán hàng. CÙNG hợp đồng với repo.ts (SQLite): mỗi hàm cùng tên, cùng
-// tham số (x: SpaExec thay cho db), trả Promise của cùng kiểu. Ghép thành store ở store.ts.
+// Lenxy SMP — bản Postgres của lát cắt Bán hàng. Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
+// Ghép thành store ở store.ts.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–7.
 //
 // Phần kiểm và tính tiền KHÔNG viết lại ở đây: gọi đúng các hàm thuần của repo.ts (prepareCreate, preparePay,
@@ -17,7 +17,6 @@
 //   - SQLite không có rowid ở đây: thứ tự phụ dùng code / created_at (xem từng truy vấn).
 import { randomUUID } from 'node:crypto';
 import { sql, type RawBuilder } from 'kysely';
-import type { PgImpl } from '../db/bind.js';
 import { SPA_TZ } from '../db/codec.js';
 import { nextCodePg, pgError, PG_UNIQUE_VIOLATION, type SpaExec } from '../db/pg.js';
 import { auditPg, cashEntryCodePg } from '../db/shared-pg.js';
@@ -62,7 +61,6 @@ import {
   type PaymentInput,
   type SpaActor,
 } from './repo.js';
-import type { OrderOps } from './store.js';
 
 type Row = Record<string, unknown>;
 
@@ -849,7 +847,7 @@ export async function spaCheckInvariants(x: SpaExec): Promise<SpaInvariantReport
   return { violations, skipped: [] };
 }
 
-export const orderPgImpl: PgImpl<OrderOps> = {
+export const orderPgImpl = {
   getOrder,
   listOrders,
   customerSnapshot,

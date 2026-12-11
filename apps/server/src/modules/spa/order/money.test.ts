@@ -3,10 +3,9 @@
 // không lấy ngược từ kết quả hàm ra. Sai một đồng ở đây là mất tiền thật ngoài quầy.
 import { describe, expect, it } from 'vitest';
 import { spaComputeTotals, spaDebtBucket, spaDeriveStatus, spaLineAmount } from '@aios/shared';
-import { openDb } from '../../../sqlite-legacy.js'; // test lớp spa SQLite cũ (sẽ bỏ cùng mã đó)
+import { makePgliteBackend, seedStaff, type SpaTestBackend } from '../testkit.js';
 import { assertMoneySane, assertNoMismatch, SpaOrderError } from './money.js';
-import { spaCheckInvariants } from './invariants.js';
-import * as repo from './repo.js';
+import type { SpaActor } from './repo.js';
 
 type L = { kind: 'dich_vu' | 'san_pham' | 'goi_lieu_trinh' | 'the_tra_truoc' | 'tru_buoi'; unit_price: number; qty: number; discount?: number };
 const dv = (unit_price: number, qty = 1, discount = 0): L => ({ kind: 'dich_vu', unit_price, qty, discount });
@@ -169,24 +168,16 @@ describe('spaComputeTotals — tổ hợp giảm giá / phụ thu / VAT', () => 
 
 // ---------------------------------------------------------------- 5 bất biến
 
-async function freshDb() {
-  const db = openDb(':memory:');
-  // SQLite bật foreign_keys thì mọi INSERT vào spa_order đều hỏng nếu bảng cha chưa tồn tại,
-  // kể cả khi cột đó để NULL. Lát cắt khách hàng (061) và danh mục (062) có thể chưa nằm
-  // trong repo lúc chạy riêng test này, nên dựng bảng rỗng tối thiểu cho khoá ngoại giải được.
-  // Khi hai migration kia đã có thật thì IF NOT EXISTS không làm gì cả.
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS spa_customer (id TEXT PRIMARY KEY, code TEXT, full_name TEXT, phone TEXT);
-    CREATE TABLE IF NOT EXISTS spa_service  (id TEXT PRIMARY KEY, code TEXT, name TEXT, price INTEGER, sale_price INTEGER DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS spa_product  (id TEXT PRIMARY KEY, code TEXT, name TEXT, price INTEGER, sale_price INTEGER DEFAULT 0);
-  `);
-  await db.prepare(
-        `INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at)
-     VALUES ('st1', 'NV-00001', 'Thu ngân', '0900000001', 'thungan@lenxy.test', '2026-01-01')`,
-      ).run();
-  return db;
+/** Postgres trong tiến trình (PGlite) như máy thật, có sẵn một thu ngân st1. */
+async function freshDb(): Promise<SpaTestBackend> {
+  const b = await makePgliteBackend();
+  await seedStaff(b, 'st1', 'NV-00001', 'Thu ngân');
+  return b;
 }
-const actor: repo.SpaActor = { staffId: 'st1' };
+const inv = async (b: SpaTestBackend) => await b.stores.orders.spaCheckInvariants();
+/** Tắt khoá ngoại trong phiên (ghi thẳng vào bảng để kiểm riêng hàm kiểm bất biến). */
+const noFk = async (b: SpaTestBackend) => { await b.sqlite.exec('SET session_replication_role = replica'); };
+const actor: SpaActor = { staffId: 'st1' };
 const walkinOrder = (lines: unknown[], extra: Record<string, unknown> = {}) => ({
   walkin: { name: 'Khách lẻ' },
   lines,
@@ -202,10 +193,8 @@ const line = (name: string, unit_price: number, qty = 1, discount = 0) => ({
 
 describe('5 bất biến (04-business-rules.md mục 9)', () => {
   it('bất biến 1 — spa_order.total luôn bằng công thức tính lại từ các dòng', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(
-      db,
-      walkinOrder([line('Dầu gội detox', 450_000, 2), line('Serum', 1_200_000, 1, 200_000)], {
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Dầu gội detox', 450_000, 2), line('Serum', 1_200_000, 1, 200_000)], {
         discount_percent: 10,
         service_charge_percent: 5,
         vat_percent: 8,
@@ -219,85 +208,85 @@ describe('5 bất biến (04-business-rules.md mục 9)', () => {
     expect(order.service_charge).toBe(85_500);
     expect(order.vat).toBe(143_640);
     expect(order.total).toBe(1_939_140);
-    expect(spaCheckInvariants(db).violations).toEqual([]);
+    expect((await inv(b)).violations).toEqual([]);
 
     // Dù có ai đó sửa thẳng vào bảng, hàm kiểm phải bắt được.
-    await db.prepare('UPDATE spa_order SET total = total + 1 WHERE id = ?').run(order.id);
-    expect(spaCheckInvariants(db).violations.some((v) => v.rule === 1)).toBe(true);
-    await db.close();
+    await b.sqlite.prepare('UPDATE spa_order SET total = total + 1 WHERE id = ?').run(order.id);
+    expect((await inv(b)).violations.some((v) => v.rule === 1)).toBe(true);
+    await b.close();
   });
 
   it('bất biến 2 — spa_order.paid luôn bằng Σ spa_payment.amount', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(db, walkinOrder([line('Gói chăm sóc', 5_000_000)]), actor);
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Gói chăm sóc', 5_000_000)]), actor);
     expect(order.paid).toBe(0);
     expect(order.status).toBe('cho_thanh_toan');
 
-    const afterPay = repo.addPayment(db, String(order.id), { method: 'tien_mat', amount: 2_000_000 }, actor);
+    const afterPay = await b.stores.orders.addPayment(String(order.id), { method: 'tien_mat', amount: 2_000_000 }, actor);
     expect(afterPay.paid).toBe(2_000_000);
     expect(afterPay.debt).toBe(3_000_000);
     expect(afterPay.status).toBe('ghi_no');
 
-    const afterRest = repo.addPayment(db, String(order.id), { method: 'chuyen_khoan', amount: 3_000_000 }, actor);
+    const afterRest = await b.stores.orders.addPayment(String(order.id), { method: 'chuyen_khoan', amount: 3_000_000 }, actor);
     expect(afterRest.status).toBe('da_thanh_toan');
     expect(afterRest.debt).toBe(0);
-    expect(spaCheckInvariants(db).violations).toEqual([]);
+    expect((await inv(b)).violations).toEqual([]);
 
     // Hoàn một phần đưa đơn về ghi nợ, paid vẫn bằng tổng phiếu thu.
-    const afterRefund = repo.refundOrder(db, String(order.id), { amount: 1_000_000, method: 'tien_mat', reason: 'Khách đổi ý' }, actor);
+    const afterRefund = await b.stores.orders.refundOrder(String(order.id), { amount: 1_000_000, method: 'tien_mat', reason: 'Khách đổi ý' }, actor);
     expect(afterRefund.paid).toBe(4_000_000);
     expect(afterRefund.status).toBe('ghi_no');
-    expect(spaCheckInvariants(db).violations).toEqual([]);
-    await db.close();
+    expect((await inv(b)).violations).toEqual([]);
+    await b.close();
   });
 
   it('bất biến 3 và 4 — migration đã dựng bảng thẻ và kho thì hàm kiểm không được bỏ qua', async () => {
-    const db = await freshDb();
-    const rep = spaCheckInvariants(db);
+    const b = await freshDb();
+    const rep = (await inv(b));
     // Migration 064 (thẻ) và 066 (kho) chạy cùng openDb, nên mọi bất biến phải được kiểm thật.
     expect(rep.skipped).toEqual([]);
     expect(rep.violations).toEqual([]);
-    await db.close();
+    await b.close();
   });
 
   it('bất biến 3 — spa_card_item.used bằng số buổi chưa huỷ', async () => {
-    const db = await freshDb();
+    const b = await freshDb();
     // Ghi thẳng vào bảng thật của migration 064 để kiểm riêng hàm kiểm bất biến;
     // tắt khoá ngoại để khỏi dựng cả chuỗi khách → gói → đơn chỉ cho phép kiểm này.
-    db.pragma('foreign_keys = OFF');
-    await db.exec(`
+    await noFk(b);
+    await b.sqlite.exec(`
       INSERT INTO spa_card (id, code, customer_id, package_id, value) VALUES ('c1','THE-T-1','cu1','pk1',0);
       INSERT INTO spa_card_item (id, card_id, service_id, total, used) VALUES ('ci1','c1','s1',5,2);
       INSERT INTO spa_card_usage (id, card_item_id, order_id, seq) VALUES ('u1','ci1','o1',1), ('u2','ci1','o2',2);
     `);
-    expect(spaCheckInvariants(db).violations.filter((v) => v.rule === 3)).toEqual([]);
+    expect((await inv(b)).violations.filter((v) => v.rule === 3)).toEqual([]);
     // Huỷ một buổi mà quên giảm used → phải bắt được.
-    await db.prepare("UPDATE spa_card_usage SET voided_at = '2026-01-01', voided_by = 'st1', void_reason = 'nhầm' WHERE id = 'u2'").run();
-    expect(spaCheckInvariants(db).violations.some((v) => v.rule === 3)).toBe(true);
-    await db.close();
+    await b.sqlite.prepare("UPDATE spa_card_usage SET voided_at = '2026-01-01', voided_by = 'st1', void_reason = 'nhầm' WHERE id = 'u2'").run();
+    expect((await inv(b)).violations.some((v) => v.rule === 3)).toBe(true);
+    await b.close();
   });
 
   it('bất biến 4 — spa_stock.qty bằng tồn đầu cộng biến động', async () => {
-    const db = await freshDb();
-    db.pragma('foreign_keys = OFF');
-    await db.exec(`
+    const b = await freshDb();
+    await noFk(b);
+    await b.sqlite.exec(`
       INSERT INTO spa_stock (warehouse_id, product_id, opening_qty, qty) VALUES ('w-test','p-test',10,7);
       INSERT INTO spa_stock_move (id, warehouse_id, product_id, qty, unit, ref_kind, ref_id)
         VALUES ('m1','w-test','p-test',-3,'chai','order','o1');
     `);
-    expect(spaCheckInvariants(db).violations.filter((v) => v.rule === 4)).toEqual([]);
-    await db.prepare("UPDATE spa_stock SET qty = 99 WHERE product_id = 'p-test'").run();
-    expect(spaCheckInvariants(db).violations.some((v) => v.rule === 4)).toBe(true);
-    await db.close();
+    expect((await inv(b)).violations.filter((v) => v.rule === 4)).toEqual([]);
+    await b.sqlite.prepare("UPDATE spa_stock SET qty = 99 WHERE product_id = 'p-test'").run();
+    expect((await inv(b)).violations.some((v) => v.rule === 4)).toBe(true);
+    await b.close();
   });
 
   it('bất biến 5 — không xoá cứng bản ghi tiền: huỷ phiếu thu sinh phiếu đối ứng', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(db, walkinOrder([line('Liệu trình', 3_000_000)]), actor);
-    const paid = repo.addPayment(db, String(order.id), { method: 'tien_mat', amount: 3_000_000 }, actor);
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Liệu trình', 3_000_000)]), actor);
+    const paid = await b.stores.orders.addPayment(String(order.id), { method: 'tien_mat', amount: 3_000_000 }, actor);
     const payment = (paid.payments as { id: string; code: string }[])[0]!;
 
-    const after = repo.reversePayment(db, String(order.id), payment.id, 'Ghi nhầm phương thức', actor);
+    const after = await b.stores.orders.reversePayment(String(order.id), payment.id, 'Ghi nhầm phương thức', actor);
     const pays = after.payments as { id: string; amount: number; reverses_payment_id: string | null }[];
     // Phiếu gốc còn nguyên, phiếu mới ngược dấu trỏ về nó.
     expect(pays).toHaveLength(2);
@@ -307,51 +296,51 @@ describe('5 bất biến (04-business-rules.md mục 9)', () => {
     expect(after.status).toBe('cho_thanh_toan');
 
     // Đối ứng hai lần cùng một phiếu là lỗi, không phải việc làm bình thường.
-    expect(() => repo.reversePayment(db, String(order.id), payment.id, 'lần nữa', actor)).toThrow(SpaOrderError);
+    await expect(b.stores.orders.reversePayment(String(order.id), payment.id, 'lần nữa', actor)).rejects.toThrow(SpaOrderError);
 
     // Huỷ đơn để lại dấu vết, không xoá bản ghi.
-    const cancelled = repo.cancelOrder(db, String(order.id), 'Khách không tới', actor);
+    const cancelled = await b.stores.orders.cancelOrder(String(order.id), 'Khách không tới', actor);
     expect(cancelled.status).toBe('huy');
     expect(cancelled.cancel_reason).toBe('Khách không tới');
     expect((cancelled.lines as unknown[]).length).toBe(1);
-    expect(spaCheckInvariants(db).violations).toEqual([]);
+    expect((await inv(b)).violations).toEqual([]);
 
     // Huỷ đơn mà xoá luôn dấu vết → bất biến 5 phải kêu.
-    await db.prepare('UPDATE spa_order SET cancel_reason = NULL WHERE id = ?').run(order.id);
-    expect(spaCheckInvariants(db).violations.some((v) => v.rule === 5)).toBe(true);
-    await db.close();
+    await b.sqlite.prepare('UPDATE spa_order SET cancel_reason = NULL WHERE id = ?').run(order.id);
+    expect((await inv(b)).violations.some((v) => v.rule === 5)).toBe(true);
+    await b.close();
   });
 
   it('ảnh chụp giá và tên không đổi khi bảng giá đổi sau đó', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(db, walkinOrder([line('Gội dưỡng sinh', 300_000, 2)]), actor);
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Gội dưỡng sinh', 300_000, 2)]), actor);
     const l = (order.lines as { name_snapshot: string; unit_price: number; amount: number }[])[0]!;
     expect(l.name_snapshot).toBe('Gội dưỡng sinh');
     expect(l.unit_price).toBe(300_000);
     expect(l.amount).toBe(600_000);
     // Không có đường nào trong lát cắt này đụng vào unit_price của đơn đã lưu:
     // tính lại chỉ ghi đè amount theo đúng unit_price đã chụp.
-    repo.recalcOrder(db, String(order.id));
-    const again = repo.getOrder(db, String(order.id));
+    await b.stores.orders.recalcOrder(String(order.id));
+    const again = await b.stores.orders.getOrder(String(order.id));
     expect((again.lines as { unit_price: number }[])[0]!.unit_price).toBe(300_000);
-    await db.close();
+    await b.close();
   });
 
   it('đơn đã thu tiền thì khoá dòng hàng, phải hoàn tiền trước khi sửa', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(db, walkinOrder([line('Serum', 1_000_000)]), actor);
-    repo.addPayment(db, String(order.id), { method: 'tien_mat', amount: 1_000_000 }, actor);
-    expect(() => repo.updateOrder(db, String(order.id), { lines: [line('Serum', 2_000_000)] }, actor)).toThrow(SpaOrderError);
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Serum', 1_000_000)]), actor);
+    await b.stores.orders.addPayment(String(order.id), { method: 'tien_mat', amount: 1_000_000 }, actor);
+    await expect(b.stores.orders.updateOrder(String(order.id), { lines: [line('Serum', 2_000_000)] }, actor)).rejects.toThrow(SpaOrderError);
     // Sửa phần không chạm tiền thì vẫn được.
-    const noted = repo.updateOrder(db, String(order.id), { note: 'Khách hẹn quay lại' }, actor);
+    const noted = await b.stores.orders.updateOrder(String(order.id), { note: 'Khách hẹn quay lại' }, actor);
     expect(noted.note).toBe('Khách hẹn quay lại');
-    await db.close();
+    await b.close();
   });
 
   it('không cho thu quá tổng đơn: tiền thừa là tiền trả lại khách', async () => {
-    const db = await freshDb();
-    const { order } = repo.createOrder(db, walkinOrder([line('Serum', 500_000)]), actor);
-    expect(() => repo.addPayment(db, String(order.id), { method: 'tien_mat', amount: 600_000 }, actor)).toThrow(SpaOrderError);
-    await db.close();
+    const b = await freshDb();
+    const { order } = await b.stores.orders.createOrder(walkinOrder([line('Serum', 500_000)]), actor);
+    await expect(b.stores.orders.addPayment(String(order.id), { method: 'tien_mat', amount: 600_000 }, actor)).rejects.toThrow(SpaOrderError);
+    await b.close();
   });
 });

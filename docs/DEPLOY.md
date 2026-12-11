@@ -328,7 +328,7 @@ trong dashboard, gói `.deb` hoặc apt của Cloudflare). Mở `https://os.cong
 ### 7.3 Máy Windows chạy 24/7 (qua WSL2)
 
 Cách gọn nhất là chạy AIOS và GenBot server trong **Ubuntu trên WSL2**, rồi làm y như VPS (7.1). Chạy thẳng trên
-Windows chưa được kiểm (script bash, Python venv, `better-sqlite3`).
+Windows chưa được kiểm (script bash, Python venv).
 
 1. PowerShell (Admin): `wsl --install -d Ubuntu-24.04`, khởi động lại.
 2. Trong Ubuntu, bật systemd: thêm vào `/etc/wsl.conf`

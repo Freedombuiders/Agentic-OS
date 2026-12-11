@@ -1,7 +1,7 @@
 // Lenxy SMP — số liệu sale & marketing cho dashboard spa.
 // Quảng cáo và bài đăng không nằm trong dữ liệu spa: AIOS đã đồng bộ chúng vào CSDL chính (ctx.db)
 // ở module Marketing (mkt_ad_daily, mkt_posts, mkt_post_metrics). Ở đây chỉ đọc, không gọi mạng.
-// Phần khách/doanh thu theo nguồn đi qua store spa (SQLite hoặc Postgres) như các báo cáo khác.
+// Phần khách/doanh thu theo nguồn đi qua store spa như các báo cáo khác.
 import type { AiosDb } from '../../db.js';
 import type { SpaMarketingReport, SpaSourceReport } from '@aios/shared';
 

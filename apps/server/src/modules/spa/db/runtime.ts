@@ -1,8 +1,5 @@
-// Mở nguồn dữ liệu spa lúc server khởi động (main.ts), theo SPA_DB_BACKEND.
-//   legacy   → không làm gì: spa dùng SQLite chung của AIOS (ctx.db).
-//   postgres → mở pool, chạy migration còn thiếu, dựng store Postgres + chỗ lưu đăng nhập Google (ba_*) trên CÙNG CSDL.
-// Lỗi (sai cấu hình, không kết nối được, migration hỏng) → ném ra để server DỪNG, không âm thầm quay về SQLite
-// (nhân viên sẽ ghi tiền vào DB khác mà không ai biết). Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 2, 7.
+// Mở nguồn dữ liệu spa lúc server khởi động (main.ts): mở pool, chạy migration còn thiếu, dựng store Postgres + chỗ lưu đăng nhập Google (ba_*) trên CÙNG CSDL.
+// Lỗi (sai cấu hình, không kết nối được, migration hỏng) → ném ra để server DỪNG. Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 2, 7.
 import { sql } from 'kysely';
 import { spaBaPostgresDialect, type SpaLoginPg } from '../../../auth/better-auth.js';
 import { pgSpaStores, type SpaStores } from '../stores.js';
@@ -24,8 +21,7 @@ export async function openSpaRuntime(
   cfg: SpaDbConfig,
   log: (m: string) => void,
   env: NodeJS.ProcessEnv = process.env,
-): Promise<SpaRuntime | null> {
-  if (cfg.backend !== 'postgres') return null;
+): Promise<SpaRuntime> {
   const pg = createSpaPg(cfg.url, { max: poolMax(env) });
   try {
     await sql`SELECT 1`.execute(pg);

@@ -69,7 +69,7 @@ export interface PasscodeView {
   sessions: number;
 }
 
-/** Hàng auth_passcodes như bản SQLite cũ: enabled là 0/1. */
+/** Hàng auth_passcodes trả ra cho mã cũ: enabled là 0/1. */
 type PgPasscode = Omit<PasscodeRow, 'enabled' | 'role'> & { enabled: boolean; role: string };
 const toRow = (r: PgPasscode): PasscodeRow => ({ ...r, role: r.role as Role, enabled: r.enabled ? 1 : 0 });
 

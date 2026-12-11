@@ -1,5 +1,4 @@
-// Lenxy SMP — đội ngũ & phân quyền, bản Postgres (Kysely). CÙNG hợp đồng với repo.ts (SQLite):
-// cùng tên hàm, cùng tham số (thay db bằng x: SpaExec), cùng DTO, cùng lỗi SpaTeamError.
+// Lenxy SMP — đội ngũ & phân quyền, bản Postgres (Kysely). Kiểu, lỗi và hàm thuần dùng chung nằm ở repo.ts.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 4–5.
 //
 // Khác biệt có chủ ý so với repo.ts:
@@ -26,7 +25,6 @@ import {
   type SpaStaffInputParsed,
   type SpaStaffNote,
 } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import { isoVn, parseYmd, SPA_TZ, toIsoVn, ymd } from '../db/codec.js';
 import { nextCodePg, type SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
@@ -42,7 +40,6 @@ import {
   type StaffListResult,
   type StaffLoginState,
 } from './repo.js';
-import type { TeamOps } from './store.js';
 
 type Row = Record<string, unknown>;
 type StaffRoleRow = { id: string; name: string; kind: 'quan_tri' | 'nhan_vien' | 'khach_hang' };
@@ -707,7 +704,7 @@ async function unlinkGoogle(x: SpaExec, staffId: string, actorId: string, ip?: s
   return true;
 }
 
-export const teamPgImpl: PgImpl<TeamOps> = {
+export const teamPgImpl = {
   listStaff,
   getStaff,
   createStaff,

@@ -1,6 +1,6 @@
 // Lenxy SMP — lát cắt Lịch hẹn. Hợp đồng ở docs/lenxy-smp/03-api-spec.md mục 2.
 // Gắn dưới /api/spa (modules/spa/routes.ts). Mọi thao tác ghi đều sinh spa_audit_log (cùng transaction với nghiệp vụ).
-// Dữ liệu đi qua stores.appointments (SQLite cũ hoặc Postgres), route không gọi repo trực tiếp.
+// Dữ liệu đi qua stores.appointments, route không gọi repo trực tiếp.
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { z } from 'zod';

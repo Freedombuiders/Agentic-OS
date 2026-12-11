@@ -1,14 +1,12 @@
 // Idempotency-Key cho các lệnh ghi tiền/buổi/kho (docs/lenxy-smp/11-backend-postgres-s3.md mục 5).
 //
-// Hợp đồng chung cho cả hai backend:
+// Hợp đồng:
 //   - scope = operation chuẩn hoá do route đặt (vd "order.pay:<orderId>"), KHÔNG phải URL — alias /api/spa và
 //     /api/v1/spa cùng một lệnh thì cùng scope.
 //   - Lần đầu: giữ chỗ khoá TRƯỚC khi chạy nghiệp vụ, chạy xong lưu kết quả.
 //   - Gọi lại cùng khoá, cùng người, cùng payload trong 24h → trả lại nguyên kết quả cũ (replay), không chạy lại.
 //   - Cùng khoá nhưng khác payload → 422; khác người gọi → 409; lần trước còn đang chạy → 409.
 // Postgres: giữ chỗ + nghiệp vụ + lưu kết quả nằm trong ĐÚNG MỘT transaction (nghiệp vụ hỏng thì chỗ giữ cũng huỷ).
-// SQLite: một tiến trình, giữ chỗ trước bằng hàng status = 0; nghiệp vụ hỏng thì xoá chỗ giữ.
-import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
 import { inSpaTx, type SpaPg } from './pg.js';
@@ -60,40 +58,6 @@ function checkExisting(row: { actor_id: string | null; request_hash: string | nu
     throw new SpaIdempotencyError('idempotency_mismatch', 'Idempotency-Key đã dùng cho một yêu cầu khác nội dung.', 422);
   }
   if (row.status === 0) throw new SpaIdempotencyError('idempotency_in_progress', 'Yêu cầu với khoá này đang được xử lý.', 409);
-}
-
-// ---------------------------------------------------------------- SQLite (legacy)
-
-export function legacyIdempotency(db: Database.Database): SpaIdempotency {
-  return {
-    async run(req, run) {
-      if (!req) return { body: await run(), replay: false };
-      const hash = requestHash(req.payload);
-      db.prepare(`DELETE FROM spa_idempotency WHERE key = ? AND scope = ? AND created_at < datetime('now', ?)`).run(
-        req.key, req.scope, `-${IDEMPOTENCY_TTL_HOURS} hours`,
-      );
-      const claimed = db
-        .prepare(`INSERT OR IGNORE INTO spa_idempotency (key, scope, status, response_json, actor_id, request_hash) VALUES (?, ?, 0, 'null', ?, ?)`)
-        .run(req.key, req.scope, req.actorId, hash).changes === 1;
-      if (!claimed) {
-        const row = db
-          .prepare('SELECT status, response_json, actor_id, request_hash FROM spa_idempotency WHERE key = ? AND scope = ?')
-          .get(req.key, req.scope) as { status: number; response_json: string; actor_id: string | null; request_hash: string | null };
-        checkExisting(row, req, hash);
-        return { body: JSON.parse(row.response_json) as never, replay: true };
-      }
-      try {
-        const body = await run();
-        db.prepare('UPDATE spa_idempotency SET status = 200, response_json = ? WHERE key = ? AND scope = ?').run(
-          JSON.stringify(body ?? null), req.key, req.scope,
-        );
-        return { body, replay: false };
-      } catch (err) {
-        db.prepare('DELETE FROM spa_idempotency WHERE key = ? AND scope = ? AND status = 0').run(req.key, req.scope);
-        throw err;
-      }
-    },
-  };
 }
 
 // ---------------------------------------------------------------- Postgres

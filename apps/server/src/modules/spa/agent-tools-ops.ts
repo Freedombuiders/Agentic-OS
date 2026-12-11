@@ -1,7 +1,6 @@
 // Lenxy SMP — tool ĐỌC thêm cho Đội bot Spa (docs/lenxy-smp/10-doi-bot-spa.md mục 3).
-// Cùng luật với agent-tools.ts: chỉ SELECT. Truy vấn nằm ở ops/ (SQLite ops/repo.ts, Postgres ops/pg.ts);
-// hàm SQLite vẫn export lại ở đây để code cũ gọi thẳng `(db, params)` được. Tool MCP đi qua spaStoresFor(ctx).
-// Giờ trong DB của spa là ISO có offset +07:00 (SQLite) / timestamptz (Postgres); mọi mốc ngày tính theo giờ Việt Nam.
+// Cùng luật với agent-tools.ts: chỉ SELECT. Truy vấn nằm ở ops/pg.ts; tool MCP đi qua spaStoresFor(ctx).
+// Giờ trong DB là timestamptz; mọi mốc ngày tính theo giờ Việt Nam.
 import { z } from 'zod';
 import type { ServerContext } from '../../context.js';
 import type { Tool } from '../../mcp/tools.js';
@@ -36,16 +35,6 @@ export {
   type SpaSourceRow,
   type SpaStaffKpiRow,
 } from './ops/common.js';
-export {
-  spa_aftercare_due,
-  spa_appointments_day,
-  spa_customer_sources,
-  spa_data_quality_issues,
-  spa_free_slots,
-  spa_low_stock,
-  spa_service_catalog,
-  spa_staff_kpi,
-} from './ops/repo.js';
 
 // ---------- Đăng ký cho MCP "aios" ----------
 

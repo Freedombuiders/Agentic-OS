@@ -5,10 +5,7 @@
 //   không phát hành/gia hạn/thu hồi thẻ, không lập phiếu thu chi. Mọi truy vấn ở đây chỉ SELECT.
 //   Việc chạm vào tiền phải do người thật bấm trên giao diện để còn truy được trách nhiệm trong spa_audit_log.
 //
-// Truy vấn nằm ở ops/: bản SQLite ops/repo.ts (hàm thuần `(db, params) => dữ liệu đã chuẩn hoá`, vẫn export lại ở đây
-// để code cũ gọi thẳng được), bản Postgres ops/pg.ts. Tool MCP lấy store qua spaStoresFor(ctx) nên chạy đúng backend.
-// Bản SQLite: lát cắt khác có thể chưa chạy migration của mình; thiếu bảng thì trả `partial: true` + `missing`,
-// tuyệt đối không ném lỗi làm hỏng phiên của agent.
+// Truy vấn nằm ở ops/pg.ts (Postgres); tool MCP lấy store qua spaStoresFor(ctx).
 import { z } from 'zod';
 import type { ServerContext } from '../../context.js';
 import type { Tool } from '../../mcp/tools.js';
@@ -19,12 +16,6 @@ import {
   spaOpenDebtsParams,
   spaRevenueSummaryParams,
 } from './ops/common.js';
-import {
-  spa_cards_with_remaining_sessions,
-  spa_customers_needing_care,
-  spa_open_debts,
-  spa_revenue_summary,
-} from './ops/repo.js';
 
 export {
   empty,
@@ -42,14 +33,6 @@ export {
   type SpaRevenueSummary,
   type SpaRevenueSummaryParams,
 } from './ops/common.js';
-export {
-  hasTable,
-  missingTables,
-  spa_cards_with_remaining_sessions,
-  spa_customers_needing_care,
-  spa_open_debts,
-  spa_revenue_summary,
-} from './ops/repo.js';
 
 // ---------- Đăng ký cho MCP "aios" ----------
 //
@@ -89,11 +72,3 @@ export const SPA_AGENT_TOOLS: Tool[] = [
     (ctx, a) => spaStoresFor(ctx).ops.spa_revenue_summary(a),
   ),
 ];
-
-/** Tra nhanh theo tên khi muốn gọi thẳng trong code thay vì qua MCP (bản SQLite đồng bộ, nhận db). */
-export const SPA_AGENT_READERS = {
-  spa_customers_needing_care,
-  spa_cards_with_remaining_sessions,
-  spa_open_debts,
-  spa_revenue_summary,
-} as const;

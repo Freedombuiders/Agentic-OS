@@ -1,8 +1,7 @@
-// Lenxy SMP — ảnh minh hoạ sản phẩm & dịch vụ, bản Postgres. Cùng chữ ký với images.ts (SQLite).
+// Lenxy SMP — ảnh minh hoạ sản phẩm & dịch vụ, bản Postgres. Kiểu dùng chung ở images.ts.
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { SPA_CATALOG_IMAGE_MAX, type SpaCatalogImage, type SpaCatalogImageKind } from '@aios/shared';
-import type { PgImpl } from '../db/bind.js';
 import type { SpaExec } from '../db/pg.js';
 import { auditPg } from '../db/shared-pg.js';
 import { SpaCatalogError } from './repo.js';
@@ -15,7 +14,6 @@ import {
   type SpaCover,
   type SpaStoredImage,
 } from './images.js';
-import type { ImageOps } from './images-store.js';
 
 type Row = Record<string, unknown>;
 const ENTITY: Record<SpaCatalogImageKind, string> = { product: 'product_image', service: 'service_image' };
@@ -102,4 +100,4 @@ async function reorderImages(
   return listImages(x, kind, ownerId);
 }
 
-export const imagesPgImpl: PgImpl<ImageOps> = { listImages, coverMap, addImages, deleteImage, reorderImages };
+export const imagesPgImpl = { listImages, coverMap, addImages, deleteImage, reorderImages };
