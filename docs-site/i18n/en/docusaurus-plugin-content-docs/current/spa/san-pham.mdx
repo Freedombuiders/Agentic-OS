@@ -1,0 +1,59 @@
+---
+title: Products
+description: Retail products, consumables and medicines — stock left, sub units, sale price and cost price.
+sidebar_position: 9
+---
+
+The **Products** screen (menu **Lenxy SMP › Products**) holds every item whose stock is counted: retail products sold to
+customers, consumables used during services, and medicines. Warehouse keepers and managers use it to set up products, units
+and prices; detailed stock per warehouse is on [Stock](./kho.mdx).
+
+## Product list
+
+<Shot id="spa-sp-list" />
+
+The first column is **Qty left**, because the first question about an item is how much is left. The state always shows as
+both text and icon:
+
+| State | Meaning |
+|---|---|
+| **Negative stock** (red) | Stock below 0: more was sold or used than was received. The data is inconsistent; a goods receipt is needed. |
+| **Out of stock** | Stock is exactly 0. |
+| **Normal** | In stock. |
+
+- When some items are negative, the strip at the top gives the count. Click **Negative stock** to see only those items.
+- The **Retail product / Consumable / Medicine** tabs filter by type, with a count for each.
+- The **Cost price** column is always `****` in the list. Cost price can only be seen in the product form, and only with
+  the right permission.
+
+## Add or edit a product
+
+1. Click **New product**, or the pencil icon at the end of a row to edit.
+2. Fill in **Name** and **Price** (required), and pick the **Type**, **Brand** and **Category**.
+3. Pick the **Base unit**: the unit used to count stock and receive goods (bottle, box, piece…).
+4. If the product is also used in a smaller unit, pick a **Sub unit** and enter the **Ratio**: how many sub units make one
+   base unit. Example for shampoo: base unit `chai` (bottle), sub unit `ml`, ratio `100`. A sub unit requires a ratio.
+5. Fill in promo price, SKU, barcode and status if needed, then click **Save**.
+
+<Shot id="spa-sp-form" />
+
+With the ratio above, a stock of −8 bottles is shown as **−8 chai (−800 ml)** on the Stock screen, and a service norm set in
+`ml` is converted to bottles when stock is reduced.
+
+:::tip
+Items used in service norms must have the type **Consumable**, otherwise they cannot be picked in [Services](./dich-vu.mdx).
+:::
+
+## Cost price
+
+Cost price never travels with the list. Open a product and click **Show cost price**. Without the `product.cost.view`
+permission the box stays `****` with a note about the missing permission. The [Stock](./kho.mdx) screen uses the price from
+the latest posted goods receipt that has one; only items with no such receipt fall back to the cost price set here.
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View products | `product.list`, `product.view` | Every group |
+| View cost price | `product.cost.view` | Admin, Manager, Accountant |
+| Add, edit products | `product.create`, `product.edit` | Admin, Manager |

@@ -25,7 +25,9 @@
     "test": "npm run test --workspaces --if-present",
     "start": "npm run start -w @aios/server",
     "setup": "npm install && npm run build",
-    "postinstall": "npm run build -w @aios/shared"
+    "postinstall": "npm run build -w @aios/shared",
+    "docs:dev": "npm --prefix docs-site start",
+    "docs:shots": "node docs-site/scripts/capture.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

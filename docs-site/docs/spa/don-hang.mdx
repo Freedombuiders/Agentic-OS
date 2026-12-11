@@ -1,0 +1,116 @@
+---
+title: Đơn hàng
+description: Tìm đơn, theo dõi công nợ theo tuổi nợ, thu tiếp phần còn nợ, huỷ phiếu thu, hoàn tiền và huỷ đơn.
+sidebar_position: 6
+---
+
+Màn **Đơn hàng** (menu **Lenxy SMP › Đơn hàng**) liệt kê mọi đơn đã lập ở [Bán hàng (POS)](./ban-hang-pos.mdx) hoặc từ
+[Lịch hẹn](./lich-hen.mdx). Bảng xếp **đơn còn nợ lên đầu**, nợ lâu và nhiều đứng trước, để thu ngân và kế toán thấy
+ngay việc cần xử lý.
+
+## Danh sách đơn
+
+<Shot id="spa-dh-list" />
+
+**Công nợ theo tuổi nợ** chia tổng tiền khách còn nợ thành bốn ô: **0–7 ngày** (xanh lá), **8–30 ngày** (vàng kim),
+**31–90 ngày** (cam), **Trên 90 ngày** (đỏ). Mỗi ô ghi số tiền và số đơn. Bấm một ô để bật lọc **Chỉ đơn còn nợ**.
+
+Tìm đơn:
+
+- Bấm một trạng thái (**Chờ thanh toán**, **Ghi nợ**, **Đã thanh toán**, **Đã huỷ**) để chỉ xem trạng thái đó; bấm lại để bỏ.
+- **Chỉ đơn còn nợ** giữ lại đơn chưa thu đủ.
+- Hai ô ngày lọc theo ngày bán (từ ngày, đến ngày).
+- **Xoá bộ lọc** đưa về toàn bộ danh sách. Mỗi trang 20 đơn.
+
+Cột đầu **Còn nợ · nợ bao lâu** ghi số tiền còn thiếu và số ngày đã nợ; đơn đã thu đủ ghi **Hết nợ**. Bấm **mã đơn** để
+mở chi tiết.
+
+:::tip Tìm nợ của một khách
+Muốn xem tổng nợ của một khách, mở hồ sơ khách ở [Khách hàng](./khach-hang.mdx). Màn POS cũng hiện **Công nợ hiện có** ngay
+khi chọn khách.
+:::
+
+## Trạng thái đơn
+
+Trạng thái **tự suy ra từ số tiền đã thu**, không ai đặt tay được.
+
+| Trạng thái | Màu | Khi nào |
+|---|---|---|
+| **Chờ thanh toán** | vàng kim | Đã lưu đơn, chưa thu đồng nào |
+| **Ghi nợ** | cam | Đã thu một phần |
+| **Đã thanh toán** | xanh lá | Đã thu đủ (kể cả đơn trừ buổi 0đ) |
+| **Đã huỷ** | đỏ | Đơn bị huỷ, giữ lại kèm lý do |
+
+Hoàn tiền một phần cho đơn đã thanh toán làm đơn quay về **Ghi nợ**; huỷ một phiếu thu cũng vậy.
+
+## Chi tiết đơn
+
+<Shot id="spa-dh-detail" />
+
+Trang chi tiết có:
+
+- **Dòng đơn**: mặt hàng, số lượng, đơn giá, giảm dòng, thành tiền. Giá và tên là **giá lúc bán**; sửa bảng giá sau này
+  không làm đổi đơn cũ.
+- **Lịch sử thanh toán**: mỗi lần thu là một phiếu thu có mã riêng (ví dụ `#0000092`), phương thức, giờ thu. Phiếu hoàn
+  tiền là số âm màu đỏ.
+- **Hoa hồng**: bấm **Xem hoa hồng** để mở. Hoa hồng sinh tự động khi đơn được thu lần đầu, tính trên thành tiền từng dòng
+  (sau giảm dòng) cho KTV được chọn trên dòng và các vai trò tư vấn, marketing, kế toán.
+- **Nhật ký thay đổi**: ai đã làm gì với đơn sau khi lập.
+- Khối tiền bên phải: **Tổng cộng**, **Đã thu**, **Còn nợ**.
+- **In hoá đơn** mở bản in trong thẻ mới.
+
+### Thu tiếp phần còn nợ
+
+Khối **Ghi nhận thu** chỉ hiện khi đơn còn nợ.
+
+1. Mở đơn (lọc **Chỉ đơn còn nợ** để tìm nhanh).
+2. Chọn phương thức ở ô **Thanh toán**. Chọn **TK trả trước** thì phải chọn thêm thẻ trả trước của khách.
+3. Gõ **Số tiền thu**, hoặc bấm **Điền nốt phần còn lại** để điền đúng số còn nợ.
+4. Bấm **Ghi nhận thu**. Phiếu mới vào lịch sử thanh toán; thu đủ thì đơn chuyển **Đã thanh toán**.
+
+Khách trả nợ nhiều lần thì làm lại các bước trên mỗi lần; mỗi lần là một phiếu thu riêng.
+
+## Sửa sai: huỷ phiếu thu, hoàn tiền, huỷ đơn
+
+Tiền đã ghi **không bao giờ bị sửa hay xoá**. Mọi thao tác dưới đây lập thêm chứng từ mới và giữ dấu vết, đều phải nhập
+**lý do**.
+
+| Tình huống | Làm gì | Kết quả |
+|---|---|---|
+| Ghi nhầm một phiếu thu (sai số tiền, sai phương thức) | Bấm **Huỷ phiếu thu** cạnh phiếu đó | Phiếu cũ vẫn còn, ghi chú "đã đối ứng"; hệ thống lập phiếu đối ứng cùng số tiền; đơn quay lại còn nợ. Ghi lại phiếu đúng bằng **Ghi nhận thu** |
+| Trả lại tiền cho khách | Bấm **Hoàn tiền** | Lập một phiếu thu âm |
+| Đơn lập nhầm hoặc khách không mua nữa | Bấm **Huỷ đơn** | Đơn chuyển **Đã huỷ**, hiện dải đỏ ghi lý do và giờ huỷ |
+
+<Shot id="spa-dh-refund" />
+
+Hoàn tiền: số tiền mặc định bằng số đã thu, sửa được để hoàn một phần; chọn phương thức trả lại khách (hoàn về **TK trả
+trước** thì chỉ hoàn được phần đơn đã trả bằng chính ví đó), nhập lý do rồi bấm **Hoàn …**.
+
+:::danger Thứ tự bắt buộc khi huỷ đơn đã thanh toán
+Đơn **Đã thanh toán** không huỷ thẳng được: **hoàn tiền trước**, rồi mới **Huỷ đơn**. Đơn đã huỷ thì không thu, không hoàn,
+không huỷ phiếu thu được nữa.
+:::
+
+:::warning Hoàn tiền lớn cần người duyệt
+Khoản hoàn vượt ngưỡng spa cấu hình phải do người có quyền duyệt hoàn tiền (`order.refund.approve`) thực hiện. Người khác
+làm sẽ gặp thông báo "phải do người có quyền duyệt hoàn tiền thực hiện": nhờ quản lý thao tác.
+:::
+
+## Quyền cần có
+
+`!` là quyền nhạy cảm, mặc định chỉ Admin có.
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem danh sách và chi tiết đơn | `order.list` / `order.view` | Admin, Quản lý, Tư vấn, KTV, Kế toán |
+| Thu tiền | `order.pay` | Admin, Quản lý, Tư vấn, Kế toán |
+| In hoá đơn | `order.print` | Admin, Quản lý, Tư vấn, Kế toán |
+| Huỷ phiếu thu | `order.payment.delete` | Admin (`!`) |
+| Hoàn tiền | `order.refund` | Admin (`!`) |
+| Duyệt hoàn tiền vượt ngưỡng | `order.refund.approve` | Admin (`!`) |
+| Huỷ đơn | `order.cancel` | Admin (`!` với Quản lý) |
+| Xem hoa hồng | `order.commission.view` | Admin, Quản lý, Tư vấn, KTV, Kế toán |
+| Sửa hoa hồng | `order.commission.edit` | Admin, Quản lý |
+| Sửa hoa hồng của đơn đã thanh toán | `order.commission.edit_paid` | Admin (`!`) |
+
+Xem thêm [Phân quyền](./phan-quyen.mdx).

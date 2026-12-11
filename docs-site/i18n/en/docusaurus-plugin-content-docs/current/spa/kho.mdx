@@ -1,0 +1,100 @@
+---
+title: Stock
+description: Stock per warehouse, reading sub units, goods receipts, posting or voiding vouchers, and fixing negative stock.
+sidebar_position: 10
+---
+
+The **Stock** screen (menu **Lenxy SMP › Stock**) answers two questions: how much of each item is left in each warehouse,
+and which vouchers changed that number. The main user is the warehouse keeper; managers and accountants use it to cross-check.
+
+## Stock levels
+
+<Shot id="spa-kho-list" />
+
+The four tiles at the top are the numbers to know before reading the table:
+
+- **Items tracked** and **Items out of stock**.
+- **Items below zero**, with the total number of units short. Red when any item is negative, green when none.
+- **Stock value**. While some items have no purchase price, the tile says **Not calculable yet** with the number of items
+  missing a price, instead of printing a wrong figure.
+
+The table puts **Left** first, with the state as text and icon: **Below zero** (red), **Out of stock** (orange),
+**Normal** (green). Filter by warehouse with the warehouse picker, search by name or code, or tick **Below zero only**.
+
+### Reading units
+
+Stock is always counted in the product's **base unit**. If the product has a sub unit, the figure in brackets is the same
+amount in the smaller unit: `−8 chai (−800 ml)` means 8 bottles short, i.e. 800 ml at 1 bottle = 100 ml. Units and ratios
+are set in [Products](./san-pham.mdx).
+
+**Opening** is the stock at the time the data was migrated. **Purchase price** comes from the latest posted goods receipt
+that has a price; when there is none it reads “no price” and **Value** stays empty.
+
+## When stock changes
+
+Stock cannot be edited by hand. It only changes through stock entries:
+
+- Posted **goods receipts** (created on this screen).
+- **Session deductions** in [Treatment cards](./the-lieu-trinh.mdx): consumables are reduced by the service's
+  [consumable norm](./dich-vu.mdx).
+- Data migrated from the old system (opening stock and old vouchers).
+
+A **draft** voucher does not change stock; only a **posted** one does. Voiding a posted voucher writes a reversing entry
+and keeps the original, so there is always a trail.
+
+## Create a goods receipt
+
+1. Click **New goods receipt**. The receipt panel opens above the stock table.
+2. Pick the receiving **Warehouse**, and fill in **Supplier** and **Note** if any.
+3. The lines are pre-filled with every item below zero and the quantity needed to bring it back to zero (red “needs … to
+   get back to zero”). Change **Quantity** to what was actually received, and enter the **Purchase price (VND)** per unit.
+4. Remove lines you are not receiving with the trash icon. Add other items with **Add line › Choose an item**.
+5. Click **Save and post** to update stock right away, or **Save as draft** if you are not sure of the figures yet.
+
+<Shot id="spa-kho-receipt" />
+
+The **Unit** box defaults to the base unit. If you receive in the sub unit (for example `ml`), type that unit in the box:
+the system converts it to the base unit using the product's ratio.
+
+## Recent vouchers
+
+Below the stock table is the **Recent vouchers** list: voucher code, type (**Receipt**, **Issue**, **Stock count**), date
+and status.
+
+| Status | Meaning | What you can do |
+|---|---|---|
+| **Draft** (orange, with a warning icon) | Saved but stock not changed yet. Unfinished work. | **Post** or **Void** |
+| **Posted** (green) | Stock has been updated. | **Void** (writes a reversing entry) |
+| **Voided** | No longer has any effect. | — |
+
+This screen can only create goods receipts for now. Issue vouchers and stock counts appear in the list when they were
+created elsewhere (for example in migrated data).
+
+## Fixing negative stock
+
+Negative stock means more goods left than were received in the system: usually goods arrived and nobody created a receipt
+(the old system had no receipts, so many items were already negative when migrated). This is **inconsistent data**, not
+goods that are physically below zero, which is why the screen shows it in red.
+
+1. Count what you actually have of the negative items.
+2. Click **New goods receipt**: every negative item is already there with the quantity needed to get back to zero.
+3. Change each quantity to *quantity needed + quantity actually on the shelf*, and enter the purchase price if known.
+4. Click **Save and post**. **Items below zero** drops accordingly, and once every item has a purchase price, **Stock value**
+   becomes calculable.
+
+:::warning
+Do not post a receipt just “to make the numbers zero” before counting: the system will read zero but still disagree with
+the shelf. If unsure, **Save as draft** and post after counting.
+:::
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View stock and stock entries | `stock.list`, `stock.move.view` | Admin, Manager, Consultant, Technician, Accountant |
+| Create vouchers | `stock.doc.create` | Admin, Manager, Technician |
+| Post vouchers | `stock.doc.post` | Admin, Manager, Accountant |
+| Void vouchers | `stock.doc.void` | Admin only (sensitive) |
+
+The person who creates a voucher and the one who posts it can differ: a technician saves a draft when goods arrive, and an
+accountant or manager checks it and clicks **Post**.

@@ -1,0 +1,80 @@
+---
+title: Thu chi
+description: Lập phiếu thu, phiếu chi ngoài bán hàng, đọc dòng tiền của kỳ và lọc phiếu theo loại, hình thức thanh toán.
+sidebar_position: 11
+---
+
+Màn **Thu chi** (menu **Lenxy SMP › Thu chi**) ghi lại mọi phiếu làm tiền vào hoặc ra khỏi quỹ của phòng khám. Người dùng
+chính là kế toán và quản lý.
+
+Phiếu có hai nguồn:
+
+- **Tự sinh từ bán hàng**: mỗi lần thu tiền một đơn ở [Bán hàng (POS)](./ban-hang-pos.mdx) hay [Đơn hàng](./don-hang.mdx), hệ
+  thống tạo một phiếu thu loại **Bán hàng**. Không cần lập tay.
+- **Lập tay**: các khoản ngoài bán hàng, như lương, mặt bằng, vật tư, quảng cáo (phiếu chi) hoặc tiền tip, tiền thu khác
+  (phiếu thu).
+
+Mã phiếu thu bắt đầu bằng `PT-`, phiếu chi bằng `PC-`.
+
+## Đọc màn Thu chi
+
+<Shot id="spa-tc-tong-quan" />
+
+Mặc định màn hiện **tháng này** (từ ngày 1 đến hôm nay). Đổi kỳ bằng hai ô ngày hoặc các nút **Tháng này**, **Tháng trước**,
+**30 ngày qua**, **Năm nay**.
+
+Khung đầu tiên đọc dòng tiền thành một câu:
+
+> Đầu kỳ … + thu … − chi … = **số dư cuối kỳ**
+
+- **Đầu kỳ**: tổng thu trừ tổng chi của mọi phiếu *trước* ngày bắt đầu kỳ.
+- **Thu / chi**: tổng phiếu thu và phiếu chi *trong* kỳ.
+- **Số dư cuối kỳ**: con số cần nhớ, in to màu vàng kim. Chuyển **đỏ** nếu âm (chi nhiều hơn tiền đang có trong quỹ).
+
+Trong bảng, cột **Số tiền** có dấu và màu: **+ xanh** là phiếu thu, **− đỏ** là phiếu chi. Cột **Hình thức** cho biết tiền đi
+qua đâu (tiền mặt, chuyển khoản, thẻ, MoMo…).
+
+:::warning Kỳ này chưa có phiếu chi nào
+Khi kỳ đang xem không có phiếu chi, màn hiện khung cam cảnh báo: con số lợi nhuận chưa phản ánh chi phí thật. Báo cáo doanh
+thu khi đó cũng để trống ô **Lợi nhuận** ("Chưa tính được"). Nhập đủ chi phí của kỳ (mặt bằng, lương, vật tư, quảng cáo) trước
+khi tin vào bất kỳ con số lãi nào.
+:::
+
+## Lập phiếu chi (hoặc phiếu thu)
+
+<Shot id="spa-tc-phieu-moi" />
+
+1. Bấm **Lập phiếu chi** (hoặc **Lập phiếu thu**) ở góc phải. Form hiện ngay dưới khung dòng tiền.
+2. Nhập **Số tiền (VND)**, chỉ gõ số, phải lớn hơn 0.
+3. Chọn **Loại**. Danh sách chỉ gồm các loại đúng chiều: phiếu chi thấy loại chi, phiếu thu thấy loại thu.
+4. Chọn **Hình thức**: Tiền mặt, Chuyển khoản, Thẻ ATM, Visa / Master, MoMo, mPOS hoặc Khác. Chọn đúng hình thức thật, hạn chế
+   **Khác**, để đối soát được với ngân hàng.
+5. Ghi **Chi cho / thu từ** (ai nhận hoặc ai trả) và **Nội dung** (lý do), ví dụ "Tiền điện tháng 11".
+6. Kiểm **Ngày**: mặc định hôm nay; phiếu ghi bù cho ngày cũ thì sửa lại để phiếu rơi đúng kỳ.
+7. Bấm **Lưu phiếu**. Phiếu hiện trong bảng, câu dòng tiền tự tính lại. Bấm **Huỷ** hoặc dấu ✕ để đóng form không lưu.
+
+:::info Phiếu sai thì sao?
+Màn Thu chi không có nút sửa hay xoá phiếu. Phiếu thu bán hàng không bao giờ được xoá; nếu ghi nhầm, lập một phiếu đối ứng (chiều
+ngược lại, cùng số tiền) và ghi rõ lý do ở **Nội dung**. Quyền xoá phiếu thu/chi (`cash.delete`) là quyền nhạy cảm, chỉ Admin
+có sẵn, và mỗi lần dùng đều vào nhật ký.
+:::
+
+## Lọc và tìm phiếu
+
+- Ô **Chiều tiền**: **Cả thu và chi**, **Chỉ phiếu thu** hoặc **Chỉ phiếu chi**.
+- Bấm **Thêm bộ lọc** để lọc theo **loại thu chi**, **hình thức**, hoặc gõ vào ô **Tìm nội dung hoặc đối tác…**.
+- Bộ lọc che hết các dòng thì màn báo "Không có phiếu nào khớp bộ lọc"; bấm **Ẩn bộ lọc** để bỏ lọc.
+
+Câu dòng tiền luôn tính trên cả kỳ, không đổi theo bộ lọc. Muốn biết tiền theo từng phương thức thanh toán, xem phần 2 của
+[Báo cáo doanh thu](./bao-cao.mdx).
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem màn Thu chi | `cash.list` | Admin, Quản lý, Kế toán |
+| Lập phiếu thu / chi | `cash.create` | Admin, Quản lý, Kế toán |
+| Xoá phiếu | `cash.delete` (nhạy cảm) | chỉ Admin |
+| Chỉ xem thu chi hôm nay | `scope.cash.today_only` | bật cho nhóm nào thì nhóm đó chỉ thấy ngày hôm nay |
+
+Đổi quyền ở [Phân quyền](./phan-quyen.mdx).

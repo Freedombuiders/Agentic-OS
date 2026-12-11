@@ -1,0 +1,119 @@
+---
+title: Lịch hẹn
+description: Đặt lịch, gán KTV, nhận lịch khách tự đặt, đổi trạng thái khi khách tới và tạo đơn từ lịch hẹn.
+sidebar_position: 4
+---
+
+Màn **Lịch hẹn** (menu **Lenxy SMP › Lịch hẹn**) là nơi lễ tân xếp lịch cho khách và KTV xem hôm nay mình làm cho ai.
+Mỗi lịch gồm khách, ngày giờ, một hoặc nhiều dịch vụ và KTV phụ trách. Giờ kết thúc **không nhập tay**: hệ thống lấy giờ
+bắt đầu cộng tổng thời lượng các dịch vụ đã chọn.
+
+## Bốn cách xem lịch
+
+<Shot id="spa-lh-week" />
+
+- **Tuần** (mặc định) và **Tháng**: xem toàn bộ lịch trong khoảng đó. Bấm tiêu đề một ngày để mở dạng Ngày của ngày đó.
+- **Ngày**: lưới chia cột theo từng KTV, hợp để xếp lịch trong ngày.
+- **Dạng bảng**: danh sách có bộ lọc, hợp để tìm một lịch cụ thể.
+
+Cột trái luôn có lịch tháng nhỏ để nhảy nhanh tới ngày khác và danh sách lịch của ngày đang chọn. Nút **Hôm nay** đưa về
+ngày hiện tại; nút tải lại lấy lịch mới nhất (ví dụ khi đồng nghiệp vừa đặt lịch ở máy khác).
+
+### Dạng Ngày: mỗi KTV một cột
+
+<Shot id="spa-lh-day" />
+
+Lưới hiện giờ mở cửa đến giờ đóng cửa, mỗi ô 30 phút. Dưới tên KTV là mã nhân viên và số lịch trong ngày. Dải **Khách tự
+đặt, chưa ai nhận** ở trên cùng gom các lịch khách đặt online chưa có KTV; các lịch này chưa vào lưới cho tới khi được gán.
+
+:::info Bạn chỉ thấy lịch của mình?
+Nếu màn hiện dòng "Bạn chỉ thấy lịch của chính mình", tài khoản của bạn đang bị giới hạn phạm vi
+(`scope.appointment.own_only`, thường dành cho KTV). Nhờ quản lý mở rộng nếu cần xem lịch của người khác.
+:::
+
+## Đặt lịch hẹn mới
+
+<Shot id="spa-lh-create" />
+
+1. Bấm **Tạo lịch hẹn**, hoặc bấm thẳng vào **ô trống** trên lưới: panel mở với sẵn ngày, giờ và KTV của ô đó.
+2. **Khách hàng**: gõ ít nhất 2 ký tự tên hoặc số điện thoại rồi chọn khách trong danh sách. Khách chưa có hồ sơ thì bỏ
+   trống ô tìm và điền **Tên khách lẻ**, **Điện thoại khách lẻ**.
+3. Chọn **Ngày hẹn**, **Giờ hẹn** (bước 15 phút) và **Loại lịch** (Chăm sóc, Liệu trình, Điều trị, Mặc định).
+4. Tick một hoặc nhiều **Dịch vụ**. Dòng "Tổng … phút · kết thúc …" cho biết giờ xong.
+5. Chọn **KTV phụ trách** (bấm tên để bật/tắt, chọn được nhiều người).
+6. Tuỳ chọn: **Ghi chú**, bật **Nhắc khách bằng SMS**, chọn **Lặp lại** hằng ngày / hằng tuần / hằng tháng.
+7. Bấm **Lưu lịch hẹn**. Lịch mới ở trạng thái **Chưa xác nhận**.
+
+Bạn cũng mở được panel này từ hồ sơ khách (nút đặt lịch) hoặc từ nút **Tạo mới** trên thanh trên cùng; khi đó khách đã
+được chọn sẵn.
+
+:::warning Hai lỗi thường gặp khi lưu
+- **"KTV đã có lịch chồng giờ"**: một KTV không thể có hai lịch trùng giờ. Thông báo ghi mã lịch và giờ đang chiếm; đổi
+  giờ hoặc chọn KTV khác.
+- **Dịch vụ bị mờ, ghi "0 phút" màu đỏ**: dịch vụ chưa có thời lượng nên không đặt lịch được. Màn Lịch hẹn cũng hiện cảnh
+  báo vàng kèm nút **Sang màn Dịch vụ**; vào [Dịch vụ](./dich-vu.mdx) điền số phút rồi quay lại.
+:::
+
+**Lịch lặp** sinh sẵn 12 kỳ tới. Kỳ nào KTV đã bận đúng giờ đó thì bị bỏ qua, và thông báo cho biết bỏ qua mấy kỳ. Sửa
+một kỳ sau này chỉ đổi đúng kỳ đó.
+
+## Xử lý một lịch: xác nhận, khách đến, tạo đơn
+
+Bấm vào một lịch (trên lưới, trong danh sách ngày hoặc trong bảng) để mở panel sửa. Phần dưới cùng hiện trạng thái hiện
+tại và **chỉ các bước hợp lệ tiếp theo**.
+
+<Shot id="spa-lh-edit" />
+
+Quy trình thường ngày của lễ tân:
+
+1. Gọi khách xác nhận → bấm **Xác nhận**.
+2. Khách tới → bấm **Khách đã đến**. Quá giờ khách không tới → **Khách không đến**.
+3. Bấm **Tạo đơn hàng**: hệ thống lập đơn với các dịch vụ của lịch rồi báo mã đơn. Sau đó mở [Đơn hàng](./don-hang.mdx)
+   để thu tiền. Lịch đã có đơn sẽ ghi "Đơn …" cạnh trạng thái và không tạo đơn lần nữa.
+4. Đã gửi tin nhắc khách bằng tay → **Đã nhắc khách** để ghi nhận.
+
+Cần đổi giờ, dịch vụ hay KTV thì sửa ngay trong panel rồi bấm **Lưu lịch hẹn**.
+
+### Nhận lịch khách tự đặt
+
+Lịch khách đặt online có trạng thái **Đặt online** và chưa có KTV. Trong dải **Khách tự đặt, chưa ai nhận**, bấm **Gán
+KTV** → chọn KTV trong panel → bấm **Nhận lịch**. Lịch chuyển sang **Chưa xác nhận** và vào cột của KTV đó.
+
+## Trạng thái lịch hẹn
+
+Mỗi trạng thái có **biểu tượng, chữ và màu** riêng, nên vẫn đọc được khi in đen trắng. Trạng thái chưa chốt dùng viền
+nét đứt.
+
+| Trạng thái | Biểu tượng · màu | Nghĩa | Bước tiếp theo |
+|---|---|---|---|
+| **Đặt online** | quả địa cầu · vàng đậm | Khách tự đặt, chưa có KTV | Nhận lịch, Hủy |
+| **Chưa xác nhận** | đồng hồ · xám, nét đứt | Đã đặt, chưa gọi xác nhận | Xác nhận, Hủy |
+| **Xác nhận** | dấu tích · vàng kim | Khách đã xác nhận sẽ tới | Khách đã đến, Khách không đến, Hủy |
+| **Đã đến** | hình người · xanh lá | Khách đã tới spa | Tạo đơn hàng (nếu chưa có) |
+| **Không đến** | dấu X · cam, nét đứt | Khách không tới | (kết thúc) |
+| **Hủy** | biển cấm · đỏ, nét đứt | Lịch đã hủy | (kết thúc) |
+
+**Tạo đơn hàng** có ở mọi trạng thái trừ Hủy và Không đến.
+
+## Tìm lịch ở dạng bảng
+
+<Shot id="spa-lh-table" />
+
+Bảng liệt kê mã lịch, giờ và thời lượng, khách, dịch vụ, KTV, loại và trạng thái, mỗi trang 50 lịch. Ô tìm nhận mã lịch,
+tên hoặc số điện thoại. **Bộ lọc nâng cao** thêm khoảng ngày, KTV, trạng thái, loại lịch và **Chỉ lịch chưa gán KTV**
+(lịch chưa có KTV hiện chữ **Chưa gán** màu cam). Bảng trống vì bộ lọc thì bấm **Xóa bộ lọc**.
+
+:::tip
+Dùng **Chỉ lịch chưa gán KTV** đầu ngày để chắc không lịch nào bị bỏ sót.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem lịch | `appointment.list` / `.view` | Admin, Quản lý, Tư vấn, KTV, Marketing |
+| Tạo, sửa, đổi trạng thái, gán KTV, tạo đơn | `appointment.create` / `.edit` | Admin, Quản lý, Tư vấn |
+| Ghi nhận đã nhắc khách | `appointment.remind` | Admin, Quản lý, Tư vấn, Marketing |
+| Chỉ thấy lịch của mình | `scope.appointment.own_only` | gán riêng, thường cho KTV |
+
+Thiếu quyền thì máy chủ từ chối thao tác và báo lỗi. Quản trị viên chỉnh quyền theo nhóm người dùng ở màn [Phân quyền](./phan-quyen.mdx).

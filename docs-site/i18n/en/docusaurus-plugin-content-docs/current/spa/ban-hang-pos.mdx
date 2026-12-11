@@ -1,0 +1,108 @@
+---
+title: Point of sale (POS)
+description: Ring up services, products, treatment cards and prepaid cards at the counter; apply discounts, split payment across methods and put the rest on credit.
+sidebar_position: 5
+---
+
+The **Point of sale** screen (menu **Lenxy SMP › Point of sale**) is where the cashier creates orders and takes payment. The
+screen has two columns: on the left you pick the customer and items, on the right are the cart, the money and the payment.
+Every figure on this screen is computed with the exact formula the server uses to save the order, so what the customer sees
+always matches what goes into the books.
+
+<Shot id="spa-pos-catalog" />
+
+## Ring up an order from start to finish
+
+1. **Pick the customer.** Type a name or phone number in the search box and click the customer. For a walk-in with no profile,
+   type a name in **Walk-in name**. The order cannot be saved without one or the other.
+2. **Pick items.** Open **Services**, **Products**, **Treatment cards** or **Prepaid cards**, use **Search…** if the list is
+   long, and click an item to add it to the cart. Clicking the same item again adds one more.
+3. **Adjust the cart**: quantity, line discount, technician (see below).
+4. **Order discount, service charge, VAT** if any.
+5. **Payment**: pick the method and amount; you can split across several methods.
+6. Click the large button at the bottom of the right column. The order is saved and the screen opens the
+   [order detail](./don-hang.mdx), where you can print the invoice.
+
+Once a customer with a profile is selected, the customer box shows three facts to help you advise them: **Cards with sessions
+left**, **Outstanding debt** (orange if they owe money) and **Last visit**. Click **Change customer** to pick someone else.
+
+:::tip Open the POS with the customer already selected
+From a customer's profile, the sell button opens the POS with that customer selected. For a booking where the customer has
+arrived, use **Create order** on [Appointments](./lich-hen.mdx) instead of entering the services again.
+:::
+
+## Cart and discounts
+
+<Shot id="spa-pos-cart" />
+
+Each cart line has:
+
+- **Qty**: the − / + buttons, or type a number.
+- **Line discount**: an amount (VND) taken off that line only.
+- **Technician**: who performs the service. Pick the right person: **technician commission** is computed per line for the
+  person chosen here.
+- The bin icon: remove the line.
+
+The order discount, service charge and VAT live in the money block under the cart. Click **Add adjustment** to show the four
+boxes **Discount (đ)**, **Discount (%)**, **Service charge (%)**, **VAT (%)**. The calculation order is always the same:
+
+1. **Items** = sum of the lines (after line discounts).
+2. **Order discount** = the larger of Discount (đ) and Discount (%) × Items. If both are filled in, the larger one wins; they
+   are never added together.
+3. **Service charge** is computed on the amount after discount; **VAT** on (after discount + service charge).
+4. **Total** = after discount + service charge + VAT. Amounts are rounded to the nearest đồng.
+
+:::info Catalogue has no items?
+If a group is empty or fails to load, an **Item name** box, a **Unit price** box and an **Add a line by hand** button appear
+under the message, so you can still sell.
+:::
+
+## Selling treatment cards and prepaid cards, using sessions
+
+- **Treatment cards**: pick a package under **Treatment cards**. When the order is saved, the system issues the card to the
+  customer with the package's sessions. A card always belongs to a customer, so an order with a treatment card **must have a
+  customer with a profile** (a walk-in order will not save). Revenue is recognised when the card is sold, not spread across
+  sessions. See [Treatment cards](./the-lieu-trinh.mdx).
+- **Prepaid cards**: pick a face value under **Prepaid cards**. The customer's wallet balance is shown on the Treatment cards
+  screen; when the customer pays from it, choose the **Prepaid wallet** method.
+- **Using a session** on a card already bought is done on the Treatment cards screen. An order made only of session lines
+  totals 0đ and the save button becomes **Save session use**.
+
+## Payment: split across methods, short payment becomes credit
+
+<Shot id="spa-pos-pay" />
+
+- There is one **Cash** row by default. Click **Add a payment method** to add a row (for example part cash, part bank transfer).
+  There are 12 methods: Cash, Bank transfer, ATM card, Visa / Master, MoMo, mPOS, PayOn QR, Payoo, Payoo QR, Reward account,
+  Prepaid wallet, Other.
+- **Fill the rest** adds whatever is still missing to that row. The × removes a row.
+- **Prepaid wallet** requires picking one of the customer's prepaid cards (the list shows card code and balance). Walk-in orders
+  cannot be paid from a wallet.
+- **Cash handed over**: type the cash the customer gave you to see the **Change to give back**. Change is not added to the
+  amount paid.
+
+The save button's label tells you what will happen:
+
+| Button label | When | Order status after saving |
+|---|---|---|
+| **Charge …** | The full total has been collected | Paid |
+| **Save as credit …** | Part paid, or nothing paid yet | On credit (part paid) or Awaiting payment (nothing paid) |
+| **Save session use** | The cart only has session lines | Paid, 0đ |
+
+On a short payment the screen shows an orange line "Short by … — this order goes on credit". The shortfall becomes the
+customer's **debt**; collect it later on the [order detail](./don-hang.mdx#collect-the-remaining-debt).
+
+:::warning Never record more than the bill
+If the payment rows add up to more than the total, the screen shows a red "You are recording … more than the bill" and
+**will not save**. Record only what the spa actually keeps; use **Cash handed over** for change.
+:::
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| Create orders | `order.create` | Admin, Manager, Consultant |
+| Give discounts | `order.discount` | Admin, Manager, Consultant |
+| Record payments | `order.pay` | Admin, Manager, Consultant, Accountant |
+
+See also [Roles & permissions](./phan-quyen.mdx).

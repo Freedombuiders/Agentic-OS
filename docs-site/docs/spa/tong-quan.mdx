@@ -1,0 +1,74 @@
+---
+title: Tổng quan
+description: Màn đầu tiên của Lenxy SMP — việc cần xử lý, tiền thực thu, công nợ và các biểu đồ chính của kỳ.
+sidebar_position: 2
+---
+
+Màn **Tổng quan** (menu **Lenxy SMP › Tổng quan**) cho quản lý và chủ spa nhìn toàn cảnh trên một màn: việc gì đang treo,
+kỳ này thu được bao nhiêu, ai còn nợ, dịch vụ nào bán chạy. Mọi con số tính theo **kỳ** đang chọn ở đầu màn.
+
+<Shot id="spa-tq-dashboard" />
+
+## Đọc màn trong 30 giây
+
+1. **Chọn kỳ.** Mặc định là từ ngày 1 tháng này tới hôm nay. Nhập **Từ ngày** / **Đến ngày** hoặc bấm nhanh **Tháng này**,
+   **Tháng trước**, **30 ngày qua**, **Năm nay**. Mọi ô bên dưới tính lại theo kỳ mới.
+2. **Xem dải Việc cần xử lý.** Mỗi chip là một việc đang treo. Bấm chip để đi thẳng tới màn xử lý, rê chuột lên để xem chi tiết.
+   Không có gì treo thì dải hiện “Hiện không có việc nào cần xử lý.”
+3. **Đọc sáu chỉ số chính** từ trái sang phải: tiền đã vào túi, lãi, tiền khách còn nợ, buổi dịch vụ còn phải làm cho khách,
+   số giao dịch, số khách có mua.
+4. **Xem biểu đồ** để biết xu hướng và chỗ cần chú ý.
+
+### Các chip “Việc cần xử lý”
+
+| Chip | Ý nghĩa | Bấm vào sẽ mở |
+|---|---|---|
+| **N đơn còn nợ tiền** (đỏ, kèm số tiền) | Có đơn chưa thu đủ tiền | Báo cáo doanh thu, phần công nợ |
+| **N mã đang âm kho** (đỏ) | Tồn kho của một số mã hàng xuống dưới 0, số liệu kho đang sai | Màn Kho để cân kho |
+| **Kỳ này chưa nhập chi phí nào** (đỏ) | Chưa có phiếu chi nào trong kỳ, nên chưa tính được lợi nhuận | Màn Thu chi để nhập chi phí |
+| **N phiếu kho còn ở trạng thái nháp** (cam) | Phiếu nhập/xuất kho đã tạo nhưng chưa ghi sổ | Màn Kho để ghi sổ |
+
+Chip **đỏ** là việc dính tới tiền hoặc số liệu sai, nên làm trước. Chip **cam** là việc nên làm nhưng chưa gấp.
+
+### Sáu chỉ số chính
+
+| Chỉ số | Cách hiểu |
+|---|---|
+| **Tiền thực thu** | Tiền thật đã nhận trong kỳ (đơn hàng và thẻ liệu trình), không tính phần khách còn nợ. |
+| **Lợi nhuận** | Thu trừ chi trong kỳ. Hiện **Chưa tính được** khi kỳ này chưa có phiếu chi. Số âm hiện màu đỏ. |
+| **Công nợ đang mở** | Tổng tiền khách còn nợ, kèm số đơn đang nợ. |
+| **Dịch vụ còn phải cung cấp** | Giá trị các buổi trên thẻ liệu trình khách đã trả tiền nhưng chưa dùng — spa còn “nợ” khách số buổi này. |
+| **Số giao dịch** | Số đơn hàng và thẻ bán ra trong kỳ. |
+| **Khách có mua** | Số khách có phát sinh mua trong kỳ, kèm số hồ sơ khách mới. |
+
+## Các biểu đồ
+
+- **Xu hướng 12 tháng**: cột là doanh số, đường là tiền thực thu từng tháng. Cột cao mà đường thấp nghĩa là bán được nhưng chưa thu đủ.
+- **Công nợ theo tuổi nợ**: chia công nợ theo số ngày từ lúc lên đơn (0–30, 31–60, 61–90, >90 ngày). Nợ càng lâu càng khó đòi.
+  Bên dưới là ba khách nợ nhiều nhất.
+- **Theo phương thức thanh toán**: tiền thu chia theo tiền mặt, chuyển khoản, thẻ, ví…
+
+<Shot id="spa-tq-charts" />
+
+Kéo xuống dưới là các bảng xếp hạng và cơ cấu:
+
+- **Dịch vụ doanh thu cao**, **Sản phẩm bán chạy**: năm mục đứng đầu, kèm số lượt bán.
+- **Doanh số theo nhân viên**: doanh số và hoa hồng của từng người.
+- **Khách chi nhiều nhất** trong kỳ.
+- **Cơ cấu tiền thu** (đơn hàng so với thẻ liệu trình, kèm tiền tip nếu có), **Thu / chi trong kỳ**, **Thanh toán thẻ**
+  (đã thu và còn nợ trên thẻ), **Buổi trên thẻ liệu trình** (đã dùng bao nhiêu buổi, còn nợ khách bao nhiêu buổi).
+- **Sale & Marketing**: chi quảng cáo, ROAS, chi phí cho mỗi khách mới, tương tác bài đăng, khách mới và doanh thu theo nguồn.
+  Số quảng cáo và bài đăng lấy từ phần Marketing của AIOS; chưa nối tài khoản quảng cáo thì các ô này để trống kèm lời nhắc.
+
+:::tip
+Cuối ngày, quản lý chỉ cần mở Tổng quan, bấm **Tháng này** và xử lý hết các chip đỏ. Đó là danh sách việc tồn đọng có tiền
+đang chờ.
+:::
+
+## Quyền cần có
+
+- Mở màn: quyền `dashboard.view` (mọi nhóm mặc định đều có).
+- Mỗi ô số liệu cần quyền báo cáo tương ứng: tiền thu, lợi nhuận, xu hướng cần `report.revenue`; công nợ cần `report.debt`;
+  dịch vụ/sản phẩm cần `report.service` / `report.product`; doanh số nhân viên cần `report.commission`; khách chi nhiều nhất và
+  Sale & Marketing cần `report.customer`; thẻ cần `report.card`.
+- Thiếu quyền nào thì ô đó tự ẩn hoặc hiện “—”, phần còn lại vẫn dùng bình thường. Ví dụ KTV thường không thấy số tiền.

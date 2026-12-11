@@ -1,0 +1,141 @@
+---
+title: Khách hàng
+description: Tìm khách, thêm khách mới, xem nhanh và đọc hồ sơ 360 — công nợ, thẻ liệu trình, lịch hẹn, hồ sơ y tế.
+sidebar_position: 3
+---
+
+Mọi đơn hàng, thẻ liệu trình và lịch hẹn đều gắn vào một hồ sơ khách. Màn **Khách hàng** (menu **Lenxy SMP › Khách hàng**)
+là nơi lễ tân và tư vấn viên tìm khách, thêm khách mới và xem nhanh mỗi người đang cần gì: thu nợ, mời quay lại hay chưa có
+việc gì.
+
+## Danh sách khách
+
+<Shot id="spa-kh-list" />
+
+Cột đầu tiên không phải tên khách mà là **Việc cần làm**: mở màn ra là biết hôm nay cần gọi ai.
+
+| Việc cần làm | Khi nào | Nên làm gì |
+|---|---|---|
+| **Thu nợ** (cam, biểu tượng ví) | Khách còn nợ tiền trên ít nhất một đơn. Dòng phụ ghi “Còn nợ …” | Nhắc khách thanh toán ở lần tới hoặc gọi hỏi |
+| **Mời quay lại** (vàng kim, biểu tượng lịch) | Khách không đến từ 90 ngày trở lên. Khách chưa mua lần nào thì tính từ ngày tạo hồ sơ | Gọi hoặc nhắn mời khách quay lại |
+| **Chưa tới hạn** (xám, dấu tích) | Không nợ và mới đến gần đây | Không cần làm gì |
+
+Nợ luôn được ưu tiên: khách vừa nợ vừa lâu không đến thì hiện **Thu nợ**. Ngoài chữ còn có biểu tượng riêng, nên không cần
+phân biệt màu vẫn đọc được.
+
+Các cột còn lại: **Còn nợ** (màu cam nếu có nợ, “—” nếu không), **Gặp gần nhất** (ngày và số ngày trước; “Chưa lần nào” nếu
+khách chưa đến), **Tổng chi tiêu**, **Thẻ đang chạy** (số thẻ liệu trình còn hiệu lực). Dưới tên là mã khách (dạng `KH-00035`),
+số điện thoại và nhóm khách.
+
+### Phân khúc dựng sẵn
+
+Hàng tab trên bảng là các bộ lọc hay dùng, mỗi tab có số khách:
+
+- **Tất cả**
+- **Còn công nợ**: khách đang nợ tiền.
+- **Chưa quay lại > 90 ngày**: danh sách để gọi mời quay lại.
+- **Đang có thẻ**: khách còn thẻ liệu trình đang chạy, nên đặt lịch buổi kế tiếp.
+- **Khách mới 30 ngày**: hồ sơ tạo trong 30 ngày qua.
+
+### Tìm một khách
+
+1. Gõ vào ô **Tìm tên, số điện thoại hoặc mã…**: tên (một phần cũng được), số điện thoại hoặc mã khách. Bảng lọc ngay khi gõ.
+2. Thu hẹp thêm bằng **Nhóm khách**, **Nguồn khách**, **NV phụ trách** nếu cần. Các bộ lọc cộng dồn với tab phân khúc đang chọn.
+3. Không thấy ai thì màn ghi rõ bộ lọc nào đang chặn. Bấm **Xoá bộ lọc** để về danh sách đầy đủ.
+4. Bấm **tên khách** để mở hồ sơ, hoặc bấm chỗ khác trên dòng để mở ô **Xem nhanh**.
+
+:::tip
+Ô tìm ở đầu mọi màn spa (phím <kbd>⌘</kbd> + <kbd>K</kbd>) cũng tìm được khách theo tên hoặc số điện thoại, không cần mở
+màn Khách hàng trước.
+:::
+
+Bảng hiện 20 khách một trang; dùng **Trang trước** / **Trang sau** ở cuối bảng.
+
+## Xem nhanh
+
+<Shot id="spa-kh-preview" />
+
+Bấm vào một dòng (không phải tên) thì ô **Xem nhanh** mở ở bên phải, danh sách vẫn giữ nguyên phía sau. Hợp khi khách gọi
+tới hoặc đứng ở quầy và bạn cần biết ngay: khách còn nợ không, còn mấy buổi trên thẻ, có lịch hẹn nào chưa.
+
+- **Gọi** mở ứng dụng gọi điện với số của khách. **Đặt lịch** mở màn Lịch hẹn với form tạo lịch đã điền sẵn khách.
+  **Bán hàng** mở POS đã chọn sẵn khách.
+- **Việc tiếp theo** gợi ý việc nên làm, suy từ số liệu thật: thu nợ trước buổi tới, lịch hẹn sắp tới, thẻ còn buổi cần đặt lịch,
+  hoặc mời quay lại khi khách vắng lâu.
+- Bên dưới là thẻ liệu trình đang chạy và lịch hẹn sắp tới, mỗi khối có nút **+ Bán thẻ** / **+ Đặt lịch**.
+- Bấm **Mở hồ sơ đầy đủ** để sang hồ sơ khách.
+
+## Thêm khách mới
+
+<Shot id="spa-kh-form" />
+
+1. Bấm **Thêm khách** ở góc phải màn Khách hàng (hoặc **Tạo mới › Khách mới** ở thanh trên cùng của mọi màn spa).
+2. Nhập **Họ tên** và **Số điện thoại**. Chỉ hai ô này bắt buộc.
+3. Muốn điền thêm thì bấm mở các nhóm: **Thông tin liên hệ** (email, giới tính, ngày sinh, nghề nghiệp, Facebook),
+   **Phân loại** (nhóm khách, nguồn khách, NV phụ trách, mã giới thiệu), **Địa chỉ**, **Ghi chú**. Để trống cũng được, điền sau.
+4. Bấm **Lưu khách hàng**. Lưu xong, hồ sơ của khách mở ngay.
+
+### Kiểm tra số điện thoại
+
+- Số phải đúng dạng số Việt Nam: 10 số, bắt đầu bằng 0. Gõ kiểu `+84…`, có dấu cách hay dấu chấm đều được, hệ thống tự chuẩn hoá.
+  Sai dạng thì hiện “Số điện thoại chưa đúng (10 số, bắt đầu bằng 0).” ngay dưới ô.
+- **Mỗi số chỉ thuộc một khách.** Khi bạn gõ xong một số hợp lệ, hệ thống tự kiểm tra; nếu số đã có, ô báo “Số này đã thuộc về
+  [tên khách] ([mã])” kèm nút **Mở hồ sơ đó**. Không lưu được khách thứ hai trùng số.
+
+:::warning
+Gặp báo trùng số thì gần như chắc chắn khách đã có hồ sơ. Bấm **Mở hồ sơ đó** và dùng hồ sơ cũ, đừng tạo hồ sơ mới với số
+khác chỉ để lưu được: lịch sử mua, thẻ và công nợ sẽ bị chia ra hai nơi.
+:::
+
+## Hồ sơ khách hàng
+
+<Shot id="spa-kh-detail" />
+
+Hồ sơ chia ba cột:
+
+- **Trái — khách là ai**: tên, mã, số điện thoại, nhóm và nhãn; nút **Gọi** / **Đặt lịch** / **Bán hàng**; khối **Về khách hàng**
+  (ngày sinh, giới tính, email, nghề nghiệp, địa chỉ, nguồn, người giới thiệu, nhân viên phụ trách, khách từ ngày nào).
+  Sắp tới sinh nhật (trong 14 ngày) thì có dòng nhắc màu vàng kim bên cạnh ngày sinh.
+- **Giữa — số chính và lịch sử**: **Tổng chi tiêu** (kèm số đơn, giá trị trung bình, ngày đến lần đầu), **Công nợ** (cam khi
+  còn nợ), **Lượt đến** (kèm ngày gần nhất), **Số dư trả trước**. Dưới là ba tab.
+- **Phải — việc tiếp theo**: khối **Việc tiếp theo**, **Thẻ liệu trình** đang chạy (thanh tiến độ số buổi đã dùng, ngày hết hạn;
+  bấm vào để mở thẻ) và **Lịch hẹn sắp tới**.
+
+### Ba tab
+
+- **Hành trình**: mọi việc đã xảy ra với khách theo thời gian — đơn hàng, thanh toán, buổi điều trị, lịch hẹn, ảnh, ghi chú —
+  kèm nhân viên và số tiền. Bấm **Xem thêm** để tải các mục cũ hơn.
+- **Hồ sơ y tế**: tiền sử bệnh lý, thai kỳ / dị ứng thuốc, nhu cầu hiện tại, triệu chứng, hướng và mục tiêu tư vấn.
+- **Ghi chú**: điều cả nhà nên biết về khách. Sửa xong bấm **Lưu ghi chú**.
+
+### Kiểm tra lịch sử, thẻ và công nợ của một khách
+
+1. Tìm khách ở danh sách và bấm vào tên.
+2. Xem **Công nợ** ở cột giữa. Khác 0 thì khối **Việc tiếp theo** ghi số cần thu trước buổi tới.
+3. Xem **Thẻ liệu trình** ở cột phải: còn bao nhiêu buổi, hết hạn khi nào. Bấm vào thẻ để xem chi tiết từng buổi.
+4. Mở tab **Hành trình** để xem từng đơn, từng lần thu tiền và từng buổi đã làm.
+
+### Hồ sơ y tế và cảnh báo dị ứng
+
+<Shot id="spa-kh-medical" />
+
+Người có quyền sửa hồ sơ y tế (mặc định KTV, Quản lý, Admin) ghi lại những gì buổi tư vấn ghi nhận rồi bấm **Lưu hồ sơ y tế**. Ô **Thai kỳ / dị ứng thuốc** đặc biệt:
+đã điền thì hồ sơ luôn hiện dải cảnh báo đỏ **Dị ứng: …** ở cột trái, để ai mở hồ sơ cũng thấy trước khi làm dịch vụ.
+
+### Sửa hồ sơ
+
+Bấm **Sửa hồ sơ** ở góc phải trên. Form giống form thêm khách, đã điền sẵn thông tin; đổi số điện thoại cũng được kiểm tra trùng
+như khi tạo mới.
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem danh sách, xem nhanh, mở hồ sơ | `customer.list`, `customer.view` | Mọi nhóm |
+| Thêm khách, sửa hồ sơ, sửa ghi chú | `customer.create`, `customer.edit` | Admin, Quản lý, Tư vấn viên |
+| Xem hồ sơ y tế (và dải cảnh báo dị ứng) | `customer.medical.view` | Admin, Quản lý, Tư vấn viên, KTV |
+| Sửa hồ sơ y tế | `customer.medical.edit` | Admin, Quản lý, KTV |
+
+- Không có quyền xem hồ sơ y tế thì tab ghi “Bạn không có quyền xem hồ sơ y tế.” và dải dị ứng không hiện.
+- Một số nhóm có thể bị **ẩn số điện thoại** hoặc **ẩn số tiền chi tiêu** của khách; khi đó các ô này để trống dù vẫn mở được hồ sơ.
+  Cần xem thì nhờ quản lý kiểm lại nhóm quyền.

@@ -1,0 +1,60 @@
+[
+ {
+  "id": "spa-chung-khung",
+  "route": "/spa",
+  "title": {
+   "vi": "Khung giao diện Lenxy SMP",
+   "en": "Lenxy SMP app frame"
+  },
+  "annotations": [
+   {
+    "target": {
+     "vi": "nav :text-is(\"Tổng quan\")",
+     "en": "nav :text-is(\"Overview\")"
+    },
+    "label": {
+     "vi": "Menu Lenxy SMP: mỗi mục là một màn nghiệp vụ",
+     "en": "Lenxy SMP menu: one entry per business screen"
+    },
+    "pad": 8
+   },
+   {
+    "target": {
+     "vi": "button:has-text(\"Tìm khách, trang\")",
+     "en": "button:has-text(\"Find customers, pages\")"
+    },
+    "label": {
+     "vi": "Tìm nhanh khách hàng hoặc trang (⌘K)",
+     "en": "Quick search for customers or pages (⌘K)"
+    }
+   },
+   {
+    "target": {
+     "vi": "role=button[name=\"Tạo mới\"]",
+     "en": "role=button[name=\"Create\"]"
+    },
+    "label": {
+     "vi": "Tạo nhanh: khách, lịch hẹn, đơn…",
+     "en": "Quick create: customer, appointment, order…"
+    }
+   },
+   {
+    "target": "text=VI >> xpath=ancestor::*[contains(., 'EN')][1]",
+    "label": {
+     "vi": "Đổi ngôn ngữ giao diện Anh / Việt",
+     "en": "Switch UI language English / Vietnamese"
+    }
+   },
+   {
+    "target": {
+     "vi": "text=Việc cần xử lý:",
+     "en": "text=Needs handling"
+    },
+    "label": {
+     "vi": "Việc cần xử lý: bấm để đi thẳng tới chỗ cần sửa",
+     "en": "To-do chips: click to jump straight to the issue"
+    }
+   }
+  ]
+ }
+]

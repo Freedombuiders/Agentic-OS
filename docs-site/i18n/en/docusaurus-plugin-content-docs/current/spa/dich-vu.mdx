@@ -1,0 +1,89 @@
+---
+title: Services
+description: The service catalogue — duration, price, staff commission and consumables per session.
+sidebar_position: 8
+---
+
+Services drive appointments, orders and commission: appointments use the **duration** to compute the end time, POS uses the
+**price**, technician and consultant commission follows the **commission** set on each service, and stock is reduced by the
+**consumable norm**. The **Services** screen (menu **Lenxy SMP › Services**) manages all four. Main users: managers and
+the spa owner.
+
+## Service list
+
+<Shot id="spa-dv-list" />
+
+The first column is **Duration** and can be edited right in the row, because it is the first job to do: data carried over
+from the old system left every service at 0 minutes.
+
+- The warning strip at the top counts services **without a real duration** and **without a category**, across the whole
+  catalogue, not just the current page. Once everything is filled in it turns into a green check.
+- The red **Placeholder** badge next to the duration means the value came from the old system and is not real yet.
+  Appointments cannot compute an end time for these services.
+- Services with no category show orange text in the **Category** column.
+- Any column where every row has the same value (promo price, status, online booking…) hides itself, with a note under the
+  table.
+
+### Fill in durations for many services at once
+
+1. Click **Only missing duration** to keep only the rows to fix.
+2. Type the minutes into the **Duration** box of each row.
+3. Click **Save N durations** on the right (N is the number of edited rows). To drop everything, click **Discard edits**.
+
+Rows that fail to save are reported separately; the others are still saved.
+
+## Add or edit a service
+
+1. Click **New service**, or the pencil icon at the end of a row to edit.
+2. Fill in the four fields that define the service: **Name**, **Category**, **Price** and **Duration (min)**. The duration
+   must be above 0: a 0-minute service cannot be saved.
+3. Add photos if you have them. The first photo is the cover shown in lists and at the counter.
+4. Open **More details** when needed: promo price, sort order, legacy code, status (**Selling** / **Blocked**), description
+   and the **Online booking** switch.
+5. Set the **Staff commission** and **Consumables per session** (see below).
+6. Click **Save**. The service, its commission and its norm are saved together.
+
+<Shot id="spa-dv-form" />
+
+:::tip
+To stop selling a service, set its status to **Blocked** instead of deleting it: old orders and cards keep pointing to it.
+:::
+
+## Staff commission
+
+<Shot id="spa-dv-commission" />
+
+Commission is set for four roles: **Accountant**, **Technician**, **Marketing**, **Consultant**. Pick one of two modes:
+
+- **Flat tour fee**: each role gets a fixed amount per sale (multiplied by the quantity on the order line).
+- **Percent of revenue**: each role gets a percentage. The matching amount for the current price shows under each box.
+
+Commission is always computed on the **order line amount after discount**, not on the order total. The bottom row shows the
+total commission and what the clinic keeps; if the total exceeds the service price a red warning appears. Blank or 0 means
+that role earns no commission.
+
+Commission is generated when an order is first paid (or put on credit). Changing rates here only affects later orders; it
+does not rewrite orders already paid.
+
+## Consumables per session
+
+The norm is the amount of consumables used up by one session of the service, for example 1 serum vial and 5 ml of shampoo.
+Each time a session of this service is [deducted](./the-lieu-trinh.mdx), stock is reduced by exactly these amounts.
+
+1. In the **Consumables per session** block, click **Add consumable**.
+2. Pick the item, enter the **Quantity** and the **Unit**.
+3. Remove a line with the trash icon. Click **Save**.
+
+:::info
+Only products of type **Consumable** are listed. If the list is empty, go to [Products](./san-pham.mdx) and create a product
+or change its type to Consumable first.
+:::
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View services | `service.list`, `service.view` | Every group |
+| Add, edit services | `service.create`, `service.edit` | Admin, Manager |
+| Edit commission | `service.commission.edit` | Admin, Manager |
+| Edit consumable norms | `service.consumable.edit` | Admin, Manager, Technician |

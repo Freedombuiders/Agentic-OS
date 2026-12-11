@@ -1,0 +1,92 @@
+---
+title: Team
+description: The staff list, adding a staff member, assigning job titles and letting staff sign in with Google.
+sidebar_position: 13
+---
+
+The **Team** screen (menu **Lenxy SMP › Team**) lists everyone who logs in and everyone customers can book. It is used mainly by the
+manager and the owner.
+
+Each person should have **their own account**. When the whole clinic shares a few logins, the audit log cannot tell who took money,
+deducted a session or issued a refund.
+
+## Reading the list
+
+<Shot id="spa-nv-danh-sach" />
+
+The **Which job titles have someone** box counts real staff per job title:
+
+- ● grey border, "*n* people": the title is filled.
+- ○ **orange** border, "Nobody yet": the title is empty. The orange line below warns that someone else is doing that work and the
+  audit log cannot tell who. Once every title has a person, the line turns green.
+
+The table has six columns: **Staff** (name, `NV-…` code, nickname), **Contact**, **Job title**, **Branch / joined**, **Status** and a
+**Profile** button. **Status** packs several facts, each with text and an icon, not only colour:
+
+| Shown | Meaning |
+|---|---|
+| ✓ **Working** (green) / ✕ **Blocked** (red) | Account status. A blocked person can no longer sign in |
+| On/Off **can log in** | Whether they can enter the system |
+| On/Off **bookable** | Whether they appear in the staff picker when booking |
+| **G ✓ Google linked: …** | They have signed in with Google at least once. Comes with an **Unlink** button |
+| **G – Google not linked yet** | Allowed to log in but has never signed in with Google |
+| ⚠ **no password set** (orange) | Allowed to log in, but has neither a password nor a Google link |
+
+Filter with **Search…**, the job-title chips (click the selected chip again to clear it) and the **Working / Blocked** box. When
+nobody matches, the screen names the active filters and offers **Clear filters**.
+
+## Adding a staff member
+
+<Shot id="spa-nv-form" />
+
+1. Click **Add staff**. The **New staff** panel opens on the right.
+2. Fill the five required fields (marked `*`): **Full name**, **Phone**, **Email**, **Job title**, **Password**. Everything else
+   (date of birth, ID number, address, hourly or shift rate…) can wait.
+3. In **Email**, enter the exact Gmail / Google address this person will sign in with.
+4. Under **Work**: set **Account status** (default **Working**), keep or clear **Customers can book this person** (clear it for the
+   accountant, marketing…) and **Can log in**.
+5. **Job title**: pick at least one chip. The job title is the permission group and decides what the person may do. One person can
+   hold several, for example consultant and technician.
+6. **Password**: at least 6 characters. It is stored hashed and never shown again.
+7. Click **Create staff**. If a field is wrong (for example a duplicate phone or email), the error shows in red under that field.
+
+**Editing**: click **Profile** at the end of the row, change what you need, then **Save changes**. Leave the password empty to keep
+the current one.
+
+**Someone leaves**: set **Account status** to **Blocked** instead of deleting, so past orders, sessions and commissions stay linked
+to the right person. A blocked person, or one with **Can log in** turned off, is signed out on their next action.
+
+## Letting staff sign in with Google
+
+Staff sign in with their own Google account and need no separate password.
+
+1. In the profile: **Email** matches their Google email (case does not matter), status **Working**, **Can log in** on, and at least
+   one job title.
+2. The staff member opens the AIOS sign-in page, clicks **Sign in with Google** and picks that account.
+3. On the first successful sign-in the system links staff ↔ Google account; the Team screen shows **Google linked**.
+
+Rules to know:
+
+- The Google email must be verified by Google and belong to someone on the staff list. Strangers cannot create an account; the
+  sign-in page says they are not on the staff list.
+- After the first sign-in the system follows the link, not the email. Changing the email in the profile does **not** move the
+  session to someone else.
+- Staff signed in with Google can only use Lenxy SMP; other parts of AIOS send them back to `/spa`.
+- Switching Google accounts (lost phone, new Gmail): the manager clicks **Unlink** on that person's row and confirms. They are
+  signed out at once and link again by signing in with the new account.
+
+:::info One-time setup
+The **Sign in with Google** button only appears after the owner has created an OAuth client in Google Cloud and added it to the
+`.env` file on the machine running AIOS. Technical steps are in `docs/lenxy-smp/09-google-login.md` in the source code.
+:::
+
+## Permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| See the list, open a profile | `staff.list` / `staff.view` | every staff group |
+| Add staff | `staff.create` | Admin, Manager |
+| Edit, block, unlink Google | `staff.edit` | Admin, Manager |
+| Change what a group may do | `role.grant` | Admin only |
+
+The job title decides the permissions; to change what a group can do, see [Permissions](./phan-quyen.mdx).
