@@ -9,8 +9,9 @@ const config: Config = {
   tagline: 'Hướng dẫn sử dụng Lenxy SMP và Founder Agentic OS',
   favicon: 'img/favicon.ico',
   future: {v4: true},
-  url: 'http://localhost',
-  baseUrl: '/',
+  // Deploy dưới đường dẫn con (vd lenxy.ainexus.vn/docs/): DOCS_URL=https://lenxy.ainexus.vn DOCS_BASE_URL=/docs/ npm run build
+  url: process.env.DOCS_URL ?? 'http://localhost',
+  baseUrl: process.env.DOCS_BASE_URL ?? '/',
   onBrokenLinks: 'throw',
   markdown: {hooks: {onBrokenMarkdownLinks: 'warn'}},
   i18n: {
