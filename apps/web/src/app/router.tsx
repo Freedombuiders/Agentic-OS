@@ -9,6 +9,7 @@ import { SkillsPage } from '@/features/skills/skills-page'
 import { RunSkillPage } from '@/features/skills/run-skill-page'
 import { ThumbnailsPage } from '@/features/thumbnails/thumbnails-page'
 import { MissionControlPage } from '@/features/mission-control/mission-control-page'
+import { DailyOpsPage } from '@/features/daily-ops/daily-ops-page'
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { SalesPage } from '@/features/commerce/sales-page' // [BW]
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
       { path: 'structure', element: <Tabs><HubPage /></Tabs> },
       { path: 'today', element: <Tabs><TodayPage /></Tabs> },
       { path: 'mission-control', element: <Tabs><MissionControlPage /></Tabs> },
+      { path: 'daily-ops', element: <DailyOpsPage /> },
       { path: 'routines', element: <Tabs><RoutinesPage /></Tabs> },
       { path: 'templates', element: <Navigate to="/structure?tab=templates" replace /> },
       { path: 'templates/:id', element: <TemplateRedirect /> },

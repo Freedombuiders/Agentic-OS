@@ -9,6 +9,7 @@ import {
   Brain,
   Calculator,
   CalendarClock,
+  ClipboardCheck,
   Clapperboard,
   Fingerprint,
   Film,
@@ -83,6 +84,7 @@ export const NAV: NavGroup[] = [
         ],
       },
       { title: 'Approvals', titleKey: 'nav.approvals', to: '/approvals', icon: ShieldCheck, badge: 'approvals' },
+      { title: 'Daily Ops', titleKey: 'nav.dailyOps', to: '/daily-ops', icon: ClipboardCheck, adminOnly: true },
     ],
   },
   {

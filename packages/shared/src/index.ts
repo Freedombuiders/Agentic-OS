@@ -92,3 +92,4 @@ export * from './brain-records.js';
 export * from './commerce.js';
 export * from './bluewind.js';
 export * from './assistant.js';
+export * from './daily-ops.js';

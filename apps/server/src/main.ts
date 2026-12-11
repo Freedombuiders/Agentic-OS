@@ -30,6 +30,7 @@ const { keToanFeature } = await import('./ke-toan/feature.js');
 const { commerceFeature } = await import('./commerce/channels.js'); // [BW]
 const { zaloOaFeature } = await import('./zalo-oa/service.js'); // [BW]
 const { bluewindFeature } = await import('./bluewind/seed.js'); // [BW]
+const { dailyOpsFeature } = await import('./daily-ops/feature.js');
 type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4580;
@@ -61,6 +62,7 @@ features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
 features.push(commerceFeature); // [BW] đồng bộ đơn sàn 10 phút/lần
 features.push(zaloOaFeature); // [BW] Zalo OA: hỏi tin mới 20 giây/lần
 features.unshift(bluewindFeature); // [BW] chép tài liệu thương hiệu vào Kho trước khi Kho khởi động
+features.push(dailyOpsFeature); // bot Telegram check-in/check-out, nhắc việc, báo cáo quản lý
 for (const f of features) {
   try {
     await f.start(ctx);

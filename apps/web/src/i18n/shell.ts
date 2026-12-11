@@ -17,6 +17,7 @@ export const shellI18n = createI18n({
   // Nav items
   'nav.hub': { en: 'Hub', vi: 'Trung tâm' },
   'nav.missionControl': { en: 'Mission Control', vi: 'Điều hành' },
+  'nav.dailyOps': { en: 'Daily Ops', vi: 'Daily Ops' },
   'nav.connections': { en: 'Connections', vi: 'Kết nối' },
   'nav.connections.services': { en: 'Services', vi: 'Dịch vụ' },
   'nav.connections.social': { en: 'Social channels', vi: 'Kênh mạng xã hội' },

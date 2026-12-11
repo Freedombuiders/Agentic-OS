@@ -16,6 +16,7 @@ export const ADMIN_ONLY: AdminRule[] = [
   { methods: 'ALL', pattern: /^\/api\/connections(\/|$)/, why: 'Kết nối dịch vụ: lưu/đọc khoá API, token, đăng nhập dịch vụ.' },
   { methods: 'ALL', pattern: /^\/api\/composio(\/|$)/, why: 'Composio: khoá API và tài khoản mạng xã hội đã nối.' },
   { methods: 'ALL', pattern: /^\/api\/(ke-toan|accounting)(\/|$)/, why: 'Phòng Kế toán: sổ thu chi, công nợ, tiền.' },
+  { methods: 'ALL', pattern: /^\/api\/daily-ops(\/|$)/, why: 'Daily Ops: dữ liệu báo cáo hằng ngày của nhân sự, token bot Telegram.' },
   { methods: 'ALL', pattern: /^\/api\/subscriptions(\/|$)/, why: 'Gói đăng ký: chi phí và thanh toán.' },
   { methods: 'ALL', pattern: /^\/api\/passcodes(\/|$)/, why: 'Mã đăng nhập: tạo/sửa/xoá mã cho người khác vào hệ thống.' },
   { methods: 'ALL', pattern: /^\/api\/mcp-link(\/|$)/, why: 'Liên kết MCP với GenBot: tạo/đăng ký khoá Bearer.' },
