@@ -9,8 +9,9 @@ import {
   type SpaStaffInput,
 } from '@aios/shared';
 import { createRealPgSpaDb, SPA_TEST_PG_URL } from '../db/testkit.js';
-import { makeLegacyBackend, makePgliteBackend, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
-import { createStaffWithLogin, sqlitePasscodePort, updateStaffWithLogin, type StaffPasscodePort } from './login.js';
+import { makePgliteBackend, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
+import { createStaffWithLogin, pgPasscodePort, updateStaffWithLogin, type StaffPasscodePort } from './login.js';
+import { corePgOf } from '../../../pg/core.js';
 import { SpaTeamError } from './repo.js';
 import { spaTeamRoutes } from './routes.js';
 import { Hono } from 'hono';
@@ -68,10 +69,16 @@ async function seedCommissions(b: SpaTestBackend, staffId: string): Promise<void
   await b.insert('spa_commission', { id: 'com_x', order_id: 'ord_2', staff_id: staffId, role: 'ktv', basis: 'tien_tour', revenue: 500_000, amount: 30_000 });
 }
 
-const passcodeRow = (b: SpaTestBackend, userId: string | null | undefined) => {
+/** Dòng auth_passcodes (Postgres lõi) của tài khoản `passcode:<id>`; enabled đổi về 0/1 như DTO cũ. */
+const passcodeRow = async (b: SpaTestBackend, userId: string | null | undefined) => {
   const id = /^passcode:(\d+)$/.exec(String(userId ?? ''))?.[1];
-  return id ? (b.sqlite.prepare('SELECT id, name, role, enabled FROM auth_passcodes WHERE id = ?').get(Number(id)) as { name: string; role: string; enabled: number } | undefined) : undefined;
+  if (!id) return undefined;
+  const pg = await corePgOf(b.sqlite);
+  const r = await pg.selectFrom('auth_passcodes').select(['id', 'name', 'role', 'enabled']).where('id', '=', Number(id)).executeTakeFirst();
+  return r ? { ...r, enabled: r.enabled ? 1 : 0 } : undefined;
 };
+const passcodeCount = async (b: SpaTestBackend) =>
+  Number((await (await corePgOf(b.sqlite)).selectFrom('auth_passcodes').select((eb) => eb.fn.countAll<number>().as('n')).executeTakeFirstOrThrow()).n);
 
 beforeEach(() => {
   vi.stubEnv('AIOS_ENCRYPTION_KEY', 'k'.repeat(64));
@@ -100,7 +107,7 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
     });
     expect(s.notes.map((n) => n.body)).toEqual(['Vào làm từ tháng 1']);
     expect(s.notes[0]!.created_by).toBe(ACTOR);
-    expect(passcodeRow(b, s.user_id)).toMatchObject({ name: 'Lan KTV', role: 'member', enabled: 1 });
+    expect((await passcodeRow(b, s.user_id))).toMatchObject({ name: 'Lan KTV', role: 'member', enabled: 1 });
     const logs = await b.rows('spa_audit_log', { entity_id: s.id });
     expect(logs.map((l) => l.action)).toContain('create');
     expect(JSON.stringify(logs)).not.toContain('matkhau-lan-1');
@@ -112,7 +119,7 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
     const a = await create({ can_login: false });
     expect(a).toMatchObject({ can_login: 0, has_login: false, user_id: null });
     const m = await create({ phone: '0902222222', email: 'quanly@x.vn', role_ids: ['role_manager'], password: 'mat-khau-ql' });
-    expect(passcodeRow(b, m.user_id)?.role).toBe('admin');
+    expect((await passcodeRow(b, m.user_id))?.role).toBe('admin');
   });
 
   it('lỗi nghiệp vụ khi tạo: trùng SĐT/email, chức vụ sai, mật khẩu đã có người dùng, ngày sai', async () => {
@@ -140,19 +147,18 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
     expect(u.full_name).toBe('Lan Trưởng ca');
     expect(u.roles?.map((r) => r.id)).toEqual(['role_manager']);
     expect(u.notes.map((n) => n.body).sort()).toEqual(['Lên quản lý', 'Vào làm từ tháng 1']);
-    expect(passcodeRow(b, u.user_id)).toMatchObject({ name: 'Lan Trưởng ca', role: 'admin', enabled: 1 });
+    expect((await passcodeRow(b, u.user_id))).toMatchObject({ name: 'Lan Trưởng ca', role: 'admin', enabled: 1 });
     expect((await team.actorForStaff(s.id))?.isAdmin).toBe(true);
 
     const blocked = await updateStaffWithLogin(b.ctx, b.stores, s.id, { status: 'blocked' }, ACTOR);
     expect(blocked.status).toBe('blocked');
-    expect(passcodeRow(b, s.user_id)?.enabled).toBe(0);
+    expect((await passcodeRow(b, s.user_id))?.enabled).toBe(0);
     expect(await team.actorForStaff(s.id)).toBeNull();
 
     await updateStaffWithLogin(b.ctx, b.stores, s.id, { status: 'active' }, ACTOR);
-    expect(passcodeRow(b, s.user_id)?.enabled).toBe(1);
+    expect((await passcodeRow(b, s.user_id))?.enabled).toBe(1);
     await updateStaffWithLogin(b.ctx, b.stores, s.id, { password: 'mat-khau-moi-1' }, ACTOR);
-    const hash = b.sqlite.prepare('SELECT code_hash FROM auth_passcodes').all() as { code_hash: string }[];
-    expect(hash).toHaveLength(1);
+    expect(await passcodeCount(b)).toBe(1);
     await expectTeamError(updateStaffWithLogin(b.ctx, b.stores, 'khong-co', { full_name: 'x' }, ACTOR), 'not_found', 404);
     const logs = (await b.rows('spa_audit_log', { entity_id: s.id })).map((l) => l.action);
     expect(logs.filter((a) => a === 'update')).toHaveLength(4);
@@ -337,52 +343,7 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
   });
 });
 
-/** Bỏ trường khác nhau tự nhiên giữa hai lần chạy (uuid, thời điểm tạo) để so DTO. */
-function normalize(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(normalize);
-  if (v && typeof v === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-      if (['id', 'staff_id', 'created_at', 'user_id'].includes(k)) continue;
-      out[k] = normalize(x);
-    }
-    return out;
-  }
-  return v;
-}
-
-describe('DTO giống nhau giữa SQLite và Postgres', () => {
-  it('nhân viên, danh sách, cây quyền, nhóm quyền, hoa hồng', async () => {
-    const run = async (b: SpaTestBackend) => {
-      await seedAdmin(b);
-      const s = await createStaffWithLogin(b.ctx, b.stores, staffInput(), ACTOR);
-      await seedCommissions(b, s.id);
-      const tree = await b.stores.team.permissionTree();
-      // Trùng `sort` (nhóm hide/bot cùng 1100…): SQLite theo thứ tự chèn, Postgres theo key → so sau khi sắp.
-      for (const k of Object.keys(tree.matrix)) tree.matrix[k]!.sort();
-      tree.groups.sort((x, y) => x.key.localeCompare(y.key));
-      tree.sensitive.sort((x, y) => x.key.localeCompare(y.key));
-      return normalize({
-        staff: s,
-        list: await b.stores.team.listStaff(SpaStaffListQuerySchema.parse({})),
-        tree,
-        roles: await b.stores.team.listRoles(),
-        com: await b.stores.team.staffCommissions(s.id, SpaStaffCommissionQuerySchema.parse({})),
-        actor: { ...(await b.stores.team.actorForStaff(s.id)), id: undefined, staffId: undefined, perms: [...(await b.stores.team.permsOfStaff(s.id))].sort() },
-      });
-    };
-    const legacy = await makeLegacyBackend();
-    const pg = await makePgliteBackend();
-    try {
-      expect(await run(pg)).toEqual(await run(legacy));
-    } finally {
-      await legacy.close();
-      await pg.close();
-    }
-  });
-});
-
-describe('Postgres: passcode SQLite hỏng sau khi Postgres đã commit (team/login.ts)', () => {
+describe('passcode (Postgres lõi) hỏng sau khi hồ sơ spa đã commit (team/login.ts)', () => {
   let b: SpaTestBackend;
   beforeEach(async () => {
     b = await makePgliteBackend();
@@ -391,20 +352,20 @@ describe('Postgres: passcode SQLite hỏng sau khi Postgres đã commit (team/lo
   afterEach(async () => b.close());
 
   it('bước 3 (tạo passcode) hỏng: xoá hồ sơ vừa tạo, audit create_undo, ném lỗi gốc', async () => {
-    const real = sqlitePasscodePort(b.sqlite);
-    const port: StaffPasscodePort = { ...real, write: () => { throw new SpaTeamError('Mật khẩu này đã có người dùng, chọn mật khẩu khác.', 409, 'password_taken', 'password'); } };
+    const real = pgPasscodePort(await corePgOf(b.sqlite));
+    const port: StaffPasscodePort = { ...real, write: async () => { throw new SpaTeamError('Mật khẩu này đã có người dùng, chọn mật khẩu khác.', 409, 'password_taken', 'password'); } };
     await expectTeamError(createStaffWithLogin(b.ctx, b.stores, staffInput(), ACTOR, undefined, port), 'password_taken', 409);
     expect(await b.rows('spa_staff', { phone: '0901234567' })).toHaveLength(0);
     expect((await b.rows('spa_audit_log', { entity: 'spa_staff' })).map((r) => r.action).sort()).toEqual(['create', 'create_undo']);
-    expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM auth_passcodes').get()).toEqual({ n: 0 });
+    expect(await passcodeCount(b)).toBe(0);
     // Thử lại sau khi sửa: tạo được, không vướng trùng SĐT.
     expect((await createStaffWithLogin(b.ctx, b.stores, staffInput(), ACTOR)).has_login).toBe(true);
   });
 
-  it('bước 4 (gắn user_id ở Postgres) hỏng: xoá passcode vừa tạo ở SQLite và hồ sơ ở Postgres', async () => {
+  it('bước 4 (gắn user_id) hỏng: xoá passcode vừa tạo và hồ sơ vừa tạo', async () => {
     const stores = { ...b.stores, team: { ...b.stores.team, setStaffUserId: async () => { throw new Error('mất kết nối Postgres'); } } };
     await expect(createStaffWithLogin(b.ctx, stores, staffInput(), ACTOR)).rejects.toThrow('mất kết nối Postgres');
-    expect(b.sqlite.prepare('SELECT COUNT(*) AS n FROM auth_passcodes').get()).toEqual({ n: 0 });
+    expect(await passcodeCount(b)).toBe(0);
     expect(await b.rows('spa_staff', { phone: '0901234567' })).toHaveLength(0);
   });
 
@@ -430,15 +391,15 @@ describe('Postgres: passcode SQLite hỏng sau khi Postgres đã commit (team/lo
     const s = await createStaffWithLogin(b.ctx, b.stores, staffInput(), ACTOR);
     const broken = { ...b.stores, team: { ...b.stores.team, updateStaff: async () => { throw new Error('Postgres hỏng'); } } };
     await expect(updateStaffWithLogin(b.ctx, broken, s.id, { status: 'blocked' }, ACTOR)).rejects.toThrow('Postgres hỏng');
-    expect(passcodeRow(b, s.user_id)?.enabled).toBe(1);
+    expect((await passcodeRow(b, s.user_id))?.enabled).toBe(1);
 
-    const real = sqlitePasscodePort(b.sqlite);
-    const flaky: StaffPasscodePort = { ...real, sync: () => { throw new Error('SQLite bận'); } };
+    const real = pgPasscodePort(await corePgOf(b.sqlite));
+    const flaky: StaffPasscodePort = { ...real, sync: async () => { throw new Error('Postgres bận'); } };
     await expectTeamError(updateStaffWithLogin(b.ctx, b.stores, s.id, { full_name: 'Lan mới' }, ACTOR, undefined, flaky), 'login_sync_failed', 409);
     expect((await b.stores.team.getStaff(s.id)).full_name).toBe('Lan mới'); // hồ sơ đã lưu
-    expect(passcodeRow(b, s.user_id)?.name).toBe('Lan KTV');
+    expect((await passcodeRow(b, s.user_id))?.name).toBe('Lan KTV');
     await updateStaffWithLogin(b.ctx, b.stores, s.id, { full_name: 'Lan mới' }, ACTOR); // lưu lại
-    expect(passcodeRow(b, s.user_id)?.name).toBe('Lan mới');
+    expect((await passcodeRow(b, s.user_id))?.name).toBe('Lan mới');
   });
 });
 

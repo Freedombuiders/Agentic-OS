@@ -9,6 +9,7 @@ import type { runBotForRole } from '../bots/service.js';
 import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
 import { engagementScore, hasViews, MIN_OUTLIER_ENGAGEMENT, NO_VIEW_PLATFORMS } from './outliers.js';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 export interface LibraryDeps {
   runBot: typeof runBotForRole;
@@ -47,7 +48,7 @@ export async function askBotJson<T>(ctx: ServerContext, deps: LibraryDeps, syste
 // ---------- giọng của tôi ----------
 
 export function getPersona(ctx: ServerContext): DreamPersona {
-  const row = ctx.db.prepare("SELECT value FROM settings WHERE key='dream.persona'").get() as { value: string } | undefined;
+  const row = settingRow(ctx.db, 'dream.persona');
   if (!row) return { ...DEFAULT_PERSONA };
   try {
     const r = dreamPersonaSchema.safeParse(JSON.parse(row.value));
@@ -57,7 +58,7 @@ export function getPersona(ctx: ServerContext): DreamPersona {
   }
 }
 export function savePersona(ctx: ServerContext, p: DreamPersona): DreamPersona {
-  ctx.db.prepare("INSERT INTO settings (key,value) VALUES ('dream.persona',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(p));
+  void settingsOf(ctx.db).set('dream.persona', JSON.stringify(p));
   return p;
 }
 
@@ -270,12 +271,12 @@ const localDay = (ms: number) => {
 };
 const usedKey = (ruleId: number, day: string) => `dream.rule_used.${ruleId}.${day}`;
 function readUsed(ctx: ServerContext, ruleId: number, day: string): string[] {
-  const r = ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(usedKey(ruleId, day)) as { value: string } | undefined;
+  const r = settingRow(ctx.db, usedKey(ruleId, day));
   if (!r) return [];
   try { return z.array(z.string()).parse(JSON.parse(r.value)); } catch { return []; }
 }
 function writeUsed(ctx: ServerContext, ruleId: number, day: string, ids: string[]): void {
-  ctx.db.prepare('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(usedKey(ruleId, day), JSON.stringify(ids));
+  void settingsOf(ctx.db).set(usedKey(ruleId, day), JSON.stringify(ids));
 }
 
 const toRule = (ctx: ServerContext, r: RuleRow, now: number): DreamRule => ({
@@ -308,7 +309,7 @@ export function updateRule(ctx: ServerContext, id: number, i: DreamRuleInput): D
 }
 export function deleteRule(ctx: ServerContext, id: number): void {
   if (!ctx.db.prepare('DELETE FROM dream_rules WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy quy tắc.', 404);
-  ctx.db.prepare('DELETE FROM settings WHERE key LIKE ?').run(`dream.rule_used.${id}.%`);
+  void settingsOf(ctx.db).deletePrefix(`dream.rule_used.${id}.`);
 }
 
 interface CandRow { id: string; platform: string; views: number | null; likes: number | null; comments: number | null; shares: number | null }

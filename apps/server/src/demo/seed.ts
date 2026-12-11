@@ -6,6 +6,7 @@
 //   - bot_runs: id ghi lại trong settings 'demo.seed'
 //   - kt_settings: chỉ tạo khi chưa có, ghi lại để gỡ
 import type Database from 'better-sqlite3';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 type Db = Database.Database;
 
@@ -107,13 +108,13 @@ export function clearDemo(db: Db): { removed: Record<string, number> } {
       removed.bot_runs = log.botRunIds.reduce((n, id) => n + del.run(id).changes, 0);
     }
     if (log?.createdKtSettings) run('kt_settings', 'DELETE FROM kt_settings WHERE id = 1');
-    db.prepare('DELETE FROM settings WHERE key = ?').run(KEY);
+    void settingsOf(db).set(KEY, null);
   })();
   return { removed };
 }
 
 function readLog(db: Db): SeedLog | null {
-  const r = db.prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as { value: string } | undefined;
+  const r = settingRow(db, KEY);
   try {
     return r ? (JSON.parse(r.value) as SeedLog) : null;
   } catch {
@@ -321,7 +322,7 @@ export function seedDemo(db: Db): Record<string, number> {
       }
     });
 
-    db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(KEY, JSON.stringify(log));
+    void settingsOf(db).set(KEY, JSON.stringify(log));
   })();
   return counts;
 }

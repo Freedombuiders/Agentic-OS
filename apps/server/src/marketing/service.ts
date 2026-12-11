@@ -12,6 +12,7 @@ import { MarketingError, addDays, arr, DEFAULT_TZ, dayIn, dayRange, normIso, num
 import { AdsSync } from './ads.js';
 import { AdsActions, type ActionsDeps } from './ads-actions.js';
 import { getComposioService } from '../composio/service.js';
+import { settingsOf } from '../pg/settings.js';
 
 export { MarketingError };
 
@@ -90,11 +91,11 @@ export class MarketingService {
 
   private cph(): Cipher { return (this.cipher ??= createCipher()); }
   private getSetting(k: string): string | null {
-    return (this.ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+    return settingsOf(this.ctx.db).get(k) ?? null;
   }
   private setSetting(k: string, v: string | null) {
-    if (v === null) this.ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-    else this.ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+    if (v === null) void settingsOf(this.ctx.db).set(k, null);
+    else void settingsOf(this.ctx.db).set(k, v);
   }
   private url() { return this.getSetting(K_URL) || MKT_ROCKET_DEFAULT_URL; }
   private token(): string | null {

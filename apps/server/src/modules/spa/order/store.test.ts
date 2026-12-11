@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRealPgSpaDb, SPA_TEST_PG_URL } from '../db/testkit.js';
 import type { SpaPg } from '../db/pg.js';
 import { pgIdempotency } from '../db/idempotency.js';
-import { makeLegacyBackend, makePgliteBackend, seedStaff, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
+import { makePgliteBackend, seedStaff, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
 import { SpaOrderError } from './money.js';
 import type { SpaActor } from './repo.js';
 import { spaOrderRoutes } from './routes.js';
@@ -599,38 +599,6 @@ describe.each(SPA_BACKENDS)('SpaOrderStore — %s', (_name, make) => {
       const r = await anon.request('/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(walkin([product('A', 1)])) });
       expect(r.status).toBe(401);
     });
-  });
-});
-
-describe('SpaOrderStore — DTO hai backend giống nhau', () => {
-  it('cùng một chuỗi thao tác ra cùng DTO (trừ id/giờ máy)', async () => {
-    const out: unknown[] = [];
-    for (const make of [makeLegacyBackend, makePgliteBackend]) {
-      const b = await make();
-      await seedStaff(b);
-      await seedCatalog(b);
-      const s = b.stores.orders;
-      const { order } = await s.createOrder(
-        { customer_id: 'cu1', ordered_at: AT, discount_percent: 5, vat_percent: 8, lines: [{ kind: 'dich_vu', service_id: 'sv1', qty: 1, staff_id: 'st_ktv' }, product('Serum', 333_333)] },
-        ACTOR,
-      );
-      const id = String(order.id);
-      await s.addPayment(id, { method: 'tien_mat', amount: 300_000, paid_at: AT }, ACTOR);
-      const pays = (await s.getOrder(id)).payments as Row[];
-      await s.reversePayment(id, String(pays[0]!.id), 'Nhầm', ACTOR);
-      await s.addPayment(id, { method: 'chuyen_khoan', amount: 500_000, paid_at: AT2 }, ACTOR);
-      out.push(
-        stable({
-          order: await s.getOrder(id),
-          list: await s.listOrders({ has_debt: true }),
-          commissions: await s.listCommissions(id),
-          snapshot: await s.customerSnapshot('cu1'),
-          inv: await s.spaCheckInvariants(),
-        }),
-      );
-      await b.close();
-    }
-    expect(out[1]).toEqual(out[0]);
   });
 });
 

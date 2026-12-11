@@ -6,6 +6,7 @@ import type { ServerContext } from '../../context.js';
 import { readNote } from '../../brain/notes.js';
 import { parseNote } from '../../learn/fm.js';
 import { BRAIN_PATHS } from '@aios/shared';
+import { settingRow } from '../../pg/settings.js';
 
 export interface Taxonomy {
   hookTypes: Record<string, string>;
@@ -117,7 +118,7 @@ export function mergeTaxonomy(data: Record<string, unknown>): Taxonomy {
 
 export function loadTaxonomy(ctx: ServerContext): Taxonomy {
   try {
-    const row = ctx.db.prepare("SELECT value FROM settings WHERE key = 'learn.folder'").get() as { value: string } | undefined;
+    const row = settingRow(ctx.db, 'learn.folder');
     const folder = row?.value?.trim() || 'chinh';
     const f = readNote(ctx, folder, OVERRIDE_PATH, { kind: 'system', id: 'marketing-analysis' });
     return mergeTaxonomy(parseNote(f.content).data);

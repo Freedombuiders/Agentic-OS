@@ -7,11 +7,12 @@ import { getFolder, loadFolders, folderExists } from '../../brain/folders.js';
 import { readNote, writeNote } from '../../brain/notes.js';
 import { buildNote, parseNote, setBlock, setKeys } from '../../learn/fm.js';
 import { BRAIN_PATHS } from '@aios/shared';
+import { settingsOf } from '../../pg/settings.js';
 
 export const CATALOG_PATH: string = BRAIN_PATHS.brandProfile;
 const KEY = 'marketing.brain_folder';
 export const storageFolder = (ctx: ServerContext): string =>
-  (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(KEY) as { value: string } | undefined)?.value || 'chinh';
+  settingsOf(ctx.db).get(KEY) || 'chinh';
 
 export function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): MarketingWorkspace {
   const folder = getFolder(ctx, folderId);
@@ -36,7 +37,7 @@ export function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): Ma
 export function chooseStorage(ctx: ServerContext, folderId: string): MarketingWorkspace {
   const value = workspace(ctx, folderId);
   if (!folderExists(getFolder(ctx, folderId))) throw new BrainError('Thư mục Brain chưa tồn tại trên máy.');
-  ctx.db.prepare('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(KEY, folderId);
+  void settingsOf(ctx.db).set(KEY, folderId);
   return value;
 }
 

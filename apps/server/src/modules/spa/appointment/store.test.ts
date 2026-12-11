@@ -270,15 +270,6 @@ describe.each(SPA_BACKENDS)('SpaAppointmentStore — %s', (name, make) => {
   });
 });
 
-describe('SpaAppointmentStore — hai backend trả cùng DTO', () => {
-  it('tạo lịch, khung giờ trống, màn lịch giống nhau', () => {
-    const [l, p] = SPA_BACKENDS.map(([n]) => n);
-    for (const k of ['create', 'slots', 'board']) {
-      expect(results[`${k}:${p}`], k).toEqual(results[`${k}:${l}`]);
-    }
-  });
-});
-
 describe.skipIf(!SPA_TEST_PG_URL)('SpaAppointmentStore — Postgres thật, đồng thời', () => {
   let db: SpaPg;
   let dispose: () => Promise<void>;

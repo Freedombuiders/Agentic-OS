@@ -5,6 +5,7 @@ import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { MAX_MESSAGE_CHARS, sendToBot } from '../genbot/client.js';
 import { brainBlockForBot } from '../brain/context.js';
+import { settingRow } from '../pg/settings.js';
 
 export type BotRunResult =
   | { ok: true; text: string; botName: string; /** bots.id đã chạy */ botDbId?: string; /** luồng GenBot của lượt này */ thread?: string; /** số ký tự đã gửi */ chars?: number; /** luồng cũ không dùng được, đã mở luồng mới */ threadReset?: boolean }
@@ -35,7 +36,7 @@ export const localDay = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}
 const localStamp = (d: Date) => `${localDay(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 
 export function getDefaultBaseUrl(ctx: ServerContext): string {
-  const row = ctx.db.prepare("SELECT value FROM settings WHERE key = 'genbot.baseUrl'").get() as { value: string } | undefined;
+  const row = settingRow(ctx.db, 'genbot.baseUrl');
   return row?.value || process.env.GENBOT_BASE_URL || DEFAULT_BASE_URL;
 }
 

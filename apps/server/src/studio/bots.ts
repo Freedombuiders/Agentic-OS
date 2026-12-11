@@ -4,6 +4,7 @@ import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { StudioError } from './errors.js';
 import { ensureGhostSkillLink, ghostBotSkill } from './ghost.js';
+import { settingsOf } from '../pg/settings.js';
 
 export interface BotDeps {
   fetch?: typeof fetch;
@@ -15,7 +16,7 @@ interface BotRef { id: string; name: string; bot_id: string }
 const keyOf = (kind: StudioKind) => `studio.bot.${kind}`;
 
 export function getStudioBotId(ctx: ServerContext, kind: StudioKind): string | null {
-  return (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(keyOf(kind)) as { value: string } | undefined)?.value || null;
+  return settingsOf(ctx.db).get(keyOf(kind)) || null;
 }
 
 async function resolveUi(deps: BotDeps): Promise<string | null> {
@@ -59,12 +60,12 @@ export async function getStudioBots(ctx: ServerContext, deps: BotDeps = {}): Pro
 /** Lưu bot cho một loại mẫu và bật "Acts as me" bên GenBot (không có thì bot không dùng được công cụ MCP khi nhận việc qua Bot API). */
 export async function setStudioBot(ctx: ServerContext, kind: StudioKind, botId: string | null, deps: BotDeps = {}): Promise<StudioBot> {
   if (botId === null) {
-    ctx.db.prepare('DELETE FROM settings WHERE key=?').run(keyOf(kind));
+    void settingsOf(ctx.db).set(keyOf(kind), null);
     return empty(kind);
   }
   const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
   if (!row) throw new StudioError('Không thấy bot này. Chọn lại bot GenBot.', 404);
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(keyOf(kind), row.id);
+  void settingsOf(ctx.db).set(keyOf(kind), row.id);
   let acts: boolean | null = null;
   try {
     const ui = await resolveUi(deps);

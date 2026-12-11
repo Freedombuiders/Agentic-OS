@@ -13,6 +13,7 @@ import { createScorer, type Scorer } from './score-draft.js';
 import { contentLabStats, DEFAULT_DAYS, DEFAULT_MOC, isMilestone } from './stats.js';
 import { syncPostNotes, type SyncResult } from './sync.js';
 import { createWeekly, type Weekly } from './weekly.js';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 export { LessonError };
 
@@ -63,7 +64,7 @@ export class LearnService {
   autoTimer: NodeJS.Timeout | null = null;
 
   constructor(readonly ctx: ServerContext, deps: LearnDeps = {}) {
-    const setting = (k: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? '';
+    const setting = (k: string) => settingsOf(ctx.db).get(k) ?? '';
     const runBot: RunBot = deps.runBot ?? (async (input) => {
       const r = await runBotForRole(ctx, 'noi-dung', input);
       return r.ok ? { ok: true, text: r.text } : { ok: false, error: r.error };
@@ -84,8 +85,8 @@ export class LearnService {
   }
 
   private set(k: string, v: string | null) {
-    if (v === null || v === '') this.ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-    else this.ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+    if (v === null || v === '') void settingsOf(this.ctx.db).set(k, null);
+    else void settingsOf(this.ctx.db).set(k, v);
   }
 
   status(): LearnStatus {
@@ -94,7 +95,7 @@ export class LearnService {
     let folderName: string | null = null;
     try { folderName = folder ? getFolder(this.ctx, folder).name : null; } catch { /* không còn */ }
     const lessons = state === 'ok' ? this.playbook.list().length : 0;
-    const at = this.ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(K_SYNC_AT) as { value: string } | undefined;
+    const at = settingRow(this.ctx.db, K_SYNC_AT);
     return {
       state, folder, folderName, moc: this.env.moc(), trialPosts: this.env.trialPosts(),
       notes: state === 'ok' ? postNotes(this.env).length : 0, lessons,

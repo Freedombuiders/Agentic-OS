@@ -11,6 +11,7 @@ import { isAdminOnly } from './policy.js';
 import { createSpaLogin } from './better-auth.js';
 import { legacyTeamStore } from '../modules/spa/team/store.js';
 import { deleteSessionById, findSession, updateIdentity, type SessionRow } from './store.js';
+import { corePgOf } from '../pg/core.js';
 import type { AuthDeps, AuthVars, Principal } from './types.js';
 
 export const SESSION_COOKIE = 'aios_session';
@@ -50,14 +51,20 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Cookie phiên có kèm Secure khi yêu cầu đến qua địa chỉ công khai https (không phải máy này). */
   const secureCookie = (c: Context): boolean => !isLocalDirect(c, full) && config.publicOrigin?.startsWith('https:') === true;
 
-  // Hỏi GenBot một lần cho mỗi phiên dù nhiều request đến cùng lúc.
-  const inflight = new Map<number, Promise<Awaited<ReturnType<GenbotClient['checkSession']>>>>();
+  // Hỏi GenBot một lần cho mỗi phiên dù nhiều request đến cùng lúc. Đọc phiên giờ là async (Postgres), nên request
+  // đến sau có thể đã đọc checked_at CŨ trước khi lần hỏi đầu ghi xong; vì vậy giữ kết quả thêm một lúc ngắn để dùng lại.
+  type Check = Awaited<ReturnType<GenbotClient['checkSession']>>;
+  const REUSE_MS = 30_000;
+  const inflight = new Map<number, { p: Promise<Check>; at: number }>();
   const recheck = (row: SessionRow) => {
-    let p = inflight.get(row.id);
-    if (!p) {
-      p = client.checkSession(row.sso_handle).finally(() => inflight.delete(row.id));
-      inflight.set(row.id, p);
-    }
+    const t = now();
+    const hit = inflight.get(row.id);
+    if (hit && t - hit.at < REUSE_MS) return hit.p;
+    for (const [k, v] of inflight) if (t - v.at >= REUSE_MS) inflight.delete(k);
+    const p = client.checkSession(row.sso_handle);
+    // Lỗi mạng thì không giữ: lần sau hỏi lại ngay.
+    p.catch(() => inflight.delete(row.id));
+    inflight.set(row.id, { p, at: t });
     return p;
   };
 
@@ -72,31 +79,33 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
     }
     if (config.localTrust && isLocalDirect(c, full)) return { ok: true, principal: ownerPrincipal(), session: null };
     const token = getCookie(c, SESSION_COOKIE);
+    if (!token) return { ok: false, code: 'unauthenticated', clearCookie: false };
+    const pg = await corePgOf(db);
     const t = now();
-    const row = token ? findSession(db, token, t) : null;
-    if (!row) return { ok: false, code: 'unauthenticated', clearCookie: !!token };
+    const row = await findSession(pg, token, t);
+    if (!row) return { ok: false, code: 'unauthenticated', clearCookie: true };
     if (row.method === 'passcode') {
       // Phiên mã: không hỏi GenBot. Sửa/xoá mã đã đồng bộ phiên ngay; ở đây kiểm lại định kỳ cho chắc.
       if (!passcode.available) {
-        deleteSessionById(db, row.id);
+        await deleteSessionById(pg, row.id);
         return { ok: false, code: 'unauthenticated', clearCookie: true };
       }
       if (t - row.checked_at > RECHECK_MS) {
-        const pc = row.passcode_id === null ? null : getPasscode(db, row.passcode_id);
+        const pc = row.passcode_id === null ? null : await getPasscode(pg, row.passcode_id);
         if (!pc || pc.enabled !== 1) {
-          deleteSessionById(db, row.id);
+          await deleteSessionById(pg, row.id);
           return { ok: false, code: 'unauthenticated', clearCookie: true };
         }
-        updateIdentity(db, row.id, { kind: 'person', email: null, name: pc.name, role: pc.role }, t);
+        await updateIdentity(pg, row.id, { kind: 'person', email: null, name: pc.name, role: pc.role }, t);
         Object.assign(row, { kind: 'person', email: null, name: pc.name, role: pc.role, checked_at: t });
       }
     } else if (t - row.checked_at > RECHECK_MS) {
       const r = await recheck(row);
       if (r.state === 'active') {
-        updateIdentity(db, row.id, r.identity, t);
+        await updateIdentity(pg, row.id, r.identity, t);
         Object.assign(row, { kind: r.identity.kind, email: r.identity.email, name: r.identity.name, role: r.identity.role, checked_at: t });
       } else if (r.state === 'inactive') {
-        deleteSessionById(db, row.id);
+        await deleteSessionById(pg, row.id);
         return { ok: false, code: 'unauthenticated', clearCookie: true };
       } else if (t - row.checked_at > config.graceMs) {
         return { ok: false, code: 'genbot_unreachable', clearCookie: false };

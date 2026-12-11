@@ -3,7 +3,7 @@
 // - Mã ngắn dễ dò, nên giới hạn nhập sai: theo từng nơi gửi và theo toàn máy (xem PasscodeLimiter).
 // - Tắt hẳn bằng AIOS_PASSCODE_LOGIN=0. Thiếu AIOS_ENCRYPTION_KEY thì không dùng được.
 import crypto from 'node:crypto';
-import type Database from 'better-sqlite3';
+import type { CorePg } from '../pg/core.js';
 import type { Role } from './types.js';
 
 export const CODE_MIN = 6;
@@ -69,69 +69,95 @@ export interface PasscodeView {
   sessions: number;
 }
 
-export function toView(db: Database.Database, r: PasscodeRow, now: number): PasscodeView {
-  const n = db.prepare("SELECT COUNT(*) AS n FROM auth_sessions WHERE method = 'passcode' AND passcode_id = ? AND expires_at > ?").get(r.id, now) as { n: number };
-  return { id: r.id, name: r.name, role: r.role, enabled: r.enabled === 1, createdAt: r.created_at, lastUsedAt: r.last_used_at, sessions: n.n };
+/** Hàng auth_passcodes như bản SQLite cũ: enabled là 0/1. */
+type PgPasscode = Omit<PasscodeRow, 'enabled' | 'role'> & { enabled: boolean; role: string };
+const toRow = (r: PgPasscode): PasscodeRow => ({ ...r, role: r.role as Role, enabled: r.enabled ? 1 : 0 });
+
+export async function toView(pg: CorePg, r: PasscodeRow, now: number): Promise<PasscodeView> {
+  const n = await pg
+    .selectFrom('auth_sessions')
+    .select((eb) => eb.fn.countAll<number>().as('n'))
+    .where('method', '=', 'passcode')
+    .where('passcode_id', '=', r.id)
+    .where('expires_at', '>', now)
+    .executeTakeFirstOrThrow();
+  return { id: r.id, name: r.name, role: r.role, enabled: r.enabled === 1, createdAt: r.created_at, lastUsedAt: r.last_used_at, sessions: Number(n.n) };
 }
 
-export const listPasscodes = (db: Database.Database): PasscodeRow[] => db.prepare('SELECT * FROM auth_passcodes ORDER BY created_at DESC, id DESC').all() as PasscodeRow[];
+export const listPasscodes = async (pg: CorePg): Promise<PasscodeRow[]> =>
+  (await pg.selectFrom('auth_passcodes').selectAll().orderBy('created_at', 'desc').orderBy('id', 'desc').execute()).map(toRow);
 
-export const getPasscode = (db: Database.Database, id: number): PasscodeRow | null =>
-  (db.prepare('SELECT * FROM auth_passcodes WHERE id = ?').get(id) as PasscodeRow | undefined) ?? null;
+export const getPasscode = async (pg: CorePg, id: number): Promise<PasscodeRow | null> => {
+  const r = await pg.selectFrom('auth_passcodes').selectAll().where('id', '=', id).executeTakeFirst();
+  return r ? toRow(r) : null;
+};
 
-export const findEnabledByHash = (db: Database.Database, codeHash: string): PasscodeRow | null =>
-  (db.prepare('SELECT * FROM auth_passcodes WHERE code_hash = ? AND enabled = 1').get(codeHash) as PasscodeRow | undefined) ?? null;
+export const findEnabledByHash = async (pg: CorePg, codeHash: string): Promise<PasscodeRow | null> => {
+  const r = await pg.selectFrom('auth_passcodes').selectAll().where('code_hash', '=', codeHash).where('enabled', '=', true).executeTakeFirst();
+  return r ? toRow(r) : null;
+};
 
-export const countEnabled = (db: Database.Database): number => (db.prepare('SELECT COUNT(*) AS n FROM auth_passcodes WHERE enabled = 1').get() as { n: number }).n;
+export const countEnabled = async (pg: CorePg): Promise<number> =>
+  Number((await pg.selectFrom('auth_passcodes').select((eb) => eb.fn.countAll<number>().as('n')).where('enabled', '=', true).executeTakeFirstOrThrow()).n);
 
-export function codeTaken(db: Database.Database, codeHash: string, exceptId?: number): boolean {
-  const r = db.prepare('SELECT id FROM auth_passcodes WHERE code_hash = ?').get(codeHash) as { id: number } | undefined;
+export async function codeTaken(pg: CorePg, codeHash: string, exceptId?: number): Promise<boolean> {
+  const r = await pg.selectFrom('auth_passcodes').select('id').where('code_hash', '=', codeHash).executeTakeFirst();
   return !!r && r.id !== exceptId;
 }
 
-export function insertPasscode(db: Database.Database, p: { name: string; role: Role; codeHash: string }, now: number): PasscodeRow {
-  const id = db
-    .prepare('INSERT INTO auth_passcodes (name, role, code_hash, enabled, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)')
-    .run(p.name, p.role, p.codeHash, now, now).lastInsertRowid;
-  return getPasscode(db, Number(id))!;
+export async function insertPasscode(pg: CorePg, p: { name: string; role: Role; codeHash: string }, now: number): Promise<PasscodeRow> {
+  const r = await pg
+    .insertInto('auth_passcodes')
+    .values({ name: p.name, role: p.role, code_hash: p.codeHash, enabled: true, created_at: now, updated_at: now })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+  return toRow(r);
 }
 
 /** Sửa mã; đồng bộ phiên đang mở: tắt hoặc đổi mã → đăng xuất người đó; đổi tên/vai trò → phiên cập nhật ngay. */
-export function updatePasscode(
-  db: Database.Database,
+export async function updatePasscode(
+  pg: CorePg,
   id: number,
   patch: { name?: string; role?: Role; enabled?: boolean; codeHash?: string },
   now: number,
-): PasscodeRow | null {
-  const cur = getPasscode(db, id);
-  if (!cur) return null;
-  const next = {
-    name: patch.name ?? cur.name,
-    role: patch.role ?? cur.role,
-    enabled: patch.enabled === undefined ? cur.enabled : patch.enabled ? 1 : 0,
-    code_hash: patch.codeHash ?? cur.code_hash,
-  };
-  db.transaction(() => {
-    db.prepare('UPDATE auth_passcodes SET name = ?, role = ?, enabled = ?, code_hash = ?, updated_at = ? WHERE id = ?').run(next.name, next.role, next.enabled, next.code_hash, now, id);
-    if (next.enabled === 0 || next.code_hash !== cur.code_hash) endPasscodeSessions(db, id);
-    else db.prepare("UPDATE auth_sessions SET name = ?, role = ?, checked_at = ? WHERE method = 'passcode' AND passcode_id = ?").run(next.name, next.role, now, id);
-  })();
-  return getPasscode(db, id);
+): Promise<PasscodeRow | null> {
+  return pg.transaction().execute(async (trx) => {
+    const cur = await trx.selectFrom('auth_passcodes').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
+    if (!cur) return null;
+    const next = {
+      name: patch.name ?? cur.name,
+      role: patch.role ?? cur.role,
+      enabled: patch.enabled === undefined ? cur.enabled : patch.enabled,
+      code_hash: patch.codeHash ?? cur.code_hash,
+    };
+    const row = await trx.updateTable('auth_passcodes').set({ ...next, updated_at: now }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+    if (!next.enabled || next.code_hash !== cur.code_hash) await endPasscodeSessions(trx, id);
+    else {
+      await trx
+        .updateTable('auth_sessions')
+        .set({ name: next.name, role: next.role, checked_at: now })
+        .where('method', '=', 'passcode')
+        .where('passcode_id', '=', id)
+        .execute();
+    }
+    return toRow(row);
+  });
 }
 
-export function deletePasscode(db: Database.Database, id: number): boolean {
-  return db.transaction(() => {
-    endPasscodeSessions(db, id);
-    return db.prepare('DELETE FROM auth_passcodes WHERE id = ?').run(id).changes > 0;
-  })();
+export async function deletePasscode(pg: CorePg, id: number): Promise<boolean> {
+  return pg.transaction().execute(async (trx) => {
+    await endPasscodeSessions(trx, id);
+    const r = await trx.deleteFrom('auth_passcodes').where('id', '=', id).executeTakeFirst();
+    return Number(r.numDeletedRows) > 0;
+  });
 }
 
-export function endPasscodeSessions(db: Database.Database, id: number): void {
-  db.prepare("DELETE FROM auth_sessions WHERE method = 'passcode' AND passcode_id = ?").run(id);
+export async function endPasscodeSessions(pg: CorePg, id: number): Promise<void> {
+  await pg.deleteFrom('auth_sessions').where('method', '=', 'passcode').where('passcode_id', '=', id).execute();
 }
 
-export function touchPasscode(db: Database.Database, id: number, now: number): void {
-  db.prepare('UPDATE auth_passcodes SET last_used_at = ? WHERE id = ?').run(now, id);
+export async function touchPasscode(pg: CorePg, id: number, now: number): Promise<void> {
+  await pg.updateTable('auth_passcodes').set({ last_used_at: now }).where('id', '=', id).execute();
 }
 
 // ---- Giới hạn nhập sai (trong bộ nhớ; khởi động lại server thì đếm lại) ----

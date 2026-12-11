@@ -6,6 +6,7 @@ import type { ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { MILESTONE_HOURS } from '../../learn/format.js';
 import { downloadThumb, thumbName, thumbsDir } from '../insights/sync.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const DAY = 86_400_000;
 const WINDOW_DAYS = 180;
@@ -30,10 +31,10 @@ export interface IgSummary { accounts: number; media: number; metrics: number; t
 let running = false;
 export const isRunning = () => running;
 
-const getSet = (ctx: ServerContext, k: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+const getSet = (ctx: ServerContext, k: string) => settingsOf(ctx.db).get(k) ?? null;
 const putSet = (ctx: ServerContext, k: string, v: string | null) => {
-  if (v === null) ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-  else ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+  if (v === null) void settingsOf(ctx.db).set(k, null);
+  else void settingsOf(ctx.db).set(k, v);
 };
 
 /** Chỉ tải ảnh từ CDN của Instagram/Facebook qua https. */

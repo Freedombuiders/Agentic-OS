@@ -40,10 +40,13 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
   Máy mới thấy ô màu thay ảnh, vẫn dùng bình thường.
 - Mọi lệnh Python của skill phải chạy với `~/.venvs/media/bin` đầu PATH. Không `pip install` vào Python hệ thống.
 
-### Postgres cho Lenxy SMP (module spa)
+### Postgres (bắt buộc)
 
-Từ 08/12/2026 máy chính lưu dữ liệu spa trên Postgres (`SPA_DB_BACKEND=postgres`); phần còn lại của AIOS vẫn ở SQLite.
-Máy mới không cài Postgres thì bỏ hai biến `SPA_*` trong `.env` → spa chạy SQLite như cũ. Chi tiết:
+AIOS đang bỏ SQLite theo từng giai đoạn. Từ 11/12/2026 Postgres (`SPA_DATABASE_URL`) là **bắt buộc**: dữ liệu spa
+(từ 08/12/2026) và phần lõi (`settings`, đăng nhập `auth_*`, `ba_*`) nằm ở đó; thiếu Postgres thì server không chạy.
+SQLite (`data/aios.db`) chỉ còn giữ các module chưa chuyển. Lần đầu chạy, server tự chép bảng lõi từ `data/aios.db`
+sang Postgres (đối soát từng hàng, mỗi bảng một lần, ghi dấu ở `aios_sqlite_import`; không sửa gì ở SQLite).
+Mã lõi: `apps/server/src/pg/` (migration riêng, bảng `aios_kysely_migration`). Chi tiết spa:
 `docs/lenxy-smp/11-backend-postgres-s3.md`.
 
 ```bash
@@ -58,8 +61,10 @@ cd apps/server && npm run spa:db -- import ../../data/aios.db postgres://$USER@1
 - Lịch hằng ngày 02:00 (máy ngủ thì chạy bù khi thức), giữ 30 bản, log `data/backups/backup.log`: LaunchAgent
   `~/Library/LaunchAgents/com.lenxy.spa-backup.plist` gọi `apps/server/scripts/spa-backup.sh`. Cài trên máy mới:
   chép plist (sửa đường dẫn) rồi `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lenxy.spa-backup.plist`.
-- Sau khi Postgres đã nhận ghi mới, quay lui = khôi phục bản sao Postgres, **không** đổi `.env` về SQLite (bảng `spa_*`
-  trong `data/aios.db` đã cũ, giữ làm bản đối chiếu).
+- Quay lui = khôi phục bản sao Postgres (SQLite không còn là lựa chọn; bảng `spa_*`, `settings`, `auth_*` trong
+  `data/aios.db` đã cũ, giữ làm bản đối chiếu).
+- Test không cần Postgres: dùng PGlite trong tiến trình. Bảng `settings` đọc đồng bộ từ bộ nhớ (`pg/settings.ts`),
+  ghi xuống Postgres theo hàng đợi; dùng `settingsOf(db)`, đừng viết SQL vào `settings`.
 - Test nhiều kết nối cần Postgres thật: `SPA_TEST_PG_URL=postgres://$USER@127.0.0.1:5432/postgres npm run test`
   (mỗi test tạo rồi xoá một database `spa_test_*`).
 

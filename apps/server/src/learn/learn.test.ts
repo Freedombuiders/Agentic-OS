@@ -12,6 +12,7 @@ import { erOf, parsePagePost, snapshotFor, type PostMetrics } from './metrics.js
 import { LessonError } from './playbook.js';
 import { LearnService } from './service.js';
 import { lastCompleteWeek } from './weeks.js';
+import { settingsOf } from '../pg/settings.js';
 
 const NOW = Date.UTC(2026, 10, 26, 3, 0, 0) / 1000; // Thứ Năm 26/11/2026 10:00 giờ VN
 const OWNER = { kind: 'owner' } as const;
@@ -23,7 +24,7 @@ let metricsFor: Map<string, PostMetrics>;
 let clock = NOW;
 
 function service(folder = 'chinh'): LearnService {
-  if (folder) kit.ctx.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('learn.folder', ?)").run(folder);
+  if (folder) void settingsOf(kit.ctx.db).set('learn.folder', folder);
   return new LearnService(kit.ctx, { now: () => clock, runBot: bot as never, metrics: async () => metricsFor });
 }
 

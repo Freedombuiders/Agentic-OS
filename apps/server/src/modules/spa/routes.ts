@@ -20,8 +20,9 @@ import { spaStoresFor, type SpaStores } from './stores.js';
  *               Test truyền pgSpaStores(...) để chạy cùng route trên Postgres.
  */
 export function spaRoutes(ctx: ServerContext, stores?: SpaStores): Hono {
-  // Cấu hình nói Postgres mà ctx không có store Postgres (hoặc ngược lại) → dừng khởi động, không âm thầm chạy SQLite.
-  if (!stores) assertSpaBackendMatches(readSpaDbConfig(), spaStoresFor(ctx).backend);
+  // Spa chỉ chạy Postgres: ctx.spa phải có (main.ts mở). Thiếu → dừng khởi động, không âm thầm chạy SQLite.
+  // Riêng test (vitest) dựng app không có spa thì vẫn dùng store SQLite cũ cho các route không thuộc spa.
+  if (!stores && !ctx.spa && !process.env.VITEST) assertSpaBackendMatches(readSpaDbConfig(), 'legacy');
   const s = stores ?? spaStoresFor(ctx);
   const app = new Hono();
   // Dựng actor cho MỌI route /api/spa trước khi requirePerm chạy.

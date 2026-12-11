@@ -16,6 +16,7 @@ import { simulateBotTurn } from './bot.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { settingsOf } from '../pg/settings.js';
 
 const botMock = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('../bots/service.js', () => ({ runBotForRole: botMock.run, runBotById: botMock.run, getDefaultBaseUrl: () => 'x' }));
@@ -280,7 +281,7 @@ describe('bot soạn nháp', () => {
     expect(await runBotTurn(ctx, 1, { manual: false })).toMatchObject({ ok: false });
     expect(botMock.run).not.toHaveBeenCalled();
     ctx.db.prepare('UPDATE care_conversations SET last_human_at_ms=NULL').run();
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('care.settings', ?)").run(JSON.stringify({ maxRepliesPerConversationDay: 1 }));
+    void settingsOf(ctx.db).set('care.settings', JSON.stringify({ maxRepliesPerConversationDay: 1 }));
     botMock.run.mockResolvedValue(reply('x'));
     expect(await runBotTurn(ctx, 1, { manual: false })).toMatchObject({ ok: true });
     mgr.feed('u-self', incoming('còn gì nữa không', 'm5'));
@@ -312,7 +313,7 @@ describe('bot soạn nháp', () => {
   });
   it('gom tin: nhiều tin liền nhau chỉ một lượt', async () => {
     const { ctx, mgr } = await loggedIn();
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('care.settings', ?)").run(JSON.stringify({ turnDebounceSeconds: 0.05 }));
+    void settingsOf(ctx.db).set('care.settings', JSON.stringify({ turnDebounceSeconds: 0.05 }));
     botMock.run.mockResolvedValue(reply('ok bạn'));
     for (const [i, t] of ['a', 'b', 'c'].entries()) mgr.feed('u-self', incoming(`tin số ${t}`, `m${i}`));
     await until(() => botMock.run.mock.calls.length >= 1);

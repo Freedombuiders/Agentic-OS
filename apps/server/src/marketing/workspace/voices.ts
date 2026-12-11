@@ -7,6 +7,7 @@ import { createCipher, type Cipher } from '../../crypto.js';
 import { BrainError } from '../../brain/errors.js';
 import { lumreelsHome, vieneuUrl } from '../../studio/engine.js';
 import { tonyVault } from './import-tony.js';
+import { settingsOf, settingRow } from '../../pg/settings.js';
 
 const BUILTIN_PRESETS: Array<[string, string, string]> = [
   ['Hải Đăng', 'nam', 'Nam · Bắc · Phong cách tự nhiên (mặc định)'],
@@ -160,7 +161,7 @@ export function isVieneuCloud(apiBaseUrl: string): boolean {
 
 /** Khoá VieNeu Cloud: lưu mã hoá trong bảng settings (không ghi vào Brain), dự phòng VIENEU_API_KEY trong .env. */
 export function getVieneuKey(ctx: ServerContext, cipher?: Cipher): string | null {
-  const row = ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(KEY_SETTING) as { value: string } | undefined;
+  const row = settingRow(ctx.db, KEY_SETTING);
   if (row?.value) {
     try { return (cipher ?? createCipher()).decrypt(row.value); } catch { /* khoá hỏng → thử env */ }
   }
@@ -168,11 +169,11 @@ export function getVieneuKey(ctx: ServerContext, cipher?: Cipher): string | null
 }
 
 export function setVieneuKey(ctx: ServerContext, key: string | null, cipher?: Cipher): void {
-  if (!key) { ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(KEY_SETTING); return; }
+  if (!key) { void settingsOf(ctx.db).set(KEY_SETTING, null); return; }
   if (!/^vn_(sk|test)_[A-Za-z0-9_-]{8,}$/.test(key)) throw new VoiceError('Khoá VieNeu phải có dạng vn_sk_… hoặc vn_test_… (tạo ở vieneu.io › Developer).');
   let enc: string;
   try { enc = (cipher ?? createCipher()).encrypt(key); } catch (e) { throw new VoiceError((e as Error).message); }
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(KEY_SETTING, enc);
+  void settingsOf(ctx.db).set(KEY_SETTING, enc);
 }
 
 function toCatalogItem(v: Record<string, unknown>, cloud: boolean): VoiceCatalogItem {

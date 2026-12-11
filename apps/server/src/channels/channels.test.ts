@@ -51,7 +51,7 @@ describe('GET /api/channels', () => {
       job(`kj_p${i}`, 'ranked');
       pub(`kj_p${i}`, 'instagram:1', 'posted', { posted: at(-2 - i, 9), d7, ratio: d7 / 300 });
     });
-    const res = channelsOverview(kit.ctx, NOW);
+    const res = await channelsOverview(kit.ctx, NOW);
     const ig = res.channels.find((c) => c.channel.id === 'instagram:1') as ChannelOverview;
     expect(ig.brandId).toBe('tony');
     expect(ig.configured).toBe(true);

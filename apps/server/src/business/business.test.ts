@@ -5,6 +5,7 @@ import { readRecord, renderView } from '../brain/records.js';
 import { BMC_BOT_SETTING } from './bot.js';
 import { buildBmcMessage } from './message.js';
 import { BMC_TOOLS } from './tools.js';
+import { settingsOf } from '../pg/settings.js';
 
 const T = (n: string) => BMC_TOOLS.find((t) => t.name === n)!;
 const run = (n: string, raw: unknown, kit: Kit) => {
@@ -20,7 +21,7 @@ beforeEach(() => {
   kit = makeKit();
   addBot(kit.ctx, 'b1', 'business-model');
   addBot(kit.ctx, 'b2', 'khac');
-  kit.ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?)').run(BMC_BOT_SETTING, 'b1');
+  void settingsOf(kit.ctx.db).set(BMC_BOT_SETTING, 'b1');
 });
 afterEach(() => kit.cleanup());
 

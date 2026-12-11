@@ -7,6 +7,7 @@ import type { ServerContext } from '../../context.js';
 import { ComposioError, type ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { MILESTONE_HOURS } from '../../learn/format.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const DAY = 86_400_000;
 const MAP_TTL_MS = 6 * 3_600_000;
@@ -32,10 +33,10 @@ export const thumbsDir = (ctx: ServerContext) => path.join(ctx.dataDir, 'media',
 export const thumbName = (postId: string) => `${createHash('sha1').update(postId).digest('hex')}.jpg`;
 
 const getSet = (ctx: ServerContext, k: string): string | null =>
-  (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+  settingsOf(ctx.db).get(k) ?? null;
 const putSet = (ctx: ServerContext, k: string, v: string | null) => {
-  if (v === null) ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-  else ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+  if (v === null) void settingsOf(ctx.db).set(k, null);
+  else void settingsOf(ctx.db).set(k, v);
 };
 
 export function insightsStatus(ctx: ServerContext): MktInsightsStatus {

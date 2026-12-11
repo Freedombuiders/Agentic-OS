@@ -5,21 +5,22 @@ import type { ServerContext } from '../context.js';
 import { runBotById, runBotForRole, type BotRunResult } from '../bots/service.js';
 import { getKaneSettings } from '../kane/store.js';
 import { DreamError } from './service.js';
+import { settingsOf } from '../pg/settings.js';
 
 const KEY = 'dream.bot_id';
 
 export function getDreamBotId(ctx: ServerContext): string | null {
-  const v = (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(KEY) as { value: string } | undefined)?.value;
+  const v = (settingsOf(ctx.db).get(KEY) ?? undefined);
   return v || null;
 }
 
 export function setDreamBotId(ctx: ServerContext, id: string | null): string | null {
   if (id === null) {
-    ctx.db.prepare('DELETE FROM settings WHERE key=?').run(KEY);
+    void settingsOf(ctx.db).set(KEY, null);
     return null;
   }
   if (!ctx.db.prepare('SELECT 1 FROM bots WHERE id=?').get(id)) throw new DreamError('Không thấy bot này. Chọn lại bot GenBot.', 404);
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(KEY, id);
+  void settingsOf(ctx.db).set(KEY, id);
   return id;
 }
 

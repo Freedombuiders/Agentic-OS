@@ -17,6 +17,7 @@ import { getCookie } from 'hono/cookie';
 import type Database from 'better-sqlite3';
 import type { ServerContext } from '../../../context.js';
 import { findSession } from '../../../auth/store.js';
+import { corePgOf } from '../../../pg/core.js';
 import type { SpaStores } from '../stores.js';
 import type { SpaTeamStore } from './store.js';
 
@@ -66,7 +67,7 @@ export async function resolveSpaActor(
   if (p?.via === 'google') return p.spaStaffId ? team.actorForStaff(p.spaStaffId) : null;
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
-    const passcodeId = findSession(db, token, Date.now())?.passcode_id ?? null;
+    const passcodeId = (await findSession(await corePgOf(db), token, Date.now()))?.passcode_id ?? null;
     if (passcodeId !== null) {
       const id = await team.staffIdByUserId(`passcode:${passcodeId}`);
       if (id) return team.actorForStaff(id);

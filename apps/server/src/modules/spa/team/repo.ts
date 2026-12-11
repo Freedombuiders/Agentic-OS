@@ -21,7 +21,6 @@ import {
 import { audit } from '../audit.js';
 import { nextCode, staffCode } from '../ids.js';
 import type { SpaActor } from './actor.js';
-import { readPasscodeConfig, checkCode, insertPasscode, updatePasscode, getPasscode, type PasscodeRow } from '../../../auth/passcode.js';
 
 type Db = Database.Database;
 type Row = Record<string, unknown>;
@@ -126,68 +125,10 @@ function aiosRole(db: Db, roleIds: string[]): 'admin' | 'member' {
   return n.n > 0 ? 'admin' : 'member';
 }
 
-/**
- * Mật khẩu nhân viên dùng **đúng cơ chế đăng nhập bằng mã của AIOS** (apps/server/src/auth/passcode.ts):
- * chỉ lưu HMAC-SHA256(khoá suy từ AIOS_ENCRYPTION_KEY, mật khẩu) trong auth_passcodes.
- * spa_staff.user_id giữ `passcode:<id>` để biết nhân viên này ứng với tài khoản nào.
- *
- * Tách làm hai bước để bản Postgres dùng lại được (team/login.ts): kiểm trước (không ghi), ghi sau.
- * Bảng auth_passcodes LUÔN ở SQLite của AIOS (`db` ở đây phải là ctx.db, kể cả khi spa chạy Postgres).
- */
-export function checkStaffPassword(db: Db, currentUserId: string | null, password: string): string {
-  const cfg = readPasscodeConfig(process.env);
-  const bad = checkCode(password);
-  if (bad) throw new SpaTeamError(bad, 422, 'bad_password', 'password');
-  if (!cfg.available) {
-    throw new SpaTeamError(
-      `Chưa cấp được mật khẩu: ${cfg.reason ?? 'đăng nhập bằng mã đang tắt.'}`,
-      409,
-      'password_unavailable',
-      'password',
-    );
-  }
-  const hash = cfg.hash(password);
-  const taken = db.prepare('SELECT id FROM auth_passcodes WHERE code_hash = ?').get(hash) as { id: number } | undefined;
-  const current = passcodeIdOf(currentUserId);
-  if (taken && taken.id !== current) {
-    throw new SpaTeamError('Mật khẩu này đã có người dùng, chọn mật khẩu khác.', 409, 'password_taken', 'password');
-  }
-  return hash;
-}
-
-/** Ghi mã đã băm: sửa passcode hiện có của nhân viên, chưa có thì tạo mới (`created` = true). */
-export function writeStaffPassword(
-  db: Db,
-  staff: { full_name: string; user_id: string | null },
-  hash: string,
-  role: 'admin' | 'member',
-): { userId: string; created: boolean } {
-  const t = Date.now();
-  const current = passcodeIdOf(staff.user_id);
-  if (current !== null && getPasscode(db, current)) {
-    updatePasscode(db, current, { name: staff.full_name, role, codeHash: hash }, t);
-    return { userId: `passcode:${current}`, created: false };
-  }
-  const row: PasscodeRow = insertPasscode(db, { name: staff.full_name, role, codeHash: hash }, t);
-  return { userId: `passcode:${row.id}`, created: true };
-}
-
-function setPassword(db: Db, staff: { id: string; full_name: string; user_id: string | null }, password: string, role: 'admin' | 'member'): string {
-  const hash = checkStaffPassword(db, staff.user_id, password);
-  return writeStaffPassword(db, staff, hash, role).userId;
-}
-
 export const passcodeIdOf = (userId: string | null | undefined): number | null => {
   const m = /^passcode:(\d+)$/.exec(String(userId ?? ''));
   return m ? Number(m[1]) : null;
 };
-
-/** Đồng bộ tên/vai trò/trạng thái của tài khoản đăng nhập sau khi sửa hồ sơ. */
-export function syncLogin(db: Db, userId: string | null, patch: { name?: string; role?: 'admin' | 'member'; enabled?: boolean }): void {
-  const id = passcodeIdOf(userId);
-  if (id === null || !getPasscode(db, id)) return;
-  updatePasscode(db, id, patch, Date.now());
-}
 
 export interface StaffListResult {
   items: SpaStaff[];
@@ -295,11 +236,7 @@ export function createStaff(db: Db, input: SpaStaffInputParsed, actorId: string,
       db.prepare('INSERT INTO spa_staff_role (staff_id, role_id) VALUES (?, ?)').run(id, rid);
     }
     if (input.note) addNote(db, id, input.note, actorId);
-    // Mật khẩu: chỉ khi người này được phép đăng nhập.
-    if (input.can_login !== false) {
-      const userId = setPassword(db, { id, full_name: input.full_name, user_id: null }, input.password, aiosRole(db, input.role_ids));
-      db.prepare('UPDATE spa_staff SET user_id = ? WHERE id = ?').run(userId, id);
-    }
+    // Mật khẩu KHÔNG ghi ở đây: auth_passcodes nằm ở Postgres lõi, team/login.ts cấp sau khi hồ sơ đã lưu.
     audit(db, {
       entity: 'spa_staff',
       entityId: id,
@@ -347,21 +284,7 @@ export function updateStaff(db: Db, id: string, patch: Record<string, unknown>, 
     if (patch.note) addNote(db, id, String(patch.note), actorId);
     const after = db.prepare('SELECT * FROM spa_staff WHERE id = ?').get(id) as Row;
     const effRoles = roleIds ?? rolesOf(db, id).map((r) => r.id);
-    if (typeof patch.password === 'string' && patch.password) {
-      const userId = setPassword(
-        db,
-        { id, full_name: String(after.full_name), user_id: (after.user_id as string | null) ?? null },
-        patch.password,
-        aiosRole(db, effRoles),
-      );
-      db.prepare('UPDATE spa_staff SET user_id = ? WHERE id = ?').run(userId, id);
-    } else {
-      syncLogin(db, (after.user_id as string | null) ?? null, {
-        name: String(after.full_name),
-        role: aiosRole(db, effRoles),
-        enabled: after.can_login === 1 && after.status === 'active',
-      });
-    }
+    // Mật khẩu và đồng bộ tài khoản đăng nhập: team/login.ts (auth_passcodes ở Postgres lõi).
     audit(db, {
       entity: 'spa_staff',
       entityId: id,

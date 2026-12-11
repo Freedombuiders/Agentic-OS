@@ -7,15 +7,20 @@ export type SpaDbConfig = { backend: 'legacy' } | { backend: 'postgres'; url: st
 
 export class SpaDbConfigError extends Error {}
 
-/** Đọc SPA_DB_BACKEND (legacy | postgres) và SPA_DATABASE_URL. Mặc định legacy (SQLite chung của AIOS). */
+/**
+ * Đọc SPA_DB_BACKEND và SPA_DATABASE_URL. Từ khi bỏ SQLite (giai đoạn 1), Postgres là BẮT BUỘC: SPA_DATABASE_URL
+ * cũng là CSDL của phần lõi AIOS (pg/core.ts). "legacy" (SQLite) không còn chạy được.
+ */
 export function readSpaDbConfig(env: NodeJS.ProcessEnv = process.env): SpaDbConfig {
-  const backend = (env.SPA_DB_BACKEND ?? '').trim() || 'legacy';
-  if (backend === 'legacy') return { backend: 'legacy' };
+  const backend = (env.SPA_DB_BACKEND ?? '').trim() || 'postgres';
+  if (backend === 'legacy') {
+    throw new SpaDbConfigError('SPA_DB_BACKEND=legacy (SQLite) đã bỏ. Xoá dòng này hoặc đặt SPA_DB_BACKEND=postgres, rồi đặt SPA_DATABASE_URL.');
+  }
   if (backend !== 'postgres') {
-    throw new SpaDbConfigError(`SPA_DB_BACKEND="${backend}" không hợp lệ. Chỉ nhận "legacy" hoặc "postgres".`);
+    throw new SpaDbConfigError(`SPA_DB_BACKEND="${backend}" không hợp lệ. Chỉ nhận "postgres".`);
   }
   const url = (env.SPA_DATABASE_URL ?? '').trim();
-  if (!url) throw new SpaDbConfigError('SPA_DB_BACKEND=postgres nhưng thiếu SPA_DATABASE_URL.');
+  if (!url) throw new SpaDbConfigError('Thiếu SPA_DATABASE_URL (Postgres của AIOS, vd postgres://<user>@127.0.0.1:5432/lenxy_spa). Cách cài: CLAUDE.md mục Postgres.');
   let parsed: URL;
   try {
     parsed = new URL(url);

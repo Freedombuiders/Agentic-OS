@@ -7,6 +7,7 @@ import { McpHttpError, type CallToolResult, type McpClientPool, type McpTarget, 
 import { ConnectionsService, getConnectionsService, shapeResult, ConnectionsError, type OAuthDeps } from './service.js';
 import { connectionsRoutes } from './routes.js';
 import { handleMessage } from '../mcp/protocol.js';
+import { settingsOf } from '../pg/settings.js';
 
 const tool = (name: string, extra: Partial<RemoteTool> = {}): RemoteTool => ({ name, description: `desc ${name}`, inputSchema: { type: 'object' }, ...extra });
 
@@ -265,7 +266,7 @@ describe('connections', () => {
   it('Rocket AI dùng lại token đã lưu ở Marketing', async () => {
     const { svc, ctx } = setup();
     await expect(svc.create({ connectorId: 'rocket' })).rejects.toThrow(/token Rocket/);
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('marketing.rocket.token', ?)").run(createCipher('k').encrypt('cbx_key_test'));
+    void settingsOf(ctx.db).set('marketing.rocket.token', createCipher('k').encrypt('cbx_key_test'));
     const r = await svc.create({ connectorId: 'rocket' });
     expect(r.connection.status).toBe('ok');
     expect(r.connection.savedFields).toContain('token');

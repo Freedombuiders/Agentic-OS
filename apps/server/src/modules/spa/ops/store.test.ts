@@ -227,10 +227,3 @@ describe.each(SPA_BACKENDS)('SpaOpsStore — %s', (name, make) => {
   });
 });
 
-describe('SpaOpsStore — hai backend trả cùng DTO', () => {
-  it('mọi op giống nhau', () => {
-    const [l, p] = SPA_BACKENDS.map(([n]) => results.get(n)!);
-    expect(Object.keys(l!).length).toBeGreaterThanOrEqual(12);
-    expect(p).toEqual(l);
-  });
-});

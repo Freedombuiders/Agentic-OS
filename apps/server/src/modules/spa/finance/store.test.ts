@@ -3,7 +3,7 @@
 // (ngày nghiệp vụ giờ Việt Nam) trùng nhau.
 import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeLegacyBackend, makePgliteBackend, seedStaff, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
+import { makePgliteBackend, seedStaff, SPA_BACKENDS, type SpaTestBackend } from '../testkit.js';
 import type { SpaActor } from '../order/repo.js';
 import { SpaFinanceError } from './repo.js';
 import { spaFinanceRoutes } from './routes.js';
@@ -223,32 +223,3 @@ describe.each(SPA_BACKENDS)('SpaFinanceStore — %s', (_name, make) => {
   });
 });
 
-describe('SpaFinanceStore — báo cáo hai backend giống nhau', () => {
-  it('cùng dữ liệu ra cùng số', async () => {
-    const out: unknown[] = [];
-    for (const make of [makeLegacyBackend, makePgliteBackend]) {
-      const b = await make();
-      await seedStaff(b);
-      await seedBusiness(b);
-      const f = b.stores.finance;
-      await f.createCash({ kind: 'chi', category_id: 'cc_supplies', amount: 77_000, method: 'tien_mat', reason: 'Khăn', entry_at: D1 }, 'st_test');
-      const strip = (r: Row) => {
-        const { id: _i, created_at: _c, payment_id: pid, ...rest } = r;
-        return { ...rest, payment_id: pid === null ? null : 'id' };
-      };
-      out.push({
-        revenue: await f.revenueReport(FROM, TO),
-        debt: { ...(await f.debtReport(FROM, TO)), items: (await f.debtReport(FROM, TO)).items.map((i) => ({ ...i, order_id: 'id' })) },
-        service: await f.serviceReport(FROM, TO),
-        product: await f.productReport(FROM, TO),
-        commission: await f.commissionReport(FROM, TO),
-        customer: await f.customerReport(FROM, TO),
-        source: await f.sourceReport(FROM, TO),
-        cash: { ...(await f.listCash({ from: FROM, to: TO })), items: (await f.listCash({ from: FROM, to: TO })).items.map((e) => strip(e as unknown as Row)) },
-        cards: (await f.cardReport(FROM, TO)).total,
-      });
-      await b.close();
-    }
-    expect(out[1]).toEqual(out[0]);
-  });
-});

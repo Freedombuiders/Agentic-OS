@@ -111,11 +111,8 @@ export async function makePgliteBackend(): Promise<SpaTestBackend> {
   };
 }
 
-/** Dùng với describe.each: [['legacy (SQLite)', make], ['postgres (PGlite)', make]]. */
-export const SPA_BACKENDS: ReadonlyArray<readonly [string, () => Promise<SpaTestBackend>]> = [
-  ['legacy (SQLite)', makeLegacyBackend],
-  ['postgres (PGlite)', makePgliteBackend],
-];
+/** Dùng với describe.each. Spa trên SQLite đã bỏ (bỏ SQLite giai đoạn 1): chỉ còn Postgres (PGlite). */
+export const SPA_BACKENDS: ReadonlyArray<readonly [string, () => Promise<SpaTestBackend>]> = [['postgres (PGlite)', makePgliteBackend]];
 
 /** Nhân viên mẫu cho test (cột tối thiểu, chạy được trên cả hai backend). */
 export async function seedStaff(b: SpaTestBackend, id = 'st_test', code = 'NV-09001', name = 'Nhân viên test'): Promise<void> {

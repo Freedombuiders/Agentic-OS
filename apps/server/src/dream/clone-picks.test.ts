@@ -5,6 +5,7 @@ import { resetGate } from '../genbot/client.js';
 import { actOnClonePicks, createCloneRule, deleteCloneRule, listClonePicks, listCloneRules, previewCloneRule, runCloneRules, updateCloneRule } from './clone-picks.js';
 import { clonePicksRoutes } from './clone-picks-routes.js';
 import { scanOptions } from './sources.js';
+import { settingsOf } from '../pg/settings.js';
 
 const cipher = createCipher('test-secret');
 const NOW = Date.parse('2026-12-05T12:00:00Z');
@@ -77,7 +78,7 @@ describe('rule đề xuất clone', () => {
     // chưa chọn bot clone: báo lỗi cho mọi video, không đổi trạng thái
     const miss = await actOnClonePicks(ctx, { ids: ['instagram:low'], action: 'clone', note: '' });
     expect(miss.failed[0]!.error).toContain('Chưa chọn bot');
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('dream.clone_bot_id','b1')").run();
+    void settingsOf(ctx.db).set('dream.clone_bot_id', 'b1');
     const fetch = (async () => j({ thread: 'th', status: 'working' }, 202)) as typeof globalThis.fetch;
     const r = await actOnClonePicks(ctx, { ids: ['instagram:low'], action: 'clone', note: 'giọng vui' }, { fetch, cipher });
     expect(r).toEqual({ changed: 1, failed: [] });

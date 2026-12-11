@@ -4,6 +4,7 @@ import type { ServerContext } from '../context.js';
 import { createCipher } from '../crypto.js';
 import { DEFAULT_CARE_RULES } from '@aios/shared';
 import type { NormalizedMessage } from '../zalo/types.js';
+import { settingsOf } from '../pg/settings.js';
 
 const m = vi.hoisted(() => ({ role: vi.fn(), byId: vi.fn() }));
 vi.mock('../bots/service.js', async (orig) => {
@@ -48,7 +49,7 @@ describe('rules', () => {
     const ok = await put(app, { ...DEFAULT_CARE_RULES, humanPauseMinutes: 5 });
     expect(ok.status).toBe(200);
     expect((await (await app.request('/rules')).json()).humanPauseMinutes).toBe(5);
-    expect(ctx.db.prepare("SELECT value FROM settings WHERE key='care.rules.humanPauseMinutes'").get()).toEqual({ value: '5' });
+    expect(settingsOf(ctx.db).get('care.rules.humanPauseMinutes')).toBe('5');
   });
   it('bot.ts nhường người thật theo số mới', async () => {
     ingestMessage(ctx, msg({ isSelf: true, text: 'em chào' }));
@@ -56,21 +57,21 @@ describe('rules', () => {
     const id = conv().id;
     ctx.db.prepare('UPDATE care_conversations SET last_human_at_ms=? WHERE id=?').run(Date.now() - 10 * 60_000, id);
     expect((await runBotTurn(ctx, id, { manual: false })).ok).toBe(false); // 10 phút < 30
-    ctx.db.prepare("INSERT INTO settings (key,value) VALUES ('care.rules.humanPauseMinutes','5')").run();
+    void settingsOf(ctx.db).set('care.rules.humanPauseMinutes', '5');
     ctx.db.prepare('UPDATE care_conversations SET last_customer_msg_id=0 WHERE id=?').run(id);
     expect(await runBotTurn(ctx, id, { manual: false })).toMatchObject({ ok: true, action: 'reply' });
   });
   it('bot.ts theo giờ nghỉ', async () => {
     ingestMessage(ctx, msg());
     const h = new Date().getHours();
-    ctx.db.prepare("INSERT INTO settings (key,value) VALUES ('care.rules.quietEnabled','true'),('care.rules.quietStartHour',?),('care.rules.quietEndHour',?)").run(String(h), String((h + 1) % 24));
+    (void settingsOf(ctx.db).set('care.rules.quietEnabled', 'true'), void settingsOf(ctx.db).set('care.rules.quietStartHour', String(h)), void settingsOf(ctx.db).set('care.rules.quietEndHour', String((h + 1) % 24)));
     const r = await runBotTurn(ctx, conv().id, { manual: false });
     expect(r.ok).toBe(false);
     expect(ctx.db.prepare("SELECT reason FROM care_activity WHERE kind='skip'").get()).toMatchObject({ reason: expect.stringContaining('quiet-hours') });
     expect(m.role).not.toHaveBeenCalled();
   });
   it('bot.ts theo từ khoá duyệt mới: không soạn, đánh dấu Cần bạn', async () => {
-    ctx.db.prepare("INSERT INTO settings (key,value) VALUES ('care.rules.handoffKeywords',?)").run(JSON.stringify(['hoàn tiền']));
+    void settingsOf(ctx.db).set('care.rules.handoffKeywords', JSON.stringify(['hoàn tiền']));
     ingestMessage(ctx, msg({ text: 'cho mình xin hoàn tiền nhé' }));
     ctx.db.prepare('UPDATE care_conversations SET needs_human=0').run();
     const id = conv().id;

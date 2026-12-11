@@ -7,6 +7,7 @@ import {
 } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { checkIdeaUse, ideaUses, NicheError } from '../niches/service.js';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 export class KaneError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 502 = 400) {
@@ -34,7 +35,7 @@ export const parseJson = <T>(s: string | null | undefined, fallback: T): T => {
 export const SETTINGS_KEY = 'kane.settings';
 
 export function getKaneSettings(ctx: ServerContext): KaneSettings {
-  const row = ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTINGS_KEY) as { value: string } | undefined;
+  const row = settingRow(ctx.db, SETTINGS_KEY);
   const parsed = kaneSettingsSchema.safeParse(parseJson<unknown>(row?.value, {}));
   return parsed.success ? parsed.data : kaneSettingsSchema.parse({});
 }
@@ -45,7 +46,7 @@ export function setKaneSettings(ctx: ServerContext, raw: unknown): KaneSettings 
   for (const id of Object.values(p.data.bots)) {
     if (id && !ctx.db.prepare('SELECT 1 FROM bots WHERE id = ?').get(id)) throw new KaneError('Bot đã chọn không còn tồn tại. Chọn lại bot.', 404);
   }
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(SETTINGS_KEY, JSON.stringify(p.data));
+  void settingsOf(ctx.db).set(SETTINGS_KEY, JSON.stringify(p.data));
   return p.data;
 }
 

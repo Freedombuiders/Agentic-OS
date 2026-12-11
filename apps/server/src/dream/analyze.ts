@@ -12,6 +12,7 @@ import { runDreamBot } from './bot.js';
 import { DreamError } from './service.js';
 import { downloadVideo } from '../scrapers/download.js';
 import { ScraperError } from '../scrapers/types.js';
+import { settingsOf } from '../pg/settings.js';
 
 export interface RunOpts { timeoutMs?: number; cwd?: string }
 export interface RunResult { code: number; stdout: string; stderr: string }
@@ -391,7 +392,7 @@ export class AnalysisQueue {
       if (t) { transcript = t; source = 'subtitles'; break; }
     }
     if (!transcript && videoFile && (await which('whisper'))) {
-      const model = (db.prepare("SELECT value FROM settings WHERE key = 'dream.whisper_model'").get() as { value: string } | undefined)?.value || 'small';
+      const model = settingsOf(db).get('dream.whisper_model') || 'small';
       const w = await run('whisper', [videoFile, '--model', model, '--output_format', 'txt', '--output_dir', tmp], { timeoutMs: WHISPER_MS });
       const txt = fs.readdirSync(tmp).find((f) => f.endsWith('.txt'));
       if (w.code === 0 && txt) {

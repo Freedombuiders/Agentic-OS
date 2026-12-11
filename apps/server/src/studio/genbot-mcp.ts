@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { lumreelsDir, lumreelsHome, vieneuUrl } from './engine.js';
+import { settingsOf } from '../pg/settings.js';
 
 export const MCP_NAME = 'lumreels';
 const HASH_KEY = 'studio.mcp_hash';
@@ -45,10 +46,10 @@ const errOf = (what: string, r: { status: number; data: unknown }) => {
 };
 
 function getHash(ctx: ServerContext): string | null {
-  return (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(HASH_KEY) as { value: string } | undefined)?.value ?? null;
+  return settingsOf(ctx.db).get(HASH_KEY) ?? null;
 }
 function setHash(ctx: ServerContext, v: string): void {
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(HASH_KEY, v);
+  void settingsOf(ctx.db).set(HASH_KEY, v);
 }
 
 export async function ensureLumreelsMcp(ctx: ServerContext, deps: McpDeps = {}): Promise<{ registered: boolean; enabled: boolean | null; error: string | null }> {

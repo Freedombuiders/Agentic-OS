@@ -8,6 +8,7 @@ import { fetchPage } from '../scrapers/ytdlp.js';
 import { ACCEPTED_LINKS, scrapeVideo } from '../scrapers/video.js';
 import { ScraperError } from '../scrapers/types.js';
 import { defaultSourceDeps, listChannelVideos, scrapedToVideos, type ScanChannel, type SourceDeps, type VideoIn } from './sources.js';
+import { settingsOf } from '../pg/settings.js';
 
 export class DreamError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 = 400) {
@@ -527,14 +528,14 @@ export class DreamService {
 
   // ---- lịch ----
   getSchedule(): DreamSchedule {
-    const get = (k: string) => (this.db.prepare('SELECT value FROM settings WHERE key=?').get(k) as { value: string } | undefined)?.value;
+    const get = (k: string) => (settingsOf(this.db).get(k) ?? undefined);
     return { enabled: get('dream.schedule_enabled') === '1', time: get('dream.schedule_time') ?? DEFAULT_SCHEDULE.time };
   }
 
   setSchedule(s: DreamSchedule): DreamSchedule {
-    const set = this.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
-    set.run('dream.schedule_enabled', s.enabled ? '1' : '0');
-    set.run('dream.schedule_time', s.time);
+    const st = settingsOf(this.db);
+    void st.set('dream.schedule_enabled', s.enabled ? '1' : '0');
+    void st.set('dream.schedule_time', s.time);
     return this.getSchedule();
   }
 
@@ -545,9 +546,9 @@ export class DreamService {
     const p2 = (n: number) => String(n).padStart(2, '0');
     const day = `${at.getFullYear()}-${p2(at.getMonth() + 1)}-${p2(at.getDate())}`;
     if (`${p2(at.getHours())}:${p2(at.getMinutes())}` < s.time) return false;
-    const last = (this.db.prepare("SELECT value FROM settings WHERE key='dream.last_auto_day'").get() as { value: string } | undefined)?.value;
+    const last = (settingsOf(this.db).get('dream.last_auto_day') ?? undefined);
     if (last === day) return false;
-    this.db.prepare("INSERT INTO settings (key, value) VALUES ('dream.last_auto_day', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(day);
+    void settingsOf(this.db).set('dream.last_auto_day', day);
     this.startScan('auto');
     return true;
   }

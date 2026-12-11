@@ -3,6 +3,7 @@ import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { randomBytes } from 'node:crypto';
 import { ComposioError, createComposio, type ComposioClient } from './client.js';
+import { settingsOf } from '../pg/settings.js';
 
 export class ComposioServiceError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 500 | 502 = 400) { super(message); }
@@ -26,11 +27,11 @@ export class ComposioService {
   }
   private cph(): Cipher { return (this.cipher ??= createCipher()); }
   private get(k: string): string | null {
-    return (this.ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+    return settingsOf(this.ctx.db).get(k) ?? null;
   }
   private set(k: string, v: string | null) {
-    if (v === null) this.ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-    else this.ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+    if (v === null) void settingsOf(this.ctx.db).set(k, null);
+    else void settingsOf(this.ctx.db).set(k, v);
   }
 
   client(): ComposioClient | null {

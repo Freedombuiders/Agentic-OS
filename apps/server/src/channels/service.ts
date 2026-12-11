@@ -6,6 +6,7 @@ import {
 import type { ServerContext } from '../context.js';
 import { brandOfChannels, getProfile, listProfiles, safeCatalog } from './profiles.js';
 import { channelBaseline } from '../kane/ranking.js';
+import { corePgOf } from '../pg/core.js';
 
 const DAY = 86_400_000;
 export const API_PUBLISH_PLATFORMS = new Set(['instagram', 'linkedin']);
@@ -47,7 +48,7 @@ function syncedPosts(ctx: ServerContext, channelId: string, since: string): Sync
 
 const pubViews = (p: { d7: number | null; h72: number | null; h24: number | null }): number | null => p.d7 ?? p.h72 ?? p.h24;
 
-export function channelOverview(ctx: ServerContext, row: ChannelRow, now: Date, shared: ReturnType<typeof sharedInputs>): ChannelOverview {
+export function channelOverview(ctx: ServerContext, row: ChannelRow, now: Date, shared: Awaited<ReturnType<typeof sharedInputs>>): ChannelOverview {
   const { profile, configured } = shared.profiles.get(row.id) ?? { ...getProfile(ctx, row.id) };
   const brand = shared.brands.get(row.id) ?? null;
   const pubs = ctx.db.prepare(
@@ -116,26 +117,29 @@ export function channelOverview(ctx: ServerContext, row: ChannelRow, now: Date, 
   };
 }
 
-/** Người có thể phụ trách kênh: chủ máy (từ phiên đăng nhập) và người có passcode. */
-export function listPeople(ctx: ServerContext): ChannelPerson[] {
+/** Người có thể phụ trách kênh: chủ máy (từ phiên đăng nhập) và người có passcode. Bảng auth_* ở Postgres lõi. */
+export async function listPeople(ctx: ServerContext): Promise<ChannelPerson[]> {
   const out = new Map<string, ChannelPerson>();
-  try {
-    for (const r of ctx.db.prepare("SELECT email, name FROM auth_sessions WHERE email IS NOT NULL AND email != '' ORDER BY last_seen_at DESC").all() as { email: string; name: string | null }[]) {
-      if (!out.has(r.email)) out.set(r.email, { id: r.email, name: r.name || r.email });
-    }
-  } catch { /* chưa có bảng */ }
-  try {
-    for (const r of ctx.db.prepare('SELECT id, name FROM auth_passcodes WHERE enabled = 1 ORDER BY name').all() as { id: number; name: string }[]) out.set(String(r.id), { id: String(r.id), name: r.name });
-  } catch { /* chưa có bảng */ }
+  const pg = await corePgOf(ctx.db);
+  const sessions = await pg
+    .selectFrom('auth_sessions')
+    .select(['email', 'name'])
+    .where('email', 'is not', null)
+    .where('email', '<>', '')
+    .orderBy('last_seen_at', 'desc')
+    .execute();
+  for (const r of sessions) if (r.email && !out.has(r.email)) out.set(r.email, { id: r.email, name: r.name || r.email });
+  const codes = await pg.selectFrom('auth_passcodes').select(['id', 'name']).where('enabled', '=', true).orderBy('name').execute();
+  for (const r of codes) out.set(String(r.id), { id: String(r.id), name: r.name });
   return [...out.values()];
 }
 
-function sharedInputs(ctx: ServerContext) {
+async function sharedInputs(ctx: ServerContext) {
   const { catalog } = safeCatalog(ctx);
   const stored = listProfiles(ctx);
   const profiles = new Map<string, { profile: ChannelProfile; configured: boolean }>();
   for (const [id, profile] of stored) profiles.set(id, { profile, configured: true });
-  return { catalog, brands: brandOfChannels(ctx, catalog), profiles, people: listPeople(ctx) };
+  return { catalog, brands: brandOfChannels(ctx, catalog), profiles, people: await listPeople(ctx) };
 }
 
 function visibleRows(ctx: ServerContext, brandIds: Set<string>): ChannelRow[] {
@@ -143,8 +147,8 @@ function visibleRows(ctx: ServerContext, brandIds: Set<string>): ChannelRow[] {
   return rows.filter((r) => r.enabled || brandIds.has(r.id));
 }
 
-export function channelsOverview(ctx: ServerContext, now = new Date()): ChannelsResponse {
-  const sh = sharedInputs(ctx);
+export async function channelsOverview(ctx: ServerContext, now = new Date()): Promise<ChannelsResponse> {
+  const sh = await sharedInputs(ctx);
   const channels = visibleRows(ctx, new Set(sh.brands.keys())).map((r) => channelOverview(ctx, r, now, sh));
   const reviewWaiting = (ctx.db.prepare("SELECT COUNT(*) AS n FROM kane_jobs WHERE stage = 'review'").get() as { n: number }).n;
   const d7ago = new Date(now.getTime() - 7 * DAY).toISOString();
@@ -165,9 +169,9 @@ export function channelsOverview(ctx: ServerContext, now = new Date()): Channels
 
 export const lowChannels = (cs: ChannelOverview[]): ChannelOverview[] => cs.filter((c) => c.runway.daysLeft !== null && c.runway.daysLeft < CHANNEL_LOW_DAYS);
 
-export function getChannelOverview(ctx: ServerContext, id: string, now = new Date()): ChannelOverview | null {
+export async function getChannelOverview(ctx: ServerContext, id: string, now = new Date()): Promise<ChannelOverview | null> {
   const row = ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id) as ChannelRow | undefined;
   if (!row) return null;
-  return channelOverview(ctx, row, now, sharedInputs(ctx));
+  return channelOverview(ctx, row, now, await sharedInputs(ctx));
 }
 

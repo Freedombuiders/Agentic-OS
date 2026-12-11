@@ -10,6 +10,7 @@ import { ComposioError } from '../../composio/client.js';
 import { runInsightsSync, thumbsDir } from './sync.js';
 import { gradeOf, mediaFor, metricsFor } from './index.js';
 import { insightsRoutes } from './routes.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
 const PAGE = '111';
@@ -110,7 +111,7 @@ describe('insights sync', () => {
     const f = fake(base({ FACEBOOK_LIST_MANAGED_PAGES: () => { throw new ComposioError('x', 'auth'); } }));
     const sum = await runInsightsSync(ctx, { client: f.client, now: () => NOW, accountUserId: async () => 'u', fetch: imgFetch });
     expect(sum!.stoppedReason).toMatch(/Facebook/);
-    expect((ctx.db.prepare("SELECT value FROM settings WHERE key = 'mkt.insights.last_error'").get() as any).value).toMatch(/nối lại/);
+    expect(settingsOf(ctx.db).get('mkt.insights.last_error')).toMatch(/nối lại/);
   });
 });
 

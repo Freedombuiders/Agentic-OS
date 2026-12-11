@@ -7,6 +7,7 @@ import { runChecks, verdictOf, similarity } from './checks.js';
 import { buildPrompt, validateItem } from './prompt.js';
 import { DEFAULT_TAXONOMY } from './taxonomy.js';
 import { TAG_V, induceTopics, listTopics, needsInduction, topicLabels } from './topics.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const TONY = 'Tony Hoang AI For Business Growth';
 function mk() {
@@ -204,10 +205,10 @@ describe('bot dự phòng', () => {
     const ins = (id: string, role: string) => ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(id, id, role, `gb-${id}`, 'http://127.0.0.1:1', 'k', 'test', 500, 0);
     ins('strat', 'tro-ly');
-    ctx.db.prepare("INSERT INTO settings (key,value) VALUES ('kane.settings', ?)").run(JSON.stringify({ bots: { strategist: 'strat' } }));
+    void settingsOf(ctx.db).set('kane.settings', JSON.stringify({ bots: { strategist: 'strat' } }));
     expect(contentBotAvailable(ctx)).toBe(true);
     ctx.db.prepare("UPDATE bots SET role = 'noi-dung'").run();
-    ctx.db.prepare("DELETE FROM settings WHERE key = 'kane.settings'").run();
+    void settingsOf(ctx.db).set('kane.settings', null);
     expect(contentBotAvailable(ctx)).toBe(true);
   });
 });

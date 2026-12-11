@@ -10,6 +10,7 @@ import { brandAssets } from './assets.js';
 import { brandPublish, brandTargets, listRequests, refreshRequest } from './service.js';
 import { inBrandFolder } from './routes.js';
 import { TOOLS } from '../mcp/tools.js';
+import { settingsOf } from '../pg/settings.js';
 
 let kit: Kit;
 beforeEach(() => {
@@ -19,7 +20,7 @@ beforeEach(() => {
   ins.run('facebook:2', 'facebook', 'Page Tony 2', '2', '502', 1, 'active');
   ins.run('youtube:y', 'youtube', 'YT Tony', 'y', null, 0, 'active');
   ins.run('facebook:9', 'facebook', 'Page Rocket', '9', '509', 1, 'active');
-  kit.ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('marketing.rocket.token', 'enc')").run();
+  void settingsOf(kit.ctx.db).set('marketing.rocket.token', 'enc');
   const tony = marketingBrandSchema.parse({ id: 'tony', name: 'Tony', status: 'active', channelIds: ['facebook:1', 'facebook:2', 'youtube:y'] });
   const rocket = marketingBrandSchema.parse({ id: 'rocket', name: 'Rocket', status: 'active', channelIds: ['facebook:9'] });
   saveCatalog(kit.ctx, 'chinh', null, { version: 1, brands: [tony, rocket], personas: [] });

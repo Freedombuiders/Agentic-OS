@@ -352,32 +352,6 @@ function normDetail(d: SpaCardDetail) {
   };
 }
 
-describe('SpaCardStore — DTO hai backend giống nhau', () => {
-  it('cùng kịch bản → cùng chi tiết thẻ', async () => {
-    const out: unknown[] = [];
-    for (const [, make] of SPA_BACKENDS) {
-      const b = await make();
-      try {
-        await seedStaff(b, STAFF);
-        await seedBase((t, r) => b.insert(t, r));
-        const pkg = await b.stores.cards.createPackage(
-          { name: 'So sánh', face_value: 9_000_000, sale_price: 9_000_000, services: [{ service_id: 'dv_1', sessions: 3, unit_price: 1 }, { service_id: 'dv_2', sessions: 2, unit_price: 1 }] } as never,
-          STAFF,
-        );
-        const orderId = await seedPaidOrder((t, r) => b.insert(t, r), pkg.id, 9_000_000);
-        const [card] = await b.stores.cards.issueCardsForOrder(orderId, STAFF);
-        const items = await b.stores.cards.cardItems(card!.id);
-        const u = await b.stores.cards.useCard(card!.id, { items: items.map((i) => ({ card_item_id: i.id, staff_id: STAFF })) }, STAFF);
-        await b.stores.cards.voidUsage(card!.id, u.usages[0]!.id, 'thử', STAFF);
-        out.push(normDetail(await b.stores.cards.cardDetail(card!.id)));
-      } finally {
-        await b.close();
-      }
-    }
-    expect(out[1]).toEqual(out[0]);
-  });
-});
-
 // ---------------------------------------------------------------- Postgres thật: tranh chấp đồng thời
 
 describe.skipIf(!SPA_TEST_PG_URL)('SpaCardStore — Postgres thật, đồng thời', () => {

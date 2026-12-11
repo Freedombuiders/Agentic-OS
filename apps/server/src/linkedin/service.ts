@@ -5,6 +5,7 @@ import { ComposioError, type ComposioClient } from '../composio/client.js';
 import { getComposioService } from '../composio/service.js';
 import { updateContent } from '../mcp/content.js';
 import { setPublication } from '../kane/jobs.js';
+import { settingsOf } from '../pg/settings.js';
 
 export class LinkedInError extends Error {}
 
@@ -108,7 +109,7 @@ export async function listAccounts(ctx: ServerContext, deps: LinkedInDeps = {}):
     seen.add(p.p.authorUrn);
     accounts.push(p.p);
   }
-  const saved = (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(K_DEFAULT) as { value: string } | undefined)?.value;
+  const saved = (settingsOf(ctx.db).get(K_DEFAULT) ?? undefined);
   const defaultAccountId = accounts.find((x) => x.id === saved)?.id ?? accounts[0]?.id ?? null;
   return { accounts, defaultAccountId, errors };
 }

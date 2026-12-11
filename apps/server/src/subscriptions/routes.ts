@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { settingsOf } from '../pg/settings.js';
 
 const K_LIST = 'subscriptions.list';
 const K_FALLBACK = 'subscriptions.fallback';
@@ -20,9 +21,9 @@ const defaultFallback = { allow: false, monthlyCapUsd: 20, askBeforeOver: true }
 /** Mount tại /api/subscriptions. */
 export function subscriptionsRoutes(ctx: ServerContext): Hono {
   const r = new Hono();
-  const get = (k: string): string | undefined => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value;
+  const get = (k: string): string | undefined => (settingsOf(ctx.db).get(k) ?? undefined);
   const put = (k: string, v: unknown) =>
-    ctx.db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(v));
+    void settingsOf(ctx.db).set(k, JSON.stringify(v));
   const read = <T>(k: string, fallback: T): T => {
     try { const v = get(k); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
   };

@@ -266,8 +266,8 @@ export const TOOLS: Tool[] = [
   tool('channels_list',
     'Danh sách kênh đăng đang theo dõi: mã kênh, tên, nền tảng, brand, chủ đề, mức tự động và số ngày bài đã xếp lịch còn lại (daysLeft; 0 = hết bài, null = kênh chưa có khung giờ). Gọi khi cần chọn kênh đích cho ý tưởng/bài, hoặc để biết kênh nào sắp hết bài cần bổ sung. Lấy chi tiết một kênh bằng channel_brief.',
     z.object({}),
-    (ctx) => ({
-      channels: channelsOverview(ctx).channels.map((c) => ({
+    async (ctx) => ({
+      channels: (await channelsOverview(ctx)).channels.map((c) => ({
         id: c.channel.id, name: c.channel.name, platform: c.channel.platform, brandId: c.brandId, brandName: c.brandName,
         topic: c.profile.topic, mode: c.profile.mode, daysLeft: c.runway.daysLeft,
       })),

@@ -11,6 +11,7 @@ import {
   buildCodexPrompt, checkReference, createThumbnailJob, deleteThumbnailImage, getThumbnailJob, imageFile, jobRefFile, recoverThumbnails,
   saveThumbnailUpload, setThumbnailRunner, startThumbnailImage, uploadFile, waitThumbnailImage,
 } from './service.js';
+import { settingsOf } from '../pg/settings.js';
 
 const cipher = createCipher('test-secret');
 const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -25,7 +26,7 @@ function setup() {
   ctx.db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher) VALUES ('b1','thumbnail','noi-dung','gb-1','http://127.0.0.1:8800',?)").run(cipher.encrypt('k-1234'));
   ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES ('youtube:UC1','youtube','@kenh','Kênh Gốc','https://youtube.com/@kenh')").run();
   ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, posted_at, views, likes, comments, captured_at, ratio, thumbnail) VALUES ('youtube:v1','youtube:UC1','Video hay','https://youtube.com/watch?v=v1',1700000000000,50000,1000,50,1700000000000,8.5,'https://i.ytimg.com/vi/v1/hq.jpg')").run();
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(THUMBNAIL_BOT_SETTING, 'b1');
+  void settingsOf(ctx.db).set(THUMBNAIL_BOT_SETTING, 'b1');
   return ctx;
 }
 
@@ -58,7 +59,7 @@ describe('createThumbnailJob', () => {
 
   it('chưa chọn bot → 409', async () => {
     const ctx = setup();
-    ctx.db.prepare('DELETE FROM settings').run();
+    void settingsOf(ctx.db).deletePrefix('');
     await expect(createThumbnailJob(ctx, J({ sourceVideoId: null, prompt: 'x', useFace: true, aspect: '16:9', variants: 1 }), { fetch: fetchOk(), cipher })).rejects.toThrow('Chưa chọn bot');
   });
 

@@ -6,6 +6,7 @@ import { openDb } from '../db.js';
 import { sanitizeNext } from './routes.js';
 import { isAdminOnly } from './policy.js';
 import type { AuthDeps } from './types.js';
+import { corePgOf } from '../pg/core.js';
 
 type Call = { url: string; init?: RequestInit };
 interface Kit {
@@ -163,7 +164,7 @@ describe('/api/auth/login', () => {
     expect(setCookie).toMatch(/SameSite=Lax/i);
     expect(setCookie).toMatch(/Path=\/api\/auth/);
     expect(setCookie).toMatch(/Secure/i);
-    const row = kit.db.prepare('SELECT * FROM auth_pending WHERE state = ?').get(state) as { verifier: string; next: string };
+    const row = (await (await corePgOf(kit.db)).selectFrom('auth_pending').selectAll().where('state', '=', state).executeTakeFirst())!;
     expect(row.verifier.length).toBeGreaterThanOrEqual(43);
     expect(row.verifier.length).toBeLessThanOrEqual(128);
     expect(u.searchParams.get('code_challenge')).toBe(crypto.createHash('sha256').update(row.verifier).digest('base64url'));
@@ -219,7 +220,7 @@ describe('/api/auth/callback', () => {
     expect(sc).toMatch(/Secure/i);
     expect(sc).toMatch(/Path=\/;/);
     const raw = cookieOf(ok, 'aios_session')!;
-    const stored = kit.db.prepare('SELECT token_hash, sso_handle FROM auth_sessions').get() as { token_hash: string; sso_handle: string };
+    const stored = (await (await corePgOf(kit.db)).selectFrom('auth_sessions').select(['token_hash', 'sso_handle']).executeTakeFirst())!;
     expect(stored.token_hash).toBe(crypto.createHash('sha256').update(raw).digest('hex'));
     expect(stored.token_hash).not.toContain(raw);
     expect(stored.sso_handle).toBe('h-1');
@@ -278,7 +279,7 @@ describe('phiên và kiểm lại với GenBot', () => {
     kit.clock.t += 6 * 60_000;
     const r = await req('/api/auth/me', { headers: { ...TUNNEL, cookie } });
     expect(r.status).toBe(401);
-    expect(kit.db.prepare('SELECT COUNT(*) n FROM auth_sessions').get()).toEqual({ n: 0 });
+    expect(await (await corePgOf(kit.db)).selectFrom('auth_sessions').selectAll().execute()).toHaveLength(0);
   });
   it('GenBot không trả lời: giữ phiên trong 12 giờ từ lần kiểm gần nhất, sau đó 401 genbot_unreachable', async () => {
     const cookie = await loginViaTunnel();
@@ -372,9 +373,10 @@ describe('/api/genbot/frame', () => {
     const login = await k.app.request('/api/auth/login', { headers: TUNNEL });
     expect(login.status).toBe(503); // không đăng nhập được thì cũng chưa có phiên; kiểm riêng nhánh frame bằng phiên chèn tay
     const t = k.clock.t;
-    k.db.prepare("INSERT INTO auth_sessions (token_hash,kind,email,name,role,sso_handle,created_at,last_seen_at,expires_at,checked_at) VALUES (?,?,?,?,?,?,?,?,?,?)").run(
-      crypto.createHash('sha256').update('tok').digest('hex'), 'person', 'a@b.c', null, 'member', 'h', t, t, t + 1e9, t,
-    );
+    await (await corePgOf(k.db))
+      .insertInto('auth_sessions')
+      .values({ token_hash: crypto.createHash('sha256').update('tok').digest('hex'), kind: 'person', email: 'a@b.c', name: null, role: 'member', sso_handle: 'h', created_at: t, last_seen_at: t, expires_at: t + 1e9, checked_at: t, ip: null, user_agent: null, passcode_id: null })
+      .execute();
     const r = await k.app.request('/api/genbot/frame', { headers: { ...TUNNEL, cookie: 'aios_session=tok' } });
     const body = (await r.json()) as { running: boolean; reason?: string };
     expect(body.running).toBe(false);
@@ -419,7 +421,7 @@ describe('đăng nhập bằng mã (passcode)', () => {
 
   it('đúng mã → phiên thành viên, /me method passcode; sai mã → 401; mã chỉ lưu dạng HMAC', async () => {
     await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: ' 123456 ' });
-    const stored = kit.db.prepare('SELECT code_hash FROM auth_passcodes').get() as { code_hash: string };
+    const stored = (await (await corePgOf(kit.db)).selectFrom('auth_passcodes').select('code_hash').executeTakeFirst())!;
     expect(stored.code_hash).not.toContain('123456');
     expect(stored.code_hash).toMatch(/^[0-9a-f]{64}$/);
 

@@ -25,8 +25,10 @@ describe('codec', () => {
 });
 
 describe('config', () => {
-  it('mặc định legacy; postgres cần URL đúng giao thức', () => {
-    expect(readSpaDbConfig({})).toEqual({ backend: 'legacy' });
+  it('mặc định postgres và bắt buộc URL; legacy (SQLite) đã bỏ', () => {
+    expect(() => readSpaDbConfig({})).toThrow(SpaDbConfigError);
+    expect(() => readSpaDbConfig({ SPA_DB_BACKEND: 'legacy', SPA_DATABASE_URL: 'postgresql://u@h/db' })).toThrow(/đã bỏ/);
+    expect(readSpaDbConfig({ SPA_DATABASE_URL: 'postgresql://u@h/db' })).toEqual({ backend: 'postgres', url: 'postgresql://u@h/db' });
     expect(readSpaDbConfig({ SPA_DB_BACKEND: 'postgres', SPA_DATABASE_URL: 'postgresql://u@h/db' })).toEqual({
       backend: 'postgres',
       url: 'postgresql://u@h/db',

@@ -54,6 +54,7 @@ import { passcodeAdminRoutes } from './auth/passcode-routes.js';
 import type { AuthDeps, AuthVars } from './auth/types.js';
 import { spaRoutes } from './modules/spa/routes.js';
 import { brandingRoutes } from './branding/routes.js';
+import { settingsOf } from './pg/settings.js';
 
 export const VERSION = '0.2.0';
 
@@ -145,7 +146,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     error = (await probe(baseUrl)) ?? undefined;
     // Máy đã có app GenBot desktop mà cổng 8799 bị chiếm thì app chạy ở 18799/28799, Bot API ở cổng kế tiếp (18800/28800).
     // Chủ chưa tự đặt địa chỉ thì đi theo app đang chạy.
-    const explicit = Boolean(process.env.GENBOT_BASE_URL?.trim()) || Boolean(deps.ctx?.db.prepare("SELECT 1 FROM settings WHERE key = 'genbot.baseUrl' AND value <> ''").get());
+    const explicit = Boolean(process.env.GENBOT_BASE_URL?.trim()) || Boolean(deps.ctx && settingsOf(deps.ctx.db).get('genbot.baseUrl'));
     if (error && !explicit) {
       const ui = await detectGenbotUi();
       const port = ui ? Number(new URL(ui).port) : 0;

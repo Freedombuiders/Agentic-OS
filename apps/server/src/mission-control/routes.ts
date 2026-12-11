@@ -4,6 +4,7 @@ import type { ServerContext } from '../context.js';
 import { settings as crmSettings, stats as crmStats } from '../crm/repo.js';
 import { overview as ktOverview } from '../ke-toan/finance.js';
 import { receivables as ktReceivables } from '../ke-toan/receivables.js';
+import { settingRow } from '../pg/settings.js';
 
 /** Ước tính thời gian người làm tương đương: mỗi lượt chạy thành công tiết kiệm 4 phút + 1 phút cho mỗi 300 ký tự bot viết. */
 const MIN_PER_RUN = 4;
@@ -150,7 +151,7 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     });
 
     const subs = (() => {
-      const row = one<{ value: string }>("SELECT value FROM settings WHERE key = 'subscriptions.list'");
+      const row = settingRow(ctx.db, 'subscriptions.list');
       try {
         const list = row ? (JSON.parse(row.value) as { service: string; monthlyUsd: number }[]) : [];
         return { count: list.length, monthlyUsd: list.reduce((a, s) => a + (s.monthlyUsd || 0), 0) };

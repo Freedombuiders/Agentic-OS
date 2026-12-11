@@ -165,31 +165,6 @@ describe.each(SPA_BACKENDS)('SpaStockStore — %s', (_name, make) => {
   });
 });
 
-describe('SpaStockStore — DTO hai backend giống nhau', () => {
-  it('cùng kịch bản → cùng tồn kho và phiếu (bỏ id/thời điểm)', async () => {
-    const out: unknown[] = [];
-    for (const [, make] of SPA_BACKENDS) {
-      const b = await make();
-      try {
-        await seedStaff(b, STAFF);
-        await seedBase((t, r) => b.insert(t, r));
-        const d = await b.stores.stock.createDoc(
-          { kind: 'nhap', warehouse_id: WH, post: true, lines: [{ product_id: P_CHAI, qty: 250, unit: 'ml', unit_cost: 190_000 }, { product_id: P_HOP, qty: 2, unit: 'hop' }] },
-          STAFF,
-        );
-        await b.stores.stock.createDoc({ kind: 'xuat', warehouse_id: WH, post: true, lines: [{ product_id: P_CHAI, qty: 1, unit: 'chai' }] }, STAFF);
-        const doc = await b.stores.stock.getDoc(d.id);
-        const { id: _i, created_at: _c, posted_at: _p, lines, ...rest } = doc;
-        const stock = await b.stores.stock.listStock({});
-        out.push({ doc: { ...rest, lines: lines.map(({ id: _l, doc_id: _d, ...l }) => l) }, stock });
-      } finally {
-        await b.close();
-      }
-    }
-    expect(out[1]).toEqual(out[0]);
-  });
-});
-
 // ---------------------------------------------------------------- Postgres thật: tranh chấp đồng thời
 
 describe.skipIf(!SPA_TEST_PG_URL)('SpaStockStore — Postgres thật, đồng thời', () => {

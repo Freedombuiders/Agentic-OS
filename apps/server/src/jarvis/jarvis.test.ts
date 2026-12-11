@@ -7,6 +7,7 @@ import { applyCeoScreenBlock, applyJarvisBlock, ceoSoulIsCurrent, soulIsCurrent 
 import { buildBrief } from './brief.js';
 import { JARVIS_TOOLS } from './tools.js';
 import { getScreen, recentJarvisEvents, resetJarvisEvents, setScreen, subscribeJarvis } from './events.js';
+import { settingsOf } from '../pg/settings.js';
 
 const UI = 'http://127.0.0.1:8799';
 let ctx: ServerContext;
@@ -129,7 +130,7 @@ describe('startJarvisCall', () => {
     return { fn, calls };
   }
   beforeEach(() => {
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('jarvis.genbot_bot_id', 'jb1')").run();
+    void settingsOf(ctx.db).set('jarvis.genbot_bot_id', 'jb1');
   });
 
   it('OpenAI: gửi lời mời đúng bot + luồng chính, trả lời đáp', async () => {

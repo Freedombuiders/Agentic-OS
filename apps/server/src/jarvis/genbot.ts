@@ -5,6 +5,7 @@ import type { ServerContext } from '../context.js';
 import { GenbotLinkError, parseLooseJson } from '../genbot/bots.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { applyCeoScreenBlock, applyJarvisBlock, ceoSoulIsCurrent, soulIsCurrent } from './soul.js';
+import { settingsOf } from '../pg/settings.js';
 
 export interface JarvisGenbotDeps {
   fetch?: typeof fetch;
@@ -44,9 +45,9 @@ async function call(deps: JarvisGenbotDeps, url: string, init?: RequestInit): Pr
 const ok = (s: number) => s >= 200 && s < 300;
 const errMsg = (d: unknown) => (isObj(d) ? str(d.error) ?? str(d.message) : null);
 
-const getSetting = (ctx: ServerContext, key: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
+const getSetting = (ctx: ServerContext, key: string) => settingsOf(ctx.db).get(key) ?? null;
 const setSetting = (ctx: ServerContext, key: string, value: string) =>
-  void ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+  void void settingsOf(ctx.db).set(key, value);
 
 export const savedJarvisBotId = (ctx: ServerContext) => getSetting(ctx, JARVIS_BOT_SETTING);
 
