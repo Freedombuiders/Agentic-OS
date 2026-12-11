@@ -27,6 +27,7 @@ const { flowFeature } = await import('./flow/feature.js');
 const { jarvisFeature } = await import('./jarvis/feature.js');
 const { connectionsFeature } = await import('./connections/feature.js');
 const { keToanFeature } = await import('./ke-toan/feature.js');
+const { dailyOpsFeature } = await import('./daily-ops/feature.js');
 type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4480;
@@ -54,6 +55,7 @@ features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
+features.push(dailyOpsFeature); // bot Telegram check-in/check-out, nhắc việc, báo cáo quản lý
 for (const f of features) {
   try {
     await f.start(ctx);

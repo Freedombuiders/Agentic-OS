@@ -24,6 +24,7 @@ import { ADS_TOOLS } from '../marketing/ads-tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
+import { DAILY_OPS_TOOLS } from '../daily-ops/tools.js';
 import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
 import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
@@ -228,6 +229,7 @@ export const TOOLS: Tool[] = [
   ...FLOW_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,
+  ...DAILY_OPS_TOOLS,
   ...THUMBNAIL_TOOLS,
   ...BRAIN_TOOLS,
   ...BMC_TOOLS,

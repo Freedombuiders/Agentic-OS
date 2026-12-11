@@ -9,6 +9,7 @@ import { SkillsPage } from '@/features/skills/skills-page'
 import { RunSkillPage } from '@/features/skills/run-skill-page'
 import { ThumbnailsPage } from '@/features/thumbnails/thumbnails-page'
 import { MissionControlPage } from '@/features/mission-control/mission-control-page'
+import { DailyOpsPage } from '@/features/daily-ops/daily-ops-page'
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { BrainPage } from '@/features/brain/brain-page'
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HubPage /> },
       { path: 'mission-control', element: <MissionControlPage /> },
+      { path: 'daily-ops', element: <DailyOpsPage /> },
       { path: 'routines', element: <RoutinesPage /> },
       { path: 'templates', element: <Navigate to="/?tab=templates" replace /> },
       { path: 'templates/:id', element: <TemplateRedirect /> },

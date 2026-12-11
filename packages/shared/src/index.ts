@@ -89,3 +89,4 @@ export * from './memory.js';
 export * from './brain-layout.js';
 export * from './thumbnails.js';
 export * from './brain-records.js';
+export * from './daily-ops.js';

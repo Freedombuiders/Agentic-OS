@@ -10,6 +10,7 @@ import {
   Building2,
   Calculator,
   CalendarClock,
+  ClipboardCheck,
   Clapperboard,
   Fingerprint,
   Gauge,
@@ -59,6 +60,7 @@ export const NAV: NavGroup[] = [
     items: [
       { title: 'Hub', titleKey: 'nav.hub', to: '/', icon: House },
       { title: 'Mission Control', titleKey: 'nav.missionControl', to: '/mission-control', icon: Gauge },
+      { title: 'Daily Ops', titleKey: 'nav.dailyOps', to: '/daily-ops', icon: ClipboardCheck, adminOnly: true },
       { title: 'Agents', titleKey: 'nav.agents', to: '/genbot', icon: Bot },
       { title: 'Bot City', titleKey: 'nav.botCity', to: '/bot-city', icon: Building2 },
       {

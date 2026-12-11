@@ -42,6 +42,7 @@ import { getDefaultBaseUrl } from './bots/service.js';
 import { genbotServerState } from './genbot/supervisor.js';
 import { marketingWorkspaceRoutes } from './marketing/workspace/routes.js';
 import { agentTasksRoutes } from './agent-tasks/routes.js';
+import { dailyOpsRoutes } from './daily-ops/routes.js';
 import { createAuth } from './auth/index.js';
 import { authRoutes } from './auth/routes.js';
 import { passcodeAdminRoutes } from './auth/passcode-routes.js';
@@ -102,6 +103,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/learn', learnRoutes(deps.ctx));
     app.route('/api/kane', kaneRoutes(deps.ctx));
     app.route('/api/mission-control', missionControlRoutes(deps.ctx));
+    app.route('/api/daily-ops', dailyOpsRoutes(deps.ctx));
     // /api/accounting: tên tiếng Anh giao diện dùng; /api/ke-toan giữ cho bot và link cũ.
     app.route('/api/accounting', keToanRoutes(deps.ctx));
     app.route('/api/ke-toan', keToanRoutes(deps.ctx));
