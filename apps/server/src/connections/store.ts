@@ -1,6 +1,6 @@
 // Lưu kết nối: ánh xạ dòng DB ↔ Connection, mã hoá bí mật/token, nhật ký gọi.
 import { randomBytes } from 'node:crypto';
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { classifyTool, permAllows, slugifyConnection, hubToolName, type Connection, type ConnectionCall, type ConnectionPerm, type ConnectionStatus, type ConnectorAuthType, type ToolAnnotations, type ToolClass, type ConnectorTemplate } from '@aios/shared';
 import type { Cipher } from '../crypto.js';
 import { findConnector } from './catalog.js';
@@ -57,7 +57,7 @@ export function classOf(tpl: ConnectorTemplate | undefined, tool: { name: string
 export const hasArgRule = (tpl: ConnectorTemplate | undefined, tool: string) => !!tpl?.argRules?.some((r) => r.tool === tool);
 
 export class ConnectionStore {
-  constructor(private db: Database.Database, private cipher: () => Cipher, private now: () => Date) {}
+  constructor(private db: AiosDb, private cipher: () => Cipher, private now: () => Date) {}
 
   /** Bảng connections trên Postgres, đọc từ bộ nhớ (pg/cached-table.ts). */
   private get t() {

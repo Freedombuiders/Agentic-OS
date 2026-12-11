@@ -8,6 +8,7 @@ import { brandAssets } from './assets.js';
 import { listProductsFull, productSection, formatPrice } from '../products/brain.js';
 import { getNiche } from '../niches/service.js';
 import { brandPublish, brandTargets, listRequests, needBrand, PublishError, refreshRequest } from './service.js';
+import { seqMap } from "../lib/seq.js";
 
 const guard = async <T>(f: () => T | Promise<T>): Promise<T | { ok: false; error: string }> => {
   try { return await f(); } catch (e) {
@@ -21,19 +22,19 @@ export const PUBLISH_TOOLS: Tool[] = [
     name: 'brands_list',
     description: 'BƯỚC 1 của mọi việc nội dung/đăng bài: danh sách thương hiệu (brandId, tên, trạng thái, số kênh, số sản phẩm, số tài sản, ngách nghiên cứu). Mọi video/bài viết phải làm CHO MỘT brand cụ thể; chưa rõ brand nào thì hỏi chủ, không tự đoán.',
     schema: z.object({}),
-    run: ((ctx) => {
-      const { catalog } = safeCatalog(ctx);
+    run: (async (ctx) => {
+      const { catalog } = await safeCatalog(ctx);
       let products: Array<{ brandId: string | null }> = [];
       try { products = listProductsFull(ctx).products; } catch { /* kho sản phẩm lỗi: vẫn liệt kê brand */ }
       return {
         ok: true,
-        brands: catalog.brands.map((b) => ({
-          brandId: b.id, name: b.name, status: b.status, kind: b.kind, channels: b.channelIds.length,
-          products: products.filter((p) => p.brandId === b.id).length,
-          niches: b.nicheIds.map((id) => ({ id, name: getNiche(ctx, id)?.name ?? id })),
-          photos: b.library?.photos.length ?? 0, broll: b.library?.broll.length ?? 0, assetFolders: b.library?.folders.length ?? 0,
-          defaultPersonaId: b.defaultPersonaId,
-        })),
+        brands: await seqMap(catalog.brands, async (b) => ({
+                          brandId: b.id, name: b.name, status: b.status, kind: b.kind, channels: b.channelIds.length,
+                          products: products.filter((p) => p.brandId === b.id).length,
+                          niches: await seqMap(b.nicheIds, async (id) => ({ id, name: (await getNiche(ctx, id))?.name ?? id })),
+                          photos: b.library?.photos.length ?? 0, broll: b.library?.broll.length ?? 0, assetFolders: b.library?.folders.length ?? 0,
+                          defaultPersonaId: b.defaultPersonaId,
+                        })),
         next: 'Chọn brand → dream_outliers {brandId} (nghiên cứu ngách) → brand_products {brandId} (sản phẩm cần bán) → brand_targets {brandId} (kênh đăng) → brand_assets {brandId} (ảnh, B-roll) → làm nội dung → brand_publish.',
       };
     }) as Tool['run'],
@@ -42,29 +43,29 @@ export const PUBLISH_TOOLS: Tool[] = [
     name: 'brand_products',
     description: 'Sản phẩm của MỘT brand (Kho sản phẩm trong Brain, khoá `brand`): tên, giá theo tiền tệ, đối tượng, link mua trên từng cửa hàng (Amazon, Shopify, TikTok Shop…) và nội dung bán hàng (USP, bằng chứng, góc quay gợi ý, điều không được nói). Gọi trước khi viết kịch bản/caption bán hàng. Chỉ dùng thông tin ở đây, không bịa giá, tính năng hay đánh giá. Link mua phải khớp thị trường của kênh (brand_targets trả market).',
     schema: z.object({ brandId: z.string().min(1).max(100), slug: z.string().max(100).optional().describe('Một sản phẩm cụ thể'), all: z.boolean().default(false).describe('true: lấy cả sản phẩm tạm dừng/ngừng bán') }),
-    run: (async (ctx, a: { brandId: string; slug?: string; all: boolean }) => guard(() => {
-      needBrand(ctx, a.brandId);
-      const { products } = listProductsFull(ctx);
-      const mine = products.filter((p) => p.brandId === a.brandId && (!a.slug || p.slug === a.slug) && (a.all || p.trangThai === 'dang-ban' || p.trangThai === 'sap-mo'));
-      return {
-        ok: true,
-        products: mine.map((p) => ({
-          slug: p.slug, name: p.ten, status: p.trangThai, type: p.nhanLoai, currency: p.tienTe,
-          price: p.gia != null ? formatPrice(p.gia, p.tienTe) : null, audience: p.doiTuong, short: p.moTaNgan,
-          shops: p.cuaHang, link: p.link, cover: p.anh, detail: productSection(p).slice(0, 6000),
-        })),
-        ...(mine.length ? {} : { note: 'Brand chưa có sản phẩm đang bán. Chủ gắn sản phẩm cho brand ở AIOS › Sản phẩm (chọn brand trên thẻ sản phẩm), hoặc ghi `brand: <brandId>` trong frontmatter.' }),
-      };
-    })) as Tool['run'],
+    run: (async (ctx, a: { brandId: string; slug?: string; all: boolean }) => await guard(async () => {
+          await needBrand(ctx, a.brandId);
+          const { products } = listProductsFull(ctx);
+          const mine = products.filter((p) => p.brandId === a.brandId && (!a.slug || p.slug === a.slug) && (a.all || p.trangThai === 'dang-ban' || p.trangThai === 'sap-mo'));
+          return {
+            ok: true,
+            products: mine.map((p) => ({
+              slug: p.slug, name: p.ten, status: p.trangThai, type: p.nhanLoai, currency: p.tienTe,
+              price: p.gia != null ? formatPrice(p.gia, p.tienTe) : null, audience: p.doiTuong, short: p.moTaNgan,
+              shops: p.cuaHang, link: p.link, cover: p.anh, detail: productSection(p).slice(0, 6000),
+            })),
+            ...(mine.length ? {} : { note: 'Brand chưa có sản phẩm đang bán. Chủ gắn sản phẩm cho brand ở AIOS › Sản phẩm (chọn brand trên thẻ sản phẩm), hoặc ghi `brand: <brandId>` trong frontmatter.' }),
+          };
+        })) as Tool['run'],
   },
   {
     name: 'brand_targets',
     description: 'Kênh mạng xã hội của MỘT brand (Facebook, Instagram, YouTube, YouTube Shorts…), thị trường (market: VN, US…) và ngôn ngữ (language) của từng kênh, và đường đăng AIOS dùng (Rocket AI / Composio / chưa đăng được + lý do). Chỉ được đăng lên các channelId trả về ở đây, qua brand_publish. Kênh khác ngôn ngữ/thị trường thì viết bài riêng cho kênh đó (textByChannel), giá và link mua theo thị trường.',
     schema: z.object({ brandId: z.string().min(1).max(100) }),
-    run: (async (ctx, a: { brandId: string }) => guard(() => {
-      const t = brandTargets(ctx, a.brandId);
-      return { ok: true, ...t, targets: t.targets.map((x) => ({ ...x, via: PUBLISH_ROUTE_LABELS[x.route] })) };
-    })) as Tool['run'],
+    run: (async (ctx, a: { brandId: string }) => await guard(async () => {
+          const t = await brandTargets(ctx, a.brandId);
+          return { ok: true, ...t, targets: t.targets.map((x) => ({ ...x, via: PUBLISH_ROUTE_LABELS[x.route] })) };
+        })) as Tool['run'],
   },
   {
     name: 'brand_assets',
@@ -75,10 +76,10 @@ export const PUBLISH_TOOLS: Tool[] = [
       q: z.string().max(120).optional().describe('Lọc theo tên tệp'),
       limit: z.number().int().min(1).max(500).default(100),
     }),
-    run: (async (ctx, a: { brandId: string; kind?: (typeof BRAND_ASSET_KINDS)[number]; q?: string; limit: number }) => guard(() => {
-      const r = brandAssets(ctx, needBrand(ctx, a.brandId), a);
-      return { ok: true, ...r, ...(r.assets.length ? {} : { note: 'Brand chưa có tài sản loại này. Nhờ chủ thêm ở AIOS › Thương hiệu › Tài sản (tải ảnh/B-roll hoặc khai báo thư mục).' }) };
-    })) as Tool['run'],
+    run: (async (ctx, a: { brandId: string; kind?: (typeof BRAND_ASSET_KINDS)[number]; q?: string; limit: number }) => await guard(async () => {
+          const r = brandAssets(ctx, await needBrand(ctx, a.brandId), a);
+          return { ok: true, ...r, ...(r.assets.length ? {} : { note: 'Brand chưa có tài sản loại này. Nhờ chủ thêm ở AIOS › Thương hiệu › Tài sản (tải ảnh/B-roll hoặc khai báo thư mục).' }) };
+        })) as Tool['run'],
   },
   {
     name: 'brand_publish',
@@ -92,7 +93,7 @@ export const PUBLISH_TOOLS: Tool[] = [
     schema: z.object({ requestId: z.string().max(100).optional(), brandId: z.string().max(100).optional(), kaneJobId: z.string().max(100).optional() }),
     run: (async (ctx, a: { requestId?: string; brandId?: string; kaneJobId?: string }) => guard(async () => {
       if (a.requestId) return { ok: true, request: await refreshRequest(ctx, a.requestId) };
-      return { ok: true, requests: listRequests(ctx, { brandId: a.brandId, kaneJobId: a.kaneJobId, limit: 20 }) };
+      return { ok: true, requests: await listRequests(ctx, { brandId: a.brandId, kaneJobId: a.kaneJobId, limit: 20 }) };
     })) as Tool['run'],
   },
 ];

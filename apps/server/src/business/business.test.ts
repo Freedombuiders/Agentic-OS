@@ -14,7 +14,7 @@ const run = (n: string, raw: unknown, kit: Kit) => {
   if (!p.success) throw new Error(`schema: ${p.error.issues[0]?.message}`);
   return Promise.resolve((t.run as (c: unknown, a: unknown) => unknown)(kit.ctx, p.data));
 };
-const bmc = (kit: Kit) => readRecord(kit.ctx, 'chinh', RECORD_PATHS.bmc);
+const bmc = async (kit: Kit) => await readRecord(kit.ctx, 'chinh', RECORD_PATHS.bmc);
 
 let kit: Kit;
 beforeEach(() => {
@@ -23,7 +23,7 @@ beforeEach(() => {
   addBot(kit.ctx, 'b2', 'khac');
   void settingsOf(kit.ctx.db).set(BMC_BOT_SETTING, 'b1');
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const Q = BMC_INTERVIEW;
 const rec = (phongVan?: Record<string, string>): BmcData => ({ ten: 'X', ...Object.fromEntries(['keyPartners', 'keyActivities', 'keyResources', 'valuePropositions', 'customerRelationships', 'channels', 'customerSegments', 'costStructure', 'revenueStreams'].map((b) => [b, []])), phongVan }) as BmcData;
@@ -61,13 +61,13 @@ describe('bmc_doc / bmc_ghi', () => {
   it('tạo, thay, nối bỏ trùng, gộp phỏng vấn; bmc_doc liệt kê câu còn thiếu', async () => {
     const c = (await run('bmc_ghi', { bot: 'business-model', ten: 'Founder OS', khoi: { channels: [{ text: 'YouTube' }] }, phong_van: { gt1: 'Founder OS' } }, kit)) as { ok: boolean; hash: string; state: string };
     expect(c).toMatchObject({ ok: true, state: 'nhap' });
-    expect((bmc(kit).data as BmcData).channels[0]).toMatchObject({ text: 'YouTube', xacNhan: 'gia-dinh' });
+    expect(((await bmc(kit)).data as BmcData).channels[0]).toMatchObject({ text: 'YouTube', xacNhan: 'gia-dinh' });
 
     const r1 = (await run('bmc_ghi', { bot: 'business-model', hash: c.hash, khoi: { channels: [{ text: 'Zalo' }] } }, kit)) as { hash: string };
-    expect((bmc(kit).data as BmcData).channels.map((i) => i.text)).toEqual(['Zalo']);
+    expect(((await bmc(kit)).data as BmcData).channels.map((i) => i.text)).toEqual(['Zalo']);
 
     const r2 = (await run('bmc_ghi', { bot: 'business-model', hash: r1.hash, che_do: 'them', khoi: { channels: [{ text: 'zalo' }, { text: 'Facebook' }] }, phong_van: { gt2: 'bán OS' }, trang_thai: 'cho-duyet' }, kit)) as { hash: string; state: string; revision: number };
-    const d = bmc(kit).data as BmcData;
+    const d = (await bmc(kit)).data as BmcData;
     expect(d.channels.map((i) => i.text)).toEqual(['Zalo', 'Facebook']);
     expect(d.phongVan).toEqual({ gt1: 'Founder OS', gt2: 'bán OS' });
     expect(r2.state).toBe('cho-duyet');
@@ -80,7 +80,7 @@ describe('bmc_doc / bmc_ghi', () => {
 
   it('từ chối da-duyet, mã câu lạ, hash cũ (409), bot không phải bot BMC', async () => {
     const c = (await run('bmc_ghi', { bot: 'business-model', ten: 'X' }, kit)) as { hash: string };
-    expect(() => run('bmc_ghi', { bot: 'business-model', hash: c.hash, trang_thai: 'da-duyet' }, kit)).toThrow(/schema/);
+    await expect((async () => run('bmc_ghi', { bot: 'business-model', hash: c.hash, trang_thai: 'da-duyet' }, kit))()).rejects.toThrow(/schema/);
     expect(await run('bmc_ghi', { bot: 'business-model', hash: c.hash, phong_van: { zz9: 'x' } }, kit)).toContain('Mã câu hỏi không có');
     expect(await run('bmc_ghi', { bot: 'khac', hash: c.hash, ten: 'Y' }, kit)).toContain('không phải bot dựng BMC');
     expect(await run('bmc_ghi', { bot: 'business-model', ten: 'Y' }, kit)).toContain('lấy hash');

@@ -108,22 +108,22 @@ const BRAIN_MARGIN = 500;
 export interface BotInput { system: string; prompt: string; thread?: string; brainMax?: number }
 
 /** Ghép system + prompt thành một tin; gắn khối Kho kiến thức (theo quyền đọc của bot) vào phần system nếu còn chỗ. Không ném lỗi. */
-function buildMessage(ctx: ServerContext, row: BotRow, input: BotInput): string {
+async function buildMessage(ctx: ServerContext, row: BotRow, input: BotInput): Promise<string> {
   const join = (system: string) => (system.trim() ? `${system.trim()}\n\n---\n\n${input.prompt}` : input.prompt);
   const plain = join(input.system);
   const room = MAX_MESSAGE_CHARS - plain.length - BRAIN_MARGIN;
-  const block = brainBlockForBot(ctx, row.id, input.prompt, input.brainMax !== undefined ? Math.min(room, input.brainMax) : room);
+  const block = await brainBlockForBot(ctx, row.id, input.prompt, input.brainMax !== undefined ? Math.min(room, input.brainMax) : room);
   return block ? join(`${input.system.trim()}\n\n${block}`) : plain;
 }
 
 /** Chạy một lượt trên bot đã chọn. Luồng cũ mất (404) hoặc đang bận (409) thì mở luồng mới (tin đã có đủ lời dặn khi gọi lại). */
 async function runOn(ctx: ServerContext, row: BotRow, input: BotInput, deps: Deps, fresh?: () => BotInput): Promise<BotRunResult> {
-  let message = buildMessage(ctx, row, input);
+  let message = await buildMessage(ctx, row, input);
   let r = await callBot(ctx, row, message, deps, { thread: input.thread });
   let threadReset = false;
   if (!r.ok && input.thread && (r.status === 404 || r.status === 409)) {
     threadReset = true;
-    message = buildMessage(ctx, row, { ...(fresh ? fresh() : input), thread: undefined });
+    message = await buildMessage(ctx, row, { ...(fresh ? fresh() : input), thread: undefined });
     r = await callBot(ctx, row, message, deps);
   }
   if (r.ok) return { ok: true, text: r.text, botName: row.name, botDbId: row.id, thread: r.thread, chars: message.length, ...(threadReset ? { threadReset } : {}) };

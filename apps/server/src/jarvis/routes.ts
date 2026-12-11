@@ -64,7 +64,7 @@ export function jarvisRoutes(ctx: ServerContext, deps: JarvisGenbotDeps = {}) {
       return fail(c, e);
     }
   });
-  app.get('/brief', (c) => c.json(buildBrief(ctx)));
+  app.get('/brief', async (c) => c.json(await buildBrief(ctx)));
   // Phụ đề cuộc gọi: ?thread=<id luồng GenBot>&since=<ms>
   app.get('/transcript', async (c) => {
     const thread = c.req.query('thread') ?? '';

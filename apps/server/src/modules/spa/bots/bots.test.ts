@@ -1,25 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SPA_BOT_ROLES, SPA_BOT_SECTION, spaBotName, type SpaBotTeam } from '@aios/shared';
 import { openDb } from '../../../db.js';
+import { spaStoresFor } from '../stores.js';
 import { createCipher } from '../../../crypto.js';
 import { resetGate } from '../../../genbot/client.js';
 import type { ServerContext } from '../../../context.js';
 import { TOOLS } from '../../../mcp/tools.js';
 import { ROLE_TOOLS, skillsOf } from './roles.js';
 import { spaBotGuide } from './tools.js';
-import { getBotSettings, saveBotSettings } from './settings.js';
 import { askSpaBot, disableRoutine, enableRoutine, getSpaTeam, setupSpaTeam } from './team.js';
-import {
-  spa_appointments_day,
-  spa_customer_sources,
-  spa_data_quality_issues,
-  spa_free_slots,
-  spa_low_stock,
-  spa_service_catalog,
-  spa_staff_kpi,
-  spa_aftercare_due,
-  vnToday,
-} from '../agent-tools-ops.js';
+import { vnToday } from '../agent-tools-ops.js';
 
 const cipher = createCipher('test-secret');
 const UI = 'http://127.0.0.1:8799';
@@ -177,15 +167,15 @@ describe('Đội bot Lenxy Spa bên GenBot', () => {
     expect(g.routines).toHaveLength(1);
     expect(g.routines[0]!.schedule).toEqual({ type: 'daily', time: '07:00', weekdays: [0, 1, 2, 3, 4, 5, 6] });
     expect(g.routines[0]!.botId).toBe(g.bots.find((b) => b.name === spaBotName('dieu-phoi'))!.id);
-    expect(getBotSettings(ctx.db).routines['dieu-phoi']).toBe(id);
+    expect((await spaStoresFor(ctx).bots.getBotSettings()).routines['dieu-phoi']).toBe(id);
     await disableRoutine(ctx, 'dieu-phoi', deps(g));
     expect(g.routines).toHaveLength(0);
-    expect(getBotSettings(ctx.db).routines['dieu-phoi']).toBeUndefined();
+    expect((await spaStoresFor(ctx).bots.getBotSettings()).routines['dieu-phoi']).toBeUndefined();
     await expect(enableRoutine(ctx, 'tu-van', deps(g))).rejects.toMatchObject({ status: 400 });
   });
 
   it('cài đặt kênh và người nhận chuyển tiếp đi vào hướng dẫn cho bot', async () => {
-    saveBotSettings(ctx.db, { channel: 'zalo-oa', handoff: 'Lễ tân Lan' });
+    await spaStoresFor(ctx).bots.saveBotSettings({ channel: 'zalo-oa', handoff: 'Lễ tân Lan' });
     const gd = await spaBotGuide(ctx, 'cong-no');
     expect(gd).toMatchObject({ department: SPA_BOT_SECTION, handoff: 'Lễ tân Lan', channel: 'Zalo OA / ZNS' });
     expect(gd.roles).toHaveLength(1);
@@ -201,32 +191,33 @@ describe('Đội bot Lenxy Spa bên GenBot', () => {
 
 describe('tool đọc cho đội bot', () => {
   const day = vnToday();
-  const seedStaff = (id: string, name: string) =>
-    ctx.db.prepare("INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES (?, ?, ?, '0900000000', ?, '2026-01-01')").run(id, `NV-${id}`, name, `${id}@x.vn`);
-  const seedAppt = (id: string, code: string, start: string, end: string, status = 'xac_nhan', staff?: string) => {
-    ctx.db.prepare('INSERT INTO spa_appointment (id, code, kind, start_at, end_at, status, walkin_name) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, code, 'lieu_trinh', `${day}T${start}:00+07:00`, `${day}T${end}:00+07:00`, status, 'Khách lẻ');
-    if (staff) ctx.db.prepare('INSERT INTO spa_appointment_staff (appointment_id, staff_id) VALUES (?, ?)').run(id, staff);
+  const seedStaff = async (id: string, name: string) =>
+    await ctx.db.prepare("INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES (?, ?, ?, '0900000000', ?, '2026-01-01')").run(id, `NV-${id}`, name, `${id}@x.vn`);
+  const seedAppt = async (id: string, code: string, start: string, end: string, status = 'xac_nhan', staff?: string) => {
+    await ctx.db.prepare('INSERT INTO spa_appointment (id, code, kind, start_at, end_at, status, walkin_name) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, code, 'lieu_trinh', `${day}T${start}:00+07:00`, `${day}T${end}:00+07:00`, status, 'Khách lẻ');
+    if (staff) await ctx.db.prepare('INSERT INTO spa_appointment_staff (appointment_id, staff_id) VALUES (?, ?)').run(id, staff);
   };
 
-  it('chạy trên CSDL trống không ném lỗi', () => {
-    for (const fn of [spa_appointments_day, spa_free_slots, spa_aftercare_due, spa_low_stock, spa_data_quality_issues, spa_customer_sources, spa_staff_kpi, spa_service_catalog]) {
-      const r = fn(ctx.db, {}) as { note: string };
+  it('chạy trên CSDL trống không ném lỗi', async () => {
+    const ops = spaStoresFor(ctx).ops;
+    for (const fn of ['spa_appointments_day', 'spa_free_slots', 'spa_aftercare_due', 'spa_low_stock', 'spa_data_quality_issues', 'spa_customer_sources', 'spa_staff_kpi', 'spa_service_catalog'] as const) {
+      const r = (await (ops[fn] as (a: object) => Promise<unknown>)({})) as { note: string };
       expect(r.note).toBeTruthy();
     }
   });
 
-  it('lịch trong ngày đếm theo trạng thái và phút bận của KTV; giờ trống trừ đúng khoảng bận', () => {
-    seedStaff('s1', 'Hà');
-    seedAppt('a1', 'AB12', '10:00', '12:00', 'xac_nhan', 's1');
-    seedAppt('a2', 'CD34', '14:00', '15:00', 'dat_online', 's1');
-    const r = spa_appointments_day(ctx.db, { date: day });
+  it('lịch trong ngày đếm theo trạng thái và phút bận của KTV; giờ trống trừ đúng khoảng bận', async () => {
+    await seedStaff('s1', 'Hà');
+    await seedAppt('a1', 'AB12', '10:00', '12:00', 'xac_nhan', 's1');
+    await seedAppt('a2', 'CD34', '14:00', '15:00', 'dat_online', 's1');
+    const r = (await spaStoresFor(ctx).ops.spa_appointments_day({ date: day }));
     expect(r.count).toBe(2);
     expect(r.by_status).toEqual({ xac_nhan: 1, dat_online: 1 });
     expect(r.by_staff.find((s) => s.staff === 'Hà')).toMatchObject({ appointments: 2, minutes: 180 });
 
     const tomorrow = new Date(Date.parse(`${day}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
-    ctx.db.prepare("UPDATE spa_appointment SET start_at = replace(start_at, ?, ?), end_at = replace(end_at, ?, ?)").run(day, tomorrow, day, tomorrow);
-    const f = spa_free_slots(ctx.db, { date: tomorrow, open: '09:00', close: '18:00', min_minutes: 60 });
+    await ctx.db.prepare("UPDATE spa_appointment SET start_at = start_at + interval '1 day', end_at = end_at + interval '1 day'").run();
+    const f = (await spaStoresFor(ctx).ops.spa_free_slots({ date: tomorrow, open: '09:00', close: '18:00', min_minutes: 60 }));
     const ha = f.items.find((s) => s.staff_id === 's1')!;
     expect(ha.slots).toEqual([
       { from: '09:00', to: '10:00', minutes: 60 },
@@ -235,37 +226,37 @@ describe('tool đọc cho đội bot', () => {
     ]);
   });
 
-  it('soát dữ liệu bắt lịch online chưa ai nhận', () => {
-    seedAppt('a3', 'EF56', '09:00', '10:00', 'dat_online');
-    const r = spa_data_quality_issues(ctx.db, { days: 7 });
+  it('soát dữ liệu bắt lịch online chưa ai nhận', async () => {
+    await seedAppt('a3', 'EF56', '09:00', '10:00', 'dat_online');
+    const r = (await spaStoresFor(ctx).ops.spa_data_quality_issues({ days: 7 }));
     const online = r.items.find((i) => i.kind === 'online-unhandled');
     expect(online).toMatchObject({ count: 1, samples: ['EF56'] });
   });
 
-  it('soát dữ liệu: mặc định 7 ngày, đủ mã, tỉ lệ phiếu thu có phương thức cụ thể', () => {
-    seedStaff('s9', 'Thu ngân');
-    const pay = (id: string, method: string, daysAgo: number, reverses: string | null = null) => {
+  it('soát dữ liệu: mặc định 7 ngày, đủ mã, tỉ lệ phiếu thu có phương thức cụ thể', async () => {
+    await seedStaff('s9', 'Thu ngân');
+    const pay = async (id: string, method: string, daysAgo: number, reverses: string | null = null) => {
       const d = new Date(Date.parse(`${day}T00:00:00Z`) - daysAgo * 864e5).toISOString().slice(0, 10);
-      ctx.db.prepare('INSERT INTO spa_payment (id, code, method, amount, paid_at, created_by, reverses_payment_id) VALUES (?, ?, ?, 100000, ?, ?, ?)').run(id, `#${id}`, method, `${d}T10:00:00+07:00`, 's9', reverses);
+      await ctx.db.prepare('INSERT INTO spa_payment (id, code, method, amount, paid_at, created_by, reverses_payment_id) VALUES (?, ?, ?, 100000, ?, ?, ?)').run(id, `#${id}`, method, `${d}T10:00:00+07:00`, 's9', reverses);
     };
-    pay('p1', 'tien_mat', 1);
-    pay('p2', 'chuyen_khoan', 2);
-    pay('p3', 'khac', 3);
-    pay('p4', 'khac', 20); // ngoài 7 ngày
-    pay('p5', 'tien_mat', 1);
-    pay('p6', 'tien_mat', 1, 'p5'); // cặp đối ứng: không tính
-    for (let i = 0; i < 15; i++) seedAppt(`o${i}`, `ON${i}`, '09:00', '10:00', 'dat_online');
+    await pay('p1', 'tien_mat', 1);
+    await pay('p2', 'chuyen_khoan', 2);
+    await pay('p3', 'khac', 3);
+    await pay('p4', 'khac', 20); // ngoài 7 ngày
+    await pay('p5', 'tien_mat', 1);
+    await pay('p6', 'tien_mat', 1, 'p5'); // cặp đối ứng: không tính
+    for (let i = 0; i < 15; i++) await seedAppt(`o${i}`, `ON${i}`, '09:00', '10:00', 'dat_online');
 
-    const r = spa_data_quality_issues(ctx.db);
+    const r = (await spaStoresFor(ctx).ops.spa_data_quality_issues());
     expect(r.days).toBe(7);
     expect(r.items.find((i) => i.kind === 'payment-khac')).toMatchObject({ count: 1, samples: ['#p3'] });
     expect(r.payment_method_rate).toEqual({ total: 3, specific: 2, rate: 66.7, meets_target: false });
     const online = r.items.find((i) => i.kind === 'online-unhandled')!;
     expect(online.samples).toHaveLength(15);
     expect(online.truncated).toBe(false);
-    const cut = spa_data_quality_issues(ctx.db, { max_refs: 5 }).items.find((i) => i.kind === 'online-unhandled')!;
+    const cut = (await spaStoresFor(ctx).ops.spa_data_quality_issues({ max_refs: 5 })).items.find((i) => i.kind === 'online-unhandled')!;
     expect(cut).toMatchObject({ count: 15, truncated: true });
     expect(cut.samples).toHaveLength(5);
-    expect(spa_data_quality_issues(ctx.db, { days: 30 }).payment_method_rate).toMatchObject({ total: 4, specific: 2 });
+    expect((await spaStoresFor(ctx).ops.spa_data_quality_issues({ days: 30 })).payment_method_rate).toMatchObject({ total: 4, specific: 2 });
   });
 });

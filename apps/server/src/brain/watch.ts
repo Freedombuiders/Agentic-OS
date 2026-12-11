@@ -92,10 +92,10 @@ export function createBrainWatch(ctx: ServerContext, opts: WatchOptions = {}): B
     f.rescan = false;
     if (!rescan && !paths.length) return;
     try {
-      if (rescan) reindex(ctx, { folderId: f.id });
+      if (rescan) await reindex(ctx, { folderId: f.id });
       else {
         const folder = loadFolders(ctx).find((x) => x.id === f.id);
-        if (folder) indexPaths(ctx, folder, paths);
+        if (folder) await indexPaths(ctx, folder, paths);
       }
     } catch (e) {
       ctx.log(`brain: lập chỉ mục sau thay đổi file lỗi (${e instanceof Error ? e.message : e})`);
@@ -201,7 +201,7 @@ export function createBrainWatch(ctx: ServerContext, opts: WatchOptions = {}): B
       for (const id of folders.keys()) {
         if (before.has(id)) continue;
         try {
-          reindex(ctx, { folderId: id });
+          await reindex(ctx, { folderId: id });
         } catch (e) {
           ctx.log(`brain: lập chỉ mục thư mục mới lỗi (${e instanceof Error ? e.message : e})`);
         }

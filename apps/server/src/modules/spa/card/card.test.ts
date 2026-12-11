@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { openDb } from '../../../db.js';
+import { openDb } from '../../../sqlite-legacy.js'; // test lớp spa SQLite cũ (sẽ bỏ cùng mã đó)
 import { spaCardRoutes } from './routes.js';
 import { legacyCardStore } from './store.js';
 import { legacyIdempotency } from '../db/idempotency.js';
@@ -165,7 +165,7 @@ beforeEach(() => {
   );
   db.prepare("INSERT INTO spa_service (id, code, name, price, duration_min) VALUES ('dv_1','DV-00001','Vi chạm nửa đầu',2000000,90)").run();
   db.prepare("INSERT INTO spa_service (id, code, name, price, duration_min) VALUES ('dv_2','DV-00002','Phục hồi nang tóc',1500000,60)").run();
-  app = withActor(spaCardRoutes({ db, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
+  app = withActor(spaCardRoutes({ db: db as never, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
 });
 
 describe('phát hành thẻ', () => {

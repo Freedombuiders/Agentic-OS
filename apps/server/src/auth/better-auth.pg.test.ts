@@ -21,7 +21,7 @@ const ENV = {
 
 let pglite: PGlite;
 let pg: SpaPg;
-let sqlite: ReturnType<typeof openDb>;
+let sqlite: Awaited<ReturnType<typeof openDb>>;
 let login: SpaLogin;
 let googleUser: { sub: string; email: string; email_verified: boolean; name: string };
 
@@ -91,7 +91,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.unstubAllGlobals();
   await pg.destroy();
-  sqlite.close();
+  await sqlite.close();
 });
 
 describe('Better Auth trên Postgres (spa chạy Postgres)', () => {
@@ -104,7 +104,7 @@ describe('Better Auth trên Postgres (spa chạy Postgres)', () => {
     expect(await pg.selectFrom('spa_staff_login').select(['staff_id', 'email']).execute()).toEqual([{ staff_id: 'st_tech', email: 'lan.ktv@gmail.com' }]);
     expect(await pg.selectFrom('spa_audit_log').select('action').where('action', '=', 'login_link').execute()).toHaveLength(1);
     expect(await pg.selectFrom('ba_session').select('id').execute()).toHaveLength(1);
-    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM ba_user').get()).toEqual({ n: 0 });
+    expect(await sqlite.prepare('SELECT COUNT(*) AS n FROM ba_user').get()).toEqual({ n: 0 });
 
     // Khoá nhân viên ở Postgres → phiên không còn dùng được; đăng nhập lại bị chặn.
     await pg.updateTable('spa_staff').set({ status: 'blocked' }).where('id', '=', 'st_tech').execute();

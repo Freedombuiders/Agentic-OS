@@ -8,6 +8,7 @@ import { ComposioError, type ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { MILESTONE_HOURS } from '../../learn/format.js';
 import { settingsOf } from '../../pg/settings.js';
+import { seqMap } from "../../lib/seq.js";
 
 const DAY = 86_400_000;
 const MAP_TTL_MS = 6 * 3_600_000;
@@ -39,17 +40,17 @@ const putSet = (ctx: ServerContext, k: string, v: string | null) => {
   else void settingsOf(ctx.db).set(k, v);
 };
 
-export function insightsStatus(ctx: ServerContext): MktInsightsStatus {
-  const chans = ctx.db.prepare("SELECT id, name, external_id FROM mkt_channels WHERE platform = 'facebook' AND enabled = 1 ORDER BY name").all() as { id: string; name: string; external_id: string }[];
-  const mapped = new Set((ctx.db.prepare('SELECT page_id FROM mkt_fb_page_accounts WHERE connected_account_id IS NOT NULL').all() as { page_id: string }[]).map((r) => r.page_id));
+export async function insightsStatus(ctx: ServerContext): Promise<MktInsightsStatus> {
+  const chans = (await ctx.db.prepare("SELECT id, name, external_id FROM mkt_channels WHERE platform = 'facebook' AND enabled = 1 ORDER BY name").all()) as { id: string; name: string; external_id: string }[];
+  const mapped = new Set(((await ctx.db.prepare('SELECT page_id FROM mkt_fb_page_accounts WHERE connected_account_id IS NOT NULL').all()) as { page_id: string }[]).map((r) => r.page_id));
   return {
     running,
     lastRunAt: getSet(ctx, K_LAST_RUN),
     lastOkAt: getSet(ctx, K_LAST_OK),
     lastError: getSet(ctx, K_LAST_ERR),
     pages: chans.map((c) => ({ channelId: c.id, name: c.name, connected: mapped.has(c.external_id) })),
-    measured: (ctx.db.prepare('SELECT COUNT(DISTINCT post_id) n FROM mkt_post_metrics').get() as { n: number }).n,
-    thumbs: (ctx.db.prepare('SELECT COUNT(*) n FROM mkt_post_media WHERE thumb_file IS NOT NULL').get() as { n: number }).n,
+    measured: ((await ctx.db.prepare('SELECT COUNT(DISTINCT post_id) n FROM mkt_post_metrics').get()) as { n: number }).n,
+    thumbs: ((await ctx.db.prepare('SELECT COUNT(*) n FROM mkt_post_media WHERE thumb_file IS NOT NULL').get()) as { n: number }).n,
   };
 }
 
@@ -176,7 +177,7 @@ export async function runInsightsSync(ctx: ServerContext, opts: SyncOpts = {}): 
     };
 
     const map = await mapPages(ctx, client, exec, now, !!opts.force, sum);
-    const channels = ctx.db.prepare("SELECT id, name, external_id FROM mkt_channels WHERE platform = 'facebook' AND enabled = 1").all() as { id: string; name: string; external_id: string }[];
+    const channels = (await ctx.db.prepare("SELECT id, name, external_id FROM mkt_channels WHERE platform = 'facebook' AND enabled = 1").all()) as { id: string; name: string; external_id: string }[];
     fs.mkdirSync(thumbsDir(ctx), { recursive: true });
 
     for (const ch of channels) {
@@ -201,7 +202,7 @@ type Exec = (slug: string, args: Record<string, unknown>, accountId: string) => 
 
 async function mapPages(ctx: ServerContext, client: ComposioClient, exec: Exec, now: Date, force: boolean, sum: MktInsightsRunSummary): Promise<Map<string, string>> {
   const db = ctx.db;
-  const rows = db.prepare('SELECT page_id, connected_account_id, checked_at FROM mkt_fb_page_accounts').all() as { page_id: string; connected_account_id: string | null; checked_at: string | null }[];
+  const rows = (await db.prepare('SELECT page_id, connected_account_id, checked_at FROM mkt_fb_page_accounts').all()) as { page_id: string; connected_account_id: string | null; checked_at: string | null }[];
   const newest = rows.reduce((m, r) => Math.max(m, r.checked_at ? Date.parse(r.checked_at) : 0), 0);
   if (force || !rows.length || now.getTime() - newest > MAP_TTL_MS) {
     let accounts: { id: string; status: string }[] = [];
@@ -219,14 +220,14 @@ async function mapPages(ctx: ServerContext, client: ComposioClient, exec: Exec, 
       }
     }
     const ts = now.toISOString();
-    db.transaction(() => {
-      db.prepare('DELETE FROM mkt_fb_page_accounts').run();
-      const ins = db.prepare('INSERT INTO mkt_fb_page_accounts (page_id, connected_account_id, page_name, checked_at) VALUES (?, ?, ?, ?)');
-      for (const [pid, v] of found) ins.run(pid, v.acct, v.name, ts);
-    })();
+    await db.transaction(async () => {
+            await db.prepare('DELETE FROM mkt_fb_page_accounts').run();
+            const ins = db.prepare('INSERT INTO mkt_fb_page_accounts (page_id, connected_account_id, page_name, checked_at) VALUES (?, ?, ?, ?)');
+            for (const [pid, v] of found) await ins.run(pid, v.acct, v.name, ts);
+          })();
   }
   const out = new Map<string, string>();
-  for (const r of db.prepare('SELECT page_id, connected_account_id FROM mkt_fb_page_accounts WHERE connected_account_id IS NOT NULL').all() as { page_id: string; connected_account_id: string }[]) out.set(r.page_id, r.connected_account_id);
+  for (const r of (await db.prepare('SELECT page_id, connected_account_id FROM mkt_fb_page_accounts WHERE connected_account_id IS NOT NULL').all()) as { page_id: string; connected_account_id: string }[]) out.set(r.page_id, r.connected_account_id);
   sum.pagesMapped = out.size;
   return out;
 }
@@ -278,7 +279,7 @@ async function fetchEntities(pageId: string, acct: string, exec: Exec, now: Date
 async function syncChannel(ctx: ServerContext, ch: { id: string; name: string; external_id: string }, acct: string, exec: Exec, now: Date, f: typeof fetch, sum: MktInsightsRunSummary): Promise<void> {
   const db = ctx.db;
   const pageId = ch.external_id;
-  const rows = db.prepare('SELECT id, channel_id, external_post_id, permalink, published_at, sort_at FROM mkt_posts WHERE channel_id = ?').all(ch.id) as PostRow[];
+  const rows = (await db.prepare('SELECT id, channel_id, external_post_id, permalink, published_at, sort_at FROM mkt_posts WHERE channel_id = ?').all(ch.id)) as PostRow[];
   const index = new Map<string, PostRow[]>();
   const add = (k: string, r: PostRow) => { const l = index.get(k) ?? []; if (!l.includes(r)) l.push(r); index.set(k, l); };
   for (const r of rows) {
@@ -303,7 +304,7 @@ async function syncChannel(ctx: ServerContext, ch: { id: string; name: string; e
      ON CONFLICT(post_id) DO UPDATE SET external_ref = excluded.external_ref, is_vertical = excluded.is_vertical, length_s = COALESCE(excluded.length_s, length_s),
        thumb_source_url = COALESCE(excluded.thumb_source_url, thumb_source_url), updated_at = excluded.updated_at`,
   );
-  for (const { row, ent } of jobs) upMedia.run(row.id, ent.insightId, (ent.isReel || ent.vertical) ? 1 : 0, ent.lengthS, ent.thumbUrl, nowIso);
+  for (const { row, ent } of jobs) await upMedia.run(row.id, ent.insightId, (ent.isReel || ent.vertical) ? 1 : 0, ent.lengthS, ent.thumbUrl, nowIso);
   await pool(jobs, 3, async ({ row, ent }) => {
     const file = thumbName(row.id);
     const dest = path.join(thumbsDir(ctx), file);
@@ -312,17 +313,17 @@ async function syncChannel(ctx: ServerContext, ch: { id: string; name: string; e
         if (!ent.thumbUrl || !(await downloadThumb(ent.thumbUrl, dest, f))) return;
         sum.thumbsDownloaded++;
       }
-      db.prepare('UPDATE mkt_post_media SET thumb_file = ? WHERE post_id = ?').run(file, row.id);
-      db.prepare('UPDATE mkt_posts SET thumbnail_url = ? WHERE id = ?').run(`/api/marketing/insights/thumbs/${file}`, row.id);
+      await db.prepare('UPDATE mkt_post_media SET thumb_file = ? WHERE post_id = ?').run(file, row.id);
+      await db.prepare('UPDATE mkt_posts SET thumbnail_url = ? WHERE id = ?').run(`/api/marketing/insights/thumbs/${file}`, row.id);
     } catch { sum.errors++; }
   });
 
   // số đo theo mốc
-  const dueFor = (row: PostRow, ent: Entity): { age: number; milestone: string | null } | null => {
+  const dueFor = async (row: PostRow, ent: Entity): Promise<{ age: number; milestone: string | null } | null> => {
     const t = Date.parse(row.published_at ?? ent.createdTime ?? row.sort_at);
     if (!Number.isFinite(t)) return null;
     const age = Math.max(0, (now.getTime() - t) / 3_600_000);
-    const snaps = db.prepare('SELECT milestone FROM mkt_post_metrics WHERE post_id = ?').all(row.id) as { milestone: string | null }[];
+    const snaps = (await db.prepare('SELECT milestone FROM mkt_post_metrics WHERE post_id = ?').all(row.id)) as { milestone: string | null }[];
     const cur = Object.entries(MILESTONE_HOURS).filter(([, h]) => h <= age).map(([m]) => m).pop() ?? null;
     if (cur === null) return snaps.length ? null : { age, milestone: null };
     return snaps.some((s) => s.milestone === cur) ? null : { age, milestone: cur };
@@ -330,7 +331,7 @@ async function syncChannel(ctx: ServerContext, ch: { id: string; name: string; e
   const insertSnap = db.prepare(
     `INSERT OR IGNORE INTO mkt_post_metrics (post_id, captured_at, age_hours, milestone, views, reach, reactions, comments, shares, raw_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const due = jobs.map((j) => ({ ...j, due: dueFor(j.row, j.ent) })).filter((j) => j.due);
+  const due = (await seqMap(jobs, async (j) => ({ ...j, due: await dueFor(j.row, j.ent) }))).filter((j) => j.due);
   const insightCache = new Map<string, Promise<{ views: number | null; reach: number | null; raw: Record<string, number> } | null>>();
   const insightsOf = (ent: Entity) => {
     let p = insightCache.get(ent.insightId);
@@ -340,8 +341,8 @@ async function syncChannel(ctx: ServerContext, ch: { id: string; name: string; e
   await pool(due, 3, async ({ row, ent, due: d }) => {
     try {
       const ins = await insightsOf(ent);
-      insertSnap.run(row.id, nowIso, d!.age, d!.milestone, ins?.views ?? null, ins?.reach ?? null, ent.reactions, ent.comments, ent.shares,
-        JSON.stringify({ insights: ins?.raw ?? {}, counts: { reactions: ent.reactions, comments: ent.comments, shares: ent.shares } }));
+      await insertSnap.run(row.id, nowIso, d!.age, d!.milestone, ins?.views ?? null, ins?.reach ?? null, ent.reactions, ent.comments, ent.shares,
+                JSON.stringify({ insights: ins?.raw ?? {}, counts: { reactions: ent.reactions, comments: ent.comments, shares: ent.shares } }));
       sum.postsMeasured++;
     } catch (e) { if (looksFatal(e)) throw new StopRun(fatalMessage(e as ComposioError)); sum.errors++; }
   });
@@ -372,7 +373,7 @@ const DAILY: [string, 'followers' | 'follows_gained' | 'views' | 'reach' | 'enga
 ];
 
 async function channelDaily(ctx: ServerContext, channelId: string, pageId: string, acct: string, exec: Exec, now: Date): Promise<void> {
-  const has = (ctx.db.prepare('SELECT 1 FROM mkt_channel_daily WHERE channel_id = ? LIMIT 1').get(channelId));
+  const has = (await ctx.db.prepare('SELECT 1 FROM mkt_channel_daily WHERE channel_id = ? LIMIT 1').get(channelId));
   const days = has ? 3 : 30;
   const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
   const base = { page_id: pageId, period: 'day', since: iso(now.getTime() - days * DAY), until: iso(now.getTime()) };
@@ -397,7 +398,7 @@ async function channelDaily(ctx: ServerContext, channelId: string, pageId: strin
      ON CONFLICT(channel_id, day) DO UPDATE SET followers = COALESCE(excluded.followers, followers), follows_gained = COALESCE(excluded.follows_gained, follows_gained),
        views = COALESCE(excluded.views, views), reach = COALESCE(excluded.reach, reach), engagements = COALESCE(excluded.engagements, engagements)`,
   );
-  ctx.db.transaction(() => {
-    for (const day of allDays) up.run(channelId, day, ...DAILY.map(([m]) => by[m]?.[day] ?? null));
-  })();
+  await ctx.db.transaction(async () => {
+        for (const day of allDays) await up.run(channelId, day, ...DAILY.map(([m]) => by[m]?.[day] ?? null));
+      })();
 }

@@ -116,11 +116,11 @@ export function mergeTaxonomy(data: Record<string, unknown>): Taxonomy {
   };
 }
 
-export function loadTaxonomy(ctx: ServerContext): Taxonomy {
+export async function loadTaxonomy(ctx: ServerContext): Promise<Taxonomy> {
   try {
     const row = settingRow(ctx.db, 'learn.folder');
     const folder = row?.value?.trim() || 'chinh';
-    const f = readNote(ctx, folder, OVERRIDE_PATH, { kind: 'system', id: 'marketing-analysis' });
+    const f = await readNote(ctx, folder, OVERRIDE_PATH, { kind: 'system', id: 'marketing-analysis' });
     return mergeTaxonomy(parseNote(f.content).data);
   } catch {
     return DEFAULT_TAXONOMY;

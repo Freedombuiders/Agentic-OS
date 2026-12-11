@@ -13,6 +13,7 @@ import { AdsSync } from './ads.js';
 import { AdsActions, type ActionsDeps } from './ads-actions.js';
 import { getComposioService } from '../composio/service.js';
 import { settingsOf } from '../pg/settings.js';
+import { seqFilter } from "../lib/seq.js";
 
 export { MarketingError };
 
@@ -85,7 +86,7 @@ export class MarketingService {
     this.ads = new AdsSync(ctx, () => this.now(), () => this.client(), () => getComposioService(ctx));
     this.actions = new AdsActions(ctx, () => this.now(), this.ads, () => getComposioService(ctx), () => deps.actions ?? {});
     this.ads.agentOf = (a) => this.actions.agentOf(a);
-    this.ads.pendingOf = (id) => this.actions.pendingCount(id);
+    this.ads.pendingOf = async (id) => await this.actions.pendingCount(id);
     this.ads.afterEvaluate = (id) => this.actions.afterSync(id);
   }
 
@@ -152,8 +153,8 @@ export class MarketingService {
   }
 
   // ── Đồng bộ ──────────────────────────────────────────────────────────────
-  syncStatus(): MktSyncStatus {
-    const rows = this.ctx.db.prepare('SELECT * FROM mkt_sync').all() as { part: string; last_run_at: string | null; last_ok_at: string | null; last_error: string | null }[];
+  async syncStatus(): Promise<MktSyncStatus> {
+    const rows = (await this.ctx.db.prepare('SELECT * FROM mkt_sync').all()) as { part: string; last_run_at: string | null; last_ok_at: string | null; last_error: string | null }[];
     return {
       running: !!this.current,
       parts: MKT_SYNC_PARTS.map((part) => {
@@ -165,19 +166,19 @@ export class MarketingService {
   }
 
   /** Chạy nền; đang chạy hoặc đang trong thời gian nghỉ thì trả trạng thái hiện tại. */
-  startSync(parts?: MktSyncPart[], opts: { force?: boolean } = {}): MktSyncStatus {
-    if (this.current || !this.hasAdsSource()) return this.syncStatus();
+  async startSync(parts?: MktSyncPart[], opts: { force?: boolean } = {}): Promise<MktSyncStatus> {
+    if (this.current || !this.hasAdsSource()) return await this.syncStatus();
     // Không có Rocket thì chỉ chạy được phần quảng cáo (qua Composio).
     const want = MKT_SYNC_PARTS.filter((p) => (!parts?.length || parts.includes(p)) && (this.connected() || p === 'ads'));
     const nowMs = this.now().getTime();
-    const run = want.filter((p) => {
-      if (opts.force) return true;
-      const last = (this.ctx.db.prepare('SELECT last_run_at FROM mkt_sync WHERE part = ?').get(p) as { last_run_at: string | null } | undefined)?.last_run_at;
-      return !last || nowMs - new Date(last).getTime() >= COOLDOWN_MS;
-    });
-    if (!run.length) return this.syncStatus();
+    const run = await seqFilter(want, async (p) => {
+              if (opts.force) return true;
+              const last = ((await this.ctx.db.prepare('SELECT last_run_at FROM mkt_sync WHERE part = ?').get(p)) as { last_run_at: string | null } | undefined)?.last_run_at;
+              return !last || nowMs - new Date(last).getTime() >= COOLDOWN_MS;
+            });
+    if (!run.length) return await this.syncStatus();
     this.current = this.runParts(run).finally(() => { this.current = null; });
-    return { ...this.syncStatus(), running: true };
+    return { ...await this.syncStatus(), running: true };
   }
 
   /** Chờ lượt đồng bộ đang chạy xong (dùng trong test). */
@@ -201,11 +202,11 @@ export class MarketingService {
         if (e instanceof RocketError && e.kind === 'auth') authError = e.message;
         if (!(e instanceof RocketError)) this.ctx.log(`marketing: ${part}: ${(e as Error).message}`);
       }
-      this.ctx.db.prepare(
-        `INSERT INTO mkt_sync (part, last_run_at, last_ok_at, last_error) VALUES (?,?,?,?)
+      await this.ctx.db.prepare(
+                `INSERT INTO mkt_sync (part, last_run_at, last_ok_at, last_error) VALUES (?,?,?,?)
          ON CONFLICT(part) DO UPDATE SET last_run_at = excluded.last_run_at, last_error = excluded.last_error,
            last_ok_at = CASE WHEN excluded.last_error IS NULL THEN excluded.last_run_at ELSE mkt_sync.last_ok_at END`,
-      ).run(part, at, err ? null : at, err);
+              ).run(part, at, err ? null : at, err);
       if (!err) anyOk = true;
     }
     if (!c) return;
@@ -216,14 +217,14 @@ export class MarketingService {
   start(): void {
     this.stop();
     this.nextRunAt = new Date(this.now().getTime() + 10_000).toISOString();
-    this.first = setTimeout(() => this.tickAuto(), 10_000);
+    this.first = setTimeout(async () => await this.tickAuto(), 10_000);
     this.first.unref();
-    this.timer = setInterval(() => this.tickAuto(), HOURLY_MS);
+    this.timer = setInterval(async () => await this.tickAuto(), HOURLY_MS);
     this.timer.unref();
   }
-  private tickAuto() {
+  private async tickAuto() {
     this.nextRunAt = new Date(this.now().getTime() + HOURLY_MS).toISOString();
-    try { this.startSync(undefined, { force: true }); } catch (e) { this.ctx.log(`marketing: lịch đồng bộ lỗi: ${(e as Error).message}`); }
+    try { await this.startSync(undefined, { force: true }); } catch (e) { this.ctx.log(`marketing: lịch đồng bộ lỗi: ${(e as Error).message}`); }
   }
   stop(): void {
     if (this.timer) clearInterval(this.timer);
@@ -277,29 +278,29 @@ export class MarketingService {
          social_account_id=excluded.social_account_id, inbox_id=excluded.inbox_id, can_publish=excluded.can_publish, can_message=excluded.can_message,
          status=excluded.status, status_note=excluded.status_note, last_synced_at=excluded.last_synced_at`,
     );
-    this.ctx.db.transaction(() => {
-      for (const m of merged) up.run({ ...m, publish: +m.publish, message: +m.message, at: nowIso });
-      const keep = new Set(merged.map((m) => m.id));
-      const all = this.ctx.db.prepare('SELECT id FROM mkt_channels').all() as { id: string }[];
-      const dis = this.ctx.db.prepare("UPDATE mkt_channels SET status='disconnected', status_note='Rocket AI không còn trả về kênh này.', can_publish=0, can_message=0 WHERE id = ?");
-      // Kênh YouTube do youtube/sync.ts (Composio) quản lý, không thuộc Rocket.
-      // Kênh Instagram chỉ được bỏ qua khi do instagram/sync.ts tạo (có trong mkt_ig_accounts); kênh IG của Rocket vẫn xử lý bình thường.
-      const igOwn = new Set((this.ctx.db.prepare('SELECT ig_user_id FROM mkt_ig_accounts').all() as { ig_user_id: string }[]).map((x) => `instagram:${x.ig_user_id}`));
-      for (const r of all) if (!keep.has(r.id) && !r.id.startsWith('youtube:') && !igOwn.has(r.id)) dis.run(r.id);
-    })();
+    await this.ctx.db.transaction(async () => {
+            for (const m of merged) await up.run({ ...m, publish: +m.publish, message: +m.message, at: nowIso });
+            const keep = new Set(merged.map((m) => m.id));
+            const all = (await this.ctx.db.prepare('SELECT id FROM mkt_channels').all()) as { id: string }[];
+            const dis = this.ctx.db.prepare("UPDATE mkt_channels SET status='disconnected', status_note='Rocket AI không còn trả về kênh này.', can_publish=0, can_message=0 WHERE id = ?");
+            // Kênh YouTube do youtube/sync.ts (Composio) quản lý, không thuộc Rocket.
+            // Kênh Instagram chỉ được bỏ qua khi do instagram/sync.ts tạo (có trong mkt_ig_accounts); kênh IG của Rocket vẫn xử lý bình thường.
+            const igOwn = new Set(((await this.ctx.db.prepare('SELECT ig_user_id FROM mkt_ig_accounts').all()) as { ig_user_id: string }[]).map((x) => `instagram:${x.ig_user_id}`));
+            for (const r of all) if (!keep.has(r.id) && !r.id.startsWith('youtube:') && !igOwn.has(r.id)) await dis.run(r.id);
+          })();
   }
 
-  listChannels(): MktChannel[] {
+  async listChannels(): Promise<MktChannel[]> {
     if (!this.connected()) return [];
-    return (this.ctx.db.prepare('SELECT * FROM mkt_channels ORDER BY name COLLATE NOCASE, id').all() as ChannelRow[]).map(toChannel);
+    return ((await this.ctx.db.prepare('SELECT * FROM mkt_channels ORDER BY name COLLATE NOCASE, id').all()) as ChannelRow[]).map(toChannel);
   }
 
-  patchChannel(id: string, patch: MktPatchChannel): MktChannel {
-    const row = this.ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id) as ChannelRow | undefined;
+  async patchChannel(id: string, patch: MktPatchChannel): Promise<MktChannel> {
+    const row = (await this.ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id)) as ChannelRow | undefined;
     if (!row) throw new MarketingError('Không tìm thấy kênh.', 404);
-    if (patch.enabled !== undefined) this.ctx.db.prepare('UPDATE mkt_channels SET enabled = ? WHERE id = ?').run(patch.enabled ? 1 : 0, id);
-    if (patch.label !== undefined) this.ctx.db.prepare('UPDATE mkt_channels SET label = ? WHERE id = ?').run(patch.label?.trim() || null, id);
-    return toChannel(this.ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id) as ChannelRow);
+    if (patch.enabled !== undefined) await this.ctx.db.prepare('UPDATE mkt_channels SET enabled = ? WHERE id = ?').run(patch.enabled ? 1 : 0, id);
+    if (patch.label !== undefined) await this.ctx.db.prepare('UPDATE mkt_channels SET label = ? WHERE id = ?').run(patch.label?.trim() || null, id);
+    return toChannel((await this.ctx.db.prepare('SELECT * FROM mkt_channels WHERE id = ?').get(id)) as ChannelRow);
   }
 
   // ── Bài đăng ─────────────────────────────────────────────────────────────
@@ -316,7 +317,7 @@ export class MarketingService {
   }
 
   async syncPosts(c: RocketClient): Promise<void> {
-    const chans = this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE status != 'disconnected'").all() as ChannelRow[];
+    const chans = (await this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE status != 'disconnected'").all()) as ChannelRow[];
     const bySocial = new Map(chans.filter((x) => x.social_account_id).map((x) => [x.social_account_id!, x]));
     const nowIso = this.now().toISOString();
     const [recent, upcoming] = [
@@ -332,32 +333,32 @@ export class MarketingService {
          published_at=excluded.published_at, error_message=excluded.error_message, external_post_id=excluded.external_post_id, sort_at=excluded.sort_at,
          title=excluded.title, media_count=excluded.media_count`,
     );
-    this.ctx.db.transaction(() => {
-      for (const p of [...recent, ...upcoming]) {
-        for (const t of arr(p.targets)) {
-          const ch = bySocial.get(String(t.socialAccountId));
-          if (!ch) continue;
-          const id = `${ch.id}#${t.id}`;
-          if (seenIds.has(id)) continue;
-          seenIds.add(id);
-          const status = POST_STATUSES.has(t.status) ? t.status : POST_STATUSES.has(p.status) ? p.status : 'draft';
-          const scheduledAt = normIso(t.scheduledAt ?? p.scheduledAt);
-          const publishedAt = normIso(t.publishedAt);
-          ins.run({
-            id, channel_id: ch.id, channel_name: ch.name, platform: ch.platform, status, post_type: t.postType ?? null,
-            text: String(t.textOverride || p.baseText || ''), permalink: t.permalink ?? null, scheduled_at: scheduledAt, published_at: publishedAt,
-            error_message: t.errorMessage ?? null, ext: t.externalPostId ? String(t.externalPostId) : null,
-            sort_at: publishedAt ?? scheduledAt ?? normIso(p.createdAt) ?? nowIso,
-            title: typeof t.settings?.title === 'string' && t.settings.title.trim() ? t.settings.title.trim() : null,
-            media_count: arr(t.mediaFileIds).length ? arr(t.mediaFileIds).length : arr(p.mediaFileIds).length,
-          });
-        }
-      }
-      // Bài lên lịch đã bị xoá bên Rocket thì bỏ khỏi bảng.
-      const stale = this.ctx.db.prepare("SELECT id FROM mkt_posts WHERE source='scheduler' AND status='scheduled'").all() as { id: string }[];
-      const del = this.ctx.db.prepare('DELETE FROM mkt_posts WHERE id = ?');
-      for (const r of stale) if (!seenIds.has(r.id)) del.run(r.id);
-    })();
+    await this.ctx.db.transaction(async () => {
+            for (const p of [...recent, ...upcoming]) {
+              for (const t of arr(p.targets)) {
+                const ch = bySocial.get(String(t.socialAccountId));
+                if (!ch) continue;
+                const id = `${ch.id}#${t.id}`;
+                if (seenIds.has(id)) continue;
+                seenIds.add(id);
+                const status = POST_STATUSES.has(t.status) ? t.status : POST_STATUSES.has(p.status) ? p.status : 'draft';
+                const scheduledAt = normIso(t.scheduledAt ?? p.scheduledAt);
+                const publishedAt = normIso(t.publishedAt);
+                await ins.run({
+                              id, channel_id: ch.id, channel_name: ch.name, platform: ch.platform, status, post_type: t.postType ?? null,
+                              text: String(t.textOverride || p.baseText || ''), permalink: t.permalink ?? null, scheduled_at: scheduledAt, published_at: publishedAt,
+                              error_message: t.errorMessage ?? null, ext: t.externalPostId ? String(t.externalPostId) : null,
+                              sort_at: publishedAt ?? scheduledAt ?? normIso(p.createdAt) ?? nowIso,
+                              title: typeof t.settings?.title === 'string' && t.settings.title.trim() ? t.settings.title.trim() : null,
+                              media_count: arr(t.mediaFileIds).length ? arr(t.mediaFileIds).length : arr(p.mediaFileIds).length,
+                            });
+              }
+            }
+            // Bài lên lịch đã bị xoá bên Rocket thì bỏ khỏi bảng.
+            const stale = (await this.ctx.db.prepare("SELECT id FROM mkt_posts WHERE source='scheduler' AND status='scheduled'").all()) as { id: string }[];
+            const del = this.ctx.db.prepare('DELETE FROM mkt_posts WHERE id = ?');
+            for (const r of stale) if (!seenIds.has(r.id)) await del.run(r.id);
+          })();
 
     await this.syncPagePosts(c, chans);
     await this.syncMessageStats(c).catch(() => { /* số tin nhắn không bắt buộc */ });
@@ -382,30 +383,30 @@ export class MarketingService {
           const ext = String(p.id);
           const at = normIso(p.createdTime);
           if (!at) continue;
-          ins.run(`${ch.id}#page:${ext}`, ch.id, ch.name, ch.platform, String(p.message ?? ''), ext.includes('_') ? `https://www.facebook.com/${ext.split('_')[0]}/posts/${ext.split('_').slice(1).join('_')}` : `https://www.facebook.com/${ext}`, at, ext, at);
+          await ins.run(`${ch.id}#page:${ext}`, ch.id, ch.name, ch.platform, String(p.message ?? ''), ext.includes('_') ? `https://www.facebook.com/${ext.split('_')[0]}/posts/${ext.split('_').slice(1).join('_')}` : `https://www.facebook.com/${ext}`, at, ext, at);
         }
       }
     }
-    this.dedupePages();
+    await this.dedupePages();
   }
 
   /** Bài đọc từ Page trùng bài đã có trong lịch Rocket (cùng mã bài ngoài) thì bỏ bản Page. */
-  dedupePages(): void {
-    this.ctx.db.exec(
-      `DELETE FROM mkt_posts WHERE source='page' AND EXISTS (
+  async dedupePages(): Promise<void> {
+    await this.ctx.db.exec(
+            `DELETE FROM mkt_posts WHERE source='page' AND EXISTS (
          SELECT 1 FROM mkt_posts s WHERE s.source='scheduler' AND s.external_post_id IS NOT NULL AND s.channel_id = mkt_posts.channel_id
            AND (s.external_post_id = mkt_posts.external_post_id
              OR s.external_post_id LIKE '%\\_' || mkt_posts.external_post_id ESCAPE '\\'
              OR mkt_posts.external_post_id LIKE '%\\_' || s.external_post_id ESCAPE '\\'))`,
-    );
+          );
     // Reel/video: lịch lưu mã video, feed Page trả '<pageId>_<postId>' nên không khớp theo mã.
     // Khớp phụ: cùng kênh, cùng 120 ký tự đầu, đăng cách nhau dưới 15 phút.
-    this.ctx.db.exec(
-      `DELETE FROM mkt_posts WHERE source='page' AND length(text) > 0 AND EXISTS (
+    await this.ctx.db.exec(
+            `DELETE FROM mkt_posts WHERE source='page' AND length(text) > 0 AND EXISTS (
          SELECT 1 FROM mkt_posts s WHERE s.source='scheduler' AND s.channel_id = mkt_posts.channel_id
            AND s.published_at IS NOT NULL AND substr(s.text, 1, 120) = substr(mkt_posts.text, 1, 120)
            AND abs(julianday(s.published_at) - julianday(mkt_posts.published_at)) * 1440 < 15)`,
-    );
+          );
   }
 
   /** get_message_stats: {data:[{bucket, channel, eventType, count}]}; tổng = mọi message_*_sent, bot = message_bot_sent. */
@@ -427,15 +428,15 @@ export class MarketingService {
       agg.set(k, a);
     }
     if (!Array.isArray(rows)) throw new Error('shape');
-    this.ctx.db.transaction(() => {
-      this.ctx.db.prepare('DELETE FROM mkt_msg_daily WHERE day >= ?').run(from);
-      const ins = this.ctx.db.prepare('INSERT INTO mkt_msg_daily (day, platform, total, bot) VALUES (?,?,?,?)');
-      for (const a of agg.values()) ins.run(a.day, a.platform, a.total, a.bot);
-    })();
+    await this.ctx.db.transaction(async () => {
+            await this.ctx.db.prepare('DELETE FROM mkt_msg_daily WHERE day >= ?').run(from);
+            const ins = this.ctx.db.prepare('INSERT INTO mkt_msg_daily (day, platform, total, bot) VALUES (?,?,?,?)');
+            for (const a of agg.values()) await ins.run(a.day, a.platform, a.total, a.bot);
+          })();
     this.setSetting(K_MSG_OK, this.now().toISOString());
   }
 
-  listPosts(q: MktPostsQuery): MktPost[] {
+  async listPosts(q: MktPostsQuery): Promise<MktPost[]> {
     if (!this.connected()) return [];
     const where = ['c.enabled = 1'];
     const args: unknown[] = [];
@@ -445,13 +446,13 @@ export class MarketingService {
     if (q.from) { where.push('p.sort_at >= ?'); args.push(q.from); }
     if (q.to) { where.push('p.sort_at <= ?'); args.push(q.to); }
     if (q.q) { where.push("p.text LIKE ? ESCAPE '\\'"); args.push(`%${q.q.replace(/[\\%_]/g, '\\$&')}%`); }
-    const rows = this.ctx.db.prepare(
-      `SELECT p.* FROM mkt_posts p JOIN mkt_channels c ON c.id = p.channel_id WHERE ${where.join(' AND ')} ORDER BY p.sort_at DESC, p.id LIMIT ?`,
-    ).all(...args, q.limit ?? 100) as PostRow[];
+    const rows = (await this.ctx.db.prepare(
+          `SELECT p.* FROM mkt_posts p JOIN mkt_channels c ON c.id = p.channel_id WHERE ${where.join(' AND ')} ORDER BY p.sort_at DESC, p.id LIMIT ?`,
+        ).all(...args, q.limit ?? 100)) as PostRow[];
     const ids = rows.map((r) => r.id);
-    const metrics = metricsFor(this.ctx, ids);
-    const media = mediaFor(this.ctx, ids);
-    const analysis = analysisFor(this.ctx, ids);
+    const metrics = await metricsFor(this.ctx, ids);
+    const media = await mediaFor(this.ctx, ids);
+    const analysis = await analysisFor(this.ctx, ids);
     return rows.map((r) => {
       const p = toPost(r);
       const m = media.get(r.id);
@@ -465,17 +466,17 @@ export class MarketingService {
     });
   }
 
-  socialOverview(daysIn?: number, filter: { channelId?: string; platform?: string } = {}): MktSocialOverview {
+  async socialOverview(daysIn?: number, filter: { channelId?: string; platform?: string } = {}): Promise<MktSocialOverview> {
     const days = daysIn === 7 || daysIn === 90 ? daysIn : 30;
     const tz = this.tz();
     const nowD = this.now();
     const to = dayIn(nowD, tz);
     const from = addDays(to, -(days - 1));
     const connected = this.connected();
-    const chans = connected ? ((this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE enabled = 1 ORDER BY name COLLATE NOCASE").all() as ChannelRow[]).filter((x) => (!filter.channelId || x.id === filter.channelId) && (!filter.platform || x.platform === filter.platform))) : [];
+    const chans = connected ? (((await this.ctx.db.prepare("SELECT * FROM mkt_channels WHERE enabled = 1 ORDER BY name COLLATE NOCASE").all()) as ChannelRow[]).filter((x) => (!filter.channelId || x.id === filter.channelId) && (!filter.platform || x.platform === filter.platform))) : [];
     const ids = new Set(chans.map((x) => x.id));
     const posts = connected
-      ? (this.ctx.db.prepare('SELECT * FROM mkt_posts WHERE sort_at >= ?').all(new Date(new Date(`${from}T00:00:00Z`).getTime() - 2 * 86400_000).toISOString()) as PostRow[]).filter((p) => ids.has(p.channel_id))
+      ? ((await this.ctx.db.prepare('SELECT * FROM mkt_posts WHERE sort_at >= ?').all(new Date(new Date(`${from}T00:00:00Z`).getTime() - 2 * 86400_000).toISOString())) as PostRow[]).filter((p) => ids.has(p.channel_id))
       : [];
     const nowIso = nowD.toISOString();
     const inRange = (iso: string | null) => { if (!iso) return false; const d = dayIn(iso, tz); return d >= from && d <= to; };
@@ -495,13 +496,13 @@ export class MarketingService {
       if (p.status === 'failed' && inRange(p.scheduled_at ?? p.published_at)) s.failed++;
     }
     // Lịch sắp tới có thể nằm ngoài cửa sổ 2 ngày ở trên, nên đếm riêng.
-    const upcomingRows = connected ? (this.ctx.db.prepare("SELECT channel_id FROM mkt_posts WHERE status='scheduled' AND scheduled_at >= ?").all(nowIso) as { channel_id: string }[]) : [];
+    const upcomingRows = connected ? ((await this.ctx.db.prepare("SELECT channel_id FROM mkt_posts WHERE status='scheduled' AND scheduled_at >= ?").all(nowIso)) as { channel_id: string }[]) : [];
     for (const u of upcomingRows) { const s = stats.get(u.channel_id); if (s) s.upcoming++; }
-    const lastAll = connected ? (this.ctx.db.prepare("SELECT channel_id, MAX(published_at) AS m FROM mkt_posts WHERE status='published' GROUP BY channel_id").all() as { channel_id: string; m: string | null }[]) : [];
+    const lastAll = connected ? ((await this.ctx.db.prepare("SELECT channel_id, MAX(published_at) AS m FROM mkt_posts WHERE status='published' GROUP BY channel_id").all()) as { channel_id: string; m: string | null }[]) : [];
     for (const l of lastAll) { const s = stats.get(l.channel_id); if (s) s.last = l.m; }
 
     const hasMsg = connected && !!this.getSetting(K_MSG_OK);
-    const msgRows = hasMsg ? (this.ctx.db.prepare('SELECT * FROM mkt_msg_daily WHERE day >= ? AND day <= ?').all(from, to) as { day: string; platform: string; total: number; bot: number }[]) : [];
+    const msgRows = hasMsg ? ((await this.ctx.db.prepare('SELECT * FROM mkt_msg_daily WHERE day >= ? AND day <= ?').all(from, to)) as { day: string; platform: string; total: number; bot: number }[]) : [];
     const msgByDay = new Map<string, number>();
     let msgTotal = 0, msgBot = 0;
     for (const m of msgRows) { msgByDay.set(m.day, (msgByDay.get(m.day) ?? 0) + m.total); msgTotal += m.total; msgBot += m.bot; }

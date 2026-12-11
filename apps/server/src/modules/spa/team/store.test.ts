@@ -130,15 +130,9 @@ describe.each(SPA_BACKENDS)('SpaTeamStore — %s', (_name, make) => {
     // Mật khẩu khác nhau: bản Postgres kiểm mật khẩu TRƯỚC (bước 1 của team/login.ts), SQLite kiểm chức vụ trước.
     await expectTeamError(create({ phone: '0903333333', email: 'b@x.vn', role_ids: ['role_khong_co'], password: 'khac-000001' }), 'bad_role', 422, 'role_ids');
     await expectTeamError(create({ phone: '0903333333', email: 'b@x.vn', role_ids: ['role_cus_vip'], password: 'khac-000002' }), 'bad_role', 422, 'role_ids');
-    await expectTeamError(create({ phone: '0906666666', email: 'ngay@x.vn', birthday: '02/03/1995', password: 'khac-000003', can_login: false }).then(
-      (r) => {
-        // SQLite lưu nguyên văn chuỗi ngày; Postgres (cột date) từ chối 422.
-        if (b.name === 'legacy') throw new SpaTeamError('legacy', 422, 'bad_date', 'birthday');
-        return r;
-      },
-    ), 'bad_date', 422, 'birthday');
-    // Không để lại hồ sơ nào sau các lần hỏng (legacy có thêm hồ sơ ngày sai lưu nguyên văn).
-    expect((await b.rows('spa_staff')).length).toBe(b.name === 'legacy' ? 3 : 2);
+    await expectTeamError(create({ phone: '0906666666', email: 'ngay@x.vn', birthday: '02/03/1995', password: 'khac-000003', can_login: false }), 'bad_date', 422, 'birthday');
+    // Không để lại hồ sơ nào sau các lần hỏng.
+    expect((await b.rows('spa_staff')).length).toBe(2);
   });
 
   it('sửa hồ sơ: đổi tên/chức vụ đồng bộ passcode; khoá → passcode tắt, actor null; đổi mật khẩu', async () => {

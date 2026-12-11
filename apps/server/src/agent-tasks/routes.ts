@@ -5,21 +5,21 @@ import type { ServerContext } from '../context.js';
 import { localDay } from '../bots/service.js';
 import { followUpAgentTask, getAgentTask, listAgentTasks, refreshAgentTasksDone, AgentTaskError } from './service.js';
 
-const count = (ctx: ServerContext, sql: string): number => {
+const count = async (ctx: ServerContext, sql: string): Promise<number> => {
   try {
-    return (ctx.db.prepare(sql).get() as { n: number }).n;
+    return ((await ctx.db.prepare(sql).get()) as { n: number }).n;
   } catch {
     return 0; // bảng nguồn chưa có
   }
 };
 
 /** Mọi thứ đang chờ người: việc bot chờ duyệt + bài Kane chờ duyệt + nháp Zalo + thay đổi quảng cáo + video Studio chờ duyệt. */
-export function reviewTotal(ctx: ServerContext, needsApproval: number): number {
+export async function reviewTotal(ctx: ServerContext, needsApproval: number): Promise<number> {
   return needsApproval
-    + count(ctx, "SELECT COUNT(*) AS n FROM kane_jobs WHERE stage = 'review'")
-    + count(ctx, "SELECT COUNT(*) AS n FROM care_drafts WHERE status = 'open'")
-    + count(ctx, "SELECT COUNT(*) AS n FROM mkt_ad_actions WHERE status = 'pending'")
-    + count(ctx, "SELECT COUNT(*) AS n FROM studio_jobs WHERE status = 'review'");
+    + await count(ctx, "SELECT COUNT(*) AS n FROM kane_jobs WHERE stage = 'review'")
+    + await count(ctx, "SELECT COUNT(*) AS n FROM care_drafts WHERE status = 'open'")
+    + await count(ctx, "SELECT COUNT(*) AS n FROM mkt_ad_actions WHERE status = 'pending'")
+    + await count(ctx, "SELECT COUNT(*) AS n FROM studio_jobs WHERE status = 'review'");
 }
 
 /** Mount tại /api/agent-tasks. */
@@ -32,26 +32,26 @@ export function agentTasksRoutes(ctx: ServerContext): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  r.get('/', (c) => {
+  r.get('/', async (c) => {
     const status = c.req.query('status');
     const kind = c.req.query('kind');
     const bot = c.req.query('bot');
     const limit = Math.min(500, Math.max(1, Number(c.req.query('limit')) || 100));
-    const tasks: AgentTask[] = listAgentTasks(ctx, {
-      status: (AGENT_TASK_STATUSES as readonly string[]).includes(status ?? '') ? (status as AgentTaskStatus) : undefined,
-      kind: (AGENT_TASK_KINDS as readonly string[]).includes(kind ?? '') ? (kind as AgentTaskKind) : undefined,
-      botId: bot || undefined,
-      limit,
-    });
+    const tasks: AgentTask[] = await listAgentTasks(ctx, {
+          status: (AGENT_TASK_STATUSES as readonly string[]).includes(status ?? '') ? (status as AgentTaskStatus) : undefined,
+          kind: (AGENT_TASK_KINDS as readonly string[]).includes(kind ?? '') ? (kind as AgentTaskKind) : undefined,
+          botId: bot || undefined,
+          limit,
+        });
     return c.json({ tasks });
   });
 
-  r.get('/stats', (c) => {
-    refreshAgentTasksDone(ctx);
+  r.get('/stats', async (c) => {
+    await refreshAgentTasksDone(ctx);
     const today = localDay(new Date());
-    const row = ctx.db
-      .prepare(
-        `SELECT
+    const row = (await ctx.db
+          .prepare(
+            `SELECT
            SUM(status = 'queued') AS queued,
            SUM(status = 'sent') AS running,
            SUM(status = 'needs_approval') AS needsApproval,
@@ -59,17 +59,17 @@ export function agentTasksRoutes(ctx: ServerContext): Hono {
            SUM(status = 'done' AND substr(updated_at,1,10) = ?) AS doneToday,
            COUNT(*) AS total
          FROM agent_tasks`,
-      )
-      .get(today) as Record<string, number | null>;
+          )
+          .get(today)) as Record<string, number | null>;
     const stats: AgentTaskStats = {
       queued: row.queued ?? 0, running: row.running ?? 0, needsApproval: row.needsApproval ?? 0, failed: row.failed ?? 0, doneToday: row.doneToday ?? 0, total: row.total ?? 0,
-      reviewTotal: reviewTotal(ctx, row.needsApproval ?? 0),
+      reviewTotal: await reviewTotal(ctx, row.needsApproval ?? 0),
     };
     return c.json({ stats });
   });
 
-  r.get('/:id', (c) => {
-    const task = getAgentTask(ctx, c.req.param('id'));
+  r.get('/:id', async (c) => {
+    const task = await getAgentTask(ctx, c.req.param('id'));
     if (!task) throw new AgentTaskError('Không thấy việc này.', 404);
     return c.json({ task });
   });

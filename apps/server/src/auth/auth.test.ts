@@ -10,8 +10,8 @@ import { corePgOf } from '../pg/core.js';
 
 type Call = { url: string; init?: RequestInit };
 interface Kit {
-  app: ReturnType<typeof createApp>;
-  db: ReturnType<typeof openDb>;
+  app: Awaited<ReturnType<typeof createApp>>;
+  db: Awaited<ReturnType<typeof openDb>>;
   calls: Call[];
   clock: { t: number };
   /** Trả lời của GenBot giả, đổi được giữa các bước. */
@@ -29,7 +29,7 @@ const ADMIN = { kind: 'person', email: 'sep@congty.vn', name: 'Sếp', role: 'ad
 const TUNNEL = { host: 'os.congty.vn', 'cf-ray': 'abc', 'cf-connecting-ip': '203.0.113.9' };
 const LOCAL = { host: '127.0.0.1:4480' };
 
-function makeKit(env: Record<string, string> = { AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: GENBOT_PUBLIC }, extra: Partial<AuthDeps> = {}): Kit {
+async function makeKit(env: Record<string, string> = { AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: GENBOT_PUBLIC }, extra: Partial<AuthDeps> = {}): Promise<Kit> {
   const db = openDb(':memory:');
   const calls: Call[] = [];
   const clock = { t: 1_800_000_000_000 };
@@ -42,18 +42,18 @@ function makeKit(env: Record<string, string> = { AIOS_PUBLIC_URL: PUBLIC, AIOS_G
     if (u.endsWith('/api/genbot/sso/logout')) return json({ ok: true });
     throw new Error(`fetch không mong đợi: ${u}`);
   }) as typeof fetch;
-  const app = createApp({
-    ctx: { db, dataDir: os.tmpdir(), log: () => {} },
-    auth: { env, fetch: fetchMock, now: () => clock.t, peerAddress: () => '127.0.0.1', detectUi: async () => UI, ...extra },
-  });
+  const app = await createApp({
+      ctx: { db, dataDir: os.tmpdir(), log: () => {} },
+      auth: { env, fetch: fetchMock, now: () => clock.t, peerAddress: () => '127.0.0.1', detectUi: async () => UI, ...extra },
+    });
   return { app, db, calls, clock, genbot };
 }
 
 let kit: Kit;
-beforeEach(() => {
-  kit = makeKit();
+beforeEach(async () => {
+  kit = await makeKit();
 });
-afterEach(() => kit.db.close());
+afterEach(async () => await kit.db.close());
 
 const req = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}) => kit.app.request(path, init);
 const cookieOf = (res: Response, name: string): string | null => {
@@ -91,15 +91,15 @@ describe('localDirect', () => {
     expect((await me({})).status).toBe(401); // không có Host
   });
   it('bên gọi không phải loopback hoặc không có socket → không phải localDirect', async () => {
-    const remote = makeKit(undefined, { peerAddress: () => '10.0.0.5' });
+    const remote = await makeKit(undefined, { peerAddress: () => '10.0.0.5' });
     expect((await remote.app.request('/api/auth/me', { headers: LOCAL })).status).toBe(401);
-    const none = makeKit(undefined, { peerAddress: () => undefined });
+    const none = await makeKit(undefined, { peerAddress: () => undefined });
     expect((await none.app.request('/api/auth/me', { headers: LOCAL })).status).toBe(401);
-    const mapped = makeKit(undefined, { peerAddress: () => '::ffff:127.0.0.1' });
+    const mapped = await makeKit(undefined, { peerAddress: () => '::ffff:127.0.0.1' });
     expect((await mapped.app.request('/api/auth/me', { headers: LOCAL })).status).toBe(200);
   });
   it('AIOS_LOCAL_TRUST=0 tắt tin nội bộ', async () => {
-    const k = makeKit({ AIOS_LOCAL_TRUST: '0' });
+    const k = await makeKit({ AIOS_LOCAL_TRUST: '0' });
     expect((await k.app.request('/api/auth/me', { headers: LOCAL })).status).toBe(401);
   });
 });
@@ -171,15 +171,15 @@ describe('/api/auth/login', () => {
     expect(row.next).toBe('/crm');
   });
   it('thiếu AIOS_PUBLIC_URL / AIOS_GENBOT_PUBLIC_URL → 503', async () => {
-    const a = makeKit({});
+    const a = await makeKit({});
     expect((await a.app.request('/api/auth/login', { headers: TUNNEL })).status).toBe(503);
-    const b = makeKit({ AIOS_PUBLIC_URL: PUBLIC });
+    const b = await makeKit({ AIOS_PUBLIC_URL: PUBLIC });
     const r = await b.app.request('/api/auth/login', { headers: TUNNEL });
     expect(r.status).toBe(503);
     expect(((await r.json()) as { error: string }).error).toContain('AIOS_GENBOT_PUBLIC_URL');
   });
   it('máy này nhưng tắt tin nội bộ → sang GenBot trên máy, origin loopback', async () => {
-    const k = makeKit({ AIOS_LOCAL_TRUST: '0' });
+    const k = await makeKit({ AIOS_LOCAL_TRUST: '0' });
     const r = await k.app.request('/api/auth/login?next=/x', { headers: { host: 'localhost:5273' } });
     const u = new URL(r.headers.get('location')!);
     expect(u.origin).toBe('http://localhost:8799');
@@ -234,7 +234,7 @@ describe('/api/auth/callback', () => {
     kit.genbot.token = () => json({}, 500);
     state = await start();
     expect((await cb(`code=a&state=${state}`, `aios_sso_state=${state}`)).headers.get('location')).toBe('/login?error=failed');
-    const down = makeKit(undefined, { detectUi: async () => null });
+    const down = await makeKit(undefined, { detectUi: async () => null });
     const login = await down.app.request('/api/auth/login', { headers: TUNNEL });
     const s = new URL(login.headers.get('location')!).searchParams.get('state')!;
     const r = await down.app.request(`/api/auth/callback?code=a&state=${s}`, { headers: { ...TUNNEL, cookie: `aios_sso_state=${s}` } });
@@ -296,8 +296,8 @@ describe('phiên và kiểm lại với GenBot', () => {
     expect(await r.json()).toMatchObject({ code: 'genbot_unreachable' });
   });
   it('AIOS_AUTH_GRACE_HOURS đổi được thời gian giữ', async () => {
-    kit.db.close();
-    kit = makeKit({ AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: GENBOT_PUBLIC, AIOS_AUTH_GRACE_HOURS: '1' });
+    await kit.db.close();
+    kit = await makeKit({ AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: GENBOT_PUBLIC, AIOS_AUTH_GRACE_HOURS: '1' });
     const cookie = await loginViaTunnel();
     kit.genbot.session = () => {
       throw new Error('down');
@@ -369,7 +369,7 @@ describe('/api/genbot/frame', () => {
     expect(await r.json()).toEqual({ running: true, frameUrl: `${GENBOT_PUBLIC}/` });
   });
   it('qua tunnel + chưa đặt → running:false kèm lý do', async () => {
-    const k = makeKit({ AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: '' });
+    const k = await makeKit({ AIOS_PUBLIC_URL: PUBLIC, AIOS_GENBOT_PUBLIC_URL: '' });
     const login = await k.app.request('/api/auth/login', { headers: TUNNEL });
     expect(login.status).toBe(503); // không đăng nhập được thì cũng chưa có phiên; kiểm riêng nhánh frame bằng phiên chèn tay
     const t = k.clock.t;
@@ -397,9 +397,9 @@ describe('đăng nhập bằng mã (passcode)', () => {
     req(path, { method, headers: { ...LOCAL, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const login = (code: string, headers?: Record<string, string>) => post('/api/auth/passcode', { code, next: '/crm' }, headers);
 
-  beforeEach(() => {
-    kit.db.close();
-    kit = makeKit(ENV);
+  beforeEach(async () => {
+    await kit.db.close();
+    kit = await makeKit(ENV);
   });
 
   it('options: chưa có mã → passcode false; có mã → true; thiếu khoá hoặc tắt bằng env → không dùng được', async () => {
@@ -408,14 +408,14 @@ describe('đăng nhập bằng mã (passcode)', () => {
     expect(await (await req('/api/auth/options', { headers: TUNNEL })).json()).toEqual({ sso: true, passcode: true, password: true, google: false });
     expect((await login('123456')).status).toBe(200);
 
-    kit.db.close();
-    kit = makeKit({ ...ENV, AIOS_PASSCODE_LOGIN: '0' });
+    await kit.db.close();
+    kit = await makeKit({ ...ENV, AIOS_PASSCODE_LOGIN: '0' });
     const list = await (await admin('/api/passcodes', 'GET')).json();
     expect(list).toMatchObject({ available: false });
     expect((await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: '123456' })).status).toBe(400);
 
-    kit.db.close();
-    kit = makeKit({ AIOS_PUBLIC_URL: PUBLIC });
+    await kit.db.close();
+    kit = await makeKit({ AIOS_PUBLIC_URL: PUBLIC });
     expect((await (await admin('/api/passcodes', 'GET')).json()).available).toBe(false);
   });
 
@@ -445,9 +445,9 @@ describe('đăng nhập bằng mã (passcode)', () => {
 
   it('tài khoản + mật khẩu: mã NV/SĐT/email của nhân viên đã cấp mật khẩu → phiên; sai thì cùng một lỗi', async () => {
     const pc = ((await (await admin('/api/passcodes', 'POST', { name: 'Lan', role: 'member', code: 'matkhau-lan' })).json()) as { item: { id: number } }).item;
-    kit.db
-      .prepare(`INSERT INTO spa_staff (id, code, user_id, full_name, phone, email, joined_at) VALUES ('st_lan', 'NV-00007', ?, 'Lan', '0901234567', 'lan@x.vn', '2026-01-01')`)
-      .run(`passcode:${pc.id}`);
+    await kit.db
+            .prepare(`INSERT INTO spa_staff (id, code, user_id, full_name, phone, email, joined_at) VALUES ('st_lan', 'NV-00007', ?, 'Lan', '0901234567', 'lan@x.vn', '2026-01-01')`)
+            .run(`passcode:${pc.id}`);
     const pw = (username: string, password: string) => post('/api/auth/password', { username, password, next: '/spa' });
 
     for (const [u, p] of [['NV-00007', 'sai-mat-khau'], ['khong-co', 'matkhau-lan']] as const) {
@@ -466,7 +466,7 @@ describe('đăng nhập bằng mã (passcode)', () => {
     }
 
     // Nhân viên bị khoá thì không vào được nữa.
-    kit.db.prepare("UPDATE spa_staff SET status = 'blocked' WHERE id = 'st_lan'").run();
+    await kit.db.prepare("UPDATE spa_staff SET status = 'blocked' WHERE id = 'st_lan'").run();
     expect((await pw('NV-00007', 'matkhau-lan')).status).toBe(401);
   });
 

@@ -82,8 +82,8 @@ describe('updateLive', () => {
 });
 
 describe('brief', () => {
-  it('db trống: 5 thẻ và lời đọc không rỗng', () => {
-    const b = buildBrief(ctx);
+  it('db trống: 5 thẻ và lời đọc không rỗng', async () => {
+    const b = await buildBrief(ctx);
     expect(b.cards.map((c) => c.key)).toEqual(['care', 'sales', 'content', 'tasks', 'studio']);
     expect(b.spoken.length).toBeGreaterThan(0);
   });

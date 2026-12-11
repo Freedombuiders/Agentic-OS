@@ -284,7 +284,7 @@ export function snapshotPlan(raw: Row, index: number): {
 
 /** Đã tra được (hoặc không tra được) mặt hàng trong danh mục → tên + giá chụp. `found` undefined = không tra. */
 export function snapshotResolve(
-  plan: ReturnType<typeof snapshotPlan>,
+  plan: Awaited<ReturnType<typeof snapshotPlan>>,
   index: number,
   found: { name: string; price?: number; sale_price?: number } | null | undefined,
 ): { name: string; price: number } {
@@ -378,7 +378,7 @@ export function toNormLine(raw: Row, i: number, kind: string, snap: { name: stri
 // ---------------------------------------------------------------- tính lại & ghi lại
 
 /** Tính tiền của đơn từ dòng đã lưu + tổng phiếu thu. Dùng chung cho recalcOrder của hai backend. */
-export function totalsFromStored(o: Row, lines: Row[], paid: number): ReturnType<typeof spaComputeTotals> {
+export function totalsFromStored(o: Row, lines: Row[], paid: number): Awaited<ReturnType<typeof spaComputeTotals>> {
   return spaComputeTotals({
     lines: lines.map((l) => ({ kind: l.kind as never, unit_price: Number(l.unit_price), qty: Number(l.qty), discount: Number(l.discount) })),
     discount_amount: Number(o.discount_amount ?? 0),
@@ -744,7 +744,7 @@ export function assertNoOverpay(total: number, paidAfter: number): void {
 
 export interface CreateResult {
   order: Row;
-  cards: ReturnType<typeof issueCardsForOrder>;
+  cards: Awaited<ReturnType<typeof issueCardsForOrder>>;
   commissions: number;
 }
 

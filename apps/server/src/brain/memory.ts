@@ -26,6 +26,7 @@ import { BrainError } from './errors.js';
 import { DEFAULT_FOLDER_ID, folderExists, loadFolders } from './folders.js';
 import { deleteNote, readNote, writeNote, type Principal } from './notes.js';
 import { clip, normalizeRel } from './text.js';
+import { seqMap } from "../lib/seq.js";
 
 const SYSTEM: Principal = { kind: 'system', id: 'bo-nho' };
 export const INDEX_CAP = 6000;
@@ -38,9 +39,9 @@ const fingerprint = (text: string): string => crypto.createHash('sha256').update
 
 export const learningOn = (ctx: ServerContext): boolean => getSetting(ctx, K_LEARNING) !== '0';
 
-export function setLearning(ctx: ServerContext, on: boolean): MemoryOverview {
+export async function setLearning(ctx: ServerContext, on: boolean): Promise<MemoryOverview> {
   setSetting(ctx, K_LEARNING, on ? '1' : '0');
-  return overview(ctx);
+  return await overview(ctx);
 }
 
 /** Thư mục Kho chính (cài đặt learn.folder, chưa chọn thì chinh). */
@@ -102,7 +103,7 @@ function fileText(item: { type: MemoryType; title: string; text: string; source:
 }
 
 /** Đọc mọi ký ức từ đĩa (nguồn sự thật), mới sửa trước. */
-function listItems(ctx: ServerContext, folderId: string): MemoryItem[] {
+async function listItems(ctx: ServerContext, folderId: string): Promise<MemoryItem[]> {
   const f = loadFolders(ctx).find((x) => x.id === folderId);
   if (!f) return [];
   const out: MemoryItem[] = [];
@@ -118,7 +119,7 @@ function listItems(ctx: ServerContext, folderId: string): MemoryItem[] {
       if (!name.endsWith('.md') || name.startsWith('.')) continue;
       try {
         const rel = `${MEMORY_DIR}/${type}/${name}`;
-        const it = toItem(folderId, rel, readNote(ctx, folderId, rel, SYSTEM).content);
+        const it = toItem(folderId, rel, (await readNote(ctx, folderId, rel, SYSTEM)).content);
         if (it) out.push(it);
       } catch {
         /* file hỏng hoặc symlink: bỏ qua */
@@ -170,16 +171,16 @@ export function buildIndex(items: MemoryItem[]): string {
   return render(0, [], dropped);
 }
 
-export function indexText(ctx: ServerContext): string {
+export async function indexText(ctx: ServerContext): Promise<string> {
   const f = memoryFolder(ctx);
   if (f.error) return '';
-  const items = listItems(ctx, f.id);
+  const items = await listItems(ctx, f.id);
   return items.length ? buildIndex(items) : '';
 }
 
-function rebuildIndex(ctx: ServerContext, folderId: string): void {
+async function rebuildIndex(ctx: ServerContext, folderId: string): Promise<void> {
   try {
-    writeNote(ctx, folderId, MEMORY_INDEX, buildIndex(listItems(ctx, folderId)), { overwrite: true, message: 'Dựng lại mục lục bộ nhớ' }, SYSTEM);
+    await writeNote(ctx, folderId, MEMORY_INDEX, buildIndex(await listItems(ctx, folderId)), { overwrite: true, message: 'Dựng lại mục lục bộ nhớ' }, SYSTEM);
   } catch (e) {
     ctx.log(`bo-nho: dựng mục lục lỗi (${e instanceof Error ? e.message : e})`);
   }
@@ -198,60 +199,60 @@ interface EventRow {
   undone_at: string | null;
 }
 
-function record(ctx: ServerContext, folderId: string, rel: string, action: MemoryAction, title: string, before: string | null, after: string | null, by: string): number {
-  return Number(ctx.db.prepare('INSERT INTO memory_events (folder_id, path, action, title, before_text, after_text, by, at) VALUES (?,?,?,?,?,?,?,?)').run(folderId, rel, action, title, before, after, by, nowIso()).lastInsertRowid);
+async function record(ctx: ServerContext, folderId: string, rel: string, action: MemoryAction, title: string, before: string | null, after: string | null, by: string): Promise<number> {
+  return Number((await ctx.db.prepare('INSERT INTO memory_events (folder_id, path, action, title, before_text, after_text, by, at) VALUES (?,?,?,?,?,?,?,?)').run(folderId, rel, action, title, before, after, by, nowIso())).lastInsertRowid);
 }
 
-function currentText(ctx: ServerContext, folderId: string, rel: string): string | null {
+async function currentText(ctx: ServerContext, folderId: string, rel: string): Promise<string | null> {
   try {
-    return readNote(ctx, folderId, rel, SYSTEM).content;
+    return (await readNote(ctx, folderId, rel, SYSTEM)).content;
   } catch {
     return null;
   }
 }
 
-function canUndoRow(ctx: ServerContext, r: EventRow): boolean {
+async function canUndoRow(ctx: ServerContext, r: EventRow): Promise<boolean> {
   if (r.undone_at || r.action === 'undo') return false;
-  const later = ctx.db.prepare("SELECT 1 FROM memory_events WHERE folder_id = ? AND path = ? AND id > ? AND action != 'undo' AND undone_at IS NULL LIMIT 1").get(r.folder_id, r.path, r.id);
+  const later = await ctx.db.prepare("SELECT 1 FROM memory_events WHERE folder_id = ? AND path = ? AND id > ? AND action != 'undo' AND undone_at IS NULL LIMIT 1").get(r.folder_id, r.path, r.id);
   if (later) return false;
-  const cur = currentText(ctx, r.folder_id, r.path);
+  const cur = await currentText(ctx, r.folder_id, r.path);
   return r.action === 'forget' ? cur === null : cur !== null && cur === r.after_text;
 }
 
-const toEvent = (ctx: ServerContext, r: EventRow): MemoryEvent => ({ id: r.id, action: r.action, path: r.path, title: r.title, by: r.by, at: r.at, undoneAt: r.undone_at, canUndo: canUndoRow(ctx, r) });
+const toEvent = async (ctx: ServerContext, r: EventRow): Promise<MemoryEvent> => ({ id: r.id, action: r.action, path: r.path, title: r.title, by: r.by, at: r.at, undoneAt: r.undone_at, canUndo: await canUndoRow(ctx, r) });
 
-function eventById(ctx: ServerContext, id: number): MemoryEvent | null {
-  const r = ctx.db.prepare('SELECT * FROM memory_events WHERE id = ?').get(id) as EventRow | undefined;
-  return r ? toEvent(ctx, r) : null;
+async function eventById(ctx: ServerContext, id: number): Promise<MemoryEvent | null> {
+  const r = (await ctx.db.prepare('SELECT * FROM memory_events WHERE id = ?').get(id)) as EventRow | undefined;
+  return r ? await toEvent(ctx, r) : null;
 }
 
-export function overview(ctx: ServerContext): MemoryOverview {
+export async function overview(ctx: ServerContext): Promise<MemoryOverview> {
   const f = memoryFolder(ctx);
   const learning = learningOn(ctx);
   if (f.error) return { folderId: f.id, error: f.error, learning, items: [], events: [], indexText: '' };
-  const items = listItems(ctx, f.id);
-  const rows = ctx.db.prepare('SELECT * FROM memory_events WHERE folder_id = ? ORDER BY id DESC LIMIT 40').all(f.id) as EventRow[];
-  return { folderId: f.id, error: null, learning, items, events: rows.map((r) => toEvent(ctx, r)), indexText: items.length ? buildIndex(items) : '' };
+  const items = await listItems(ctx, f.id);
+  const rows = (await ctx.db.prepare('SELECT * FROM memory_events WHERE folder_id = ? ORDER BY id DESC LIMIT 40').all(f.id)) as EventRow[];
+  return { folderId: f.id, error: null, learning, items, events: await seqMap(rows, async (r) => await toEvent(ctx, r)), indexText: items.length ? buildIndex(items) : '' };
 }
 
 const refuse = (message: string): MemorySaveResult => ({ item: null, event: null, message });
 
-function gate(ctx: ServerContext, by: string, text: string): MemorySaveResult | null {
+async function gate(ctx: ServerContext, by: string, text: string): Promise<MemorySaveResult | null> {
   if (isBotBy(by) && !learningOn(ctx)) return refuse('Chủ đang tắt "Cho bot ghi nhớ" nên chưa ghi được. Nói với chủ nếu muốn bật lại.');
   if (looksLikeSecret(text)) return refuse('Chữ này giống khoá hoặc mật khẩu nên không lưu vào bộ nhớ.');
-  if (ctx.db.prepare('SELECT 1 FROM memory_forgotten WHERE fingerprint = ?').get(fingerprint(text))) return refuse('Chủ đã bảo quên điều này nên không nhớ lại.');
+  if (await ctx.db.prepare('SELECT 1 FROM memory_forgotten WHERE fingerprint = ?').get(fingerprint(text))) return refuse('Chủ đã bảo quên điều này nên không nhớ lại.');
   return null;
 }
 
 const sourceOf = (by: string): string => by;
 
-export function remember(ctx: ServerContext, input: MemoryAddInput, by: string): MemorySaveResult {
+export async function remember(ctx: ServerContext, input: MemoryAddInput, by: string): Promise<MemorySaveResult> {
   const f = memoryFolder(ctx);
   if (f.error) return refuse(f.error);
   const text = input.text.trim();
-  const blocked = gate(ctx, by, `${input.title ?? ''}\n${text}`) ?? gate(ctx, by, text);
+  const blocked = await gate(ctx, by, `${input.title ?? ''}\n${text}`) ?? await gate(ctx, by, text);
   if (blocked) return blocked;
-  const items = listItems(ctx, f.id);
+  const items = await listItems(ctx, f.id);
   const norm = normalizeMemoryText(text);
   const dup = items.find((i) => normalizeMemoryText(i.text) === norm);
   if (dup) return { item: dup, event: null, message: `Đã có sẵn: ${dup.title}` };
@@ -262,84 +263,84 @@ export function remember(ctx: ServerContext, input: MemoryAddInput, by: string):
   const item = { type: input.type, title, text, source: sourceOf(by), createdAt: existing?.createdAt || at, updatedAt: at };
   const out = fileText(item);
   if (existing) {
-    const before = currentText(ctx, f.id, rel);
-    writeNote(ctx, f.id, rel, out, { overwrite: true, message: `Bộ nhớ: sửa ${rel}` }, SYSTEM);
-    const id = record(ctx, f.id, rel, 'update', title, before, out, by);
-    rebuildIndex(ctx, f.id);
-    return { item: toItem(f.id, rel, out), event: eventById(ctx, id), message: `Đã sửa: ${title}` };
+    const before = await currentText(ctx, f.id, rel);
+    await writeNote(ctx, f.id, rel, out, { overwrite: true, message: `Bộ nhớ: sửa ${rel}` }, SYSTEM);
+    const id = await record(ctx, f.id, rel, 'update', title, before, out, by);
+    await rebuildIndex(ctx, f.id);
+    return { item: toItem(f.id, rel, out), event: await eventById(ctx, id), message: `Đã sửa: ${title}` };
   }
-  writeNote(ctx, f.id, rel, out, { message: `Bộ nhớ: thêm ${rel}` }, SYSTEM);
-  const id = record(ctx, f.id, rel, 'add', title, null, out, by);
-  rebuildIndex(ctx, f.id);
-  return { item: toItem(f.id, rel, out), event: eventById(ctx, id), message: `Đã nhớ: ${title}` };
+  await writeNote(ctx, f.id, rel, out, { message: `Bộ nhớ: thêm ${rel}` }, SYSTEM);
+  const id = await record(ctx, f.id, rel, 'add', title, null, out, by);
+  await rebuildIndex(ctx, f.id);
+  return { item: toItem(f.id, rel, out), event: await eventById(ctx, id), message: `Đã nhớ: ${title}` };
 }
 
-export function update(ctx: ServerContext, input: MemoryUpdateInput, by: string): MemorySaveResult {
+export async function update(ctx: ServerContext, input: MemoryUpdateInput, by: string): Promise<MemorySaveResult> {
   const folderId = needFolder(ctx);
   const rel = memoryPath(input.path);
-  const before = currentText(ctx, folderId, rel);
+  const before = await currentText(ctx, folderId, rel);
   const old = before === null ? null : toItem(folderId, rel, before);
   if (!old) throw new BrainError('Không tìm thấy ký ức này.', 404);
   const newText = input.text?.trim() ?? old.text;
-  const blocked = gate(ctx, by, newText);
+  const blocked = await gate(ctx, by, newText);
   if (blocked) return blocked;
   const type = input.type ?? old.type;
   const title = input.title?.trim() || old.title;
   const newRel = type === old.type ? rel : `${MEMORY_DIR}/${type}/${path.basename(rel)}`;
-  if (newRel !== rel && currentText(ctx, folderId, newRel) !== null) throw new BrainError('Đã có ký ức cùng tên ở nhóm kia.', 409);
+  if (newRel !== rel && await currentText(ctx, folderId, newRel) !== null) throw new BrainError('Đã có ký ức cùng tên ở nhóm kia.', 409);
   if (newText === old.text && title === old.title && type === old.type) return { item: old, event: null, message: `Không có gì đổi: ${old.title}` };
   const out = fileText({ type, title, text: newText, source: old.source, createdAt: old.createdAt, updatedAt: nowIso() });
-  writeNote(ctx, folderId, newRel, out, newRel === rel ? { overwrite: true, message: `Bộ nhớ: sửa ${newRel}` } : { message: `Bộ nhớ: chuyển ${rel} sang ${newRel}` }, SYSTEM);
-  if (newRel !== rel) deleteNote(ctx, folderId, rel, SYSTEM, `Bộ nhớ: chuyển ${rel} sang ${newRel}`);
-  const id = record(ctx, folderId, newRel, 'update', title, before, out, by);
-  rebuildIndex(ctx, folderId);
-  return { item: toItem(folderId, newRel, out), event: eventById(ctx, id), message: `Đã sửa: ${title}` };
+  await writeNote(ctx, folderId, newRel, out, newRel === rel ? { overwrite: true, message: `Bộ nhớ: sửa ${newRel}` } : { message: `Bộ nhớ: chuyển ${rel} sang ${newRel}` }, SYSTEM);
+  if (newRel !== rel) await deleteNote(ctx, folderId, rel, SYSTEM, `Bộ nhớ: chuyển ${rel} sang ${newRel}`);
+  const id = await record(ctx, folderId, newRel, 'update', title, before, out, by);
+  await rebuildIndex(ctx, folderId);
+  return { item: toItem(folderId, newRel, out), event: await eventById(ctx, id), message: `Đã sửa: ${title}` };
 }
 
-export function forget(ctx: ServerContext, p: string, by: string): MemorySaveResult {
+export async function forget(ctx: ServerContext, p: string, by: string): Promise<MemorySaveResult> {
   const folderId = needFolder(ctx);
   const rel = memoryPath(p);
   if (isBotBy(by) && !learningOn(ctx)) return refuse('Chủ đang tắt "Cho bot ghi nhớ" nên bot chưa quên được. Nói với chủ.');
-  const before = currentText(ctx, folderId, rel);
+  const before = await currentText(ctx, folderId, rel);
   const old = before === null ? null : toItem(folderId, rel, before);
   if (!old) throw new BrainError('Không tìm thấy ký ức này.', 404);
-  deleteNote(ctx, folderId, rel, SYSTEM, `Bộ nhớ: quên ${rel}`);
-  ctx.db.prepare('INSERT OR REPLACE INTO memory_forgotten (fingerprint, at) VALUES (?,?)').run(fingerprint(old.text), nowIso());
-  const id = record(ctx, folderId, rel, 'forget', old.title, before, null, by);
-  rebuildIndex(ctx, folderId);
-  return { item: null, event: eventById(ctx, id), message: `Đã quên: ${old.title}` };
+  await deleteNote(ctx, folderId, rel, SYSTEM, `Bộ nhớ: quên ${rel}`);
+  await ctx.db.prepare('INSERT OR REPLACE INTO memory_forgotten (fingerprint, at) VALUES (?,?)').run(fingerprint(old.text), nowIso());
+  const id = await record(ctx, folderId, rel, 'forget', old.title, before, null, by);
+  await rebuildIndex(ctx, folderId);
+  return { item: null, event: await eventById(ctx, id), message: `Đã quên: ${old.title}` };
 }
 
-export function undo(ctx: ServerContext, eventId: number, by: string): MemorySaveResult {
+export async function undo(ctx: ServerContext, eventId: number, by: string): Promise<MemorySaveResult> {
   const folderId = needFolder(ctx);
-  const r = ctx.db.prepare('SELECT * FROM memory_events WHERE id = ? AND folder_id = ?').get(eventId, folderId) as EventRow | undefined;
+  const r = (await ctx.db.prepare('SELECT * FROM memory_events WHERE id = ? AND folder_id = ?').get(eventId, folderId)) as EventRow | undefined;
   if (!r) throw new BrainError('Không tìm thấy thay đổi này.', 404);
-  if (!canUndoRow(ctx, r)) throw new BrainError('Không hoàn tác được: đã hoàn tác hoặc ký ức đã đổi tiếp sau đó.', 409);
+  if (!await canUndoRow(ctx, r)) throw new BrainError('Không hoàn tác được: đã hoàn tác hoặc ký ức đã đổi tiếp sau đó.', 409);
   let item: MemoryItem | null = null;
   if (r.action === 'add') {
-    deleteNote(ctx, folderId, r.path, SYSTEM, `Bộ nhớ: hoàn tác thêm ${r.path}`);
+    await deleteNote(ctx, folderId, r.path, SYSTEM, `Bộ nhớ: hoàn tác thêm ${r.path}`);
   } else {
     const before = r.before_text!;
     const prev = toItem(folderId, r.path, before);
     const backRel = prev ? `${MEMORY_DIR}/${prev.type}/${path.basename(r.path)}` : r.path;
-    writeNote(ctx, folderId, backRel, before, backRel === r.path ? { overwrite: true, message: `Bộ nhớ: hoàn tác ${backRel}` } : { message: `Bộ nhớ: hoàn tác ${backRel}` }, SYSTEM);
-    if (backRel !== r.path && r.action === 'update') deleteNote(ctx, folderId, r.path, SYSTEM, `Bộ nhớ: hoàn tác ${backRel}`);
-    if (r.action === 'forget' && prev) ctx.db.prepare('DELETE FROM memory_forgotten WHERE fingerprint = ?').run(fingerprint(prev.text));
+    await writeNote(ctx, folderId, backRel, before, backRel === r.path ? { overwrite: true, message: `Bộ nhớ: hoàn tác ${backRel}` } : { message: `Bộ nhớ: hoàn tác ${backRel}` }, SYSTEM);
+    if (backRel !== r.path && r.action === 'update') await deleteNote(ctx, folderId, r.path, SYSTEM, `Bộ nhớ: hoàn tác ${backRel}`);
+    if (r.action === 'forget' && prev) await ctx.db.prepare('DELETE FROM memory_forgotten WHERE fingerprint = ?').run(fingerprint(prev.text));
     item = prev ? { ...prev, path: backRel } : null;
   }
-  ctx.db.prepare('UPDATE memory_events SET undone_at = ? WHERE id = ?').run(nowIso(), r.id);
-  const id = record(ctx, folderId, r.path, 'undo', r.title, r.after_text, r.before_text, by);
-  rebuildIndex(ctx, folderId);
-  return { item, event: eventById(ctx, id), message: `Đã hoàn tác: ${r.title}` };
+  await ctx.db.prepare('UPDATE memory_events SET undone_at = ? WHERE id = ?').run(nowIso(), r.id);
+  const id = await record(ctx, folderId, r.path, 'undo', r.title, r.after_text, r.before_text, by);
+  await rebuildIndex(ctx, folderId);
+  return { item, event: await eventById(ctx, id), message: `Đã hoàn tác: ${r.title}` };
 }
 
 /** Ký ức khớp q (mọi từ, không thì một từ), không phân biệt dấu. */
-export function searchMemory(ctx: ServerContext, q: string): MemoryItem[] {
+export async function searchMemory(ctx: ServerContext, q: string): Promise<MemoryItem[]> {
   const f = memoryFolder(ctx);
   if (f.error) return [];
   const words = normalizeMemoryText(q).split(' ').filter(Boolean);
   if (!words.length) return [];
-  const items = listItems(ctx, f.id).map((i) => ({ i, hay: normalizeMemoryText(`${i.title} ${i.text}`) }));
+  const items = (await listItems(ctx, f.id)).map((i) => ({ i, hay: normalizeMemoryText(`${i.title} ${i.text}`) }));
   const all = items.filter((x) => words.every((w) => x.hay.includes(w)));
   return (all.length ? all : items.filter((x) => words.some((w) => w.length > 2 && x.hay.includes(w)))).map((x) => x.i);
 }

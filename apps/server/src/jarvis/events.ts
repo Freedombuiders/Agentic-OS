@@ -33,7 +33,7 @@ export function subscribeJarvis(fn: (e: JarvisEvent) => void): () => void {
 export const jarvisSubscriberCount = () => subs.size;
 
 type ScreenIn = Pick<JarvisScreenInput, 'path' | 'title'> & Partial<Omit<JarvisScreenInput, 'path' | 'title'>>;
-type Waiter = { resolve: (s: JarvisScreen | null) => void; timer: ReturnType<typeof setTimeout> };
+type Waiter = { resolve: (s: JarvisScreen | null) => void; timer: Awaited<ReturnType<typeof setTimeout>> };
 const waiters = new Map<string, Waiter>();
 
 /**

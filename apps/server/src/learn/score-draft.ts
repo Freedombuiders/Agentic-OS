@@ -70,11 +70,11 @@ export function createScorer(env: Env, playbook: Pick<Playbook, 'verified'>): Sc
   const db = env.ctx.db;
   const inflight = new Map<string, Promise<Hook>>();
   let runs = 0;
-  const cached = (hash: string) => (db.prepare('SELECT mo_dau FROM learn_hook_cache WHERE hash = ?').get(hash) as { mo_dau: string } | undefined)?.mo_dau;
+  const cached = async (hash: string) => ((await db.prepare('SELECT mo_dau FROM learn_hook_cache WHERE hash = ?').get(hash)) as { mo_dau: string } | undefined)?.mo_dau;
 
   async function classify(text: string): Promise<Hook> {
     const hash = textHash(text);
-    const hit = cached(hash);
+    const hit = await cached(hash);
     if (hit !== undefined) return { moDau: MO_DAU.includes(hit) ? hit : null, source: 'cache', note: null };
     let p = inflight.get(hash);
     if (!p) {
@@ -88,7 +88,7 @@ export function createScorer(env: Env, playbook: Pick<Playbook, 'verified'>): Sc
         const j = z.object({ mo_dau: z.string() }).safeParse(firstJsonObject(r.text));
         const v = j.success ? j.data.mo_dau.trim() : '';
         const moDau = MO_DAU.includes(v) ? v : 'khac';
-        db.prepare('INSERT OR REPLACE INTO learn_hook_cache (hash, mo_dau, created_at) VALUES (?,?,?)').run(hash, moDau, env.now()); // chỉ nhớ lần có câu trả lời
+        await db.prepare('INSERT OR REPLACE INTO learn_hook_cache (hash, mo_dau, created_at) VALUES (?,?,?)').run(hash, moDau, env.now()); // chỉ nhớ lần có câu trả lời
         return { moDau: moDau === 'khac' ? null : moDau, source: 'bot', note: moDau === 'khac' ? 'Mở đầu không thuộc kiểu nào trong sổ.' : null };
       })().finally(() => inflight.delete(hash));
       inflight.set(hash, p);
@@ -100,14 +100,14 @@ export function createScorer(env: Env, playbook: Pick<Playbook, 'verified'>): Sc
     runs: () => runs,
     async score(input) {
       const text = String(input.text ?? '').slice(0, MAX_TEXT);
-      const lessons: LessonView[] = playbook.verified().filter((l) => l.area === 'noi-dung' || l.area === null);
+      const lessons: LessonView[] = (await playbook.verified()).filter((l) => l.area === 'noi-dung' || l.area === null);
       const facts = factsOfDraft({ ...input, text });
       const needHook = lessons.some((l) => l.rules.moDau);
       let hook: ScoreResult['hook'] = { moDau: null, label: null, source: 'none', note: null };
       let needsHook = false;
       const label = (m: string | null) => (m ? (MO_DAU_LABELS[m] ?? m) : null);
       if (needHook && text.trim() && input.hook === false) {
-        const hit = cached(textHash(text));
+        const hit = await cached(textHash(text));
         if (hit !== undefined) {
           hook = { moDau: MO_DAU.includes(hit) ? hit : null, label: label(MO_DAU.includes(hit) ? hit : null), source: 'cache', note: null };
           facts.moDau = MO_DAU.includes(hit) ? hit : 'khac';

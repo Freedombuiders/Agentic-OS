@@ -23,6 +23,7 @@ import { ROLE_TOOLS, defaultTask, skillDir, skillsOf } from './roles.js';
 import { spaStoresFor, type SpaStores } from '../stores.js';
 import { spaBotSoul, spaSectionContext } from './soul.js';
 import { botByName } from '../../../bots/store.js';
+import { seqMap } from "../../../lib/seq.js";
 
 export type SpaBotDeps = GenbotDeps &
   AgentTaskDeps & {
@@ -48,10 +49,10 @@ const errText = (data: unknown): string | null => (isObj(data) ? str(data.error)
 const botRow = (ctx: ServerContext, role: SpaBotRole): BotRow | undefined =>
   botByName(ctx.db, spaBotName(role)) as BotRow | undefined;
 
-function lastTask(ctx: ServerContext, role: SpaBotRole): SpaBotTeamMember['lastTask'] {
-  const t = ctx.db
-    .prepare("SELECT id, status, note, thread, created_at FROM agent_tasks WHERE kind = 'spa-bot' AND (subject_id = ? OR subject_id LIKE ?) ORDER BY created_at DESC, rowid DESC LIMIT 1")
-    .get(`spa:${role}`, `spa:${role}:%`) as { id: string; status: string; note: string; thread: string | null; created_at: string } | undefined;
+async function lastTask(ctx: ServerContext, role: SpaBotRole): Promise<SpaBotTeamMember['lastTask']> {
+  const t = (await ctx.db
+      .prepare("SELECT id, status, note, thread, created_at FROM agent_tasks WHERE kind = 'spa-bot' AND (subject_id = ? OR subject_id LIKE ?) ORDER BY created_at DESC, rowid DESC LIMIT 1")
+      .get(`spa:${role}`, `spa:${role}:%`)) as { id: string; status: string; note: string; thread: string | null; created_at: string } | undefined;
   return t ? { id: t.id, status: t.status, note: t.note, thread: t.thread, createdAt: t.created_at } : null;
 }
 
@@ -104,29 +105,29 @@ export async function getSpaTeam(
     );
   }
 
-  const members: SpaBotTeamMember[] = SPA_BOT_ROLES.map((role) => {
-    const meta = SPA_BOT_ROLE_META[role];
-    const name = spaBotName(role);
-    const row = botRow(ctx, role);
-    const gb = bots.find((b) => b.name.toLowerCase() === name);
-    const linked = !!row?.key_cipher;
-    const actsAsOwner = gb ? acts.get(gb.id) ?? null : null;
-    const inSection = !!gb && gb.section === SPA_BOT_SECTION;
-    let problem: string | null = extra.problems?.[role] ?? null;
-    if (!problem) {
-      if (!genbotUp) problem = 'GenBot chưa chạy nên chưa kiểm được bot này.';
-      else if (!gb) problem = 'Chưa có bot này bên GenBot. Bấm "Tạo đội bot".';
-      else if (!linked) problem = 'Bot chưa liên kết với AIOS. Bấm "Tạo đội bot".';
-      else if (row?.paused) problem = `Bot "${row.name}" đang tạm dừng.`;
-      else if (!inSection) problem = `Bot chưa nằm trong department "${SPA_BOT_SECTION}". Bấm "Tạo đội bot".`;
-      else if (actsAsOwner === false) problem = 'Chưa bật "Acts as me" nên bot không gọi được tool spa_*.';
-    }
-    return {
-      role, group: meta.group, label: meta.label, summary: meta.summary, schedule: meta.schedule,
-      botName: name, genbotBotId: gb?.id ?? null, botId: linked ? row!.id : null, inSection, actsAsOwner, problem,
-      routineId: settings.routines[role] ?? null, lastTask: lastTask(ctx, role),
-    };
-  });
+  const members: SpaBotTeamMember[] = await seqMap(SPA_BOT_ROLES, async (role) => {
+        const meta = SPA_BOT_ROLE_META[role];
+        const name = spaBotName(role);
+        const row = botRow(ctx, role);
+        const gb = bots.find((b) => b.name.toLowerCase() === name);
+        const linked = !!row?.key_cipher;
+        const actsAsOwner = gb ? acts.get(gb.id) ?? null : null;
+        const inSection = !!gb && gb.section === SPA_BOT_SECTION;
+        let problem: string | null = extra.problems?.[role] ?? null;
+        if (!problem) {
+          if (!genbotUp) problem = 'GenBot chưa chạy nên chưa kiểm được bot này.';
+          else if (!gb) problem = 'Chưa có bot này bên GenBot. Bấm "Tạo đội bot".';
+          else if (!linked) problem = 'Bot chưa liên kết với AIOS. Bấm "Tạo đội bot".';
+          else if (row?.paused) problem = `Bot "${row.name}" đang tạm dừng.`;
+          else if (!inSection) problem = `Bot chưa nằm trong department "${SPA_BOT_SECTION}". Bấm "Tạo đội bot".`;
+          else if (actsAsOwner === false) problem = 'Chưa bật "Acts as me" nên bot không gọi được tool spa_*.';
+        }
+        return {
+          role, group: meta.group, label: meta.label, summary: meta.summary, schedule: meta.schedule,
+          botName: name, genbotBotId: gb?.id ?? null, botId: linked ? row!.id : null, inSection, actsAsOwner, problem,
+          routineId: settings.routines[role] ?? null, lastTask: await lastTask(ctx, role),
+        };
+      });
   const sectionExists = sections.includes(SPA_BOT_SECTION) || members.some((m) => m.inSection);
   const ready = genbotUp && sectionExists && contextSet && members.every((m) => !m.problem);
   return { section: SPA_BOT_SECTION, genbotUp, sectionExists, contextSet, members, ready, error, settings };

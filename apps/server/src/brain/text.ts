@@ -1,5 +1,6 @@
-// Hàm chữ dùng chung cho Kho kiến thức: câu truy vấn FTS an toàn, [[liên kết]], đường dẫn tương đối.
+// Hàm chữ dùng chung cho Kho kiến thức: câu truy vấn tìm kiếm (Postgres tsquery) an toàn, [[liên kết]], đường dẫn tương đối.
 import path from 'node:path';
+import { fold } from './fold.js';
 
 const STOP = new Set(['và', 'của', 'cho', 'các', 'những', 'một', 'là', 'có', 'được', 'trong', 'với', 'the', 'and', 'for', 'that', 'this', 'with']);
 
@@ -18,33 +19,34 @@ export function significantTokens(text: string, max = 16): string[] {
   return [...seen];
 }
 
-/** FTS5 bỏ dấu nhưng không bỏ "đ": "dai ly" sẽ trượt "đại lý". Mở mỗi d/đ thành cả hai cách viết (tối đa 3 chữ). */
-function dVariants(t: string): string[] {
-  const idx = [...t].flatMap((c, i) => (c === 'd' || c === 'đ' ? [i] : []));
-  if (!idx.length || idx.length > 3) return [t];
-  const out: string[] = [];
-  for (let mask = 0; mask < 1 << idx.length; mask++) {
-    const chars = [...t];
-    idx.forEach((pos, bit) => (chars[pos] = mask & (1 << bit) ? 'đ' : 'd'));
-    out.push(chars.join(''));
-  }
-  return out;
+/**
+ * Câu truy vấn tsquery (Postgres) an toàn: mỗi từ bỏ dấu (brain/fold.ts, khớp cột brain_docs.fts) và chỉ giữ [a-z0-9],
+ * nên chữ người dùng không phá được cú pháp. Chế độ 'and' nối bằng &, thêm :* (tìm tiền tố) cho từ cuối; 'or' nối bằng |.
+ */
+export function ftsQuery(text: string, mode: 'and' | 'or', max = 16): string | null {
+  const pick = (ts: string[]) => [...new Set(ts.flatMap((t) => fold(t).match(/[a-z0-9]+/g) ?? []))].slice(0, max);
+  let toks = pick(significantTokens(text, max));
+  if (!toks.length) toks = pick(tokens(text));
+  if (!toks.length) return null;
+  const q = toks.map((t, i) => (mode === 'and' && i === toks.length - 1 ? `${t}:*` : t));
+  return q.join(mode === 'and' ? ' & ' : ' | ');
 }
 
-/** Truy vấn FTS5 an toàn: mỗi từ đặt trong ngoặc kép (chữ người dùng không phá được cú pháp); chế độ 'and' thêm * cho từ cuối. */
-export function ftsQuery(text: string, mode: 'and' | 'or', max = 16): string | null {
-  const toks = significantTokens(text, max);
-  if (!toks.length) {
-    const any = tokens(text).slice(0, max);
-    if (!any.length) return null;
-    toks.push(...any);
+/** Đoạn trích quanh chỗ khớp đầu tiên (so trên bản bỏ dấu, cắt trên bản gốc), khoảng `words` từ. */
+export function snippetOf(content: string, terms: string[], words: number): string {
+  const src = content.normalize('NFC');
+  const folded = fold(src); // cùng độ dài UTF-16 với src: vị trí khớp dùng thẳng được trên src
+  let at = -1;
+  for (const t of terms) {
+    const m = new RegExp(`(^|[^a-z0-9])${t}`).exec(folded);
+    if (m && (at < 0 || m.index < at)) at = m.index + m[1]!.length;
   }
-  const q = toks.map((t, i) => {
-    const star = mode === 'and' && i === toks.length - 1 ? '*' : '';
-    const terms = dVariants(t).map((v) => `"${v}"${star}`);
-    return terms.length > 1 ? `(${terms.join(' OR ')})` : terms[0]!;
-  });
-  return q.join(mode === 'and' ? ' AND ' : ' OR ');
+  const spans = [...src.matchAll(/\S+/g)].map((m) => ({ start: m.index, text: m[0] }));
+  if (!spans.length) return '';
+  const k = Math.max(0, at < 0 ? 0 : spans.findIndex((s, i) => s.start <= at && (spans[i + 1]?.start ?? Infinity) > at));
+  const from = Math.max(0, k - Math.floor(words / 3));
+  const to = Math.min(spans.length, from + words);
+  return `${from > 0 ? '…' : ''}${spans.slice(from, to).map((s) => s.text).join(' ')}${to < spans.length ? '…' : ''}`;
 }
 
 export function clip(text: string, max: number): string {

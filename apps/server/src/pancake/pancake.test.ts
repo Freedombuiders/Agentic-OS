@@ -75,9 +75,9 @@ let seq = 0;
 function customerMsg(convId: string, text: string, agoMs = 0) {
   fake.addMsg(convId, { id: `m_c_${++seq}`, message: `<div>${text}</div>`, original_message: text, inserted_at: iso(Date.now() - agoMs), from: { id: CUST, name: 'Lan Anh' }, attachments: [] });
 }
-const conv = (peer: string) => ctx.db.prepare('SELECT c.*, t.id AS tid, t.name, t.avatar FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=? AND t.peer_id=?').get(ACC, peer) as any;
-const msgs = (peer: string) => ctx.db.prepare('SELECT m.sender, m.text, m.kind, m.ext_id, m.cli_msg_id FROM zalo_messages m JOIN zalo_threads t ON t.id=m.thread_id WHERE t.account_id=? AND t.peer_id=? ORDER BY m.sent_at, m.id').all(ACC, peer) as any[];
-const until = async (fn: () => boolean, ms = 3000) => { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)); } };
+const conv = async (peer: string) => (await ctx.db.prepare('SELECT c.*, t.id AS tid, t.name, t.avatar FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE t.account_id=? AND t.peer_id=?').get(ACC, peer)) as any;
+const msgs = async (peer: string) => (await ctx.db.prepare('SELECT m.sender, m.text, m.kind, m.ext_id, m.cli_msg_id FROM zalo_messages m JOIN zalo_threads t ON t.id=m.thread_id WHERE t.account_id=? AND t.peer_id=? ORDER BY m.sent_at, m.id').all(ACC, peer)) as any[];
+const until = async (fn: () => boolean | Promise<boolean>, ms = 3000) => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)); } };
 
 beforeEach(async () => {
   process.env.AIOS_ENCRYPTION_KEY = 'test-key';
@@ -130,18 +130,18 @@ describe('thêm page', () => {
   it('token sai thì báo lỗi, không lưu', async () => {
     const r = await svc.addPage({ pageId: PAGE, token: 'sai-token-xxxx' });
     expect(r).toMatchObject({ ok: false, status: 400 });
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM pancake_pages').get()).toEqual({ n: 0 });
+    expect(await ctx.db.prepare('SELECT COUNT(*) n FROM pancake_pages').get()).toEqual({ n: 0 });
   });
   it('token đúng: lưu mã hoá, hiện trong danh sách nick với kênh gốc, bot tắt sẵn', async () => {
     const r = await svc.addPage({ pageId: `zl_${PAGE}`, token: fake.token, label: 'Zalo OA Shop' });
     expect(r.ok).toBe(true);
-    const row = ctx.db.prepare('SELECT token_enc FROM pancake_pages').get() as { token_enc: string };
+    const row = (await ctx.db.prepare('SELECT token_enc FROM pancake_pages').get()) as { token_enc: string };
     expect(row.token_enc).not.toContain(fake.token);
-    const page = svc.list()[0]!;
+    const page = (await svc.list())[0]!;
     expect(page.webhookUrl).toMatch(/^https:\/\/aios\.example\.com\/api\/hooks\/pancake\/[\w-]{20,}$/);
-    const acc = getZaloManager(ctx).listAccounts().find((a) => a.id === `pk:zl_${PAGE}`)!;
+    const acc = (await getZaloManager(ctx).listAccounts()).find((a) => a.id === `pk:zl_${PAGE}`)!;
     expect(acc).toMatchObject({ channel: 'pancake', platform: 'zalo_oa', label: 'Zalo OA Shop', connection: 'connected', sendEnabled: true });
-    expect(getAssignment(ctx, `pk:zl_${PAGE}`).dm.mode).toBe('off');
+    expect((await getAssignment(ctx, `pk:zl_${PAGE}`)).dm.mode).toBe('off');
     expect((await svc.addPage({ pageId: `zl_${PAGE}`, token: fake.token })).ok).toBe(false); // trùng
   });
 });
@@ -155,37 +155,37 @@ describe('đồng bộ và webhook', () => {
     customerMsg('c1', 'cho hỏi giá', 3 * 3600_000);
     fake.addMsg('c1', { id: 'm_p1', message: 'dạ 200k ạ', inserted_at: iso(Date.now() - 3 * 3600_000 + 60_000), from: { id: PAGE, name: 'Shop', admin_id: 'a1' } });
     await svc.backfill(ACC);
-    expect(msgs('c1').map((m) => [m.sender, m.text])).toEqual([['customer', 'cho hỏi giá'], ['self', 'dạ 200k ạ']]);
-    const c = conv('c1');
+    expect((await msgs('c1')).map((m) => [m.sender, m.text])).toEqual([['customer', 'cho hỏi giá'], ['self', 'dạ 200k ạ']]);
+    const c = await conv('c1');
     expect(c).toMatchObject({ unread: 0, status: 'waiting', name: 'Lan Anh' });
     expect(c.avatar).toBe(`https://pages.fm/api/v1/pages/${PAGE}/avatar/${CUST}`);
-    expect(ctx.db.prepare('SELECT backfill_state FROM pancake_pages').get()).toEqual({ backfill_state: 'done' });
+    expect(await ctx.db.prepare('SELECT backfill_state FROM pancake_pages').get()).toEqual({ backfill_state: 'done' });
     expect(botMock.run).not.toHaveBeenCalled();
   });
 
   it('webhook: mã sai -> 404; mã đúng -> đọc lại qua API (không tin nội dung webhook)', async () => {
     const app = new Hono().route('/api/hooks', pancakeHookRoutes(ctx));
-    const secret = (ctx.db.prepare('SELECT webhook_secret FROM pancake_pages').get() as any).webhook_secret;
+    const secret = ((await ctx.db.prepare('SELECT webhook_secret FROM pancake_pages').get()) as any).webhook_secret;
     expect((await app.request('/api/hooks/pancake/sai', { method: 'POST', body: '{}' })).status).toBe(404);
     expect((await app.request(`/api/hooks/pancake/${secret}`)).status).toBe(200); // Pancake kiểm URL
     expect((await app.request(`/api/hooks/pancake/${secret}`, { method: 'POST', body: JSON.stringify({ event_type: 'post' }) })).status).toBe(200);
     customerMsg('c2', 'shop ơi còn hàng không');
-    expect(svc.webhook(secret, { page_id: PAGE, event_type: 'messaging', data: { conversation: { id: 'c2', type: 'INBOX' }, message: { conversation_id: 'c2', message: 'NỘI DUNG GIẢ' } } })).toBe(true);
-    await until(() => msgs('c2').length === 1);
-    expect(msgs('c2')[0]).toMatchObject({ sender: 'customer', text: 'shop ơi còn hàng không' });
-    expect(conv('c2')).toMatchObject({ unread: 1, status: 'reply' });
+    expect(await svc.webhook(secret, { page_id: PAGE, event_type: 'messaging', data: { conversation: { id: 'c2', type: 'INBOX' }, message: { conversation_id: 'c2', message: 'NỘI DUNG GIẢ' } } })).toBe(true);
+    await until(async () => (await msgs('c2')).length === 1);
+    expect((await msgs('c2'))[0]).toMatchObject({ sender: 'customer', text: 'shop ơi còn hàng không' });
+    expect(await conv('c2')).toMatchObject({ unread: 1, status: 'reply' });
     // Sự kiện bình luận bị bỏ qua.
-    expect(svc.webhook(secret, { page_id: PAGE, event_type: 'messaging', data: { conversation: { id: 'p_c', type: 'COMMENT' } } })).toBe(true);
+    expect(await svc.webhook(secret, { page_id: PAGE, event_type: 'messaging', data: { conversation: { id: 'p_c', type: 'COMMENT' } } })).toBe(true);
     // page_id lệch: bỏ qua
-    expect(svc.webhook(secret, { page_id: 'khac', event_type: 'messaging', data: { conversation: { id: 'c9', type: 'INBOX' } } })).toBe(true);
+    expect(await svc.webhook(secret, { page_id: 'khac', event_type: 'messaging', data: { conversation: { id: 'c9', type: 'INBOX' } } })).toBe(true);
     await new Promise((r) => setTimeout(r, 30));
-    expect(conv('c9')).toBeUndefined();
+    expect(await conv('c9')).toBeUndefined();
   });
 
-  it('connect_status disconnected hiện lên thẻ nick', () => {
-    const secret = (ctx.db.prepare('SELECT webhook_secret FROM pancake_pages').get() as any).webhook_secret;
-    svc.webhook(secret, { page_id: PAGE, event_type: 'connect_status', data: { connect_status: 'disconnected' } });
-    expect(getZaloManager(ctx).listAccounts().find((a) => a.id === ACC)).toMatchObject({ connection: 'disconnected' });
+  it('connect_status disconnected hiện lên thẻ nick', async () => {
+    const secret = ((await ctx.db.prepare('SELECT webhook_secret FROM pancake_pages').get()) as any).webhook_secret;
+    await svc.webhook(secret, { page_id: PAGE, event_type: 'connect_status', data: { connect_status: 'disconnected' } });
+    expect((await getZaloManager(ctx).listAccounts()).find((a) => a.id === ACC)).toMatchObject({ connection: 'disconnected' });
   });
 
   it('quét bù chỉ đọc hội thoại có tin mới hơn bản đã lưu', async () => {
@@ -197,43 +197,43 @@ describe('đồng bộ và webhook', () => {
     customerMsg('c3', 'có ai không');
     await svc.sweep(ACC);
     expect(fake.calls.filter((c) => c.path.endsWith('/messages'))).toHaveLength(1);
-    expect(msgs('c3').map((m) => m.text)).toEqual(['xin chào', 'có ai không']);
-    expect(conv('c3').unread).toBe(1);
+    expect((await msgs('c3')).map((m) => m.text)).toEqual(['xin chào', 'có ai không']);
+    expect((await conv('c3')).unread).toBe(1);
   });
 
   it('bot trả lời qua Pancake; tin quay về (khác id) không bị ghi trùng, không coi là người thật', async () => {
     botMock.run.mockResolvedValue({ ok: true, text: '{"action":"reply","text":"dạ còn ạ"}', botName: 'B' });
-    setAssignment(ctx, ACC, { ...getAssignment(ctx, ACC), dm: { botId: null, mode: 'on' } });
+    await setAssignment(ctx, ACC, { ...(await getAssignment(ctx, ACC)), dm: { botId: null, mode: 'on' } });
     fake.echoDifferentId = true;
     customerMsg('c4', 'còn size M không');
     await svc.syncConversation(ACC, 'c4', 'live');
-    const id = conv('c4').id;
+    const id = (await conv('c4')).id;
     const r = await runBotTurn(ctx, id, { manual: false, deliver: careDeliver(ctx) });
     expect(r).toMatchObject({ ok: true, action: 'sent' });
     const post = fake.calls.find((c) => c.method === 'POST' && c.path.endsWith('/conversations/c4/messages'))!;
     expect(post.body).toEqual({ action: 'reply_inbox', message: 'dạ còn ạ' });
     await svc.syncConversation(ACC, 'c4', 'live');
-    expect(msgs('c4').map((m) => [m.sender, m.text])).toEqual([['customer', 'còn size M không'], ['agent', 'dạ còn ạ']]);
-    expect(conv('c4').last_human_at_ms).toBeNull();
+    expect((await msgs('c4')).map((m) => [m.sender, m.text])).toEqual([['customer', 'còn size M không'], ['agent', 'dạ còn ạ']]);
+    expect((await conv('c4')).last_human_at_ms).toBeNull();
   });
 
   it('nhân viên trả lời trong Pancake: ghi là của mình, bot nhường', async () => {
     customerMsg('c5', 'alo');
     fake.addMsg('c5', { id: 'm_staff', message: 'chị chờ em chút', inserted_at: iso(Date.now()), from: { id: PAGE, name: 'Shop', admin_id: 'a9', admin_name: 'Hà' } });
     await svc.syncConversation(ACC, 'c5', 'live');
-    expect(msgs('c5').map((m) => m.sender)).toEqual(['customer', 'self']);
-    expect(conv('c5')).toMatchObject({ status: 'waiting' });
-    expect(conv('c5').last_human_at_ms).not.toBeNull();
+    expect((await msgs('c5')).map((m) => m.sender)).toEqual(['customer', 'self']);
+    expect(await conv('c5')).toMatchObject({ status: 'waiting' });
+    expect((await conv('c5')).last_human_at_ms).not.toBeNull();
   });
 
   it('gửi tay: tắt gửi -> SEND_OFF; Pancake từ chối (ngoài 24h) -> REJECTED; gửi ảnh qua upload_contents', async () => {
     customerMsg('c6', 'gửi ảnh mẫu');
     await svc.syncConversation(ACC, 'c6', 'live');
-    const id = conv('c6').id;
+    const id = (await conv('c6')).id;
     const mgr = getZaloManager(ctx);
-    ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=0 WHERE id=?').run(ACC);
+    await ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=0 WHERE id=?').run(ACC);
     expect((await sendInConversation(ctx, mgr, id, 'x', 'manual', 'req-pk-0001')).body).toMatchObject({ ok: false, code: 'SEND_OFF' });
-    ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=1 WHERE id=?').run(ACC);
+    await ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=1 WHERE id=?').run(ACC);
     expect((await sendInConversation(ctx, mgr, id, 'ngoài 24h', 'manual', 'req-pk-0002')).body).toMatchObject({ ok: false, code: 'REJECTED' });
     const r = await sendInConversation(ctx, mgr, id, '', 'manual', 'req-pk-0003', { data: Buffer.from('img'), filename: 'a.jpg', kind: 'image' });
     expect(r.body).toMatchObject({ ok: true });
@@ -246,7 +246,7 @@ describe('đồng bộ và webhook', () => {
     const s2 = new PancakeService(ctx, { client: new PancakeClient({ fetch: fake.fetch, gapMs: 0, sleep: async () => {} }), cipher: createCipher('test-key'), shrinkImage: async () => null });
     customerMsg('c7', 'ảnh?');
     await svc.syncConversation(ACC, 'c7', 'live');
-    const tid = conv('c7').tid;
+    const tid = (await conv('c7')).tid;
     const r = await s2.send(ACC, tid, '', 'manual', [{ data: Buffer.alloc(600 * 1024), filename: 'big.jpg' }], {});
     expect(r).toMatchObject({ ok: false, code: 'ERROR' });
     expect((r as any).message).toContain('500 KB');
@@ -255,8 +255,8 @@ describe('đồng bộ và webhook', () => {
   it('gỡ page xoá nick và hội thoại đã đồng bộ', async () => {
     customerMsg('c8', 'hi');
     await svc.syncConversation(ACC, 'c8', 'live');
-    expect(getZaloManager(ctx).logout(ACC)).toBe(true);
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM zalo_threads WHERE account_id=?').get(ACC)).toEqual({ n: 0 });
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM pancake_pages').get()).toEqual({ n: 0 });
+    expect(await getZaloManager(ctx).logout(ACC)).toBe(true);
+    expect(await ctx.db.prepare('SELECT COUNT(*) n FROM zalo_threads WHERE account_id=?').get(ACC)).toEqual({ n: 0 });
+    expect(await ctx.db.prepare('SELECT COUNT(*) n FROM pancake_pages').get()).toEqual({ n: 0 });
   });
 });

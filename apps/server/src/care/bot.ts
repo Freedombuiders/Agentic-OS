@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { brainDir, buildKnowledge, listProductsFull, productPath } from '../products/brain.js';
 import { getCareSettings, inQuietHours, logActivity, setBotStatus } from './settings.js';
+import { seqFilter } from '../lib/seq.js';
 
 export const GROUP_SYSTEM = `Bạn là nhân viên chăm sóc khách hàng của shop, đang ở trong một NHÓM Zalo có nhiều người.
 Quy tắc:
@@ -240,74 +241,74 @@ function keepTyping(deliver: BotDeliver, accountId: string, threadId: number): (
 export async function runBotTurn(ctx: ServerContext, conversationId: number, opts: { manual: boolean; deliver?: BotDeliver }): Promise<BotTurnResult> {
   const db = ctx.db;
   const settings = getCareSettings(ctx);
-  const conv = db
-    .prepare(
-      `SELECT c.id, c.thread_id, c.bot_id, c.ai_mode_override, c.needs_human, c.last_human_at_ms, c.last_customer_msg_id, t.account_id, t.kind
+  const conv = (await db
+      .prepare(
+        `SELECT c.id, c.thread_id, c.bot_id, c.ai_mode_override, c.needs_human, c.last_human_at_ms, c.last_customer_msg_id, t.account_id, t.kind
        FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?`,
-    )
-    .get(conversationId) as
+      )
+      .get(conversationId)) as
     | { id: number; thread_id: number; bot_id: string | null; ai_mode_override: string | null; needs_human: number; last_human_at_ms: number | null; last_customer_msg_id: number; account_id: string; kind: string }
     | undefined;
   if (!conv) return { ok: false, reason: 'Không tìm thấy hội thoại.' };
   if (running.has(conversationId)) return { ok: false, reason: 'Bot đang soạn cho hội thoại này.' };
 
   let replyToId: number | undefined; // nhóm: trả lời đúng tin vừa @nhắc nick
-  const skip = (reason: string, code: string): BotTurnResult => {
-    if (!opts.manual) logActivity(ctx, conversationId, 'skip', `${code}: ${reason}`);
+  const skip = async (reason: string, code: string): Promise<BotTurnResult> => {
+    if (!opts.manual) await logActivity(ctx, conversationId, 'skip', `${code}: ${reason}`);
     return { ok: false, reason };
   };
 
-  const eff = resolveEffective(ctx, conv, conv.account_id, conv.kind);
+  const eff = await resolveEffective(ctx, conv, conv.account_id, conv.kind);
   const isGroup = conv.kind === 'group';
-  if (isGroup && !eff.botId) return skip('Nhóm này chưa giao cho bot nào. Giao nhóm ở tab Bot & phân công.', 'group-no-bot');
-  const last = db.prepare("SELECT id, sender FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT 1").get(conv.thread_id) as { id: number; sender: string } | undefined;
-  if (!last) return skip('Chưa có tin nhắn.', 'empty');
+  if (isGroup && !eff.botId) return await skip('Nhóm này chưa giao cho bot nào. Giao nhóm ở tab Bot & phân công.', 'group-no-bot');
+  const last = (await db.prepare("SELECT id, sender FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT 1").get(conv.thread_id)) as { id: number; sender: string } | undefined;
+  if (!last) return await skip('Chưa có tin nhắn.', 'empty');
   if (!opts.manual) {
-    if (!settings.aiEnabled) return skip('Bot CSKH đang tắt.', 'ai-off');
-    if (inQuietHours(settings)) return skip(`Đang trong giờ nghỉ (${settings.quietStartHour}h–${settings.quietEndHour}h).`, 'quiet-hours');
-    if (eff.mode !== 'on') return skip('Bot đang tắt cho hội thoại này.', 'bot-off');
-    if (conv.needs_human) return skip('Đang chờ người thật tiếp nhận.', 'needs-human');
-    if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(conv.account_id, conv.thread_id)) return skip('Khách đã từ chối nhận tin.', 'optout');
-    if (conv.last_human_at_ms && Date.now() - conv.last_human_at_ms < settings.humanPauseMinutes * 60_000) return skip(`Người thật vừa trả lời (nhường ${settings.humanPauseMinutes} phút).`, 'human-recent');
-    if (last.sender !== 'customer') return skip('Tin cuối không phải của khách.', 'not-customer');
+    if (!settings.aiEnabled) return await skip('Bot CSKH đang tắt.', 'ai-off');
+    if (inQuietHours(settings)) return await skip(`Đang trong giờ nghỉ (${settings.quietStartHour}h–${settings.quietEndHour}h).`, 'quiet-hours');
+    if (eff.mode !== 'on') return await skip('Bot đang tắt cho hội thoại này.', 'bot-off');
+    if (conv.needs_human) return await skip('Đang chờ người thật tiếp nhận.', 'needs-human');
+    if (await db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(conv.account_id, conv.thread_id)) return await skip('Khách đã từ chối nhận tin.', 'optout');
+    if (conv.last_human_at_ms && Date.now() - conv.last_human_at_ms < settings.humanPauseMinutes * 60_000) return await skip(`Người thật vừa trả lời (nhường ${settings.humanPauseMinutes} phút).`, 'human-recent');
+    if (last.sender !== 'customer') return await skip('Tin cuối không phải của khách.', 'not-customer');
     // Tin do bot của một nick khác của mình gửi (cùng id tin Zalo): không trả lời, tránh hai bot đáp nhau mãi.
     const fromOwnBot = db.prepare("SELECT 1 FROM zalo_messages o JOIN zalo_messages m ON m.ext_id=o.ext_id WHERE m.id=? AND o.account_id<>? AND o.sender='agent'");
-    if (fromOwnBot.get(last.id, conv.account_id)) return skip('Tin cuối do bot của nick khác (của mình) gửi.', 'own-bot');
-    if (last.id <= conv.last_customer_msg_id) return skip('Đã xử lý tin này.', 'handled');
+    if (await fromOwnBot.get(last.id, conv.account_id)) return await skip('Tin cuối do bot của nick khác (của mình) gửi.', 'own-bot');
+    if (last.id <= conv.last_customer_msg_id) return await skip('Đã xử lý tin này.', 'handled');
     // Gom các tin khách kể từ lần mình/nhân viên nhắn cuối; toàn lời đáp ngắn thì thôi.
-    const pending = db
-      .prepare("SELECT id, text, mentions_me, quote_of_mine FROM zalo_messages WHERE thread_id=? AND id > COALESCE((SELECT MAX(id) FROM zalo_messages WHERE thread_id=? AND sender<>'customer'), 0)")
-      .all(conv.thread_id, conv.thread_id)
-      .filter((p) => !fromOwnBot.get((p as { id: number }).id, conv.account_id)) as { id: number; text: string; mentions_me: number; quote_of_mine: number }[];
+    const pendingAll = (await db
+          .prepare("SELECT id, text, mentions_me, quote_of_mine FROM zalo_messages WHERE thread_id=? AND id > COALESCE((SELECT MAX(id) FROM zalo_messages WHERE thread_id=? AND sender<>'customer'), 0)")
+          .all(conv.thread_id, conv.thread_id)) as { id: number; text: string; mentions_me: number; quote_of_mine: number }[];
+    const pending = (await seqFilter(pendingAll, async (p) => !(await fromOwnBot.get(p.id, conv.account_id)))) as { id: number; text: string; mentions_me: number; quote_of_mine: number }[];
     // Nhóm: chỉ soạn khi có tin @nhắc nick hoặc trả lời đúng tin của nick.
-    if (isGroup && !pending.some((p) => p.mentions_me || p.quote_of_mine)) return skip('Nhóm: không ai @nhắc hoặc trả lời tin của nick.', 'group-no-mention');
+    if (isGroup && !pending.some((p) => p.mentions_me || p.quote_of_mine)) return await skip('Nhóm: không ai @nhắc hoặc trả lời tin của nick.', 'group-no-mention');
     if (isGroup) replyToId = [...pending].reverse().find((p) => p.mentions_me || p.quote_of_mine)?.id;
     if (pending.length > 0 && pending.every((p) => p.text === '')) {
-      db.prepare('UPDATE care_conversations SET needs_human=1, last_customer_msg_id=? WHERE id=?').run(last.id, conversationId);
-      logActivity(ctx, conversationId, 'handoff', 'Khách chỉ gửi ảnh/tệp, bot không xem được');
+      await db.prepare('UPDATE care_conversations SET needs_human=1, last_customer_msg_id=? WHERE id=?').run(last.id, conversationId);
+      await logActivity(ctx, conversationId, 'handoff', 'Khách chỉ gửi ảnh/tệp, bot không xem được');
       return { ok: false, reason: 'Khách chỉ gửi ảnh/tệp, bot không xem được. Cần bạn.' };
     }
-    if (pending.length > 0 && pending.every((p) => p.text !== '' && isNoise(p.text))) return skip('Lời đáp ngắn, không cần trả lời.', 'noise');
-    if (pending.some((p) => isOptOut(p.text))) return skip('Khách nhờ không nhắn nữa.', 'optout');
+    if (pending.length > 0 && pending.every((p) => p.text !== '' && isNoise(p.text))) return await skip('Lời đáp ngắn, không cần trả lời.', 'noise');
+    if (pending.some((p) => isOptOut(p.text))) return await skip('Khách nhờ không nhắn nữa.', 'optout');
     if (pending.some((p) => matchesHandoff(p.text, settings.handoffKeywords))) {
-      db.prepare('UPDATE care_conversations SET needs_human=1, last_customer_msg_id=? WHERE id=?').run(last.id, conversationId);
-      logActivity(ctx, conversationId, 'handoff', 'Tin khách có từ khoá cần người duyệt');
+      await db.prepare('UPDATE care_conversations SET needs_human=1, last_customer_msg_id=? WHERE id=?').run(last.id, conversationId);
+      await logActivity(ctx, conversationId, 'handoff', 'Tin khách có từ khoá cần người duyệt');
       return { ok: false, reason: 'Tin khách có từ khoá cần người duyệt. Cần bạn.' };
     }
-    const today = db.prepare("SELECT COUNT(*) AS n FROM care_activity WHERE conversation_id=? AND kind IN ('reply-draft','reply-sent') AND date(at,'localtime')=date('now','localtime')").get(conversationId) as { n: number };
-    const cap = isGroup ? getAssignment(ctx, conv.account_id).group.dailyCap : settings.maxRepliesPerConversationDay;
-    if (today.n >= cap) return skip(`Đã đủ ${cap} lượt trả lời hôm nay cho ${isGroup ? 'nhóm' : 'hội thoại'} này.`, 'cap');
+    const today = (await db.prepare("SELECT COUNT(*) AS n FROM care_activity WHERE conversation_id=? AND kind IN ('reply-draft','reply-sent') AND date(at,'localtime')=date('now','localtime')").get(conversationId)) as { n: number };
+    const cap = isGroup ? (await getAssignment(ctx, conv.account_id)).group.dailyCap : settings.maxRepliesPerConversationDay;
+    if (today.n >= cap) return await skip(`Đã đủ ${cap} lượt trả lời hôm nay cho ${isGroup ? 'nhóm' : 'hội thoại'} này.`, 'cap');
   }
 
-  const rows = (db
-    .prepare('SELECT id, sender, text, kind, sent_at, mentions_me, quote_of_mine, sender_name FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT ?')
-    .all(conv.thread_id, settings.historyMessages) as Row[]).reverse();
+  const rows = ((await db
+      .prepare('SELECT id, sender, text, kind, sent_at, mentions_me, quote_of_mine, sender_name FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT ?')
+      .all(conv.thread_id, settings.historyMessages)) as Row[]).reverse();
 
   running.add(conversationId);
   const deliver = opts.manual ? undefined : opts.deliver;
   let stopTyping = deliver ? keepTyping(deliver, conv.account_id, conv.thread_id) : () => undefined;
   const startedMs = Date.now();
-  db.prepare('UPDATE care_conversations SET last_customer_msg_id=?, last_bot_run_ms=? WHERE id=?').run(last.id, startedMs, conversationId);
+  await db.prepare('UPDATE care_conversations SET last_customer_msg_id=?, last_bot_run_ms=? WHERE id=?').run(last.id, startedMs, conversationId);
   try {
     const SRC = { conversation: 'hội thoại', 'nick-dm': 'nick (chat cá nhân)', 'nick-group': 'nick (chat nhóm)', default: 'mặc định' } as const;
     const kind = isGroup ? 'group' : 'dm';
@@ -315,93 +316,93 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
     const catalogHash = hashOf(system);
     const freshInput = () => ({ system, prompt: buildPrompt(rows, kind) });
     // Cùng hội thoại thì dùng tiếp luồng GenBot cũ: chỉ gửi tin mới (bỏ tin bot tự gửi, luồng đã có).
-    const saved = db.prepare('SELECT * FROM care_bot_threads WHERE conversation_id=?').get(conversationId) as ThreadRow | undefined;
+    const saved = (await db.prepare('SELECT * FROM care_bot_threads WHERE conversation_id=?').get(conversationId)) as ThreadRow | undefined;
     const keep = usableThread(saved, eff.botId, Date.now(), catalogHash);
     let input: { system: string; prompt: string; thread?: string; brainMax?: number } = freshInput();
     if (keep) {
       const newer = rows.filter((r) => r.id > keep.last_msg_id && r.sender !== 'agent');
       input = { system: '', prompt: continuePrompt(newer.length ? newer : rows.slice(-3), kind), thread: keep.thread, brainMax: CONTINUE_BRAIN_CHARS };
     }
-    if (eff.droppedBotId) logActivity(ctx, conversationId, 'bot-fallback', `Bot đã ghép không còn, dùng bot CSKH mặc định`);
+    if (eff.droppedBotId) await logActivity(ctx, conversationId, 'bot-fallback', `Bot đã ghép không còn, dùng bot CSKH mặc định`);
     const res = eff.botId ? await runBotById(ctx, eff.botId, input, {}, freshInput) : await runBotForRole(ctx, 'cskh', input, {}, freshInput);
     stopTyping();
     if (res.ok && res.thread && res.botDbId) {
       const fresh = !keep || !!res.threadReset || res.thread !== keep.thread;
       const lastSeen = rows.length ? rows[rows.length - 1]!.id : 0;
-      db.prepare(
-        `INSERT INTO care_bot_threads (conversation_id, bot_db_id, thread, turns, chars, last_msg_id, created_ms, catalog_hash) VALUES (?,?,?,?,?,?,?,?)
+      await db.prepare(
+                `INSERT INTO care_bot_threads (conversation_id, bot_db_id, thread, turns, chars, last_msg_id, created_ms, catalog_hash) VALUES (?,?,?,?,?,?,?,?)
          ON CONFLICT(conversation_id) DO UPDATE SET bot_db_id=excluded.bot_db_id, thread=excluded.thread, turns=excluded.turns, chars=excluded.chars, last_msg_id=excluded.last_msg_id, created_ms=excluded.created_ms, catalog_hash=excluded.catalog_hash`,
-      ).run(conversationId, res.botDbId, res.thread, fresh ? 1 : keep!.turns + 1, (fresh ? 0 : keep!.chars) + (res.chars ?? 0), lastSeen, fresh ? Date.now() : keep!.created_ms, fresh ? catalogHash : keep!.catalog_hash);
+              ).run(conversationId, res.botDbId, res.thread, fresh ? 1 : keep!.turns + 1, (fresh ? 0 : keep!.chars) + (res.chars ?? 0), lastSeen, fresh ? Date.now() : keep!.created_ms, fresh ? catalogHash : keep!.catalog_hash);
       if (fresh && saved) {
         const why = res.threadReset ? 'Luồng GenBot cũ không dùng được'
           : saved.catalog_hash !== catalogHash ? 'Sản phẩm hoặc lời dặn vừa đổi'
           : `Luồng GenBot đầy hoặc cũ (${saved.turns} lượt, ${saved.chars} ký tự)`;
-        logActivity(ctx, conversationId, 'thread-new', `${why}, mở luồng mới`);
+        await logActivity(ctx, conversationId, 'thread-new', `${why}, mở luồng mới`);
       }
     }
-    logActivity(ctx, conversationId, 'bot-used', `${res.ok ? res.botName : eff.botName ?? 'bot CSKH mặc định'} · nguồn: ${SRC[eff.botSource]}`);
+    await logActivity(ctx, conversationId, 'bot-used', `${res.ok ? res.botName : eff.botName ?? 'bot CSKH mặc định'} · nguồn: ${SRC[eff.botSource]}`);
     if (!res.ok) {
       const missing = res.code === 'NO_BOT' || res.code === 'NO_KEY';
       if (missing) setBotStatus(ctx, true, res.error);
-      logActivity(ctx, conversationId, missing ? 'no-bot' : 'bot-error', `${res.code}: ${res.error}`);
+      await logActivity(ctx, conversationId, missing ? 'no-bot' : 'bot-error', `${res.code}: ${res.error}`);
       // Không đánh dấu đã xử lý: có bot rồi thì lần sau vẫn soạn được.
-      db.prepare('UPDATE care_conversations SET last_customer_msg_id=? WHERE id=?').run(conv.last_customer_msg_id, conversationId);
+      await db.prepare('UPDATE care_conversations SET last_customer_msg_id=? WHERE id=?').run(conv.last_customer_msg_id, conversationId);
       return { ok: false, reason: res.error };
     }
     setBotStatus(ctx, false, null);
     const parsed = parseBotJson(res.text);
     if (!parsed) {
-      logActivity(ctx, conversationId, 'bad-json', res.text.slice(0, 120));
+      await logActivity(ctx, conversationId, 'bad-json', res.text.slice(0, 120));
       return { ok: false, reason: 'Bot trả lời sai định dạng, không lưu nháp.' };
     }
     // Trong lúc bot soạn: người thật đã trả lời, hoặc khách nhắn thêm → bỏ câu này.
-    const after = db.prepare('SELECT last_human_at_ms FROM care_conversations WHERE id=?').get(conversationId) as { last_human_at_ms: number | null };
+    const after = (await db.prepare('SELECT last_human_at_ms FROM care_conversations WHERE id=?').get(conversationId)) as { last_human_at_ms: number | null };
     if ((conv.last_human_at_ms ?? 0) !== (after.last_human_at_ms ?? 0)) {
-      logActivity(ctx, conversationId, 'skip', 'Người thật trả lời trong lúc bot soạn, bỏ câu của bot');
+      await logActivity(ctx, conversationId, 'skip', 'Người thật trả lời trong lúc bot soạn, bỏ câu của bot');
       return { ok: false, reason: 'Người thật đã trả lời trong lúc bot soạn.' };
     }
-    const newer = db.prepare("SELECT 1 FROM zalo_messages WHERE thread_id=? AND id>? AND sender='customer'").get(conv.thread_id, last.id);
+    const newer = await db.prepare("SELECT 1 FROM zalo_messages WHERE thread_id=? AND id>? AND sender='customer'").get(conv.thread_id, last.id);
     if (newer && !opts.manual) {
-      logActivity(ctx, conversationId, 'skip', 'Khách nhắn thêm trong lúc bot soạn, chờ lượt sau');
-      db.prepare('UPDATE care_conversations SET last_customer_msg_id=? WHERE id=?').run(conv.last_customer_msg_id, conversationId);
+      await logActivity(ctx, conversationId, 'skip', 'Khách nhắn thêm trong lúc bot soạn, chờ lượt sau');
+      await db.prepare('UPDATE care_conversations SET last_customer_msg_id=? WHERE id=?').run(conv.last_customer_msg_id, conversationId);
       return { ok: false, reason: 'Khách nhắn thêm, chờ lượt sau.' };
     }
     if (parsed.action === 'handoff') {
       // Chat 1-1: bot dừng cho tới khi người thật tiếp nhận. Nhóm: không khoá, lần @nhắc sau bot vẫn trả lời.
-      if (!isGroup) db.prepare('UPDATE care_conversations SET needs_human=1 WHERE id=?').run(conversationId);
-      logActivity(ctx, conversationId, 'handoff', parsed.reason ?? 'Bot nhờ người thật');
+      if (!isGroup) await db.prepare('UPDATE care_conversations SET needs_human=1 WHERE id=?').run(conversationId);
+      await logActivity(ctx, conversationId, 'handoff', parsed.reason ?? 'Bot nhờ người thật');
       // Bot bật: vẫn nhắn một câu báo sẽ hỏi lại, không im lặng.
       const hold = (parsed.text ?? '').trim();
       if (deliver && hold && hold.length <= 500) {
         const sent = await deliverReply(ctx, deliver, conversationId, last.id, hold, [], replyToId);
-        if (!sent.ok) logActivity(ctx, conversationId, 'send-error', `${sent.code}: ${sent.error}`);
+        if (!sent.ok) await logActivity(ctx, conversationId, 'send-error', `${sent.code}: ${sent.error}`);
       }
       return { ok: true, action: 'handoff', reason: parsed.reason ?? 'Bot nhờ người thật tiếp nhận.' };
     }
     if (parsed.action === 'skip') {
-      logActivity(ctx, conversationId, 'skip', parsed.reason ?? 'Bot thấy không cần trả lời');
+      await logActivity(ctx, conversationId, 'skip', parsed.reason ?? 'Bot thấy không cần trả lời');
       return { ok: true, action: 'skip', reason: parsed.reason ?? 'Bot thấy không cần trả lời.' };
     }
     const text = (parsed.text ?? parsed.replies?.map((r) => r.text).join('\n') ?? '').trim();
     if (!text || text.length > 2000) {
-      logActivity(ctx, conversationId, 'bad-json', 'reply không có nội dung hợp lệ');
+      await logActivity(ctx, conversationId, 'bad-json', 'reply không có nội dung hợp lệ');
       return { ok: false, reason: 'Bot trả lời rỗng hoặc quá dài, không lưu nháp.' };
     }
     const imgs = resolveBotImages(ctx, parsed.images);
     if (deliver) {
       const sent = await deliverReply(ctx, deliver, conversationId, last.id, text, imgs, replyToId);
       if (sent.ok) return { ok: true, action: 'sent', messageId: sent.messageId };
-      logActivity(ctx, conversationId, 'send-error', `${sent.code}: ${sent.error} (đã lưu nháp)`);
+      await logActivity(ctx, conversationId, 'send-error', `${sent.code}: ${sent.error} (đã lưu nháp)`);
     }
-    const draftId = db.transaction(() => {
-      db.prepare("UPDATE care_drafts SET status='superseded' WHERE conversation_id=? AND status='open'").run(conversationId);
-      const id = Number(db.prepare("INSERT INTO care_drafts (conversation_id, text, source, images_json) VALUES (?, ?, ?, ?)").run(conversationId, text, opts.manual ? 'manual-request' : 'bot', imgs.length ? JSON.stringify(imgs) : null).lastInsertRowid);
-      logActivity(ctx, conversationId, 'reply-draft', parsed.reason ?? 'Bot soạn nháp');
-      return id;
-    })();
+    const draftId = await db.transaction(async () => {
+          await db.prepare("UPDATE care_drafts SET status='superseded' WHERE conversation_id=? AND status='open'").run(conversationId);
+          const id = Number((await db.prepare("INSERT INTO care_drafts (conversation_id, text, source, images_json) VALUES (?, ?, ?, ?)").run(conversationId, text, opts.manual ? 'manual-request' : 'bot', imgs.length ? JSON.stringify(imgs) : null)).lastInsertRowid);
+          await logActivity(ctx, conversationId, 'reply-draft', parsed.reason ?? 'Bot soạn nháp');
+          return id;
+        })();
     return { ok: true, action: 'reply', draftId };
   } catch (e) {
-    logActivity(ctx, conversationId, 'bot-error', e instanceof Error ? e.message : String(e));
+    await logActivity(ctx, conversationId, 'bot-error', e instanceof Error ? e.message : String(e));
     return { ok: false, reason: 'Gọi bot lỗi.' };
   } finally {
     stopTyping();
@@ -426,7 +427,7 @@ async function deliverReply(
     res = await deliver.send(conversationId, text, `${rid}:nq`);
   }
   if (!res.body.ok) return { ok: false, code: res.body.code, error: res.body.error };
-  logActivity(ctx, conversationId, 'reply-sent', 'Bot tự trả lời');
+  await logActivity(ctx, conversationId, 'reply-sent', 'Bot tự trả lời');
   const { files, errors: imageErrors } = loadBotImages(ctx, imgs);
   if (files.length) {
     try {
@@ -436,7 +437,7 @@ async function deliverReply(
       imageErrors.push(`Gửi ${files.length} ảnh: ${e instanceof Error ? e.message : 'lỗi gửi ảnh'}`);
     }
   }
-  if (imageErrors.length) logActivity(ctx, conversationId, 'image-error', imageErrors.join('; ').slice(0, 200));
+  if (imageErrors.length) await logActivity(ctx, conversationId, 'image-error', imageErrors.join('; ').slice(0, 200));
   return { ok: true, messageId: res.body.messageId };
 }
 
@@ -463,15 +464,15 @@ export const CATCHUP_MS = 15 * 60_000;
  * thì không gọi bot. Tìm hội thoại của nick có tin cuối là của khách, còn mới (≤ 15 phút) và chưa xử lý, rồi hẹn lượt bot.
  * Bộ lọc của runBotTurn (bot tắt, nhóm không @nhắc, người thật vừa trả lời…) vẫn áp như thường. Trả số hội thoại đã hẹn.
  */
-export function catchUpBotTurns(ctx: ServerContext, accountId: string, deliver: BotDeliver | undefined, nowMs = Date.now()): number {
+export async function catchUpBotTurns(ctx: ServerContext, accountId: string, deliver: BotDeliver | undefined, nowMs = Date.now()): Promise<number> {
   const since = new Date(nowMs - CATCHUP_MS).toISOString();
-  const rows = ctx.db
-    .prepare(
-      `SELECT c.id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
+  const rows = (await ctx.db
+      .prepare(
+        `SELECT c.id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
        JOIN zalo_messages m ON m.id = (SELECT id FROM zalo_messages WHERE thread_id=t.id ORDER BY sent_at DESC, id DESC LIMIT 1)
        WHERE t.account_id=? AND m.sender='customer' AND m.sent_at >= ? AND m.id > c.last_customer_msg_id`,
-    )
-    .all(accountId, since) as { id: number }[];
+      )
+      .all(accountId, since)) as { id: number }[];
   for (const r of rows) scheduleBotTurn(ctx, r.id, deliver);
   return rows.length;
 }

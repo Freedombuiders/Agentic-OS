@@ -8,25 +8,26 @@ import { receivables } from './receivables.js';
 import { getSettings } from './settings.js';
 import { KtError, fmtFull, todayStr } from './util.js';
 import { botById } from '../bots/store.js';
+import { seqMap } from "../lib/seq.js";
 
-export function listTeam(ctx: ServerContext): KtTeamMember[] {
-  const s = getSettings(ctx.db);
-  return KT_ROLES.map((role) => {
-    const botId = s.bots[role] ?? '';
-    const row = botId ? (botById(ctx.db, botId) as BotRow | undefined) : undefined;
-    let problem: string | null = null;
-    if (!botId) problem = 'Chưa chọn bot cho vai này.';
-    else if (!row) problem = 'Bot đã chọn không còn tồn tại. Chọn lại bot.';
-    else if (row.paused) problem = `Bot "${row.name}" đang tạm dừng.`;
-    else if (!row.key_cipher) problem = `Bot "${row.name}" chưa có khoá Bot API.`;
-    const t = ctx.db
-      .prepare("SELECT id, status, note, thread, created_at FROM agent_tasks WHERE kind = 'ke-toan' AND subject_id LIKE ? ORDER BY created_at DESC, rowid DESC LIMIT 1")
-      .get(`kt:${role}%`) as { id: string; status: string; note: string; thread: string | null; created_at: string } | undefined;
-    return {
-      role, label: KT_ROLE_LABEL[role], botId: row ? botId : '', botName: row?.name ?? '', genbotBotId: row?.bot_id ?? '', problem,
-      lastTask: t ? { id: t.id, status: t.status, note: t.note, thread: t.thread, createdAt: t.created_at } : null,
-    };
-  });
+export async function listTeam(ctx: ServerContext): Promise<KtTeamMember[]> {
+  const s = await getSettings(ctx.db);
+  return await seqMap(KT_ROLES, async (role) => {
+        const botId = s.bots[role] ?? '';
+        const row = botId ? (botById(ctx.db, botId) as BotRow | undefined) : undefined;
+        let problem: string | null = null;
+        if (!botId) problem = 'Chưa chọn bot cho vai này.';
+        else if (!row) problem = 'Bot đã chọn không còn tồn tại. Chọn lại bot.';
+        else if (row.paused) problem = `Bot "${row.name}" đang tạm dừng.`;
+        else if (!row.key_cipher) problem = `Bot "${row.name}" chưa có khoá Bot API.`;
+        const t = (await ctx.db
+              .prepare("SELECT id, status, note, thread, created_at FROM agent_tasks WHERE kind = 'ke-toan' AND subject_id LIKE ? ORDER BY created_at DESC, rowid DESC LIMIT 1")
+              .get(`kt:${role}%`)) as { id: string; status: string; note: string; thread: string | null; created_at: string } | undefined;
+        return {
+          role, label: KT_ROLE_LABEL[role], botId: row ? botId : '', botName: row?.name ?? '', genbotBotId: row?.bot_id ?? '', problem,
+          lastTask: t ? { id: t.id, status: t.status, note: t.note, thread: t.thread, createdAt: t.created_at } : null,
+        };
+      });
 }
 
 function defaultTask(role: KtRole, paymentId?: number): string {
@@ -44,7 +45,7 @@ function defaultTask(role: KtRole, paymentId?: number): string {
   }
 }
 
-export function buildAskMessage(ctx: ServerContext, a: KtAsk): string {
+export async function buildAskMessage(ctx: ServerContext, a: KtAsk): Promise<string> {
   const task = a.note || defaultTask(a.role, a.paymentId);
   const lines = [
     `Bạn là bot "${KT_ROLE_LABEL[a.role]}" của Phòng Kế toán trong Founder Agentic OS.`,
@@ -52,7 +53,7 @@ export function buildAskMessage(ctx: ServerContext, a: KtAsk): string {
     `VIỆC CẦN LÀM: ${task}`,
   ];
   if (a.paymentId) {
-    const it = receivables(ctx.db, todayStr()).items.find((i) => i.paymentId === a.paymentId);
+    const it = (await receivables(ctx.db, todayStr())).items.find((i) => i.paymentId === a.paymentId);
     if (it) {
       lines.push(
         `Đợt thanh toán: mã ${it.paymentId}, hợp đồng ${it.contractCode || it.contractId}${it.label ? `, ${it.label}` : ''}, khách ${it.contactName || it.companyName || '(chưa rõ)'}, còn nợ ${fmtFull(it.remainingVnd)}, hạn ${it.dueDate || 'chưa đặt'}${it.daysOverdue > 0 ? `, quá hạn ${it.daysOverdue} ngày` : ''}. Đọc lại bằng ke_toan_cong_no trước khi viết.`,
@@ -72,13 +73,13 @@ export function buildAskMessage(ctx: ServerContext, a: KtAsk): string {
 }
 
 export async function askRole(ctx: ServerContext, a: KtAsk, deps?: AgentTaskDeps): Promise<AgentTask> {
-  const botId = getSettings(ctx.db).bots[a.role];
+  const botId = (await getSettings(ctx.db)).bots[a.role];
   if (!botId) throw new KtError(`Chưa chọn bot cho vai "${KT_ROLE_LABEL[a.role]}". Vào Cài đặt kế toán để chọn bot.`, 409);
   if (a.paymentId) {
-    const ok = ctx.db.prepare('SELECT 1 FROM crm_payments WHERE id = ?').get(a.paymentId);
+    const ok = await ctx.db.prepare('SELECT 1 FROM crm_payments WHERE id = ?').get(a.paymentId);
     if (!ok) throw new KtError('Không thấy đợt thanh toán này trong CRM.', 404);
   }
   const subjectId = a.role === 'cong-no' && a.paymentId ? `kt:cong-no:${a.paymentId}` : `kt:${a.role}`;
   const note = a.note || defaultTask(a.role, a.paymentId);
-  return dispatchAgentTask(ctx, { kind: 'ke-toan', subjectId, botId, note: note.slice(0, 500), message: buildAskMessage(ctx, a) }, deps);
+  return dispatchAgentTask(ctx, { kind: 'ke-toan', subjectId, botId, note: note.slice(0, 500), message: await buildAskMessage(ctx, a) }, deps);
 }

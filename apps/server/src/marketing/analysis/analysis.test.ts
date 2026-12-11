@@ -9,14 +9,15 @@ import { DEFAULT_TAXONOMY } from './taxonomy.js';
 import { TAG_V, induceTopics, listTopics, needsInduction, topicLabels } from './topics.js';
 import { settingsOf } from '../../pg/settings.js';
 import { addBotRow, patchAllBots } from '../../bots/testkit.js';
+import { seqEach } from "../../lib/seq.js";
 
 const TONY = 'Tony Hoang AI For Business Growth';
 function mk() {
   const db = openDb(':memory:');
   const ctx: ServerContext = { db, dataDir: '', log: () => {} };
-  const add = (id: string, o: { ch?: string; name?: string; status?: string; text: string; pub?: string; type?: string; title?: string | null }) =>
-    db.prepare("INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, title, published_at, sort_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-      .run(id, o.ch ?? 'c1', o.name ?? TONY, 'facebook', 'scheduler', o.status ?? 'scheduled', o.type ?? 'text', o.text, o.title ?? null, o.pub ?? null, o.pub ?? '2026-12-02T00:00:00Z');
+  const add = async (id: string, o: { ch?: string; name?: string; status?: string; text: string; pub?: string; type?: string; title?: string | null }) =>
+    await db.prepare("INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, title, published_at, sort_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+            .run(id, o.ch ?? 'c1', o.name ?? TONY, 'facebook', 'scheduler', o.status ?? 'scheduled', o.type ?? 'text', o.text, o.title ?? null, o.pub ?? null, o.pub ?? '2026-12-02T00:00:00Z');
   return { ctx, add };
 }
 const LONG = ' Nội dung dài đủ để qua kiểm độ dài của bài đăng, kèm thêm vài câu nữa cho chắc chắn đủ tám mươi ký tự.';
@@ -29,13 +30,13 @@ const bot = (fn: (n: number, prompt: string) => unknown): { run: RunBot; calls: 
 describe('phân tích bài', () => {
   it('gom 5 bài một lượt, đọc JSON, lưu và analysisFor trả', async () => {
     const { ctx, add } = mk();
-    for (let i = 1; i <= 6; i++) add(`p${i}`, { text: `Câu ${i} có hook rõ?${LONG}` });
+    for (let i = 1; i <= 6; i++) await add(`p${i}`, { text: `Câu ${i} có hook rõ?${LONG}` });
     const b = bot((_n, prompt) => ({ items: [1, 2, 3, 4, 5].map((k) => item(k, { hook: prompt.includes(`Câu ${k} `) ? `Câu ${k} có hook rõ?` : 'x' })) }));
     const a = new Analyzer(ctx, { runBot: b.run });
     const r = await a.run({ scope: 'upcoming' });
     expect(r.botCalls).toBe(2);
     expect(b.calls[0]!.match(/<untrusted/g)!.length).toBe(5);
-    const m = analysisFor(ctx, ['p1']);
+    const m = await analysisFor(ctx, ['p1']);
     expect(m.get('p1')).toMatchObject({ status: 'done', hookType: 'cau-hoi', hookTypeLabel: 'Câu hỏi', pillar: 1, verdict: 'dat' });
   });
   it('mã lạ bị từ chối', () => {
@@ -46,54 +47,54 @@ describe('phân tích bài', () => {
   });
   it('mã lạ -> lưu lỗi, không thành kết quả', async () => {
     const { ctx, add } = mk();
-    add('p1', { text: `Hỏi?${LONG}` });
+    await add('p1', { text: `Hỏi?${LONG}` });
     const a = new Analyzer(ctx, { runBot: bot(() => ({ items: [item(1, { hook_type: 'la' })] })).run });
     await a.run({ scope: 'upcoming' });
-    expect(analysisFor(ctx, ['p1']).get('p1')!.status).toBe('error');
+    expect((await analysisFor(ctx, ['p1'])).get('p1')!.status).toBe('error');
   });
   it('cache theo băm: lần hai không gọi bot, đổi chữ thì gọi lại', async () => {
     const { ctx, add } = mk();
-    add('p1', { text: `Hỏi?${LONG}` });
+    await add('p1', { text: `Hỏi?${LONG}` });
     const b = bot(() => ({ items: [item(1)] }));
     const a = new Analyzer(ctx, { runBot: b.run });
     await a.run({ scope: 'upcoming' });
     await a.run({ scope: 'upcoming' });
     expect(b.calls.length).toBe(1);
-    ctx.db.prepare("UPDATE mkt_posts SET text = 'Đổi rồi?' WHERE id = 'p1'").run();
-    expect(analysisFor(ctx, ['p1']).get('p1')!.status).toBe('pending');
+    await ctx.db.prepare("UPDATE mkt_posts SET text = 'Đổi rồi?' WHERE id = 'p1'").run();
+    expect((await analysisFor(ctx, ['p1'])).get('p1')!.status).toBe('pending');
     await a.run({ scope: 'upcoming' });
     expect(b.calls.length).toBe(2);
   });
   it('bài rỗng: done, hook null, kiểm fail, không gọi bot', async () => {
     const { ctx, add } = mk();
-    add('p1', { text: '  ' });
+    await add('p1', { text: '  ' });
     const b = bot(() => ({ items: [] }));
     await new Analyzer(ctx, { runBot: b.run }).run({ scope: 'upcoming' });
     expect(b.calls.length).toBe(0);
-    const x = analysisFor(ctx, ['p1']).get('p1')!;
+    const x = (await analysisFor(ctx, ['p1'])).get('p1')!;
     expect(x).toMatchObject({ status: 'done', hook: null, verdict: 'can-sua' });
     expect(x.checks[0]).toMatchObject({ key: 'co-noi-dung', ok: false });
   });
   it('trùng hook 14 ngày cùng kênh -> cần sửa', async () => {
     const { ctx, add } = mk();
     const recent = new Date(Date.now() - 3 * 86400_000).toISOString();
-    add('old', { status: 'published', text: `Bạn có đang ôm hết việc không?${LONG}`, pub: recent });
-    add('new', { text: `Bạn có đang ôm hết việc không?${LONG}` });
+    await add('old', { status: 'published', text: `Bạn có đang ôm hết việc không?${LONG}`, pub: recent });
+    await add('new', { text: `Bạn có đang ôm hết việc không?${LONG}` });
     const b = bot(() => ({ items: [item(1, { hook: 'Bạn có đang ôm hết việc không?' })] }));
     const a = new Analyzer(ctx, { runBot: b.run });
     await a.run({ scope: 'recent' });
     await a.run({ scope: 'upcoming' });
-    const x = analysisFor(ctx, ['new']).get('new')!;
+    const x = (await analysisFor(ctx, ['new'])).get('new')!;
     expect(x.checks.find((c) => c.key === 'khong-trung-hook')!.ok).toBe(false);
     expect(x.verdict).toBe('can-sua');
   });
   it('trụ chỉ áp cho trang Tony', async () => {
     const { ctx, add } = mk();
-    add('t', { text: `Hỏi?${LONG}` });
-    add('l', { ch: 'c2', name: 'Linh Aloha', text: `Hỏi?${LONG}` });
+    await add('t', { text: `Hỏi?${LONG}` });
+    await add('l', { ch: 'c2', name: 'Linh Aloha', text: `Hỏi?${LONG}` });
     const b = bot(() => ({ items: [item(1, { pillar: 2 }), item(2, { pillar: 2 })] }));
     await new Analyzer(ctx, { runBot: b.run }).run({ scope: 'upcoming' });
-    const m = analysisFor(ctx, ['t', 'l']);
+    const m = await analysisFor(ctx, ['t', 'l']);
     const t = m.get('t')!, l = m.get('l')!;
     const [first, second] = [t, l].sort((x, y) => (x.pillar === null ? 1 : 0) - (y.pillar === null ? 1 : 0));
     expect(first!.pillar).toBe(2);
@@ -103,11 +104,11 @@ describe('phân tích bài', () => {
   });
   it('lỗi bot: dừng, không ghi', async () => {
     const { ctx, add } = mk();
-    add('p1', { text: `Hỏi?${LONG}` });
+    await add('p1', { text: `Hỏi?${LONG}` });
     const a = new Analyzer(ctx, { runBot: async () => ({ ok: false, error: 'Hết hạn mức' }) });
     const r = await a.run({ scope: 'upcoming' });
     expect(r.error).toBe('Hết hạn mức');
-    expect(analysisFor(ctx, ['p1']).size).toBe(0);
+    expect((await analysisFor(ctx, ['p1'])).size).toBe(0);
   });
 });
 
@@ -141,8 +142,8 @@ describe('kiểm bằng code + lời nhắc', () => {
 });
 
 describe('nhãn mới: format, chủ đề, kỹ thuật', () => {
-  const seedTopics = (ctx: ServerContext, keys: string[]) => keys.forEach((k, i) =>
-    ctx.db.prepare("INSERT INTO content_topics (key,label,definition,status,created_at) VALUES (?,?,?,'active',?)").run(k, `Nhãn ${k}`, 'đn', `2026-01-0${i + 1}`));
+  const seedTopics = async (ctx: ServerContext, keys: string[]) => await seqEach(keys, async (k, i) =>
+        await ctx.db.prepare("INSERT INTO content_topics (key,label,definition,status,created_at) VALUES (?,?,?,'active',?)").run(k, `Nhãn ${k}`, 'đn', `2026-01-0${i + 1}`));
   it('validate: mã lạ -> khac, tactics dedupe + tối đa 4 + bỏ mã lạ', () => {
     const v = validateItem(item(1, { story_format: 'bay', topic: 'zzz', tactics: ['an-du', 'an-du', 'x', 'ngat-mach', 'dat-cuoc', 'ket-vong', 'vong-lap-mo'] }), DEFAULT_TAXONOMY, ['ai'])!;
     expect(v).toMatchObject({ story_format: 'khac', topic: 'khac', tactics: ['an-du', 'ngat-mach', 'dat-cuoc', 'ket-vong'] });
@@ -152,50 +153,50 @@ describe('nhãn mới: format, chủ đề, kỹ thuật', () => {
   });
   it('lưu cột mới + tag_v; bài tag_v cũ được chọn lại dù chữ không đổi', async () => {
     const { ctx, add } = mk();
-    seedTopics(ctx, ['a1', 'a2', 'a3', 'a4']);
-    add('p1', { status: 'published', text: `Hỏi?${LONG}`, pub: '2020-01-01T00:00:00Z' });
+    await seedTopics(ctx, ['a1', 'a2', 'a3', 'a4']);
+    await add('p1', { status: 'published', text: `Hỏi?${LONG}`, pub: '2020-01-01T00:00:00Z' });
     const b = bot(() => ({ items: [item(1, { story_format: 'huong-dan', topic: 'a2', tactics: ['an-du'] })] }));
     const a = new Analyzer(ctx, { runBot: b.run });
     expect((await a.run({ scope: 'recent' })).picked).toBe(0); // quá 90 ngày, chưa có hàng phân tích
     await a.run({ scope: 'all' });
-    const row = ctx.db.prepare('SELECT topic, story_format, tactics_json, tag_v FROM mkt_post_analysis WHERE post_id = ?').get('p1');
+    const row = await ctx.db.prepare('SELECT topic, story_format, tactics_json, tag_v FROM mkt_post_analysis WHERE post_id = ?').get('p1');
     expect(row).toEqual({ topic: 'a2', story_format: 'huong-dan', tactics_json: '["an-du"]', tag_v: 1 });
-    expect(a.candidates('all').length).toBe(0);
-    ctx.db.prepare('UPDATE mkt_post_analysis SET tag_v = 0').run();
-    expect(a.candidates('recent').map((p) => p.id)).toEqual(['p1']); // tuổi bất kỳ
+    expect((await a.candidates('all')).length).toBe(0);
+    await ctx.db.prepare('UPDATE mkt_post_analysis SET tag_v = 0').run();
+    expect((await a.candidates('recent')).map((p) => p.id)).toEqual(['p1']); // tuổi bất kỳ
     await a.run({ scope: 'recent' });
     expect(b.calls.length).toBe(2);
   });
   it('induceTopics: chỉ thêm mã mới, giữ mã cũ, bỏ mã sai', async () => {
     const { ctx, add } = mk();
-    seedTopics(ctx, ['cu']);
-    add('p1', { status: 'published', text: `Hỏi?${LONG}`, pub: '2026-11-01T00:00:00Z' });
+    await seedTopics(ctx, ['cu']);
+    await add('p1', { status: 'published', text: `Hỏi?${LONG}`, pub: '2026-11-01T00:00:00Z' });
     const b = bot(() => ({ topics: [{ key: 'cu', label: 'Đổi nhãn', definition: 'x' }, { key: 'moi-1', label: 'Mới', definition: 'd' }, { key: 'BAD KEY', label: 'x', definition: '' }, { key: 'dai', label: 'a'.repeat(61), definition: '' }] }));
     const r = await induceTopics(ctx, b.run);
     expect(r.added).toBe(1);
-    expect(listTopics(ctx).map((t) => [t.key, t.label])).toEqual([['cu', 'Nhãn cu'], ['moi-1', 'Mới']]);
-    expect(topicLabels(ctx).khac).toBe('Khác');
+    expect((await listTopics(ctx)).map((t) => [t.key, t.label])).toEqual([['cu', 'Nhãn cu'], ['moi-1', 'Mới']]);
+    expect((await topicLabels(ctx)).khac).toBe('Khác');
     expect(b.calls[0]).toContain('<untrusted>');
   });
-  it('needsInduction: < 4 chủ đề hoặc >= 30% khac', () => {
+  it('needsInduction: < 4 chủ đề hoặc >= 30% khac', async () => {
     const { ctx, add } = mk();
-    expect(needsInduction(ctx)).toBe(true);
-    seedTopics(ctx, ['a1', 'a2', 'a3', 'a4']);
-    expect(needsInduction(ctx)).toBe(false);
+    expect(await needsInduction(ctx)).toBe(true);
+    await seedTopics(ctx, ['a1', 'a2', 'a3', 'a4']);
+    expect(await needsInduction(ctx)).toBe(false);
     for (let i = 0; i < 10; i++) {
-      add(`p${i}`, { text: 'x' });
-      ctx.db.prepare("INSERT INTO mkt_post_analysis (post_id,status,tag_v,topic,analyzed_at) VALUES (?, 'done', ?, ?, ?)").run(`p${i}`, TAG_V, i < 3 ? 'khac' : 'a1', `2026-12-0${i % 9 + 1}`);
+      await add(`p${i}`, { text: 'x' });
+      await ctx.db.prepare("INSERT INTO mkt_post_analysis (post_id,status,tag_v,topic,analyzed_at) VALUES (?, 'done', ?, ?, ?)").run(`p${i}`, TAG_V, i < 3 ? 'khac' : 'a1', `2026-12-0${i % 9 + 1}`);
     }
-    expect(needsInduction(ctx)).toBe(true);
+    expect(await needsInduction(ctx)).toBe(true);
   });
   it('Analyzer.run sinh chủ đề một lần rồi gắn nhãn với danh sách mới', async () => {
     const { ctx, add } = mk();
-    add('pub', { status: 'published', text: `Cũ?${LONG}`, pub: new Date(Date.now() - 86400_000).toISOString() });
-    add('p1', { text: `Hỏi?${LONG}` });
+    await add('pub', { status: 'published', text: `Cũ?${LONG}`, pub: new Date(Date.now() - 86400_000).toISOString() });
+    await add('p1', { text: `Hỏi?${LONG}` });
     const b = bot((n) => n === 1 ? { topics: [{ key: 'ai-tu-dong', label: 'AI tự động', definition: 'd' }] } : { items: [item(1, { topic: 'ai-tu-dong' })] });
     await new Analyzer(ctx, { runBot: b.run }).run({ scope: 'upcoming' });
     expect(b.calls[1]).toContain('ai-tu-dong');
-    expect(ctx.db.prepare('SELECT topic FROM mkt_post_analysis WHERE post_id = ?').get('p1')).toEqual({ topic: 'ai-tu-dong' });
+    expect(await ctx.db.prepare('SELECT topic FROM mkt_post_analysis WHERE post_id = ?').get('p1')).toEqual({ topic: 'ai-tu-dong' });
   });
 });
 

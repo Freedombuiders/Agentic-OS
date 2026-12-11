@@ -14,7 +14,7 @@
 // Không có đường tắt nào theo header: ai gửi được header thì ai cũng giả danh được.
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../../../db.js';
 import type { ServerContext } from '../../../context.js';
 import { findSession } from '../../../auth/store.js';
 import { corePgOf } from '../../../pg/core.js';
@@ -58,7 +58,7 @@ export interface SpaActor {
  * @param team Store đội ngũ — mọi truy vấn bảng spa_*.
  */
 export async function resolveSpaActor(
-  db: Database.Database,
+  db: AiosDb,
   team: SpaTeamStore,
   c: Context,
   env: NodeJS.ProcessEnv = process.env,

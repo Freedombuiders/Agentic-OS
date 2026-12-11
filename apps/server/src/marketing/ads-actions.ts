@@ -11,6 +11,7 @@ import { currencyOffset, toMinor } from './ads-composio.js';
 import { MarketingError, dayIn, fmtMoney } from './util.js';
 import { THRESHOLDS } from './rules.js';
 import { botById } from '../bots/store.js';
+import { seqMap } from "../lib/seq.js";
 
 export const AUTO_UP_COOLDOWN_MS = 3 * 86400_000;
 const PAUSED = new Set(['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED']);
@@ -32,14 +33,14 @@ export interface ActionsDeps { bot?: BotDeps; agent?: AgentTaskDeps }
 export class AdsActions {
   constructor(private ctx: ServerContext, private now: () => Date, private ads: AdsSync, private composio: () => ComposioService, private deps: () => ActionsDeps = () => ({})) {}
   private get db() { return this.ctx.db; }
-  private acc(id: string): AccRow | undefined { return this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id) as AccRow | undefined; }
-  private need(id: string): AccRow {
-    const a = this.acc(id);
+  private async acc(id: string): Promise<AccRow | undefined> { return (await this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id)) as AccRow | undefined; }
+  private async need(id: string): Promise<AccRow> {
+    const a = await this.acc(id);
     if (!a) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
     return a;
   }
-  private needWritable(id: string): AccRow {
-    const a = this.need(id);
+  private async needWritable(id: string): Promise<AccRow> {
+    const a = await this.need(id);
     if (a.source !== 'composio') throw new MarketingError('Tài khoản này chỉ đọc (nối qua Rocket). Nối tài khoản quảng cáo bằng Composio để tắt/bật và đổi ngân sách.', 400);
     return a;
   }
@@ -52,11 +53,11 @@ export class AdsActions {
   agentOf(a: AccRow): MktAdAgent {
     return { mode: a.agent_mode, botId: a.agent_bot_id, botName: this.botName(a.agent_bot_id), maxStepPct: a.max_step_pct, maxDailyBudget: a.max_daily_budget, lastReviewDay: a.agent_last_review_day };
   }
-  pendingCount(accountId: string): number {
-    return (this.db.prepare("SELECT COUNT(*) AS n FROM mkt_ad_actions WHERE account_id = ? AND status = 'pending'").get(accountId) as { n: number }).n;
+  async pendingCount(accountId: string): Promise<number> {
+    return ((await this.db.prepare("SELECT COUNT(*) AS n FROM mkt_ad_actions WHERE account_id = ? AND status = 'pending'").get(accountId)) as { n: number }).n;
   }
-  private toOp(r: ActRow): MktAdOp {
-    const a = this.acc(r.account_id);
+  private async toOp(r: ActRow): Promise<MktAdOp> {
+    const a = await this.acc(r.account_id);
     return {
       id: r.id, accountId: r.account_id, accountName: a?.name ?? r.account_id, currency: a?.currency ?? 'VND', level: r.level,
       entityExternalId: r.entity_external_id, entityName: r.entity_name, kind: r.kind, fromBudget: r.from_budget, toBudget: r.to_budget,
@@ -64,33 +65,33 @@ export class AdsActions {
       adsManagerUrl: adsManagerUrl(a?.external_id ?? r.account_id, r.level, r.entity_external_id),
     };
   }
-  private row(id: number): ActRow {
-    const r = this.db.prepare('SELECT * FROM mkt_ad_actions WHERE id = ?').get(id) as ActRow | undefined;
+  private async row(id: number): Promise<ActRow> {
+    const r = (await this.db.prepare('SELECT * FROM mkt_ad_actions WHERE id = ?').get(id)) as ActRow | undefined;
     if (!r) throw new MarketingError('Không tìm thấy thao tác.', 404);
     return r;
   }
 
-  list(f: { accountId?: string; status?: string } = {}): MktAdOp[] {
+  async list(f: { accountId?: string; status?: string } = {}): Promise<MktAdOp[]> {
     const where: string[] = []; const args: (string | number)[] = [];
     if (f.accountId) { where.push('account_id = ?'); args.push(f.accountId); }
     if (f.status) { where.push('status = ?'); args.push(f.status); }
     args.push(100);
-    const rows = this.db.prepare(`SELECT * FROM mkt_ad_actions ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, id DESC LIMIT ?`).all(...args) as ActRow[];
-    return rows.map((r) => this.toOp(r));
+    const rows = (await this.db.prepare(`SELECT * FROM mkt_ad_actions ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, id DESC LIMIT ?`).all(...args)) as ActRow[];
+    return await seqMap(rows, async (r) => await this.toOp(r));
   }
-  get(id: number): MktAdOp { return this.toOp(this.row(id)); }
+  async get(id: number): Promise<MktAdOp> { return await this.toOp(await this.row(id)); }
 
   // ── Trạng thái hiện tại của đối tượng ────────────────────────────────────
-  private current(a: AccRow, level: 'campaign' | 'adset', id: string): Cur {
-    const r = this.db.prepare('SELECT name, status, daily_budget FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND external_id = ? ORDER BY day DESC LIMIT 1').get(a.id, level, id) as { name: string; status: string; daily_budget: number | null } | undefined;
+  private async current(a: AccRow, level: 'campaign' | 'adset', id: string): Promise<Cur> {
+    const r = (await this.db.prepare('SELECT name, status, daily_budget FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND external_id = ? ORDER BY day DESC LIMIT 1').get(a.id, level, id)) as { name: string; status: string; daily_budget: number | null } | undefined;
     if (!r) throw new MarketingError(`Không thấy ${level === 'campaign' ? 'chiến dịch' : 'nhóm quảng cáo'} ${id} trong dữ liệu đã đồng bộ. Đồng bộ lại rồi thử lại.`, 404);
     return { name: r.name, status: r.status, budget: r.daily_budget };
   }
 
   /** Kiểm tra thao tác hợp lệ với trạng thái hiện tại; trả ngân sách hiện tại. */
-  private validate(a: AccRow, level: 'campaign' | 'adset', id: string, kind: MktAdOpCreate['kind'], toBudget: number | undefined): Cur {
+  private async validate(a: AccRow, level: 'campaign' | 'adset', id: string, kind: MktAdOpCreate['kind'], toBudget: number | undefined): Promise<Cur> {
     if (!/^\d+$/.test(id)) throw new MarketingError('Mã chiến dịch/nhóm quảng cáo không hợp lệ.');
-    const cur = this.current(a, level, id);
+    const cur = await this.current(a, level, id);
     const st = cur.status.toUpperCase();
     if (kind === 'pause' && PAUSED.has(st)) throw new MarketingError(`"${cur.name}" đang tạm dừng rồi.`);
     if (kind === 'resume' && st === 'ACTIVE') throw new MarketingError(`"${cur.name}" đang chạy rồi.`);
@@ -103,70 +104,70 @@ export class AdsActions {
     return cur;
   }
 
-  private insert(a: AccRow, level: 'campaign' | 'adset', id: string, cur: Cur, kind: MktAdOpCreate['kind'], toBudget: number | null, reason: string, source: ActRow['source'], botName: string | null, recId: number | null, status: 'pending' | 'applied'): number {
+  private async insert(a: AccRow, level: 'campaign' | 'adset', id: string, cur: Cur, kind: MktAdOpCreate['kind'], toBudget: number | null, reason: string, source: ActRow['source'], botName: string | null, recId: number | null, status: 'pending' | 'applied'): Promise<number> {
     const iso = this.now().toISOString();
-    const r = this.db.prepare(
-      `INSERT INTO mkt_ad_actions (account_id, level, entity_external_id, entity_name, kind, from_budget, to_budget, reason, source, bot_name, rec_id, status, created_at, decided_at)
+    const r = await this.db.prepare(
+          `INSERT INTO mkt_ad_actions (account_id, level, entity_external_id, entity_name, kind, from_budget, to_budget, reason, source, bot_name, rec_id, status, created_at, decided_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(a.id, level, id, cur.name, kind, kind === 'budget' ? cur.budget : null, kind === 'budget' ? toBudget : null, reason.slice(0, 1000), source, botName, recId, status, iso, status === 'pending' ? null : iso);
+        ).run(a.id, level, id, cur.name, kind, kind === 'budget' ? cur.budget : null, kind === 'budget' ? toBudget : null, reason.slice(0, 1000), source, botName, recId, status, iso, status === 'pending' ? null : iso);
     return Number(r.lastInsertRowid);
   }
 
   // ── Áp dụng lên Meta (qua Composio) ─────────────────────────────────────
   private async apply(actionId: number): Promise<MktAdOp> {
-    const r = this.row(actionId);
-    const a = this.need(r.account_id);
+    const r = await this.row(actionId);
+    const a = await this.need(r.account_id);
     const iso = () => this.now().toISOString();
-    const fail = (msg: string) => {
-      this.db.prepare("UPDATE mkt_ad_actions SET status = 'failed', error = ?, decided_at = COALESCE(decided_at, ?) WHERE id = ?").run(msg.slice(0, 400), iso(), actionId);
-      return this.get(actionId);
+    const fail = async (msg: string) => {
+      await this.db.prepare("UPDATE mkt_ad_actions SET status = 'failed', error = ?, decided_at = COALESCE(decided_at, ?) WHERE id = ?").run(msg.slice(0, 400), iso(), actionId);
+      return await this.get(actionId);
     };
-    if (a.source !== 'composio' || !a.composio_account_id) return fail('Tài khoản này không ghi được (không nối Composio).');
+    if (a.source !== 'composio' || !a.composio_account_id) return await fail('Tài khoản này không ghi được (không nối Composio).');
     const svc = this.composio();
     const client = svc.client();
-    if (!client) return fail('Chưa nhập API key Composio.');
+    if (!client) return await fail('Chưa nhập API key Composio.');
     try {
       const o = { connectedAccountId: a.composio_account_id, userId: await svc.accountUserId(client, a.composio_account_id) };
       if (r.kind === 'budget') {
-        if (r.to_budget === null) return fail('Thiếu ngân sách mới.');
+        if (r.to_budget === null) return await fail('Thiếu ngân sách mới.');
         const minor = toMinor(r.to_budget, a.currency);
         const p = await client.proxy({ ...o, endpoint: `/${r.entity_external_id}?daily_budget=${minor}`, method: 'POST' });
         const err = (p.data as any)?.error;
-        if (p.status >= 400 || err) return fail(`Meta từ chối: ${String(err?.message ?? err ?? `mã ${p.status}`).slice(0, 300)}`);
-        if ((p.data as any)?.success === false) return fail('Meta không nhận thay đổi ngân sách.');
+        if (p.status >= 400 || err) return await fail(`Meta từ chối: ${String(err?.message ?? err ?? `mã ${p.status}`).slice(0, 300)}`);
+        if ((p.data as any)?.success === false) return await fail('Meta không nhận thay đổi ngân sách.');
       } else {
         const data: any = await client.execute('METAADS_SET_AD_OBJECT_STATUS', { object_id: r.entity_external_id, status: r.kind === 'pause' ? 'PAUSED' : 'ACTIVE' }, o);
-        if (data?.error || data?.success === false) return fail(`Meta từ chối: ${String(data?.error?.message ?? data?.error ?? 'không rõ lý do').slice(0, 300)}`);
+        if (data?.error || data?.success === false) return await fail(`Meta từ chối: ${String(data?.error?.message ?? data?.error ?? 'không rõ lý do').slice(0, 300)}`);
       }
     } catch (e) {
-      return fail(e instanceof ComposioError ? e.message : 'Lỗi không rõ khi gọi Meta qua Composio.');
+      return await fail(e instanceof ComposioError ? e.message : 'Lỗi không rõ khi gọi Meta qua Composio.');
     }
     const at = iso();
-    this.db.transaction(() => {
-      this.db.prepare("UPDATE mkt_ad_actions SET status = 'applied', error = NULL, applied_at = ?, decided_at = COALESCE(decided_at, ?) WHERE id = ?").run(at, at, actionId);
-      // Cập nhật dòng mới nhất để UI thấy ngay, không đợi lượt đồng bộ.
-      const last = this.db.prepare('SELECT day FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND external_id = ? ORDER BY day DESC LIMIT 1').get(a.id, r.level, r.entity_external_id) as { day: string } | undefined;
-      if (last) {
-        if (r.kind === 'budget') this.db.prepare('UPDATE mkt_ad_daily SET daily_budget = ? WHERE account_id = ? AND level = ? AND external_id = ? AND day = ?').run(r.to_budget, a.id, r.level, r.entity_external_id, last.day);
-        else this.db.prepare('UPDATE mkt_ad_daily SET status = ? WHERE account_id = ? AND level = ? AND external_id = ? AND day = ?').run(r.kind === 'pause' ? 'PAUSED' : 'ACTIVE', a.id, r.level, r.entity_external_id, last.day);
-      }
-      if (r.rec_id !== null) this.db.prepare("UPDATE mkt_ad_recs SET status = 'done', done_at = ?, snoozed_until = NULL, updated_at = ? WHERE id = ? AND status IN ('open','snoozed')").run(at, at, r.rec_id);
-    })();
-    return this.get(actionId);
+    await this.db.transaction(async () => {
+            await this.db.prepare("UPDATE mkt_ad_actions SET status = 'applied', error = NULL, applied_at = ?, decided_at = COALESCE(decided_at, ?) WHERE id = ?").run(at, at, actionId);
+            // Cập nhật dòng mới nhất để UI thấy ngay, không đợi lượt đồng bộ.
+            const last = (await this.db.prepare('SELECT day FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND external_id = ? ORDER BY day DESC LIMIT 1').get(a.id, r.level, r.entity_external_id)) as { day: string } | undefined;
+            if (last) {
+              if (r.kind === 'budget') await this.db.prepare('UPDATE mkt_ad_daily SET daily_budget = ? WHERE account_id = ? AND level = ? AND external_id = ? AND day = ?').run(r.to_budget, a.id, r.level, r.entity_external_id, last.day);
+              else await this.db.prepare('UPDATE mkt_ad_daily SET status = ? WHERE account_id = ? AND level = ? AND external_id = ? AND day = ?').run(r.kind === 'pause' ? 'PAUSED' : 'ACTIVE', a.id, r.level, r.entity_external_id, last.day);
+            }
+            if (r.rec_id !== null) await this.db.prepare("UPDATE mkt_ad_recs SET status = 'done', done_at = ?, snoozed_until = NULL, updated_at = ? WHERE id = ? AND status IN ('open','snoozed')").run(at, at, r.rec_id);
+          })();
+    return await this.get(actionId);
   }
 
   // ── Chủ thao tác: áp dụng ngay ──────────────────────────────────────────
   async create(accountId: string, input: MktAdOpCreate): Promise<MktAdOp> {
-    const a = this.needWritable(accountId);
-    const cur = this.validate(a, input.level, input.entityExternalId, input.kind, input.toBudget);
-    const id = this.insert(a, input.level, input.entityExternalId, cur, input.kind, input.toBudget ?? null, input.reason, 'owner', null, null, 'pending');
+    const a = await this.needWritable(accountId);
+    const cur = await this.validate(a, input.level, input.entityExternalId, input.kind, input.toBudget);
+    const id = await this.insert(a, input.level, input.entityExternalId, cur, input.kind, input.toBudget ?? null, input.reason, 'owner', null, null, 'pending');
     return this.apply(id);
   }
 
   // ── Đề xuất từ luật hoặc bot, theo chế độ agent ─────────────────────────
   /** Lý do KHÔNG tự áp dụng được trong chế độ auto; null = được. */
-  autoBlock(a: AccRow, level: 'campaign' | 'adset', id: string, kind: MktAdOpCreate['kind'], from: number | null, to: number | null): string | null {
-    const pend = this.db.prepare("SELECT 1 FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status = 'pending' LIMIT 1").get(a.id, level, id);
+  async autoBlock(a: AccRow, level: 'campaign' | 'adset', id: string, kind: MktAdOpCreate['kind'], from: number | null, to: number | null): Promise<string | null> {
+    const pend = await this.db.prepare("SELECT 1 FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status = 'pending' LIMIT 1").get(a.id, level, id);
     if (pend) return 'đối tượng này đã có thao tác đang chờ duyệt';
     if (kind === 'pause') return null;
     if (kind === 'resume') return 'bật lại quảng cáo luôn cần chủ duyệt';
@@ -176,7 +177,7 @@ export class AdsActions {
     if (a.max_daily_budget !== null && to > a.max_daily_budget + 1e-9) return `ngân sách mới ${fmtMoney(to, a.currency)} vượt trần ${fmtMoney(a.max_daily_budget, a.currency)}`;
     if (to > from) {
       const since = new Date(this.now().getTime() - AUTO_UP_COOLDOWN_MS).toISOString();
-      const recent = this.db.prepare("SELECT 1 FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND kind = 'budget' AND status = 'applied' AND source != 'owner' AND to_budget > from_budget AND applied_at >= ? LIMIT 1").get(a.id, level, id, since);
+      const recent = await this.db.prepare("SELECT 1 FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND kind = 'budget' AND status = 'applied' AND source != 'owner' AND to_budget > from_budget AND applied_at >= ? LIMIT 1").get(a.id, level, id, since);
       if (recent) return 'đã tự tăng ngân sách trong 3 ngày qua';
     }
     return null;
@@ -187,47 +188,47 @@ export class AdsActions {
    * Thao tác pending trùng (cùng đối tượng + loại) thì trả lại cái đang có, không tạo thêm.
    */
   async propose(accountId: string, input: MktAdOpCreate, who: { source: 'rule' | 'bot'; recId?: number | null }): Promise<MktAdOp | null> {
-    const a = this.needWritable(accountId);
+    const a = await this.needWritable(accountId);
     if (who.source === 'rule' && a.agent_mode === 'manual') return null;
-    const cur = this.validate(a, input.level, input.entityExternalId, input.kind, input.toBudget);
-    const dup = this.db.prepare("SELECT id FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND kind = ? AND status = 'pending' LIMIT 1").get(a.id, input.level, input.entityExternalId, input.kind) as { id: number } | undefined;
-    if (dup) return this.get(dup.id);
+    const cur = await this.validate(a, input.level, input.entityExternalId, input.kind, input.toBudget);
+    const dup = (await this.db.prepare("SELECT id FROM mkt_ad_actions WHERE account_id = ? AND level = ? AND entity_external_id = ? AND kind = ? AND status = 'pending' LIMIT 1").get(a.id, input.level, input.entityExternalId, input.kind)) as { id: number } | undefined;
+    if (dup) return await this.get(dup.id);
     const bot = who.source === 'bot' ? (this.botName(a.agent_bot_id) ?? 'bot') : null;
     const to = input.toBudget ?? null;
     let reason = input.reason;
     let apply = false;
     if (a.agent_mode === 'auto') {
-      const why = this.autoBlock(a, input.level, input.entityExternalId, input.kind, cur.budget, to);
+      const why = await this.autoBlock(a, input.level, input.entityExternalId, input.kind, cur.budget, to);
       if (why === null) apply = true;
       else reason = `${reason}${reason ? ' ' : ''}(Chờ chủ duyệt vì ${why}.)`;
     }
-    const id = this.insert(a, input.level, input.entityExternalId, cur, input.kind, to, reason, who.source, bot, who.recId ?? null, 'pending');
-    return apply ? this.apply(id) : this.get(id);
+    const id = await this.insert(a, input.level, input.entityExternalId, cur, input.kind, to, reason, who.source, bot, who.recId ?? null, 'pending');
+    return apply ? this.apply(id) : await this.get(id);
   }
 
   async decide(id: number, decision: 'approve' | 'reject'): Promise<MktAdOp> {
-    const r = this.row(id);
+    const r = await this.row(id);
     if (r.status !== 'pending') throw new MarketingError('Thao tác này đã được xử lý rồi.', 409);
     if (decision === 'reject') {
-      this.db.prepare("UPDATE mkt_ad_actions SET status = 'rejected', decided_at = ? WHERE id = ?").run(this.now().toISOString(), id);
-      return this.get(id);
+      await this.db.prepare("UPDATE mkt_ad_actions SET status = 'rejected', decided_at = ? WHERE id = ?").run(this.now().toISOString(), id);
+      return await this.get(id);
     }
-    this.needWritable(r.account_id);
+    await this.needWritable(r.account_id);
     return this.apply(id);
   }
 
   /** Sau mỗi lượt đồng bộ: khuyến nghị tắt/tăng ngân sách thành thao tác theo chế độ approve/auto. */
   async processRecs(accountId: string): Promise<number> {
-    const a = this.acc(accountId);
+    const a = await this.acc(accountId);
     if (!a || a.source !== 'composio' || a.agent_mode === 'manual' || !a.enabled) return 0;
-    const recs = this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status = 'open' AND action IN ('off_now','off','up') ORDER BY id").all(a.id) as { id: number; level: 'campaign' | 'adset'; entity_external_id: string; action: string; reason: string }[];
+    const recs = (await this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status = 'open' AND action IN ('off_now','off','up') ORDER BY id").all(a.id)) as { id: number; level: 'campaign' | 'adset'; entity_external_id: string; action: string; reason: string }[];
     let made = 0;
     for (const rec of recs) {
-      if (this.db.prepare('SELECT 1 FROM mkt_ad_actions WHERE rec_id = ? LIMIT 1').get(rec.id)) continue;
+      if (await this.db.prepare('SELECT 1 FROM mkt_ad_actions WHERE rec_id = ? LIMIT 1').get(rec.id)) continue;
       try {
         let input: MktAdOpCreate;
         if (rec.action === 'up') {
-          const cur = this.current(a, rec.level, rec.entity_external_id);
+          const cur = await this.current(a, rec.level, rec.entity_external_id);
           if (cur.budget === null) continue;
           const step = Math.min(THRESHOLDS.upStep, a.max_step_pct / 100);
           const off = currencyOffset(a.currency);
@@ -246,7 +247,7 @@ export class AdsActions {
 
   // ── Cấu hình agent ──────────────────────────────────────────────────────
   async patchAgent(accountId: string, p: MktPatchAdAgent): Promise<void> {
-    const a = this.needWritable(accountId);
+    const a = await this.needWritable(accountId);
     if (p.botId !== undefined && p.botId !== null) {
       const bot = botById(this.db, p.botId) as { id: string; bot_id: string } | undefined;
       if (!bot) throw new MarketingError('Không thấy bot này. Chọn lại bot GenBot.', 404);
@@ -258,7 +259,7 @@ export class AdsActions {
     if (p.botId !== undefined) { sets.push('agent_bot_id = ?'); args.push(p.botId); }
     if (p.maxStepPct !== undefined) { sets.push('max_step_pct = ?'); args.push(p.maxStepPct); }
     if (p.maxDailyBudget !== undefined) { sets.push('max_daily_budget = ?'); args.push(p.maxDailyBudget); }
-    if (sets.length) this.db.prepare(`UPDATE mkt_ad_accounts SET ${sets.join(', ')} WHERE id = ?`).run(...args, a.id);
+    if (sets.length) await this.db.prepare(`UPDATE mkt_ad_accounts SET ${sets.join(', ')} WHERE id = ?`).run(...args, a.id);
   }
 
   // ── Giao việc cho bot ───────────────────────────────────────────────────
@@ -286,7 +287,7 @@ export class AdsActions {
 
   /** Giao bot xem quảng cáo ngay (nút tay hoặc lượt hằng ngày). */
   async review(accountId: string, note?: string): Promise<AgentTask> {
-    const a = this.needWritable(accountId);
+    const a = await this.needWritable(accountId);
     if (!a.agent_bot_id) throw new MarketingError('Chưa chọn bot phân tích quảng cáo cho tài khoản này. Chọn bot ở phần Agent trước.');
     let task: AgentTask;
     try {
@@ -297,13 +298,13 @@ export class AdsActions {
       if (e instanceof AgentTaskError) throw new MarketingError(e.message, e.status);
       throw e;
     }
-    if (task.status !== 'error') this.db.prepare('UPDATE mkt_ad_accounts SET agent_last_review_day = ? WHERE id = ?').run(dayIn(this.now(), a.timezone), a.id);
+    if (task.status !== 'error') await this.db.prepare('UPDATE mkt_ad_accounts SET agent_last_review_day = ? WHERE id = ?').run(dayIn(this.now(), a.timezone), a.id);
     return task;
   }
 
   /** Sau lượt đồng bộ: mỗi ngày (giờ tài khoản) giao bot xem một lần khi chế độ ≠ manual và đã chọn bot. */
   async dailyReview(accountId: string): Promise<AgentTask | null> {
-    const a = this.acc(accountId);
+    const a = await this.acc(accountId);
     if (!a || a.source !== 'composio' || !a.enabled || a.agent_mode === 'manual' || !a.agent_bot_id) return null;
     if (a.agent_last_review_day === dayIn(this.now(), a.timezone)) return null;
     try { return await this.review(a.id, 'Lượt xem hằng ngày tự động.'); } catch (e) {

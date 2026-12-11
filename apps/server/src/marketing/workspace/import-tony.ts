@@ -7,6 +7,7 @@ import { BrainError } from '../../brain/errors.js';
 import { createFolder, loadFolders } from '../../brain/folders.js';
 import { readNote } from '../../brain/notes.js';
 import { workspace, saveCatalog } from './store.js';
+import { seqEach } from "../../lib/seq.js";
 
 export const tonyVault = () => path.join(os.homedir(), 'Developer/GitHub/tony-brain');
 
@@ -109,8 +110,8 @@ export function buildTonyPersonaAssets(vault: string, sourceId: string) {
   return { portrait, photos, reelPrimary, reelRefs, comicPrimary, comicRefs };
 }
 
-export function importTony(ctx: ServerContext, folderId: string, expectHash: string | null) {
-  const w = workspace(ctx, folderId);
+export async function importTony(ctx: ServerContext, folderId: string, expectHash: string | null) {
+  const w = await workspace(ctx, folderId);
   if (w.hash !== expectHash) throw new BrainError('Hồ sơ đã thay đổi. Tải lại trước khi nhập.', 409);
   const vault = tonyVault();
   if (!fs.existsSync(path.join(vault, '90 CONTENT/Thương Hiệu Cá Nhân/Brand Tony Hoang/00 Brand Tony Hoang.md'))) throw new BrainError('Chưa tìm thấy bộ brand Tony trong Tony Brain trên máy này.', 404);
@@ -125,7 +126,7 @@ export function importTony(ctx: ServerContext, folderId: string, expectHash: str
     ref(`${brandRoot}/Brand Guideline — Tony Hoang v1.0.md`, 'Nhận diện Tony'),
     ref(`${brandRoot}/Brand Trong Video.md`, 'Quy tắc video Tony'),
   ].filter((r) => fs.existsSync(path.join(vault, r.path)));
-  sources.forEach((r) => readNote(ctx, r.folderId, r.path));
+  await seqEach(sources, async (r) => await readNote(ctx, r.folderId, r.path));
   const added: string[] = [];
   const assets = buildTonyPersonaAssets(vault, source.id);
   const defaultVoices: MarketingPersona['voices'] = [
@@ -200,9 +201,9 @@ export function importTony(ctx: ServerContext, folderId: string, expectHash: str
   }
   const rocketRef = ref('95 BUSINESS/Brand Guideline — Rocket AI.md', 'Nhận diện Rocket AI — nguồn chuẩn');
   if (!w.catalog.brands.some((b) => b.id === 'rocket-ai') && fs.existsSync(path.join(vault, rocketRef.path))) {
-    readNote(ctx, rocketRef.folderId, rocketRef.path);
+    await readNote(ctx, rocketRef.folderId, rocketRef.path);
     w.catalog.brands.push(marketingBrandSchema.parse({ id: 'rocket-ai', name: 'Rocket AI', status: 'draft', kind: 'company', colors: ['#0A0A0D', '#8B5CF6', '#FF4B1C'], sources: [rocketRef] }));
     added.push('Thương hiệu Rocket AI');
   }
-  return { workspace: saveCatalog(ctx, folderId, expectHash, w.catalog), added, sourceAdded };
+  return { workspace: await saveCatalog(ctx, folderId, expectHash, w.catalog), added, sourceAdded };
 }

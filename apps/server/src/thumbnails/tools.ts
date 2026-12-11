@@ -16,9 +16,9 @@ const jobId = z.string().regex(/^th_[0-9a-f]{12}$/);
 const imageId = z.string().regex(/^ti_[0-9a-f]{12}$/);
 const WAIT_MS = 110_000;
 
-const brandLook = (ctx: ServerContext) => {
+const brandLook = async (ctx: ServerContext) => {
   try {
-    const b = workspace(ctx).catalog.brands.find((x) => x.defaultPersonaId && x.status !== 'paused');
+    const b = (await workspace(ctx)).catalog.brands.find((x) => x.defaultPersonaId && x.status !== 'paused');
     return b ? { brand: b.name, colors: b.colors, font: b.font || null } : null;
   } catch {
     return null;
@@ -29,10 +29,10 @@ export const THUMBNAIL_TOOLS: Tool[] = [
   tool('thumbnail_job_get',
     'AI Thumbnail Studio: đọc việc thumbnail mã th_…: đóng gói video (tiêu đề, vòng mong muốn, chữ, câu mở đầu), khuôn chủ chọn, đường dẫn skill mkt-thumbnail-youtube (SKILL.md, khuon-mau.md, kinh-nghiem.md), 6 khuôn Kallaway kèm ô mẫu (file), bản Tony đã duyệt (exampleFile) và cảnh mẫu (scene), thumbnail Dream 100 đã tải (source.file), ảnh tham chiếu chủ kéo thả vào (references), ảnh mặt, màu/font brand và các ảnh đã tạo. Gọi đầu tiên khi nhận việc thumbnail.',
     z.object({ jobId }),
-    (ctx, a) => {
-      const job = getThumbnailJob(ctx, a.jobId);
-      const row = ctx.db.prepare('SELECT source_file, variants, templates_json, refs_json FROM thumbnail_jobs WHERE id = ?').get(a.jobId) as { source_file: string | null; variants: number; templates_json: string; refs_json: string };
-      const face = job.useFace ? faceRefs(ctx) : null;
+    async (ctx, a) => {
+      const job = await getThumbnailJob(ctx, a.jobId);
+      const row = (await ctx.db.prepare('SELECT source_file, variants, templates_json, refs_json FROM thumbnail_jobs WHERE id = ?').get(a.jobId)) as { source_file: string | null; variants: number; templates_json: string; refs_json: string };
+      const face = job.useFace ? await faceRefs(ctx) : null;
       const dir = thumbSkillDir(ctx);
       return {
         id: job.id, brief: job.brief, prompt: job.prompt, aspect: job.aspect, variants: row.variants, useFace: job.useFace,
@@ -42,7 +42,7 @@ export const THUMBNAIL_TOOLS: Tool[] = [
         source: job.sourceVideoId ? { template: 'source', title: job.sourceTitle, file: row.source_file } : null,
         references: jobRefs(row).map((r) => ({ name: r.name, note: r.note, path: r.file })),
         face: face ? { name: face.name, identity: face.identity, portrait: face.files[0] ?? null } : null,
-        brand: brandLook(ctx), codexReady: codexReady(),
+        brand: await brandLook(ctx), codexReady: codexReady(),
         images: job.images.map((i) => ({ id: i.id, status: i.status, template: i.template, prompt: i.prompt, path: i.path, error: i.error })),
       };
     }),
@@ -59,7 +59,7 @@ export const THUMBNAIL_TOOLS: Tool[] = [
       references: z.array(z.string().min(1).max(1000)).max(3).optional(),
     }),
     async (ctx, a) => {
-      const img = startThumbnailImage(ctx, a);
+      const img = await startThumbnailImage(ctx, a);
       return waitThumbnailImage(ctx, img.id, WAIT_MS);
     }),
 

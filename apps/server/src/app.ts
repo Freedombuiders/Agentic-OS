@@ -62,7 +62,7 @@ export function genbotBaseUrl(): string {
   return (process.env.GENBOT_BASE_URL?.trim() || 'http://127.0.0.1:8800').replace(/\/+$/, '');
 }
 
-export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono {
+export async function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Promise<Hono> {
   const app = new Hono<{ Variables: AuthVars }>();
 
   // Đăng nhập bằng GenBot (GB-SSO). Phải đăng ký TRƯỚC mọi route để chạy trước chúng. Không có ctx (không có DB) thì bỏ qua.
@@ -121,7 +121,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/accounting', keToanRoutes(deps.ctx));
     app.route('/api/ke-toan', keToanRoutes(deps.ctx));
     app.route('/api/thumbnails', thumbnailsRoutes(deps.ctx));
-    app.route('/api/storyboard', storyboardRoutes(deps.ctx));
+    app.route('/api/storyboard', await storyboardRoutes(deps.ctx));
     app.route('/api/business', businessRoutes(deps.ctx));
     app.route('/api/mcp', mcpRoutes(deps.ctx));
     app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));

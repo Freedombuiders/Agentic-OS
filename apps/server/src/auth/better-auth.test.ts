@@ -15,8 +15,8 @@ const ENV = {
   AIOS_LOCAL_TRUST: '0',
 };
 
-let db: ReturnType<typeof openDb>;
-let app: ReturnType<typeof createApp>;
+let db: Awaited<ReturnType<typeof openDb>>;
+let app: Awaited<ReturnType<typeof createApp>>;
 /** Người Google giả sẽ "đăng nhập" ở lượt callback tới. */
 let googleUser: { sub: string; email: string; email_verified: boolean; name: string };
 
@@ -24,9 +24,9 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const fakeIdToken = () =>
   `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: 'https://accounts.google.com', aud: ENV.GOOGLE_CLIENT_ID, ...googleUser, iat: 1, exp: 4_000_000_000 })}.sig`;
 
-beforeEach(() => {
+beforeEach(async () => {
   db = openDb(':memory:');
-  app = createApp({ ctx: { db, dataDir: os.tmpdir(), log: () => {} }, auth: { env: ENV, peerAddress: () => '127.0.0.1' } });
+  app = await createApp({ ctx: { db, dataDir: os.tmpdir(), log: () => {} }, auth: { env: ENV, peerAddress: () => '127.0.0.1' } });
   const realFetch = globalThis.fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -36,16 +36,16 @@ beforeEach(() => {
     if (url.startsWith('https://')) throw new Error(`fetch không mong đợi: ${url}`);
     return realFetch(input, init);
   });
-  db.prepare(
-    `INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES
-       ('st_tech', 'NV901', 'Lan KTV', '0900000001', 'lan.ktv@gmail.com', date('now')),
-       ('st_acc',  'NV902', 'Minh Kế toán', '0900000002', 'minh.kt@gmail.com', date('now'))`,
-  ).run();
-  db.prepare("INSERT INTO spa_staff_role (staff_id, role_id) VALUES ('st_tech', 'role_tech'), ('st_acc', 'role_accountant')").run();
+  await db.prepare(
+        `INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES
+       ('st_tech', 'NV901', 'Lan KTV', '0900000001', 'lan.ktv@gmail.com', CURRENT_DATE),
+       ('st_acc',  'NV902', 'Minh Kế toán', '0900000002', 'minh.kt@gmail.com', CURRENT_DATE)`,
+      ).run();
+  await db.prepare("INSERT INTO spa_staff_role (staff_id, role_id) VALUES ('st_tech', 'role_tech'), ('st_acc', 'role_accountant')").run();
 });
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
-  db.close();
+  await db.close();
 });
 
 /** Gom Set-Cookie thành header Cookie (bỏ cookie đã xoá). */
@@ -97,7 +97,7 @@ describe('đăng nhập Google cho nhân viên spa', () => {
     googleUser = { sub: 'g-stranger', email: 'la@gmail.com', email_verified: true, name: 'Người lạ' };
     const { cookie, location } = await loginWithGoogle();
     expect(location).toMatch(/^\/login\?error=not_staff/);
-    expect((db.prepare('SELECT COUNT(*) AS n FROM ba_user').get() as { n: number }).n).toBe(0);
+    expect(((await db.prepare('SELECT COUNT(*) AS n FROM ba_user').get()) as { n: number }).n).toBe(0);
     expect((await get('/api/spa/customers', cookie)).status).toBe(401);
   });
 
@@ -112,9 +112,9 @@ describe('đăng nhập Google cho nhân viên spa', () => {
     const { cookie, location } = await loginWithGoogle();
     expect(location).toBe('/spa');
 
-    const link = db.prepare('SELECT staff_id, email FROM spa_staff_login').all();
+    const link = await db.prepare('SELECT staff_id, email FROM spa_staff_login').all();
     expect(link).toEqual([{ staff_id: 'st_tech', email: 'lan.ktv@gmail.com' }]);
-    expect(db.prepare("SELECT actor_id FROM spa_audit_log WHERE action = 'login_link'").all()).toEqual([{ actor_id: 'st_tech' }]);
+    expect(await db.prepare("SELECT actor_id FROM spa_audit_log WHERE action = 'login_link'").all()).toEqual([{ actor_id: 'st_tech' }]);
 
     const me = (await (await get('/api/auth/me', cookie)).json()) as { method: string; user: { email: string; role: string } };
     expect(me).toMatchObject({ method: 'google', user: { email: 'lan.ktv@gmail.com', role: 'member' } });
@@ -138,7 +138,7 @@ describe('đăng nhập Google cho nhân viên spa', () => {
     googleUser = { sub: 'g-lan', email: 'lan.ktv@gmail.com', email_verified: true, name: 'Lan' };
     const { cookie } = await loginWithGoogle();
     expect((await get('/api/spa/customers', cookie)).status).toBe(200);
-    db.prepare("UPDATE spa_staff SET status = 'blocked' WHERE id = 'st_tech'").run();
+    await db.prepare("UPDATE spa_staff SET status = 'blocked' WHERE id = 'st_tech'").run();
     expect((await get('/api/spa/customers', cookie)).status).toBe(401);
     const again = await loginWithGoogle();
     expect(again.location).toMatch(/^\/login\?error=staff_blocked/);
@@ -148,8 +148,8 @@ describe('đăng nhập Google cho nhân viên spa', () => {
     googleUser = { sub: 'g-lan', email: 'lan.ktv@gmail.com', email_verified: true, name: 'Lan' };
     await loginWithGoogle();
     // Kế toán bị đặt nhầm email của Lan: Lan vẫn là KTV vì đã có liên kết.
-    db.prepare("UPDATE spa_staff SET email = 'x@gmail.com' WHERE id = 'st_tech'").run();
-    db.prepare("UPDATE spa_staff SET email = 'lan.ktv@gmail.com' WHERE id = 'st_acc'").run();
+    await db.prepare("UPDATE spa_staff SET email = 'x@gmail.com' WHERE id = 'st_tech'").run();
+    await db.prepare("UPDATE spa_staff SET email = 'lan.ktv@gmail.com' WHERE id = 'st_acc'").run();
     const { cookie } = await loginWithGoogle();
     expect((await get('/api/spa/roles', cookie)).status).toBe(403);
   });
@@ -159,7 +159,7 @@ describe('đăng nhập Google cho nhân viên spa', () => {
     let { cookie } = await loginWithGoogle();
     const out = await app.request(`${WEB}/api/auth/logout`, { method: 'POST', headers: { host: 'localhost:5273', origin: WEB, cookie } });
     expect(out.status).toBe(200);
-    expect((db.prepare('SELECT COUNT(*) AS n FROM ba_session').get() as { n: number }).n).toBe(0);
+    expect(((await db.prepare('SELECT COUNT(*) AS n FROM ba_session').get()) as { n: number }).n).toBe(0);
     cookie = jar(cookie, out);
     expect((await get('/api/spa/customers', cookie)).status).toBe(401);
   });
@@ -167,20 +167,20 @@ describe('đăng nhập Google cho nhân viên spa', () => {
   it('quản trị huỷ liên kết: phiên của nhân viên mất ngay, có audit', async () => {
     googleUser = { sub: 'g-lan', email: 'lan.ktv@gmail.com', email_verified: true, name: 'Lan' };
     const lan = await loginWithGoogle();
-    db.prepare("INSERT INTO spa_staff_role (staff_id, role_id) VALUES ('st_acc', 'role_admin')").run();
+    await db.prepare("INSERT INTO spa_staff_role (staff_id, role_id) VALUES ('st_acc', 'role_admin')").run();
     googleUser = { sub: 'g-minh', email: 'minh.kt@gmail.com', email_verified: true, name: 'Minh' };
     const minh = await loginWithGoogle();
     const del = await app.request(`${WEB}/api/spa/staff/st_tech/google`, { method: 'DELETE', headers: { host: 'localhost:5273', origin: WEB, cookie: minh.cookie } });
     expect(del.status).toBe(200);
     expect((await get('/api/spa/customers', lan.cookie)).status).toBe(401);
-    expect(db.prepare("SELECT actor_id FROM spa_audit_log WHERE action = 'login_unlink'").all()).toEqual([{ actor_id: 'st_acc' }]);
+    expect(await db.prepare("SELECT actor_id FROM spa_audit_log WHERE action = 'login_unlink'").all()).toEqual([{ actor_id: 'st_acc' }]);
   });
 });
 
 describe('khi thiếu cấu hình Google', () => {
   it('route Better Auth trả 404 và options báo google: false', async () => {
     const db2 = openDb(':memory:');
-    const app2 = createApp({ ctx: { db: db2, dataDir: os.tmpdir(), log: () => {} }, auth: { env: { AIOS_LOCAL_TRUST: '0' }, peerAddress: () => '127.0.0.1' } });
+    const app2 = await createApp({ ctx: { db: db2, dataDir: os.tmpdir(), log: () => {} }, auth: { env: { AIOS_LOCAL_TRUST: '0' }, peerAddress: () => '127.0.0.1' } });
     const opt = await app2.request('http://localhost:5273/api/auth/options', { headers: { host: 'localhost:5273' } });
     expect(((await opt.json()) as { google: boolean }).google).toBe(false);
     const r = await app2.request('http://localhost:5273/api/auth/ba/sign-in/social', {
@@ -189,6 +189,6 @@ describe('khi thiếu cấu hình Google', () => {
       body: JSON.stringify({ provider: 'google', callbackURL: '/spa' }),
     });
     expect(r.status).toBe(404);
-    db2.close();
+    await db2.close();
   });
 });

@@ -4,7 +4,7 @@
 // đọc lấy từ Map; ghi đổi Map ngay rồi ghi xuống Postgres theo đúng thứ tự gọi (hàng đợi một luồng).
 // Lệnh ghi trả Promise: nơi async nên await để biết lỗi; nơi đồng bộ bỏ qua thì lỗi vẫn được ghi log.
 // Giả định MỘT tiến trình AIOS. Không dùng cho bảng lớn hay bảng nhật ký (đọc/ghi thẳng Postgres).
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
 
@@ -99,9 +99,9 @@ export async function loadTable<R extends Row>(
 
 // ---------- tra theo db (như settingsOf) ----------
 
-const byDb = new WeakMap<Database.Database, Map<string, CachedTable<Row>>>();
+const byDb = new WeakMap<AiosDb, Map<string, CachedTable<Row>>>();
 
-export function attachTable(db: Database.Database, table: string, t: CachedTable<Row>): void {
+export function attachTable(db: AiosDb, table: string, t: CachedTable<Row>): void {
   let m = byDb.get(db);
   if (!m) byDb.set(db, (m = new Map()));
   m.set(table, t);
@@ -111,7 +111,7 @@ export function attachTable(db: Database.Database, table: string, t: CachedTable
  * Bảng `table` gắn với db này (main.ts gắn bản Postgres). Đang chạy test mà chưa gắn thì dùng bảng rỗng trong bộ
  * nhớ riêng cho db đó. Ngoài test mà chưa gắn → ném lỗi.
  */
-export function tableOf<R extends Row>(db: Database.Database, table: string, keyCol: keyof R & string): CachedTable<R> {
+export function tableOf<R extends Row>(db: AiosDb, table: string, keyCol: keyof R & string): CachedTable<R> {
   let m = byDb.get(db);
   if (!m) byDb.set(db, (m = new Map()));
   let t = m.get(table);
@@ -124,6 +124,6 @@ export function tableOf<R extends Row>(db: Database.Database, table: string, key
 }
 
 /** Chờ mọi bảng đã gắn ghi xong (tắt server). */
-export async function flushTables(db: Database.Database): Promise<void> {
+export async function flushTables(db: AiosDb): Promise<void> {
   for (const t of byDb.get(db)?.values() ?? []) await t.flush();
 }

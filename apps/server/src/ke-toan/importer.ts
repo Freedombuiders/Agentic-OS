@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import type { KtImport, KtImportCommit, KtImportMapping, KtImportPreview, KtImportResult } from '@aios/shared';
 import { buildMapping, cellText, detectSource, findHeaderRow, guessCategory, isSummaryText, parseAmount, parseDate, readHeader, rowWidth, strip, type Cell } from './parse.js';
 import { KtError, diffDays } from './util.js';
@@ -260,7 +260,7 @@ export function parseRows(grid: Cell[][], headerRow: number, m: KtImportMapping)
   return { rows, skipped };
 }
 
-export async function commitImport(db: Database.Database, dataDir: string, input: KtImportCommit): Promise<KtImportResult> {
+export async function commitImport(db: AiosDb, dataDir: string, input: KtImportCommit): Promise<KtImportResult> {
   const up = await getUpload(dataDir, input.token);
   const sheet = input.sheet && up.grids[input.sheet] ? input.sheet : up.sheets[0]!;
   const grid = up.grids[sheet]!;
@@ -270,35 +270,35 @@ export async function commitImport(db: Database.Database, dataDir: string, input
   if (!rows.length) throw new KtError('Không có dòng nào hợp lệ (cần có ngày và số tiền). Kiểm tra hàng tiêu đề và cách ghép cột.');
   const dates = rows.map((r) => r.date).sort();
   const result: KtImportResult = { importId: 0, added: 0, duplicates: 0, skipped, matchedCrm: 0, errors: [] };
-  db.transaction(() => {
-    const imp = db
-      .prepare('INSERT INTO kt_imports (file_name, source, rows, added, date_from, date_to, mapping) VALUES (?,?,?,0,?,?,?)')
-      .run(up.fileName, input.source, rows.length, dates[0], dates[dates.length - 1], JSON.stringify(m));
-    const importId = Number(imp.lastInsertRowid);
-    result.importId = importId;
-    const ins = db.prepare(
-      `INSERT OR IGNORE INTO kt_transactions (date, direction, amount_vnd, category, counterparty, description, doc_no, account, source, import_id, dedupe_key)
+  await db.transaction(async () => {
+        const imp = await db
+              .prepare('INSERT INTO kt_imports (file_name, source, rows, added, date_from, date_to, mapping) VALUES (?,?,?,0,?,?,?)')
+              .run(up.fileName, input.source, rows.length, dates[0], dates[dates.length - 1], JSON.stringify(m));
+        const importId = Number(imp.lastInsertRowid);
+        result.importId = importId;
+        const ins = db.prepare(
+          `INSERT OR IGNORE INTO kt_transactions (date, direction, amount_vnd, category, counterparty, description, doc_no, account, source, import_id, dedupe_key)
        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    );
-    const seen = new Map<string, number>();
-    const added: { id: number; r: ParsedRow }[] = [];
-    for (const r of rows) {
-      const base = `${r.date}|${r.direction}|${r.amount}|${r.docNo.toLowerCase()}|${normDesc(r.description)}`;
-      // Hai dòng giống hệt trong cùng file là hai giao dịch thật: thêm số thứ tự để cả hai đều được giữ, tải lại file vẫn trùng khớp.
-      const n = seen.get(base) ?? 0;
-      seen.set(base, n + 1);
-      const key = n === 0 ? base : `${base}#${n}`;
-      const category = guessCategory({ direction: r.direction, account: r.account, description: r.description, counterparty: r.counterparty });
-      const res = ins.run(r.date, r.direction, r.amount, category, r.counterparty, r.description, r.docNo, r.account, input.source, importId, key);
-      if (res.changes === 0) result.duplicates++;
-      else {
-        result.added++;
-        added.push({ id: Number(res.lastInsertRowid), r });
-      }
-    }
-    db.prepare('UPDATE kt_imports SET added = ? WHERE id = ?').run(result.added, importId);
-    result.matchedCrm = matchCrm(db, added.filter((a) => a.r.direction === 'thu').map((a) => ({ id: a.id, date: a.r.date, amount: a.r.amount })));
-  })();
+        );
+        const seen = new Map<string, number>();
+        const added: { id: number; r: ParsedRow }[] = [];
+        for (const r of rows) {
+          const base = `${r.date}|${r.direction}|${r.amount}|${r.docNo.toLowerCase()}|${normDesc(r.description)}`;
+          // Hai dòng giống hệt trong cùng file là hai giao dịch thật: thêm số thứ tự để cả hai đều được giữ, tải lại file vẫn trùng khớp.
+          const n = seen.get(base) ?? 0;
+          seen.set(base, n + 1);
+          const key = n === 0 ? base : `${base}#${n}`;
+          const category = guessCategory({ direction: r.direction, account: r.account, description: r.description, counterparty: r.counterparty });
+          const res = await ins.run(r.date, r.direction, r.amount, category, r.counterparty, r.description, r.docNo, r.account, input.source, importId, key);
+          if (res.changes === 0) result.duplicates++;
+          else {
+            result.added++;
+            added.push({ id: Number(res.lastInsertRowid), r });
+          }
+        }
+        await db.prepare('UPDATE kt_imports SET added = ? WHERE id = ?').run(result.added, importId);
+        result.matchedCrm = await matchCrm(db, added.filter((a) => a.r.direction === 'thu').map((a) => ({ id: a.id, date: a.r.date, amount: a.r.amount })));
+      })();
   // Giữ bản gốc theo mã lần nhập.
   try {
     const dest = path.join(importsDir(dataDir), `${result.importId}-${safeName(up.fileName)}`);
@@ -312,16 +312,16 @@ export async function commitImport(db: Database.Database, dataDir: string, input
 }
 
 /** Ghép tiền vào với đợt thanh toán CRM (số tiền bằng còn lại hoặc cả đợt, ngày gần hạn). Không sửa CRM. */
-export function matchCrm(db: Database.Database, txs: { id: number; date: string; amount: number }[]): number {
+export async function matchCrm(db: AiosDb, txs: { id: number; date: string; amount: number }[]): Promise<number> {
   if (!txs.length) return 0;
-  const pays = db
-    .prepare(
-      `SELECT p.id, p.due_date, p.amount_vnd, p.paid_at, p.paid_vnd
+  const pays = (await db
+      .prepare(
+        `SELECT p.id, p.due_date, p.amount_vnd, p.paid_at, p.paid_vnd
        FROM crm_payments p JOIN crm_contracts c ON c.id = p.contract_id
        WHERE c.deleted_at IS NULL AND c.status NOT IN ('huy','nhap')
          AND p.id NOT IN (SELECT crm_payment_id FROM kt_transactions WHERE crm_payment_id IS NOT NULL AND deleted_at IS NULL)`,
-    )
-    .all() as { id: number; due_date: string; amount_vnd: number; paid_at: string | null; paid_vnd: number | null }[];
+      )
+      .all()) as { id: number; due_date: string; amount_vnd: number; paid_at: string | null; paid_vnd: number | null }[];
   const pairs: { tx: number; pay: number; dist: number }[] = [];
   for (const t of txs) {
     const date = String(t.date);
@@ -350,7 +350,7 @@ export function matchCrm(db: Database.Database, txs: { id: number; date: string;
     if (usedTx.has(p.tx) || usedPay.has(p.pay)) continue;
     usedTx.add(p.tx);
     usedPay.add(p.pay);
-    upd.run(p.pay, p.tx);
+    await upd.run(p.pay, p.tx);
     n++;
   }
   return n;
@@ -358,20 +358,20 @@ export function matchCrm(db: Database.Database, txs: { id: number; date: string;
 
 // ---------- danh sách / xoá ----------
 
-export function listImports(db: Database.Database): KtImport[] {
-  const rows = db.prepare('SELECT * FROM kt_imports ORDER BY id DESC').all() as {
+export async function listImports(db: AiosDb): Promise<KtImport[]> {
+  const rows = (await db.prepare('SELECT * FROM kt_imports ORDER BY id DESC').all()) as {
     id: number; file_name: string; source: 'sao-ke' | 'so-misa'; rows: number; added: number; date_from: string | null; date_to: string | null; created_at: string;
   }[];
   return rows.map((r) => ({ id: r.id, fileName: r.file_name, source: r.source, rows: r.rows, added: r.added, dateFrom: r.date_from, dateTo: r.date_to, createdAt: r.created_at }));
 }
 
-export function deleteImport(db: Database.Database, dataDir: string, id: number): void {
-  const row = db.prepare('SELECT id FROM kt_imports WHERE id = ?').get(id);
+export async function deleteImport(db: AiosDb, dataDir: string, id: number): Promise<void> {
+  const row = await db.prepare('SELECT id FROM kt_imports WHERE id = ?').get(id);
   if (!row) throw new KtError('Không thấy lần nhập này.', 404);
-  db.transaction(() => {
-    db.prepare('DELETE FROM kt_transactions WHERE import_id = ?').run(id);
-    db.prepare('DELETE FROM kt_imports WHERE id = ?').run(id);
-  })();
+  await db.transaction(async () => {
+        await db.prepare('DELETE FROM kt_transactions WHERE import_id = ?').run(id);
+        await db.prepare('DELETE FROM kt_imports WHERE id = ?').run(id);
+      })();
   try {
     const dir = importsDir(dataDir);
     for (const f of fs.readdirSync(dir)) if (f.startsWith(`${id}-`)) fs.rmSync(path.join(dir, f), { force: true });

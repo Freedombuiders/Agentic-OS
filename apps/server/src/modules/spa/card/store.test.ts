@@ -70,9 +70,7 @@ describe.each(SPA_BACKENDS)('SpaCardStore — %s', (_name, make) => {
    * order/store.test.ts). Ở đây vẫn kiểm hợp đồng của chính hàm trên cả hai backend.
    */
   const spend = (id: string, amount: number) =>
-    b.pg
-      ? inSpaTx(b.pg, (trx) => cardPg.spendPrepaid(trx, id, amount, null, STAFF))
-      : Promise.resolve().then(() => repo.spendPrepaid(b.sqlite, id, amount, null, STAFF));
+    inSpaTx(b.pg, (trx) => cardPg.spendPrepaid(trx, id, amount, null, STAFF));
 
   beforeEach(async () => {
     b = await make();

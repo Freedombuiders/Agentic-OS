@@ -51,9 +51,9 @@ async function tamper(b: SpaTestBackend, table: string, set: Row, where: Row): P
   }
   const sk = Object.keys(set);
   const wk = Object.keys(where);
-  b.sqlite
-    .prepare(`UPDATE ${table} SET ${sk.map((k) => `"${k}" = ?`).join(', ')} WHERE ${wk.map((k) => `"${k}" = ?`).join(' AND ')}`)
-    .run(...([...sk.map((k) => set[k]), ...wk.map((k) => where[k])] as never[]));
+  await b.sqlite
+        .prepare(`UPDATE ${table} SET ${sk.map((k) => `"${k}" = ?`).join(', ')} WHERE ${wk.map((k) => `"${k}" = ?`).join(' AND ')}`)
+        .run(...([...sk.map((k) => set[k]), ...wk.map((k) => where[k])] as never[]));
 }
 
 async function seedCatalog(b: SpaTestBackend): Promise<void> {

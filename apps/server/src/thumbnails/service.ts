@@ -19,6 +19,7 @@ import { workspace } from '../marketing/workspace/store.js';
 import { getThumbnailBotId } from './bot.js';
 import { buildThumbnailMessage } from './message.js';
 import { templateById } from './skill.js';
+import { seqMap } from "../lib/seq.js";
 
 export class ThumbnailError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 502 = 400) {
@@ -80,9 +81,9 @@ function toImage(r: ImageRow): ThumbnailImage {
   };
 }
 
-function toJob(ctx: ServerContext, r: JobRow): ThumbnailJob {
-  const images = (ctx.db.prepare('SELECT * FROM thumbnail_images WHERE job_id = ? ORDER BY created_at, rowid').all(r.id) as ImageRow[]).map(toImage);
-  const task = r.task_id ? getAgentTask(ctx, r.task_id) : null;
+async function toJob(ctx: ServerContext, r: JobRow): Promise<ThumbnailJob> {
+  const images = ((await ctx.db.prepare('SELECT * FROM thumbnail_images WHERE job_id = ? ORDER BY created_at, rowid').all(r.id)) as ImageRow[]).map(toImage);
+  const task = r.task_id ? await getAgentTask(ctx, r.task_id) : null;
   let status: ThumbnailJobStatus;
   if (images.some((i) => i.status === 'running')) status = 'working';
   else if (images.some((i) => i.status === 'done')) status = 'done';
@@ -97,27 +98,27 @@ function toJob(ctx: ServerContext, r: JobRow): ThumbnailJob {
   };
 }
 
-function jobRow(ctx: ServerContext, id: string): JobRow {
-  const r = ctx.db.prepare('SELECT * FROM thumbnail_jobs WHERE id = ?').get(id) as JobRow | undefined;
+async function jobRow(ctx: ServerContext, id: string): Promise<JobRow> {
+  const r = (await ctx.db.prepare('SELECT * FROM thumbnail_jobs WHERE id = ?').get(id)) as JobRow | undefined;
   if (!r) throw new ThumbnailError('Không thấy việc thumbnail này.', 404);
   return r;
 }
 
-export function getThumbnailJob(ctx: ServerContext, id: string): ThumbnailJob {
-  return toJob(ctx, jobRow(ctx, id));
+export async function getThumbnailJob(ctx: ServerContext, id: string): Promise<ThumbnailJob> {
+  return await toJob(ctx, await jobRow(ctx, id));
 }
 
-export function listThumbnailJobs(ctx: ServerContext, limit = 60): ThumbnailJob[] {
-  return (ctx.db.prepare('SELECT * FROM thumbnail_jobs ORDER BY created_at DESC, rowid DESC LIMIT ?').all(limit) as JobRow[]).map((r) => toJob(ctx, r));
+export async function listThumbnailJobs(ctx: ServerContext, limit = 60): Promise<ThumbnailJob[]> {
+  return await seqMap(((await ctx.db.prepare('SELECT * FROM thumbnail_jobs ORDER BY created_at DESC, rowid DESC LIMIT ?').all(limit)) as JobRow[]), async (r) => await toJob(ctx, r));
 }
 
 // ---- Ảnh khuôn mặt: nhân vật mặc định của brand (Brain › BRAIN_PATHS.brandProfile) ----
 
 export interface FaceRefs { name: string | null; identity: string; files: string[] }
 
-export function faceRefs(ctx: ServerContext): FaceRefs {
+export async function faceRefs(ctx: ServerContext): Promise<FaceRefs> {
   try {
-    const { catalog } = workspace(ctx);
+    const { catalog } = await workspace(ctx);
     const brand = catalog.brands.find((b) => b.defaultPersonaId && b.status !== 'paused') ?? null;
     const persona = catalog.personas.find((p) => p.id === brand?.defaultPersonaId) ?? catalog.personas[0] ?? null;
     if (!persona) return { name: null, identity: '', files: [] };
@@ -187,8 +188,8 @@ export function uploadFile(ctx: ServerContext, id: string): string | null {
   return null;
 }
 
-export function jobRefFile(ctx: ServerContext, jobId: string, n: number): string | null {
-  const r = ctx.db.prepare('SELECT refs_json FROM thumbnail_jobs WHERE id = ?').get(jobId) as { refs_json: string } | undefined;
+export async function jobRefFile(ctx: ServerContext, jobId: string, n: number): Promise<string | null> {
+  const r = (await ctx.db.prepare('SELECT refs_json FROM thumbnail_jobs WHERE id = ?').get(jobId)) as { refs_json: string } | undefined;
   const f = r ? jobRefs(r)[n - 1]?.file : undefined;
   if (!f) return null;
   const abs = path.resolve(f);
@@ -202,7 +203,7 @@ export interface ThumbDeps { fetch?: typeof fetch; cipher?: Cipher }
 export async function createThumbnailJob(ctx: ServerContext, input: ThumbnailJobCreate, deps: ThumbDeps = {}): Promise<ThumbnailJob> {
   const botId = getThumbnailBotId(ctx);
   if (!botId) throw new ThumbnailError('Chưa chọn bot thumbnail. Chọn hoặc tạo bot ở khung bên phải.', 409);
-  const video = input.sourceVideoId ? getDreamService(ctx).getVideo(input.sourceVideoId) : null;
+  const video = input.sourceVideoId ? await getDreamService(ctx).getVideo(input.sourceVideoId) : null;
   if (input.sourceVideoId && !video) throw new ThumbnailError('Không thấy video mẫu này trong Dream 100.', 404);
 
   const id = newId('th');
@@ -221,38 +222,38 @@ export async function createThumbnailJob(ctx: ServerContext, input: ThumbnailJob
   }
   const sourceFile = video?.thumbnail ? await downloadSource(video.thumbnail, dir, deps.fetch ?? fetch) : null;
   const now = new Date().toISOString();
-  ctx.db
-    .prepare('INSERT INTO thumbnail_jobs (id, source_video_id, source_title, source_thumb, source_file, prompt, use_face, aspect, variants, task_id, error, created_at, updated_at, brief_json, templates_json, refs_json) VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?)')
-    .run(id, video?.id ?? null, video?.title ?? null, video?.thumbnail ?? null, sourceFile, input.prompt, input.useFace ? 1 : 0, input.aspect, input.variants, now, now,
-      JSON.stringify(input.brief), JSON.stringify([...new Set(input.templates)]), JSON.stringify(refs));
+  await ctx.db
+        .prepare('INSERT INTO thumbnail_jobs (id, source_video_id, source_title, source_thumb, source_file, prompt, use_face, aspect, variants, task_id, error, created_at, updated_at, brief_json, templates_json, refs_json) VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?)')
+        .run(id, video?.id ?? null, video?.title ?? null, video?.thumbnail ?? null, sourceFile, input.prompt, input.useFace ? 1 : 0, input.aspect, input.variants, now, now,
+          JSON.stringify(input.brief), JSON.stringify([...new Set(input.templates)]), JSON.stringify(refs));
   for (const r of input.references) {
     const src = uploadFile(ctx, r.uploadId);
     if (src) { fs.rmSync(src, { force: true }); fs.rmSync(src.replace(/\.[a-z]+$/, '.name'), { force: true }); }
   }
 
-  const face = input.useFace ? faceRefs(ctx) : null;
+  const face = input.useFace ? await faceRefs(ctx) : null;
   const templates = [...new Set(input.templates)].map((t) => templateById(ctx, t)).filter((t) => t !== null);
   const message = buildThumbnailMessage({
     jobId: id, video, hasSource: !!sourceFile, prompt: input.prompt, brief: input.brief, templates, refs, aspect: input.aspect, variants: input.variants, face,
   });
   const note = input.brief.title || input.prompt;
   const task = await dispatchAgentTask(ctx, { kind: 'thumbnail', subjectId: id, botId, note: note.slice(0, 2000), message }, { fetch: deps.fetch, cipher: deps.cipher });
-  ctx.db.prepare('UPDATE thumbnail_jobs SET task_id = ?, updated_at = ? WHERE id = ?').run(task.id, new Date().toISOString(), id);
-  return getThumbnailJob(ctx, id);
+  await ctx.db.prepare('UPDATE thumbnail_jobs SET task_id = ?, updated_at = ? WHERE id = ?').run(task.id, new Date().toISOString(), id);
+  return await getThumbnailJob(ctx, id);
 }
 
 export async function followUpThumbnailJob(ctx: ServerContext, id: string, message: string, deps: ThumbDeps = {}): Promise<ThumbnailJob> {
-  const r = jobRow(ctx, id);
+  const r = await jobRow(ctx, id);
   if (!r.task_id) throw new ThumbnailError('Việc này chưa giao cho bot.', 409);
   await followUpAgentTask(ctx, r.task_id, `Anh Hoàng nhắn về việc thumbnail ${id} (sửa xong thì gọi lại mcp__aios__thumbnail_generate với jobId này):\n${message}`, { fetch: deps.fetch, cipher: deps.cipher });
-  ctx.db.prepare('UPDATE thumbnail_jobs SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), id);
-  return getThumbnailJob(ctx, id);
+  await ctx.db.prepare('UPDATE thumbnail_jobs SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), id);
+  return await getThumbnailJob(ctx, id);
 }
 
 /** Đánh dấu việc agent_tasks xong khi việc có ảnh. */
-function markTaskDone(ctx: ServerContext, jobId: string): void {
-  const r = ctx.db.prepare('SELECT task_id FROM thumbnail_jobs WHERE id = ?').get(jobId) as { task_id: string | null } | undefined;
-  if (r?.task_id) ctx.db.prepare("UPDATE agent_tasks SET status = 'done', error = NULL, updated_at = ? WHERE id = ? AND status != 'done'").run(new Date().toISOString(), r.task_id);
+async function markTaskDone(ctx: ServerContext, jobId: string): Promise<void> {
+  const r = (await ctx.db.prepare('SELECT task_id FROM thumbnail_jobs WHERE id = ?').get(jobId)) as { task_id: string | null } | undefined;
+  if (r?.task_id) await ctx.db.prepare("UPDATE agent_tasks SET status = 'done', error = NULL, updated_at = ? WHERE id = ? AND status != 'done'").run(new Date().toISOString(), r.task_id);
 }
 
 // ---- Tạo ảnh bằng Codex (bot gọi qua MCP) ----
@@ -370,14 +371,14 @@ function exportJpg(png: string): Promise<string | null> {
   });
 }
 
-export function runningImages(ctx: ServerContext): number {
-  return (ctx.db.prepare("SELECT COUNT(*) AS n FROM thumbnail_images WHERE status = 'running'").get() as { n: number }).n;
+export async function runningImages(ctx: ServerContext): Promise<number> {
+  return ((await ctx.db.prepare("SELECT COUNT(*) AS n FROM thumbnail_images WHERE status = 'running'").get()) as { n: number }).n;
 }
 
 /** Bắt đầu tạo một ảnh (chạy nền). Trả ảnh ở trạng thái running. */
-export function startThumbnailImage(ctx: ServerContext, input: GenerateInput): ThumbnailImage {
-  const job = jobRow(ctx, input.jobId);
-  if (runningImages(ctx) >= MAX_RUNNING) throw new ThumbnailError(`Đang tạo ${MAX_RUNNING} ảnh cùng lúc. Chờ ảnh trước xong (thumbnail_wait) rồi gọi lại.`, 409);
+export async function startThumbnailImage(ctx: ServerContext, input: GenerateInput): Promise<ThumbnailImage> {
+  const job = await jobRow(ctx, input.jobId);
+  if (await runningImages(ctx) >= MAX_RUNNING) throw new ThumbnailError(`Đang tạo ${MAX_RUNNING} ảnh cùng lúc. Chờ ảnh trước xong (thumbnail_wait) rồi gọi lại.`, 409);
   const aspect = input.aspect ?? (job.aspect as ThumbnailAspect);
   // ảnh 2 = ô khuôn: khuôn Kallaway trong skill, hoặc thumbnail Dream 100 đã tải về
   let tplFile: string | null = null;
@@ -391,7 +392,7 @@ export function startThumbnailImage(ctx: ServerContext, input: GenerateInput): T
     tplFile = t.file;
   }
   // ảnh 1 = chân dung đã duyệt (ảnh tham chiếu mặt DUY NHẤT, theo skill)
-  const face = (input.useFace ?? !!job.use_face) ? faceRefs(ctx) : { name: null, identity: '', files: [] };
+  const face = (input.useFace ?? !!job.use_face) ? await faceRefs(ctx) : { name: null, identity: '', files: [] };
   const faceFile = face.files[0] ?? null;
   const extra = (input.references ?? []).slice(0, 3).map(checkReference);
   const refs = [...(faceFile ? [faceFile] : []), ...(tplFile ? [tplFile] : []), ...extra];
@@ -399,9 +400,9 @@ export function startThumbnailImage(ctx: ServerContext, input: GenerateInput): T
 
   const id = newId('ti');
   const now = new Date().toISOString();
-  ctx.db.prepare("INSERT INTO thumbnail_images (id, job_id, status, prompt, aspect, file, error, created_at, finished_at, template) VALUES (?,?,'running',?,?,NULL,NULL,?,NULL,?)")
-    .run(id, job.id, input.text?.trim() ? `${input.text.trim()} · ${input.prompt}` : input.prompt, aspect, now, tpl);
-  ctx.db.prepare('UPDATE thumbnail_jobs SET updated_at = ? WHERE id = ?').run(now, job.id);
+  await ctx.db.prepare("INSERT INTO thumbnail_images (id, job_id, status, prompt, aspect, file, error, created_at, finished_at, template) VALUES (?,?,'running',?,?,NULL,NULL,?,NULL,?)")
+        .run(id, job.id, input.text?.trim() ? `${input.text.trim()} · ${input.prompt}` : input.prompt, aspect, now, tpl);
+  await ctx.db.prepare('UPDATE thumbnail_jobs SET updated_at = ? WHERE id = ?').run(now, job.id);
 
   const p = (async () => {
     let cleanup: (() => void) | null = null;
@@ -415,12 +416,12 @@ export function startThumbnailImage(ctx: ServerContext, input: GenerateInput): T
       if (aspect !== '1:1') fs.copyFileSync(out.file, dest.replace(/\.png$/, '-goc.png'));
       await cropTo(dest, aspect);
       const jpg = aspect === '16:9' ? await exportJpg(dest) : null;
-      ctx.db.prepare("UPDATE thumbnail_images SET status = 'done', file = ?, jpg_file = ?, finished_at = ? WHERE id = ?").run(dest, jpg, new Date().toISOString(), id);
-      markTaskDone(ctx, job.id);
+      await ctx.db.prepare("UPDATE thumbnail_images SET status = 'done', file = ?, jpg_file = ?, finished_at = ? WHERE id = ?").run(dest, jpg, new Date().toISOString(), id);
+      await markTaskDone(ctx, job.id);
       ctx.log(`[thumbnails] ${id}: xong`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Không tạo được ảnh.';
-      ctx.db.prepare("UPDATE thumbnail_images SET status = 'error', error = ?, finished_at = ? WHERE id = ?").run(msg.slice(0, 300), new Date().toISOString(), id);
+      await ctx.db.prepare("UPDATE thumbnail_images SET status = 'error', error = ?, finished_at = ? WHERE id = ?").run(msg.slice(0, 300), new Date().toISOString(), id);
       ctx.log(`[thumbnails] ${id}: lỗi ${msg.slice(0, 120)}`);
     } finally {
       try { cleanup?.(); } catch { /* bỏ qua */ }
@@ -428,17 +429,17 @@ export function startThumbnailImage(ctx: ServerContext, input: GenerateInput): T
     }
   })();
   waiters.set(id, p);
-  return imageById(ctx, id);
+  return await imageById(ctx, id);
 }
 
-export function imageById(ctx: ServerContext, id: string): ThumbnailImage {
-  const r = ctx.db.prepare('SELECT * FROM thumbnail_images WHERE id = ?').get(id) as ImageRow | undefined;
+export async function imageById(ctx: ServerContext, id: string): Promise<ThumbnailImage> {
+  const r = (await ctx.db.prepare('SELECT * FROM thumbnail_images WHERE id = ?').get(id)) as ImageRow | undefined;
   if (!r) throw new ThumbnailError('Không thấy ảnh này.', 404);
   return toImage(r);
 }
 
-export function imageFile(ctx: ServerContext, id: string, kind: 'png' | 'jpg' = 'png'): string | null {
-  const r = ctx.db.prepare('SELECT file, jpg_file, status FROM thumbnail_images WHERE id = ?').get(id) as { file: string | null; jpg_file: string | null; status: string } | undefined;
+export async function imageFile(ctx: ServerContext, id: string, kind: 'png' | 'jpg' = 'png'): Promise<string | null> {
+  const r = (await ctx.db.prepare('SELECT file, jpg_file, status FROM thumbnail_images WHERE id = ?').get(id)) as { file: string | null; jpg_file: string | null; status: string } | undefined;
   const f = kind === 'jpg' ? r?.jpg_file : r?.file;
   if (!f || r?.status !== 'done') return null;
   const root = path.resolve(thumbsDir(ctx));
@@ -450,26 +451,26 @@ export function imageFile(ctx: ServerContext, id: string, kind: 'png' | 'jpg' = 
 export async function waitThumbnailImage(ctx: ServerContext, id: string, maxMs = 120_000): Promise<ThumbnailImage> {
   const p = waiters.get(id);
   if (p) await Promise.race([p, new Promise((r) => setTimeout(r, maxMs))]);
-  return imageById(ctx, id);
+  return await imageById(ctx, id);
 }
 
-export function deleteThumbnailImage(ctx: ServerContext, id: string): void {
-  const r = ctx.db.prepare('SELECT file, status FROM thumbnail_images WHERE id = ?').get(id) as { file: string | null; status: string } | undefined;
+export async function deleteThumbnailImage(ctx: ServerContext, id: string): Promise<void> {
+  const r = (await ctx.db.prepare('SELECT file, status FROM thumbnail_images WHERE id = ?').get(id)) as { file: string | null; status: string } | undefined;
   if (!r) throw new ThumbnailError('Không thấy ảnh này.', 404);
   if (r.status === 'running') throw new ThumbnailError('Ảnh đang tạo, chờ xong rồi xoá.', 409);
-  const f = imageFile(ctx, id);
+  const f = await imageFile(ctx, id);
   if (f) {
     fs.rmSync(f, { force: true });
     fs.rmSync(f.replace(/\.png$/, '-goc.png'), { force: true });
     fs.rmSync(f.replace(/\.png$/, '.jpg'), { force: true });
   }
-  ctx.db.prepare('DELETE FROM thumbnail_images WHERE id = ?').run(id);
+  await ctx.db.prepare('DELETE FROM thumbnail_images WHERE id = ?').run(id);
 }
 
 /** Khởi động lại máy chủ: ảnh đang tạo dở không còn tiến trình nào chạy. */
-export function recoverThumbnails(ctx: ServerContext): void {
+export async function recoverThumbnails(ctx: ServerContext): Promise<void> {
   try {
-    ctx.db.prepare("UPDATE thumbnail_images SET status = 'error', error = 'Máy chủ AIOS khởi động lại khi đang tạo ảnh. Tạo lại.', finished_at = ? WHERE status = 'running'").run(new Date().toISOString());
+    await ctx.db.prepare("UPDATE thumbnail_images SET status = 'error', error = 'Máy chủ AIOS khởi động lại khi đang tạo ảnh. Tạo lại.', finished_at = ? WHERE status = 'running'").run(new Date().toISOString());
   } catch {
     /* bảng chưa có */
   }

@@ -2,6 +2,7 @@ import type { ServerContext } from '../context.js';
 import { CareRulesSchema, DEFAULT_CARE_RULES, type CareRules } from '@aios/shared';
 import { settingsOf, settingRow } from '../pg/settings.js';
 import { listBots, usableBot } from '../bots/store.js';
+import { seqSome } from "../lib/seq.js";
 
 export interface CareSettings extends CareRules {
   aiEnabled: boolean;
@@ -59,25 +60,25 @@ export function getCareSettings(ctx: ServerContext): CareSettings {
   return { ...DEFAULT_CARE_SETTINGS, ...base, ...getCareRules(ctx) };
 }
 
-export function logActivity(ctx: ServerContext, conversationId: number | null, kind: string, reason = ''): void {
-  ctx.db.prepare('INSERT INTO care_activity (conversation_id, kind, reason) VALUES (?, ?, ?)').run(conversationId, kind, reason.slice(0, 300));
+export async function logActivity(ctx: ServerContext, conversationId: number | null, kind: string, reason = ''): Promise<void> {
+  await ctx.db.prepare('INSERT INTO care_activity (conversation_id, kind, reason) VALUES (?, ?, ?)').run(conversationId, kind, reason.slice(0, 300));
 }
 
 /** Nhắc "Chưa có Bot CSKH" trên UI: ghi nhận lần gọi bot gần nhất có thiếu bot không. */
 export function setBotStatus(ctx: ServerContext, missing: boolean, message: string | null): void {
   void settingsOf(ctx.db).set('care.bot_status', JSON.stringify({ missing, message }));
 }
-export function getBotStatus(ctx: ServerContext): { missing: boolean; message: string | null } {
+export async function getBotStatus(ctx: ServerContext): Promise<{ missing: boolean; message: string | null }> {
   // Kiểm trực tiếp: có bot dùng được (chưa tạm dừng, có khoá) là vai trò CSKH hoặc được ghép cho nick/hội thoại thì không thiếu.
   // Trạng thái lưu ở care.bot_status chỉ dùng để giữ câu báo lỗi của lượt gần nhất khi thật sự chưa có bot nào.
   const bots = listBots(ctx.db).filter(usableBot);
-  const assigned = () =>
+  const assigned = async () =>
     new Set(
-      (ctx.db
-        .prepare('SELECT dm_bot_id id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments UNION SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL')
-        .all() as { id: string | null }[]).map((r) => r.id),
+      ((await ctx.db
+                .prepare('SELECT dm_bot_id id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments UNION SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL')
+                .all()) as { id: string | null }[]).map((r) => r.id),
     );
-  const usable = bots.some((b) => b.role === 'cskh') || (bots.length > 0 && bots.some((b) => assigned().has(b.id)));
+  const usable = bots.some((b) => b.role === 'cskh') || (bots.length > 0 && await seqSome(bots, async (b) => (await assigned()).has(b.id)));
   if (usable) return { missing: false, message: null };
   const r = settingRow(ctx.db, 'care.bot_status');
   try { if (r) { const st = JSON.parse(r.value) as { missing: boolean; message: string | null }; if (st.missing) return st; } } catch { /* bỏ */ }

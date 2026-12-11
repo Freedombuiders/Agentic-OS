@@ -5,11 +5,15 @@
 import { Kysely, PGliteDialect } from 'kysely';
 import { Migrator, type Migration } from 'kysely/migration';
 import { PGlite } from '@electric-sql/pglite';
-import type Database from 'better-sqlite3';
 import { SPA_PG_PARSERS } from '../modules/spa/db/pg.js';
 import * as m0001 from './migrations/0001_core.js';
 import * as m0002 from './migrations/0002_connections_bots.js';
+import * as m0003 from './migrations/0003_sqlite_compat.js';
+import * as m0004 from './migrations/0004_aios_all.js';
+import * as m0005 from './migrations/0005_brain_fts.js';
+import * as m0006 from './migrations/0006_seed_rows.js';
 import type { CoreDatabase } from './schema.js';
+import type { AiosDb } from './compat/db.js';
 
 export type CorePg = Kysely<CoreDatabase>;
 
@@ -17,6 +21,10 @@ export type CorePg = Kysely<CoreDatabase>;
 export const CORE_PG_MIGRATIONS: Record<string, Migration> = {
   '0001_core': m0001,
   '0002_connections_bots': m0002,
+  '0003_sqlite_compat': m0003,
+  '0004_aios_all': m0004,
+  '0005_brain_fts': m0005,
+  '0006_seed_rows': m0006,
 };
 
 /** Chạy migration lõi còn thiếu. Bảng migration riêng (aios_kysely_migration), không đụng migration của spa. */
@@ -37,37 +45,12 @@ export async function migrateCorePg(db: Kysely<unknown> | CorePg, schema?: strin
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const asCorePg = (db: Kysely<any>): CorePg => db as unknown as CorePg;
 
-// ---------- gắn Postgres lõi với SQLite đang mở (giai đoạn chuyển tiếp) ----------
-//
-// Nhiều hàm cũ chỉ nhận `db` (SQLite) chứ không nhận ctx. Trong lúc chuyển dần, Postgres lõi được gắn vào đúng
-// đối tượng db đó (main.ts gắn một lần), để mọi nơi tra được qua corePgOf(db) mà không phải đổi chữ ký hàng loạt.
+// ---------- Postgres lõi của một AiosDb ----------
+// Mọi bảng (lõi + phần còn lại) nằm chung một CSDL: corePgOf(db) chỉ là Kysely có kiểu của chính db đó, theo transaction
+// đang chạy (nếu có).
 
-const attached = new WeakMap<Database.Database, CorePg>();
-const testDbs = new WeakMap<Database.Database, Promise<CorePg>>();
-
-export function attachCorePg(db: Database.Database, pg: CorePg): void {
-  attached.set(db, pg);
-}
-
-const inTest = () => Boolean(process.env.VITEST);
-
-/**
- * Postgres lõi gắn với db này. Chạy test (vitest) mà chưa gắn thì tự dựng một PGlite trong bộ nhớ cho riêng db đó,
- * để hàng chục bộ test đang dùng openDb(':memory:') không phải sửa. Ngoài test mà chưa gắn → ném lỗi (không đoán).
- */
-export async function corePgOf(db: Database.Database): Promise<CorePg> {
-  const pg = attached.get(db);
-  if (pg) return pg;
-  if (!inTest()) throw new Error('Chưa mở Postgres lõi của AIOS (main.ts › openCoreRuntime).');
-  let p = testDbs.get(db);
-  if (!p) {
-    p = createPgliteCoreDb().then((x) => {
-      attached.set(db, x);
-      return x;
-    });
-    testDbs.set(db, p);
-  }
-  return p;
+export async function corePgOf(db: AiosDb): Promise<CorePg> {
+  return asCorePg(await db.k());
 }
 
 /** Postgres trong tiến trình (PGlite) đã chạy migration lõi — cho test. */

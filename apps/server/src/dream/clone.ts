@@ -85,9 +85,9 @@ export async function setCloneBot(ctx: ServerContext, botId: string | null, deps
 const PLATFORM: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin', linkedin: 'LinkedIn' };
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-function analysisSummary(ctx: ServerContext, videoId: string): string {
+async function analysisSummary(ctx: ServerContext, videoId: string): Promise<string> {
   try {
-    const a = getAnalysisQueue(ctx).get(videoId);
+    const a = await getAnalysisQueue(ctx).get(videoId);
     const r = a?.status === 'done' ? a.result : null;
     if (!a || !r) return '';
     const lines = [
@@ -106,11 +106,11 @@ function analysisSummary(ctx: ServerContext, videoId: string): string {
 }
 
 /** Lời giao việc: bài viết → viết lại bài; video → làm lại video. */
-export function buildCloneMessage(ctx: ServerContext, video: DreamVideoFull, note: string): string {
-  return video.kind === 'post' ? buildPostCloneMessage(ctx, video, note) : buildVideoCloneMessage(ctx, video, note);
+export async function buildCloneMessage(ctx: ServerContext, video: DreamVideoFull, note: string): Promise<string> {
+  return video.kind === 'post' ? await buildPostCloneMessage(ctx, video, note) : buildVideoCloneMessage(ctx, video, note);
 }
 
-function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: string): string {
+async function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: string): Promise<string> {
   const facts = [
     `- Link: ${post.url}`,
     `- Dòng đầu: ${post.title}`,
@@ -121,7 +121,7 @@ function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: s
     `- Có ảnh đính kèm: ${post.thumbnail ? `có (${post.thumbnail})` : 'không'}`,
     `- Mã nội dung trong AIOS: ${post.id}`,
   ];
-  const analysis = analysisSummary(ctx, post.id);
+  const analysis = await analysisSummary(ctx, post.id);
   const out = [
     'Việc anh Hoàng (chủ kênh) giao từ AIOS, mục Dream 100: clone BÀI VIẾT này (bài chữ/ảnh, không phải video).',
     '',

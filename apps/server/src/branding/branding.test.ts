@@ -10,16 +10,16 @@ const LOCAL = { host: '127.0.0.1:4480' };
 // Như Cloudflare Tunnel gửi: người ngoài chưa đăng nhập.
 const TUNNEL = { host: 'os.congty.vn', 'cf-ray': 'abc', 'cf-connecting-ip': '203.0.113.9', origin: PUBLIC };
 
-let db: ReturnType<typeof openDb>;
-let app: ReturnType<typeof createApp>;
-beforeEach(() => {
+let db: Awaited<ReturnType<typeof openDb>>;
+let app: Awaited<ReturnType<typeof createApp>>;
+beforeEach(async () => {
   db = openDb(':memory:');
-  app = createApp({
-    ctx: { db, dataDir: os.tmpdir(), log: () => {} },
-    auth: { env: { AIOS_PUBLIC_URL: PUBLIC }, peerAddress: () => '127.0.0.1', fetch: (async () => new Response('{}', { status: 500 })) as typeof fetch },
-  });
+  app = await createApp({
+      ctx: { db, dataDir: os.tmpdir(), log: () => {} },
+      auth: { env: { AIOS_PUBLIC_URL: PUBLIC }, peerAddress: () => '127.0.0.1', fetch: (async () => new Response('{}', { status: 500 })) as typeof fetch },
+    });
 });
-afterEach(() => db.close());
+afterEach(async () => await db.close());
 
 const put = (body: unknown, headers: Record<string, string> = LOCAL) =>
   app.request('/api/branding', { method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body) });

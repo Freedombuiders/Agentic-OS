@@ -43,7 +43,7 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
   });
   const json = (c: { req: { json(): Promise<unknown> } }) => c.req.json().catch(() => null);
   const folder = (id: string | undefined) => workspaceIdSchema.parse(id || storageFolder(ctx));
-  r.get('/', (c) => c.json({ workspace: workspace(ctx, folder(c.req.query('folderId'))), canImportTony: fs.existsSync(tonyVault()) }));
+  r.get('/', async (c) => c.json({ workspace: await workspace(ctx, folder(c.req.query('folderId'))), canImportTony: fs.existsSync(tonyVault()) }));
   r.get('/voices', async (c) => c.json(await listWorkspaceVoices(c.req.query('apiBaseUrl'), fetch, getVieneuKey(ctx))));
   // Khoá VieNeu Cloud: chỉ lưu mã hoá trong máy, không bao giờ trả lại bản rõ.
   r.put('/vieneu-key', async (c) => {
@@ -63,21 +63,21 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
   });
   r.put('/storage', async (c) => {
     const b = z.object({ folderId: workspaceIdSchema }).parse(await json(c));
-    return c.json({ workspace: chooseStorage(ctx, b.folderId) });
+    return c.json({ workspace: await chooseStorage(ctx, b.folderId) });
   });
   r.post('/brands', async (c) => {
     const b = workspaceWriteSchema.extend({ brand: marketingBrandSchema }).parse(await json(c));
-    return c.json({ workspace: saveBrand(ctx, b.folderId, b.expectHash, b.brand, true) }, 201);
+    return c.json({ workspace: await saveBrand(ctx, b.folderId, b.expectHash, b.brand, true) }, 201);
   });
   r.put('/brands/:id', async (c) => {
     const b = workspaceWriteSchema.extend({ brand: marketingBrandSchema }).parse(await json(c));
     if (b.brand.id !== c.req.param('id')) throw new BrainError('Không được đổi mã thương hiệu.');
-    return c.json({ workspace: saveBrand(ctx, b.folderId, b.expectHash, b.brand, false) });
+    return c.json({ workspace: await saveBrand(ctx, b.folderId, b.expectHash, b.brand, false) });
   });
   r.delete('/brands/:id', async (c) => {
     const b = workspaceWriteSchema.parse(await json(c));
     const id = workspaceIdSchema.parse(c.req.param('id'));
-    return c.json({ workspace: deleteBrand(ctx, b.folderId, b.expectHash, id) });
+    return c.json({ workspace: await deleteBrand(ctx, b.folderId, b.expectHash, id) });
   });
   r.post('/brands/:id/voice-sample', async (c) => {
     const b = z.object({ brand: marketingBrandSchema }).parse(await json(c));
@@ -91,36 +91,36 @@ export function marketingWorkspaceRoutes(ctx: ServerContext, deps: { runBot?: Ru
   });
   r.post('/personas', async (c) => {
     const b = workspaceWriteSchema.extend({ persona: marketingPersonaSchema }).parse(await json(c));
-    return c.json({ workspace: savePersona(ctx, b.folderId, b.expectHash, b.persona, true) }, 201);
+    return c.json({ workspace: await savePersona(ctx, b.folderId, b.expectHash, b.persona, true) }, 201);
   });
   r.put('/personas/:id', async (c) => {
     const b = workspaceWriteSchema.extend({ persona: marketingPersonaSchema }).parse(await json(c));
     if (b.persona.id !== c.req.param('id')) throw new BrainError('Không được đổi mã nhân vật.');
-    return c.json({ workspace: savePersona(ctx, b.folderId, b.expectHash, b.persona, false) });
+    return c.json({ workspace: await savePersona(ctx, b.folderId, b.expectHash, b.persona, false) });
   });
   r.post('/import-tony', async (c) => {
     const b = workspaceWriteSchema.parse(await json(c));
-    const result = importTony(ctx, b.folderId, b.expectHash);
+    const result = await importTony(ctx, b.folderId, b.expectHash);
     if (result.sourceAdded) await afterFoldersChanged(ctx);
     return c.json(result);
   });
-  r.post('/video/context', async (c) => c.json({ context: videoContext(ctx, videoSelectionSchema.parse(await json(c))) }));
-  r.post('/video/briefs', async (c) => c.json({ item: createVideoBrief(ctx, videoBriefInputSchema.parse(await json(c))) }, 201));
-  r.get('/video/briefs', (c) => c.json({ items: listVideoBriefs(ctx, folder(c.req.query('folderId')), c.req.query('brandId')) }));
-  r.get('/video/briefs/:id', (c) => c.json({ item: getVideoBrief(ctx, folder(c.req.query('folderId')), c.req.param('id')) }));
+  r.post('/video/context', async (c) => c.json({ context: await videoContext(ctx, videoSelectionSchema.parse(await json(c))) }));
+  r.post('/video/briefs', async (c) => c.json({ item: await createVideoBrief(ctx, videoBriefInputSchema.parse(await json(c))) }, 201));
+  r.get('/video/briefs', async (c) => c.json({ items: await listVideoBriefs(ctx, folder(c.req.query('folderId')), c.req.query('brandId')) }));
+  r.get('/video/briefs/:id', async (c) => c.json({ item: await getVideoBrief(ctx, folder(c.req.query('folderId')), c.req.param('id')) }));
   r.post('/video/briefs/:id/content', async (c) => {
     const b = workspaceWriteSchema.parse(await json(c));
-    const brief = getVideoBrief(ctx, b.folderId, c.req.param('id'));
+    const brief = await getVideoBrief(ctx, b.folderId, c.req.param('id'));
     if (brief.hash !== b.expectHash) throw new BrainError('Bản chuẩn bị đã thay đổi trong Brain. Mở lại bản mới trước khi đưa vào Kho nội dung.', 409);
     if (!brief.script.trim()) throw new BrainError('Bản chuẩn bị chưa có kịch bản.');
     const ref = `brain://${brief.folderId}/${brief.path}`;
-    const existing = ctx.db.prepare("SELECT id FROM mkt_content WHERE json_extract(source_json, '$.ref') = ? LIMIT 1").get(ref) as { id: string } | undefined;
-    if (existing) return c.json({ item: getContent(ctx, existing.id), created: false });
+    const existing = (await ctx.db.prepare("SELECT id FROM mkt_content WHERE json_extract(source_json, '$.ref') = ? LIMIT 1").get(ref)) as { id: string } | undefined;
+    if (existing) return c.json({ item: await getContent(ctx, existing.id), created: false });
     const input = contentCreateSchema.parse({ title: brief.title, body: brief.script,
       intent: { format: brief.input.aspect === '9:16' ? 'video-ngan' : 'video', audience: brief.context.brand.audience.slice(0, 200), cta: brief.context.brand.cta.slice(0, 300), videoLengthS: brief.input.durationS },
       source: { kind: 'other', ref, note: `Nguồn video ${brief.brandName}` }, channels: brief.input.channelId ? [brief.input.channelId] : [], assets: [ref],
     });
-    const saved = createContent(ctx, input, 'owner');
+    const saved = await createContent(ctx, input, 'owner');
     return c.json({ item: saved.item, created: true, note: saved.note }, 201);
   });
   r.get('/asset', (c) => {

@@ -9,7 +9,7 @@ export function pancakeRoutes(ctx: ServerContext): Hono {
   const r = new Hono();
   const svc = () => getPancake(ctx);
 
-  r.get('/pages', (c) => c.json({ pages: svc().list() }));
+  r.get('/pages', async (c) => c.json({ pages: await svc().list() }));
 
   r.post('/pages', async (c) => {
     const p = PancakePageCreateSchema.safeParse(await c.req.json().catch(() => ({})));
@@ -25,13 +25,13 @@ export function pancakeRoutes(ctx: ServerContext): Hono {
     return res.ok ? c.json({ ok: true }) : c.json({ error: res.error }, res.status);
   });
 
-  r.post('/pages/:id/sync', (c) => {
-    const s = svc().syncHistory(c.req.param('id'));
+  r.post('/pages/:id/sync', async (c) => {
+    const s = await svc().syncHistory(c.req.param('id'));
     if (s === 'not_found') return c.json({ error: 'Không tìm thấy page.' }, 404);
     return c.json({ ok: true, started: s === 'started' });
   });
 
-  r.delete('/pages/:id', (c) => (svc().remove(c.req.param('id')) ? c.json({ ok: true }) : c.json({ error: 'Không tìm thấy page.' }, 404)));
+  r.delete('/pages/:id', async (c) => (await svc().remove(c.req.param('id')) ? c.json({ ok: true }) : c.json({ error: 'Không tìm thấy page.' }, 404)));
 
   return r;
 }
@@ -43,10 +43,10 @@ export function pancakeRoutes(ctx: ServerContext): Hono {
 export function pancakeHookRoutes(ctx: ServerContext): Hono {
   const r = new Hono();
   // Pancake kiểm URL khi lưu cài đặt: GET hay POST rỗng đều trả 200.
-  r.get('/pancake/:secret', (c) => (getPancake(ctx).webhook(c.req.param('secret'), null) ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404)));
+  r.get('/pancake/:secret', async (c) => (await getPancake(ctx).webhook(c.req.param('secret'), null) ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404)));
   r.post('/pancake/:secret', async (c) => {
     const body = await c.req.json().catch(() => null);
-    return getPancake(ctx).webhook(c.req.param('secret'), body) ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404);
+    return await getPancake(ctx).webhook(c.req.param('secret'), body) ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404);
   });
   return r;
 }

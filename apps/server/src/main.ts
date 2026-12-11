@@ -5,7 +5,6 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { loadEnv } from './env.js';
 loadEnv();
 const { createApp } = await import('./app.js');
-const { openDb } = await import('./db.js');
 
 const { ROOT } = await import('./env.js');
 const { zaloFeature } = await import('./zalo/feature.js');
@@ -32,19 +31,21 @@ const { agentTasksFeature } = await import('./agent-tasks/feature.js');
 type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4480;
-const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
-// Postgres (SPA_DATABASE_URL) là BẮT BUỘC: dữ liệu spa + phần lõi AIOS (settings, đăng nhập). Hỏng → dừng hẳn.
-// SQLite (data/aios.db) còn giữ các module chưa chuyển (giai đoạn sau của việc bỏ SQLite).
+// Postgres (SPA_DATABASE_URL) là CSDL DUY NHẤT của AIOS: spa và mọi module khác dùng chung một pool. Hỏng → dừng hẳn.
+// SQLite (data/aios.db) chỉ còn được mở CHỈ ĐỌC lúc khởi động để chép dữ liệu cũ sang (pg/runtime.ts).
 const { readSpaDbConfig } = await import('./modules/spa/db/config.js');
-const spaRuntime = await (await import('./modules/spa/db/runtime.js')).openSpaRuntime(readSpaDbConfig(), ctx.log);
+const spaRuntime = await (await import('./modules/spa/db/runtime.js')).openSpaRuntime(readSpaDbConfig(), (m) => console.log(m));
 if (!spaRuntime) throw new Error('Không mở được Postgres (SPA_DATABASE_URL).');
+const { AiosDb } = await import('./db.js');
+const ctx: Ctx = { db: new AiosDb(spaRuntime.pg), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
 ctx.spa = spaRuntime.stores;
 ctx.spaLogin = spaRuntime.login;
-const { asCorePg } = await import('./pg/core.js');
-const coreRuntime = await (await import('./pg/runtime.js')).openCoreRuntime(ctx.db, asCorePg(spaRuntime.pg), ctx.log);
-const app = createApp({ ctx });
+const coreRuntime = await (await import('./pg/runtime.js')).openCoreRuntime(ctx.db, ctx.log);
+// Lỗi bất đồng bộ không ai bắt (gọi CSDL trong việc chạy nền): ghi log thay vì làm sập server.
+process.on('unhandledRejection', (e) => console.error('[aios] lỗi chưa được xử lý:', e));
+const app = await createApp({ ctx });
 // AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
-(await import('./thumbnails/service.js')).recoverThumbnails(ctx);
+await (await import('./thumbnails/service.js')).recoverThumbnails(ctx);
 
 // Bản build: server phục vụ luôn giao diện apps/web/dist, nên chỉ cần một lệnh `npm start` và một cổng.
 const webDist = path.resolve(import.meta.dirname, '../../web/dist');
@@ -81,7 +82,6 @@ const shutdown = async () => {
   for (const f of features.reverse()) await Promise.resolve(f.stop()).catch(() => {});
   await coreRuntime.flush().catch(() => {}); // lệnh ghi settings còn xếp hàng
   await spaRuntime.close().catch(() => {});
-  ctx.db.close();
   process.exit(0);
 };
 process.on('SIGINT', () => void shutdown());

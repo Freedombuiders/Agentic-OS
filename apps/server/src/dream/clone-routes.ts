@@ -30,13 +30,13 @@ export function cloneRoutes(ctx: ServerContext, deps: CloneDeps = {}): Hono {
   r.post('/videos/:id/clone', async (c) => {
     const body = dreamCloneRequestSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!body.success) throw new DreamError('Yêu cầu thêm quá dài (tối đa 2000 ký tự).');
-    const video = getDreamService(ctx).getVideo(decodeURIComponent(c.req.param('id')));
+    const video = await getDreamService(ctx).getVideo(decodeURIComponent(c.req.param('id')));
     if (!video) throw new DreamError('Không thấy nội dung này.', 404);
     const task = await dispatchClone(ctx, video, body.data.note, { fetch: deps.fetch });
     return c.json({ task }, 201);
   });
 
-  r.get('/clone-tasks', (c) => c.json({ tasks: listLatestAgentTasks(ctx, 'dream-clone') }));
+  r.get('/clone-tasks', async (c) => c.json({ tasks: await listLatestAgentTasks(ctx, 'dream-clone') }));
 
   return r;
 }

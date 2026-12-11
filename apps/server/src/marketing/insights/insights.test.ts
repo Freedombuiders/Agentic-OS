@@ -16,18 +16,18 @@ const NOW = new Date('2026-12-01T12:00:00Z');
 const PAGE = '111';
 const CH = `facebook:${PAGE}`;
 
-function mkCtx(): ServerContext {
+async function mkCtx(): Promise<ServerContext> {
   const db = openDb(':memory:');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ins-'));
-  db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled) VALUES (?, 'facebook', 'Trang A', ?, 1)").run(CH, PAGE);
-  db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled) VALUES ('facebook:999', 'facebook', 'Trang B', '999', 1)").run();
+  await db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled) VALUES (?, 'facebook', 'Trang A', ?, 1)").run(CH, PAGE);
+  await db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled) VALUES ('facebook:999', 'facebook', 'Trang B', '999', 1)").run();
   return { db, dataDir, log: () => {} };
 }
-function post(ctx: ServerContext, id: string, o: { ext?: string | null; permalink?: string | null; at: string; source?: string }) {
-  ctx.db.prepare(
-    `INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, text, permalink, published_at, external_post_id, sort_at)
+async function post(ctx: ServerContext, id: string, o: { ext?: string | null; permalink?: string | null; at: string; source?: string }) {
+  await ctx.db.prepare(
+        `INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, text, permalink, published_at, external_post_id, sort_at)
      VALUES (?, ?, 'Trang A', 'facebook', ?, 'published', '', ?, ?, ?, ?)`,
-  ).run(`${CH}#${id}`, CH, o.source ?? 'scheduler', o.permalink ?? null, o.at, o.ext ?? null, o.at);
+      ).run(`${CH}#${id}`, CH, o.source ?? 'scheduler', o.permalink ?? null, o.at, o.ext ?? null, o.at);
 }
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 
@@ -56,43 +56,43 @@ const imgFetch = (async () => new Response(new Uint8Array([1, 2, 3]), { headers:
 
 describe('insights sync', () => {
   it('khớp reel với dòng lịch đăng, tải ảnh, chụp số đo, không lưu token', async () => {
-    const ctx = mkCtx();
-    post(ctx, 's1', { ext: '555', permalink: 'https://www.facebook.com/reel/555/', at: hoursAgo(0.5) });
-    post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
+    const ctx = await mkCtx();
+    await post(ctx, 's1', { ext: '555', permalink: 'https://www.facebook.com/reel/555/', at: hoursAgo(0.5) });
+    await post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
     const f = fake(base());
     const sum = await runInsightsSync(ctx, { client: f.client, now: () => NOW, accountUserId: async () => 'u1', fetch: imgFetch, force: true });
     expect(sum!.pagesMapped).toBe(1);
     expect(sum!.postsMatched).toBe(2);
     expect(sum!.unreachable).toEqual(['Trang B']);
     expect(sum!.thumbsDownloaded).toBe(2);
-    const m = mediaFor(ctx, [`${CH}#s1`, `${CH}#p1`]);
+    const m = await mediaFor(ctx, [`${CH}#s1`, `${CH}#p1`]);
     expect(m.get(`${CH}#s1`)).toEqual({ isVertical: true, lengthS: 61.2 });
     expect(m.get(`${CH}#p1`)?.isVertical).toBe(false);
-    const th = ctx.db.prepare('SELECT thumbnail_url FROM mkt_posts WHERE id = ?').get(`${CH}#s1`) as { thumbnail_url: string };
+    const th = (await ctx.db.prepare('SELECT thumbnail_url FROM mkt_posts WHERE id = ?').get(`${CH}#s1`)) as { thumbnail_url: string };
     expect(th.thumbnail_url).toMatch(/^\/api\/marketing\/insights\/thumbs\/[a-f0-9]{40}\.jpg$/);
     expect(fs.existsSync(path.join(thumbsDir(ctx), th.thumbnail_url.split('/').pop()!))).toBe(true);
-    const mt = metricsFor(ctx, [`${CH}#p1`]).get(`${CH}#p1`)!;
+    const mt = (await metricsFor(ctx, [`${CH}#p1`])).get(`${CH}#p1`)!;
     expect(mt).toMatchObject({ views: 41, reach: 32, reactions: 7, comments: 2, shares: null, outlier: null, grade: null });
-    const dump = JSON.stringify(ctx.db.prepare('SELECT * FROM mkt_post_metrics').all()) + JSON.stringify(ctx.db.prepare('SELECT * FROM mkt_post_media').all());
+    const dump = JSON.stringify(await ctx.db.prepare('SELECT * FROM mkt_post_metrics').all()) + JSON.stringify(await ctx.db.prepare('SELECT * FROM mkt_post_media').all());
     expect(dump).not.toContain('SECRET_TOKEN_XYZ');
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM mkt_channel_daily').get()).toEqual({ n: 1 });
+    expect(await ctx.db.prepare('SELECT COUNT(*) n FROM mkt_channel_daily').get()).toEqual({ n: 1 });
   });
 
   it('chỉ chụp khi tới mốc', async () => {
-    const ctx = mkCtx();
-    post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
+    const ctx = await mkCtx();
+    await post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
     const run = (now: Date) => runInsightsSync(ctx, { client: fake(base()).client, now: () => now, accountUserId: async () => 'u', fetch: imgFetch });
     await run(NOW);
     await run(new Date(NOW.getTime() + 3_600_000)); // vẫn mốc 24h
-    expect(ctx.db.prepare('SELECT COUNT(*) n FROM mkt_post_metrics').get()).toEqual({ n: 1 });
+    expect(await ctx.db.prepare('SELECT COUNT(*) n FROM mkt_post_metrics').get()).toEqual({ n: 1 });
     await run(new Date(NOW.getTime() + 45 * 3_600_000)); // qua 72h
-    const rows = ctx.db.prepare('SELECT milestone FROM mkt_post_metrics ORDER BY captured_at').all();
+    const rows = await ctx.db.prepare('SELECT milestone FROM mkt_post_metrics ORDER BY captured_at').all();
     expect(rows).toEqual([{ milestone: '24h' }, { milestone: '3d' }]);
   });
 
   it('bỏ qua nhóm metric lỗi nhưng vẫn lấy nhóm còn lại', async () => {
-    const ctx = mkCtx();
-    post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
+    const ctx = await mkCtx();
+    await post(ctx, 'p1', { ext: `${PAGE}_900`, at: hoursAgo(30), source: 'page' });
     const f = fake(base({
       FACEBOOK_GET_POST_INSIGHTS: (a: any) => {
         if (String(a.metrics).includes('post_total_media_view_unique')) throw new ComposioError('(#100) The value must be a valid insights metric', 'tool');
@@ -101,13 +101,13 @@ describe('insights sync', () => {
     }));
     const sum = await runInsightsSync(ctx, { client: f.client, now: () => NOW, accountUserId: async () => 'u', fetch: imgFetch });
     expect(sum!.errors).toBe(0);
-    const m = metricsFor(ctx, [`${CH}#p1`]).get(`${CH}#p1`)!;
+    const m = (await metricsFor(ctx, [`${CH}#p1`])).get(`${CH}#p1`)!;
     expect(m.views).toBe(50);
     expect(m.reach).toBeNull();
   });
 
   it('lỗi auth dừng cả lượt với thông báo tiếng Việt', async () => {
-    const ctx = mkCtx();
+    const ctx = await mkCtx();
     const f = fake(base({ FACEBOOK_LIST_MANAGED_PAGES: () => { throw new ComposioError('x', 'auth'); } }));
     const sum = await runInsightsSync(ctx, { client: f.client, now: () => NOW, accountUserId: async () => 'u', fetch: imgFetch });
     expect(sum!.stoppedReason).toMatch(/Facebook/);
@@ -116,31 +116,31 @@ describe('insights sync', () => {
 });
 
 describe('outlier / grade', () => {
-  function seed(ctx: ServerContext, n: number, views: number, vertical = 0) {
+  async function seed(ctx: ServerContext, n: number, views: number, vertical = 0) {
     for (let i = 0; i < n; i++) {
       const id = `${CH}#c${vertical}-${i}`;
-      post(ctx, `c${vertical}-${i}`, { at: hoursAgo(1000 + i * 10) });
-      ctx.db.prepare('INSERT INTO mkt_post_media (post_id, is_vertical) VALUES (?, ?)').run(id, vertical);
-      ctx.db.prepare('INSERT INTO mkt_post_metrics (post_id, captured_at, age_hours, views) VALUES (?, ?, 100, ?)').run(id, NOW.toISOString(), views);
+      await post(ctx, `c${vertical}-${i}`, { at: hoursAgo(1000 + i * 10) });
+      await ctx.db.prepare('INSERT INTO mkt_post_media (post_id, is_vertical) VALUES (?, ?)').run(id, vertical);
+      await ctx.db.prepare('INSERT INTO mkt_post_metrics (post_id, captured_at, age_hours, views) VALUES (?, ?, 100, ?)').run(id, NOW.toISOString(), views);
     }
   }
-  function target(ctx: ServerContext, views: number) {
-    post(ctx, 't', { at: hoursAgo(5) });
-    ctx.db.prepare('INSERT INTO mkt_post_media (post_id, is_vertical) VALUES (?, 0)').run(`${CH}#t`);
-    ctx.db.prepare('INSERT INTO mkt_post_metrics (post_id, captured_at, age_hours, views) VALUES (?, ?, 5, ?)').run(`${CH}#t`, NOW.toISOString(), views);
-    return metricsFor(ctx, [`${CH}#t`]).get(`${CH}#t`)!;
+  async function target(ctx: ServerContext, views: number) {
+    await post(ctx, 't', { at: hoursAgo(5) });
+    await ctx.db.prepare('INSERT INTO mkt_post_media (post_id, is_vertical) VALUES (?, 0)').run(`${CH}#t`);
+    await ctx.db.prepare('INSERT INTO mkt_post_metrics (post_id, captured_at, age_hours, views) VALUES (?, ?, 5, ?)').run(`${CH}#t`, NOW.toISOString(), views);
+    return (await metricsFor(ctx, [`${CH}#t`])).get(`${CH}#t`)!;
   }
-  it('A khi ≥ 3× trung vị, loại chính bài và khác định dạng', () => {
-    const ctx = mkCtx();
-    seed(ctx, 6, 100); seed(ctx, 6, 5000, 1);
-    const m = target(ctx, 300);
+  it('A khi ≥ 3× trung vị, loại chính bài và khác định dạng', async () => {
+    const ctx = await mkCtx();
+    await seed(ctx, 6, 100); await seed(ctx, 6, 5000, 1);
+    const m = await target(ctx, 300);
     expect(m.outlier).toBeCloseTo(3);
     expect(m.grade).toBe('A');
   });
-  it('null khi dưới 5 mẫu cùng loại', () => {
-    const ctx = mkCtx();
-    seed(ctx, 4, 100); seed(ctx, 9, 100, 1);
-    const m = target(ctx, 300);
+  it('null khi dưới 5 mẫu cùng loại', async () => {
+    const ctx = await mkCtx();
+    await seed(ctx, 4, 100); await seed(ctx, 9, 100, 1);
+    const m = await target(ctx, 300);
     expect(m.outlier).toBeNull();
     expect(m.grade).toBeNull();
   });
@@ -154,7 +154,7 @@ describe('outlier / grade', () => {
 
 describe('route thumbs', () => {
   it('từ chối tên tệp không hợp lệ / path traversal', async () => {
-    const ctx = mkCtx();
+    const ctx = await mkCtx();
     const app = new Hono().route('/i', insightsRoutes(ctx));
     for (const bad of ['..%2F..%2Fetc%2Fpasswd', 'abc.jpg', '../x.jpg', `${'a'.repeat(40)}.png`]) {
       expect((await app.request(`/i/thumbs/${bad}`)).status).toBe(404);

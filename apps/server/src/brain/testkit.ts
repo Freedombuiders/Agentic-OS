@@ -13,7 +13,7 @@ export interface Kit {
   /** thư mục kiến thức "chinh" */
   dir: string;
   write(rel: string, content: string): void;
-  cleanup(): void;
+  cleanup(): Promise<void>;
 }
 
 export function makeKit(): Kit {
@@ -33,8 +33,8 @@ export function makeKit(): Kit {
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       fs.writeFileSync(abs, content);
     },
-    cleanup() {
-      ctx.db.close();
+    async cleanup() {
+      await ctx.db.close();
       fs.rmSync(base, { recursive: true, force: true });
     },
   };
@@ -44,11 +44,11 @@ export function addBot(ctx: ServerContext, id: string, name = id): void {
   addBotRow(ctx.db, { id: id, name: name, role: 'cskh', bot_id: `b-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: null, key_last4: null, max_runs_day: 50, paused: 0 });
 }
 
-export async function until(fn: () => boolean, ms = 8000): Promise<boolean> {
+export async function until(fn: () => boolean | Promise<boolean>, ms = 8000): Promise<boolean> {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
-    if (fn()) return true;
+    if (await fn()) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
-  return fn();
+  return await fn();
 }

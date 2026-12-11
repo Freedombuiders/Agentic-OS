@@ -64,8 +64,8 @@ export function savePersona(ctx: ServerContext, p: DreamPersona): DreamPersona {
 
 // ---------- phân tích (chỉ đọc) ----------
 
-export function readAnalysis(ctx: ServerContext, videoId: string): { result: DreamAnalysisResult | null; transcript: string | null; status: string } | null {
-  const r = ctx.db.prepare('SELECT status, result_json, transcript FROM dream_analyses WHERE video_id=?').get(videoId) as
+export async function readAnalysis(ctx: ServerContext, videoId: string): Promise<{ result: DreamAnalysisResult | null; transcript: string | null; status: string } | null> {
+  const r = (await ctx.db.prepare('SELECT status, result_json, transcript FROM dream_analyses WHERE video_id=?').get(videoId)) as
     | { status: string; result_json: string | null; transcript: string | null } | undefined;
   if (!r) return null;
   let result: DreamAnalysisResult | null = null;
@@ -108,88 +108,88 @@ function toIdea(r: IdeaRow): DreamIdea {
   };
 }
 
-export function getIdea(ctx: ServerContext, id: number): DreamIdea | null {
-  const r = ctx.db.prepare(`${IDEA_SELECT} WHERE i.id=?`).get(id) as IdeaRow | undefined;
+export async function getIdea(ctx: ServerContext, id: number): Promise<DreamIdea | null> {
+  const r = (await ctx.db.prepare(`${IDEA_SELECT} WHERE i.id=?`).get(id)) as IdeaRow | undefined;
   return r ? toIdea(r) : null;
 }
-export function getIdeaByVideo(ctx: ServerContext, videoId: string): DreamIdea | null {
-  const r = ctx.db.prepare(`${IDEA_SELECT} WHERE i.video_id=?`).get(videoId) as IdeaRow | undefined;
+export async function getIdeaByVideo(ctx: ServerContext, videoId: string): Promise<DreamIdea | null> {
+  const r = (await ctx.db.prepare(`${IDEA_SELECT} WHERE i.video_id=?`).get(videoId)) as IdeaRow | undefined;
   return r ? toIdea(r) : null;
 }
 
-export function listIdeas(ctx: ServerContext, status: DreamIdeaStatus, sort: 'ratio' | 'views' | 'newest'): { ideas: DreamIdea[]; counts: Record<DreamIdeaStatus, number> } {
+export async function listIdeas(ctx: ServerContext, status: DreamIdeaStatus, sort: 'ratio' | 'views' | 'newest'): Promise<{ ideas: DreamIdea[]; counts: Record<DreamIdeaStatus, number> }> {
   const order = sort === 'views' ? 'v.views DESC' : sort === 'newest' ? 'i.created_at DESC' : 'v.ratio DESC';
-  const rows = ctx.db.prepare(`${IDEA_SELECT} WHERE i.status=? ORDER BY (${order.split(' ')[0]} IS NULL), ${order}, i.id DESC`).all(status) as IdeaRow[];
+  const rows = (await ctx.db.prepare(`${IDEA_SELECT} WHERE i.status=? ORDER BY (${order.split(' ')[0]} IS NULL), ${order}, i.id DESC`).all(status)) as IdeaRow[];
   const counts: Record<DreamIdeaStatus, number> = { inbox: 0, shortlist: 0, discarded: 0 };
-  for (const r of ctx.db.prepare('SELECT status, COUNT(*) n FROM dream_ideas GROUP BY status').all() as { status: DreamIdeaStatus | 'assigned'; n: number }[]) if (r.status !== 'assigned') counts[r.status] = r.n;
+  for (const r of (await ctx.db.prepare('SELECT status, COUNT(*) n FROM dream_ideas GROUP BY status').all()) as { status: DreamIdeaStatus | 'assigned'; n: number }[]) if (r.status !== 'assigned') counts[r.status] = r.n;
   return { ideas: rows.map(toIdea), counts };
 }
 
-function insertIdea(ctx: ServerContext, videoId: string | null, title: string, summary: string, angles: string[], source: 'manual' | 'auto'): number {
+async function insertIdea(ctx: ServerContext, videoId: string | null, title: string, summary: string, angles: string[], source: 'manual' | 'auto'): Promise<number> {
   const now = Date.now();
-  return Number(ctx.db.prepare('INSERT INTO dream_ideas (video_id,title,summary,angles_json,status,source,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
-    .run(videoId, title, summary, JSON.stringify(angles), 'inbox', source, now, now).lastInsertRowid);
+  return Number((await ctx.db.prepare('INSERT INTO dream_ideas (video_id,title,summary,angles_json,status,source,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
+          .run(videoId, title, summary, JSON.stringify(angles), 'inbox', source, now, now)).lastInsertRowid);
 }
 
 /** Tạo ý tưởng (hộp thư) từ phân tích đã xong. Đã có thì chỉ bù phần còn trống. */
-export function createIdeaFromAnalysis(ctx: ServerContext, videoId: string, trigger: 'manual' | 'auto'): DreamIdea | null {
-  const a = readAnalysis(ctx, videoId);
+export async function createIdeaFromAnalysis(ctx: ServerContext, videoId: string, trigger: 'manual' | 'auto'): Promise<DreamIdea | null> {
+  const a = await readAnalysis(ctx, videoId);
   if (!a?.result) return null;
   const res = a.result;
-  const existing = getIdeaByVideo(ctx, videoId);
+  const existing = await getIdeaByVideo(ctx, videoId);
   if (existing) {
     const needSummary = !existing.summary.trim();
     const needAngles = existing.angles.length === 0;
     if (needSummary || needAngles) {
-      ctx.db.prepare('UPDATE dream_ideas SET summary=?, angles_json=?, updated_at=? WHERE id=?')
-        .run(needSummary ? res.summary : existing.summary, JSON.stringify(needAngles ? res.angles : existing.angles), Date.now(), existing.id);
-      return getIdea(ctx, existing.id);
+      await ctx.db.prepare('UPDATE dream_ideas SET summary=?, angles_json=?, updated_at=? WHERE id=?')
+                .run(needSummary ? res.summary : existing.summary, JSON.stringify(needAngles ? res.angles : existing.angles), Date.now(), existing.id);
+      return await getIdea(ctx, existing.id);
     }
     return existing;
   }
-  const v = ctx.db.prepare('SELECT title FROM dream_videos WHERE id=?').get(videoId) as { title: string } | undefined;
+  const v = (await ctx.db.prepare('SELECT title FROM dream_videos WHERE id=?').get(videoId)) as { title: string } | undefined;
   if (!v) return null;
   const title = res.ideaTitle.trim() || v.title;
-  return getIdea(ctx, insertIdea(ctx, videoId, title.slice(0, 160), res.summary, res.angles, trigger));
+  return await getIdea(ctx, await insertIdea(ctx, videoId, title.slice(0, 160), res.summary, res.angles, trigger));
 }
 
 /** Ý tưởng từ tiêu đề video khi chưa phân tích. */
-export function createIdeaFromVideoTitle(ctx: ServerContext, videoId: string, summary = ''): DreamIdea {
-  const existing = getIdeaByVideo(ctx, videoId);
+export async function createIdeaFromVideoTitle(ctx: ServerContext, videoId: string, summary = ''): Promise<DreamIdea> {
+  const existing = await getIdeaByVideo(ctx, videoId);
   if (existing) return existing;
-  const v = ctx.db.prepare('SELECT title FROM dream_videos WHERE id=?').get(videoId) as { title: string } | undefined;
+  const v = (await ctx.db.prepare('SELECT title FROM dream_videos WHERE id=?').get(videoId)) as { title: string } | undefined;
   if (!v) throw new DreamError('Không tìm thấy video này.', 404);
-  return getIdea(ctx, insertIdea(ctx, videoId, v.title.slice(0, 160), summary, [], 'manual'))!;
+  return (await getIdea(ctx, await insertIdea(ctx, videoId, v.title.slice(0, 160), summary, [], 'manual')))!;
 }
 
-export function createManualIdea(ctx: ServerContext, title: string, summary: string): DreamIdea {
+export async function createManualIdea(ctx: ServerContext, title: string, summary: string): Promise<DreamIdea> {
   if (!title.trim()) throw new DreamError('Nhập tên ý tưởng hoặc chọn một video.');
-  return getIdea(ctx, insertIdea(ctx, null, title.trim().slice(0, 160), summary, [], 'manual'))!;
+  return (await getIdea(ctx, await insertIdea(ctx, null, title.trim().slice(0, 160), summary, [], 'manual')))!;
 }
 
-export function patchIdea(ctx: ServerContext, id: number, p: { status?: DreamIdeaStatus; notes?: string; title?: string }): DreamIdea {
-  if (!getIdea(ctx, id)) throw new DreamError('Không tìm thấy ý tưởng.', 404);
+export async function patchIdea(ctx: ServerContext, id: number, p: { status?: DreamIdeaStatus; notes?: string; title?: string }): Promise<DreamIdea> {
+  if (!await getIdea(ctx, id)) throw new DreamError('Không tìm thấy ý tưởng.', 404);
   const sets: string[] = [];
   const args: unknown[] = [];
   if (p.status !== undefined) { sets.push('status=?'); args.push(p.status); }
   if (p.notes !== undefined) { sets.push('notes=?'); args.push(p.notes); }
   if (p.title !== undefined) { sets.push('title=?'); args.push(p.title); }
-  if (sets.length) ctx.db.prepare(`UPDATE dream_ideas SET ${sets.join(',')}, updated_at=? WHERE id=?`).run(...args, Date.now(), id);
-  return getIdea(ctx, id)!;
+  if (sets.length) await ctx.db.prepare(`UPDATE dream_ideas SET ${sets.join(',')}, updated_at=? WHERE id=?`).run(...args, Date.now(), id);
+  return (await getIdea(ctx, id))!;
 }
-export function deleteIdea(ctx: ServerContext, id: number): void {
-  if (!ctx.db.prepare('DELETE FROM dream_ideas WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy ý tưởng.', 404);
+export async function deleteIdea(ctx: ServerContext, id: number): Promise<void> {
+  if (!(await ctx.db.prepare('DELETE FROM dream_ideas WHERE id=?').run(id)).changes) throw new DreamError('Không tìm thấy ý tưởng.', 404);
 }
-export function discardInbox(ctx: ServerContext): number {
-  return ctx.db.prepare("UPDATE dream_ideas SET status='discarded', updated_at=? WHERE status='inbox'").run(Date.now()).changes;
+export async function discardInbox(ctx: ServerContext): Promise<number> {
+  return (await ctx.db.prepare("UPDATE dream_ideas SET status='discarded', updated_at=? WHERE status='inbox'").run(Date.now())).changes;
 }
 
 const anglesSchema = z.object({ angles: z.array(z.string().trim().min(1).max(300)).min(1).max(8) });
 
 export async function regenerateAngles(ctx: ServerContext, id: number, deps: LibraryDeps): Promise<DreamIdea> {
-  const idea = getIdea(ctx, id);
+  const idea = await getIdea(ctx, id);
   if (!idea) throw new DreamError('Không tìm thấy ý tưởng.', 404);
-  const a = idea.videoId ? readAnalysis(ctx, idea.videoId)?.result ?? null : null;
+  const a = idea.videoId ? (await readAnalysis(ctx, idea.videoId))?.result ?? null : null;
   const system = `Bạn là biên tập nội dung video ngắn. Đề xuất 3 đến 5 góc khai thác KHÁC NHAU để làm lại ý tưởng. ${UNTRUSTED_NOTE}
 Chỉ trả JSON đúng dạng {"angles":["...","..."]}, mỗi góc một câu ngắn bằng tiếng Việt, không giải thích thêm.`;
   const prompt = [
@@ -199,8 +199,8 @@ Chỉ trả JSON đúng dạng {"angles":["...","..."]}, mỗi góc một câu n
     idea.angles.length ? `Góc đã có (đừng lặp lại): ${untrusted(idea.angles.join(' | '), 2000)}` : '',
   ].filter(Boolean).join('\n');
   const out = await askBotJson(ctx, deps, system, prompt, anglesSchema);
-  ctx.db.prepare('UPDATE dream_ideas SET angles_json=?, updated_at=? WHERE id=?').run(JSON.stringify(out.angles.slice(0, 5)), Date.now(), id);
-  return getIdea(ctx, id)!;
+  await ctx.db.prepare('UPDATE dream_ideas SET angles_json=?, updated_at=? WHERE id=?').run(JSON.stringify(out.angles.slice(0, 5)), Date.now(), id);
+  return (await getIdea(ctx, id))!;
 }
 
 // ---------- kho hook ----------
@@ -218,44 +218,44 @@ const toHook = (r: HookRow): DreamHook => ({
 /** Bỏ dấu + chữ thường để tìm kiếm. */
 export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
-export function listHooks(ctx: ServerContext, q = ''): DreamHook[] {
-  const rows = ctx.db.prepare(`${HOOK_SELECT} ORDER BY h.created_at DESC, h.id DESC`).all() as HookRow[];
+export async function listHooks(ctx: ServerContext, q = ''): Promise<DreamHook[]> {
+  const rows = (await ctx.db.prepare(`${HOOK_SELECT} ORDER BY h.created_at DESC, h.id DESC`).all()) as HookRow[];
   const needle = fold(q.trim());
   const keep = needle ? rows.filter((r) => fold(`${r.category} ${r.formula} ${r.example} ${r.source_handle ?? ''}`).includes(needle)) : rows;
   return keep.map(toHook);
 }
-export function getHook(ctx: ServerContext, id: number): DreamHook | null {
-  const r = ctx.db.prepare(`${HOOK_SELECT} WHERE h.id=?`).get(id) as HookRow | undefined;
+export async function getHook(ctx: ServerContext, id: number): Promise<DreamHook | null> {
+  const r = (await ctx.db.prepare(`${HOOK_SELECT} WHERE h.id=?`).get(id)) as HookRow | undefined;
   return r ? toHook(r) : null;
 }
-function videoSource(ctx: ServerContext, videoId: string): { handle: string; views: number | null } {
-  const v = ctx.db.prepare('SELECT v.views, c.name FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id WHERE v.id=?').get(videoId) as { views: number | null; name: string } | undefined;
+async function videoSource(ctx: ServerContext, videoId: string): Promise<{ handle: string; views: number | null }> {
+  const v = (await ctx.db.prepare('SELECT v.views, c.name FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id WHERE v.id=?').get(videoId)) as { views: number | null; name: string } | undefined;
   if (!v) throw new DreamError('Không tìm thấy video này.', 404);
   return { handle: v.name, views: v.views };
 }
-export function saveHook(ctx: ServerContext, h: { videoId?: string; category: string; formula: string; example: string }): DreamHook {
+export async function saveHook(ctx: ServerContext, h: { videoId?: string; category: string; formula: string; example: string }): Promise<DreamHook> {
   let handle: string | null = null;
   let views: number | null = null;
   if (h.videoId) {
-    const s = videoSource(ctx, h.videoId);
+    const s = await videoSource(ctx, h.videoId);
     handle = s.handle;
     views = s.views;
-    const dup = ctx.db.prepare('SELECT id FROM dream_hooks WHERE video_id=? AND formula=?').get(h.videoId, h.formula) as { id: number } | undefined;
-    if (dup) return getHook(ctx, dup.id)!;
+    const dup = (await ctx.db.prepare('SELECT id FROM dream_hooks WHERE video_id=? AND formula=?').get(h.videoId, h.formula)) as { id: number } | undefined;
+    if (dup) return (await getHook(ctx, dup.id))!;
   }
-  const id = Number(ctx.db.prepare('INSERT INTO dream_hooks (video_id,category,formula,example,source_handle,source_views,created_at) VALUES (?,?,?,?,?,?,?)')
-    .run(h.videoId ?? null, h.category, h.formula, h.example, handle, views, Date.now()).lastInsertRowid);
-  return getHook(ctx, id)!;
+  const id = Number((await ctx.db.prepare('INSERT INTO dream_hooks (video_id,category,formula,example,source_handle,source_views,created_at) VALUES (?,?,?,?,?,?,?)')
+          .run(h.videoId ?? null, h.category, h.formula, h.example, handle, views, Date.now())).lastInsertRowid);
+  return (await getHook(ctx, id))!;
 }
-export function saveHookFromVideo(ctx: ServerContext, videoId: string): DreamHook {
-  const a = readAnalysis(ctx, videoId);
+export async function saveHookFromVideo(ctx: ServerContext, videoId: string): Promise<DreamHook> {
+  const a = await readAnalysis(ctx, videoId);
   if (!a?.result) throw new DreamError('Video này chưa được phân tích xong. Bấm "Phân tích" trước khi lưu hook.');
   const { category, formula, spoken, text } = a.result.hook;
   if (!formula.trim()) throw new DreamError('Phân tích không tìm ra công thức hook cho video này.');
-  return saveHook(ctx, { videoId, category: category.trim() || 'Khác', formula: formula.trim(), example: (spoken.trim() || text.trim()) });
+  return await saveHook(ctx, { videoId, category: category.trim() || 'Khác', formula: formula.trim(), example: (spoken.trim() || text.trim()) });
 }
-export function deleteHook(ctx: ServerContext, id: number): void {
-  if (!ctx.db.prepare('DELETE FROM dream_hooks WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy hook.', 404);
+export async function deleteHook(ctx: ServerContext, id: number): Promise<void> {
+  if (!(await ctx.db.prepare('DELETE FROM dream_hooks WHERE id=?').run(id)).changes) throw new DreamError('Không tìm thấy hook.', 404);
 }
 
 // ---------- quy tắc tự động ----------
@@ -284,56 +284,56 @@ const toRule = (ctx: ServerContext, r: RuleRow, now: number): DreamRule => ({
   maxAgeDays: r.max_age_days, dailyLimit: r.daily_limit, active: r.active === 1, usedToday: readUsed(ctx, r.id, localDay(now)).length, createdAt: iso(r.created_at)!,
 });
 
-export function listRules(ctx: ServerContext, now: () => number = Date.now): DreamRule[] {
-  return (ctx.db.prepare('SELECT * FROM dream_rules ORDER BY id').all() as RuleRow[]).map((r) => toRule(ctx, r, now()));
+export async function listRules(ctx: ServerContext, now: () => number = Date.now): Promise<DreamRule[]> {
+  return ((await ctx.db.prepare('SELECT * FROM dream_rules ORDER BY id').all()) as RuleRow[]).map((r) => toRule(ctx, r, now()));
 }
-export function getRule(ctx: ServerContext, id: number, now: () => number = Date.now): DreamRule | null {
-  const r = ctx.db.prepare('SELECT * FROM dream_rules WHERE id=?').get(id) as RuleRow | undefined;
+export async function getRule(ctx: ServerContext, id: number, now: () => number = Date.now): Promise<DreamRule | null> {
+  const r = (await ctx.db.prepare('SELECT * FROM dream_rules WHERE id=?').get(id)) as RuleRow | undefined;
   return r ? toRule(ctx, r, now()) : null;
 }
-function checkChannel(ctx: ServerContext, channelId: string | null) {
-  if (channelId && !ctx.db.prepare('SELECT 1 FROM dream_channels WHERE id=?').get(channelId)) throw new DreamError('Kênh đã chọn không còn trong danh sách.');
+async function checkChannel(ctx: ServerContext, channelId: string | null) {
+  if (channelId && !await ctx.db.prepare('SELECT 1 FROM dream_channels WHERE id=?').get(channelId)) throw new DreamError('Kênh đã chọn không còn trong danh sách.');
 }
-export function createRule(ctx: ServerContext, i: DreamRuleInput): DreamRule {
-  checkChannel(ctx, i.channelId);
-  const id = Number(ctx.db.prepare('INSERT INTO dream_rules (name,channel_id,min_ratio,min_views,min_engagement,max_age_days,daily_limit,active,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(i.name, i.channelId, i.minRatio, i.minViews, i.minEngagement, i.maxAgeDays, i.dailyLimit, i.active ? 1 : 0, Date.now()).lastInsertRowid);
-  return getRule(ctx, id)!;
+export async function createRule(ctx: ServerContext, i: DreamRuleInput): Promise<DreamRule> {
+  await checkChannel(ctx, i.channelId);
+  const id = Number((await ctx.db.prepare('INSERT INTO dream_rules (name,channel_id,min_ratio,min_views,min_engagement,max_age_days,daily_limit,active,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+          .run(i.name, i.channelId, i.minRatio, i.minViews, i.minEngagement, i.maxAgeDays, i.dailyLimit, i.active ? 1 : 0, Date.now())).lastInsertRowid);
+  return (await getRule(ctx, id))!;
 }
-export function updateRule(ctx: ServerContext, id: number, i: DreamRuleInput): DreamRule {
-  checkChannel(ctx, i.channelId);
-  const n = ctx.db.prepare('UPDATE dream_rules SET name=?, channel_id=?, min_ratio=?, min_views=?, min_engagement=?, max_age_days=?, daily_limit=?, active=? WHERE id=?')
-    .run(i.name, i.channelId, i.minRatio, i.minViews, i.minEngagement, i.maxAgeDays, i.dailyLimit, i.active ? 1 : 0, id).changes;
+export async function updateRule(ctx: ServerContext, id: number, i: DreamRuleInput): Promise<DreamRule> {
+  await checkChannel(ctx, i.channelId);
+  const n = (await ctx.db.prepare('UPDATE dream_rules SET name=?, channel_id=?, min_ratio=?, min_views=?, min_engagement=?, max_age_days=?, daily_limit=?, active=? WHERE id=?')
+      .run(i.name, i.channelId, i.minRatio, i.minViews, i.minEngagement, i.maxAgeDays, i.dailyLimit, i.active ? 1 : 0, id)).changes;
   if (!n) throw new DreamError('Không tìm thấy quy tắc.', 404);
-  return getRule(ctx, id)!;
+  return (await getRule(ctx, id))!;
 }
-export function deleteRule(ctx: ServerContext, id: number): void {
-  if (!ctx.db.prepare('DELETE FROM dream_rules WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy quy tắc.', 404);
+export async function deleteRule(ctx: ServerContext, id: number): Promise<void> {
+  if (!(await ctx.db.prepare('DELETE FROM dream_rules WHERE id=?').run(id)).changes) throw new DreamError('Không tìm thấy quy tắc.', 404);
   void settingsOf(ctx.db).deletePrefix(`dream.rule_used.${id}.`);
 }
 
 interface CandRow { id: string; platform: string; views: number | null; likes: number | null; comments: number | null; shares: number | null }
 
 /** Chạy mọi quy tắc đang bật: đưa video vượt trội chưa phân tích vào hàng đợi. Trả số video đã đưa. */
-export function runRules(ctx: ServerContext, enqueue: (videoId: string) => boolean, now: () => number = Date.now): number {
+export async function runRules(ctx: ServerContext, enqueue: (videoId: string) => Promise<boolean>, now: () => number = Date.now): Promise<number> {
   const t = now();
   const day = localDay(t);
-  const rules = ctx.db.prepare('SELECT * FROM dream_rules WHERE active=1 ORDER BY id').all() as RuleRow[];
+  const rules = (await ctx.db.prepare('SELECT * FROM dream_rules WHERE active=1 ORDER BY id').all()) as RuleRow[];
   const takenToday = new Set<string>();
-  for (const r of ctx.db.prepare('SELECT id FROM dream_rules').all() as { id: number }[]) for (const v of readUsed(ctx, r.id, day)) takenToday.add(v);
+  for (const r of (await ctx.db.prepare('SELECT id FROM dream_rules').all()) as { id: number }[]) for (const v of readUsed(ctx, r.id, day)) takenToday.add(v);
   let queued = 0;
   for (const rule of rules) {
     const used = readUsed(ctx, rule.id, day);
     let room = rule.daily_limit - used.length;
     if (room <= 0) continue;
     const since = t - rule.max_age_days * 86_400_000;
-    const rows = ctx.db.prepare(
-      `SELECT v.id, v.views, v.likes, v.comments, v.shares, c.platform FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id
+    const rows = (await ctx.db.prepare(
+          `SELECT v.id, v.views, v.likes, v.comments, v.shares, c.platform FROM dream_videos v JOIN dream_channels c ON c.id=v.channel_id
        WHERE v.manual=0 AND v.posted_at IS NOT NULL AND v.posted_at>=? AND v.ratio IS NOT NULL AND v.ratio>=? AND ((v.views IS NOT NULL AND v.views>=? AND v.views>0) OR c.platform IN (${NO_VIEW_PLATFORMS.map((p) => `'${p}'`).join(',')}))
          AND ((? IS NOT NULL AND v.channel_id=?) OR (? IS NULL AND c.hidden=0))
          AND NOT EXISTS (SELECT 1 FROM dream_analyses a WHERE a.video_id=v.id)
        ORDER BY v.ratio DESC`,
-    ).all(since, rule.min_ratio, rule.min_views, rule.channel_id, rule.channel_id, rule.channel_id) as CandRow[];
+        ).all(since, rule.min_ratio, rule.min_views, rule.channel_id, rule.channel_id, rule.channel_id)) as CandRow[];
     let changed = false;
     for (const v of rows) {
       if (room <= 0) break;
@@ -342,7 +342,7 @@ export function runRules(ctx: ServerContext, enqueue: (videoId: string) => boole
         // nền tảng không có lượt xem: lọc theo điểm tương tác thay cho lượt xem và tỉ lệ tương tác
         if ((engagementScore(v) ?? 0) < MIN_OUTLIER_ENGAGEMENT) continue;
       } else if ((engagementPct(v.likes, v.comments, v.shares, v.views) ?? 0) < rule.min_engagement) continue;
-      if (!enqueue(v.id)) continue;
+      if (!(await enqueue(v.id))) continue;
       takenToday.add(v.id);
       used.push(v.id);
       changed = true;

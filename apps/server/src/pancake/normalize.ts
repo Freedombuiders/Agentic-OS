@@ -39,7 +39,7 @@ export function normalizePancakeMessage(accountId: string, pageId: string, conve
   // Tin hệ thống / mẫu nút: gộp chữ vào nội dung.
   const extraText = (m.attachments ?? []).filter((a) => !kindOf(a)).map((a) => a.message ?? a.title ?? '').filter(Boolean);
   const text = [raw.trim(), ...extraText].filter(Boolean).join('\n');
-  const media = (m.attachments ?? []).map((a) => ({ a, k: kindOf(a) })).filter((x): x is { a: PancakeAttachment; k: NonNullable<ReturnType<typeof kindOf>> } => !!x.k);
+  const media = (m.attachments ?? []).map((a) => ({ a, k: kindOf(a) })).filter((x): x is { a: PancakeAttachment; k: NonNullable<Awaited<ReturnType<typeof kindOf>>> } => !!x.k);
 
   const base = {
     accountId, peerId: conversationId, kind: 'dm' as const, isSelf, sentAtMs,

@@ -64,19 +64,19 @@ describe('chấm điểm bằng tương tác (LinkedIn)', () => {
     const svc = new DreamService({ db, dataDir: '/tmp', log: () => {} }, { source: deps(async () => []), listVideos: async () => vids, now: () => NOW, pauseMs: 0 });
     const ch = await svc.addChannel('https://www.linkedin.com/company/acme/');
     expect(ch.scannable).toBe(true);
-    db.prepare("UPDATE dream_channels SET last_error='Chưa hỗ trợ quét ở bản này' WHERE id=?").run(ch.id);
+    await db.prepare("UPDATE dream_channels SET last_error='Chưa hỗ trợ quét ở bản này' WHERE id=?").run(ch.id);
     const run = await svc.scanAndWait();
     expect(run.channelsOk).toBe(1);
-    const list = svc.listVideos({ platform: 'facebook,linkedin' });
+    const list = await svc.listVideos({ platform: 'facebook,linkedin' });
     expect(list).toHaveLength(6);
     expect(list.every((v) => v.views === null)).toBe(true);
     const top = list.find((v) => v.id === 'linkedin:n6')!;
     expect(top.ratio).toBe(20);
     expect(top.outlier).toBe(true);
-    expect(svc.listVideos({ outliersOnly: true }).map((v) => v.id)).toEqual(['linkedin:n6']);
-    expect(svc.listVideos({ platform: 'youtube' })).toHaveLength(0);
-    expect(svc.listVideos({ platform: 'linkedin' })).toHaveLength(6);
-    expect(db.prepare('SELECT last_error FROM dream_channels WHERE id=?').get(ch.id)).toEqual({ last_error: null });
+    expect((await svc.listVideos({ outliersOnly: true })).map((v) => v.id)).toEqual(['linkedin:n6']);
+    expect(await svc.listVideos({ platform: 'youtube' })).toHaveLength(0);
+    expect(await svc.listVideos({ platform: 'linkedin' })).toHaveLength(6);
+    expect(await db.prepare('SELECT last_error FROM dream_channels WHERE id=?').get(ch.id)).toEqual({ last_error: null });
   });
 
   it('quét xong đổi tên kênh từ handle sang tên thật, không ghi đè tên đã có', async () => {
@@ -86,10 +86,10 @@ describe('chấm điểm bằng tương tác (LinkedIn)', () => {
     const ch = await svc.addChannel('https://www.linkedin.com/in/vijeth-reddy-933503b2/');
     expect(ch.name).toBe('in/vijeth-reddy-933503b2');
     await svc.scanAndWait();
-    expect(svc.getChannel(ch.id)!.name).toBe('Vijeth Reddy');
-    db.prepare("UPDATE dream_channels SET name='Tên tự đặt' WHERE id=?").run(ch.id);
+    expect((await svc.getChannel(ch.id))!.name).toBe('Vijeth Reddy');
+    await db.prepare("UPDATE dream_channels SET name='Tên tự đặt' WHERE id=?").run(ch.id);
     await svc.scanAndWait();
-    expect(svc.getChannel(ch.id)!.name).toBe('Tên tự đặt');
+    expect((await svc.getChannel(ch.id))!.name).toBe('Tên tự đặt');
   });
   it('route nhận platform dạng danh sách', async () => {
     const app = new Hono();
@@ -101,11 +101,11 @@ describe('chấm điểm bằng tương tác (LinkedIn)', () => {
     const db = openDb(':memory:');
     const svc = new DreamService({ db, dataDir: '/tmp', log: () => {} }, { source: deps(async () => []), listVideos: async () => [], now: () => NOW, pauseMs: 0 });
     for (const [pl, id] of [['youtube', 'a'], ['facebook', 'b'], ['linkedin', 'c']] as const) {
-      db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES (?,?,?,?,'u')").run(`${pl}:${id}`, pl, id, id);
-      db.prepare('INSERT INTO dream_videos (id, channel_id, title, url, captured_at, platform) VALUES (?,?,?,?,?,?)').run(`${pl}:v`, `${pl}:${id}`, 't', `https://x/${pl}`, NOW, pl);
+      await db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url) VALUES (?,?,?,?,'u')").run(`${pl}:${id}`, pl, id, id);
+      await db.prepare('INSERT INTO dream_videos (id, channel_id, title, url, captured_at, platform) VALUES (?,?,?,?,?,?)').run(`${pl}:v`, `${pl}:${id}`, 't', `https://x/${pl}`, NOW, pl);
     }
-    expect(svc.searchVideos({ platform: 'youtube,linkedin' }).map((v) => v.platform).sort()).toEqual(['linkedin', 'youtube']);
-    expect(svc.searchVideos({ platform: 'facebook' })).toHaveLength(1);
+    expect((await svc.searchVideos({ platform: 'youtube,linkedin' })).map((v) => v.platform).sort()).toEqual(['linkedin', 'youtube']);
+    expect(await svc.searchVideos({ platform: 'facebook' })).toHaveLength(1);
     expect(dreamVideoFilterSchema.safeParse({ platform: 'youtube,facebook' }).success).toBe(true);
     expect(dreamVideoFilterSchema.safeParse({ platform: 'youtube,nope' }).success).toBe(false);
   });

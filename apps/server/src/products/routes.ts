@@ -85,7 +85,7 @@ export function productsRoutes(ctx: ServerContext): Hono {
   app.put('/:slug/brand', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { brandId?: unknown } | null;
     const id = typeof body?.brandId === 'string' && body.brandId ? body.brandId : null;
-    if (id && !safeCatalog(ctx).catalog.brands.some((b) => b.id === id)) throw new ProductError('Không có thương hiệu này.', 404);
+    if (id && !(await safeCatalog(ctx)).catalog.brands.some((b) => b.id === id)) throw new ProductError('Không có thương hiệu này.', 404);
     return c.json({ product: setProductKey(ctx, c.req.param('slug'), 'brand', id) });
   });
 

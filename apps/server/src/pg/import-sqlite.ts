@@ -1,4 +1,4 @@
-// Chép dữ liệu bảng lõi từ SQLite cũ (data/aios.db) sang Postgres lõi — mỗi bảng đúng MỘT lần.
+// Chép dữ liệu từ SQLite cũ (data/aios.db) sang Postgres — mỗi bảng đúng MỘT lần (bảng lõi, rồi mọi bảng module).
 //
 // - Chạy lúc server khởi động (pg/runtime.ts) và bằng lệnh tay `npm run db:core -- import [--dry-run]`.
 // - Mỗi bảng: chép hết hàng → đọc lại từ Postgres và so TỪNG hàng với SQLite → ghi dấu vào aios_sqlite_import.
@@ -10,6 +10,7 @@ import type Database from 'better-sqlite3';
 import { sql, type Transaction } from 'kysely';
 import type { CorePg } from './core.js';
 import type { CoreDatabase } from './schema.js';
+import { TABLES, type TableInfo } from './compat/registry.js';
 
 type Row = Record<string, unknown>;
 
@@ -119,6 +120,108 @@ export async function importCoreFromSqlite(sqlite: Database.Database, pg: CorePg
     await pg.transaction().execute(async (trx) => {
       out = [];
       for (const spec of CORE_IMPORT_TABLES) out.push(await importTable(trx, sqlite, spec));
+      if (opts.dryRun) throw ROLLBACK;
+    });
+  } catch (e) {
+    if (e !== ROLLBACK) throw e;
+  }
+  return out;
+}
+
+// ---------- Mọi bảng còn lại của AIOS (bỏ SQLite toàn bộ) ----------
+// Danh sách bảng/cột lấy từ pg/compat/registry.ts (sinh cùng migration 0004). Bảng không có khoá số nguyên giữ thứ tự
+// thêm vào bằng cột rowid (chép từ rowid SQLite). Khoá ngoại tạm hoãn tới cuối transaction nên thứ tự bảng không quan trọng.
+
+const pgTypes = async (trx: Transaction<CoreDatabase>, table: string): Promise<Map<string, string>> =>
+  new Map(
+    (await sql<{ column_name: string; data_type: string }>`SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ${table}`.execute(trx)).rows.map(
+      (r) => [r.column_name, r.data_type],
+    ),
+  );
+
+/** Giá trị SQLite → kiểu cột Postgres (SQLite cho lưu số trong cột text và ngược lại). */
+function coerce(v: unknown, type: string | undefined): unknown {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'bigint') v = Number(v);
+  if (type === 'text') return Buffer.isBuffer(v) ? v.toString('utf8') : String(v);
+  if ((type === 'bigint' || type === 'double precision') && typeof v === 'string') {
+    const n = Number(v);
+    if (v.trim() === '' || !Number.isFinite(n)) throw new Error(`giá trị "${v.slice(0, 40)}" không phải số`);
+    return n;
+  }
+  return v;
+}
+
+const normAll = (cols: string[], r: Row): string =>
+  JSON.stringify(cols.map((c) => {
+    const v = r[c];
+    return Buffer.isBuffer(v) ? `b64:${v.toString('base64')}` : v === undefined ? null : v;
+  }));
+
+/** Hàng mặc định của migration Postgres (0006_seed_rows) — xoá trước khi chép bảng đó từ SQLite. */
+const SEED_ROWS: Record<string, string> = { dream_channels: "id = '_manual'" };
+
+async function importAnyTable(trx: Transaction<CoreDatabase>, sqlite: Database.Database, name: string, info: TableInfo): Promise<ImportReport> {
+  const done = await trx.selectFrom('aios_sqlite_import').select('rows').where('tbl', '=', name).executeTakeFirst();
+  if (done) return { table: name, status: 'already', rows: Number(done.rows) };
+  if (!sqliteHas(sqlite, name)) {
+    await trx.insertInto('aios_sqlite_import').values({ tbl: name, rows: 0 }).execute();
+    return { table: name, status: 'missing_in_sqlite', rows: 0 };
+  }
+  // Hàng mặc định do migration Postgres thêm (SQLite cũ cũng có): xoá để chép bản của SQLite.
+  if (SEED_ROWS[name]) await sql.raw(`DELETE FROM "${name}" WHERE ${SEED_ROWS[name]}`).execute(trx);
+  const existing = await sql<{ n: number }>`SELECT count(*)::int AS n FROM ${sql.table(name)}`.execute(trx);
+  if (existing.rows[0]!.n > 0) throw new Error(`Bảng ${name} trên Postgres đã có ${existing.rows[0]!.n} hàng nhưng chưa ghi dấu chép từ SQLite. Dừng để không trộn dữ liệu.`);
+
+  const sqliteCols = new Set((sqlite.prepare(`SELECT name FROM pragma_table_info(?)`).all(name) as { name: string }[]).map((r) => r.name));
+  const types = await pgTypes(trx, name);
+  // Cột có ở cả hai bên; cột Postgres mới (không có ở SQLite) để giá trị mặc định.
+  const cols = info.cols.filter((c) => sqliteCols.has(c));
+  const key = info.intpk ? info.pk[0]! : 'rowid';
+  const all = info.intpk ? cols : [...cols, 'rowid'];
+  const src = sqlite.prepare(`SELECT ${cols.map((c) => `"${c}"`).join(', ')}${info.intpk ? '' : ', rowid AS "rowid"'} FROM "${name}" ORDER BY ${info.intpk ? `"${key}"` : 'rowid'}`).all() as Row[];
+  const rows = src.map((r, i) => {
+    const out: Row = {};
+    for (const c of all) {
+      try {
+        out[c] = c === 'rowid' ? Number(r[c]) : coerce(r[c], types.get(c));
+      } catch (e) {
+        throw new Error(`Bảng ${name}, hàng ${i + 1}, cột ${c}: ${(e as Error).message}`);
+      }
+    }
+    return out;
+  });
+  for (let i = 0; i < rows.length; i += 200) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await trx.insertInto(name as any).values(rows.slice(i, i + 200) as any).execute();
+  }
+  // Đẩy sequence của cột identity lên quá giá trị lớn nhất (id mới nối tiếp id cũ).
+  const idCol = info.intpk ? key : 'rowid';
+  await sql`SELECT setval(pg_get_serial_sequence(${name}, ${idCol}), GREATEST((SELECT COALESCE(MAX(${sql.ref(idCol)}), 0) FROM ${sql.table(name)}), 1), (SELECT COUNT(*) > 0 FROM ${sql.table(name)}))`.execute(trx);
+  // Đối soát từng hàng.
+  const back = (await sql<Row>`SELECT ${sql.join(all.map((c) => sql.ref(c)))} FROM ${sql.table(name)} ORDER BY ${sql.ref(key)}`.execute(trx)).rows;
+  if (back.length !== rows.length) throw new Error(`Đối soát ${name}: SQLite ${rows.length} hàng, Postgres ${back.length} hàng.`);
+  const want = new Map(rows.map((r) => [String(r[key]), normAll(all, r)]));
+  for (const r of back) {
+    if (want.get(String(r[key])) !== normAll(all, r)) throw new Error(`Đối soát ${name}: hàng ${String(r[key])} khác SQLite.`);
+  }
+  await trx.insertInto('aios_sqlite_import').values({ tbl: name, rows: rows.length }).execute();
+  return { table: name, status: 'imported', rows: rows.length };
+}
+
+/**
+ * Chép mọi bảng module (CRM, chăm sóc, Zalo, marketing, kế toán, Brain, Dream…) chưa chép, trong MỘT transaction.
+ * dryRun: chạy hết kể cả đối soát rồi cuộn lại. Lệch → ném lỗi, không ghi gì.
+ */
+export async function importAllFromSqlite(sqlite: Database.Database, pg: CorePg, opts: { dryRun?: boolean; tables?: string[] } = {}): Promise<ImportReport[]> {
+  const ROLLBACK = Symbol('dry-run');
+  let out: ImportReport[] = [];
+  const names = (opts.tables ?? Object.keys(TABLES)).filter((t) => TABLES[t]);
+  try {
+    await pg.transaction().execute(async (trx) => {
+      out = [];
+      await sql`SET CONSTRAINTS ALL DEFERRED`.execute(trx);
+      for (const name of names) out.push(await importAnyTable(trx, sqlite, name, TABLES[name]!));
       if (opts.dryRun) throw ROLLBACK;
     });
   } catch (e) {

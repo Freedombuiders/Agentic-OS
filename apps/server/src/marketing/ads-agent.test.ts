@@ -65,7 +65,7 @@ function fakeComposio(rec: Rec[]) {
   }) as typeof fetch;
 }
 
-function setup(mode?: 'manual' | 'approve' | 'auto') {
+async function setup(mode?: 'manual' | 'approve' | 'auto') {
   const db = openDb(':memory:');
   const ctx: ServerContext = { db, dataDir: '/tmp', log: () => {} };
   const rec: Rec[] = [];
@@ -75,15 +75,15 @@ function setup(mode?: 'manual' | 'approve' | 'auto') {
   const botFetch = (async (_u: any, init: any) => { sent.push(JSON.parse(init.body).message); return j({ thread: 'th-1', status: 'working' }, 202); }) as typeof fetch;
   const svc = getMarketingService(ctx, { cipher, now: () => new Date(NOW), actions: { bot: { ui: null }, agent: { fetch: botFetch, cipher, now: () => new Date(NOW) } } });
   void comp.saveKey(KEY);
-  if (mode) db.prepare("UPDATE mkt_ad_accounts SET agent_mode = ?").run(mode);
+  if (mode) await db.prepare("UPDATE mkt_ad_accounts SET agent_mode = ?").run(mode);
   return { db, ctx, svc, rec, sent, comp };
 }
 async function ready(mode?: 'manual' | 'approve' | 'auto') {
-  const s = setup();
+  const s = await setup();
   await s.comp.saveKey(KEY);
-  s.svc.startSync(['ads']);
+  await s.svc.startSync(['ads']);
   await s.svc.idle();
-  if (mode) s.db.prepare('UPDATE mkt_ad_accounts SET agent_mode = ?').run(mode);
+  if (mode) await s.db.prepare('UPDATE mkt_ad_accounts SET agent_mode = ?').run(mode);
   return s;
 }
 const writes = (rec: Rec[]) => rec.filter((r) => r.slug === 'PROXY' || r.slug === 'METAADS_SET_AD_OBJECT_STATUS');
@@ -107,11 +107,11 @@ describe('đồng bộ Composio', () => {
   it('chỉ có Composio vẫn chạy phần ads; chia offset tiền tệ; kết quả theo objective; chiến dịch chi 0 vẫn hiện', async () => {
     const { svc, db, rec } = await ready();
     expect(svc.hasAdsSource()).toBe(true);
-    expect(svc.syncStatus().parts.find((p) => p.part === 'ads')!.lastError).toBeNull();
-    const accs = svc.ads.listAccounts();
+    expect((await svc.syncStatus()).parts.find((p) => p.part === 'ads')!.lastError).toBeNull();
+    const accs = await svc.ads.listAccounts();
     expect(accs.map((a) => [a.id, a.source, a.canWrite, a.agent.mode])).toEqual([['act_1', 'composio', true, 'manual'], ['act_2', 'composio', true, 'manual']]);
     expect(accs[0]!.resultType).toBe('lead');
-    const ov = svc.ads.overview('act_1', 7, true);
+    const ov = await svc.ads.overview('act_1', 7, true);
     expect(ov.campaigns.map((c) => c.externalId).sort()).toEqual(['1001', '1002', '1003']);
     const c1 = ov.campaigns.find((c) => c.externalId === '1001')!;
     expect(c1).toMatchObject({ dailyBudget: 500000, status: 'ACTIVE' });
@@ -121,21 +121,21 @@ describe('đồng bộ Composio', () => {
     expect(c2.kpis.spend).toBe(0);
     expect(ov.campaigns.find((c) => c.externalId === '1003')).toMatchObject({ status: 'PAUSED', dailyBudget: null, lifetimeBudget: 9000000 });
     // USD: ngân sách chia 100, spend giữ nguyên
-    const usd = svc.ads.overview('act_2', 7, true).campaigns[0]!;
+    const usd = (await svc.ads.overview('act_2', 7, true)).campaigns[0]!;
     expect(usd).toMatchObject({ dailyBudget: 50, status: 'ACTIVE' });
     expect(usd.kpis).toMatchObject({ spend: 12.5, results: 2 });
     // nhóm quảng cáo, kể cả chi 0
-    expect(svc.ads.adsets('act_1', 7).map((s) => s.externalId).sort()).toEqual(['3001', '3002']);
-    expect(svc.ads.adsets('act_1', 7, '1001')[0]).toMatchObject({ dailyBudget: 200000, parentName: 'C1 Lead' });
+    expect((await svc.ads.adsets('act_1', 7)).map((s) => s.externalId).sort()).toEqual(['3001', '3002']);
+    expect((await svc.ads.adsets('act_1', 7, '1001'))[0]).toMatchObject({ dailyBudget: 200000, parentName: 'C1 Lead' });
     // ngày chốt: gọi insights theo khoảng một lần mỗi cấp (30 ngày + 7 ngày cho act_1)
     const ins = rec.filter((r) => r.slug === 'METAADS_GET_INSIGHTS' && r.args.object_id === 'act_1');
     expect(ins.map((r) => [r.args.level, r.args.time_range.since, r.args.time_range.until])).toEqual([['campaign', '2026-11-01', '2026-11-30'], ['adset', '2026-11-24', '2026-11-30']]);
-    expect((db.prepare("SELECT closed FROM mkt_ad_days WHERE account_id='act_1' AND day='2026-11-29'").get() as any).closed).toBe(1);
-    expect((db.prepare("SELECT closed FROM mkt_ad_days WHERE account_id='act_1' AND day='2026-11-30'").get() as any).closed).toBe(0);
+    expect(((await db.prepare("SELECT closed FROM mkt_ad_days WHERE account_id='act_1' AND day='2026-11-29'").get()) as any).closed).toBe(1);
+    expect(((await db.prepare("SELECT closed FROM mkt_ad_days WHERE account_id='act_1' AND day='2026-11-30'").get()) as any).closed).toBe(0);
     // lượt sau: chỉ 3 ngày gần nhất
     rec.length = 0;
-    db.prepare('UPDATE mkt_sync SET last_run_at = ?').run('2026-11-30T04:00:00Z');
-    svc.startSync(['ads']);
+    await db.prepare('UPDATE mkt_sync SET last_run_at = ?').run('2026-11-30T04:00:00Z');
+    await svc.startSync(['ads']);
     await svc.idle();
     const ins2 = rec.filter((r) => r.slug === 'METAADS_GET_INSIGHTS' && r.args.object_id === 'act_1');
     expect(ins2.map((r) => [r.args.level, r.args.time_range.since])).toEqual([['campaign', '2026-11-28'], ['adset', '2026-11-28']]);
@@ -143,13 +143,13 @@ describe('đồng bộ Composio', () => {
   });
 
   it('tài khoản Rocket trùng mã Meta bị thay bằng bản Composio, giữ mục tiêu CPA', async () => {
-    const s = setup();
+    const s = await setup();
     await s.comp.saveKey(KEY);
-    s.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency, timezone, target_cpa) VALUES ('77','act_1','Rocket','VND','Asia/Ho_Chi_Minh', 250000)").run();
-    s.svc.startSync(['ads']);
+    await s.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency, timezone, target_cpa) VALUES ('77','act_1','Rocket','VND','Asia/Ho_Chi_Minh', 250000)").run();
+    await s.svc.startSync(['ads']);
     await s.svc.idle();
-    expect(s.db.prepare("SELECT id FROM mkt_ad_accounts WHERE source='rocket'").all()).toEqual([]);
-    expect((s.db.prepare("SELECT target_cpa FROM mkt_ad_accounts WHERE id='act_1'").get() as any).target_cpa).toBe(250000);
+    expect(await s.db.prepare("SELECT id FROM mkt_ad_accounts WHERE source='rocket'").all()).toEqual([]);
+    expect(((await s.db.prepare("SELECT target_cpa FROM mkt_ad_accounts WHERE id='act_1'").get()) as any).target_cpa).toBe(250000);
   });
 });
 
@@ -159,17 +159,17 @@ describe('thao tác của chủ', () => {
     const a = await svc.actions.create('act_1', { level: 'campaign', entityExternalId: '1001', kind: 'pause', reason: 'thử' });
     expect(a).toMatchObject({ status: 'applied', source: 'owner', entityName: 'C1 Lead' });
     expect(writes(rec)[0]).toMatchObject({ slug: 'METAADS_SET_AD_OBJECT_STATUS', args: { object_id: '1001', status: 'PAUSED' } });
-    expect(svc.ads.overview('act_1', 7, true).campaigns.find((c) => c.externalId === '1001')!.status).toBe('PAUSED');
+    expect((await svc.ads.overview('act_1', 7, true)).campaigns.find((c) => c.externalId === '1001')!.status).toBe('PAUSED');
     const b = await svc.actions.create('act_1', { level: 'campaign', entityExternalId: '1001', kind: 'resume', reason: '' });
     expect(b.status).toBe('applied');
     expect(writes(rec)[1]!.args.status).toBe('ACTIVE');
     const c = await svc.actions.create('act_1', { level: 'campaign', entityExternalId: '1001', kind: 'budget', toBudget: 600000, reason: '' });
     expect(c).toMatchObject({ status: 'applied', fromBudget: 500000, toBudget: 600000 });
     expect(writes(rec)[2]).toMatchObject({ slug: 'PROXY', args: { endpoint: '/1001?daily_budget=600000', method: 'POST', connected_account_id: 'ca_1' } });
-    expect(svc.ads.overview('act_1', 7, true).campaigns.find((x) => x.externalId === '1001')!.dailyBudget).toBe(600000);
+    expect((await svc.ads.overview('act_1', 7, true)).campaigns.find((x) => x.externalId === '1001')!.dailyBudget).toBe(600000);
     await svc.actions.create('act_2', { level: 'campaign', entityExternalId: '2001', kind: 'budget', toBudget: 60, reason: '' });
     expect(writes(rec)[3]!.args.endpoint).toBe('/2001?daily_budget=6000');
-    expect(svc.actions.list({ status: 'applied' })).toHaveLength(4);
+    expect(await svc.actions.list({ status: 'applied' })).toHaveLength(4);
   });
 
   it('lỗi rõ ràng, không ghi: đã tắt, không có ngân sách ngày, tài khoản Rocket, Meta từ chối', async () => {
@@ -180,10 +180,10 @@ describe('thao tác của chủ', () => {
     await expect(svc.actions.create('act_1', { level: 'adset', entityExternalId: '3002', kind: 'budget', toBudget: 1000, reason: '' })).rejects.toThrow('không có ngân sách ngày');
     await expect(svc.actions.create('act_1', { level: 'campaign', entityExternalId: '999', kind: 'pause', reason: '' })).rejects.toThrow('Không thấy');
     await expect(svc.actions.create('act_1', { level: 'campaign', entityExternalId: '1001; DROP', kind: 'pause', reason: '' })).rejects.toThrow('không hợp lệ');
-    db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, source) VALUES ('77','999','Rocket','rocket')").run();
+    await db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, source) VALUES ('77','999','Rocket','rocket')").run();
     await expect(svc.actions.create('77', { level: 'campaign', entityExternalId: '1', kind: 'pause', reason: '' })).rejects.toThrow('chỉ đọc');
     expect(writes(rec)).toEqual([]);
-    expect(svc.actions.list()).toEqual([]);
+    expect(await svc.actions.list()).toEqual([]);
   });
 });
 
@@ -192,7 +192,7 @@ describe('chế độ agent', () => {
 
   it('auto: giới hạn bước, trần, 3 ngày, resume luôn chờ, pause chạy ngay', async () => {
     const { svc, rec, db } = await ready('auto');
-    db.prepare("UPDATE mkt_ad_accounts SET max_step_pct = 20, max_daily_budget = 580000 WHERE id='act_1'").run();
+    await db.prepare("UPDATE mkt_ad_accounts SET max_step_pct = 20, max_daily_budget = 580000 WHERE id='act_1'").run();
     const bot = { source: 'bot' as const };
     expect((await svc.actions.propose('act_1', budget('1001', 550000), bot))!.status).toBe('applied'); // +10%
     // tăng lần hai trong 3 ngày -> chờ
@@ -202,7 +202,7 @@ describe('chế độ agent', () => {
     // vượt bước 20%
     expect((await svc.actions.propose('act_1', budget('1002', 400000), bot))!.reason).toContain('vượt giới hạn 20%');
     // vượt trần
-    db.prepare("UPDATE mkt_ad_accounts SET max_daily_budget = 210000 WHERE id='act_1'").run();
+    await db.prepare("UPDATE mkt_ad_accounts SET max_daily_budget = 210000 WHERE id='act_1'").run();
     expect((await svc.actions.propose('act_1', { ...budget('3001', 230000), level: 'adset' }, bot))!.reason).toContain('vượt trần');
     // giảm ngân sách trong bước: được, kể cả khi vừa tăng (cooldown chỉ cho tăng)
     expect((await svc.actions.propose('act_1', budget('1001', 450000), bot))!.status).toBe('pending'); // đang có pending cho đối tượng này
@@ -215,9 +215,9 @@ describe('chế độ agent', () => {
     // trùng pending cùng loại: trả lại cái cũ
     expect((await svc.actions.propose('act_1', { level: 'adset', entityExternalId: '3002', kind: 'resume', reason: 'y' }, bot))!.id).toBe(rs.id);
     // sau 3 ngày thì được tăng lại
-    db.prepare("UPDATE mkt_ad_actions SET applied_at = '2026-11-20T00:00:00.000Z' WHERE kind = 'budget'").run();
-    db.prepare("UPDATE mkt_ad_actions SET status = 'rejected' WHERE status = 'pending'").run();
-    db.prepare("UPDATE mkt_ad_accounts SET max_daily_budget = NULL WHERE id='act_1'").run();
+    await db.prepare("UPDATE mkt_ad_actions SET applied_at = '2026-11-20T00:00:00.000Z' WHERE kind = 'budget'").run();
+    await db.prepare("UPDATE mkt_ad_actions SET status = 'rejected' WHERE status = 'pending'").run();
+    await db.prepare("UPDATE mkt_ad_accounts SET max_daily_budget = NULL WHERE id='act_1'").run();
     expect((await svc.actions.propose('act_1', budget('1001', 600000), bot))!.status).toBe('applied');
   });
 
@@ -226,7 +226,7 @@ describe('chế độ agent', () => {
     expect(await svc.actions.propose('act_1', { level: 'campaign', entityExternalId: '1001', kind: 'pause', reason: 'luật' }, { source: 'rule' })).toBeNull();
     const p = (await svc.actions.propose('act_1', { level: 'campaign', entityExternalId: '1001', kind: 'pause', reason: 'bot nói' }, { source: 'bot' }))!;
     expect(p).toMatchObject({ status: 'pending', source: 'bot', botName: 'bot' });
-    expect(svc.ads.listAccounts()[0]!.pendingActions).toBe(1);
+    expect((await svc.ads.listAccounts())[0]!.pendingActions).toBe(1);
     expect(writes(rec)).toEqual([]);
     const done = await svc.actions.decide(p.id, 'approve');
     expect(done).toMatchObject({ status: "applied", error: null });
@@ -239,25 +239,25 @@ describe('chế độ agent', () => {
 
   it('khuyến nghị luật -> thao tác theo chế độ; approve đánh dấu rec done; không tạo trùng', async () => {
     const { svc, db, rec } = await ready('approve');
-    svc.ads.patchAccount('act_1', { targetCpa: 1_000_000 });
-    expect(svc.ads.listRecommendations('act_1').map((r) => [r.entityExternalId, r.action])).toEqual([['1001', 'up'], ['3001', 'up']]);
+    await svc.ads.patchAccount('act_1', { targetCpa: 1_000_000 });
+    expect((await svc.ads.listRecommendations('act_1')).map((r) => [r.entityExternalId, r.action])).toEqual([['1001', 'up'], ['3001', 'up']]);
     await svc.actions.processRecs('act_1');
     await svc.actions.processRecs('act_1');
-    const pend = svc.actions.list({ accountId: 'act_1', status: 'pending' });
+    const pend = await svc.actions.list({ accountId: 'act_1', status: 'pending' });
     expect(pend).toHaveLength(2);
     const c1 = pend.find((x) => x.entityExternalId === '1001')!;
     expect(c1).toMatchObject({ kind: 'budget', fromBudget: 500000, toBudget: 600000, source: 'rule' });
     expect((await svc.actions.decide(c1.id, 'approve')).status).toBe('applied');
-    expect((db.prepare("SELECT status FROM mkt_ad_recs WHERE entity_external_id='1001'").get() as any).status).toBe('done');
+    expect(((await db.prepare("SELECT status FROM mkt_ad_recs WHERE entity_external_id='1001'").get()) as any).status).toBe('done');
     expect(writes(rec)).toHaveLength(1);
     // max_step_pct nhỏ hơn 20% thì dùng nó
-    db.prepare("UPDATE mkt_ad_actions SET status = 'rejected'").run();
-    db.prepare("DELETE FROM mkt_ad_actions").run();
-    db.prepare("UPDATE mkt_ad_recs SET status = 'open', done_at = NULL").run();
-    db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'auto', max_step_pct = 10 WHERE id = 'act_1'").run();
-    db.prepare("UPDATE mkt_ad_daily SET daily_budget = 500000 WHERE external_id = '1001'").run();
+    await db.prepare("UPDATE mkt_ad_actions SET status = 'rejected'").run();
+    await db.prepare("DELETE FROM mkt_ad_actions").run();
+    await db.prepare("UPDATE mkt_ad_recs SET status = 'open', done_at = NULL").run();
+    await db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'auto', max_step_pct = 10 WHERE id = 'act_1'").run();
+    await db.prepare("UPDATE mkt_ad_daily SET daily_budget = 500000 WHERE external_id = '1001'").run();
     await svc.actions.processRecs('act_1');
-    expect(svc.actions.list({ status: 'applied' }).find((x) => x.entityExternalId === '1001')).toMatchObject({ toBudget: 550000, status: 'applied' });
+    expect((await svc.actions.list({ status: 'applied' })).find((x) => x.entityExternalId === '1001')).toMatchObject({ toBudget: 550000, status: 'applied' });
   });
 });
 
@@ -270,8 +270,8 @@ describe('MCP ads_propose / ads_overview', () => {
     const r1 = await run('ads_propose', s.ctx, { accountId: 'act_1', level: 'campaign', entityExternalId: '1002', kind: 'pause', reason: 'chi 0' });
     expect(r1).toMatchObject({ ok: true, status: 'pending' });
     expect(tool('ads_propose').description).toContain('KHÔNG phải lệnh chắc chắn chạy');
-    s.db.prepare("UPDATE mkt_ad_actions SET status = 'rejected'").run();
-    s.db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'auto'").run();
+    await s.db.prepare("UPDATE mkt_ad_actions SET status = 'rejected'").run();
+    await s.db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'auto'").run();
     const r2 = await run('ads_propose', s.ctx, { accountId: 'act_1', level: 'campaign', entityExternalId: '1002', kind: 'pause', reason: 'chi 0' });
     expect(r2).toMatchObject({ ok: true, status: 'applied' });
     expect(writes(s.rec)).toHaveLength(1);
@@ -319,8 +319,8 @@ describe('route và agent bot', () => {
     addBotRow(s.db, { id: 'b1', name: 'Bot Ads', role: 'noi-dung', bot_id: 'gb-1', base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k1') });
     await expect(s.svc.actions.patchAgent('act_1', { botId: 'nope' })).rejects.toThrow('Không thấy bot');
     await s.svc.actions.patchAgent('act_1', { botId: 'b1', mode: 'auto', maxStepPct: 10 });
-    expect(s.svc.ads.fullAccount('act_1').agent).toMatchObject({ botId: 'b1', botName: 'Bot Ads', mode: 'auto', maxStepPct: 10 });
-    s.db.prepare("UPDATE mkt_ad_accounts SET target_cpa = 250000 WHERE id='act_1'").run();
+    expect((await s.svc.ads.fullAccount('act_1')).agent).toMatchObject({ botId: 'b1', botName: 'Bot Ads', mode: 'auto', maxStepPct: 10 });
+    await s.db.prepare("UPDATE mkt_ad_accounts SET target_cpa = 250000 WHERE id='act_1'").run();
     const t = await s.svc.actions.review('act_1', 'xem kỹ chiến dịch lead');
     expect(t).toMatchObject({ kind: 'ads-review', subjectId: 'act_1', botName: 'Bot Ads', status: 'sent' });
     const msg = s.sent[0]!;
@@ -331,14 +331,14 @@ describe('route và agent bot', () => {
     expect(msg).toContain('250.000');
     expect(msg).toContain('không bịa');
     expect(msg).toContain('xem kỹ chiến dịch lead');
-    expect(s.svc.ads.fullAccount('act_1').agent.lastReviewDay).toBe('2026-11-30');
+    expect((await s.svc.ads.fullAccount('act_1')).agent.lastReviewDay).toBe('2026-11-30');
     // tự động hằng ngày: hôm nay đã giao rồi
     expect(await s.svc.actions.dailyReview('act_1')).toBeNull();
-    s.db.prepare("UPDATE mkt_ad_accounts SET agent_last_review_day = '2026-11-29'").run();
+    await s.db.prepare("UPDATE mkt_ad_accounts SET agent_last_review_day = '2026-11-29'").run();
     expect(await s.svc.actions.dailyReview('act_1')).not.toBeNull();
     expect(s.sent).toHaveLength(2);
     // manual thì không tự giao
-    s.db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'manual', agent_last_review_day = NULL").run();
+    await s.db.prepare("UPDATE mkt_ad_accounts SET agent_mode = 'manual', agent_last_review_day = NULL").run();
     expect(await s.svc.actions.dailyReview('act_1')).toBeNull();
     expect(s.sent).toHaveLength(2);
   });

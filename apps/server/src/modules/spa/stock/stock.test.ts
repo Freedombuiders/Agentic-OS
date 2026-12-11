@@ -5,7 +5,7 @@ import type Database from 'better-sqlite3';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SpaStockDoc, SpaStockList, SpaStockMove } from '@aios/shared';
-import { openDb } from '../../../db.js';
+import { openDb } from '../../../sqlite-legacy.js'; // test lớp spa SQLite cũ (sẽ bỏ cùng mã đó)
 import { checkStockInvariant, consumeForService } from './repo.js';
 import { spaStockRoutes } from './routes.js';
 import { legacyStockStore } from './store.js';
@@ -69,7 +69,7 @@ function withActor(inner: Hono<any>, defaultStaff: string): Hono {
 beforeEach(() => {
   db = openDb(':memory:');
   seed();
-  app = withActor(spaStockRoutes({ db, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
+  app = withActor(spaStockRoutes({ db: db as never, dataDir: os.tmpdir(), log: () => {} }, legacyOnly(db)), STAFF);
 });
 
 async function call<T = unknown>(method: string, url: string, body?: unknown): Promise<{ status: number; data: T }> {

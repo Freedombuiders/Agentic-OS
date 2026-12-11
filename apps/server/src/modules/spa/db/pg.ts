@@ -61,7 +61,8 @@ export function createSpaPg(url: string, opts: SpaPgPoolOptions = {}): SpaPg {
     connectionString: url,
     max: opts.max ?? 10,
     statement_timeout: opts.statementTimeoutMs ?? 15_000,
-    ...(opts.searchPath ? { options: `-c search_path=${opts.searchPath}` } : {}),
+    // Múi giờ phiên = múi giờ tiến trình Node: hàm thời gian kiểu SQLite ('localtime', pg/compat) tính như trên SQLite cũ.
+    options: [`-c TimeZone=${Intl.DateTimeFormat().resolvedOptions().timeZone}`, ...(opts.searchPath ? [`-c search_path=${opts.searchPath}`] : [])].join(' '),
     types: {
       getTypeParser: ((oid: number, format?: 'text' | 'binary') =>
         SPA_PG_PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text')) as typeof pg.types.getTypeParser,

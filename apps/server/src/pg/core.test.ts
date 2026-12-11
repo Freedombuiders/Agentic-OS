@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openDb } from '../db.js';
+import { openDb as openSqlite } from '../sqlite-legacy.js';
 import { createPgliteCoreDb } from './core.js';
 import { importCoreFromSqlite } from './import-sqlite.js';
 import { loadSettings } from './settings.js';
@@ -37,18 +37,18 @@ describe('settings trên Postgres (đọc đồng bộ từ bộ nhớ)', () => 
 });
 
 describe('chép bảng lõi từ SQLite sang Postgres', () => {
-  const seed = () => {
-    const db = openDb(':memory:');
-    db.prepare("INSERT INTO settings (key, value) VALUES ('mcp.token', 'abc'), ('dài', ?)").run('x'.repeat(5000));
-    db.prepare("INSERT INTO auth_passcodes (id, name, role, code_hash, enabled, created_at, updated_at, last_used_at) VALUES (7, 'Lan', 'member', 'h7', 1, 1, 2, NULL), (9, 'Minh', 'admin', 'h9', 0, 3, 4, 5)").run();
-    db.prepare("INSERT INTO auth_sessions (id, token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id) VALUES (3, 't3', 'person', NULL, 'Lan', 'member', '', 1, 1, 99, 1, NULL, NULL, 'passcode', 7)").run();
-    db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4, max_runs_day, created_at, paused) VALUES ('b1', 'Bot A', 'cskh', 'g1', 'http://x', 'v1:k', 'abcd', 50, '2026-01-02 03:04:05', 1)").run();
-    db.prepare("INSERT INTO bot_runs (id, bot_id, at, day, ok, error, chars) VALUES (41, 'b1', '2026-01-02 03:04:05', '2026-01-02', 1, NULL, 9), (42, 'b1', '2026-01-02 03:05:05', '2026-01-02', 0, 'lỗi', 0)").run();
+  const seed = async () => {
+    const db = openSqlite(':memory:'); // SQLite cũ: nguồn chép
+    await db.prepare("INSERT INTO settings (key, value) VALUES ('mcp.token', 'abc'), ('dài', ?)").run('x'.repeat(5000));
+    await db.prepare("INSERT INTO auth_passcodes (id, name, role, code_hash, enabled, created_at, updated_at, last_used_at) VALUES (7, 'Lan', 'member', 'h7', 1, 1, 2, NULL), (9, 'Minh', 'admin', 'h9', 0, 3, 4, 5)").run();
+    await db.prepare("INSERT INTO auth_sessions (id, token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id) VALUES (3, 't3', 'person', NULL, 'Lan', 'member', '', 1, 1, 99, 1, NULL, NULL, 'passcode', 7)").run();
+    await db.prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4, max_runs_day, created_at, paused) VALUES ('b1', 'Bot A', 'cskh', 'g1', 'http://x', 'v1:k', 'abcd', 50, '2026-01-02 03:04:05', 1)").run();
+    await db.prepare("INSERT INTO bot_runs (id, bot_id, at, day, ok, error, chars) VALUES (41, 'b1', '2026-01-02 03:04:05', '2026-01-02', 1, NULL, 9), (42, 'b1', '2026-01-02 03:05:05', '2026-01-02', 0, 'lỗi', 0)").run();
     return db;
   };
 
   it('chép đủ, đối soát, ghi dấu; chạy lại thì bỏ qua; id mới nối tiếp id cũ', async () => {
-    const sqlite = seed();
+    const sqlite = await seed();
     const pg = await createPgliteCoreDb();
     const rep = await importCoreFromSqlite(sqlite, pg);
     expect(rep.map((r) => [r.table, r.status, r.rows])).toEqual([
@@ -74,7 +74,7 @@ describe('chép bảng lõi từ SQLite sang Postgres', () => {
 
   it('dry-run: đối soát xong cuộn lại, Postgres không có gì', async () => {
     const pg = await createPgliteCoreDb();
-    await importCoreFromSqlite(seed(), pg, { dryRun: true });
+    await importCoreFromSqlite(await seed(), pg, { dryRun: true });
     expect(await pg.selectFrom('settings').selectAll().execute()).toEqual([]);
     expect(await pg.selectFrom('aios_sqlite_import').selectAll().execute()).toEqual([]);
   });
@@ -82,7 +82,7 @@ describe('chép bảng lõi từ SQLite sang Postgres', () => {
   it('Postgres đã có hàng mà chưa có dấu → dừng, không trộn, không ghi gì', async () => {
     const pg = await createPgliteCoreDb();
     await pg.insertInto('auth_passcodes').values({ name: 'Ghi tay', role: 'member', code_hash: 'x', created_at: 1, updated_at: 1 }).execute();
-    await expect(importCoreFromSqlite(seed(), pg)).rejects.toThrow(/auth_passcodes.*đã có 1 hàng/);
+    await expect(importCoreFromSqlite(await seed(), pg)).rejects.toThrow(/auth_passcodes.*đã có 1 hàng/);
     expect(await pg.selectFrom('settings').selectAll().execute()).toEqual([]); // cả transaction cuộn lại
   });
 });

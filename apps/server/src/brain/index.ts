@@ -8,6 +8,7 @@ import { folderExists, getFolder, loadFolders } from './folders.js';
 import {
   extractLinks,
   ftsQuery,
+  snippetOf,
   GRAPH_MAX_NODES,
   hasSkippedSegment,
   isSkippedSegment,
@@ -46,63 +47,63 @@ function walk(root: string): { rel: string; abs: string; st: fs.Stats }[] {
   return out;
 }
 
-function indexFile(ctx: ServerContext, folderId: string, rel: string, st: fs.Stats, text: string): void {
+async function indexFile(ctx: ServerContext, folderId: string, rel: string, st: fs.Stats, text: string): Promise<void> {
   const { db } = ctx;
-  db.transaction(() => {
-    db.prepare(`INSERT INTO brain_docs (folder_id, path, title, content, mtime_ms, size, indexed_at)
+  await db.transaction(async () => {
+        await db.prepare(`INSERT INTO brain_docs (folder_id, path, title, content, mtime_ms, size, indexed_at)
       VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(folder_id, path) DO UPDATE SET title=excluded.title, content=excluded.content,
         mtime_ms=excluded.mtime_ms, size=excluded.size, indexed_at=excluded.indexed_at`).run(folderId, rel, titleOf(text, rel), text, Math.floor(st.mtimeMs), st.size, nowIso());
-    db.prepare('DELETE FROM brain_links WHERE folder_id = ? AND src_path = ?').run(folderId, rel);
-    const add = db.prepare('INSERT OR IGNORE INTO brain_links (folder_id, src_path, dst_slug) VALUES (?,?,?)');
-    for (const slug of extractLinks(text, rel)) add.run(folderId, rel, slug);
-  })();
+        await db.prepare('DELETE FROM brain_links WHERE folder_id = ? AND src_path = ?').run(folderId, rel);
+        const add = db.prepare('INSERT OR IGNORE INTO brain_links (folder_id, src_path, dst_slug) VALUES (?,?,?)');
+        for (const slug of extractLinks(text, rel)) await add.run(folderId, rel, slug);
+      })();
 }
 
-function dropFile(ctx: ServerContext, folderId: string, rel: string): boolean {
-  ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ? AND src_path = ?').run(folderId, rel);
-  return ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ? AND path = ?').run(folderId, rel).changes > 0;
+async function dropFile(ctx: ServerContext, folderId: string, rel: string): Promise<boolean> {
+  await ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ? AND src_path = ?').run(folderId, rel);
+  return (await ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ? AND path = ?').run(folderId, rel)).changes > 0;
 }
 
 /** Quét tăng dần theo mtime (full = đọc lại hết). Không cho folderId thì quét mọi thư mục và dọn thư mục đã gỡ khỏi cấu hình. */
-export function reindex(ctx: ServerContext, o: { folderId?: string; full?: boolean } = {}): { indexed: number; removed: number } {
+export async function reindex(ctx: ServerContext, o: { folderId?: string; full?: boolean } = {}): Promise<{ indexed: number; removed: number }> {
   let indexed = 0;
   let removed = 0;
   const folders = loadFolders(ctx);
   const targets = o.folderId ? [getFolder(ctx, o.folderId)] : folders;
   for (const f of targets) {
     const have = new Map(
-      (ctx.db.prepare('SELECT path, mtime_ms FROM brain_docs WHERE folder_id = ?').all(f.id) as { path: string; mtime_ms: number }[]).map((r) => [r.path, r.mtime_ms]),
+      ((await ctx.db.prepare('SELECT path, mtime_ms FROM brain_docs WHERE folder_id = ?').all(f.id)) as { path: string; mtime_ms: number }[]).map((r) => [r.path, r.mtime_ms]),
     );
     const files = folderExists(f) ? walk(f.absPath) : [];
     const seen = new Set<string>();
-    ctx.db.transaction(() => {
-      for (const file of files) {
-        seen.add(file.rel);
-        if (!o.full && have.get(file.rel) === Math.floor(file.st.mtimeMs)) continue;
-        try {
-          indexFile(ctx, f.id, file.rel, file.st, fs.readFileSync(file.abs, 'utf8'));
-          indexed++;
-        } catch (e) {
-          ctx.log(`brain: không đọc được ghi chú ${file.rel} (${e instanceof Error ? e.message : e})`);
-        }
-      }
-      for (const p of have.keys()) if (!seen.has(p) && dropFile(ctx, f.id, p)) removed++;
-    })();
+    await ctx.db.transaction(async () => {
+            for (const file of files) {
+              seen.add(file.rel);
+              if (!o.full && have.get(file.rel) === Math.floor(file.st.mtimeMs)) continue;
+              try {
+                await indexFile(ctx, f.id, file.rel, file.st, fs.readFileSync(file.abs, 'utf8'));
+                indexed++;
+              } catch (e) {
+                ctx.log(`brain: không đọc được ghi chú ${file.rel} (${e instanceof Error ? e.message : e})`);
+              }
+            }
+            for (const p of have.keys()) if (!seen.has(p) && await dropFile(ctx, f.id, p)) removed++;
+          })();
   }
   if (!o.folderId) {
     const ids = new Set(folders.map((f) => f.id));
-    const stale = (ctx.db.prepare('SELECT DISTINCT folder_id FROM brain_docs').all() as { folder_id: string }[]).map((r) => r.folder_id).filter((id) => !ids.has(id));
+    const stale = ((await ctx.db.prepare('SELECT DISTINCT folder_id FROM brain_docs').all()) as { folder_id: string }[]).map((r) => r.folder_id).filter((id) => !ids.has(id));
     for (const id of stale) {
-      removed += ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ?').run(id).changes;
-      ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ?').run(id);
+      removed += (await ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ?').run(id)).changes;
+      await ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ?').run(id);
     }
   }
   return { indexed, removed };
 }
 
 /** Lập chỉ mục riêng các file này (đọc từ đĩa); file không còn thì gỡ khỏi chỉ mục. */
-export function indexPaths(ctx: ServerContext, folder: BrainFolder, relPaths: string[]): { indexed: number; removed: number } {
+export async function indexPaths(ctx: ServerContext, folder: BrainFolder, relPaths: string[]): Promise<{ indexed: number; removed: number }> {
   let indexed = 0;
   let removed = 0;
   for (const relPath of new Set(relPaths)) {
@@ -112,9 +113,9 @@ export function indexPaths(ctx: ServerContext, folder: BrainFolder, relPaths: st
       const abs = path.join(folder.absPath, ...rel.split('/'));
       const st = fs.lstatSync(abs, { throwIfNoEntry: false });
       if (st && st.isFile() && st.size <= MAX_FILE_BYTES) {
-        indexFile(ctx, folder.id, rel, st, fs.readFileSync(abs, 'utf8'));
+        await indexFile(ctx, folder.id, rel, st, fs.readFileSync(abs, 'utf8'));
         indexed++;
-      } else if (dropFile(ctx, folder.id, rel)) removed++;
+      } else if (await dropFile(ctx, folder.id, rel)) removed++;
     } catch (e) {
       ctx.log(`brain: không đọc được ghi chú ${rel} (${e instanceof Error ? e.message : e})`);
     }
@@ -131,38 +132,37 @@ export interface SearchOpts {
   exclude?: (folderId: string, path: string) => boolean;
 }
 
-export function search(ctx: ServerContext, query: string, o: SearchOpts = {}): BrainHit[] {
+export async function search(ctx: ServerContext, query: string, o: SearchOpts = {}): Promise<BrainHit[]> {
   const limit = o.limit ?? 10;
   if (o.folders && o.folders.length === 0) return [];
   const tokens = Math.max(8, Math.min(64, o.snippetTokens ?? 24));
   const fetchN = o.exclude ? limit * 6 + 20 : limit;
-  const run = (mode: 'and' | 'or'): BrainHit[] => {
+  const run = async (mode: 'and' | 'or'): Promise<BrainHit[]> => {
     const q = ftsQuery(query, mode, 24);
     if (!q) return [];
-    const params: unknown[] = [q];
-    let where = 'brain_fts MATCH ?';
+    const params: unknown[] = [q, q];
+    let where = "d.fts @@ to_tsquery('simple', ?)";
     if (o.folders) {
       where += ` AND d.folder_id IN (${o.folders.map(() => '?').join(',')})`;
       params.push(...o.folders);
     }
     params.push(fetchN);
-    const rows = ctx.db
-      .prepare(
-        `SELECT d.folder_id, d.path, d.title,
-                snippet(brain_fts, 1, '', '', '…', ${tokens}) AS snippet,
-                bm25(brain_fts, 5.0, 1.0) AS rank
-           FROM brain_fts JOIN brain_docs d ON d.id = brain_fts.rowid
-          WHERE ${where} ORDER BY rank LIMIT ?`,
-      )
-      .all(...params) as { folder_id: string; path: string; title: string; snippet: string; rank: number }[];
+    const rows = (await ctx.db
+          .prepare(
+            `SELECT d.folder_id, d.path, d.title, d.content, ts_rank_cd(d.fts, to_tsquery('simple', ?)) AS rank
+           FROM brain_docs d
+          WHERE ${where} ORDER BY rank DESC, d.path LIMIT ?`,
+          )
+          .all(...params)) as { folder_id: string; path: string; title: string; content: string; rank: number }[];
+    const terms = q.split(/[&|]/).map((t) => t.replace(/:\*$/, '').trim()).filter(Boolean);
     return rows
       .filter((r) => !o.exclude?.(r.folder_id, r.path))
       .slice(0, limit)
-      .map((r) => ({ folderId: r.folder_id, path: r.path, title: r.title, snippet: r.snippet.replace(/\s+/g, ' ').trim(), score: -r.rank }));
+      .map((r) => ({ folderId: r.folder_id, path: r.path, title: r.title, snippet: snippetOf(r.content, terms, tokens).replace(/\s+/g, ' ').trim(), score: r.rank }));
   };
   try {
-    const and = run('and');
-    return and.length ? and : run('or');
+    const and = await run('and');
+    return and.length ? and : await run('or');
   } catch (e) {
     ctx.log(`brain: tìm kiếm lỗi (${e instanceof Error ? e.message : e})`);
     return [];
@@ -170,15 +170,15 @@ export function search(ctx: ServerContext, query: string, o: SearchOpts = {}): B
 }
 
 /** Ghi chú trong cùng thư mục có [[liên kết]] tới ghi chú này. */
-export function backlinks(ctx: ServerContext, folderId: string, relPath: string): string[] {
+export async function backlinks(ctx: ServerContext, folderId: string, relPath: string): Promise<string[]> {
   const rel = normalizeRel(relPath);
   if (!rel) return [];
   const noExt = linkSlug(rel);
   const base = noExt.split('/').pop()!;
   return (
-    ctx.db
-      .prepare('SELECT DISTINCT src_path FROM brain_links WHERE folder_id = ? AND dst_slug IN (?, ?) AND src_path != ? ORDER BY src_path')
-      .all(folderId, noExt, base, rel) as { src_path: string }[]
+    (await ctx.db
+            .prepare('SELECT DISTINCT src_path FROM brain_links WHERE folder_id = ? AND dst_slug IN (?, ?) AND src_path != ? ORDER BY src_path')
+            .all(folderId, noExt, base, rel)) as { src_path: string }[]
   ).map((r) => r.src_path);
 }
 
@@ -208,11 +208,11 @@ export function tree(ctx: ServerContext, folderId: string, maxDepth = 8): BrainT
   return visit(realRoot, '', 1);
 }
 
-export function graph(ctx: ServerContext, folderId: string): BrainGraph {
+export async function graph(ctx: ServerContext, folderId: string): Promise<BrainGraph> {
   getFolder(ctx, folderId);
-  const allPaths = (ctx.db.prepare('SELECT path FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId) as { path: string }[]).map((r) => r.path);
+  const allPaths = ((await ctx.db.prepare('SELECT path FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId)) as { path: string }[]).map((r) => r.path);
   const resolve = linkResolver(allPaths);
-  const links = ctx.db.prepare('SELECT src_path, dst_slug FROM brain_links WHERE folder_id = ? ORDER BY src_path, dst_slug').all(folderId) as { src_path: string; dst_slug: string }[];
+  const links = (await ctx.db.prepare('SELECT src_path, dst_slug FROM brain_links WHERE folder_id = ? ORDER BY src_path, dst_slug').all(folderId)) as { src_path: string; dst_slug: string }[];
   const seen = new Set<string>();
   const allEdges: BrainGraph['edges'] = [];
   const degree = new Map<string, number>();
@@ -231,7 +231,7 @@ export function graph(ctx: ServerContext, folderId: string): BrainGraph {
   const keep = truncated ? [...allPaths].sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0) || a.localeCompare(b)).slice(0, GRAPH_MAX_NODES) : allPaths;
   const keepSet = new Set(keep);
   // đầu file là đủ để đọc `loai` trong frontmatter
-  const docs = ctx.db.prepare('SELECT path, title, substr(content, 1, 4000) AS head FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId) as {
+  const docs = (await ctx.db.prepare('SELECT path, title, substr(content, 1, 4000) AS head FROM brain_docs WHERE folder_id = ? ORDER BY path').all(folderId)) as {
     path: string;
     title: string;
     head: string;

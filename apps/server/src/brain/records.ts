@@ -99,8 +99,8 @@ export function updateRecordText(text: string, data: unknown, state?: RecordStat
   return setFence(next, JSON.stringify(clean, null, 1));
 }
 
-export function readRecord(ctx: ServerContext, folderId: string, relPath: string, p?: Principal): BrainRecord {
-  const f = readNote(ctx, folderId, relPath, p);
+export async function readRecord(ctx: ServerContext, folderId: string, relPath: string, p?: Principal): Promise<BrainRecord> {
+  const f = await readNote(ctx, folderId, relPath, p);
   const r = parseRecordText(f.content);
   return {
     folderId, path: f.path, title: r.title, hash: f.hash, data: r.data,
@@ -109,23 +109,23 @@ export function readRecord(ctx: ServerContext, folderId: string, relPath: string
 }
 
 /** Lưu dữ liệu mới; `hash` phải là hash lúc đọc (lệch → 409 từ writeNote). Chỉ chủ hoặc người được phép mới đổi sang da-duyet. */
-export function saveRecord(ctx: ServerContext, folderId: string, relPath: string, hash: string, data: unknown, state: RecordState | undefined, p: Principal = { kind: 'owner' }): BrainRecord {
+export async function saveRecord(ctx: ServerContext, folderId: string, relPath: string, hash: string, data: unknown, state: RecordState | undefined, p: Principal = { kind: 'owner' }): Promise<BrainRecord> {
   if (state === 'da-duyet' && p.kind !== 'owner') throw new BrainError('Chỉ chủ mới chuyển hồ sơ sang Đã duyệt.', 403);
-  const f = readNote(ctx, folderId, relPath, p);
+  const f = await readNote(ctx, folderId, relPath, p);
   const next = updateRecordText(f.content, data, state);
-  writeNote(ctx, folderId, relPath, next, { expectHash: hash, message: `Hồ sơ: sửa ${relPath}` }, p);
-  return readRecord(ctx, folderId, relPath, p);
+  await writeNote(ctx, folderId, relPath, next, { expectHash: hash, message: `Hồ sơ: sửa ${relPath}` }, p);
+  return await readRecord(ctx, folderId, relPath, p);
 }
 
 /** Tạo hồ sơ mới; đã có file ở đường dẫn đó thì 409. */
-export function createRecord(ctx: ServerContext, folderId: string, relPath: string, kind: RecordKind, title: string, data: unknown, p: Principal = { kind: 'owner' }): BrainRecord {
+export async function createRecord(ctx: ServerContext, folderId: string, relPath: string, kind: RecordKind, title: string, data: unknown, p: Principal = { kind: 'owner' }): Promise<BrainRecord> {
   const text = buildRecordText(kind, title, data);
   try {
-    readNote(ctx, folderId, relPath, p);
+    await readNote(ctx, folderId, relPath, p);
     throw new BrainError(`Đã có ghi chú ${relPath}.`, 409);
   } catch (e) {
     if (!(e instanceof BrainError) || e.status !== 404) throw e;
   }
-  writeNote(ctx, folderId, relPath, text, { message: `Hồ sơ: tạo ${relPath}` }, p);
-  return readRecord(ctx, folderId, relPath, p);
+  await writeNote(ctx, folderId, relPath, text, { message: `Hồ sơ: tạo ${relPath}` }, p);
+  return await readRecord(ctx, folderId, relPath, p);
 }

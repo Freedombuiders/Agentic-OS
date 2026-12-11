@@ -41,9 +41,9 @@ export function createMcpFeature(): Feature {
           });
       }, 20_000);
       enrichTimer.unref();
-      linkTimer = setInterval(() => {
+      linkTimer = setInterval(async () => {
         try {
-          const n = linkPending(ctx);
+          const n = await linkPending(ctx);
           if (n) ctx.log(`mcp: đã ghép ${n} nội dung với bài đã đăng`);
         } catch (e) {
           ctx.log(`mcp: ghép nội dung lỗi (${e instanceof Error ? e.message : e})`);

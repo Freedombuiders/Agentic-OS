@@ -53,11 +53,11 @@ const NO_TAB = 'Chưa có tab AIOS nào đang mở để nhận lệnh. Anh mở
 
 export const JARVIS_TOOLS: Tool[] = [
   mk('jarvis_brief', 'Tổng quan', 'Tổng quan nhanh toàn hệ thống: khách Zalo chờ, CRM, nội dung, việc giao bot, video. Gọi ĐẦU TIÊN mỗi cuộc gọi hoặc khi anh hỏi "có gì mới", "hôm nay thế nào". Trả về đoạn `spoken` để đọc lại gần nguyên văn.',
-    z.object({}), (ctx) => buildBrief(ctx), (r) => (r as { spoken: string }).spoken),
-  mk('jarvis_care', 'Đọc Zalo', 'Chi tiết khách Zalo đang chờ trả lời hoặc cần người thật. Gọi khi anh hỏi về tin nhắn, khách hỏi, chăm sóc. Số điện thoại đã che, không đọc ra.', z.object({}), (ctx) => careDetail(ctx)),
-  mk('jarvis_sales', 'Đọc CRM', 'Chi tiết bán hàng: deal đang mở theo giai đoạn và giá trị, việc CRM tới hạn hôm nay, khoản thu trong 7 ngày tới. Gọi khi anh hỏi doanh số, deal, công nợ, việc cần làm với khách.', z.object({}), (ctx) => salesDetail(ctx)),
-  mk('jarvis_content', 'Đọc nội dung', 'Chi tiết nội dung: bài đang làm, chờ anh duyệt, lịch đăng và đã đăng hôm nay. Gọi khi anh hỏi về bài, video đang sản xuất, lịch đăng.', z.object({}), (ctx) => contentDetail(ctx)),
-  mk('jarvis_tasks', 'Đọc việc đã giao', 'Việc đã giao cho bot trong 48 giờ qua (đang chạy, chờ duyệt, lỗi) và video đang dựng ở Video Studio. Gọi khi anh hỏi "bot làm tới đâu rồi", "video xong chưa".', z.object({}), (ctx) => tasksDetail(ctx)),
+    z.object({}), async (ctx) => await buildBrief(ctx), (r) => (r as { spoken: string }).spoken),
+  mk('jarvis_care', 'Đọc Zalo', 'Chi tiết khách Zalo đang chờ trả lời hoặc cần người thật. Gọi khi anh hỏi về tin nhắn, khách hỏi, chăm sóc. Số điện thoại đã che, không đọc ra.', z.object({}), async (ctx) => await careDetail(ctx)),
+  mk('jarvis_sales', 'Đọc CRM', 'Chi tiết bán hàng: deal đang mở theo giai đoạn và giá trị, việc CRM tới hạn hôm nay, khoản thu trong 7 ngày tới. Gọi khi anh hỏi doanh số, deal, công nợ, việc cần làm với khách.', z.object({}), async (ctx) => await salesDetail(ctx)),
+  mk('jarvis_content', 'Đọc nội dung', 'Chi tiết nội dung: bài đang làm, chờ anh duyệt, lịch đăng và đã đăng hôm nay. Gọi khi anh hỏi về bài, video đang sản xuất, lịch đăng.', z.object({}), async (ctx) => await contentDetail(ctx)),
+  mk('jarvis_tasks', 'Đọc việc đã giao', 'Việc đã giao cho bot trong 48 giờ qua (đang chạy, chờ duyệt, lỗi) và video đang dựng ở Video Studio. Gọi khi anh hỏi "bot làm tới đâu rồi", "video xong chưa".', z.object({}), async (ctx) => await tasksDetail(ctx)),
   mk('jarvis_bots', 'Xem danh sách bot', 'Danh sách bot nhận việc được (đã liên kết, không tạm dừng). Gọi TRƯỚC jarvis_delegate để lấy botId đúng, và khi anh hỏi "có bot nào".',
     z.object({}),
     (ctx) => {

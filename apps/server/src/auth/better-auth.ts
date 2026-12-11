@@ -7,17 +7,18 @@
 //   - Mỗi lần tạo phiên và mỗi request đều kiểm lại nhân viên: bị khoá hoặc tắt đăng nhập → không có phiên.
 //   - Principal đến từ Google chỉ vào được /api/spa (luật ở auth/index.ts › guard).
 // Nơi lưu: bảng ba_* nằm CÙNG CSDL với spa (docs/lenxy-smp/11-backend-postgres-s3.md mục 2).
-//   - Mặc định: SQLite chung của AIOS (`db`), tra nhân viên bằng legacyTeamStore(db).
+//   - Mặc định: Postgres chung của AIOS (`db.kysely`), tra nhân viên bằng store spa trên cùng CSDL (spaStoresOfDb).
 //   - Spa chạy Postgres: truyền `spa: { team: pgTeamStore(pg), baDialect: spaBaPostgresDialect(url) }`.
 //     main.ts mở Postgres (modules/spa/db/runtime.ts) rồi gắn ctx.spaLogin → app.ts → createAuth → đây.
 // Thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / BETTER_AUTH_SECRET thì tắt hẳn: route trả 404, nút Google ẩn.
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { PostgresDialect, type Dialect } from 'kysely';
 import pg from 'pg';
-import { googleUsable, unlinkGoogle } from '../modules/spa/team/repo.js';
-import { legacyTeamStore, type SpaTeamStore } from '../modules/spa/team/store.js';
+import { googleUsable } from '../modules/spa/team/repo.js';
+import type { SpaTeamStore } from '../modules/spa/team/store.js';
+import { spaStoresOfDb } from '../modules/spa/stores.js';
 
 export const BA_BASE_PATH = '/api/auth/ba';
 /** Tiền tố cookie của Better Auth, để khỏi lẫn với cookie của app khác cùng localhost. */
@@ -84,11 +85,6 @@ export async function gateNewSession(team: SpaTeamStore, baUserId: string, ip?: 
   return r.staffId;
 }
 
-/** Huỷ liên kết Google của một nhân viên (SQLite cũ). Route dùng `stores.team.unlinkGoogle`. */
-export function unlinkStaff(db: Database.Database, staffId: string, actorId: string, ip?: string): boolean {
-  return unlinkGoogle(db, staffId, actorId, ip);
-}
-
 // ---------- Instance ----------
 
 export interface GoogleStaff {
@@ -133,11 +129,11 @@ export function spaBaPostgresDialect(url: string, opts: { max?: number; searchPa
 }
 
 export function createSpaLogin(
-  db: Database.Database,
+  db: AiosDb,
   opts: { env: NodeJS.ProcessEnv; publicOrigin: string | null; spa?: SpaLoginPg },
 ): SpaLogin {
   const config = readBaConfig(opts.env, opts.publicOrigin);
-  const team = opts.spa?.team ?? legacyTeamStore(db);
+  const team = opts.spa?.team ?? spaStoresOfDb(db).team;
   if (!config.enabled) {
     return {
       config,
@@ -153,7 +149,7 @@ export function createSpaLogin(
 
   const ba = betterAuth({
     appName: 'Lenxy SMP',
-    database: opts.spa ? { dialect: opts.spa.baDialect, type: 'postgres' } : db,
+    database: opts.spa ? { dialect: opts.spa.baDialect, type: 'postgres' } : { db: db.kysely, type: 'postgres' },
     secret: config.secret,
     baseURL: config.baseURL,
     basePath: BA_BASE_PATH,

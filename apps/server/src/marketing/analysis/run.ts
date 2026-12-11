@@ -11,6 +11,7 @@ import { buildPrompt, validateItem, type PromptPost } from './prompt.js';
 import { loadTaxonomy, type Taxonomy } from './taxonomy.js';
 import { TAG_V, induceTopics, listTopics, needsInduction } from './topics.js';
 import { firstUsableBot } from '../../bots/store.js';
+import { seqFilter, seqEach, seqMap } from "../../lib/seq.js";
 
 export const BATCH = 5;
 export const RECENT_DAYS = 90;
@@ -54,13 +55,13 @@ export function emptyAnalysis(status: 'pending' | 'error' = 'pending'): MktPostA
   return { status, hook: null, hookType: null, hookTypeLabel: null, formula: null, formulaLabel: null, pillar: null, pillarLabel: null, format4a: null, cta: null, hookScore: null, reason: null, checks: [], verdict: 'chua-kiem', analyzedAt: null };
 }
 
-export function analysisFor(ctx: ServerContext, postIds: string[]): Map<string, MktPostAnalysis> {
+export async function analysisFor(ctx: ServerContext, postIds: string[]): Promise<Map<string, MktPostAnalysis>> {
   const out = new Map<string, MktPostAnalysis>();
   if (!postIds.length) return out;
-  const t = loadTaxonomy(ctx);
+  const t = await loadTaxonomy(ctx);
   const get = ctx.db.prepare('SELECT a.*, p.text AS ptext, p.title AS ptitle FROM mkt_post_analysis a JOIN mkt_posts p ON p.id = a.post_id WHERE a.post_id = ?');
   for (const id of postIds) {
-    const r = get.get(id) as (AnRow & { ptext: string; ptitle: string | null }) | undefined;
+    const r = (await get.get(id)) as (AnRow & { ptext: string; ptitle: string | null }) | undefined;
     if (r) out.set(id, toAnalysis(r, t, postHash({ text: r.ptext, title: r.ptitle })));
   }
   return out;
@@ -95,9 +96,9 @@ export class Analyzer {
     this.now = deps.now ?? (() => new Date());
   }
 
-  private needs(p: PostRow, force: boolean): boolean {
+  private async needs(p: PostRow, force: boolean): Promise<boolean> {
     if (force) return true;
-    const r = this.ctx.db.prepare('SELECT text_hash, status, analyzed_at, tag_v FROM mkt_post_analysis WHERE post_id = ?').get(p.id) as Pick<AnRow, 'text_hash' | 'status' | 'analyzed_at' | 'tag_v'> | undefined;
+    const r = (await this.ctx.db.prepare('SELECT text_hash, status, analyzed_at, tag_v FROM mkt_post_analysis WHERE post_id = ?').get(p.id)) as Pick<AnRow, 'text_hash' | 'status' | 'analyzed_at' | 'tag_v'> | undefined;
     if (!r) return true;
     if (r.text_hash !== postHash(p)) return true;
     if (r.status === 'error') return !r.analyzed_at || this.now().getTime() - Date.parse(r.analyzed_at) > RETRY_ERROR_MS;
@@ -105,21 +106,21 @@ export class Analyzer {
   }
 
   /** channelIds: chỉ lấy bài đã đăng của các kênh này (và bỏ bài sắp đăng), dùng cho "Gắn nhãn tất cả" theo phạm vi audit. */
-  candidates(scope: Exclude<MktAnalysisScope, 'post'>, limit?: number, channelIds?: string[]): PostRow[] {
+  async candidates(scope: Exclude<MktAnalysisScope, 'post'>, limit?: number, channelIds?: string[]): Promise<PostRow[]> {
     const db = this.ctx.db;
     const since = new Date(this.now().getTime() - RECENT_DAYS * 86400_000).toISOString();
-    const up = scope === 'recent' ? [] : (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status IN ('scheduled','draft') ORDER BY sort_at`).all() as PostRow[]);
+    const up = scope === 'recent' ? [] : ((await db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status IN ('scheduled','draft') ORDER BY sort_at`).all()) as PostRow[]);
     // 'all': mọi bài đã đăng. 'recent': 90 ngày + bài có tag_v cũ ở mọi tuổi (gắn lại dần), mới nhất trước.
     const rec = scope === 'upcoming' ? []
-      : scope === 'all' ? (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL ORDER BY published_at DESC`).all() as PostRow[])
-      : (db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL
-          AND (published_at >= ? OR id IN (SELECT post_id FROM mkt_post_analysis WHERE tag_v < ?)) ORDER BY published_at DESC`).all(since, TAG_V) as PostRow[]);
+      : scope === 'all' ? ((await db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL ORDER BY published_at DESC`).all()) as PostRow[])
+      : ((await db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE status NOT IN ('scheduled','draft') AND published_at IS NOT NULL
+          AND (published_at >= ? OR id IN (SELECT post_id FROM mkt_post_analysis WHERE tag_v < ?)) ORDER BY published_at DESC`).all(since, TAG_V)) as PostRow[]);
     const inScope = (p: PostRow) => !channelIds || channelIds.includes(p.channel_id);
-    const all = [...(channelIds ? [] : up), ...rec.filter(inScope)].filter((p) => this.needs(p, false));
+    const all = await seqFilter([...(channelIds ? [] : up), ...rec.filter(inScope)], async (p) => await this.needs(p, false));
     return limit ? all.slice(0, limit) : all;
   }
 
-  pendingCount(): number { return this.candidates('all').length; }
+  async pendingCount(): Promise<number> { return (await this.candidates('all')).length; }
 
   async run(o: { scope: MktAnalysisScope; postId?: string; limit?: number; channelIds?: string[] }): Promise<RunResult> {
     if (this.running) return { picked: 0, analyzed: 0, botCalls: 0, error: 'Đang có một lượt phân tích chạy.' };
@@ -128,9 +129,9 @@ export class Analyzer {
     try {
       let posts: PostRow[];
       if (o.scope === 'post') {
-        const p = this.ctx.db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE id = ?`).get(o.postId ?? '') as PostRow | undefined;
+        const p = (await this.ctx.db.prepare(`SELECT ${COLS} FROM mkt_posts WHERE id = ?`).get(o.postId ?? '')) as PostRow | undefined;
         posts = p ? [p] : [];
-      } else posts = this.candidates(o.scope, o.limit, o.channelIds);
+      } else posts = await this.candidates(o.scope, o.limit, o.channelIds);
       const res = await this.analyze(posts);
       this.lastError = res.error;
       return res;
@@ -142,21 +143,21 @@ export class Analyzer {
 
   /** Phân tích một danh sách bài (bỏ qua việc chọn). Không kiểm cờ running: chỉ gọi từ run(). */
   async analyze(posts: PostRow[]): Promise<RunResult> {
-    const t = loadTaxonomy(this.ctx);
+    const t = await loadTaxonomy(this.ctx);
     const res: RunResult = { picked: posts.length, analyzed: 0, botCalls: 0, error: null };
     const todo: PostRow[] = [];
     let inducted = false;
     for (const p of posts) {
-      if (!p.text.trim()) { this.save(p, t, null, 'Không có nội dung'); res.analyzed++; } else todo.push(p);
+      if (!p.text.trim()) { await this.save(p, t, null, 'Không có nội dung'); res.analyzed++; } else todo.push(p);
     }
     for (let i = 0; i < todo.length; i += BATCH) {
       const batch = todo.slice(i, i + BATCH);
-      const pp: PromptPost[] = batch.map((p, k) => ({ n: k + 1, text: p.text, isTony: this.own(p) }));
+      const pp: PromptPost[] = await seqMap(batch, async (p, k) => ({ n: k + 1, text: p.text, isTony: await this.own(p) }));
       if (!inducted) {
         inducted = true;
-        try { if (needsInduction(this.ctx)) await induceTopics(this.ctx, this.runBot, this.now); } catch (e) { this.ctx.log(`analysis topics: ${(e as Error).message}`); }
+        try { if (await needsInduction(this.ctx)) await induceTopics(this.ctx, this.runBot, this.now); } catch (e) { this.ctx.log(`analysis topics: ${(e as Error).message}`); }
       }
-      const topics = listTopics(this.ctx);
+      const topics = await listTopics(this.ctx);
       const topicKeys = topics.map((x) => x.key);
       const { system, prompt } = buildPrompt(pp, t, topics);
       if (i > 0 && this.deps.delayMs) await (this.deps.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms))))(this.deps.delayMs);
@@ -165,38 +166,38 @@ export class Analyzer {
       if (!r.ok) { res.error = cleanLine(r.error, 200); break; } // hết lượt / bot lỗi: giữ nguyên, lần sau làm tiếp
       const j = firstJsonObject(r.text) as { items?: unknown } | undefined;
       const items = Array.isArray(j?.items) ? (j!.items as unknown[]) : [];
-      const byId = new Map<number, ReturnType<typeof validateItem>>();
+      const byId = new Map<number, Awaited<ReturnType<typeof validateItem>>>();
       for (const it of items) {
         const id = (it as { id?: unknown })?.id;
         if (typeof id === 'number') byId.set(id, validateItem(it, t, topicKeys));
       }
-      batch.forEach((p, k) => {
-        const it = byId.get(k + 1);
-        if (it) { this.save(p, t, it, null); res.analyzed++; } else this.saveError(p, byId.has(k + 1) ? 'Bot trả mã không hợp lệ.' : 'Bot không trả kết quả cho bài này.');
-      });
+      await seqEach(batch, async (p, k) => {
+                        const it = byId.get(k + 1);
+                        if (it) { await this.save(p, t, it, null); res.analyzed++; } else await this.saveError(p, byId.has(k + 1) ? 'Bot trả mã không hợp lệ.' : 'Bot không trả kết quả cho bài này.');
+                      });
     }
     return res;
   }
 
-  private recentHooks(p: PostRow): string[] {
+  private async recentHooks(p: PostRow): Promise<string[]> {
     const ref = p.published_at ?? p.sort_at;
     const from = new Date(Date.parse(ref) - 14 * 86400_000).toISOString();
-    const rows = this.ctx.db.prepare(
-      `SELECT a.hook FROM mkt_post_analysis a JOIN mkt_posts q ON q.id = a.post_id
+    const rows = (await this.ctx.db.prepare(
+          `SELECT a.hook FROM mkt_post_analysis a JOIN mkt_posts q ON q.id = a.post_id
        WHERE q.channel_id = ? AND q.id != ? AND q.status IN ('published','partial') AND q.published_at >= ? AND q.published_at <= ? AND a.hook IS NOT NULL AND a.status = 'done'`,
-    ).all(p.channel_id, p.id, from, ref) as Array<{ hook: string }>;
+        ).all(p.channel_id, p.id, from, ref)) as Array<{ hook: string }>;
     return rows.map((r) => r.hook);
   }
 
-  private brands: ReturnType<typeof brandOfChannels> | null = null;
+  private brands: Awaited<ReturnType<typeof brandOfChannels>> | null = null;
   /** Bài của kênh "của mình" (kênh thuộc một brand trong hồ sơ Brain). */
-  private own(p: PostRow): boolean {
-    this.brands ??= brandOfChannels(this.ctx);
-    return isOwnChannel(this.ctx, { id: p.channel_id, name: p.channel_name }, this.brands);
+  private async own(p: PostRow): Promise<boolean> {
+    this.brands ??= await brandOfChannels(this.ctx);
+    return await isOwnChannel(this.ctx, { id: p.channel_id, name: p.channel_name }, this.brands);
   }
 
-  private save(p: PostRow, t: Taxonomy, it: ReturnType<typeof validateItem>, empty: string | null): void {
-    const tony = this.own(p);
+  private async save(p: PostRow, t: Taxonomy, it: Awaited<ReturnType<typeof validateItem>>, empty: string | null): Promise<void> {
+    const tony = await this.own(p);
     const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
     const firstLine = norm(p.text.split('\n').find((l) => l.trim()) ?? '');
     const botHook = it?.hook ? norm(it.hook) : '';
@@ -204,21 +205,21 @@ export class Analyzer {
     const pillar = tony && it?.pillar != null ? it.pillar : null;
     const checks: MktCheck[] = empty
       ? [{ key: 'co-noi-dung', label: 'Có nội dung', ok: false, note: empty }]
-      : runChecks({ text: p.text, title: p.title, postType: p.post_type, source: p.source, isTony: tony, hook, hookType: it?.hook_type ?? null, cta: it?.cta ?? null, pillar, recentHooks: this.recentHooks(p) });
+      : runChecks({ text: p.text, title: p.title, postType: p.post_type, source: p.source, isTony: tony, hook, hookType: it?.hook_type ?? null, cta: it?.cta ?? null, pillar, recentHooks: await this.recentHooks(p) });
     const verdict = empty ? 'can-sua' : verdictOf(checks);
-    this.ctx.db.prepare(
-      `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, hook, hook_type, formula, pillar, format4a, cta, hook_score, reason, checks_json, verdict, error, analyzed_at, topic, story_format, tactics_json, tag_v)
+    await this.ctx.db.prepare(
+            `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, hook, hook_type, formula, pillar, format4a, cta, hook_score, reason, checks_json, verdict, error, analyzed_at, topic, story_format, tactics_json, tag_v)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,?,?,?)`,
-    ).run(p.id, postHash(p), 'done', hook, it?.hook_type ?? null, it?.formula ?? null, pillar, it?.format4a ?? null, it?.cta ? cleanLine(it.cta, 300) : null,
-      it?.hook_score ?? null, it?.reason ? cleanLine(it.reason, 400) : null, JSON.stringify(checks), verdict, this.now().toISOString(),
-      it?.topic ?? null, it?.story_format ?? null, it ? JSON.stringify(it.tactics) : null, TAG_V);
+          ).run(p.id, postHash(p), 'done', hook, it?.hook_type ?? null, it?.formula ?? null, pillar, it?.format4a ?? null, it?.cta ? cleanLine(it.cta, 300) : null,
+            it?.hook_score ?? null, it?.reason ? cleanLine(it.reason, 400) : null, JSON.stringify(checks), verdict, this.now().toISOString(),
+            it?.topic ?? null, it?.story_format ?? null, it ? JSON.stringify(it.tactics) : null, TAG_V);
     void t;
   }
 
-  private saveError(p: PostRow, msg: string): void {
-    this.ctx.db.prepare(
-      `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, checks_json, verdict, error, analyzed_at) VALUES (?,?,?,?,?,?,?)`,
-    ).run(p.id, postHash(p), 'error', '[]', 'chua-kiem', msg, this.now().toISOString());
+  private async saveError(p: PostRow, msg: string): Promise<void> {
+    await this.ctx.db.prepare(
+            `INSERT OR REPLACE INTO mkt_post_analysis (post_id, text_hash, status, checks_json, verdict, error, analyzed_at) VALUES (?,?,?,?,?,?,?)`,
+          ).run(p.id, postHash(p), 'error', '[]', 'chua-kiem', msg, this.now().toISOString());
   }
 }
 

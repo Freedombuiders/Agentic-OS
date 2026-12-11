@@ -18,15 +18,15 @@ export const LOOP = [
   '5. Đăng & đo: mỗi KÊNH một URL (kane_publication_set với channelId), số đo 24h/72h/7 ngày; 7 ngày xếp hạng Gold/Silver/Bronze theo mức nền của chính kênh và học.',
 ];
 
-export function kaneGuide(ctx: ServerContext, jobId?: string) {
-  seedKaneSkills(ctx);
+export async function kaneGuide(ctx: ServerContext, jobId?: string) {
+  await seedKaneSkills(ctx);
   const settings = getKaneSettings(ctx);
-  const job = jobId ? getJob(ctx, jobId) : null;
+  const job = jobId ? await getJob(ctx, jobId) : null;
   let brand: { id: string; name: string; style: BrandStyle } | null = null;
   let note: string | null = null;
   const brandId = job?.brandId;
   try {
-    const w = workspace(ctx);
+    const w = await workspace(ctx);
     const b = brandId ? w.catalog.brands.find((x) => x.id === brandId) : null;
     if (b) brand = { id: b.id, name: b.name, style: b.style };
     else if (brandId) note = `Không thấy brand "${brandId}" trong Brain: dừng và báo chủ bằng kane_job_update {waitingFor}, không tự chọn brand khác.`;
@@ -34,7 +34,7 @@ export function kaneGuide(ctx: ServerContext, jobId?: string) {
   } catch {
     note = 'Chưa đọc được hồ sơ thương hiệu trong Brain: nhắc chủ thiết lập ở Marketing › Thương hiệu & nhân vật.';
   }
-  const format = job?.formatId ? findFormat(ctx, job.formatId) : null;
+  const format = job?.formatId ? await findFormat(ctx, job.formatId) : null;
   return {
     loop: LOOP,
     brainFolder: learnFolder(ctx) || DEFAULT_FOLDER_ID,

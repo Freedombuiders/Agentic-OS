@@ -28,61 +28,61 @@ function addBot(id: string, role: string) {
   addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('k'), key_last4: 'test', max_runs_day: 500, paused: 0 });
 }
 /** Việc một kênh. approved: có script, dòng pending với khung giờ slotAt và mã băm duyệt khớp. */
-function mkJob(id: string, stage: string, over: { slotAt?: string | null; formatId?: string | null; channel?: string } = {}) {
+async function mkJob(id: string, stage: string, over: { slotAt?: string | null; formatId?: string | null; channel?: string } = {}) {
   const at = new Date().toISOString();
   const channel = over.channel ?? CH.yt;
   const platform = channel.split(':')[0]!;
-  kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,platforms_json,channel_ids_json,script,format_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .run(id, `Việc ${id}`, 'short', stage, JSON.stringify([platform]), JSON.stringify([channel]), 'kịch bản', over.formatId ?? null, at, at);
+  await kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,platforms_json,channel_ids_json,script,format_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .run(id, `Việc ${id}`, 'short', stage, JSON.stringify([platform]), JSON.stringify([channel]), 'kịch bản', over.formatId ?? null, at, at);
   if (stage === 'approved') {
-    kit.ctx.db.prepare("INSERT INTO kane_publications (job_id, channel_id, platform, status, slot_at) VALUES (?,?,?,'pending',?)").run(id, channel, platform, over.slotAt ?? null);
-    kit.ctx.db.prepare('UPDATE kane_jobs SET approved_hash = ?, approved_by = ?, approved_at = ? WHERE id = ?').run(contentHash(getJob(kit.ctx, id)), 'owner', at, id);
+    await kit.ctx.db.prepare("INSERT INTO kane_publications (job_id, channel_id, platform, status, slot_at) VALUES (?,?,?,'pending',?)").run(id, channel, platform, over.slotAt ?? null);
+    await kit.ctx.db.prepare('UPDATE kane_jobs SET approved_hash = ?, approved_by = ?, approved_at = ? WHERE id = ?').run(contentHash(await getJob(kit.ctx, id)), 'owner', at, id);
   }
 }
 const T0 = new Date('2026-12-03T10:00:00.000Z');
 const plus = (ms: number) => new Date(T0.getTime() + ms);
-const tries = (id: string) => (kit.ctx.db.prepare('SELECT tries n FROM kane_publications WHERE job_id = ?').get(id) as { n: number }).n;
+const tries = async (id: string) => ((await kit.ctx.db.prepare('SELECT tries n FROM kane_publications WHERE job_id = ?').get(id)) as { n: number }).n;
 
-beforeEach(() => { kit = makeKit(); seedBrand(kit.ctx); resetGate(); calls = []; n = 0; fail = false; deps = { fetch: mockFetch(), cipher }; addBot('p1', 'noi-dung'); });
-afterEach(() => kit.cleanup());
+beforeEach(async () => { kit = makeKit(); await seedBrand(kit.ctx); resetGate(); calls = []; n = 0; fail = false; deps = { fetch: mockFetch(), cipher }; addBot('p1', 'noi-dung'); });
+afterEach(async () => await kit.cleanup());
 
 describe('tự đăng', () => {
   it('tới giờ giao kane-publish đúng một lần; chưa tới giờ thì không', async () => {
-    mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
-    mkJob('kj_b', 'approved', { slotAt: plus(3_600_000).toISOString() });
-    mkJob('kj_c', 'approved');
+    await mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
+    await mkJob('kj_b', 'approved', { slotAt: plus(3_600_000).toISOString() });
+    await mkJob('kj_c', 'approved');
     await tickKaneSchedule(kit.ctx, T0, deps);
     await tickKaneSchedule(kit.ctx, plus(60_000), deps);
     expect(calls).toHaveLength(1);
-    expect(getJob(kit.ctx, 'kj_a').events.some((e) => e.text.includes('Tới giờ hẹn'))).toBe(true);
-    expect(kit.ctx.db.prepare('SELECT publish_task_id FROM kane_jobs WHERE id = ?').get('kj_a')).not.toEqual({ publish_task_id: null });
-    expect(tries('kj_c')).toBe(0);
-    expect(tries('kj_b')).toBe(0);
+    expect((await getJob(kit.ctx, 'kj_a')).events.some((e) => e.text.includes('Tới giờ hẹn'))).toBe(true);
+    expect(await kit.ctx.db.prepare('SELECT publish_task_id FROM kane_jobs WHERE id = ?').get('kj_a')).not.toEqual({ publish_task_id: null });
+    expect(await tries('kj_c')).toBe(0);
+    expect(await tries('kj_b')).toBe(0);
   });
 
   it('lỗi: lùi 30 phút, tối đa 3 lần', async () => {
-    mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
+    await mkJob('kj_a', 'approved', { slotAt: T0.toISOString() });
     fail = true;
     await tickKaneSchedule(kit.ctx, T0, deps);
-    expect(tries('kj_a')).toBe(1);
+    expect(await tries('kj_a')).toBe(1);
     await tickKaneSchedule(kit.ctx, plus(60_000), deps);
-    expect(tries('kj_a')).toBe(1);
+    expect(await tries('kj_a')).toBe(1);
     await tickKaneSchedule(kit.ctx, plus(PUBLISH_RETRY_MS + 1000), deps);
-    expect(tries('kj_a')).toBe(2);
+    expect(await tries('kj_a')).toBe(2);
     await tickKaneSchedule(kit.ctx, plus(2 * PUBLISH_RETRY_MS + 5000), deps);
-    expect(tries('kj_a')).toBe(3);
+    expect(await tries('kj_a')).toBe(3);
     await tickKaneSchedule(kit.ctx, plus(10 * PUBLISH_RETRY_MS), deps);
-    expect(tries('kj_a')).toBe(3);
-    expect(getJob(kit.ctx, 'kj_a').stage).toBe('approved');
+    expect(await tries('kj_a')).toBe(3);
+    expect((await getJob(kit.ctx, 'kj_a')).stage).toBe('approved');
   });
 });
 
 describe('số đo', () => {
-  function posted(id: string, url = 'https://y/x', channel: string = CH.yt) {
-    mkJob(id, 'approved', { slotAt: T0.toISOString(), channel });
+  async function posted(id: string, url = 'https://y/x', channel: string = CH.yt) {
+    await mkJob(id, 'approved', { slotAt: T0.toISOString(), channel });
     return (async () => {
       await tickKaneSchedule(kit.ctx, T0, deps);
-      setPublication(kit.ctx, id, channel, { url, postedAt: T0.toISOString() }, true);
+      await setPublication(kit.ctx, id, channel, { url, postedAt: T0.toISOString() }, true);
       calls.length = 0;
     })();
   }
@@ -106,12 +106,12 @@ describe('số đo', () => {
   it('lấy số từ Composio (mkt_post_metrics) rồi không nhắc nữa', async () => {
     const url = 'https://www.facebook.com/reel/123456789012';
     await posted('kj_a', url, CH.fb);
-    kit.ctx.db.prepare("INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,permalink,external_post_id,sort_at) VALUES ('c#1','facebook:fb1','C','facebook','page','published',?,?,?)")
-      .run(url, '999_123456789012', T0.toISOString());
-    kit.ctx.db.prepare("INSERT INTO mkt_post_metrics (post_id,captured_at,age_hours,milestone,views) VALUES ('c#1',?,25,'24h',777)").run(plus(25 * 3_600_000).toISOString());
+    await kit.ctx.db.prepare("INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,permalink,external_post_id,sort_at) VALUES ('c#1','facebook:fb1','C','facebook','page','published',?,?,?)")
+            .run(url, '999_123456789012', T0.toISOString());
+    await kit.ctx.db.prepare("INSERT INTO mkt_post_metrics (post_id,captured_at,age_hours,milestone,views) VALUES ('c#1',?,25,'24h',777)").run(plus(25 * 3_600_000).toISOString());
     await tickKaneSchedule(kit.ctx, plus(26 * 3_600_000), deps);
-    expect(getJob(kit.ctx, 'kj_a').publications[0]!.metrics.h24).toBe(777);
-    expect(kit.ctx.db.prepare("SELECT external_id e FROM kane_publications WHERE job_id = 'kj_a'").get()).toEqual({ e: '999_123456789012' });
+    expect((await getJob(kit.ctx, 'kj_a')).publications[0]!.metrics.h24).toBe(777);
+    expect(await kit.ctx.db.prepare("SELECT external_id e FROM kane_publications WHERE job_id = 'kj_a'").get()).toEqual({ e: '999_123456789012' });
     expect(calls).toHaveLength(0);
   });
 });
@@ -120,14 +120,14 @@ describe('xếp hạng → GSB', () => {
   it('chủ chọn hạng: ghi một dòng của mình, không trùng, tính lại ngưỡng', async () => {
     const at = new Date().toISOString();
     const f = { id: 'kf_t1' };
-    kit.ctx.db.prepare("INSERT INTO kane_formats (id,name,status,media,repeat_count,created_at,updated_at) VALUES ('kf_t1','F','confirmed','short',0,?,?)").run(at, at);
-    mkJob('kj_a', 'published', { formatId: f.id });
-    setPublication(kit.ctx, 'kj_a', 'youtube', { url: 'https://y/a', metrics: { d7: 500 } }, false);
-    patchJob(kit.ctx, 'kj_a', { tier: 'silver' });
-    patchJob(kit.ctx, 'kj_a', { tier: 'gold' });
-    const rows = kit.ctx.db.prepare('SELECT * FROM kane_gsb WHERE format_id = ?').all(f.id) as { video_id: string; tier: string; views: number; url: string }[];
+    await kit.ctx.db.prepare("INSERT INTO kane_formats (id,name,status,media,repeat_count,created_at,updated_at) VALUES ('kf_t1','F','confirmed','short',0,?,?)").run(at, at);
+    await mkJob('kj_a', 'published', { formatId: f.id });
+    await setPublication(kit.ctx, 'kj_a', 'youtube', { url: 'https://y/a', metrics: { d7: 500 } }, false);
+    await patchJob(kit.ctx, 'kj_a', { tier: 'silver' });
+    await patchJob(kit.ctx, 'kj_a', { tier: 'gold' });
+    const rows = (await kit.ctx.db.prepare('SELECT * FROM kane_gsb WHERE format_id = ?').all(f.id)) as { video_id: string; tier: string; views: number; url: string }[];
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ video_id: 'own:kj_a', tier: 'gold', views: 500, url: 'https://y/a' });
-    expect((kit.ctx.db.prepare('SELECT baseline_views b FROM kane_formats WHERE id = ?').get(f.id) as { b: number }).b).toBe(500);
+    expect(((await kit.ctx.db.prepare('SELECT baseline_views b FROM kane_formats WHERE id = ?').get(f.id)) as { b: number }).b).toBe(500);
   });
 });

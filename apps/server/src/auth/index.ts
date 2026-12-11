@@ -1,7 +1,7 @@
 // Ghép đăng nhập GB-SSO vào app: createAuth() trả về middleware + router; app.ts đăng ký trước mọi route khác.
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie } from 'hono/cookie';
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { readAuthConfig, type AuthConfig } from './config.js';
 import { genbotClient, type GenbotClient } from './genbot-client.js';
@@ -9,7 +9,7 @@ import { isLocalDirect, isLoopbackHttpOrigin } from './local.js';
 import { getPasscode, PasscodeLimiter, readPasscodeConfig } from './passcode.js';
 import { isAdminOnly } from './policy.js';
 import { createSpaLogin } from './better-auth.js';
-import { legacyTeamStore } from '../modules/spa/team/store.js';
+import { spaStoresOfDb } from '../modules/spa/stores.js';
 import { deleteSessionById, findSession, updateIdentity, type SessionRow } from './store.js';
 import { corePgOf } from '../pg/core.js';
 import type { AuthDeps, AuthVars, Principal } from './types.js';
@@ -18,7 +18,7 @@ export const SESSION_COOKIE = 'aios_session';
 export const STATE_COOKIE = 'aios_sso_state';
 
 type Env = { Variables: AuthVars };
-export type AuthInstance = ReturnType<typeof createAuth>;
+export type AuthInstance = Awaited<ReturnType<typeof createAuth>>;
 
 export type Resolved =
   | { ok: true; principal: Principal; session: SessionRow | null }
@@ -34,7 +34,7 @@ const SPA = /^\/api\/spa(\/|$)/;
 /** Webhook của dịch vụ ngoài (Pancake…): không có phiên, không có Origin; route tự kiểm mã bí mật trong đường dẫn. */
 const HOOKS = /^\/api\/hooks\//;
 
-export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
+export function createAuth(db: AiosDb, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;
   const config: AuthConfig = readAuthConfig(env);
   const now = deps.now ?? Date.now;
@@ -45,8 +45,8 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const limiter = new PasscodeLimiter();
   // Đăng nhập Google cho nhân viên spa (better-auth.ts). Thiếu biến .env thì tắt, không ảnh hưởng phần còn lại.
   const ba = deps.spaLogin ?? createSpaLogin(db, { env, publicOrigin: config.publicOrigin, spa: deps.spaLoginPg });
-  // Store đội ngũ spa (SQLite cũ hoặc Postgres) để đăng nhập tài khoản + mật khẩu tra nhân viên.
-  const team = deps.spaLoginPg?.team ?? legacyTeamStore(db);
+  // Store đội ngũ spa (Postgres) để đăng nhập tài khoản + mật khẩu tra nhân viên.
+  const team = deps.spaLoginPg?.team ?? spaStoresOfDb(db).team;
 
   /** Cookie phiên có kèm Secure khi yêu cầu đến qua địa chỉ công khai https (không phải máy này). */
   const secureCookie = (c: Context): boolean => !isLocalDirect(c, full) && config.publicOrigin?.startsWith('https:') === true;

@@ -22,7 +22,7 @@ export const LINKEDIN_TOOLS: Tool[] = [
       const r = await listAccounts(ctx);
       return {
         ok: true, accounts: r.accounts, defaultAccountId: r.defaultAccountId, errors: r.errors,
-        recentPosts: listPosts(ctx, 10).map((p) => ({ postUrn: p.postUrn, url: p.url, status: p.status, createdAt: p.createdAt, preview: p.text.slice(0, 120), error: p.error })),
+        recentPosts: (await listPosts(ctx, 10)).map((p) => ({ postUrn: p.postUrn, url: p.url, status: p.status, createdAt: p.createdAt, preview: p.text.slice(0, 120), error: p.error })),
       };
     })) as Tool['run'],
   },
@@ -40,7 +40,7 @@ export const LINKEDIN_TOOLS: Tool[] = [
     run: (async (ctx, a: { text: string; visibility: 'PUBLIC' | 'CONNECTIONS'; accountId?: string; contentId?: string; kaneJobId?: string }) =>
       guard(async () => {
         if (a.kaneJobId) {
-          const why = kanePostBlocker(ctx, a.kaneJobId, 'linkedin');
+          const why = await kanePostBlocker(ctx, a.kaneJobId, 'linkedin');
           if (why) return { ok: false as const, error: why, warnings: [] as string[] };
         }
         return publish(ctx, { text: a.text, visibility: a.visibility, accountId: a.accountId, contentId: a.contentId, kaneJobId: a.kaneJobId }, 'bot');

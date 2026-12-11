@@ -13,6 +13,7 @@ import { viralPickMessage, viralProjectDir } from './viral.js';
 import { findTemplate } from './templates.js';
 import { ghostNeedsClip, ghostProjectDir } from './ghost.js';
 import { findFlowTemplate } from './flow-templates.js';
+import { seqEach } from '../lib/seq.js';
 
 export type StudioDeps = AgentTaskDeps;
 
@@ -70,31 +71,31 @@ export function toJob(r: Row): StudioJob {
   };
 }
 
-const getRow = (ctx: ServerContext, id: string) => ctx.db.prepare(`${SELECT} WHERE j.id = ?`).get(id) as Row | undefined;
-export function getJob(ctx: ServerContext, id: string): StudioJob {
-  const r = getRow(ctx, id);
+const getRow = async (ctx: ServerContext, id: string) => (await ctx.db.prepare(`${SELECT} WHERE j.id = ?`).get(id)) as Row | undefined;
+export async function getJob(ctx: ServerContext, id: string): Promise<StudioJob> {
+  const r = await getRow(ctx, id);
   if (!r) throw new StudioError('Không thấy video này.', 404);
   return toJob(r);
 }
-export function findJob(ctx: ServerContext, id: string): StudioJob | null {
-  const r = getRow(ctx, id);
+export async function findJob(ctx: ServerContext, id: string): Promise<StudioJob | null> {
+  const r = await getRow(ctx, id);
   return r ? toJob(r) : null;
 }
-export function listJobs(ctx: ServerContext, limit = 300): StudioJob[] {
-  return (ctx.db.prepare(`${SELECT} ORDER BY j.created_at DESC, j.rowid DESC LIMIT ?`).all(limit) as Row[]).map(toJob);
+export async function listJobs(ctx: ServerContext, limit = 300): Promise<StudioJob[]> {
+  return ((await ctx.db.prepare(`${SELECT} ORDER BY j.created_at DESC, j.rowid DESC LIMIT ?`).all(limit)) as Row[]).map(toJob);
 }
-const batchJobs = (ctx: ServerContext, batchId: string) => (ctx.db.prepare(`${SELECT} WHERE j.batch_id = ? ORDER BY j.rowid`).all(batchId) as Row[]).map(toJob);
+const batchJobs = async (ctx: ServerContext, batchId: string) => ((await ctx.db.prepare(`${SELECT} WHERE j.batch_id = ? ORDER BY j.rowid`).all(batchId)) as Row[]).map(toJob);
 
-function setRows(ctx: ServerContext, ids: string[], patch: { status?: StudioJobStatus; task_id?: string | null; error?: string | null }): void {
+async function setRows(ctx: ServerContext, ids: string[], patch: { status?: StudioJobStatus; task_id?: string | null; error?: string | null }): Promise<void> {
   const sets = Object.keys(patch).map((k) => `${k} = ?`);
   const st = ctx.db.prepare(`UPDATE studio_jobs SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`);
-  for (const id of ids) st.run(...Object.values(patch), now(), id);
+  for (const id of ids) await st.run(...Object.values(patch), now(), id);
 }
 
 /** Việc studio xong/lỗi/huỷ có nguồn kane-job: báo về Kho nội dung Kane. Nạp muộn để tránh vòng import studio ↔ kane. Không ném. */
 async function notifyKane(ctx: ServerContext, id: string): Promise<void> {
   try {
-    const j = findJob(ctx, id);
+    const j = await findJob(ctx, id);
     if (!j || j.source?.kind !== 'kane-job') return;
     if (j.status !== 'done' && j.status !== 'error' && j.status !== 'cancelled') return;
     const { onStudioJobDone } = await import('../kane/video.js');
@@ -106,25 +107,25 @@ async function notifyKane(ctx: ServerContext, id: string): Promise<void> {
 
 /** Giao cả lô (cùng một luồng GenBot). Không ném: lỗi nằm ở cột error để màn hình hiển thị. */
 export async function dispatchBatch(ctx: ServerContext, batchId: string, deps: StudioDeps = {}): Promise<StudioJob[]> {
-  const jobs = batchJobs(ctx, batchId).filter((j) => j.status === 'queued' || j.status === 'error');
-  if (!jobs.length) return batchJobs(ctx, batchId);
+  const jobs = (await batchJobs(ctx, batchId)).filter((j) => j.status === 'queued' || j.status === 'error');
+  if (!jobs.length) return await batchJobs(ctx, batchId);
   const ids = jobs.map((j) => j.id);
   const kind = jobs[0]!.kind;
   const botId = getStudioBotId(ctx, kind);
   if (!botId) {
-    setRows(ctx, ids, { status: 'queued', error: NO_BOT_MSG });
-    return batchJobs(ctx, batchId);
+    await setRows(ctx, ids, { status: 'queued', error: NO_BOT_MSG });
+    return await batchJobs(ctx, batchId);
   }
-  setRows(ctx, ids, { status: 'queued', error: null });
-  const fresh = batchJobs(ctx, batchId).filter((j) => ids.includes(j.id));
+  await setRows(ctx, ids, { status: 'queued', error: null });
+  const fresh = (await batchJobs(ctx, batchId)).filter((j) => ids.includes(j.id));
   try {
     const task = await dispatchAgentTask(ctx, { kind: 'studio-video', subjectId: batchId, botId, note: fresh[0]!.note, message: buildStudioMessage(kind, fresh, fresh[0]!.note) }, deps);
-    if (task.status === 'error') setRows(ctx, ids, { status: 'queued', task_id: task.id, error: task.error ?? 'Gửi cho bot không được.' });
-    else setRows(ctx, ids, { status: 'sent', task_id: task.id, error: null });
+    if (task.status === 'error') await setRows(ctx, ids, { status: 'queued', task_id: task.id, error: task.error ?? 'Gửi cho bot không được.' });
+    else await setRows(ctx, ids, { status: 'sent', task_id: task.id, error: null });
   } catch (e) {
-    setRows(ctx, ids, { status: 'queued', error: e instanceof AgentTaskError ? e.message : 'Không giao được cho bot.' });
+    await setRows(ctx, ids, { status: 'queued', error: e instanceof AgentTaskError ? e.message : 'Không giao được cho bot.' });
   }
-  return batchJobs(ctx, batchId);
+  return await batchJobs(ctx, batchId);
 }
 
 /** Mẫu Flow: đủ đầu vào bắt buộc, khoá đúng của mẫu, ảnh/clip là file có thật trên máy. */
@@ -167,29 +168,29 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
     `INSERT INTO studio_jobs (id, batch_id, kind, template_ref, template_name, title, content, options_json, source_path, source_json, note, status, created_at, updated_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,'queued',?,?)`,
   );
-  ctx.db.transaction(() => {
-    found.forEach((t, i) => {
-      const title = found.length > 1 ? `${input.title} (${t.name})` : input.title;
-      // created_at tăng dần theo thứ tự chọn để danh sách giữ đúng thứ tự
-      const stamp = new Date(Date.parse(at) + i).toISOString();
-      const id = `sj_${hex(6)}`;
-      const opts: Options = input.kind === 'ghost' ? { ...options, projectDir: ghostProjectDir(ctx.dataDir, id) }
-        : input.kind === 'viral' ? { ...options, projectDir: viralProjectDir(ctx.dataDir, id) } : options;
-      ins.run(id, batchId, input.kind, t.ref, t.name, title.slice(0, 200), input.content, JSON.stringify(opts), input.sourcePath ?? null,
-        input.source ? JSON.stringify(input.source) : null, input.note, stamp, stamp);
-    });
-  })();
+  await ctx.db.transaction(async () => {
+        (await seqEach(found, async (t, i) => {
+          const title = found.length > 1 ? `${input.title} (${t.name})` : input.title;
+          // created_at tăng dần theo thứ tự chọn để danh sách giữ đúng thứ tự
+          const stamp = new Date(Date.parse(at) + i).toISOString();
+          const id = `sj_${hex(6)}`;
+          const opts: Options = input.kind === 'ghost' ? { ...options, projectDir: ghostProjectDir(ctx.dataDir, id) }
+            : input.kind === 'viral' ? { ...options, projectDir: viralProjectDir(ctx.dataDir, id) } : options;
+          await ins.run(id, batchId, input.kind, t.ref, t.name, title.slice(0, 200), input.content, JSON.stringify(opts), input.sourcePath ?? null,
+                    input.source ? JSON.stringify(input.source) : null, input.note, stamp, stamp);
+        }));
+      })();
   return dispatchBatch(ctx, batchId, deps);
 }
 
 export async function redispatch(ctx: ServerContext, id: string, deps: StudioDeps = {}): Promise<StudioJob[]> {
-  const j = getJob(ctx, id);
+  const j = await getJob(ctx, id);
   return dispatchBatch(ctx, j.batchId, deps);
 }
 
 /** Chủ nhắn thêm yêu cầu sửa: gửi tiếp vào luồng GenBot của việc này. */
 export async function reviseJob(ctx: ServerContext, id: string, message: string, deps: StudioDeps = {}): Promise<StudioJob> {
-  const j = getJob(ctx, id);
+  const j = await getJob(ctx, id);
   if (!j.taskId) throw new StudioError('Video này chưa giao cho bot. Giao cho bot trước khi nhờ sửa.', 409);
   try {
     await followUpAgentTask(ctx, j.taskId, buildReviseMessage(j, message), deps);
@@ -199,13 +200,13 @@ export async function reviseJob(ctx: ServerContext, id: string, message: string,
   }
   const note = `${j.note}${j.note ? '\n' : ''}[Sửa] ${message}`.slice(-4000);
   // engine_status 'revising': bộ theo dõi không coi bản dựng cũ (đã xong) là kết quả của lần sửa này
-  ctx.db.prepare("UPDATE studio_jobs SET status = 'working', note = ?, error = NULL, engine_status = CASE WHEN engine_job_id IS NULL THEN engine_status ELSE 'revising' END, updated_at = ? WHERE id = ?").run(note, now(), id);
-  return getJob(ctx, id);
+  await ctx.db.prepare("UPDATE studio_jobs SET status = 'working', note = ?, error = NULL, engine_status = CASE WHEN engine_job_id IS NULL THEN engine_status ELSE 'revising' END, updated_at = ? WHERE id = ?").run(note, now(), id);
+  return await getJob(ctx, id);
 }
 
 /** Viral Shorts: chủ chọn một ý tưởng bot đề xuất → gửi vào luồng bot, việc quay lại "đang làm". */
 export async function pickIdea(ctx: ServerContext, id: string, input: StudioPickIdea, deps: StudioDeps = {}): Promise<StudioJob> {
-  const j = getJob(ctx, id);
+  const j = await getJob(ctx, id);
   if (j.kind !== 'viral') throw new StudioError('Chỉ việc Viral Shorts mới có bước chọn ý tưởng.', 400);
   if (!j.taskId) throw new StudioError('Video này chưa giao cho bot. Giao cho bot trước.', 409);
   if (!j.ideas.length) throw new StudioError('Bot chưa gửi ý tưởng nào.', 409);
@@ -216,24 +217,24 @@ export async function pickIdea(ctx: ServerContext, id: string, input: StudioPick
     if (e instanceof AgentTaskError) throw new StudioError(e.message, e.status === 404 ? 404 : 409);
     throw e;
   }
-  const o = json<Options>(getRow(ctx, id)?.options_json ?? null, {});
+  const o = json<Options>((await getRow(ctx, id))?.options_json ?? null, {});
   const note = `${j.note}${j.note ? '\n' : ''}[Chọn ý tưởng ${input.index}]${input.note ? ` ${input.note}` : ''}`.slice(-4000);
-  ctx.db.prepare("UPDATE studio_jobs SET status = 'working', options_json = ?, note = ?, error = NULL, updated_at = ? WHERE id = ?")
-    .run(JSON.stringify({ ...o, pickedIdea: input.index }), note, now(), id);
-  return getJob(ctx, id);
+  await ctx.db.prepare("UPDATE studio_jobs SET status = 'working', options_json = ?, note = ?, error = NULL, updated_at = ? WHERE id = ?")
+        .run(JSON.stringify({ ...o, pickedIdea: input.index }), note, now(), id);
+  return await getJob(ctx, id);
 }
 
-export function cancelJob(ctx: ServerContext, id: string): StudioJob {
-  const j = getJob(ctx, id);
+export async function cancelJob(ctx: ServerContext, id: string): Promise<StudioJob> {
+  const j = await getJob(ctx, id);
   if (j.status === 'done' || j.status === 'cancelled') return j;
-  setRows(ctx, [id], { status: 'cancelled' });
+  await setRows(ctx, [id], { status: 'cancelled' });
   void notifyKane(ctx, id);
-  return getJob(ctx, id);
+  return await getJob(ctx, id);
 }
 
-export function deleteJob(ctx: ServerContext, id: string): void {
-  getJob(ctx, id);
-  ctx.db.prepare('DELETE FROM studio_jobs WHERE id = ?').run(id);
+export async function deleteJob(ctx: ServerContext, id: string): Promise<void> {
+  await getJob(ctx, id);
+  await ctx.db.prepare('DELETE FROM studio_jobs WHERE id = ?').run(id);
 }
 
 /** Tìm file MP4 của job bên bộ dựng (motion: out.mp4 trong thư mục job; edit: files.out). */
@@ -251,7 +252,7 @@ async function engineView(kind: StudioKind, engineJobId: string) {
 
 /** Bot báo tiến độ (MCP studio_job_update). */
 export async function applyBotUpdate(ctx: ServerContext, id: string, u: StudioJobUpdate): Promise<StudioJob> {
-  const j = getJob(ctx, id);
+  const j = await getJob(ctx, id);
   if (u.outputPath !== undefined && !isFile(u.outputPath)) throw new StudioError(`Không thấy file "${u.outputPath}" trên máy. Truyền đường dẫn MP4 đã dựng xong.`);
   const engineJobId = u.engineJobId ?? j.engineJobId;
   let output = u.outputPath ?? j.outputPath;
@@ -278,18 +279,18 @@ export async function applyBotUpdate(ctx: ServerContext, id: string, u: StudioJo
   if (u.status === 'error' && u.error === undefined) set('error', u.note || 'Bot báo lỗi.');
   if (u.ideas) {
     // danh sách ý tưởng mới: chủ chọn lại từ đầu
-    const o = json<Options>(getRow(ctx, id)?.options_json ?? null, {});
+    const o = json<Options>((await getRow(ctx, id))?.options_json ?? null, {});
     set('options_json', JSON.stringify({ ...o, ideas: u.ideas, pickedIdea: null }));
   }
-  if (sets.length) ctx.db.prepare(`UPDATE studio_jobs SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
+  if (sets.length) await ctx.db.prepare(`UPDATE studio_jobs SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
   if (u.status === 'done' || u.status === 'error') await notifyKane(ctx, id);
-  return getJob(ctx, id);
+  return await getJob(ctx, id);
 }
 
 /** Theo dõi bộ dựng cho các việc có engine_job_id + ghép với nội dung trong Kho nội dung. Không ném. */
 export async function pollStudioJobs(ctx: ServerContext): Promise<void> {
   try {
-    const open = ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL AND kind NOT IN ('ghost','flow','viral')").all() as
+    const open = (await ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL AND kind NOT IN ('ghost','flow','viral')").all()) as
       Array<{ id: string; kind: StudioKind; engine_job_id: string; engine_status: string | null; status: string; updated_at: string }>;
     const finished: string[] = [];
     for (const r of open) {
@@ -298,24 +299,24 @@ export async function pollStudioJobs(ctx: ServerContext): Promise<void> {
         if (!v) continue;
         if (r.engine_status === 'revising' && (!v.updatedAt || v.updatedAt <= r.updated_at)) continue; // đang chờ bot chạy lại
         if (v.status === 'done' && v.out) {
-          ctx.db.prepare("UPDATE studio_jobs SET status = 'done', engine_status = 'done', output_path = ?, preview_path = COALESCE(?, preview_path), error = NULL, updated_at = ? WHERE id = ?").run(v.out, v.preview, now(), r.id);
+          await ctx.db.prepare("UPDATE studio_jobs SET status = 'done', engine_status = 'done', output_path = ?, preview_path = COALESCE(?, preview_path), error = NULL, updated_at = ? WHERE id = ?").run(v.out, v.preview, now(), r.id);
           finished.push(r.id);
         } else if (v.status === 'error') {
-          ctx.db.prepare("UPDATE studio_jobs SET status = 'error', engine_status = 'error', error = ?, updated_at = ? WHERE id = ?").run(v.error ?? 'Bộ dựng báo lỗi.', now(), r.id);
+          await ctx.db.prepare("UPDATE studio_jobs SET status = 'error', engine_status = 'error', error = ?, updated_at = ? WHERE id = ?").run(v.error ?? 'Bộ dựng báo lỗi.', now(), r.id);
           finished.push(r.id);
         } else if (v.status && (v.status !== r.engine_status || r.status === 'sent')) {
-          ctx.db.prepare("UPDATE studio_jobs SET engine_status = ?, status = CASE WHEN status = 'sent' THEN 'working' ELSE status END, preview_path = COALESCE(?, preview_path), updated_at = ? WHERE id = ?").run(v.status, v.preview, now(), r.id);
+          await ctx.db.prepare("UPDATE studio_jobs SET engine_status = ?, status = CASE WHEN status = 'sent' THEN 'working' ELSE status END, preview_path = COALESCE(?, preview_path), updated_at = ? WHERE id = ?").run(v.status, v.preview, now(), r.id);
         }
       } catch {
         /* việc này lỗi thì bỏ qua, các việc khác vẫn chạy */
       }
     }
     for (const id of finished) await notifyKane(ctx, id);
-    const pending = ctx.db.prepare("SELECT id FROM studio_jobs WHERE content_id IS NULL AND status != 'cancelled'").all() as { id: string }[];
+    const pending = (await ctx.db.prepare("SELECT id FROM studio_jobs WHERE content_id IS NULL AND status != 'cancelled'").all()) as { id: string }[];
     const find = ctx.db.prepare("SELECT id FROM mkt_content WHERE json_extract(source_json,'$.kind') = 'studio-job' AND json_extract(source_json,'$.ref') = ? ORDER BY created_at DESC LIMIT 1");
     for (const p of pending) {
-      const c = find.get(p.id) as { id: string } | undefined;
-      if (c) ctx.db.prepare('UPDATE studio_jobs SET content_id = ?, updated_at = ? WHERE id = ?').run(c.id, now(), p.id);
+      const c = (await find.get(p.id)) as { id: string } | undefined;
+      if (c) await ctx.db.prepare('UPDATE studio_jobs SET content_id = ?, updated_at = ? WHERE id = ?').run(c.id, now(), p.id);
     }
   } catch (e) {
     ctx.log(`studio: theo dõi lỗi: ${e instanceof Error ? e.message : e}`);

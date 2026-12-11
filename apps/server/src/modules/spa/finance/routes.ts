@@ -85,7 +85,7 @@ export function spaFinanceRoutes(ctx: ServerContext, stores: SpaStores): Hono {
   app.get('/reports/customer', requirePerm('report.customer'), async (c) => c.json(await fin.customerReport(...range(c))));
   app.get('/reports/sources', requirePerm('report.customer'), async (c) => c.json(await fin.sourceReport(...range(c))));
   // Sale & marketing: quảng cáo + bài đăng đọc từ DB chính của AIOS, khách theo nguồn từ store spa.
-  app.get('/reports/marketing', requirePerm('report.customer'), async (c) => c.json(marketingReport(ctx.db, await fin.sourceReport(...range(c)))));
+  app.get('/reports/marketing', requirePerm('report.customer'), async (c) => c.json(await marketingReport(ctx.db, await fin.sourceReport(...range(c)))));
   app.get('/reports/cards', requirePerm('report.card'), async (c) => c.json(await fin.cardReport(...range(c))));
 
   return app;

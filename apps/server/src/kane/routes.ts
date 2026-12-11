@@ -45,51 +45,51 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
   };
 
   // ── Format ──
-  r.get('/formats', (c) => c.json(listFormats(ctx)));
-  r.post('/formats', async (c) => c.json(createFormat(ctx, parse(kaneFormatInputSchema, await raw(c), 'Thông tin format không hợp lệ.')), 201));
-  r.get('/formats/:id', (c) => {
+  r.get('/formats', async (c) => c.json(await listFormats(ctx)));
+  r.post('/formats', async (c) => c.json(await createFormat(ctx, parse(kaneFormatInputSchema, await raw(c), 'Thông tin format không hợp lệ.')), 201));
+  r.get('/formats/:id', async (c) => {
     const id = c.req.param('id');
-    const body: KaneFormatDetail = { format: getFormat(ctx, id), gsb: listGsb(ctx, id), hypotheses: listHypotheses(ctx, id) };
+    const body: KaneFormatDetail = { format: await getFormat(ctx, id), gsb: await listGsb(ctx, id), hypotheses: await listHypotheses(ctx, id) };
     return c.json(body);
   });
   r.patch('/formats/:id', async (c) => {
     const body = await raw(c);
-    return c.json(patchFormat(ctx, c.req.param('id'), onlyPresent(parse(kaneFormatPatchSchema, body, 'Thông tin format không hợp lệ.'), body)));
+    return c.json(await patchFormat(ctx, c.req.param('id'), onlyPresent(parse(kaneFormatPatchSchema, body, 'Thông tin format không hợp lệ.'), body)));
   });
-  r.delete('/formats/:id', (c) => {
-    deleteFormat(ctx, c.req.param('id'));
+  r.delete('/formats/:id', async (c) => {
+    await deleteFormat(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
-  r.post('/formats/:id/recompute', (c) => c.json(recomputeFormat(ctx, c.req.param('id'))));
+  r.post('/formats/:id/recompute', async (c) => c.json(await recomputeFormat(ctx, c.req.param('id'))));
 
   // ── Gold / Silver / Bronze ──
-  r.post('/formats/:id/gsb', async (c) => c.json(addGsb(ctx, c.req.param('id'), parse(kaneGsbInputSchema, await raw(c), 'Dòng Gold/Silver/Bronze không hợp lệ.')), 201));
+  r.post('/formats/:id/gsb', async (c) => c.json(await addGsb(ctx, c.req.param('id'), parse(kaneGsbInputSchema, await raw(c), 'Dòng Gold/Silver/Bronze không hợp lệ.')), 201));
   r.post('/gsb/from-video', async (c) => {
     const b = parse(z.object({ videoId: z.string().min(1).max(200), formatId: z.string().min(1).max(100), tier: z.enum(KANE_TIERS).optional() }), await raw(c), 'Chọn video và format.');
-    return c.json(addGsbFromVideo(ctx, b.videoId, b.formatId, b.tier), 201);
+    return c.json(await addGsbFromVideo(ctx, b.videoId, b.formatId, b.tier), 201);
   });
   r.patch('/gsb/:rowId', async (c) => {
     const body = await raw(c);
-    return c.json(patchGsb(ctx, c.req.param('rowId'), onlyPresent(parse(kaneGsbInputSchema.partial(), body, 'Dòng Gold/Silver/Bronze không hợp lệ.'), body)));
+    return c.json(await patchGsb(ctx, c.req.param('rowId'), onlyPresent(parse(kaneGsbInputSchema.partial(), body, 'Dòng Gold/Silver/Bronze không hợp lệ.'), body)));
   });
-  r.delete('/gsb/:rowId', (c) => {
-    deleteGsb(ctx, c.req.param('rowId'));
+  r.delete('/gsb/:rowId', async (c) => {
+    await deleteGsb(ctx, c.req.param('rowId'));
     return c.json({ ok: true });
   });
 
   // ── Giả thuyết ──
-  r.post('/formats/:id/hypotheses', async (c) => c.json(addHypothesis(ctx, c.req.param('id'), parse(kaneHypothesisInputSchema, await raw(c), 'Giả thuyết không hợp lệ.')), 201));
+  r.post('/formats/:id/hypotheses', async (c) => c.json(await addHypothesis(ctx, c.req.param('id'), parse(kaneHypothesisInputSchema, await raw(c), 'Giả thuyết không hợp lệ.')), 201));
   r.patch('/hypotheses/:id', async (c) => {
     const body = await raw(c);
-    return c.json(patchHypothesis(ctx, c.req.param('id'), onlyPresent(parse(kaneHypothesisInputSchema.partial(), body, 'Giả thuyết không hợp lệ.'), body)));
+    return c.json(await patchHypothesis(ctx, c.req.param('id'), onlyPresent(parse(kaneHypothesisInputSchema.partial(), body, 'Giả thuyết không hợp lệ.'), body)));
   });
-  r.delete('/hypotheses/:id', (c) => {
-    deleteHypothesis(ctx, c.req.param('id'));
+  r.delete('/hypotheses/:id', async (c) => {
+    await deleteHypothesis(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
-  r.post('/hypotheses/:id/send-to-lessons', (c) => {
-    getHypothesis(ctx, c.req.param('id'));
-    return c.json(sendHypothesisToLessons(ctx, c.req.param('id')));
+  r.post('/hypotheses/:id/send-to-lessons', async (c) => {
+    await getHypothesis(ctx, c.req.param('id'));
+    return c.json(await sendHypothesisToLessons(ctx, c.req.param('id')));
   });
 
   // ── Bot tìm format + tiến độ việc giao bot ──
@@ -98,10 +98,10 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
       (await raw(c)) ?? {}, 'Thông tin tìm format không hợp lệ.');
     return c.json(await dispatchFormats(ctx, b, deps));
   });
-  r.get('/tasks', (c) => {
+  r.get('/tasks', async (c) => {
     const kind = c.req.query('kind');
     if (kind !== 'kane-formats' && kind !== 'kane-ideas') throw new KaneError('kind phải là kane-formats hoặc kane-ideas.');
-    return c.json(listLatestAgentTasks(ctx, kind));
+    return c.json(await listLatestAgentTasks(ctx, kind));
   });
   r.get('/health', (c) => {
     const roles = {} as Record<KaneRole, { ok: boolean; error?: string; botId?: string }>;
@@ -123,55 +123,55 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
       (await raw(c)) ?? {}, 'Thông tin đề xuất ý tưởng không hợp lệ.');
     let channelIds = b.channelIds ?? [];
     if (!channelIds.length && b.brandId) {
-      const brand = brandOfChannels(ctx, safeCatalog(ctx).catalog);
+      const brand = await brandOfChannels(ctx, (await safeCatalog(ctx)).catalog);
       channelIds = [...brand.entries()].filter(([, br]) => br.id === b.brandId).map(([id]) => id);
       if (!channelIds.length) throw new KaneError('Thương hiệu này chưa có kênh nào.', 409);
     }
     return c.json(channelIds.length ? await dispatchChannelIdeas(ctx, channelIds, b.count ?? 3, deps) : await dispatchIdeas(ctx, null, deps));
   });
-  r.get('/ideas', (c) => c.json(listIdeas(ctx, { status: c.req.query('status') || undefined, formatId: c.req.query('formatId') || undefined, brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined })));
+  r.get('/ideas', async (c) => c.json(await listIdeas(ctx, { status: c.req.query('status') || undefined, formatId: c.req.query('formatId') || undefined, brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined })));
   r.post('/ideas', async (c) => {
-    const { idea, warning } = createIdeaChecked(ctx, parse(kaneIdeaCreateSchema, await raw(c), 'Ý tưởng không hợp lệ.'), 'manual');
+    const { idea, warning } = await createIdeaChecked(ctx, parse(kaneIdeaCreateSchema, await raw(c), 'Ý tưởng không hợp lệ.'), 'manual');
     return c.json(warning ? { ...idea, warning } : idea, 201);
   });
   r.patch('/ideas/:id', async (c) => {
     const body = await raw(c);
     const id = Number(c.req.param('id'));
     if (!Number.isInteger(id)) throw new KaneError('Mã ý tưởng không hợp lệ.');
-    return c.json(patchIdea(ctx, id, onlyPresent(parse(kaneIdeaPatchSchema, body, 'Thông tin ý tưởng không hợp lệ.'), body)));
+    return c.json(await patchIdea(ctx, id, onlyPresent(parse(kaneIdeaPatchSchema, body, 'Thông tin ý tưởng không hợp lệ.'), body)));
   });
 
   // ── Sản xuất ──
-  r.get('/board', (c) => {
-    const body: KaneBoard = { jobs: listJobs(ctx), settings: getKaneSettings(ctx) };
+  r.get('/board', async (c) => {
+    const body: KaneBoard = { jobs: await listJobs(ctx), settings: getKaneSettings(ctx) };
     return c.json(body);
   });
   r.post('/jobs/dispatch', async (c) => c.json(await dispatchJobs(ctx, parse(kaneDispatchSchema, await raw(c), 'Lệnh giao việc không hợp lệ.'), deps)));
-  r.post('/jobs/bulk-approve', async (c) => c.json(bulkApprove(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần duyệt.').ids, actor(c))));
-  r.post('/jobs/bulk-discard', async (c) => c.json(bulkDiscard(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần bỏ.').ids, actor(c))));
-  r.get('/jobs/:id', (c) => c.json(getJob(ctx, c.req.param('id'))));
-  r.get('/jobs/:id/bundle', (c) => c.json(getBundle(ctx, getJob(ctx, c.req.param('id')))));
+  r.post('/jobs/bulk-approve', async (c) => c.json(await bulkApprove(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần duyệt.').ids, actor(c))));
+  r.post('/jobs/bulk-discard', async (c) => c.json(await bulkDiscard(ctx, parse(kaneBulkSchema, await raw(c), 'Chọn các việc cần bỏ.').ids, actor(c))));
+  r.get('/jobs/:id', async (c) => c.json(await getJob(ctx, c.req.param('id'))));
+  r.get('/jobs/:id/bundle', async (c) => c.json(await getBundle(ctx, await getJob(ctx, c.req.param('id')))));
   r.patch('/jobs/:id', async (c) => {
     const body = await raw(c);
-    return c.json(patchJob(ctx, c.req.param('id'), onlyPresent(parse(kaneJobPatchSchema, body, 'Thông tin việc không hợp lệ.'), body), actor(c)));
+    return c.json(await patchJob(ctx, c.req.param('id'), onlyPresent(parse(kaneJobPatchSchema, body, 'Thông tin việc không hợp lệ.'), body), actor(c)));
   });
-  r.post('/jobs/:id/approve', (c) => c.json(approveJob(ctx, c.req.param('id'), actor(c))));
-  r.post('/jobs/:id/remix', async (c) => c.json(remixJob(ctx, c.req.param('id'), parse(kaneRemixSchema, await raw(c), 'Chọn kênh cần nhân bài.'))));
+  r.post('/jobs/:id/approve', async (c) => c.json(await approveJob(ctx, c.req.param('id'), actor(c))));
+  r.post('/jobs/:id/remix', async (c) => c.json(await remixJob(ctx, c.req.param('id'), parse(kaneRemixSchema, await raw(c), 'Chọn kênh cần nhân bài.'))));
   r.post('/jobs/:id/redo', async (c) => c.json(await redoJob(ctx, c.req.param('id'), parse(z.object({ message: z.string().trim().min(1, 'Nhập yêu cầu sửa').max(2000) }), await raw(c), 'Nhập yêu cầu sửa.').message, deps)));
   // Dựng / dựng lại video bằng Video Studio (kind, mẫu tuỳ chọn). Chế độ tự quay/ghost cần footage đã tải lên trước (xem /footage).
   r.post('/jobs/:id/video', async (c) => {
     const b = parse(z.object({ kind: z.enum(['motion', 'edit', 'ghost', 'flow', 'viral']).optional(), templateRef: z.string().trim().min(1).max(200).optional() }), (await raw(c)) ?? {}, 'Thông tin dựng video không hợp lệ.');
     const id = c.req.param('id');
-    const job = getJob(ctx, id);
+    const job = await getJob(ctx, id);
     if (job.videoMode === 'none') throw new KaneError('Việc này không làm video.', 409);
     if ((b.kind ?? (needsFootage(job.videoMode) ? 'ghost' : null)) === 'ghost') throw new KaneError('Talking Head Editor cần footage: tải footage lên ở thẻ Video.', 409);
     await startKaneVideo(ctx, id, b, deps);
-    return c.json(getJob(ctx, id));
+    return c.json(await getJob(ctx, id));
   });
   // Tải footage tự quay (body là file thô, ?name=tên.mp4 như /api/studio/uploads) → tạo việc Talking Head Editor.
   r.post('/jobs/:id/footage', async (c) => {
     const id = c.req.param('id');
-    const job = getJob(ctx, id);
+    const job = await getJob(ctx, id);
     if (job.videoMode === 'none') throw new KaneError('Việc này không làm video.', 409);
     let up;
     try {
@@ -180,21 +180,21 @@ export function kaneRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Hono {
       throw new KaneError(e instanceof Error ? e.message : 'Tải footage không được.');
     }
     await startKaneVideo(ctx, id, { kind: 'ghost', templateRef: c.req.query('templateRef') || undefined, sourcePath: up.path }, deps);
-    return c.json(getJob(ctx, id));
+    return c.json(await getJob(ctx, id));
   });
   r.post('/jobs/:id/publish', async (c) => c.json(await publishJob(ctx, c.req.param('id'), deps)));
   r.put('/jobs/:id/publications/:platform', async (c) => {
     const platform = c.req.param('platform') as KanePlatform;
     if (!(KANE_PLATFORMS as readonly string[]).includes(platform)) throw new KaneError('Nền tảng không hợp lệ.');
-    return c.json(setPublication(ctx, c.req.param('id'), platform, parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false));
+    return c.json(await setPublication(ctx, c.req.param('id'), platform, parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false));
   });
-  r.put('/jobs/:id/channels/:channelId', async (c) => c.json(setPublication(ctx, c.req.param('id'), c.req.param('channelId'), parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false)));
+  r.put('/jobs/:id/channels/:channelId', async (c) => c.json(await setPublication(ctx, c.req.param('id'), c.req.param('channelId'), parse(kanePublicationInputSchema, await raw(c), 'Thông tin bài đăng không hợp lệ.'), false)));
 
   // ── Lịch theo kênh, tăng trưởng ──
-  r.get('/calendar', (c) => c.json(kaneCalendar(ctx, { from: c.req.query('from') || undefined, to: c.req.query('to') || undefined, brandId: c.req.query('brandId') || undefined, ownerId: c.req.query('ownerId') || undefined })));
-  r.get('/growth', (c) => {
+  r.get('/calendar', async (c) => c.json(await kaneCalendar(ctx, { from: c.req.query('from') || undefined, to: c.req.query('to') || undefined, brandId: c.req.query('brandId') || undefined, ownerId: c.req.query('ownerId') || undefined })));
+  r.get('/growth', async (c) => {
     const days = c.req.query('days');
-    return c.json(kaneGrowth(ctx, { brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined, days: days ? Number(days) : undefined }));
+    return c.json(await kaneGrowth(ctx, { brandId: c.req.query('brandId') || undefined, channelId: c.req.query('channelId') || undefined, days: days ? Number(days) : undefined }));
   });
 
   // ── Cài đặt ──

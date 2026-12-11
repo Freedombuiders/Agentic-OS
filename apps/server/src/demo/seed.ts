@@ -5,12 +5,13 @@
 //   - agent_tasks: id bắt đầu bằng "demo-"
 //   - bot_runs: id ghi lại trong settings 'demo.seed'
 //   - kt_settings: chỉ tạo khi chưa có, ghi lại để gỡ
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { settingsOf, settingRow } from '../pg/settings.js';
 import { corePgOf } from '../pg/core.js';
 import { listBots } from '../bots/store.js';
+import { seqEach } from '../lib/seq.js';
 
-type Db = Database.Database;
+type Db = AiosDb;
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const day = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -86,8 +87,8 @@ interface SeedLog {
   at: string;
 }
 
-export function isSeeded(db: Db): boolean {
-  return !!db.prepare("SELECT 1 FROM crm_deals WHERE external_id LIKE 'DEMO-%' LIMIT 1").get();
+export async function isSeeded(db: Db): Promise<boolean> {
+  return !!await db.prepare("SELECT 1 FROM crm_deals WHERE external_id LIKE 'DEMO-%' LIMIT 1").get();
 }
 
 export async function clearDemo(db: Db): Promise<{ removed: Record<string, number> }> {
@@ -99,21 +100,21 @@ export async function clearDemo(db: Db): Promise<{ removed: Record<string, numbe
     const r = await pg.deleteFrom('bot_runs').where('id', 'in', log.botRunIds).executeTakeFirst();
     removed.bot_runs = Number(r.numDeletedRows);
   }
-  db.transaction(() => {
-    const run = (label: string, sql: string, ...a: unknown[]) => {
-      removed[label] = db.prepare(sql).run(...a).changes;
-    };
-    run('kt_transactions', "DELETE FROM kt_transactions WHERE dedupe_key LIKE 'DEMO-%'");
-    run('crm_tasks', "DELETE FROM crm_tasks WHERE notes = '[demo]'");
-    run('crm_activities', "DELETE FROM crm_activities WHERE external_id LIKE 'DEMO-%'");
-    run('crm_contracts', "DELETE FROM crm_contracts WHERE external_id LIKE 'DEMO-%'"); // đợt thu xoá theo (CASCADE)
-    run('crm_deals', "DELETE FROM crm_deals WHERE external_id LIKE 'DEMO-%'");
-    run('crm_contacts', "DELETE FROM crm_contacts WHERE external_id LIKE 'DEMO-%'");
-    run('crm_companies', "DELETE FROM crm_companies WHERE external_id LIKE 'DEMO-%'");
-    run('agent_tasks', "DELETE FROM agent_tasks WHERE id LIKE 'demo-%'");
-    if (log?.createdKtSettings) run('kt_settings', 'DELETE FROM kt_settings WHERE id = 1');
-    void settingsOf(db).set(KEY, null);
-  })();
+  await db.transaction(async () => {
+        const run = async (label: string, sql: string, ...a: unknown[]) => {
+          removed[label] = (await db.prepare(sql).run(...a)).changes;
+        };
+        await run('kt_transactions', "DELETE FROM kt_transactions WHERE dedupe_key LIKE 'DEMO-%'");
+        await run('crm_tasks', "DELETE FROM crm_tasks WHERE notes = '[demo]'");
+        await run('crm_activities', "DELETE FROM crm_activities WHERE external_id LIKE 'DEMO-%'");
+        await run('crm_contracts', "DELETE FROM crm_contracts WHERE external_id LIKE 'DEMO-%'"); // đợt thu xoá theo (CASCADE)
+        await run('crm_deals', "DELETE FROM crm_deals WHERE external_id LIKE 'DEMO-%'");
+        await run('crm_contacts', "DELETE FROM crm_contacts WHERE external_id LIKE 'DEMO-%'");
+        await run('crm_companies', "DELETE FROM crm_companies WHERE external_id LIKE 'DEMO-%'");
+        await run('agent_tasks', "DELETE FROM agent_tasks WHERE id LIKE 'demo-%'");
+        if (log?.createdKtSettings) await run('kt_settings', 'DELETE FROM kt_settings WHERE id = 1');
+        void settingsOf(db).set(KEY, null);
+      })();
   return { removed };
 }
 
@@ -127,7 +128,7 @@ function readLog(db: Db): SeedLog | null {
 }
 
 export async function seedDemo(db: Db): Promise<Record<string, number>> {
-  if (isSeeded(db)) await clearDemo(db);
+  if (await isSeeded(db)) await clearDemo(db);
   const r = rng(20261203);
   const counts: Record<string, number> = {};
   const inc = (k: string, n = 1) => (counts[k] = (counts[k] ?? 0) + n);
@@ -141,191 +142,191 @@ export async function seedDemo(db: Db): Promise<Record<string, number>> {
 
   const log: SeedLog = { botRunIds: [], createdKtSettings: false, at: new Date().toISOString() };
 
-  db.transaction(() => {
-    // ---- công ty + người liên hệ ----
-    const insCo = db.prepare(`INSERT INTO crm_companies (name, industry, size, phone, owner, external_id, created_at, updated_at)
+  await db.transaction(async () => {
+        // ---- công ty + người liên hệ ----
+        const insCo = db.prepare(`INSERT INTO crm_companies (name, industry, size, phone, owner, external_id, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?)`);
-    const insCt = db.prepare(`INSERT INTO crm_contacts (name, phone, phone_norm, email, company_id, position, lifecycle, source, owner, external_id, created_at, updated_at)
+        const insCt = db.prepare(`INSERT INTO crm_contacts (name, phone, phone_norm, email, company_id, position, lifecycle, source, owner, external_id, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const contacts: { id: number; companyId: number; coName: string; name: string; source: string }[] = [];
-    COMPANIES.forEach(([name, industry], i) => {
-      const created = ago(r.int(20, 360)).toISOString();
-      const co = insCo.run(name, industry, r.pick(['1-10', '11-50', '51-200']), `028${r.int(1000000, 9999999)}`, r.pick(owners), `DEMO-CO-${i}`, created, created);
-      inc('crm_companies');
-      const n = r.int(1, 3);
-      for (let j = 0; j < n; j++) {
-        const nm = `${r.pick(LAST)} ${r.pick(MID)} ${r.pick(FIRST)}`;
-        const phone = `09${r.int(10000000, 99999999)}`;
-        const source = r.pick(SOURCES);
-        // Khách mới rải đều 30 ngày gần đây để chỉ số "khách mới" có số.
-        const cAt = (j === 0 ? ago(r.int(25, 360)) : ago(r.int(0, 45), r.int(8, 20))).toISOString();
-        const ct = insCt.run(nm, phone, phone, `${nm.split(' ').pop()!.toLowerCase()}${r.int(10, 99)}@gmail.com`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'),
-          co.lastInsertRowid, r.pick(POSITIONS), 'tiem-nang', source, r.pick(owners), `DEMO-CT-${i}-${j}`, cAt, cAt);
-        contacts.push({ id: Number(ct.lastInsertRowid), companyId: Number(co.lastInsertRowid), coName: name, name: nm, source });
-        inc('crm_contacts');
-      }
-    });
-    // Lead lẻ (chưa có công ty) — nhiều khách mới trong 7 ngày.
-    for (let i = 0; i < 18; i++) {
-      const nm = `${r.pick(LAST)} ${r.pick(MID)} ${r.pick(FIRST)}`;
-      const phone = `03${r.int(10000000, 99999999)}`;
-      const cAt = ago(r.int(0, 20), r.int(8, 21), r.int(0, 59)).toISOString();
-      const ct = insCt.run(nm, phone, phone, '', null, '', 'lead', r.pick(SOURCES), r.pick(owners), `DEMO-LEAD-${i}`, cAt, cAt);
-      contacts.push({ id: Number(ct.lastInsertRowid), companyId: 0, coName: '', name: nm, source: 'Zalo' });
-      inc('crm_contacts');
-    }
+        const contacts: { id: number; companyId: number; coName: string; name: string; source: string }[] = [];
+        (await seqEach(COMPANIES, async ([name, industry], i) => {
+          const created = ago(r.int(20, 360)).toISOString();
+          const co = await insCo.run(name, industry, r.pick(['1-10', '11-50', '51-200']), `028${r.int(1000000, 9999999)}`, r.pick(owners), `DEMO-CO-${i}`, created, created);
+          inc('crm_companies');
+          const n = r.int(1, 3);
+          for (let j = 0; j < n; j++) {
+            const nm = `${r.pick(LAST)} ${r.pick(MID)} ${r.pick(FIRST)}`;
+            const phone = `09${r.int(10000000, 99999999)}`;
+            const source = r.pick(SOURCES);
+            // Khách mới rải đều 30 ngày gần đây để chỉ số "khách mới" có số.
+            const cAt = (j === 0 ? ago(r.int(25, 360)) : ago(r.int(0, 45), r.int(8, 20))).toISOString();
+            const ct = await insCt.run(nm, phone, phone, `${nm.split(' ').pop()!.toLowerCase()}${r.int(10, 99)}@gmail.com`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'),
+                      co.lastInsertRowid, r.pick(POSITIONS), 'tiem-nang', source, r.pick(owners), `DEMO-CT-${i}-${j}`, cAt, cAt);
+            contacts.push({ id: Number(ct.lastInsertRowid), companyId: Number(co.lastInsertRowid), coName: name, name: nm, source });
+            inc('crm_contacts');
+          }
+        }));
+        // Lead lẻ (chưa có công ty) — nhiều khách mới trong 7 ngày.
+        for (let i = 0; i < 18; i++) {
+          const nm = `${r.pick(LAST)} ${r.pick(MID)} ${r.pick(FIRST)}`;
+          const phone = `03${r.int(10000000, 99999999)}`;
+          const cAt = ago(r.int(0, 20), r.int(8, 21), r.int(0, 59)).toISOString();
+          const ct = await insCt.run(nm, phone, phone, '', null, '', 'lead', r.pick(SOURCES), r.pick(owners), `DEMO-LEAD-${i}`, cAt, cAt);
+          contacts.push({ id: Number(ct.lastInsertRowid), companyId: 0, coName: '', name: nm, source: 'Zalo' });
+          inc('crm_contacts');
+        }
 
-    // ---- cơ hội bán ----
-    const insDeal = db.prepare(`INSERT INTO crm_deals (title, contact_id, company_id, stage, value_vnd, expected_close, product, source, owner, lost_reason, closed_at, position, external_id, created_at, updated_at)
+        // ---- cơ hội bán ----
+        const insDeal = db.prepare(`INSERT INTO crm_deals (title, contact_id, company_id, stage, value_vnd, expected_close, product, source, owner, lost_reason, closed_at, position, external_id, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const insK = db.prepare(`INSERT INTO crm_contracts (code, title, contact_id, company_id, deal_id, seller, signed_at, start_at, end_at, value_vnd, status, external_id, created_at, updated_at)
+        const insK = db.prepare(`INSERT INTO crm_contracts (code, title, contact_id, company_id, deal_id, seller, signed_at, start_at, end_at, value_vnd, status, external_id, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const insPay = db.prepare('INSERT INTO crm_payments (contract_id, label, due_date, amount_vnd, paid_at, paid_vnd) VALUES (?,?,?,?,?,?)');
-    const insTx = db.prepare(`INSERT INTO kt_transactions (date, direction, amount_vnd, category, counterparty, description, source, crm_payment_id, dedupe_key)
+        const insPay = db.prepare('INSERT INTO crm_payments (contract_id, label, due_date, amount_vnd, paid_at, paid_vnd) VALUES (?,?,?,?,?,?)');
+        const insTx = db.prepare(`INSERT INTO kt_transactions (date, direction, amount_vnd, category, counterparty, description, source, crm_payment_id, dedupe_key)
       VALUES (?,?,?,?,?,?,'tay',?,?)`);
-    const insAct = db.prepare('INSERT INTO crm_activities (type, body, at, by, contact_id, company_id, deal_id, external_id) VALUES (?,?,?,?,?,?,?,?)');
-    const withCo = contacts.filter((c) => c.companyId);
+        const insAct = db.prepare('INSERT INTO crm_activities (type, body, at, by, contact_id, company_id, deal_id, external_id) VALUES (?,?,?,?,?,?,?,?)');
+        const withCo = contacts.filter((c) => c.companyId);
 
-    const deal = (i: number, stage: string, ageDays: number, closedAgo: number | null, owner: string, mult = 1) => {
-      const c = r.pick(withCo);
-      const p = r.pick(PRODUCTS);
-      const value = Math.round((r.money(p.min, p.max) * mult) / 1e6) * 1e6;
-      const created = ago(ageDays, r.int(8, 18)).toISOString();
-      const closed = closedAgo == null ? null : ago(closedAgo, r.int(9, 18), r.int(0, 59));
-      const expect = closedAgo == null ? day(ago(-r.int(5, 45))) : day(closed!);
-      const res = insDeal.run(`${p.name.split(' — ')[0]} · ${c.coName.split(' ').slice(-3).join(' ')}`,
-        c.id, c.companyId, stage, value, expect, p.name, c.source, owner,
-        stage === 'thua' ? r.pick(['Giá cao hơn ngân sách', 'Chọn đối thủ', 'Chưa đến thời điểm']) : '',
-        closed?.toISOString() ?? null, i, `DEMO-DL-${i}`, created, (closed ?? new Date()).toISOString());
-      inc('crm_deals');
-      const id = Number(res.lastInsertRowid);
-      insAct.run('he-thong', `Tạo cơ hội "${p.name}".`, created, owner, c.id, c.companyId, id, `DEMO-ACT-${i}-a`);
-      if (stage !== 'moi') insAct.run(r.pick(['goi', 'tin-nhan', 'gap-mat']), r.pick(['Đã gọi tư vấn, khách quan tâm gói triển khai.', 'Gửi demo Mission Control qua Zalo.', 'Hẹn họp online trình bày giải pháp.', 'Khách hỏi chi tiết lộ trình 30 ngày.']),
-        ago(Math.max(0, ageDays - r.int(1, 5)), r.int(9, 17)).toISOString(), owner, c.id, c.companyId, id, `DEMO-ACT-${i}-b`);
-      inc('crm_activities', stage !== 'moi' ? 2 : 1);
-      return { id, value, c, p, closed };
-    };
+        const deal = async (i: number, stage: string, ageDays: number, closedAgo: number | null, owner: string, mult = 1) => {
+          const c = r.pick(withCo);
+          const p = r.pick(PRODUCTS);
+          const value = Math.round((r.money(p.min, p.max) * mult) / 1e6) * 1e6;
+          const created = ago(ageDays, r.int(8, 18)).toISOString();
+          const closed = closedAgo == null ? null : ago(closedAgo, r.int(9, 18), r.int(0, 59));
+          const expect = closedAgo == null ? day(ago(-r.int(5, 45))) : day(closed!);
+          const res = await insDeal.run(`${p.name.split(' — ')[0]} · ${c.coName.split(' ').slice(-3).join(' ')}`,
+                  c.id, c.companyId, stage, value, expect, p.name, c.source, owner,
+                  stage === 'thua' ? r.pick(['Giá cao hơn ngân sách', 'Chọn đối thủ', 'Chưa đến thời điểm']) : '',
+                  closed?.toISOString() ?? null, i, `DEMO-DL-${i}`, created, (closed ?? new Date()).toISOString());
+          inc('crm_deals');
+          const id = Number(res.lastInsertRowid);
+          await insAct.run('he-thong', `Tạo cơ hội "${p.name}".`, created, owner, c.id, c.companyId, id, `DEMO-ACT-${i}-a`);
+          if (stage !== 'moi') await insAct.run(r.pick(['goi', 'tin-nhan', 'gap-mat']), r.pick(['Đã gọi tư vấn, khách quan tâm gói triển khai.', 'Gửi demo Mission Control qua Zalo.', 'Hẹn họp online trình bày giải pháp.', 'Khách hỏi chi tiết lộ trình 30 ngày.']),
+                  ago(Math.max(0, ageDays - r.int(1, 5)), r.int(9, 17)).toISOString(), owner, c.id, c.companyId, id, `DEMO-ACT-${i}-b`);
+          inc('crm_activities', stage !== 'moi' ? 2 : 1);
+          return { id, value, c, p, closed };
+        };
 
-    let i = 0;
-    // Thắng: rải 12 tháng, giá trị tăng dần để biểu đồ doanh thu đi lên; dày hơn ở 30 ngày gần đây.
-    const wonPlan: number[] = [];
-    for (let m = 11; m >= 1; m--) for (let k = 0; k < 2 + Math.floor((11 - m) / 3); k++) wonPlan.push(m * 30 + r.int(-12, 12));
-    wonPlan.push(32, 31, 27, 22, 18, 13, 9, 6, 4, 2, 1, 0);
-    let kCode = 1;
-    for (const closedAgo of wonPlan) {
-      const owner = r.next() < 0.42 ? r.pick(agentOwners) : r.pick(HUMANS);
-      const growth = 0.75 + (360 - Math.min(360, closedAgo)) / 360 * 0.9;
-      const d = deal(i++, 'thang', closedAgo + r.int(10, 40), closedAgo, owner, growth);
-      const signed = d.closed!;
-      const k = insK.run(`HD-${signed.getFullYear()}-${String(kCode).padStart(4, '0')}`, d.p.name, d.c.id, d.c.companyId, d.id, 'Freedom Builders',
-        day(signed), day(signed), day(ago(closedAgo - 365)), d.value, closedAgo > 120 ? 'hoan-thanh' : 'dang-thuc-hien', `DEMO-K-${kCode}`, signed.toISOString(), signed.toISOString());
-      kCode++;
-      inc('crm_contracts');
-      const kid = Number(k.lastInsertRowid);
-      const first = Math.round((d.value * 0.5) / 1e6) * 1e6;
-      const parts = [
-        { label: 'Đặt cọc 50%', due: signed, amt: first },
-        { label: 'Thanh toán còn lại', due: new Date(signed.getTime() + 30 * 864e5), amt: d.value - first },
-      ];
-      parts.forEach((pt, j) => {
-        const dueStr = day(pt.due);
-        const past = pt.due.getTime() <= Date.now();
-        // Phần lớn đã thu; vài đợt quá hạn chưa thu để có công nợ.
-        const paid = j === 0 ? true : past && !(closedAgo < 60 && r.next() < 0.45);
-        const paidAt = paid ? (j === 0 ? dueStr : day(new Date(Math.min(Date.now(), pt.due.getTime() + r.int(0, 6) * 864e5)))) : null;
-        const pay = insPay.run(kid, pt.label, dueStr, pt.amt, paidAt, paid ? pt.amt : null);
-        inc('crm_payments');
-        if (paidAt) {
-          insTx.run(paidAt, 'thu', pt.amt, 'doanh-thu', d.c.coName, `Thu ${pt.label.toLowerCase()} HĐ ${kid}`, Number(pay.lastInsertRowid), `DEMO-TX-P${pay.lastInsertRowid}`);
-          inc('kt_transactions');
+        let i = 0;
+        // Thắng: rải 12 tháng, giá trị tăng dần để biểu đồ doanh thu đi lên; dày hơn ở 30 ngày gần đây.
+        const wonPlan: number[] = [];
+        for (let m = 11; m >= 1; m--) for (let k = 0; k < 2 + Math.floor((11 - m) / 3); k++) wonPlan.push(m * 30 + r.int(-12, 12));
+        wonPlan.push(32, 31, 27, 22, 18, 13, 9, 6, 4, 2, 1, 0);
+        let kCode = 1;
+        for (const closedAgo of wonPlan) {
+          const owner = r.next() < 0.42 ? r.pick(agentOwners) : r.pick(HUMANS);
+          const growth = 0.75 + (360 - Math.min(360, closedAgo)) / 360 * 0.9;
+          const d = await deal(i++, 'thang', closedAgo + r.int(10, 40), closedAgo, owner, growth);
+          const signed = d.closed!;
+          const k = await insK.run(`HD-${signed.getFullYear()}-${String(kCode).padStart(4, '0')}`, d.p.name, d.c.id, d.c.companyId, d.id, 'Freedom Builders',
+                  day(signed), day(signed), day(ago(closedAgo - 365)), d.value, closedAgo > 120 ? 'hoan-thanh' : 'dang-thuc-hien', `DEMO-K-${kCode}`, signed.toISOString(), signed.toISOString());
+          kCode++;
+          inc('crm_contracts');
+          const kid = Number(k.lastInsertRowid);
+          const first = Math.round((d.value * 0.5) / 1e6) * 1e6;
+          const parts = [
+            { label: 'Đặt cọc 50%', due: signed, amt: first },
+            { label: 'Thanh toán còn lại', due: new Date(signed.getTime() + 30 * 864e5), amt: d.value - first },
+          ];
+          (await seqEach(parts, async (pt, j) => {
+            const dueStr = day(pt.due);
+            const past = pt.due.getTime() <= Date.now();
+            // Phần lớn đã thu; vài đợt quá hạn chưa thu để có công nợ.
+            const paid = j === 0 ? true : past && !(closedAgo < 60 && r.next() < 0.45);
+            const paidAt = paid ? (j === 0 ? dueStr : day(new Date(Math.min(Date.now(), pt.due.getTime() + r.int(0, 6) * 864e5)))) : null;
+            const pay = await insPay.run(kid, pt.label, dueStr, pt.amt, paidAt, paid ? pt.amt : null);
+            inc('crm_payments');
+            if (paidAt) {
+              await insTx.run(paidAt, 'thu', pt.amt, 'doanh-thu', d.c.coName, `Thu ${pt.label.toLowerCase()} HĐ ${kid}`, Number(pay.lastInsertRowid), `DEMO-TX-P${pay.lastInsertRowid}`);
+              inc('kt_transactions');
+            }
+          }));
         }
-      });
-    }
-    // Đang mở: phễu đầy, nhiều tiền ở giai đoạn cuối.
-    const openPlan: [string, number][] = [['moi', 9], ['da-lien-he', 8], ['tu-van', 7], ['bao-gia', 6], ['dam-phan', 5]];
-    for (const [stage, n] of openPlan) for (let k = 0; k < n; k++) deal(i++, stage, r.int(0, 40), null, r.next() < 0.45 ? r.pick(agentOwners) : r.pick(HUMANS), stage === 'dam-phan' ? 1.3 : 1);
-    // Thua: vài cái, trong đó 2 cái gần đây.
-    for (const closedAgo of [3, 11, 25, 48, 95, 160]) deal(i++, 'thua', closedAgo + r.int(10, 30), closedAgo, r.pick(owners));
+        // Đang mở: phễu đầy, nhiều tiền ở giai đoạn cuối.
+        const openPlan: [string, number][] = [['moi', 9], ['da-lien-he', 8], ['tu-van', 7], ['bao-gia', 6], ['dam-phan', 5]];
+        for (const [stage, n] of openPlan) for (let k = 0; k < n; k++) await deal(i++, stage, r.int(0, 40), null, r.next() < 0.45 ? r.pick(agentOwners) : r.pick(HUMANS), stage === 'dam-phan' ? 1.3 : 1);
+        // Thua: vài cái, trong đó 2 cái gần đây.
+        for (const closedAgo of [3, 11, 25, 48, 95, 160]) await deal(i++, 'thua', closedAgo + r.int(10, 30), closedAgo, r.pick(owners));
 
-    // ---- việc cần làm ----
-    const insTask = db.prepare("INSERT INTO crm_tasks (title, due_at, owner, notes, contact_id) VALUES (?,?,?, '[demo]', ?)");
-    const taskPlan: [string, number][] = [['Gọi lại chốt báo giá', -2], ['Gửi hợp đồng bản ký', -1], ['Demo Mission Control cho khách', 0], ['Nhắc thanh toán đợt 2', 0], ['Follow-up sau hội thảo', 0], ['Gửi case study ngành Spa', 2], ['Họp kick-off triển khai', 3], ['Hẹn cà phê với đối tác giới thiệu', 5], ['Gửi đề xuất gói năm', 6]];
-    for (const [title, d] of taskPlan) {
-      insTask.run(title, day(ago(-d)), r.pick(owners), r.pick(contacts).id);
-      inc('crm_tasks');
-    }
-
-    // ---- chi phí 12 tháng + số dư đầu kỳ ----
-    for (let m = 12; m >= 0; m--) {
-      const base = ago(m * 30);
-      const g = 1 + (12 - m) * 0.06;
-      const costs: [string, number, string][] = [
-        ['luong', Math.round((95e6 * g) / 1e6) * 1e6, 'Lương nhân sự'],
-        ['quang-cao', r.money(22e6, 48e6), 'Facebook Ads'],
-        ['cong-cu', r.money(7e6, 12e6), 'Claude, GenBot, Composio'],
-        ['thue-van-phong', 15e6, 'Thuê văn phòng'],
-        ['gia-von', r.money(10e6, 30e6), 'Đối tác triển khai'],
-      ];
-      costs.forEach(([cat, amt, desc], j) => {
-        const d = new Date(base);
-        d.setDate(Math.min(28, 3 + j * 5));
-        if (d.getTime() > Date.now()) return;
-        insTx.run(day(d), 'chi', amt, cat, desc, `${desc} tháng ${d.getMonth() + 1}`, null, `DEMO-TX-C${m}-${j}`);
-        inc('kt_transactions');
-      });
-    }
-    if (!db.prepare('SELECT 1 FROM kt_settings WHERE id = 1').get()) {
-      db.prepare('INSERT INTO kt_settings (id, json) VALUES (1, ?)').run(JSON.stringify({ entityName: 'Freedom Builders', openingCashVnd: 420e6, openingDate: day(ago(400)), safeCashVnd: 200e6 }));
-      log.createdKtSettings = true;
-    }
-
-    // ---- lượt chạy bot 60 ngày (đủ để so kỳ 30 ngày với kỳ trước) ----
-    const today = day(new Date());
-    const ERR = ['GenBot timeout sau 120s', 'Hết hạn mức model', 'Zalo từ chối gửi tin'];
-    bots.forEach((b, bi) => {
-      // Mỗi bot một nhịp: bot CSKH chạy nhiều, bot video ít nhưng ra nhiều chữ.
-      const heavy = /cskh|cham-soc|ban-hang/i.test(b.name);
-      const video = /video|clone/i.test(b.name);
-      const perDay = heavy ? [14, 26] : video ? [2, 6] : [4, 11];
-      const okRate = 0.9 + ((bi * 37) % 9) / 100;
-      for (let dAgo = 60; dAgo >= 0; dAgo--) {
-        const date = ago(dAgo);
-        const weekend = date.getDay() === 0 || date.getDay() === 6;
-        let n = r.int(perDay[0]!, perDay[1]!);
-        n = Math.round(n * (weekend ? 0.55 : 1) * (0.7 + (60 - dAgo) / 140));
-        if (day(date) === today) n = Math.min(n, 5); // không ăn hết hạn mức hôm nay
-        for (let k = 0; k < n; k++) {
-          const at = ago(dAgo, r.int(7, 22), r.int(0, 59));
-          if (at.getTime() > Date.now()) continue;
-          const ok = r.next() < okRate;
-          runs.push({ bot_id: b.id, at: stamp(at), day: day(at), ok: ok ? 1 : 0, error: ok ? null : r.pick(ERR), chars: ok ? (video ? r.int(1200, 3200) : r.int(180, 900)) : 0 });
+        // ---- việc cần làm ----
+        const insTask = db.prepare("INSERT INTO crm_tasks (title, due_at, owner, notes, contact_id) VALUES (?,?,?, '[demo]', ?)");
+        const taskPlan: [string, number][] = [['Gọi lại chốt báo giá', -2], ['Gửi hợp đồng bản ký', -1], ['Demo Mission Control cho khách', 0], ['Nhắc thanh toán đợt 2', 0], ['Follow-up sau hội thảo', 0], ['Gửi case study ngành Spa', 2], ['Họp kick-off triển khai', 3], ['Hẹn cà phê với đối tác giới thiệu', 5], ['Gửi đề xuất gói năm', 6]];
+        for (const [title, d] of taskPlan) {
+          await insTask.run(title, day(ago(-d)), r.pick(owners), r.pick(contacts).id);
+          inc('crm_tasks');
         }
-      }
-    });
-    counts.bot_runs = runs.length;
 
-    // ---- tác vụ giao cho agent ----
-    const insTaskA = db.prepare(`INSERT INTO agent_tasks (id, kind, subject_id, bot_id, genbot_bot_id, bot_name, thread, status, note, error, message, created_at, updated_at)
+        // ---- chi phí 12 tháng + số dư đầu kỳ ----
+        for (let m = 12; m >= 0; m--) {
+          const base = ago(m * 30);
+          const g = 1 + (12 - m) * 0.06;
+          const costs: [string, number, string][] = [
+            ['luong', Math.round((95e6 * g) / 1e6) * 1e6, 'Lương nhân sự'],
+            ['quang-cao', r.money(22e6, 48e6), 'Facebook Ads'],
+            ['cong-cu', r.money(7e6, 12e6), 'Claude, GenBot, Composio'],
+            ['thue-van-phong', 15e6, 'Thuê văn phòng'],
+            ['gia-von', r.money(10e6, 30e6), 'Đối tác triển khai'],
+          ];
+          (await seqEach(costs, async ([cat, amt, desc], j) => {
+            const d = new Date(base);
+            d.setDate(Math.min(28, 3 + j * 5));
+            if (d.getTime() > Date.now()) return;
+            await insTx.run(day(d), 'chi', amt, cat, desc, `${desc} tháng ${d.getMonth() + 1}`, null, `DEMO-TX-C${m}-${j}`);
+            inc('kt_transactions');
+          }));
+        }
+        if (!await db.prepare('SELECT 1 FROM kt_settings WHERE id = 1').get()) {
+          await db.prepare('INSERT INTO kt_settings (id, json) VALUES (1, ?)').run(JSON.stringify({ entityName: 'Freedom Builders', openingCashVnd: 420e6, openingDate: day(ago(400)), safeCashVnd: 200e6 }));
+          log.createdKtSettings = true;
+        }
+
+        // ---- lượt chạy bot 60 ngày (đủ để so kỳ 30 ngày với kỳ trước) ----
+        const today = day(new Date());
+        const ERR = ['GenBot timeout sau 120s', 'Hết hạn mức model', 'Zalo từ chối gửi tin'];
+        bots.forEach((b, bi) => {
+          // Mỗi bot một nhịp: bot CSKH chạy nhiều, bot video ít nhưng ra nhiều chữ.
+          const heavy = /cskh|cham-soc|ban-hang/i.test(b.name);
+          const video = /video|clone/i.test(b.name);
+          const perDay = heavy ? [14, 26] : video ? [2, 6] : [4, 11];
+          const okRate = 0.9 + ((bi * 37) % 9) / 100;
+          for (let dAgo = 60; dAgo >= 0; dAgo--) {
+            const date = ago(dAgo);
+            const weekend = date.getDay() === 0 || date.getDay() === 6;
+            let n = r.int(perDay[0]!, perDay[1]!);
+            n = Math.round(n * (weekend ? 0.55 : 1) * (0.7 + (60 - dAgo) / 140));
+            if (day(date) === today) n = Math.min(n, 5); // không ăn hết hạn mức hôm nay
+            for (let k = 0; k < n; k++) {
+              const at = ago(dAgo, r.int(7, 22), r.int(0, 59));
+              if (at.getTime() > Date.now()) continue;
+              const ok = r.next() < okRate;
+              runs.push({ bot_id: b.id, at: stamp(at), day: day(at), ok: ok ? 1 : 0, error: ok ? null : r.pick(ERR), chars: ok ? (video ? r.int(1200, 3200) : r.int(180, 900)) : 0 });
+            }
+          }
+        });
+        counts.bot_runs = runs.length;
+
+        // ---- tác vụ giao cho agent ----
+        const insTaskA = db.prepare(`INSERT INTO agent_tasks (id, kind, subject_id, bot_id, genbot_bot_id, bot_name, thread, status, note, error, message, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const KINDS: Record<string, string[]> = {
-      video: ['studio-video', 'dream-clone'],
-      care: ['care-reply', 'crm-followup', 'kt-reminder'],
-      other: ['content-idea', 'research'],
-    };
-    bots.forEach((b) => {
-      const kinds = /video|clone/i.test(b.name) ? KINDS.video! : /cskh|cham-soc|ban-hang|ceo/i.test(b.name) ? KINDS.care! : KINDS.other!;
-      const n = r.int(6, 16);
-      for (let k = 0; k < n; k++) {
-        const at = ago(r.int(0, 29), r.int(8, 21), r.int(0, 59));
-        const x = r.next();
-        const status = x < 0.72 ? 'done' : x < 0.84 ? 'needs_approval' : x < 0.94 ? 'sent' : 'error';
-        insTaskA.run(`demo-${b.id.slice(0, 8)}-${k}`, r.pick(kinds), `demo-${k}`, b.id, b.bot_id, b.name, status === 'error' ? null : `demo-thread-${k}`, status, '',
-          status === 'error' ? 'GenBot không phản hồi' : null, '[demo]', at.toISOString(), new Date(at.getTime() + r.int(2, 40) * 60e3).toISOString());
-        inc('agent_tasks');
-      }
-    });
+        const KINDS: Record<string, string[]> = {
+          video: ['studio-video', 'dream-clone'],
+          care: ['care-reply', 'crm-followup', 'kt-reminder'],
+          other: ['content-idea', 'research'],
+        };
+        (await seqEach(bots, async (b) => {
+          const kinds = /video|clone/i.test(b.name) ? KINDS.video! : /cskh|cham-soc|ban-hang|ceo/i.test(b.name) ? KINDS.care! : KINDS.other!;
+          const n = r.int(6, 16);
+          for (let k = 0; k < n; k++) {
+            const at = ago(r.int(0, 29), r.int(8, 21), r.int(0, 59));
+            const x = r.next();
+            const status = x < 0.72 ? 'done' : x < 0.84 ? 'needs_approval' : x < 0.94 ? 'sent' : 'error';
+            await insTaskA.run(`demo-${b.id.slice(0, 8)}-${k}`, r.pick(kinds), `demo-${k}`, b.id, b.bot_id, b.name, status === 'error' ? null : `demo-thread-${k}`, status, '',
+                        status === 'error' ? 'GenBot không phản hồi' : null, '[demo]', at.toISOString(), new Date(at.getTime() + r.int(2, 40) * 60e3).toISOString());
+            inc('agent_tasks');
+          }
+        }));
 
-  })();
+      })();
   // Lượt chạy bot ở Postgres: chèn sau khi phần SQLite xong, giữ id để --clear gỡ đúng.
   const pg = await corePgOf(db);
   for (let i = 0; i < runs.length; i += 500) {

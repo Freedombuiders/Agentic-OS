@@ -46,8 +46,8 @@ beforeEach(() => {
   _setViralDirForTests(path.join(tmp, 'viral-prompts')); // mặc định: chưa nhập master prompt
   configureEngine({ dir: VENDOR, dataDir: tmp, port: 4400, noSpawn: true, fetch: (async (u: string, init?: RequestInit) => engine(new URL(u), init)) as typeof fetch });
 });
-afterEach(() => {
-  ctx.db.close();
+afterEach(async () => {
+  await ctx.db.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -111,7 +111,7 @@ describe('giao việc', () => {
   });
   it('mẫu không có thì từ chối, không ghi gì', async () => {
     await expect(createJobs(ctx, input({ templateRefs: ['999'] }))).rejects.toThrow('Không thấy mẫu');
-    expect(listJobs(ctx)).toHaveLength(0);
+    expect(await listJobs(ctx)).toHaveLength(0);
   });
   it('có bot: sent + task, một luồng cho cả lô; sửa nhắn tiếp cùng luồng', async () => {
     await setStudioBot(ctx, 'motion', 'b1', { ui: null });
@@ -152,14 +152,14 @@ describe('MCP studio_job_update + theo dõi bộ dựng', () => {
   it('chỉ nhận file có thật; done cần file', async () => {
     const [job] = await createJobs(ctx, input({ templateRefs: ['009'] }));
     expect((await call('studio_job_update', { id: job!.id, engineJobId: 'abc123', status: 'working' })).isError).toBe(false);
-    expect(getJob(ctx, job!.id)).toMatchObject({ status: 'working', engineJobId: 'abc123' });
+    expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'working', engineJobId: 'abc123' });
     expect((await call('studio_job_update', { id: job!.id, outputPath: '/không/có/file.mp4' })).isError).toBe(true);
     expect((await call('studio_job_update', { id: job!.id, status: 'done' })).isError).toBe(true);
     const mp4 = path.join(tmp, 'out.mp4');
     fs.writeFileSync(mp4, 'x');
     const ok = await call('studio_job_update', { id: job!.id, status: 'done', outputPath: mp4, note: 'xong' });
     expect(ok.isError).toBe(false);
-    expect(getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: mp4, botNote: 'xong', videoUrl: `/api/studio/jobs/${job!.id}/video` });
+    expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: mp4, botNote: 'xong', videoUrl: `/api/studio/jobs/${job!.id}/video` });
     const get = await call('studio_job_get', { id: job!.id });
     expect(get.content[0]!.text).toContain('"slots"');
     expect((await call('studio_templates', { q: 'lãi', limit: 5 })).isError).toBe(false);
@@ -170,21 +170,21 @@ describe('MCP studio_job_update + theo dõi bộ dựng', () => {
     fs.mkdirSync(dir);
     fs.writeFileSync(path.join(dir, 'out.mp4'), 'mp4');
     fs.writeFileSync(path.join(dir, 'preview.jpg'), 'jpg');
-    ctx.db.prepare("UPDATE studio_jobs SET status='working', engine_job_id='e1' WHERE id=?").run(job!.id);
+    await ctx.db.prepare("UPDATE studio_jobs SET status='working', engine_job_id='e1' WHERE id=?").run(job!.id);
     engine = (u) => (u.pathname === '/api/jobs/e1' ? j({ id: 'e1', status: 'done', paths: { dir } }) : j({}, 404));
-    ctx.db.prepare("INSERT INTO mkt_content (id, title, body, status, intent_json, source_json, channels_json, assets_json, tags_json, created_by, created_at, updated_at) VALUES ('c1','t','b','draft','{}',?,'[]','[]','[]','bot','x','x')")
-      .run(JSON.stringify({ kind: 'studio-job', ref: job!.id }));
+    await ctx.db.prepare("INSERT INTO mkt_content (id, title, body, status, intent_json, source_json, channels_json, assets_json, tags_json, created_by, created_at, updated_at) VALUES ('c1','t','b','draft','{}',?,'[]','[]','[]','bot','x','x')")
+            .run(JSON.stringify({ kind: 'studio-job', ref: job!.id }));
     await pollStudioJobs(ctx);
-    expect(getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: path.join(dir, 'out.mp4'), contentId: 'c1', previewUrl: `/api/studio/jobs/${job!.id}/preview` });
+    expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: path.join(dir, 'out.mp4'), contentId: 'c1', previewUrl: `/api/studio/jobs/${job!.id}/preview` });
   });
   it('poller: bộ dựng báo lỗi, và không ném khi bộ dựng tắt', async () => {
     const [job] = await createJobs(ctx, input({ templateRefs: ['009'] }));
-    ctx.db.prepare("UPDATE studio_jobs SET status='working', engine_job_id='e2' WHERE id=?").run(job!.id);
+    await ctx.db.prepare("UPDATE studio_jobs SET status='working', engine_job_id='e2' WHERE id=?").run(job!.id);
     await pollStudioJobs(ctx);
-    expect(getJob(ctx, job!.id).status).toBe('working');
+    expect((await getJob(ctx, job!.id)).status).toBe('working');
     engine = () => j({ status: 'error', error: 'hỏng cảnh' });
     await pollStudioJobs(ctx);
-    expect(getJob(ctx, job!.id)).toMatchObject({ status: 'error', error: 'hỏng cảnh' });
+    expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'error', error: 'hỏng cảnh' });
   });
 });
 
@@ -194,7 +194,7 @@ describe('route', () => {
     const app = studioRoutes(ctx);
     const mp4 = path.join(tmp, 'v.mp4');
     fs.writeFileSync(mp4, '0123456789');
-    ctx.db.prepare('UPDATE studio_jobs SET output_path=? WHERE id=?').run(mp4, job!.id);
+    await ctx.db.prepare('UPDATE studio_jobs SET output_path=? WHERE id=?').run(mp4, job!.id);
     const full = await app.request(`/jobs/${job!.id}/video`);
     expect(full.status).toBe(200);
     expect(full.headers.get('accept-ranges')).toBe('bytes');
@@ -204,7 +204,7 @@ describe('route', () => {
     expect(await part.text()).toBe('2345');
     const txt = path.join(tmp, 'secret.txt');
     fs.writeFileSync(txt, 'bí mật');
-    ctx.db.prepare('UPDATE studio_jobs SET output_path=? WHERE id=?').run(txt, job!.id);
+    await ctx.db.prepare('UPDATE studio_jobs SET output_path=? WHERE id=?').run(txt, job!.id);
     expect((await app.request(`/jobs/${job!.id}/video`)).status).toBe(404);
   });
   it('tạo việc: lỗi zod trả 400 với câu đầu tiên', async () => {
@@ -301,10 +301,10 @@ describe('Talking Head Editor', () => {
     fs.writeFileSync(out, 'mp4');
     const ok = (await handleMessage(ctx, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'studio_job_update', arguments: { id: w!.id, status: 'review', outputPath: out, note: 'xem thử' } } })) as { result: { isError: boolean } };
     expect(ok.result.isError).toBe(false);
-    expect(getJob(ctx, w!.id)).toMatchObject({ status: 'review', videoUrl: `/api/studio/jobs/${w!.id}/video` });
+    expect(await getJob(ctx, w!.id)).toMatchObject({ status: 'review', videoUrl: `/api/studio/jobs/${w!.id}/video` });
     let hit = 0;
     engine = () => { hit++; return j({}, 500); };
-    ctx.db.prepare("UPDATE studio_jobs SET engine_job_id = 'x' WHERE id = ?").run(w!.id);
+    await ctx.db.prepare("UPDATE studio_jobs SET engine_job_id = 'x' WHERE id = ?").run(w!.id);
     await pollStudioJobs(ctx);
     expect(hit).toBe(0);
   });

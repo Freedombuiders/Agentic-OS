@@ -9,6 +9,7 @@ import { AgentTaskError, dispatchAgentTask, type AgentTaskDeps } from '../agent-
 import { buildCloneMessage, getCloneBotId } from './clone.js';
 import { hasViews } from './outliers.js';
 import { DreamError, getDreamService } from './service.js';
+import { seqMap } from '../lib/seq.js';
 
 interface RuleRow {
   id: number; name: string; channel_ids: string; platforms: string; min_likes: number; min_comments: number; min_views: number;
@@ -39,19 +40,19 @@ const toInput = (r: RuleRow): DreamCloneRuleInput => ({
   keywords: r.keywords, excludeKeywords: r.exclude_keywords, active: !!r.active,
 });
 
-function pendingCounts(ctx: ServerContext): Map<number, number> {
-  const rows = ctx.db.prepare("SELECT rule_id, COUNT(*) n FROM dream_clone_picks WHERE status='suggested' AND rule_id IS NOT NULL GROUP BY rule_id").all() as { rule_id: number; n: number }[];
+async function pendingCounts(ctx: ServerContext): Promise<Map<number, number>> {
+  const rows = (await ctx.db.prepare("SELECT rule_id, COUNT(*) n FROM dream_clone_picks WHERE status='suggested' AND rule_id IS NOT NULL GROUP BY rule_id").all()) as { rule_id: number; n: number }[];
   return new Map(rows.map((r) => [r.rule_id, r.n]));
 }
 
-export function listCloneRules(ctx: ServerContext): DreamCloneRule[] {
-  const pending = pendingCounts(ctx);
-  return (ctx.db.prepare('SELECT * FROM dream_clone_rules ORDER BY id').all() as RuleRow[])
+export async function listCloneRules(ctx: ServerContext): Promise<DreamCloneRule[]> {
+  const pending = await pendingCounts(ctx);
+  return ((await ctx.db.prepare('SELECT * FROM dream_clone_rules ORDER BY id').all()) as RuleRow[])
     .map((r) => ({ ...toInput(r), id: r.id, pending: pending.get(r.id) ?? 0, createdAt: r.created_at }));
 }
 
-export function getCloneRule(ctx: ServerContext, id: number): DreamCloneRule | null {
-  return listCloneRules(ctx).find((r) => r.id === id) ?? null;
+export async function getCloneRule(ctx: ServerContext, id: number): Promise<DreamCloneRule | null> {
+  return (await listCloneRules(ctx)).find((r) => r.id === id) ?? null;
 }
 
 const ruleArgs = (i: DreamCloneRuleInput) => [
@@ -60,38 +61,38 @@ const ruleArgs = (i: DreamCloneRuleInput) => [
 ];
 
 /** Tạo rule rồi chạy ngay để danh sách đề xuất có video luôn. */
-export function createCloneRule(ctx: ServerContext, raw: unknown, now: () => number = Date.now): { rule: DreamCloneRule; added: number } {
+export async function createCloneRule(ctx: ServerContext, raw: unknown, now: () => number = Date.now): Promise<{ rule: DreamCloneRule; added: number }> {
   const i = cloneRuleInputSchema.parse(raw);
-  const id = Number(ctx.db.prepare(`INSERT INTO dream_clone_rules (name, channel_ids, platforms, min_likes, min_comments, min_views, min_ratio,
+  const id = Number((await ctx.db.prepare(`INSERT INTO dream_clone_rules (name, channel_ids, platforms, min_likes, min_comments, min_views, min_ratio,
     min_age_hours, max_age_days, video_only, keywords, exclude_keywords, active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(...ruleArgs(i), new Date(now()).toISOString()).lastInsertRowid);
-  const added = runCloneRules(ctx, now);
-  return { rule: getCloneRule(ctx, id)!, added };
+          .run(...ruleArgs(i), new Date(now()).toISOString())).lastInsertRowid);
+  const added = await runCloneRules(ctx, now);
+  return { rule: (await getCloneRule(ctx, id))!, added };
 }
 
 /** Sửa rule: đề xuất cũ của rule (chưa duyệt) tính lại theo ngưỡng mới; video đã bỏ qua hay đã clone giữ nguyên. */
-export function updateCloneRule(ctx: ServerContext, id: number, raw: unknown, now: () => number = Date.now): { rule: DreamCloneRule; added: number } {
+export async function updateCloneRule(ctx: ServerContext, id: number, raw: unknown, now: () => number = Date.now): Promise<{ rule: DreamCloneRule; added: number }> {
   const i = cloneRuleInputSchema.parse(raw);
-  const n = ctx.db.prepare(`UPDATE dream_clone_rules SET name=?, channel_ids=?, platforms=?, min_likes=?, min_comments=?, min_views=?, min_ratio=?,
-    min_age_hours=?, max_age_days=?, video_only=?, keywords=?, exclude_keywords=?, active=? WHERE id=?`).run(...ruleArgs(i), id).changes;
+  const n = (await ctx.db.prepare(`UPDATE dream_clone_rules SET name=?, channel_ids=?, platforms=?, min_likes=?, min_comments=?, min_views=?, min_ratio=?,
+    min_age_hours=?, max_age_days=?, video_only=?, keywords=?, exclude_keywords=?, active=? WHERE id=?`).run(...ruleArgs(i), id)).changes;
   if (!n) throw new DreamError('Không tìm thấy rule này.', 404);
-  ctx.db.prepare("DELETE FROM dream_clone_picks WHERE rule_id=? AND status='suggested'").run(id);
-  const added = runCloneRules(ctx, now);
-  return { rule: getCloneRule(ctx, id)!, added };
+  await ctx.db.prepare("DELETE FROM dream_clone_picks WHERE rule_id=? AND status='suggested'").run(id);
+  const added = await runCloneRules(ctx, now);
+  return { rule: (await getCloneRule(ctx, id))!, added };
 }
 
-export function deleteCloneRule(ctx: ServerContext, id: number): void {
-  ctx.db.transaction(() => {
-    ctx.db.prepare("DELETE FROM dream_clone_picks WHERE rule_id=? AND status='suggested'").run(id);
-    ctx.db.prepare('UPDATE dream_clone_picks SET rule_id=NULL WHERE rule_id=?').run(id);
-    if (!ctx.db.prepare('DELETE FROM dream_clone_rules WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy rule này.', 404);
-  })();
+export async function deleteCloneRule(ctx: ServerContext, id: number): Promise<void> {
+  await ctx.db.transaction(async () => {
+        await ctx.db.prepare("DELETE FROM dream_clone_picks WHERE rule_id=? AND status='suggested'").run(id);
+        await ctx.db.prepare('UPDATE dream_clone_picks SET rule_id=NULL WHERE rule_id=?').run(id);
+        if (!(await ctx.db.prepare('DELETE FROM dream_clone_rules WHERE id=?').run(id)).changes) throw new DreamError('Không tìm thấy rule này.', 404);
+      })();
 }
 
 interface CandRow { id: string; title: string; description: string | null; plat: string; views: number | null }
 
 /** Mã các video khớp rule, video vượt trội nhất trước. */
-export function matchCloneRule(ctx: ServerContext, i: DreamCloneRuleInput, now: number): string[] {
+export async function matchCloneRule(ctx: ServerContext, i: DreamCloneRuleInput, now: number): Promise<string[]> {
   const where = ['c.hidden=0', 'v.manual=0', 'v.posted_at IS NOT NULL', 'v.posted_at <= ?', 'v.posted_at >= ?'];
   const args: unknown[] = [now - i.minAgeHours * HOUR, now - i.maxAgeDays * DAY];
   if (i.channelIds.length) { where.push(`v.channel_id IN (${i.channelIds.map(() => '?').join(',')})`); args.push(...i.channelIds); }
@@ -100,9 +101,9 @@ export function matchCloneRule(ctx: ServerContext, i: DreamCloneRuleInput, now: 
   if (i.minComments > 0) { where.push('v.comments >= ?'); args.push(i.minComments); }
   if (i.minRatio > 0) { where.push('v.ratio >= ?'); args.push(i.minRatio); }
   if (i.videoOnly) where.push('COALESCE(v.is_video, 1) = 1');
-  const rows = ctx.db.prepare(`SELECT v.id, v.title, v.description, COALESCE(v.platform, c.platform) plat, v.views
+  const rows = (await ctx.db.prepare(`SELECT v.id, v.title, v.description, COALESCE(v.platform, c.platform) plat, v.views
     FROM dream_videos v JOIN dream_channels c ON c.id = v.channel_id
-    WHERE ${where.join(' AND ')} ORDER BY COALESCE(v.ratio, 0) DESC, COALESCE(v.likes, 0) DESC, v.posted_at DESC`).all(...args) as CandRow[];
+    WHERE ${where.join(' AND ')} ORDER BY COALESCE(v.ratio, 0) DESC, COALESCE(v.likes, 0) DESC, v.posted_at DESC`).all(...args)) as CandRow[];
   const inc = words(i.keywords);
   const exc = words(i.excludeKeywords);
   return rows.filter((r) => {
@@ -116,42 +117,42 @@ export function matchCloneRule(ctx: ServerContext, i: DreamCloneRuleInput, now: 
 }
 
 /** Xem trước một rule chưa lưu: bao nhiêu video khớp, mấy video đầu. */
-export function previewCloneRule(ctx: ServerContext, raw: unknown, limit = 12, now: () => number = Date.now): { count: number; videos: DreamVideoFull[] } {
+export async function previewCloneRule(ctx: ServerContext, raw: unknown, limit = 12, now: () => number = Date.now): Promise<{ count: number; videos: DreamVideoFull[] }> {
   const body = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const i = cloneRuleInputSchema.parse({ ...body, name: typeof body.name === 'string' && body.name.trim() ? body.name : 'xem trước' });
-  const ids = matchCloneRule(ctx, i, now());
+  const ids = await matchCloneRule(ctx, i, now());
   const svc = getDreamService(ctx);
-  return { count: ids.length, videos: ids.slice(0, limit).map((id) => svc.getVideo(id)).filter((v): v is DreamVideoFull => !!v) };
+  return { count: ids.length, videos: (await seqMap(ids.slice(0, limit), async (id) => await svc.getVideo(id))).filter((v): v is DreamVideoFull => !!v) };
 }
 
 /**
  * Chạy mọi rule đang bật: video khớp mà chưa có trong danh sách thì thêm vào "đề xuất".
  * Video đã giao bot clone từ trước (nút Clone ở thẻ video) vào thẳng mục "đã clone". Trả số video mới đề xuất.
  */
-export function runCloneRules(ctx: ServerContext, now: () => number = Date.now): number {
+export async function runCloneRules(ctx: ServerContext, now: () => number = Date.now): Promise<number> {
   const t = now();
   const at = new Date(t).toISOString();
-  const rules = ctx.db.prepare('SELECT * FROM dream_clone_rules WHERE active=1 ORDER BY id').all() as RuleRow[];
+  const rules = (await ctx.db.prepare('SELECT * FROM dream_clone_rules WHERE active=1 ORDER BY id').all()) as RuleRow[];
   const known = ctx.db.prepare('SELECT 1 FROM dream_clone_picks WHERE video_id=?');
   const prior = ctx.db.prepare("SELECT id FROM agent_tasks WHERE kind='dream-clone' AND subject_id=? AND status<>'error' ORDER BY created_at DESC LIMIT 1");
   const insert = ctx.db.prepare('INSERT INTO dream_clone_picks (video_id, rule_id, status, created_at, decided_at, task_id) VALUES (?,?,?,?,?,?)');
   let added = 0;
-  ctx.db.transaction(() => {
-    for (const r of rules) {
-      for (const id of matchCloneRule(ctx, toInput(r), t)) {
-        if (known.get(id)) continue;
-        const task = prior.get(id) as { id: string } | undefined;
-        if (task) insert.run(id, r.id, 'cloned', at, at, task.id);
-        else { insert.run(id, r.id, 'suggested', at, null, null); added++; }
-      }
-    }
-  })();
+  await ctx.db.transaction(async () => {
+        for (const r of rules) {
+          for (const id of await matchCloneRule(ctx, toInput(r), t)) {
+            if (await known.get(id)) continue;
+            const task = (await prior.get(id)) as { id: string } | undefined;
+            if (task) await insert.run(id, r.id, 'cloned', at, at, task.id);
+            else { await insert.run(id, r.id, 'suggested', at, null, null); added++; }
+          }
+        }
+      })();
   return added;
 }
 
 interface PickRow { video_id: string; rule_id: number | null; rule_name: string | null; status: DreamClonePickStatus; created_at: string; decided_at: string | null; task_id: string | null }
 
-export function listClonePicks(ctx: ServerContext, q: { status: DreamClonePickStatus; channels?: string[]; ruleId?: number; limit: number }): { picks: DreamClonePick[]; counts: Record<DreamClonePickStatus, number> } {
+export async function listClonePicks(ctx: ServerContext, q: { status: DreamClonePickStatus; channels?: string[]; ruleId?: number; limit: number }): Promise<{ picks: DreamClonePick[]; counts: Record<DreamClonePickStatus, number> }> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (q.channels?.length) { where.push(`v.channel_id IN (${q.channels.map(() => '?').join(',')})`); args.push(...q.channels); }
@@ -159,13 +160,13 @@ export function listClonePicks(ctx: ServerContext, q: { status: DreamClonePickSt
   const from = 'FROM dream_clone_picks p JOIN dream_videos v ON v.id = p.video_id LEFT JOIN dream_clone_rules r ON r.id = p.rule_id';
   const cond = (extra: string) => `WHERE ${[extra, ...where].join(' AND ')}`;
   const counts: Record<DreamClonePickStatus, number> = { suggested: 0, cloned: 0, dismissed: 0 };
-  for (const row of ctx.db.prepare(`SELECT p.status, COUNT(*) n ${from} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} GROUP BY p.status`).all(...args) as { status: DreamClonePickStatus; n: number }[]) counts[row.status] = row.n;
+  for (const row of (await ctx.db.prepare(`SELECT p.status, COUNT(*) n ${from} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} GROUP BY p.status`).all(...args)) as { status: DreamClonePickStatus; n: number }[]) counts[row.status] = row.n;
   const order = q.status === 'suggested' ? 'COALESCE(v.ratio, 0) DESC, COALESCE(v.likes, 0) DESC' : 'COALESCE(p.decided_at, p.created_at) DESC';
-  const rows = ctx.db.prepare(`SELECT p.*, r.name rule_name ${from} ${cond('p.status = ?')} ORDER BY ${order} LIMIT ?`).all(q.status, ...args, q.limit) as PickRow[];
+  const rows = (await ctx.db.prepare(`SELECT p.*, r.name rule_name ${from} ${cond('p.status = ?')} ORDER BY ${order} LIMIT ?`).all(q.status, ...args, q.limit)) as PickRow[];
   const svc = getDreamService(ctx);
   const picks: DreamClonePick[] = [];
   for (const r of rows) {
-    const video = svc.getVideo(r.video_id);
+    const video = await svc.getVideo(r.video_id);
     if (video) picks.push({ video, status: r.status, ruleId: r.rule_id, ruleName: r.rule_name, createdAt: r.created_at, decidedAt: r.decided_at, taskId: r.task_id });
   }
   return { picks, counts };
@@ -175,10 +176,10 @@ export function listClonePicks(ctx: ServerContext, q: { status: DreamClonePickSt
 export async function dispatchClone(ctx: ServerContext, video: DreamVideoFull, note: string, deps: AgentTaskDeps = {}): Promise<AgentTask> {
   const botId = getCloneBotId(ctx, video.kind);
   if (!botId) throw new DreamError(video.kind === 'post' ? 'Chưa chọn bot viết bài. Chọn bot ở hộp Clone bài viết.' : 'Chưa chọn bot làm video. Chọn bot ở hộp Clone video.');
-  const task = await dispatchAgentTask(ctx, { kind: 'dream-clone', subjectId: video.id, botId, note, message: buildCloneMessage(ctx, video, note) }, deps);
+  const task = await dispatchAgentTask(ctx, { kind: 'dream-clone', subjectId: video.id, botId, note, message: await buildCloneMessage(ctx, video, note) }, deps);
   if (task.status !== 'error') {
     const at = new Date().toISOString();
-    ctx.db.prepare(`INSERT INTO dream_clone_picks (video_id, rule_id, status, created_at, decided_at, task_id) VALUES (?, NULL, 'cloned', ?, ?, ?)
+    await ctx.db.prepare(`INSERT INTO dream_clone_picks (video_id, rule_id, status, created_at, decided_at, task_id) VALUES (?, NULL, 'cloned', ?, ?, ?)
       ON CONFLICT(video_id) DO UPDATE SET status='cloned', decided_at=excluded.decided_at, task_id=excluded.task_id`).run(video.id, at, at, task.id);
   }
   return task;
@@ -198,7 +199,7 @@ export async function actOnClonePicks(
     const dismiss = ctx.db.prepare("UPDATE dream_clone_picks SET status='dismissed', decided_at=? WHERE video_id=?");
     const restore = ctx.db.prepare("UPDATE dream_clone_picks SET status='suggested', decided_at=NULL, task_id=NULL WHERE video_id=?");
     for (const id of ids) {
-      const n = a.action === 'dismiss' ? dismiss.run(at, id).changes : restore.run(id).changes;
+      const n = a.action === 'dismiss' ? (await dismiss.run(at, id)).changes : (await restore.run(id)).changes;
       if (n) out.changed++;
       else out.failed.push({ id, error: 'Video không có trong danh sách.' });
     }
@@ -208,14 +209,14 @@ export async function actOnClonePicks(
     const ins = ctx.db.prepare(`INSERT INTO dream_clone_picks (video_id, rule_id, status, created_at) VALUES (?, NULL, 'suggested', ?)
       ON CONFLICT(video_id) DO UPDATE SET status='suggested', decided_at=NULL WHERE status='dismissed'`);
     for (const id of ids) {
-      if (!svc.getVideo(id)) { out.failed.push({ id, error: 'Không thấy video này.' }); continue; }
-      ins.run(id, at);
+      if (!await svc.getVideo(id)) { out.failed.push({ id, error: 'Không thấy video này.' }); continue; }
+      await ins.run(id, at);
       out.changed++;
     }
     return out;
   }
   for (const id of ids) {
-    const video = svc.getVideo(id);
+    const video = await svc.getVideo(id);
     if (!video) { out.failed.push({ id, error: 'Không thấy video này.' }); continue; }
     try {
       const task = await dispatchClone(ctx, video, a.note, deps);

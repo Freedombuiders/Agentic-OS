@@ -78,4 +78,4 @@ export function genbotClient(deps: Required<Pick<AuthDeps, 'fetch' | 'detectUi'>
 
   return { exchange, checkSession, logout };
 }
-export type GenbotClient = ReturnType<typeof genbotClient>;
+export type GenbotClient = Awaited<ReturnType<typeof genbotClient>>;

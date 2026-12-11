@@ -5,6 +5,7 @@
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 7 (bước 1).
 import type Database from 'better-sqlite3';
 import type { ServerContext } from '../../context.js';
+import type { AiosDb } from '../../db.js';
 import type { SpaPg } from './db/pg.js';
 import { legacyIdempotency, pgIdempotency, type SpaIdempotency } from './db/idempotency.js';
 import { legacyCustomerStore, pgCustomerStore, type SpaCustomerStore } from './customer/store.js';
@@ -79,15 +80,19 @@ export function pgSpaStores(pg: SpaPg): SpaStores {
   };
 }
 
-const legacyCache = new WeakMap<Database.Database, SpaStores>();
+const cache = new WeakMap<AiosDb, SpaStores>();
 
-/** Store spa của một ServerContext: ctx.spa nếu đã gắn (test/staging Postgres), không thì SQLite cũ (có cache). */
-export function spaStoresFor(ctx: ServerContext): SpaStores {
-  if (ctx.spa) return ctx.spa;
-  let s = legacyCache.get(ctx.db);
+/** Store spa (Postgres) dựng trên CSDL chính: spa và lõi AIOS dùng chung một Postgres. Có cache theo db. */
+export function spaStoresOfDb(db: AiosDb): SpaStores {
+  let s = cache.get(db);
   if (!s) {
-    s = legacySpaStores(ctx.db);
-    legacyCache.set(ctx.db, s);
+    s = pgSpaStores(db.kysely as SpaPg);
+    cache.set(db, s);
   }
   return s;
+}
+
+/** Store spa của một ServerContext: ctx.spa nếu đã gắn, không thì Postgres trên ctx.db. */
+export function spaStoresFor(ctx: ServerContext): SpaStores {
+  return ctx.spa ?? spaStoresOfDb(ctx.db);
 }

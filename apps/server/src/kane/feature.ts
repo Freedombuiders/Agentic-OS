@@ -32,9 +32,9 @@ let timer: NodeJS.Timeout | null = null;
 
 export const kaneFeature: Feature = {
   name: 'kane',
-  start(ctx) {
+  async start(ctx) {
     if (timer) clearInterval(timer);
-    seedKaneSkills(ctx);
+    await seedKaneSkills(ctx);
     timer = setInterval(() => {
       try {
         tickKane(ctx);

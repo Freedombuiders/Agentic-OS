@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openDb } from '../../../db.js';
+import { openDb } from '../../../sqlite-legacy.js'; // tạo file SQLite cũ để thử lệnh chép
 import { legacySpaStores, pgSpaStores } from '../stores.js';
 import { importSqliteToPg, SpaImportError, sqliteDate, sqliteTimestamp } from './import-sqlite.js';
 import type { SpaPg } from './pg.js';
@@ -36,12 +36,12 @@ describe('importSqliteToPg', () => {
     file = path.join(dir, 'aios.db');
     const db = openDb(file);
     const s = legacySpaStores(db);
-    db.prepare(
-      "INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES ('st_a', 'NV-09001', 'Thu ngân', '0900000001', 'a@lenxy.test', '2026-01-01')",
-    ).run();
+    await db.prepare(
+            "INSERT INTO spa_staff (id, code, full_name, phone, email, joined_at) VALUES ('st_a', 'NV-09001', 'Thu ngân', '0900000001', 'a@lenxy.test', '2026-01-01')",
+          ).run();
     const actor = { actorId: 'st_a' };
     await s.customers.createCustomer({ full_name: 'Chị Lan', phone: '0912345678' } as never, actor);
-    db.close();
+    await db.close();
     pg = await createPgliteSpaDb();
   });
 
@@ -78,8 +78,8 @@ describe('importSqliteToPg', () => {
 
   it('SQLite có cột mà Postgres không có → dừng trước khi chép', async () => {
     const db = openDb(file);
-    db.exec('ALTER TABLE spa_customer ADD COLUMN cot_la TEXT');
-    db.close();
+    await db.exec('ALTER TABLE spa_customer ADD COLUMN cot_la TEXT');
+    await db.close();
     await expect(importSqliteToPg(file, pg)).rejects.toThrow(/cot_la/);
   });
 });

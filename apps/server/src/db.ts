@@ -1,33 +1,16 @@
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { ROOT } from './env.js';
+// CSDL của AIOS: Postgres (SPA_DATABASE_URL), qua lớp tương thích AiosDb (pg/compat/db.ts).
+// SQLite (data/aios.db) đã bỏ hẳn: chỉ còn được ĐỌC một lần để chép dữ liệu cũ sang (pg/import-sqlite.ts).
+//
+// main.ts dựng AiosDb trên pool Postgres chung với spa. openDb(':memory:') — chỉ dùng trong test — trả một Postgres
+// trong tiến trình (PGlite) đã chạy đủ migration (spa + lõi), mỗi lần gọi là một CSDL trống riêng.
+import { AiosDb } from './pg/compat/db.js';
+import { openTestPgliteSync } from './pg/compat/test-db.js';
 
-const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrations');
+export { AiosDb };
+export type Db = AiosDb;
 
-/** Applies every NNN_*.sql not yet in _migrations, each in one transaction. Returns the names applied. */
-export function migrate(db: Database.Database, dir = MIGRATIONS_DIR): string[] {
-  db.exec('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime(\'now\')))');
-  const done = new Set((db.prepare('SELECT name FROM _migrations').all() as { name: string }[]).map((r) => r.name));
-  const applied: string[] = [];
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
-    if (done.has(file)) continue;
-    const sql = fs.readFileSync(path.join(dir, file), 'utf8');
-    db.transaction(() => {
-      db.exec(sql);
-      db.prepare('INSERT INTO _migrations (name) VALUES (?)').run(file);
-    })();
-    applied.push(file);
-  }
-  return applied;
-}
-
-export function openDb(file = path.join(ROOT, 'data', 'aios.db')): Database.Database {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  migrate(db);
-  return db;
+export function openDb(file?: string): AiosDb {
+  if (file !== ':memory:') throw new Error('openDb chỉ còn dùng cho test (":memory:"). Máy chủ mở CSDL ở main.ts (Postgres).');
+  const p = openTestPgliteSync();
+  return new AiosDb(p.kysely, p.close);
 }

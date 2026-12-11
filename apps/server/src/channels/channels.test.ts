@@ -15,43 +15,44 @@ import { channelsOverview } from './service.js';
 import { saveProfile } from './profiles.js';
 import { channelProfileSchema } from '@aios/shared';
 import { addBotRow, patchAllBots } from '../bots/testkit.js';
+import { seqEach } from "../lib/seq.js";
 
 let kit: Kit;
 const NOW = new Date(2026, 11, 4, 12, 0, 0);
 const at = (d: number, h: number) => new Date(2026, 11, 4 + d, h, 0, 0).toISOString();
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6].flatMap((dow) => [{ dow, time: '09:00' }, { dow, time: '18:00' }]);
 
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
-  kit.ctx.db.prepare("INSERT INTO mkt_channels(id,platform,name,external_id) VALUES ('instagram:1','instagram','Kênh Tony Hoang','1'),('facebook:2','facebook','Page Rocket','2')").run();
+  await kit.ctx.db.prepare("INSERT INTO mkt_channels(id,platform,name,external_id) VALUES ('instagram:1','instagram','Kênh Tony Hoang','1'),('facebook:2','facebook','Page Rocket','2')").run();
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
-function seedCatalog() {
+async function seedCatalog() {
   const tony = marketingBrandSchema.parse({ id: 'tony', name: 'Tony', status: 'active', channelIds: ['instagram:1'], personaIds: ['hoang'], defaultPersonaId: 'hoang' });
   const rocket = marketingBrandSchema.parse({ id: 'rocket', name: 'Rocket', status: 'active', channelIds: [] });
   const persona = marketingPersonaSchema.parse({ id: 'hoang', name: 'Hoàng', looks: [{ id: 'comic', name: 'Truyện tranh', kind: 'comic', aspect: '9:16', description: 'x' }], voices: [{ id: 'voice', name: 'Giọng', provider: 'elevenlabs', voiceId: 'v1' }] });
-  return saveCatalog(kit.ctx, 'chinh', null, { version: 1, brands: [tony, rocket], personas: [persona] });
+  return await saveCatalog(kit.ctx, 'chinh', null, { version: 1, brands: [tony, rocket], personas: [persona] });
 }
-const job = (id: string, stage: string, extra: { hash?: string | null } = {}) =>
-  kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,approved_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run(id, `Bài ${id}`, 'short', stage, extra.hash ?? null, at(-1, 9), at(-1, 9));
-const pub = (jobId: string, ch: string, status: string, o: { slot?: string; posted?: string; d7?: number; ratio?: number } = {}) =>
-  kit.ctx.db.prepare('INSERT INTO kane_publications (job_id,channel_id,platform,status,slot_at,posted_at,d7,ratio) VALUES (?,?,?,?,?,?,?,?)').run(jobId, ch, ch.split(':')[0], status, o.slot ?? null, o.posted ?? null, o.d7 ?? null, o.ratio ?? null);
+const job = async (id: string, stage: string, extra: { hash?: string | null } = {}) =>
+  await kit.ctx.db.prepare('INSERT INTO kane_jobs (id,title,media,stage,approved_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run(id, `Bài ${id}`, 'short', stage, extra.hash ?? null, at(-1, 9), at(-1, 9));
+const pub = async (jobId: string, ch: string, status: string, o: { slot?: string; posted?: string; d7?: number; ratio?: number } = {}) =>
+  await kit.ctx.db.prepare('INSERT INTO kane_publications (job_id,channel_id,platform,status,slot_at,posted_at,d7,ratio) VALUES (?,?,?,?,?,?,?,?)').run(jobId, ch, ch.split(':')[0], status, o.slot ?? null, o.posted ?? null, o.d7 ?? null, o.ratio ?? null);
 
 describe('GET /api/channels', () => {
   it('runway theo khung giờ và mức nền từ 5 bài đã đăng', async () => {
-    seedCatalog();
-    saveProfile(kit.ctx, 'instagram:1', channelProfileSchema.parse({ slots: ALL_DAYS, topic: 'Phối đồ' }));
-    job('kj_a', 'approved', { hash: 'h' });
-    pub('kj_a', 'instagram:1', 'pending', { slot: at(1, 9) });
-    job('kj_b', 'approved', { hash: 'h' });
-    pub('kj_b', 'instagram:1', 'pending');
-    job('kj_w', 'working');
-    pub('kj_w', 'instagram:1', 'pending');
-    [100, 200, 300, 400, 900].forEach((d7, i) => {
-      job(`kj_p${i}`, 'ranked');
-      pub(`kj_p${i}`, 'instagram:1', 'posted', { posted: at(-2 - i, 9), d7, ratio: d7 / 300 });
-    });
+    await seedCatalog();
+    await saveProfile(kit.ctx, 'instagram:1', channelProfileSchema.parse({ slots: ALL_DAYS, topic: 'Phối đồ' }));
+    await job('kj_a', 'approved', { hash: 'h' });
+    await pub('kj_a', 'instagram:1', 'pending', { slot: at(1, 9) });
+    await job('kj_b', 'approved', { hash: 'h' });
+    await pub('kj_b', 'instagram:1', 'pending');
+    await job('kj_w', 'working');
+    await pub('kj_w', 'instagram:1', 'pending');
+    await seqEach([100, 200, 300, 400, 900], async (d7, i) => {
+                  await job(`kj_p${i}`, 'ranked');
+                  await pub(`kj_p${i}`, 'instagram:1', 'posted', { posted: at(-2 - i, 9), d7, ratio: d7 / 300 });
+                });
     const res = await channelsOverview(kit.ctx, NOW);
     const ig = res.channels.find((c) => c.channel.id === 'instagram:1') as ChannelOverview;
     expect(ig.brandId).toBe('tony');
@@ -78,7 +79,7 @@ describe('PUT /api/channels/:id/profile', () => {
   const put = (app: Hono, id: string, body: unknown) => app.request(`/${encodeURIComponent(id)}/profile`, { method: 'PUT', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
 
   it('hợp nhất hồ sơ, chuyển brand và kiểm mã nhân vật', async () => {
-    seedCatalog();
+    await seedCatalog();
     const app = new Hono().route('/', channelsRoutes(kit.ctx));
     let r = await put(app, 'instagram:1', { topic: 'Chủ đề mới', mode: 'auto', slots: [{ dow: 1, time: '09:00' }] });
     expect(r.status).toBe(200);
@@ -101,7 +102,7 @@ describe('PUT /api/channels/:id/profile', () => {
   });
 
   it('thành viên không đổi được brand', async () => {
-    seedCatalog();
+    await seedCatalog();
     const app = new Hono();
     app.use('*', async (c, next) => { (c as unknown as { set: (k: string, v: unknown) => void }).set('principal', { role: 'member' }); await next(); });
     app.route('/', channelsRoutes(kit.ctx));
@@ -132,19 +133,19 @@ describe('hàng đợi giao việc bot', () => {
     statusSeq = [429];
     const t = await dispatchAgentTask(kit.ctx, { kind: 'kane-ideas', subjectId: 's', botId: 'b1', note: '', message: 'làm đi' }, deps(NOW));
     expect(t.status).toBe('queued');
-    expect(getAgentTask(kit.ctx, t.id)?.message).toBe('làm đi');
-    expect(kit.ctx.db.prepare('SELECT attempts, next_at FROM agent_tasks WHERE id = ?').get(t.id)).toEqual({ attempts: 1, next_at: new Date(NOW.getTime() + 20_000).toISOString() });
+    expect((await getAgentTask(kit.ctx, t.id))?.message).toBe('làm đi');
+    expect(await kit.ctx.db.prepare('SELECT attempts, next_at FROM agent_tasks WHERE id = ?').get(t.id)).toEqual({ attempts: 1, next_at: new Date(NOW.getTime() + 20_000).toISOString() });
 
     // Nhắn thêm khi còn xếp hàng: nối vào lời giao.
     const f = await followUpAgentTask(kit.ctx, t.id, 'thêm ý', deps(NOW));
     expect(f.status).toBe('queued');
-    expect(getAgentTask(kit.ctx, t.id)?.message).toBe('làm đi\n\n---\n\nthêm ý');
+    expect((await getAgentTask(kit.ctx, t.id))?.message).toBe('làm đi\n\n---\n\nthêm ý');
 
     expect(await pumpAgentTasks(kit.ctx, deps(new Date(NOW.getTime() + 5_000)))).toBe(0); // chưa tới hạn
     const calls = sent;
     expect(await pumpAgentTasks(kit.ctx, deps(new Date(NOW.getTime() + 21_000)))).toBe(1);
     expect(sent).toBe(calls + 1);
-    const done = getAgentTask(kit.ctx, t.id)!;
+    const done = (await getAgentTask(kit.ctx, t.id))!;
     expect(done.status).toBe('sent');
     expect(done.thread).toBe('th1');
   });
@@ -154,24 +155,24 @@ describe('hàng đợi giao việc bot', () => {
     const t = await dispatchAgentTask(kit.ctx, { kind: 'kane-ideas', subjectId: 's', botId: 'b1', note: '', message: 'x' }, deps(NOW));
     let now = NOW.getTime();
     for (let i = 0; i < 12; i++) { now += 25_000; await pumpAgentTasks(kit.ctx, deps(new Date(now))); }
-    expect(getAgentTask(kit.ctx, t.id)?.status).toBe('error');
+    expect((await getAgentTask(kit.ctx, t.id))?.status).toBe('error');
     statusSeq = [500];
     const e = await dispatchAgentTask(kit.ctx, { kind: 'kane-ideas', subjectId: 's2', botId: 'b1', note: '', message: 'x' }, deps(NOW));
     expect(e.status).toBe('error');
   });
 
   it('đóng việc theo trạng thái đối tượng và thống kê có queued + reviewTotal', async () => {
-    const mk = (kind: string, subject: string, status = 'sent') =>
-      kit.ctx.db.prepare("INSERT INTO agent_tasks (id,kind,subject_id,bot_id,genbot_bot_id,bot_name,status,note,message,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(`at_${kind}${subject}`, kind, subject, 'b1', 'gb-1', 'Bot 1', status, '', 'm', at(-1, 9), at(-1, 9));
-    job('kj_x', 'review');
-    job('kj_y', 'working');
-    mk('kane-produce', 'kj_x');
-    mk('kane-produce', 'kj_y');
-    mk('kane-queued', 'q', 'queued');
-    refreshAgentTasksDone(kit.ctx);
-    const st = (id: string) => (kit.ctx.db.prepare('SELECT status FROM agent_tasks WHERE id = ?').get(id) as { status: string }).status;
-    expect(st('at_kane-producekj_x')).toBe('done');
-    expect(st('at_kane-producekj_y')).toBe('sent');
+    const mk = async (kind: string, subject: string, status = 'sent') =>
+      await kit.ctx.db.prepare("INSERT INTO agent_tasks (id,kind,subject_id,bot_id,genbot_bot_id,bot_name,status,note,message,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(`at_${kind}${subject}`, kind, subject, 'b1', 'gb-1', 'Bot 1', status, '', 'm', at(-1, 9), at(-1, 9));
+    await job('kj_x', 'review');
+    await job('kj_y', 'working');
+    await mk('kane-produce', 'kj_x');
+    await mk('kane-produce', 'kj_y');
+    await mk('kane-queued', 'q', 'queued');
+    await refreshAgentTasksDone(kit.ctx);
+    const st = async (id: string) => ((await kit.ctx.db.prepare('SELECT status FROM agent_tasks WHERE id = ?').get(id)) as { status: string }).status;
+    expect(await st('at_kane-producekj_x')).toBe('done');
+    expect(await st('at_kane-producekj_y')).toBe('sent');
     const app = agentTasksRoutes(kit.ctx);
     const { stats } = (await (await app.request('/stats')).json()) as { stats: { queued: number; running: number; reviewTotal: number } };
     expect(stats.queued).toBe(1);
@@ -181,27 +182,27 @@ describe('hàng đợi giao việc bot', () => {
 });
 
 describe('phạm vi kênh của mình', () => {
-  it('mine theo brand, brand:<id> và quay về tên cũ khi chưa có brand', () => {
+  it('mine theo brand, brand:<id> và quay về tên cũ khi chưa có brand', async () => {
     // Chưa có hồ sơ brand: rơi về quy ước tên cũ.
-    expect(scopeChannels(kit.ctx, 'mine').map((c) => c.id)).toEqual(['instagram:1']);
-    seedCatalog();
-    kit.ctx.db.prepare("UPDATE mkt_channels SET name = 'Kênh khác' WHERE id = 'instagram:1'").run();
-    expect(scopeChannels(kit.ctx, 'mine').map((c) => c.id)).toEqual(['instagram:1']);
-    expect(scopeChannels(kit.ctx, 'brand:tony').map((c) => c.id)).toEqual(['instagram:1']);
-    expect(scopeChannels(kit.ctx, 'brand:rocket')).toEqual([]);
-    expect(isScope(kit.ctx, 'brand:tony')).toBe(true);
-    expect(isScope(kit.ctx, 'brand:rocket')).toBe(false);
+    expect((await scopeChannels(kit.ctx, 'mine')).map((c) => c.id)).toEqual(['instagram:1']);
+    await seedCatalog();
+    await kit.ctx.db.prepare("UPDATE mkt_channels SET name = 'Kênh khác' WHERE id = 'instagram:1'").run();
+    expect((await scopeChannels(kit.ctx, 'mine')).map((c) => c.id)).toEqual(['instagram:1']);
+    expect((await scopeChannels(kit.ctx, 'brand:tony')).map((c) => c.id)).toEqual(['instagram:1']);
+    expect(await scopeChannels(kit.ctx, 'brand:rocket')).toEqual([]);
+    expect(await isScope(kit.ctx, 'brand:tony')).toBe(true);
+    expect(await isScope(kit.ctx, 'brand:rocket')).toBe(false);
   });
 });
 
 describe('đăng việc Kane chưa duyệt', () => {
   const run = (name: string, args: Record<string, unknown>) => (TOOLS.find((t) => t.name === name)!.run as (c: unknown, a: unknown) => Promise<{ ok: boolean; error?: string }>)(kit.ctx, args);
   it('instagram_post và linkedin_post từ chối khi việc chưa duyệt, hoặc đã đăng', async () => {
-    job('kj_r', 'review');
-    job('kj_nohash', 'approved');
-    job('kj_done', 'published', { hash: 'h' });
-    pub('kj_done', 'instagram:1', 'posted', { posted: at(-1, 9) });
-    pub('kj_done', 'linkedin:1', 'posted', { posted: at(-1, 9) });
+    await job('kj_r', 'review');
+    await job('kj_nohash', 'approved');
+    await job('kj_done', 'published', { hash: 'h' });
+    await pub('kj_done', 'instagram:1', 'posted', { posted: at(-1, 9) });
+    await pub('kj_done', 'linkedin:1', 'posted', { posted: at(-1, 9) });
     for (const [tool, args] of [['instagram_post', { url: 'https://x.test/a.mp4', caption: 'c', ownerApproved: true }], ['linkedin_post', { text: 'c', ownerApproved: true }]] as const) {
       const a = await run(tool, { ...args, kaneJobId: 'kj_r' });
       expect(a.ok).toBe(false);

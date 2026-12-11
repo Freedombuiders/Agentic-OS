@@ -10,7 +10,7 @@ import { createThumbnailJob, deleteThumbnailImage, faceRefs, followUpThumbnailJo
 import { loadTemplates, templateById, thumbSkillDir } from './skill.js';
 
 async function status(ctx: ServerContext, deps: BotDeps): Promise<ThumbnailStatus> {
-  const face = faceRefs(ctx);
+  const face = await faceRefs(ctx);
   return { bot: await getThumbnailBot(ctx, deps), codexReady: codexReady(), faceRefs: face.files.length, faceName: face.name, skillReady: !!thumbSkillDir(ctx) };
 }
 
@@ -38,7 +38,7 @@ export function thumbnailsRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     return c.json({ status: await status(ctx, deps) });
   });
 
-  r.get('/jobs', (c) => c.json({ jobs: listThumbnailJobs(ctx) }));
+  r.get('/jobs', async (c) => c.json({ jobs: await listThumbnailJobs(ctx) }));
 
   r.post('/jobs', async (c) => {
     const body = thumbnailJobCreateSchema.safeParse(await c.req.json().catch(() => ({})));
@@ -46,7 +46,7 @@ export function thumbnailsRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     return c.json({ job: await createThumbnailJob(ctx, body.data, { fetch: deps.fetch }) }, 201);
   });
 
-  r.get('/jobs/:id', (c) => c.json({ job: getThumbnailJob(ctx, c.req.param('id')) }));
+  r.get('/jobs/:id', async (c) => c.json({ job: await getThumbnailJob(ctx, c.req.param('id')) }));
 
   r.post('/jobs/:id/follow-up', async (c) => {
     const body = thumbnailFollowUpSchema.safeParse(await c.req.json().catch(() => ({})));
@@ -54,8 +54,8 @@ export function thumbnailsRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     return c.json({ job: await followUpThumbnailJob(ctx, c.req.param('id'), body.data.message, { fetch: deps.fetch }) });
   });
 
-  r.delete('/images/:id', (c) => {
-    deleteThumbnailImage(ctx, c.req.param('id'));
+  r.delete('/images/:id', async (c) => {
+    await deleteThumbnailImage(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
 
@@ -63,9 +63,9 @@ export function thumbnailsRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     if (!f) throw new ThumbnailError('Không thấy ảnh.', 404);
     return new Response(fs.readFileSync(f), { status: 200, headers: { 'content-type': mimeOf(f), 'cache-control': cache } });
   };
-  r.get('/images/:id/file', (c) => sendFile(imageFile(ctx, c.req.param('id'))));
-  r.get('/images/:id/jpg', (c) => {
-    const f = imageFile(ctx, c.req.param('id'), 'jpg');
+  r.get('/images/:id/file', async (c) => sendFile(await imageFile(ctx, c.req.param('id'))));
+  r.get('/images/:id/jpg', async (c) => {
+    const f = await imageFile(ctx, c.req.param('id'), 'jpg');
     if (!f) throw new ThumbnailError('Không thấy ảnh.', 404);
     return new Response(fs.readFileSync(f), { headers: { 'content-type': 'image/jpeg', 'content-disposition': `attachment; filename="thumbnail-${c.req.param('id')}.jpg"` } });
   });
@@ -78,7 +78,7 @@ export function thumbnailsRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
   // ảnh tham chiếu chủ kéo thả vào
   r.post('/uploads', async (c) => c.json({ upload: await saveThumbnailUpload(ctx, c.req.query('name') ?? '', await c.req.arrayBuffer().catch(() => null)) }, 201));
   r.get('/uploads/:id', (c) => sendFile(uploadFile(ctx, c.req.param('id')), 'private, max-age=3600'));
-  r.get('/jobs/:id/refs/:n', (c) => sendFile(jobRefFile(ctx, c.req.param('id'), Number(c.req.param('n')))));
+  r.get('/jobs/:id/refs/:n', async (c) => sendFile(await jobRefFile(ctx, c.req.param('id'), Number(c.req.param('n')))));
 
   return r;
 }

@@ -22,7 +22,7 @@ let kit: Kit;
 beforeEach(() => {
   kit = makeKit();
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 describe('combineMessages', () => {
   it('giữ nguyên khi giống nhau, tóm tắt khi khác nhau', () => {
@@ -43,7 +43,7 @@ describe.skipIf(!hasGit)('git', () => {
   it('thư mục không phải repo: không commit, không lịch sử, không git init', async () => {
     const s = getBrainState(kit.ctx);
     expect(s.git.isRepoSync(kit.dir)).toBe(false);
-    writeNote(kit.ctx, 'chinh', 'a.md', 'v1');
+    await writeNote(kit.ctx, 'chinh', 'a.md', 'v1');
     await s.commits.flush();
     expect(fs.existsSync(path.join(kit.dir, '.git'))).toBe(false);
     expect(noteHistory(kit.ctx, 'chinh', 'a.md')).toEqual([]);
@@ -53,7 +53,7 @@ describe.skipIf(!hasGit)('git', () => {
     const parent = path.dirname(kit.dir);
     git(parent, 'init', '-q');
     expect(getBrainState(kit.ctx).git.isRepoSync(kit.dir)).toBe(false);
-    writeNote(kit.ctx, 'chinh', 'a.md', 'v1');
+    await writeNote(kit.ctx, 'chinh', 'a.md', 'v1');
     await getBrainState(kit.ctx).commits.flush();
     expect(() => git(parent, 'log', '--oneline')).toThrow(); // chưa có commit nào
   });
@@ -66,13 +66,13 @@ describe.skipIf(!hasGit)('git', () => {
     fs.writeFileSync(path.join(kit.dir, 'chua-stage.md'), 'người dùng đang sửa dở');
     const s = getBrainState(kit.ctx);
     addBot(kit.ctx, 'bot-1');
-    setAccess(kit.ctx, 'bot-1', { read: ['chinh'], write: ['chinh'] });
+    await setAccess(kit.ctx, 'bot-1', { read: ['chinh'], write: ['chinh'] });
     expect(s.git.isRepoSync(kit.dir)).toBe(true);
 
-    const a1 = writeNote(kit.ctx, 'chinh', 'a.md', 'v1', { message: 'Tạo a' });
+    const a1 = await writeNote(kit.ctx, 'chinh', 'a.md', 'v1', { message: 'Tạo a' });
     await s.commits.flush();
-    const a2 = writeNote(kit.ctx, 'chinh', 'a.md', 'v2', { expectHash: a1.hash, message: 'Sửa a' }, { kind: 'bot', id: 'bot-1' });
-    writeNote(kit.ctx, 'chinh', 'b.md', 'b1'); // cùng cửa sổ: một commit chung
+    const a2 = await writeNote(kit.ctx, 'chinh', 'a.md', 'v2', { expectHash: a1.hash, message: 'Sửa a' }, { kind: 'bot', id: 'bot-1' });
+    await writeNote(kit.ctx, 'chinh', 'b.md', 'b1'); // cùng cửa sổ: một commit chung
     await s.commits.flush();
 
     const hist = noteHistory(kit.ctx, 'chinh', 'a.md');
@@ -83,15 +83,15 @@ describe.skipIf(!hasGit)('git', () => {
     expect(git(kit.dir, 'status', '--porcelain')).toContain('?? chua-stage.md'); // vẫn chưa stage
 
     // hoàn tác lần sửa gần nhất: a.md về v1, thành commit mới
-    const back = revertNote(kit.ctx, 'chinh', 'a.md', hist[0]!.hash);
+    const back = await revertNote(kit.ctx, 'chinh', 'a.md', hist[0]!.hash);
     expect(back.content).toBe('v1');
-    expect(readNote(kit.ctx, 'chinh', 'a.md').content).toBe('v1');
+    expect((await readNote(kit.ctx, 'chinh', 'a.md')).content).toBe('v1');
     await s.commits.flush();
     expect(noteHistory(kit.ctx, 'chinh', 'a.md')).toHaveLength(3);
     expect(noteHistory(kit.ctx, 'chinh', 'a.md')[0]!.message).toMatch(/^Hoàn tác a\.md/);
     // hoàn tác commit tạo file: chưa có bản trước đó => báo lỗi 400
-    expect(() => revertNote(kit.ctx, 'chinh', 'a.md', hist[1]!.hash)).toThrowError(expect.objectContaining({ status: 400 }));
-    expect(() => revertNote(kit.ctx, 'chinh', 'a.md', 'zzzz')).toThrowError(expect.objectContaining({ status: 400 }));
+    await expect((async () => await revertNote(kit.ctx, 'chinh', 'a.md', hist[1]!.hash))()).rejects.toThrowError(expect.objectContaining({ status: 400 }));
+    await expect((async () => await revertNote(kit.ctx, 'chinh', 'a.md', 'zzzz'))()).rejects.toThrowError(expect.objectContaining({ status: 400 }));
     expect(a2.hash).not.toBe(a1.hash);
   });
 });

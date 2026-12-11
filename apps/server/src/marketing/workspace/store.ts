@@ -14,12 +14,12 @@ const KEY = 'marketing.brain_folder';
 export const storageFolder = (ctx: ServerContext): string =>
   settingsOf(ctx.db).get(KEY) || 'chinh';
 
-export function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): MarketingWorkspace {
+export async function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): Promise<MarketingWorkspace> {
   const folder = getFolder(ctx, folderId);
   let hash: string | null = null;
   let catalog = marketingCatalogSchema.parse({});
   try {
-    const f = readNote(ctx, folderId, CATALOG_PATH);
+    const f = await readNote(ctx, folderId, CATALOG_PATH);
     const parsed = marketingCatalogSchema.safeParse(parseNote(f.content).data.ho_so);
     if (!parsed.success) throw new BrainError(`Hồ sơ Marketing trong Brain không hợp lệ: ${parsed.error.issues[0]?.message}. Mở ghi chú để sửa trước khi lưu tiếp.`, 409);
     catalog = parsed.data;
@@ -34,8 +34,8 @@ export function workspace(ctx: ServerContext, folderId = storageFolder(ctx)): Ma
   };
 }
 
-export function chooseStorage(ctx: ServerContext, folderId: string): MarketingWorkspace {
-  const value = workspace(ctx, folderId);
+export async function chooseStorage(ctx: ServerContext, folderId: string): Promise<MarketingWorkspace> {
+  const value = await workspace(ctx, folderId);
   if (!folderExists(getFolder(ctx, folderId))) throw new BrainError('Thư mục Brain chưa tồn tại trên máy.');
   void settingsOf(ctx.db).set(KEY, folderId);
   return value;
@@ -72,8 +72,8 @@ export function validateCatalog(_ctx: ServerContext, catalog: MarketingCatalog):
   }
 }
 
-export function saveCatalog(ctx: ServerContext, folderId: string, expectHash: string | null, catalog: MarketingCatalog): MarketingWorkspace {
-  const current = workspace(ctx, folderId);
+export async function saveCatalog(ctx: ServerContext, folderId: string, expectHash: string | null, catalog: MarketingCatalog): Promise<MarketingWorkspace> {
+  const current = await workspace(ctx, folderId);
   if (current.hash !== expectHash) throw new BrainError('Hồ sơ đã đổi trong Brain hoặc một cửa sổ khác. Tải lại trước khi lưu để giữ thay đổi của anh.', 409);
   catalog = marketingCatalogSchema.parse(catalog);
   validateCatalog(ctx, catalog);
@@ -84,45 +84,45 @@ export function saveCatalog(ctx: ServerContext, folderId: string, expectHash: st
     `Thư viện nhân vật: ${catalog.personas.map((p) => p.name).join(', ') || 'chưa có'}.`,
   ].join('\n').replace(/<!--\s*aios:(begin|end)/g, '<!-- aios-$1');
   const keys = { type: 'marketing-workspace', ho_so: catalog };
-  const old = current.hash ? readNote(ctx, folderId, CATALOG_PATH) : null;
+  const old = current.hash ? await readNote(ctx, folderId, CATALOG_PATH) : null;
   const text = old ? setBlock(setKeys(old.content, keys), 'marketing', body) : buildNote(keys, `<!-- aios:begin marketing -->\n${body}\n<!-- aios:end marketing -->\n\n## Ghi chú của tôi\n\n`);
-  writeNote(ctx, folderId, CATALOG_PATH, text, { ...(expectHash ? { expectHash } : {}), message: 'Marketing: cập nhật hồ sơ thương hiệu và nhân vật' });
-  return workspace(ctx, folderId);
+  await writeNote(ctx, folderId, CATALOG_PATH, text, { ...(expectHash ? { expectHash } : {}), message: 'Marketing: cập nhật hồ sơ thương hiệu và nhân vật' });
+  return await workspace(ctx, folderId);
 }
 
-export function saveBrand(ctx: ServerContext, folderId: string, hash: string | null, brand: MarketingBrand, create: boolean): MarketingWorkspace {
-  const w = workspace(ctx, folderId);
+export async function saveBrand(ctx: ServerContext, folderId: string, hash: string | null, brand: MarketingBrand, create: boolean): Promise<MarketingWorkspace> {
+  const w = await workspace(ctx, folderId);
   const previous = w.catalog.brands.find((b) => b.id === brand.id);
   if (create && previous) throw new BrainError('Mã thương hiệu đã tồn tại.', 409);
   if (!create && !previous) throw new BrainError('Không tìm thấy thương hiệu.', 404);
   const before = new Set(previous?.channelIds ?? []);
   for (const id of brand.channelIds) {
     // Kênh cũ có thể đang mất kết nối. Chỉ kiểm tra kênh mới được gán.
-    if (!before.has(id) && !ctx.db.prepare('SELECT id FROM mkt_channels WHERE id = ?').get(id)) throw new BrainError(`Không tìm thấy kênh ${id}. Đồng bộ kênh trước khi gán.`);
+    if (!before.has(id) && !await ctx.db.prepare('SELECT id FROM mkt_channels WHERE id = ?').get(id)) throw new BrainError(`Không tìm thấy kênh ${id}. Đồng bộ kênh trước khi gán.`);
   }
   const beforeNiches = new Set(previous?.nicheIds ?? []);
   for (const id of brand.nicheIds) {
-    if (!beforeNiches.has(id) && !ctx.db.prepare('SELECT id FROM niches WHERE id = ?').get(id)) throw new BrainError(`Không có ngách ${id}. Tạo ngách ở Nghiên cứu › Ngách trước khi gán.`);
+    if (!beforeNiches.has(id) && !await ctx.db.prepare('SELECT id FROM niches WHERE id = ?').get(id)) throw new BrainError(`Không có ngách ${id}. Tạo ngách ở Nghiên cứu › Ngách trước khi gán.`);
   }
   w.catalog.brands = create ? [...w.catalog.brands, brand] : w.catalog.brands.map((b) => b.id === brand.id ? brand : b);
-  return saveCatalog(ctx, folderId, hash, w.catalog);
+  return await saveCatalog(ctx, folderId, hash, w.catalog);
 }
 
-export function deleteBrand(ctx: ServerContext, folderId: string, hash: string | null, id: string): MarketingWorkspace {
-  const w = workspace(ctx, folderId);
+export async function deleteBrand(ctx: ServerContext, folderId: string, hash: string | null, id: string): Promise<MarketingWorkspace> {
+  const w = await workspace(ctx, folderId);
   if (!w.catalog.brands.some((b) => b.id === id)) throw new BrainError('Không tìm thấy thương hiệu.', 404);
   // Only remove the catalog entry. Channels, shared personas, source files and saved video snapshots remain intact.
   w.catalog.brands = w.catalog.brands.filter((b) => b.id !== id);
-  return saveCatalog(ctx, folderId, hash, w.catalog);
+  return await saveCatalog(ctx, folderId, hash, w.catalog);
 }
 
-export function savePersona(ctx: ServerContext, folderId: string, hash: string | null, persona: MarketingPersona, create: boolean): MarketingWorkspace {
-  const w = workspace(ctx, folderId);
+export async function savePersona(ctx: ServerContext, folderId: string, hash: string | null, persona: MarketingPersona, create: boolean): Promise<MarketingWorkspace> {
+  const w = await workspace(ctx, folderId);
   const exists = w.catalog.personas.some((p) => p.id === persona.id);
   if (create && exists) throw new BrainError('Mã nhân vật đã tồn tại.', 409);
   if (!create && !exists) throw new BrainError('Không tìm thấy nhân vật.', 404);
   w.catalog.personas = create ? [...w.catalog.personas, persona] : w.catalog.personas.map((p) => p.id === persona.id ? persona : p);
-  return saveCatalog(ctx, folderId, hash, w.catalog);
+  return await saveCatalog(ctx, folderId, hash, w.catalog);
 }
 
 /** Không theo symlink; chỉ truy cập tệp thuộc một kho Brain đã khai báo. */

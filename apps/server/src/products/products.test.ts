@@ -172,8 +172,8 @@ describe('knowledge và withCatalog', () => {
 });
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
-const wait = async (fn: () => boolean) => {
-  for (let i = 0; i < 100 && !fn(); i++) await new Promise((r) => setTimeout(r, 10));
+const wait = async (fn: () => boolean | Promise<boolean>) => {
+  for (let i = 0; i < 100 && !(await fn()); i++) await new Promise((r) => setTimeout(r, 10));
 };
 
 describe('ảnh bìa', () => {

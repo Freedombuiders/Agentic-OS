@@ -7,7 +7,7 @@
 //   - ghi: đổi Map ngay (lần đọc sau thấy liền), rồi ghi xuống Postgres theo đúng thứ tự gọi (hàng đợi một luồng).
 //     Lệnh ghi trả Promise: nơi gọi async nên `await` để biết lỗi; nơi đồng bộ bỏ qua thì lỗi vẫn được ghi log.
 // Nếu sau này chạy nhiều tiến trình cùng lúc thì phải bỏ bộ nhớ đệm (mỗi tiến trình sẽ thấy bản cũ của nhau).
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { sql } from 'kysely';
 import type { CorePg } from './core.js';
 
@@ -88,9 +88,9 @@ export async function loadSettings(pg: CorePg, log: (m: string) => void = consol
 
 // ---------- tra theo db (như corePgOf) ----------
 
-const byDb = new WeakMap<Database.Database, Settings>();
+const byDb = new WeakMap<AiosDb, Settings>();
 
-export function attachSettings(db: Database.Database, s: Settings): void {
+export function attachSettings(db: AiosDb, s: Settings): void {
   byDb.set(db, s);
 }
 
@@ -98,7 +98,7 @@ export function attachSettings(db: Database.Database, s: Settings): void {
  * Settings gắn với db này (main.ts gắn bản Postgres). Đang chạy test mà chưa gắn thì dùng bản trong bộ nhớ riêng
  * cho db đó. Ngoài test mà chưa gắn → ném lỗi, không âm thầm ghi vào bộ nhớ rồi mất khi tắt máy.
  */
-export function settingsOf(db: Database.Database): Settings {
+export function settingsOf(db: AiosDb): Settings {
   let s = byDb.get(db);
   if (s) return s;
   if (!process.env.VITEST) throw new Error('Chưa nạp settings từ Postgres (main.ts › openCoreRuntime).');
@@ -108,7 +108,7 @@ export function settingsOf(db: Database.Database): Settings {
 }
 
 /** Như `SELECT value FROM settings WHERE key = ?` cũ: có thì { value }, không thì undefined. */
-export function settingRow(db: Database.Database, key: string): { value: string } | undefined {
+export function settingRow(db: AiosDb, key: string): { value: string } | undefined {
   const v = settingsOf(db).get(key);
   return v === null ? undefined : { value: v };
 }

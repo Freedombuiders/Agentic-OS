@@ -17,7 +17,7 @@ export class ChannelError extends Error {
 
 /** Đổi profile của kênh (hợp nhất patch) và chuyển brand nếu có brandId. Trả tổng quan mới. */
 export async function updateChannelProfile(ctx: ServerContext, id: string, patchRaw: unknown, isAdmin: boolean) {
-  const exists = ctx.db.prepare('SELECT 1 FROM mkt_channels WHERE id = ?').get(id);
+  const exists = await ctx.db.prepare('SELECT 1 FROM mkt_channels WHERE id = ?').get(id);
   if (!exists) throw new ChannelError('Không tìm thấy kênh.', 404);
   const parsed = channelProfilePatchSchema.safeParse(patchRaw);
   if (!parsed.success) throw new ChannelError(`Hồ sơ kênh không hợp lệ${parsed.error.issues[0]?.message ? ` (${parsed.error.issues[0].path.join('.')}: ${parsed.error.issues[0].message})` : ''}.`);
@@ -28,8 +28,8 @@ export async function updateChannelProfile(ctx: ServerContext, id: string, patch
   const brandSent = sent.has('brandId');
   if (brandSent && !isAdmin) throw new ChannelError('Chuyển kênh sang brand khác chỉ quản trị viên làm được.', 403);
 
-  const { catalog, folderId, hash } = safeCatalog(ctx);
-  const merged = channelProfileSchema.parse({ ...getProfile(ctx, id).profile, ...patch });
+  const { catalog, folderId, hash } = await safeCatalog(ctx);
+  const merged = channelProfileSchema.parse({ ...(await getProfile(ctx, id)).profile, ...patch });
   // Nhân vật / diện mạo / giọng phải có trong hồ sơ Brain.
   if (merged.personaId) {
     const persona = catalog.personas.find((p) => p.id === merged.personaId);
@@ -53,13 +53,13 @@ export async function updateChannelProfile(ctx: ServerContext, id: string, patch
       }),
     };
     try {
-      saveCatalog(ctx, folderId, hash, next);
+      await saveCatalog(ctx, folderId, hash, next);
     } catch (e) {
       if (e instanceof BrainError) throw new ChannelError(e.message, e.status === 404 ? 404 : 409);
       throw e;
     }
   }
-  saveProfile(ctx, id, merged);
+  await saveProfile(ctx, id, merged);
   return (await getChannelOverview(ctx, id))!;
 }
 

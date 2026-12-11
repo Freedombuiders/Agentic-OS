@@ -14,7 +14,7 @@
 //
 // Mã thoát ≠ 0 khi còn chỗ lệch phải dừng hoặc đối soát lệch.
 import fs from 'node:fs';
-import { openDb } from '../../../db.js';
+import { openDb } from '../../../sqlite-legacy.js';
 import { runExtract } from './extract/split.js';
 import { runLoad, STEPS, type Step } from './load/index.js';
 import { DEFAULT_DB, LEGACY_DIR } from './paths.js';
@@ -41,7 +41,7 @@ function pickSteps(): Step[] {
   return [step as Step];
 }
 
-function main(): number {
+async function main(): Promise<number> {
   if (step === 'extract') {
     runExtract(dataDir);
     return 0;
@@ -79,12 +79,12 @@ function main(): number {
     console.log(dryRun ? '\n[dry-run] đã ROLLBACK, DB không đổi.' : `\nĐã nạp vào ${dbFile}.`);
     return after && !after.ok ? 2 : 0;
   } finally {
-    db.close();
+    await db.close();
   }
 }
 
 try {
-  process.exitCode = main();
+  process.exitCode = await main();
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;

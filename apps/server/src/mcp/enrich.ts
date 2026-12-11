@@ -76,14 +76,14 @@ export async function enrichContent(
   id: string,
   opts: { runBot?: RunBot; force?: boolean } = {},
 ): Promise<EnrichResult> {
-  const item = getContent(ctx, id);
-  const tax = contentTaxonomy(ctx);
+  const item = await getContent(ctx, id);
+  const tax = await contentTaxonomy(ctx);
   const base = normalizeIntent(item.intent);
   const formatNormalized = base.format !== item.intent.format;
 
   if (!opts.force && !needsIntentEnrich(item, tax)) {
     if (formatNormalized) {
-      const saved = updateContent(ctx, id, { intent: base }, { replaceIntent: true });
+      const saved = await updateContent(ctx, id, { intent: base }, { replaceIntent: true });
       return { item: saved.item, updated: true, filled: ['format'], error: null };
     }
     return { item, updated: false, filled: [], error: null };
@@ -93,7 +93,7 @@ export async function enrichContent(
   const res = await runBot(buildEnrichPrompt(item, tax));
   if (!res.ok) {
     if (formatNormalized) {
-      const saved = updateContent(ctx, id, { intent: base }, { replaceIntent: true });
+      const saved = await updateContent(ctx, id, { intent: base }, { replaceIntent: true });
       return { item: saved.item, updated: true, filled: ['format'], error: res.error };
     }
     return { item, updated: false, filled: [], error: res.error };
@@ -160,18 +160,18 @@ export async function enrichContent(
   pickText('hypothesis', 500);
 
   if (!filled.length) return { item, updated: false, filled: [], error: null };
-  const saved = updateContent(ctx, id, { intent: next }, { replaceIntent: true });
+  const saved = await updateContent(ctx, id, { intent: next }, { replaceIntent: true });
   return { item: saved.item, updated: true, filled, error: null };
 }
 
 /** Chạy phân tích ngầm cho 1 bài nếu còn thiếu/sai mã phân loại (không chặn request). */
-export function scheduleContentEnrich(ctx: ServerContext, id: string): void {
+export async function scheduleContentEnrich(ctx: ServerContext, id: string): Promise<void> {
   if (process.env.VITEST || process.env.NODE_ENV === 'test') return;
   if (inFlight.has(id)) return;
   try {
-    const item = getContent(ctx, id);
+    const item = await getContent(ctx, id);
     if (item.status === 'discarded') return;
-    if (!needsIntentEnrich(item, contentTaxonomy(ctx))) return;
+    if (!needsIntentEnrich(item, await contentTaxonomy(ctx))) return;
   } catch {
     return;
   }
@@ -200,8 +200,8 @@ export async function enrichPendingContents(
   ctx: ServerContext,
   opts: { runBot?: RunBot; limit?: number } = {},
 ): Promise<BatchEnrichResult> {
-  const tax = contentTaxonomy(ctx);
-  const all = listContent(ctx, { limit: opts.limit ?? 50 })
+  const tax = await contentTaxonomy(ctx);
+  const all = (await listContent(ctx, { limit: opts.limit ?? 50 }))
     .filter((i) => i.status !== 'discarded' && needsIntentEnrich(i, tax));
   let updated = 0;
   const errors: Array<{ id: string; error: string }> = [];

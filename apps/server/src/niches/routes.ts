@@ -13,19 +13,19 @@ export function nicheRoutes(ctx: ServerContext): Hono {
   });
   const body = async (c: { req: { json: () => Promise<unknown> } }) => c.req.json().catch(() => null);
 
-  r.get('/', (c) => c.json({ niches: listNiches(ctx) }));
+  r.get('/', async (c) => c.json({ niches: await listNiches(ctx) }));
   r.post('/', async (c) => {
     const p = nicheInputSchema.safeParse(await body(c));
     if (!p.success) throw new NicheError(p.error.issues[0]?.message ?? 'Thông tin ngách không hợp lệ.');
-    return c.json({ niche: createNiche(ctx, p.data) }, 201);
+    return c.json({ niche: await createNiche(ctx, p.data) }, 201);
   });
   r.patch('/:id', async (c) => {
     const p = nichePatchSchema.safeParse(await body(c));
     if (!p.success) throw new NicheError(p.error.issues[0]?.message ?? 'Thông tin ngách không hợp lệ.');
-    return c.json({ niche: updateNiche(ctx, c.req.param('id'), p.data) });
+    return c.json({ niche: await updateNiche(ctx, c.req.param('id'), p.data) });
   });
-  r.delete('/:id', (c) => {
-    deleteNiche(ctx, c.req.param('id'));
+  r.delete('/:id', async (c) => {
+    await deleteNiche(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
   return r;

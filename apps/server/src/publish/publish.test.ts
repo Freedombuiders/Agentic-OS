@@ -13,19 +13,19 @@ import { TOOLS } from '../mcp/tools.js';
 import { settingsOf } from '../pg/settings.js';
 
 let kit: Kit;
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
   const ins = kit.ctx.db.prepare('INSERT INTO mkt_channels (id, platform, name, external_id, social_account_id, can_publish, status) VALUES (?,?,?,?,?,?,?)');
-  ins.run('facebook:1', 'facebook', 'Page Tony', '1', '501', 1, 'active');
-  ins.run('facebook:2', 'facebook', 'Page Tony 2', '2', '502', 1, 'active');
-  ins.run('youtube:y', 'youtube', 'YT Tony', 'y', null, 0, 'active');
-  ins.run('facebook:9', 'facebook', 'Page Rocket', '9', '509', 1, 'active');
+  await ins.run('facebook:1', 'facebook', 'Page Tony', '1', '501', 1, 'active');
+  await ins.run('facebook:2', 'facebook', 'Page Tony 2', '2', '502', 1, 'active');
+  await ins.run('youtube:y', 'youtube', 'YT Tony', 'y', null, 0, 'active');
+  await ins.run('facebook:9', 'facebook', 'Page Rocket', '9', '509', 1, 'active');
   void settingsOf(kit.ctx.db).set('marketing.rocket.token', 'enc');
   const tony = marketingBrandSchema.parse({ id: 'tony', name: 'Tony', status: 'active', channelIds: ['facebook:1', 'facebook:2', 'youtube:y'] });
   const rocket = marketingBrandSchema.parse({ id: 'rocket', name: 'Rocket', status: 'active', channelIds: ['facebook:9'] });
-  saveCatalog(kit.ctx, 'chinh', null, { version: 1, brands: [tony, rocket], personas: [] });
+  await saveCatalog(kit.ctx, 'chinh', null, { version: 1, brands: [tony, rocket], personas: [] });
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 function fakeRocket(status = 'published') {
   const calls: Array<{ name: string; args: any }> = [];
@@ -53,11 +53,11 @@ const fakeFetch = (async (url: string, init: RequestInit) => { put.push({ url, s
 const input = (o: Record<string, unknown>) => brandPublishSchema.parse({ ownerApproved: true, ...o });
 
 describe('brand_targets', () => {
-  it('kênh của brand + đường đăng: có socialAccountId → Rocket, YouTube chưa nối Rocket → chưa đăng được', () => {
-    const t = brandTargets(kit.ctx, 'tony');
+  it('kênh của brand + đường đăng: có socialAccountId → Rocket, YouTube chưa nối Rocket → chưa đăng được', async () => {
+    const t = await brandTargets(kit.ctx, 'tony');
     expect(t.targets.map((x) => [x.channelId, x.route, x.ready])).toEqual([['facebook:1', 'rocket', true], ['facebook:2', 'rocket', true], ['youtube:y', 'none', false]]);
     expect(t.targets[2]!.reason).toMatch(/Rocket AI/);
-    expect(() => brandTargets(kit.ctx, 'khong-co')).toThrow(/Không có thương hiệu/);
+    await expect((async () => await brandTargets(kit.ctx, 'khong-co'))()).rejects.toThrow(/Không có thương hiệu/);
   });
 });
 
@@ -75,7 +75,7 @@ describe('brand_publish', () => {
     const sched = r.calls.filter((c) => c.name === 'schedule_post');
     expect(sched.map((c) => c.args.confirm)).toEqual([false, true]);
     expect(sched[1]!.args).toMatchObject({ baseText: 'Chào cả nhà', publishNow: true, targets: [{ socialAccountId: '501', postType: 'text' }] });
-    expect(listRequests(kit.ctx, { brandId: 'tony' })).toMatchObject([{ channelId: 'facebook:1', status: 'posted', permalink: 'https://fb.com/p1', route: 'rocket', by: 'bot' }]);
+    expect(await listRequests(kit.ctx, { brandId: 'tony' })).toMatchObject([{ channelId: 'facebook:1', status: 'posted', permalink: 'https://fb.com/p1', route: 'rocket', by: 'bot' }]);
     const again = await brandPublish(kit.ctx, input({ brandId: 'tony', channelIds: ['facebook:1'], text: 'Chào cả nhà' }), 'bot', { rocket: r.client });
     expect(again.results[0]!.note).toMatch(/KHÔNG đăng lại/);
     expect(r.calls.filter((c) => c.name === 'schedule_post')).toHaveLength(2);
@@ -110,7 +110,7 @@ describe('brand_publish', () => {
   });
 
   it('việc Kane chưa duyệt bị từ chối; khác brand bị từ chối', async () => {
-    kit.ctx.db.prepare("INSERT INTO kane_jobs (id,title,media,stage,brand_id,channel_ids_json,created_at,updated_at) VALUES ('kj_1','Bài','short','review','tony','[\"facebook:1\"]','2026-12-01','2026-12-01')").run();
+    await kit.ctx.db.prepare("INSERT INTO kane_jobs (id,title,media,stage,brand_id,channel_ids_json,created_at,updated_at) VALUES ('kj_1','Bài','short','review','tony','[\"facebook:1\"]','2026-12-01','2026-12-01')").run();
     const r = fakeRocket();
     await expect(brandPublish(kit.ctx, input({ brandId: 'tony', channelIds: ['facebook:1'], kaneJobId: 'kj_1' }), 'bot', { rocket: r.client })).rejects.toThrow(/chưa được duyệt/);
     await expect(brandPublish(kit.ctx, input({ brandId: 'rocket', channelIds: ['facebook:9'], kaneJobId: 'kj_1' }), 'bot', { rocket: r.client })).rejects.toThrow(/không phải rocket/);

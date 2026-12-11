@@ -10,13 +10,13 @@ const CHANNELS: Array<[string, string, string]> = [[CH.yt, 'youtube', 'Kênh YT'
 export const DISPATCH_CHANNELS = [CH.yt, CH.fb];
 
 /** Kênh + brand "brand-1" chứa mọi kênh trên. Gọi một lần sau makeKit(). */
-export function seedBrand(ctx: ServerContext, brandId = 'brand-1', channelIds: string[] = CHANNELS.map((c) => c[0])): void {
+export async function seedBrand(ctx: ServerContext, brandId = 'brand-1', channelIds: string[] = CHANNELS.map((c) => c[0])): Promise<void> {
   const ins = ctx.db.prepare('INSERT OR IGNORE INTO mkt_channels (id, platform, name, external_id, url) VALUES (?,?,?,?,?)');
-  for (const [id, platform, name] of CHANNELS) ins.run(id, platform, name, id.split(':')[1], `https://${platform}.example/${id.split(':')[1]}`);
+  for (const [id, platform, name] of CHANNELS) await ins.run(id, platform, name, id.split(':')[1], `https://${platform}.example/${id.split(':')[1]}`);
   const brand = marketingBrandSchema.parse({ id: brandId, name: 'Brand Một', status: 'active', audience: 'Chủ doanh nghiệp nhỏ', voice: 'Thân thiện', channelIds });
-  saveCatalog(ctx, 'chinh', null, { version: 1, brands: [brand], personas: [] });
+  await saveCatalog(ctx, 'chinh', null, { version: 1, brands: [brand], personas: [] });
 }
 
-export function setProfile(ctx: ServerContext, channelId: string, over: Partial<ChannelProfile>): void {
-  saveProfile(ctx, channelId, { topic: '', audience: '', pillars: [], language: 'vi', market: 'VN', goal: '', personaId: null, lookId: null, voiceId: null, videoMode: null, templateRef: null, aspect: '9:16', media: [], slots: [], ownerId: null, reviewerId: null, mode: 'review', notes: '', ...over });
+export async function setProfile(ctx: ServerContext, channelId: string, over: Partial<ChannelProfile>): Promise<void> {
+  await saveProfile(ctx, channelId, { topic: '', audience: '', pillars: [], language: 'vi', market: 'VN', goal: '', personaId: null, lookId: null, voiceId: null, videoMode: null, templateRef: null, aspect: '9:16', media: [], slots: [], ownerId: null, reviewerId: null, mode: 'review', notes: '', ...over });
 }

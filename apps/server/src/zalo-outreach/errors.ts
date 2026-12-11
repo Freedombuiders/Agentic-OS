@@ -18,6 +18,6 @@ export async function callApi<T>(mgr: ZaloManager, accountId: string, fn: (api: 
   return r.value;
 }
 
-export function requireAccount(ctx: ServerContext, accountId: string): void {
-  if (!ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=? AND channel=\'zalo\'').get(accountId)) throw new OutreachError(404, 'Không tìm thấy nick Zalo.');
+export async function requireAccount(ctx: ServerContext, accountId: string): Promise<void> {
+  if (!await ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=? AND channel=\'zalo\'').get(accountId)) throw new OutreachError(404, 'Không tìm thấy nick Zalo.');
 }
