@@ -31,3 +31,15 @@ Script thoát mã 2 nếu có ô chú thích không tìm thấy phần tử: s�
 ## Thêm tài liệu cho phần khác của AIOS
 
 Trang đặt ở `docs/he-thong/<phần>.mdx` (+ bản en), manifest ảnh ở `shots/<phần>.json`, rồi sửa bảng ở `docs/he-thong/index.md`.
+
+## Deploy (omarchy → lenxy.ainexus.vn/docs/)
+
+Site chạy riêng, không đụng app Lenxy: container `docs` (nginx, chỉ nghe `127.0.0.1:3010`) trong
+`~/apps/deploy/compose.yaml` của máy omarchy, tunnel cloudflared chuyển `lenxy.ainexus.vn/docs*` vào đó.
+
+```bash
+cd docs-site && DOCS_URL=https://lenxy.ainexus.vn DOCS_BASE_URL=/docs/ npm run build
+rsync -az --delete build/ omarchy:apps/docs/html/docs/     # nginx đọc thẳng thư mục, không cần restart
+```
+
+Lưu ý: site **công khai** (không qua đăng nhập của AIOS). Ảnh đã ẩn danh tên/SĐT nhưng số tiền là số thật.
