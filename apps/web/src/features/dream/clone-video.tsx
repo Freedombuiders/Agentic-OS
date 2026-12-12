@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { BotSelect } from '@/features/care/bot-select'
 import { dreamI18n } from '@/i18n/dream'
-import { studioApi } from './dream-api'
+import { studioApi, thumbSrc } from './dream-api'
 
 const STATUS_KEY = {
   sent: 'clone.status.sent',
@@ -91,7 +91,7 @@ export function CloneVideoDialog({ video, open, onOpenChange }: { video: DreamVi
         </DialogHeader>
         {video ? (
           <div className="flex gap-3">
-            {video.thumbnail ? <img src={video.thumbnail} alt="" referrerPolicy="no-referrer" className="h-16 w-28 shrink-0 rounded-md border object-cover" /> : null}
+            {video.thumbnail ? <img src={thumbSrc(video.thumbnail, video.id)} alt="" referrerPolicy="no-referrer" className="h-16 w-28 shrink-0 rounded-md border object-cover" /> : null}
             <div className="min-w-0">
               <p className="line-clamp-2 text-sm font-medium">{video.title}</p>
               <p className="truncate text-xs text-muted-foreground">{video.channelHandle || video.channelName}</p>

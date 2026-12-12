@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { dreamI18n } from '@/i18n/dream'
 import { cn } from '@/lib/utils'
-import { studioApi } from './dream-api'
+import { studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
 export function NewScriptDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -53,7 +53,7 @@ export function NewScriptDialog({ open, onOpenChange }: { open: boolean; onOpenC
               {ideas.map((i) => (
                 <button key={i.id} type="button" onClick={() => setIdeaId(i.id)} aria-pressed={ideaId === i.id}
                   className={cn('flex w-full gap-2 rounded-lg border p-2 text-left text-sm', ideaId === i.id ? 'border-primary bg-tint text-tint-foreground ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
-                  {i.video?.thumbnail && <img src={i.video.thumbnail} alt="" className="h-14 w-10 shrink-0 rounded object-cover" />}
+                  {i.video?.thumbnail && <img src={thumbSrc(i.video.thumbnail)} alt="" className="h-14 w-10 shrink-0 rounded object-cover" />}
                   <span className="min-w-0">
                     <span className="block font-medium">{i.title}</span>
                     <span className="text-muted-foreground line-clamp-2 text-xs">{i.status === 'shortlist' ? t('scripts.new.shortlistPrefix') : t('scripts.new.inboxPrefix')}{i.summary}</span>

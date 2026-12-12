@@ -15,7 +15,7 @@ import { analysisStepKey, dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { CloneVideoDialog } from './clone-video'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
-import { studioApi } from './dream-api'
+import { studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
 const SOURCE_KEY = {
@@ -261,7 +261,7 @@ export function AnalysisSheet() {
                     />
                   ) : v.thumbnail ? (
                     <a href={v.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[10px] border bg-muted">
-                      <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="w-full object-cover" />
+                      <img src={thumbSrc(v.thumbnail, v.id)} alt="" referrerPolicy="no-referrer" className="w-full object-cover" />
                     </a>
                   ) : (
                     <div className="flex aspect-video items-center justify-center rounded-[10px] bg-muted text-xs text-muted-foreground">{t('analysis.noThumbnail')}</div>

@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
-import { fmtTime, studioApi } from './dream-api'
+import { fmtTime, studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 import { PersonaDialog } from './persona-dialog'
 import { ScriptEditor } from './scripts-editor'
@@ -52,7 +52,7 @@ function ScriptList() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {q.data?.map((s) => (
             <div key={s.id} className="hover:bg-muted/40 relative flex gap-3 rounded-[14px] border bg-card shadow-xs p-3">
-              {s.idea?.thumbnail && <img src={s.idea.thumbnail} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />}
+              {s.idea?.thumbnail && <img src={thumbSrc(s.idea.thumbnail)} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />}
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav.openScript(s.id)}>
                 <span className="line-clamp-2 font-medium">{s.title || t('scripts.untitled')}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-2">

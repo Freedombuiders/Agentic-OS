@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { errMsg } from './analysis-common'
-import { fmtViews, studioApi } from './dream-api'
+import { fmtViews, studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
 const ALL = 'all'
@@ -59,7 +59,7 @@ function HookCard({ h, onOpen, onDelete }: { h: DreamHook; onOpen: () => void; o
     <Card className={`gap-2 py-3 ${h.videoId ? 'cursor-pointer hover:bg-muted/40' : ''}`} onClick={h.videoId ? onOpen : undefined}>
       <CardContent className="space-y-2 px-3">
         <div className="flex gap-2">
-          {h.thumbnail ? <img src={h.thumbnail} alt="" referrerPolicy="no-referrer" className="h-12 w-9 shrink-0 rounded object-cover" /> : <div className="h-12 w-9 shrink-0 rounded bg-muted" />}
+          {h.thumbnail ? <img src={thumbSrc(h.thumbnail)} alt="" referrerPolicy="no-referrer" className="h-12 w-9 shrink-0 rounded object-cover" /> : <div className="h-12 w-9 shrink-0 rounded bg-muted" />}
           <div className="min-w-0 flex-1 space-y-1">
             <p className="truncate text-xs text-muted-foreground">{h.sourceHandle ? t('hooks.sourceMeta', { handle: h.sourceHandle, views: fmtViews(h.sourceViews, locale) }) : t('hooks.addedManually')}</p>
             <Badge variant="secondary">{h.category}</Badge>

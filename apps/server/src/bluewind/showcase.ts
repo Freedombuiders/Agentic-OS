@@ -261,7 +261,8 @@ export function radar(ctx: ServerContext, opts: { days?: number; limit?: number 
     return {
       id: r.id as string, channelId: r.channelId as string, channelName: r.channelName as string, group: (r.grp as string | null) ?? null, platform: r.platform as string,
       title: r.title as string, url: r.url as string,
-      thumb: thumb ? `/api/bluewind/showcase/thumb?u=${encodeURIComponent(thumb)}` : null,
+      // ảnh qua bộ lưu của Dream 100: tự lấy link mới khi link CDN đã hết hạn
+      thumb: thumb ? `/api/dream/thumb?id=${encodeURIComponent(r.id as string)}` : null,
       thumbnail: thumb,
       postedAt: r.postedAt ? new Date(r.postedAt as number).toISOString() : null,
       views: (r.views as number | null) ?? null, likes: (r.likes as number | null) ?? null, comments: (r.comments as number | null) ?? null,

@@ -8,6 +8,7 @@ import { getDreamBotId, setDreamBotId } from './bot.js';
 import { enqueueAuto } from './feature.js';
 import { libraryRoutes } from './library-routes.js';
 import { cloneRoutes } from './clone-routes.js';
+import { getThumbCache, sniffImage } from './thumbs.js';
 
 /** Mount tại /api/dream (xem app.ts). */
 export function dreamRoutes(ctx: ServerContext): Hono {
@@ -123,6 +124,16 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     const body = scheduleSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DreamError('Giờ quét phải dạng HH:MM, ví dụ 06:30.');
     return c.json({ schedule: svc().setSchedule(body.data) });
+  });
+
+  // Ảnh bìa qua bản lưu trên máy (link ảnh TikTok/Facebook/Instagram hết hạn sau vài ngày). ?u=<link ảnh> hoặc ?id=<mã video>.
+  r.get('/thumb', async (c) => {
+    const cache = getThumbCache(ctx);
+    const u = c.req.query('u')?.slice(0, 4000) ?? '';
+    const id = c.req.query('id') || (u ? cache.videoIdForThumb(u) : null);
+    const buf = id ? await cache.get(id) : null;
+    if (!buf) return c.body(null, 404);
+    return c.body(new Uint8Array(buf), 200, { 'Content-Type': sniffImage(buf) ?? 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
   });
 
   // Bot GenBot cho mọi lệnh AI của Dream 100.

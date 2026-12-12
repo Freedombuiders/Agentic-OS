@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { fmtViews, studioApi } from './dream-api'
+import { fmtViews, studioApi, thumbSrc } from './dream-api'
 
 /** Chọn nhiều mẫu hook trong kho để sinh hook mới. */
 export function HookPickerDialog({ open, onOpenChange, busy, onConfirm }: {
@@ -41,7 +41,7 @@ export function HookPickerDialog({ open, onOpenChange, busy, onConfirm }: {
             return (
               <button key={h.id} type="button" onClick={() => toggle(h.id)} aria-pressed={on}
                 className={cn('flex gap-2 rounded-lg border p-2 text-left text-sm transition', on ? 'border-primary bg-tint text-tint-foreground ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
-                {h.thumbnail && <img src={h.thumbnail} alt="" className="h-16 w-10 shrink-0 rounded object-cover" />}
+                {h.thumbnail && <img src={thumbSrc(h.thumbnail)} alt="" className="h-16 w-10 shrink-0 rounded object-cover" />}
                 <span className="min-w-0 flex-1">
                   <span className="text-muted-foreground block text-xs">{h.category}{h.sourceHandle ? ` · ${h.sourceHandle}` : ''}{h.sourceViews !== null ? ` · ${t('common.views', { views: fmtViews(h.sourceViews, locale) })}` : ''}</span>
                   <span className="line-clamp-3">{h.example || h.formula}</span>

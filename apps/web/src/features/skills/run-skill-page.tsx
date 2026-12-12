@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { dreamApi, studioApi } from '@/features/dream/dream-api'
+import { dreamApi, studioApi, thumbSrc } from '@/features/dream/dream-api'
 import { workspaceI18n } from '@/i18n/workspace'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -68,7 +68,7 @@ function CloneForm({ onDone }: { onDone: (t: AgentTask) => void }) {
               className={cn('flex w-full items-center gap-3 rounded-[9px] border bg-card p-2 text-left', pick === v.id ? 'border-violet-500 bg-tint' : 'border-transparent hover:border-border')}
             >
               <span className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-                {v.thumbnail ? <img src={v.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
+                {v.thumbnail ? <img src={thumbSrc(v.thumbnail, v.id)} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[13px] font-medium">{v.title}</span>

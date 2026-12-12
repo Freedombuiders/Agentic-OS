@@ -9,6 +9,16 @@ import type {
   DreamSavedFilter, DreamScript, DreamScriptStep, DreamVideoFilter, DreamVideoFull,
 } from '@aios/shared'
 
+/**
+ * Ảnh bìa video Dream 100 qua bản lưu trên server: link ảnh TikTok/Facebook/Instagram hết hạn sau vài ngày.
+ * Link không phải http(s) (đã là /api/...) giữ nguyên.
+ */
+export const thumbSrc = (url: string | null | undefined, videoId?: string | null): string | undefined => {
+  if (!url) return undefined
+  if (!/^https?:\/\//.test(url)) return url
+  return videoId ? `/api/dream/thumb?id=${encodeURIComponent(videoId)}` : `/api/dream/thumb?u=${encodeURIComponent(url)}`
+}
+
 export const dreamApi = {
   channels: () => api<{ channels: DreamChannel[] }>('/dream/channels').then((r) => r.channels),
   videos: (p: DreamVideosQuery = {}) => {

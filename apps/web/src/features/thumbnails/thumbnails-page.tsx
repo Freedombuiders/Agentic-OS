@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { DreamVideo, ThumbnailTemplateId } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
-import { dreamApi, fmtViews } from '@/features/dream/dream-api'
+import { dreamApi, fmtViews, thumbSrc } from '@/features/dream/dream-api'
 import { ThumbnailsLibrary, jobsRefetchInterval } from './thumbnails-library'
 import { TemplatesGrid } from './thumbnails-templates'
 import { ThumbnailsPanel } from './thumbnails-panel'
@@ -76,7 +76,7 @@ export function ThumbnailsPage() {
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {shown.map((v) => (
                     <button key={v.id} onClick={() => setSelId(v.id)} className={cn('overflow-hidden rounded-[14px] border bg-card text-left shadow-xs', selId === v.id && 'ring-2 ring-violet-500')}>
-                      <img src={v.thumbnail as string} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-video w-full bg-muted object-cover" />
+                      <img src={thumbSrc(v.thumbnail as string)} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-video w-full bg-muted object-cover" />
                       <div className="p-3">
                         <div className="line-clamp-2 text-[13px] font-medium">{v.title}</div>
                         <div className="mt-1 flex justify-between text-xs text-muted-foreground"><span className="truncate">{v.channelName}</span><span>{t('views', { views: fmtViews(v.views, locale) })}</span></div>

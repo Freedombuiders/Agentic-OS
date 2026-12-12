@@ -8,6 +8,7 @@ import { useLocale } from '@/lib/i18n'
 import { Badge, Button, Card, CardHead, CountUp, Dot, Modal, PageHeader, Tabs } from '@/features/bluewind-studio/components/ui'
 import { cn, compact, fmt, int } from '@/features/bluewind-studio/lib/utils'
 import { GROUP_COLOR, GROUP_EN, GROUP_ORDER, useRadar, useRemakeStatus, useRemakes, useScanNow, type RadarChannel, type RadarVideo, type Remake } from '@/features/bluewind-studio/real/api'
+import { thumbSrc } from '@/features/dream/dream-api'
 
 const PLATFORM: Record<string, string> = { tiktok: 'TikTok', facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', linkedin: 'LinkedIn' }
 const ago = (iso: string | null, vi: boolean) => {
@@ -82,7 +83,7 @@ function RemakeCard({ r, vi }: { r: Remake; vi: boolean }) {
     <Card className="overflow-hidden">
       <div className="grid grid-cols-[110px_1fr]">
         <a href={r.source.url} target="_blank" rel="noreferrer" className="relative block aspect-[9/16] overflow-hidden bg-black">
-          <Thumb v={{ thumb: r.source.thumbnail ? (r.source.thumbnail.startsWith('/api/') ? r.source.thumbnail : `/api/bluewind/showcase/thumb?u=${encodeURIComponent(r.source.thumbnail)}`) : null, title: r.source.title, channelName: r.source.channel, group: null }} />
+          <Thumb v={{ thumb: thumbSrc(r.source.thumbnail, r.source.videoId) ?? null, title: r.source.title, channelName: r.source.channel, group: null }} />
           {r.source.ratio != null && <span className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-md bg-pink px-1 py-0.5 text-[10px] font-bold text-wine"><Flame className="h-3 w-3" />{fmt(r.source.ratio, 1)}×</span>}
         </a>
         <div className="min-w-0 space-y-2 p-3.5">

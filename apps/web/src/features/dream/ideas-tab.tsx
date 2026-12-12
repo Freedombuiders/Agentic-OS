@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { channelLine, errMsg, MetricBadges } from './analysis-common'
-import { studioApi } from './dream-api'
+import { studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 
 type Sort = 'ratio' | 'views' | 'newest'
@@ -67,7 +67,7 @@ function IdeaDetail({ idea, onPatch, onRegen, regenBusy }: { idea: DreamIdea; on
         <div className="space-y-1.5">
           <h4 className="text-sm font-medium">{t('ideas.sourceVideo')}</h4>
           <a href={v.url} target="_blank" rel="noreferrer" className="flex gap-3 rounded-[10px] border bg-inner p-2 hover:bg-muted/50">
-            {v.thumbnail && <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="h-16 w-28 rounded object-cover" />}
+            {v.thumbnail && <img src={thumbSrc(v.thumbnail)} alt="" referrerPolicy="no-referrer" className="h-16 w-28 rounded object-cover" />}
             <div className="min-w-0 text-sm">
               <p className="line-clamp-2 font-medium">{v.title}</p>
               <p className="text-xs text-muted-foreground">{channelLine(v.channelName, v.postedAt, locale)}</p>
@@ -222,7 +222,7 @@ export function IdeasTab() {
                     className={`flex w-full gap-2 rounded-[10px] border p-2 text-left ${i.id === selId ? 'border-primary bg-tint text-tint-foreground' : 'border-transparent hover:bg-muted/50'}`}
                   >
                     {i.video?.thumbnail ? (
-                      <img src={i.video.thumbnail} alt="" referrerPolicy="no-referrer" className="h-14 w-10 shrink-0 rounded object-cover" />
+                      <img src={thumbSrc(i.video.thumbnail)} alt="" referrerPolicy="no-referrer" className="h-14 w-10 shrink-0 rounded object-cover" />
                     ) : <div className="h-14 w-10 shrink-0 rounded bg-muted" />}
                     <div className="min-w-0 space-y-1">
                       <p className="line-clamp-2 text-sm font-medium">{i.title}</p>

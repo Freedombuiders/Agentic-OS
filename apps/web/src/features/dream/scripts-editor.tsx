@@ -11,7 +11,7 @@ import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { errMsg } from './analysis-common'
-import { fmtViews, studioApi } from './dream-api'
+import { fmtViews, studioApi, thumbSrc } from './dream-api'
 import { useDreamNav } from './dream-nav'
 import { HookPickerDialog } from './scripts-hook-picker'
 import { useStepLabels } from './scripts-labels'
@@ -145,7 +145,7 @@ function TopicStep({ script, topic, setTopic }: { script: DreamScript; topic: st
     <div className="space-y-3">
       {script.idea ? (
         <div className="flex gap-3 rounded-[14px] border bg-card p-3 shadow-xs">
-          {script.idea.thumbnail && <img src={script.idea.thumbnail} alt="" className="h-24 w-16 shrink-0 rounded object-cover" />}
+          {script.idea.thumbnail && <img src={thumbSrc(script.idea.thumbnail)} alt="" className="h-24 w-16 shrink-0 rounded object-cover" />}
           <div className="min-w-0">
             <p className="text-muted-foreground text-xs">{t('scripts.editor.sourceIdea')}</p>
             <p className="font-medium">{script.idea.title}</p>
@@ -217,7 +217,7 @@ function HookStep({ script, chosen, setChosen, busy, kind, onGenerate, onChoose,
           return (
             <button key={`${i}-${h.text}`} type="button" aria-pressed={on} onClick={() => onChoose(h.text)}
               className={cn('flex gap-2 rounded-[14px] border p-3 text-left text-sm transition', on ? 'border-primary bg-tint text-tint-foreground ring-primary/40 ring-2' : 'hover:bg-muted/50')}>
-              {h.thumbnail && <img src={h.thumbnail} alt="" className="h-20 w-12 shrink-0 rounded object-cover" />}
+              {h.thumbnail && <img src={thumbSrc(h.thumbnail)} alt="" className="h-20 w-12 shrink-0 rounded object-cover" />}
               <span className="min-w-0 flex-1">
                 {h.inspiredBy && <span className="text-muted-foreground block text-xs">{t('scripts.editor.inspiredBy', { name: h.inspiredBy })}{h.views !== null ? ` · ${t('common.views', { views: fmtViews(h.views, locale) })}` : ''}</span>}
                 <span className="mt-1 block">{h.text}</span>

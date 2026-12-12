@@ -9,7 +9,7 @@ import { dreamI18n } from '@/i18n/dream'
 import { useLocale } from '@/lib/i18n'
 import { CloneStatusBadge } from './clone-video'
 import { isVertical, timeAgo } from './video-format'
-import { fmtPct, fmtRatio, fmtViews, PLATFORM_LABEL } from './dream-api'
+import { fmtPct, fmtRatio, fmtViews, PLATFORM_LABEL, thumbSrc } from './dream-api'
 
 export function VideoCard({
   v, busy, onOpen, onAnalyze, cloneTask, onClone, extra, selected, onToggle,
@@ -29,7 +29,7 @@ export function VideoCard({
       className="group cursor-pointer overflow-hidden rounded-[14px] border bg-card shadow-xs text-left outline-none transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className={`relative w-full overflow-hidden bg-muted ${vertical ? 'aspect-[9/16]' : 'aspect-video'}`}>
-        {v.thumbnail ? <img src={v.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
+        {v.thumbnail ? <img src={thumbSrc(v.thumbnail, v.id)} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
         <Badge variant="secondary" className="absolute left-2 top-2"><PlatformIcon platform={v.platform} colored />{PLATFORM_LABEL[v.platform] ?? v.platform} · {t(v.kind === 'post' ? 'kind.post' : 'kind.video')}</Badge>
         {onToggle ? (
           <span className="absolute left-2 top-10 rounded bg-background/90 p-1" onClick={(e) => e.stopPropagation()}>

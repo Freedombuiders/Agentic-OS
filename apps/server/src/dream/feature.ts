@@ -3,6 +3,7 @@ import { getAnalysisQueue } from './analyze.js';
 import { createIdeaFromAnalysis, runRules } from './library.js';
 import { getDreamService, type DreamService } from './service.js';
 import { kaneFeature } from '../kane/feature.js';
+import { getThumbCache } from './thumbs.js';
 
 let svc: DreamService | null = null;
 let started: ServerContext | null = null;
@@ -29,11 +30,19 @@ export function wireDream(ctx: ServerContext): DreamService {
   s.onScanDone = () => {
     const n = runRules(ctx, (videoId) => enqueueAuto(ctx, videoId));
     if (n) ctx.log(`dream: quy tắc tự động đưa ${n} video đi phân tích`);
+    // Lưu ảnh bìa mới quét được khi link còn hạn.
+    prefetchThumbs(ctx);
   };
   s.onVideoAdded = (videoId, analyze) => {
     if (analyze) queue.enqueue(videoId, 'manual');
   };
   return s;
+}
+
+function prefetchThumbs(ctx: ServerContext): void {
+  void getThumbCache(ctx).prefetchMissing()
+    .then((n) => { if (n) ctx.log(`dream: đã lưu ${n} ảnh bìa video`); })
+    .catch((e) => ctx.log(`dream: lưu ảnh bìa lỗi: ${(e as Error).message}`));
 }
 
 export const dreamFeature: Feature = {
@@ -43,6 +52,7 @@ export const dreamFeature: Feature = {
     svc = wireDream(ctx);
     svc.startTimer();
     getAnalysisQueue(ctx).start();
+    prefetchThumbs(ctx);
     // Kho nội dung Kane dùng chung nhịp lịch với Dream 100: chép skill + đề xuất ý tưởng hằng ngày.
     void kaneFeature.start(ctx);
   },
