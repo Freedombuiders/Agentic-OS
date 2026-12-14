@@ -25,57 +25,57 @@ function toScript(r: ScriptRow): DreamScript {
   };
 }
 
-export function getScript(ctx: ServerContext, id: number): DreamScript | null {
-  const r = ctx.db.prepare(`${SELECT} WHERE s.id=?`).get(id) as ScriptRow | undefined;
+export async function getScript(ctx: ServerContext, id: number): Promise<DreamScript | null> {
+  const r = (await ctx.db.prepare(`${SELECT} WHERE s.id=?`).get(id)) as ScriptRow | undefined;
   return r ? toScript(r) : null;
 }
-function need(ctx: ServerContext, id: number): DreamScript {
-  const s = getScript(ctx, id);
+async function need(ctx: ServerContext, id: number): Promise<DreamScript> {
+  const s = await getScript(ctx, id);
   if (!s) throw new DreamError('Không tìm thấy kịch bản.', 404);
   return s;
 }
-export function listScripts(ctx: ServerContext): DreamScript[] {
-  return (ctx.db.prepare(`${SELECT} ORDER BY s.updated_at DESC, s.id DESC`).all() as ScriptRow[]).map(toScript);
+export async function listScripts(ctx: ServerContext): Promise<DreamScript[]> {
+  return ((await ctx.db.prepare(`${SELECT} ORDER BY s.updated_at DESC, s.id DESC`).all()) as ScriptRow[]).map(toScript);
 }
 
-export function createScript(ctx: ServerContext, b: { ideaId?: number; title?: string; body?: string }): DreamScript {
+export async function createScript(ctx: ServerContext, b: { ideaId?: number; title?: string; body?: string }): Promise<DreamScript> {
   const now = Date.now();
   let id: number;
   if (b.ideaId !== undefined) {
-    const idea = getIdea(ctx, b.ideaId);
+    const idea = await getIdea(ctx, b.ideaId);
     if (!idea) throw new DreamError('Không tìm thấy ý tưởng.', 404);
-    id = Number(ctx.db.prepare('INSERT INTO dream_scripts (idea_id,title,step,topic,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(idea.id, idea.title, 'topic', idea.summary, now, now).lastInsertRowid);
+    id = Number((await ctx.db.prepare('INSERT INTO dream_scripts (idea_id,title,step,topic,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(idea.id, idea.title, 'topic', idea.summary, now, now)).lastInsertRowid);
   } else if (b.title?.trim() && b.body?.trim()) {
-    id = Number(ctx.db.prepare('INSERT INTO dream_scripts (title,step,body,created_at,updated_at) VALUES (?,?,?,?,?)').run(b.title.trim(), 'script', b.body, now, now).lastInsertRowid);
+    id = Number((await ctx.db.prepare('INSERT INTO dream_scripts (title,step,body,created_at,updated_at) VALUES (?,?,?,?,?)').run(b.title.trim(), 'script', b.body, now, now)).lastInsertRowid);
   } else if (b.title?.trim()) {
-    id = Number(ctx.db.prepare('INSERT INTO dream_scripts (title,step,created_at,updated_at) VALUES (?,?,?,?)').run(b.title.trim(), 'topic', now, now).lastInsertRowid);
+    id = Number((await ctx.db.prepare('INSERT INTO dream_scripts (title,step,created_at,updated_at) VALUES (?,?,?,?)').run(b.title.trim(), 'topic', now, now)).lastInsertRowid);
   } else {
     throw new DreamError('Chọn một ý tưởng, hoặc nhập tên kèm nội dung kịch bản có sẵn.');
   }
-  return getScript(ctx, id)!;
+  return (await getScript(ctx, id))!;
 }
 
-export function patchScript(ctx: ServerContext, id: number, p: { title?: string; step?: DreamScriptStep; topic?: string; research?: string; chosenHook?: string; body?: string }): DreamScript {
-  need(ctx, id);
+export async function patchScript(ctx: ServerContext, id: number, p: { title?: string; step?: DreamScriptStep; topic?: string; research?: string; chosenHook?: string; body?: string }): Promise<DreamScript> {
+  await need(ctx, id);
   const cols: [string, unknown][] = [['title', p.title], ['step', p.step], ['topic', p.topic], ['research', p.research], ['chosen_hook', p.chosenHook], ['body', p.body]];
   const set = cols.filter(([, v]) => v !== undefined);
-  if (set.length) ctx.db.prepare(`UPDATE dream_scripts SET ${set.map(([k]) => `${k}=?`).join(',')}, updated_at=? WHERE id=?`).run(...set.map(([, v]) => v), Date.now(), id);
-  return need(ctx, id);
+  if (set.length) await ctx.db.prepare(`UPDATE dream_scripts SET ${set.map(([k]) => `${k}=?`).join(',')}, updated_at=? WHERE id=?`).run(...set.map(([, v]) => v), Date.now(), id);
+  return await need(ctx, id);
 }
-export function deleteScript(ctx: ServerContext, id: number): void {
-  if (!ctx.db.prepare('DELETE FROM dream_scripts WHERE id=?').run(id).changes) throw new DreamError('Không tìm thấy kịch bản.', 404);
+export async function deleteScript(ctx: ServerContext, id: number): Promise<void> {
+  if (!(await ctx.db.prepare('DELETE FROM dream_scripts WHERE id=?').run(id)).changes) throw new DreamError('Không tìm thấy kịch bản.', 404);
 }
 
-function save(ctx: ServerContext, id: number, cols: Record<string, string>): DreamScript {
+async function save(ctx: ServerContext, id: number, cols: Record<string, string>): Promise<DreamScript> {
   const keys = Object.keys(cols);
-  ctx.db.prepare(`UPDATE dream_scripts SET ${keys.map((k) => `${k}=?`).join(',')}, updated_at=? WHERE id=?`).run(...keys.map((k) => cols[k]), Date.now(), id);
-  return need(ctx, id);
+  await ctx.db.prepare(`UPDATE dream_scripts SET ${keys.map((k) => `${k}=?`).join(',')}, updated_at=? WHERE id=?`).run(...keys.map((k) => cols[k]), Date.now(), id);
+  return await need(ctx, id);
 }
 
 /** Thông tin video nguồn của ý tưởng (nếu có). */
-function sourceOf(ctx: ServerContext, s: DreamScript) {
-  const idea = s.ideaId ? getIdea(ctx, s.ideaId) : null;
-  const a = idea?.videoId ? readAnalysis(ctx, idea.videoId) : null;
+async function sourceOf(ctx: ServerContext, s: DreamScript) {
+  const idea = s.ideaId ? await getIdea(ctx, s.ideaId) : null;
+  const a = idea?.videoId ? await readAnalysis(ctx, idea.videoId) : null;
   return { idea, videoId: idea?.videoId ?? null, transcript: a?.transcript ?? null, result: a?.result ?? null };
 }
 
@@ -87,8 +87,8 @@ const personaBlock = (ctx: ServerContext) => {
 // ---------- Tư liệu ----------
 
 export async function draftResearch(ctx: ServerContext, id: number, deps: LibraryDeps): Promise<DreamScript> {
-  const s = need(ctx, id);
-  const src = sourceOf(ctx, s);
+  const s = await need(ctx, id);
+  const src = await sourceOf(ctx, s);
   const system = `Bạn là người nghiên cứu nội dung cho video ngắn. Soạn ghi chú tư liệu bằng tiếng Việt, dạng gạch đầu dòng: sự thật, số liệu, ví dụ, và điểm cần kiểm chứng.
 KHÔNG bịa số liệu, tên người hay nguồn. Điều gì chưa chắc thì ghi thêm "(cần kiểm chứng)". ${UNTRUSTED_NOTE}
 Chỉ trả JSON đúng dạng {"research":"..."}; trong chuỗi dùng ký tự xuống dòng \\n giữa các gạch đầu dòng.`;
@@ -98,7 +98,7 @@ Chỉ trả JSON đúng dạng {"research":"..."}; trong chuỗi dùng ký tự 
     src.transcript ? `Lời thoại video nguồn: ${untrusted(src.transcript, 8000)}` : '',
   ].filter(Boolean).join('\n');
   const out = await askBotJson(ctx, deps, system, prompt, z.object({ research: z.string().trim().min(1).max(20_000) }));
-  return save(ctx, id, { research: out.research, step: 'research' });
+  return await save(ctx, id, { research: out.research, step: 'research' });
 }
 
 // ---------- Hook ----------
@@ -106,9 +106,9 @@ Chỉ trả JSON đúng dạng {"research":"..."}; trong chuỗi dùng ký tự 
 const hooksOut = z.object({ hooks: z.array(z.object({ text: z.string().trim().min(1).max(600), hookId: z.number().int().nullable().optional() })).min(1).max(20) });
 
 export async function generateHooks(ctx: ServerContext, id: number, b: { hookIds?: number[]; count: number }, deps: LibraryDeps): Promise<DreamScript> {
-  const s = need(ctx, id);
-  const src = sourceOf(ctx, s);
-  const all = listHooks(ctx);
+  const s = await need(ctx, id);
+  const src = await sourceOf(ctx, s);
+  const all = await listHooks(ctx);
   let samples = b.hookIds?.length
     ? all.filter((h) => b.hookIds!.includes(h.id))
     : [...all].sort((x, y) => (y.sourceViews ?? 0) - (x.sourceViews ?? 0)).slice(0, 8);
@@ -129,13 +129,13 @@ Nếu không có mẫu nào thì viết hook chung, hookId để null. Chỉ tr�
     const m = h.hookId !== null && h.hookId !== undefined ? byId.get(h.hookId) : undefined;
     return { text: h.text, hookId: m?.id ?? null, inspiredBy: m?.sourceHandle ?? null, views: m?.sourceViews ?? null, thumbnail: m?.thumbnail ?? null };
   });
-  return save(ctx, id, { hooks_json: JSON.stringify(hooks), step: 'hook' });
+  return await save(ctx, id, { hooks_json: JSON.stringify(hooks), step: 'hook' });
 }
 
 // ---------- Kịch bản ----------
 
 export async function writeScript(ctx: ServerContext, id: number, b: { instruction: string; rewrite: boolean }, deps: LibraryDeps): Promise<DreamScript> {
-  const s = need(ctx, id);
+  const s = await need(ctx, id);
   const editing = !!b.instruction.trim() && !!s.body.trim() && !b.rewrite;
   const { p, text: persona } = personaBlock(ctx);
   const words = Math.round(p.targetSeconds * 2.5);
@@ -149,7 +149,7 @@ Chỉ trả JSON đúng dạng {"body":"toàn bộ kịch bản sau khi sửa"};
     body = (await askBotJson(ctx, deps, system, prompt, bodyOut)).body;
   } else {
     if (!s.chosenHook.trim()) throw new DreamError('Chọn một hook ở bước Hook trước khi viết kịch bản.');
-    const src = sourceOf(ctx, s);
+    const src = await sourceOf(ctx, s);
     const story = src.result?.storyFormat;
     const system = `Bạn là biên kịch video ngắn. Viết kịch bản đầy đủ, MỞ ĐẦU bằng đúng hook đã chọn. Độ dài khoảng ${words} từ (tương đương ${p.targetSeconds} giây nói). Viết bằng ${p.language}. ${format}
 Không bịa số liệu; chỗ chưa chắc thì dùng cách nói chung. ${UNTRUSTED_NOTE}
@@ -164,5 +164,5 @@ Chỉ trả JSON đúng dạng {"body":"kịch bản"}; dùng \\n giữa các d�
     ].filter(Boolean).join('\n');
     body = (await askBotJson(ctx, deps, system, prompt, bodyOut)).body;
   }
-  return save(ctx, id, { body, step: 'script' });
+  return await save(ctx, id, { body, step: 'script' });
 }

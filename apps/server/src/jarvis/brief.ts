@@ -26,11 +26,11 @@ export function moneyWords(vnd: number): string {
   return `${vnd} đồng`;
 }
 
-const one = <T>(ctx: ServerContext, sql: string, ...a: unknown[]) => ctx.db.prepare(sql).get(...a) as T;
-const all = <T>(ctx: ServerContext, sql: string, ...a: unknown[]) => ctx.db.prepare(sql).all(...a) as T[];
-function safe<T>(f: () => T, fallback: T): T {
+const one = async <T>(ctx: ServerContext, sql: string, ...a: unknown[]) => (await ctx.db.prepare(sql).get(...a)) as T;
+const all = async <T>(ctx: ServerContext, sql: string, ...a: unknown[]) => (await ctx.db.prepare(sql).all(...a)) as T[];
+async function safe<T>(f: () => T | Promise<T>, fallback: T): Promise<T> {
   try {
-    return f();
+    return await f();
   } catch {
     return fallback;
   }
@@ -38,13 +38,13 @@ function safe<T>(f: () => T, fallback: T): T {
 
 // ---------- Chăm sóc ----------
 interface CareRow { name: string; phone: string | null; needs_human: number; status: string }
-function careRows(ctx: ServerContext): CareRow[] {
-  return all<CareRow>(ctx, `SELECT t.name, t.phone, c.needs_human, c.status FROM care_conversations c JOIN zalo_threads t ON t.id = c.thread_id
+async function careRows(ctx: ServerContext): Promise<CareRow[]> {
+  return await all<CareRow>(ctx, `SELECT t.name, t.phone, c.needs_human, c.status FROM care_conversations c JOIN zalo_threads t ON t.id = c.thread_id
     WHERE c.status = 'reply' OR c.needs_human = 1 ORDER BY c.needs_human DESC, t.last_message_at DESC`);
 }
-export function careDetail(ctx: ServerContext): Detail {
+export async function careDetail(ctx: ServerContext): Promise<Detail> {
   try {
-    const rows = careRows(ctx);
+    const rows = await careRows(ctx);
     if (!rows.length) return { spoken: 'Không có khách Zalo nào đang chờ trả lời.', items: [] };
     const human = rows.filter((r) => r.needs_human).length;
     return {
@@ -58,13 +58,13 @@ export function careDetail(ctx: ServerContext): Detail {
 
 // ---------- Bán hàng ----------
 const STAGE_LABEL: Record<string, string> = { moi: 'mới', lien_he: 'đã liên hệ', bao_gia: 'báo giá', dam_phan: 'đàm phán' };
-export function salesDetail(ctx: ServerContext, now = new Date()): Detail {
+export async function salesDetail(ctx: ServerContext, now = new Date()): Promise<Detail> {
   try {
-    const stages = all<{ stage: string; n: number; v: number }>(ctx, `SELECT stage, COUNT(*) n, COALESCE(SUM(value_vnd),0) v FROM crm_deals WHERE closed_at IS NULL AND deleted_at IS NULL GROUP BY stage`);
+    const stages = await all<{ stage: string; n: number; v: number }>(ctx, `SELECT stage, COUNT(*) n, COALESCE(SUM(value_vnd),0) v FROM crm_deals WHERE closed_at IS NULL AND deleted_at IS NULL GROUP BY stage`);
     const tomorrow = new Date(now.getTime() + 864e5);
-    const tasks = all<{ title: string; due_at: string }>(ctx, `SELECT title, due_at FROM crm_tasks WHERE done_at IS NULL AND due_at != '' AND due_at < ? ORDER BY due_at LIMIT 8`, day(tomorrow));
+    const tasks = await all<{ title: string; due_at: string }>(ctx, `SELECT title, due_at FROM crm_tasks WHERE done_at IS NULL AND due_at != '' AND due_at < ? ORDER BY due_at LIMIT 8`, day(tomorrow));
     const week = day(new Date(now.getTime() + 7 * 864e5));
-    const pays = all<{ label: string; due_date: string; amount_vnd: number }>(ctx, `SELECT label, due_date, amount_vnd FROM crm_payments WHERE paid_at IS NULL AND due_date != '' AND due_date <= ? ORDER BY due_date LIMIT 8`, week);
+    const pays = await all<{ label: string; due_date: string; amount_vnd: number }>(ctx, `SELECT label, due_date, amount_vnd FROM crm_payments WHERE paid_at IS NULL AND due_date != '' AND due_date <= ? ORDER BY due_date LIMIT 8`, week);
     const deals = stages.reduce((a, s) => a + s.n, 0);
     const total = stages.reduce((a, s) => a + s.v, 0);
     const parts: string[] = [];
@@ -85,13 +85,13 @@ export function salesDetail(ctx: ServerContext, now = new Date()): Detail {
 }
 
 // ---------- Nội dung ----------
-export function contentDetail(ctx: ServerContext, now = new Date()): Detail {
+export async function contentDetail(ctx: ServerContext, now = new Date()): Promise<Detail> {
   try {
-    const stages = all<{ stage: string; n: number }>(ctx, `SELECT stage, COUNT(*) n FROM kane_jobs WHERE stage IN ('working','review','approved') GROUP BY stage`);
+    const stages = await all<{ stage: string; n: number }>(ctx, `SELECT stage, COUNT(*) n FROM kane_jobs WHERE stage IN ('working','review','approved') GROUP BY stage`);
     const n = (s: string) => stages.find((x) => x.stage === s)?.n ?? 0;
-    const review = all<{ title: string }>(ctx, `SELECT title FROM kane_jobs WHERE stage = 'review' ORDER BY updated_at DESC LIMIT 8`);
+    const review = await all<{ title: string }>(ctx, `SELECT title FROM kane_jobs WHERE stage = 'review' ORDER BY updated_at DESC LIMIT 8`);
     const d = day(now);
-    const today = safe(() => all<{ title: string; status: string }>(ctx, `SELECT title, status FROM mkt_content WHERE (status = 'scheduled' AND substr(scheduled_at,1,10) = ?) OR (status = 'published' AND substr(published_at,1,10) = ?) LIMIT 8`, d, d), []);
+    const today = await safe(async () => await all<{ title: string; status: string }>(ctx, `SELECT title, status FROM mkt_content WHERE (status = 'scheduled' AND substr(scheduled_at,1,10) = ?) OR (status = 'published' AND substr(published_at,1,10) = ?) LIMIT 8`, d, d), []);
     const parts = [`${n('working')} bài đang làm`, `${n('review')} bài chờ anh duyệt`];
     if (n('approved')) parts.push(`${n('approved')} bài đã duyệt chờ đăng`);
     parts.push(`${today.length} bài lên lịch hoặc đăng hôm nay`);
@@ -105,14 +105,14 @@ export function contentDetail(ctx: ServerContext, now = new Date()): Detail {
 }
 
 // ---------- Việc đã giao + video ----------
-export function tasksDetail(ctx: ServerContext, now = new Date()): Detail {
+export async function tasksDetail(ctx: ServerContext, now = new Date()): Promise<Detail> {
   try {
     const since = stamp(new Date(now.getTime() - 48 * 36e5));
-    const tasks = all<{ status: string; n: number }>(ctx, `SELECT status, COUNT(*) n FROM agent_tasks WHERE created_at >= ? GROUP BY status`, since);
+    const tasks = await all<{ status: string; n: number }>(ctx, `SELECT status, COUNT(*) n FROM agent_tasks WHERE created_at >= ? GROUP BY status`, since);
     const t = (s: string) => tasks.find((x) => x.status === s)?.n ?? 0;
-    const studio = safe(() => all<{ status: string; n: number }>(ctx, `SELECT status, COUNT(*) n FROM studio_jobs WHERE status IN ('working','review','error') GROUP BY status`), []);
+    const studio = await safe(async () => await all<{ status: string; n: number }>(ctx, `SELECT status, COUNT(*) n FROM studio_jobs WHERE status IN ('working','review','error') GROUP BY status`), []);
     const s = (k: string) => studio.find((x) => x.status === k)?.n ?? 0;
-    const recent = all<{ bot_name: string; kind: string; status: string; note: string }>(ctx, `SELECT bot_name, kind, status, note FROM agent_tasks WHERE created_at >= ? ORDER BY created_at DESC LIMIT 8`, since);
+    const recent = await all<{ bot_name: string; kind: string; status: string; note: string }>(ctx, `SELECT bot_name, kind, status, note FROM agent_tasks WHERE created_at >= ? ORDER BY created_at DESC LIMIT 8`, since);
     const parts = [`Hai ngày qua giao ${tasks.reduce((a, x) => a + x.n, 0)} việc cho bot: ${t('sent')} đang chạy, ${t('needs_approval')} chờ anh duyệt, ${t('error')} lỗi`];
     parts.push(`Video: ${s('working')} đang dựng, ${s('review')} chờ xem, ${s('error')} lỗi`);
     return {
@@ -125,19 +125,19 @@ export function tasksDetail(ctx: ServerContext, now = new Date()): Detail {
 }
 
 // ---------- Tổng quan ----------
-export function buildBrief(ctx: ServerContext, now = new Date()): JarvisBrief {
-  const count = (sql: string, ...a: unknown[]) => safe(() => one<{ n: number }>(ctx, sql, ...a).n, null as number | null);
-  const careN = safe(() => careRows(ctx).length, null as number | null);
-  const humanN = count(`SELECT COUNT(*) n FROM care_conversations WHERE needs_human = 1`);
-  const deals = count(`SELECT COUNT(*) n FROM crm_deals WHERE closed_at IS NULL AND deleted_at IS NULL`);
-  const dueTasks = count(`SELECT COUNT(*) n FROM crm_tasks WHERE done_at IS NULL AND due_at != '' AND due_at < ?`, day(new Date(now.getTime() + 864e5)));
-  const review = count(`SELECT COUNT(*) n FROM kane_jobs WHERE stage = 'review'`);
-  const working = count(`SELECT COUNT(*) n FROM kane_jobs WHERE stage = 'working'`);
+export async function buildBrief(ctx: ServerContext, now = new Date()): Promise<JarvisBrief> {
+  const count = (sql: string, ...a: unknown[]) => safe(async () => (await one<{ n: number }>(ctx, sql, ...a)).n, null as number | null);
+  const careN = await safe(async () => (await careRows(ctx)).length, null as number | null);
+  const humanN = await count(`SELECT COUNT(*) n FROM care_conversations WHERE needs_human = 1`);
+  const deals = await count(`SELECT COUNT(*) n FROM crm_deals WHERE closed_at IS NULL AND deleted_at IS NULL`);
+  const dueTasks = await count(`SELECT COUNT(*) n FROM crm_tasks WHERE done_at IS NULL AND due_at != '' AND due_at < ?`, day(new Date(now.getTime() + 864e5)));
+  const review = await count(`SELECT COUNT(*) n FROM kane_jobs WHERE stage = 'review'`);
+  const working = await count(`SELECT COUNT(*) n FROM kane_jobs WHERE stage = 'working'`);
   const since = stamp(new Date(now.getTime() - 48 * 36e5));
-  const pending = count(`SELECT COUNT(*) n FROM agent_tasks WHERE created_at >= ? AND status IN ('sent','needs_approval')`, since);
-  const taskErr = count(`SELECT COUNT(*) n FROM agent_tasks WHERE created_at >= ? AND status = 'error'`, since);
-  const vWork = count(`SELECT COUNT(*) n FROM studio_jobs WHERE status IN ('working','review')`);
-  const vErr = count(`SELECT COUNT(*) n FROM studio_jobs WHERE status = 'error'`);
+  const pending = await count(`SELECT COUNT(*) n FROM agent_tasks WHERE created_at >= ? AND status IN ('sent','needs_approval')`, since);
+  const taskErr = await count(`SELECT COUNT(*) n FROM agent_tasks WHERE created_at >= ? AND status = 'error'`, since);
+  const vWork = await count(`SELECT COUNT(*) n FROM studio_jobs WHERE status IN ('working','review')`);
+  const vErr = await count(`SELECT COUNT(*) n FROM studio_jobs WHERE status = 'error'`);
 
   const v = (n: number | null) => (n == null ? '-' : String(n));
   const cards: JarvisBriefCard[] = [

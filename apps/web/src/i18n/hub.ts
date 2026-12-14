@@ -27,8 +27,8 @@ export const hubI18n = createI18n({
   'tpl.deptsCount': { en: '{n} departments', vi: '{n} phòng ban' },
   'tpl.open': { en: 'Open →', vi: 'Mở →' },
   'tpl.galleryDesc': {
-    en: 'One AI org chart per industry. Founder Agentic OS runs on your real GenBot bots; the others are blueprints with sample data to show other businesses.',
-    vi: 'Mỗi ngành một sơ đồ tổ chức AI. Founder Agentic OS chạy trực tiếp trên đội bot GenBot thật của bạn; các mẫu còn lại là bản thiết kế minh hoạ với dữ liệu mẫu cho nhiều mô hình doanh nghiệp khác.',
+    en: 'One AI org chart per industry. {app} runs on your real GenBot bots; the others are blueprints with sample data to show other businesses.',
+    vi: 'Mỗi ngành một sơ đồ tổ chức AI. {app} chạy trực tiếp trên đội bot GenBot thật của bạn; các mẫu còn lại là bản thiết kế minh hoạ với dữ liệu mẫu cho nhiều mô hình doanh nghiệp khác.',
   },
   'tpl.searchPlaceholder': { en: 'Search an industry or team', vi: 'Tìm theo ngành hoặc phòng ban' },
   'tpl.noMatch': { en: 'No template matches “{q}”.', vi: 'Không có mẫu nào khớp với “{q}”.' },
@@ -80,6 +80,7 @@ export const hubI18n = createI18n({
   'arch.statusIdle': { en: 'Idle', vi: 'Chờ' },
   'arch.statusNotLinked': { en: 'Not linked', vi: 'Chưa liên kết' },
   'arch.sample': { en: 'Sample', vi: 'Mẫu' },
+  'arch.scopeOpen': { en: 'Applies to the spa only. Open the spa AI team', vi: 'Chỉ áp dụng cho spa. Mở màn Đội bot AI của spa' },
   'arch.observability': { en: 'Data & observability', vi: 'Dữ liệu & giám sát' },
   'arch.handoff': { en: 'Human handoff', vi: 'Chuyển giao con người' },
   'arch.interrupts': { en: 'What interrupts the loop', vi: 'Tình huống cần bạn xử lý' },

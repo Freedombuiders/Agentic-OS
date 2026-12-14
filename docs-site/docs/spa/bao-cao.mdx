@@ -1,0 +1,76 @@
+---
+title: Báo cáo doanh thu
+description: Đọc năm phần của báo cáo doanh thu — thực thu, còn nợ, theo phương thức thanh toán, tiền quỹ, tiền tip, lợi nhuận — và biểu đồ theo tháng.
+sidebar_position: 12
+---
+
+Màn **Báo cáo doanh thu** (menu **Lenxy SMP › Báo cáo doanh thu**) giữ đúng năm phần và đúng thứ tự của báo cáo trong hệ
+thống cũ, để kế toán đối chiếu được từng dòng. Người dùng chính là chủ spa, quản lý và kế toán.
+
+## Chọn kỳ
+
+Mặc định là **tháng này**. Đổi bằng hai ô **Từ ngày / Đến ngày** hoặc các nút **Tháng này**, **Tháng trước**, **30 ngày qua**,
+**Năm nay**. Mọi phần bên dưới tính lại theo kỳ mới; dòng "Kỳ … → …" dưới tiêu đề phần 1 cho biết kỳ đang xem.
+
+## Phần 1 và 2: bán được bao nhiêu, thu bằng gì
+
+<Shot id="spa-bc-doanh-thu" />
+
+**1. Doanh thu bán hàng thực thu** tách ba dòng:
+
+| Dòng | Ý nghĩa |
+|---|---|
+| **Đơn hàng** | Đơn bán dịch vụ, sản phẩm trong kỳ |
+| **Thẻ liệu trình** | Thẻ bán trong kỳ. Tiền thẻ ghi nhận **lúc bán thẻ**, không rải theo buổi |
+| **Tổng** | Cộng hai dòng trên (in đậm) |
+
+Mỗi dòng có ba cột: **Số lượng**, **Thực thu** (tiền đã nhận thật, màu vàng kim) và **Còn nợ** (phần khách chưa trả). Cột
+**Còn nợ** chuyển **cam** khi lớn hơn 0, xám khi bằng 0. Muốn biết khách nào đang nợ, mở [Khách hàng](./khach-hang.mdx) › tab
+**Còn công nợ**.
+
+**2. Theo phương thức thanh toán** liệt kê số tiền từng phương thức đã phát sinh trong kỳ, xếp từ lớn đến nhỏ. Các phương thức
+không phát sinh được gộp thành một dòng xám "*n* phương thức không phát sinh trong kỳ — Gồm: …" để bảng gọn mà vẫn đủ.
+
+:::tip
+Nếu phần lớn tiền rơi vào **Khác**, nghĩa là thu ngân chưa chọn đúng hình thức lúc thu. Nhắc chọn cụ thể (tiền mặt, chuyển khoản,
+thẻ…) để đối soát được với sổ quỹ và sao kê ngân hàng.
+:::
+
+## Phần 3, 4, 5 và biểu đồ
+
+<Shot id="spa-bc-tong-hop" />
+
+- **3. Tiền hàng**: **Tiền vào quỹ** (tổng phiếu thu, màu xanh) và **Tiền ra khỏi quỹ** (tổng phiếu chi, đỏ khi lớn hơn 0) trong
+  kỳ. Số này khớp với dòng thu / chi ở màn [Thu chi](./thu-chi.mdx).
+- **4. Tiền tip**: số phiếu tip và tổng tiền tip. Tip được nhận ra qua loại phiếu thu có tên chứa "tip" hoặc "boa". Kỳ không có tip
+  thì hiện "Kỳ này chưa ghi nhận tiền tip".
+- **5. Tổng hợp**:
+  - **Tổng tiền vào** = thực thu từ bán hàng (phần 1) + các phiếu thu lập tay. Phiếu thu tự sinh từ bán hàng không bị đếm hai lần.
+  - **Tổng tiền ra** = tổng phiếu chi.
+  - **Lợi nhuận** = tổng vào − tổng ra, màu vàng kim nếu dương, đỏ nếu âm.
+- **Doanh số và thực thu theo tháng**: cột là doanh số, đường là thực thu, cho 12 tháng. Khoảng cách giữa cột và đường là tiền
+  bán ra mà chưa thu được.
+
+:::warning Lợi nhuận "Chưa tính được"
+Khi kỳ chưa có phiếu chi nào, ô **Lợi nhuận** ghi **Chưa tính được** kèm lý do, thay vì coi chi phí bằng 0 rồi báo lãi bằng
+cả doanh thu. Lập phiếu chi cho lương, mặt bằng, vật tư, marketing ở [Thu chi](./thu-chi.mdx) rồi xem lại.
+:::
+
+## Cách đọc nhanh cuối tháng
+
+1. Chọn **Tháng trước**.
+2. Phần 1: so **Thực thu** với **Còn nợ** ở dòng **Tổng**. Còn nợ lớn thì lên kế hoạch thu nợ.
+3. Phần 2: kiểm tổng tiền mặt, chuyển khoản khớp với sổ quỹ và sao kê.
+4. Phần 5: chỉ tin **Lợi nhuận** khi chi phí của tháng đã nhập đủ.
+5. Biểu đồ: so tháng này với các tháng trước để thấy xu hướng.
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem báo cáo doanh thu | `report.revenue` | Admin, Quản lý, Kế toán |
+| Xem báo cáo cả năm | `report.revenue.year` | Admin, Quản lý, Kế toán |
+| Chỉ xem báo cáo hôm nay | `scope.report.today_only` | bật cho nhóm nào thì nhóm đó chỉ xem được kỳ = hôm nay |
+| Chặn báo cáo năm | `scope.report.year.blocked` | |
+
+Doanh thu cũng hiện tóm tắt ở [Tổng quan](./tong-quan.mdx) với quyền `dashboard.revenue`.

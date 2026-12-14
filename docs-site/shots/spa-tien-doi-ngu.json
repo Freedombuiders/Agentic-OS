@@ -1,0 +1,706 @@
+[
+  {
+    "id": "spa-tc-tong-quan",
+    "route": "/spa/cash",
+    "title": {
+      "vi": "Màn Thu chi: kỳ, dòng tiền và bảng phiếu",
+      "en": "Cash in / out screen: period, cash flow and voucher table"
+    },
+    "waitFor": "table",
+    "annotations": [
+      {
+        "target": "input[type=date] >> nth=0",
+        "label": {
+          "vi": "Chọn kỳ: từ ngày, đến ngày hoặc mốc nhanh",
+          "en": "Pick the period: from, to, or a quick preset"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Lập phiếu thu\"]",
+          "en": "role=button[name=\"Record income\"]"
+        },
+        "label": {
+          "vi": "Lập phiếu thu ngoài bán hàng",
+          "en": "Record income outside sales"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Lập phiếu chi\"]",
+          "en": "role=button[name=\"Record an expense\"]"
+        },
+        "label": {
+          "vi": "Lập phiếu chi (lương, mặt bằng, vật tư…)",
+          "en": "Record an expense (salary, rent, supplies…)"
+        }
+      },
+      {
+        "target": {
+          "vi": "p:has-text(\"Đầu kỳ\")",
+          "en": "p:has-text(\"Opening\")"
+        },
+        "label": {
+          "vi": "Câu dòng tiền: đầu kỳ + thu − chi = số dư cuối kỳ",
+          "en": "Cash-flow sentence: opening + in − out = closing balance"
+        }
+      },
+      {
+        "target": {
+          "vi": "select[aria-label=\"Chiều tiền\"]",
+          "en": "select[aria-label=\"Direction\"]"
+        },
+        "label": {
+          "vi": "Lọc thu / chi; \"Thêm bộ lọc\" mở loại, hình thức, tìm kiếm",
+          "en": "Filter in / out; \"More filters\" adds category, method, search"
+        }
+      },
+      {
+        "target": "table th:last-child",
+        "label": {
+          "vi": "Số tiền: xanh + là thu, đỏ − là chi",
+          "en": "Amount: green + is income, red − is expense"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-tc-phieu-moi",
+    "route": "/spa/cash",
+    "title": {
+      "vi": "Form lập phiếu chi",
+      "en": "New expense voucher form"
+    },
+    "waitFor": "table",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Lập phiếu chi\"]",
+          "en": "role=button[name=\"Record an expense\"]"
+        }
+      },
+      {
+        "fill": [
+          "input[inputmode=numeric]",
+          "1500000"
+        ]
+      }
+    ],
+    "clip": {
+      "vi": "section:has-text(\"Phiếu chi mới\")",
+      "en": "section:has-text(\"New expense voucher\")"
+    },
+    "annotations": [
+      {
+        "target": "input[inputmode=numeric]",
+        "label": {
+          "vi": "Số tiền (VND), phải lớn hơn 0",
+          "en": "Amount (VND), must be above 0"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Loại\") select",
+          "en": "label:has-text(\"Category\") select"
+        },
+        "label": {
+          "vi": "Loại chi (danh mục thu chi)",
+          "en": "Expense category"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Hình thức\") select",
+          "en": "label:has-text(\"Method\") select"
+        },
+        "label": {
+          "vi": "Hình thức: tiền mặt, chuyển khoản…",
+          "en": "Method: cash, bank transfer…"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Chi cho / thu từ\") input",
+          "en": "label:has-text(\"Paid to / received from\") input"
+        },
+        "label": {
+          "vi": "Chi cho ai / thu từ ai",
+          "en": "Who was paid / who paid"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Nội dung\") input",
+          "en": "label:has-text(\"Reason\") input"
+        },
+        "label": {
+          "vi": "Nội dung phiếu",
+          "en": "Reason"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Lưu phiếu\"]",
+          "en": "role=button[name=\"Save voucher\"]"
+        },
+        "label": {
+          "vi": "Lưu phiếu",
+          "en": "Save the voucher"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-bc-doanh-thu",
+    "route": "/spa/reports",
+    "title": {
+      "vi": "Báo cáo doanh thu: phần 1 và 2",
+      "en": "Revenue report: sections 1 and 2"
+    },
+    "waitFor": "table",
+    "annotations": [
+      {
+        "target": "input[type=date] >> nth=0",
+        "label": {
+          "vi": "Chọn kỳ báo cáo",
+          "en": "Pick the report period"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"1. Doanh thu bán hàng thực thu\")",
+          "en": "section:has-text(\"1. Collected sales revenue\")"
+        },
+        "label": {
+          "vi": "Phần 1: đơn hàng, thẻ liệu trình, tổng",
+          "en": "Section 1: orders, treatment cards, total"
+        }
+      },
+      {
+        "target": {
+          "vi": "th:has-text(\"Thực thu\")",
+          "en": "th:has-text(\"Collected\")"
+        },
+        "label": {
+          "vi": "Thực thu: tiền đã nhận thật",
+          "en": "Collected: money actually received"
+        }
+      },
+      {
+        "target": {
+          "vi": "th:has-text(\"Còn nợ\")",
+          "en": "th:has-text(\"Still owed\")"
+        },
+        "label": {
+          "vi": "Còn nợ: chuyển cam khi lớn hơn 0",
+          "en": "Still owed: turns orange when above 0"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"2. Theo phương thức thanh toán\")",
+          "en": "section:has-text(\"2. By payment method\")"
+        },
+        "label": {
+          "vi": "Phần 2: tiền theo từng phương thức",
+          "en": "Section 2: money per payment method"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-bc-tong-hop",
+    "route": "/spa/reports",
+    "title": {
+      "vi": "Báo cáo doanh thu: phần 3, 4, 5",
+      "en": "Revenue report: sections 3, 4, 5"
+    },
+    "waitFor": "table",
+    "steps": [
+      {
+        "scroll": {
+          "vi": "h2:has-text(\"Doanh số và thực thu theo tháng\")",
+          "en": "h2:has-text(\"Sales and collections by month\")"
+        },
+        "wait": 600
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "section:has-text(\"3. Tiền hàng\")",
+          "en": "section:has-text(\"3. Goods money\")"
+        },
+        "label": {
+          "vi": "Phần 3: tiền vào và ra khỏi quỹ",
+          "en": "Section 3: money into and out of the till"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"4. Tiền tip\")",
+          "en": "section:has-text(\"4. Tips\")"
+        },
+        "label": {
+          "vi": "Phần 4: tiền tip",
+          "en": "Section 4: tips"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"5. Tổng hợp\")",
+          "en": "section:has-text(\"5. Summary\")"
+        },
+        "label": {
+          "vi": "Phần 5: tổng vào, tổng ra, lợi nhuận",
+          "en": "Section 5: money in, money out, profit"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"Doanh số và thực thu theo tháng\")",
+          "en": "section:has-text(\"Sales and collections by month\")"
+        },
+        "label": {
+          "vi": "Biểu đồ doanh số và thực thu theo tháng",
+          "en": "Sales vs collected chart by month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-nv-danh-sach",
+    "route": "/spa/staff",
+    "title": {
+      "vi": "Màn Đội ngũ",
+      "en": "Team screen"
+    },
+    "waitFor": "table tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "role=button[name=\"Thêm nhân viên\"]",
+          "en": "role=button[name=\"Add staff\"]"
+        },
+        "label": {
+          "vi": "Thêm nhân viên mới",
+          "en": "Add a new staff member"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has-text(\"Vai trò nào đã có người\")",
+          "en": "section:has-text(\"Which job titles have someone\")"
+        },
+        "label": {
+          "vi": "Vai trò nào đã có người, vai trò nào còn trống",
+          "en": "Which job titles are filled, which are empty"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm…\"]",
+          "en": "input[placeholder=\"Search…\"]"
+        },
+        "label": {
+          "vi": "Tìm và lọc theo chức vụ, trạng thái",
+          "en": "Search and filter by job title or status"
+        }
+      },
+      {
+        "target": "table tbody tr >> nth=0 >> td >> nth=2",
+        "label": {
+          "vi": "Chức vụ = nhóm quyền của người này",
+          "en": "Job title = this person's permission group"
+        }
+      },
+      {
+        "target": "table tbody tr >> nth=0 >> td >> nth=4",
+        "label": {
+          "vi": "Trạng thái: đang làm, đăng nhập, nhận lịch, liên kết Google",
+          "en": "Status: working, login, bookable, Google link"
+        }
+      },
+      {
+        "target": {
+          "vi": "table tbody tr >> nth=0 >> role=button[name=\"Hồ sơ\"]",
+          "en": "table tbody tr >> nth=0 >> role=button[name=\"Profile\"]"
+        },
+        "label": {
+          "vi": "Mở hồ sơ để sửa",
+          "en": "Open the profile to edit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-nv-form",
+    "route": "/spa/staff",
+    "title": {
+      "vi": "Form đăng ký nhân viên",
+      "en": "New staff form"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "waitFor": "table tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Thêm nhân viên\"]",
+          "en": "role=button[name=\"Add staff\"]"
+        },
+        "wait": 500
+      },
+      {
+        "scroll": "#sf-password",
+        "wait": 300
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": "#sf-email",
+        "label": {
+          "vi": "Email: trùng email Google nhân viên dùng để đăng nhập",
+          "en": "Email: must match the Google account they sign in with"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Chức vụ quyết định",
+          "en": "text=The job title decides"
+        },
+        "label": {
+          "vi": "Chọn ít nhất một chức vụ",
+          "en": "Pick at least one job title"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Khách đặt lịch chọn được\")",
+          "en": "label:has-text(\"Customers can book this person\")"
+        },
+        "label": {
+          "vi": "Cho khách đặt lịch với người này",
+          "en": "Let customers book this person"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Được đăng nhập\")",
+          "en": "label:has-text(\"Can log in\")"
+        },
+        "label": {
+          "vi": "Cho phép đăng nhập",
+          "en": "Allow login"
+        }
+      },
+      {
+        "target": "#sf-password",
+        "label": {
+          "vi": "Mật khẩu ban đầu, ít nhất 6 ký tự",
+          "en": "Initial password, at least 6 characters"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Tạo nhân viên\"]",
+          "en": "role=button[name=\"Create staff\"]"
+        },
+        "label": {
+          "vi": "Tạo nhân viên",
+          "en": "Create the staff member"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-pq-muc",
+    "route": "/spa/roles",
+    "title": {
+      "vi": "Màn Nhóm quyền: chọn nhóm và mức quyền",
+      "en": "Permissions screen: pick a group and levels"
+    },
+    "waitFor": "text=1.",
+    "annotations": [
+      {
+        "target": "button[aria-pressed=true]:has(span.spa-num) >> nth=0",
+        "label": {
+          "vi": "Nhóm đang sửa; số bên cạnh là số quyền đang bật",
+          "en": "Group being edited; the number is how many permissions are on"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=/Đang bật \\d+\\/\\d+ quyền/",
+          "en": "text=/\\d+ of \\d+ permissions on/"
+        },
+        "label": {
+          "vi": "Tóm tắt: quyền đang bật, số người trong nhóm",
+          "en": "Summary: permissions on, people in the group"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:has-text(\"1. Chọn mức cho từng mảng\")",
+          "en": "h2:has-text(\"1. Level per area\")"
+        },
+        "label": {
+          "vi": "Lớp 1: chọn mức cho từng mảng lớn",
+          "en": "Layer 1: pick a level per main area"
+        }
+      },
+      {
+        "target": "section >> nth=0 >> button[aria-pressed=true] >> nth=0",
+        "label": {
+          "vi": "Mức đang chọn (viền vàng, chấm đặc)",
+          "en": "Current level (gold border, filled dot)"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-pq-nhay-cam",
+    "route": "/spa/roles",
+    "title": {
+      "vi": "Ma trận quyền nhạy cảm",
+      "en": "Sensitive permission matrix"
+    },
+    "waitFor": "table",
+    "steps": [
+      {
+        "scroll": "table",
+        "wait": 300
+      }
+    ],
+    "clip": {
+      "vi": "section:has(h3:has-text(\"2. Quyền nhạy cảm\"))",
+      "en": "section:has(h3:has-text(\"2. Sensitive permissions\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "h3:has-text(\"2. Quyền nhạy cảm\")",
+          "en": "h3:has-text(\"2. Sensitive permissions\")"
+        },
+        "label": {
+          "vi": "Quyền chạm vào tiền hoặc buổi đã ghi",
+          "en": "Permissions that touch money or recorded sessions"
+        }
+      },
+      {
+        "target": "table thead th >> nth=1",
+        "label": {
+          "vi": "Mỗi cột là một nhóm người dùng",
+          "en": "Each column is a user group"
+        }
+      },
+      {
+        "target": "table tbody tr >> nth=0 >> td >> nth=0",
+        "label": {
+          "vi": "Tên quyền và khoá quyền",
+          "en": "Permission name and key"
+        }
+      },
+      {
+        "target": "table tbody tr >> nth=0 >> td >> nth=1",
+        "label": {
+          "vi": "Bấm ô để bật / tắt cho nhóm đó",
+          "en": "Click a cell to turn it on / off for that group"
+        }
+      }
+    ],
+    "viewport": [
+      1440,
+      2600
+    ]
+  },
+  {
+    "id": "spa-pq-luu",
+    "route": "/spa/roles",
+    "title": {
+      "vi": "Lưu thay đổi quyền",
+      "en": "Saving permission changes"
+    },
+    "waitFor": "table",
+    "steps": [
+      {
+        "click": "table tbody tr >> nth=0 >> td >> nth=2 >> button",
+        "wait": 400
+      },
+      {
+        "click": {
+          "vi": "div.sticky >> role=button[name=\"Lưu\"s]",
+          "en": "div.sticky >> role=button[name=\"Save\"s]"
+        },
+        "wait": 500
+      }
+    ],
+    "annotations": [
+      {
+        "target": "[role=alertdialog] h2",
+        "label": {
+          "vi": "Hộp xác nhận trước khi áp dụng",
+          "en": "Confirmation before applying"
+        }
+      },
+      {
+        "target": "[role=alertdialog] li >> nth=0",
+        "label": {
+          "vi": "Nhóm nào, thêm/bớt bao nhiêu quyền, ảnh hưởng mấy người",
+          "en": "Which group, permissions added/removed, people affected"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=alertdialog] p:has-text(\"nhật ký\")",
+          "en": "[role=alertdialog] p:has-text(\"audit log\")"
+        },
+        "label": {
+          "vi": "Có hiệu lực ở lần đăng nhập kế tiếp, ghi nhật ký",
+          "en": "Takes effect at next sign-in, written to the audit log"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=alertdialog] >> role=button[name=\"Áp dụng\"]",
+          "en": "[role=alertdialog] >> role=button[name=\"Apply\"]"
+        },
+        "label": {
+          "vi": "Áp dụng, hoặc Huỷ để quay lại",
+          "en": "Apply, or Cancel to go back"
+        }
+      }
+    ],
+    "viewport": [
+      1440,
+      3200
+    ],
+    "clip": "[role=alertdialog]"
+  },
+  {
+    "id": "spa-bot-doi",
+    "route": "/spa/bots",
+    "title": {
+      "vi": "Màn Đội bot AI",
+      "en": "AI team screen"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "waitFor": {
+      "vi": "text=Bot nói thế nào",
+      "en": "text=How the bots talk"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "role=button[name=/đội bot/]",
+          "en": "role=button[name=/team/]"
+        },
+        "label": {
+          "vi": "Tạo / Cập nhật đội bot",
+          "en": "Create / Update team"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.grid:has(> div:has-text(\"Bot sẵn sàng\"))",
+          "en": "div.grid:has(> div:has-text(\"Bots ready\"))"
+        },
+        "label": {
+          "vi": "Tình trạng: GenBot, department, bối cảnh, số bot sẵn sàng",
+          "en": "Status: GenBot, department, context, bots ready"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> div > div > p:has-text(\"Bot nói thế nào\"))",
+          "en": "div:has(> div > div > p:has-text(\"How the bots talk\"))"
+        },
+        "label": {
+          "vi": "Tên phòng khám, kênh nhắn khách, người nhận chuyển tiếp",
+          "en": "Clinic name, customer channel, hand-off person"
+        }
+      },
+      {
+        "target": "section >> nth=0 >> [role=switch] >> nth=0",
+        "label": {
+          "vi": "Bật / tắt lịch tự chạy của bot",
+          "en": "Turn the bot's auto-run schedule on / off"
+        }
+      },
+      {
+        "target": {
+          "vi": "section >> nth=0 >> role=button[name=\"Giao việc\"] >> nth=0",
+          "en": "section >> nth=0 >> role=button[name=\"Assign task\"] >> nth=0"
+        },
+        "label": {
+          "vi": "Giao việc cho bot",
+          "en": "Assign a task to the bot"
+        }
+      },
+      {
+        "target": {
+          "vi": "section >> nth=0 >> role=link[name=\"Mở chat\"] >> nth=0",
+          "en": "section >> nth=0 >> role=link[name=\"Open chat\"] >> nth=0"
+        },
+        "label": {
+          "vi": "Mở chat để đọc bản nháp",
+          "en": "Open the chat to read the draft"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-bot-giao-viec",
+    "route": "/spa/bots",
+    "title": {
+      "vi": "Giao việc cho một bot",
+      "en": "Assigning a task to a bot"
+    },
+    "waitFor": {
+      "vi": "text=Bot nói thế nào",
+      "en": "text=How the bots talk"
+    },
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Giao việc\"]",
+          "en": "role=button[name=\"Assign task\"]"
+        },
+        "wait": 400
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": "[role=dialog] [data-slot=dialog-description], [role=dialog] p >> nth=0",
+        "label": {
+          "vi": "Để trống thì bot làm việc mặc định của vai",
+          "en": "Leave empty to run the role's default task"
+        }
+      },
+      {
+        "target": "[role=dialog] textarea",
+        "label": {
+          "vi": "Ghi việc cần làm",
+          "en": "Describe the task"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] >> role=button[name=\"Giao việc\"]",
+          "en": "[role=dialog] >> role=button[name=\"Assign\"]"
+        },
+        "label": {
+          "vi": "Giao việc; bản nháp hiện trong chat của bot",
+          "en": "Assign; the draft appears in the bot chat"
+        }
+      }
+    ]
+  }
+]

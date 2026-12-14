@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CareAiMode, CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, ZaloAccount, ZaloLoginSession } from '@aios/shared'
+import type { CareAiMode, CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, PancakePage, ZaloAccount, ZaloLoginSession } from '@aios/shared'
 import { api, ApiError } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
 import { careI18n } from '@/i18n/care'
@@ -203,3 +203,29 @@ export const useActivity = (action: ActivityFilter) =>
 
 /** Mục @All khi nhắc mọi người trong nhóm (uid '-1'). */
 export const ALL_MEMBER: CareMember = { uid: '-1', name: 'All', avatar: null }
+
+// ---------- Pancake (chỉ quản trị) ----------
+
+export const usePancakePages = () =>
+  useQuery({ queryKey: ['pancake', 'pages'], queryFn: () => api<{ pages: PancakePage[] }>('/pancake/pages'), refetchInterval: 5000, retry: false })
+
+export function usePancakeMutations() {
+  const qc = useQueryClient()
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['pancake'] })
+    void qc.invalidateQueries({ queryKey: ['zalo', 'accounts'] })
+    void qc.invalidateQueries({ queryKey: ['care'] })
+  }
+  return {
+    add: useMutation({
+      mutationFn: (v: { pageId: string; token: string; label?: string }) => api<{ page: PancakePage }>('/pancake/pages', { method: 'POST', body: JSON.stringify(v) }),
+      onSettled: refresh,
+    }),
+    updateToken: useMutation({
+      mutationFn: (v: { id: string; token: string }) => api(`/pancake/pages/${encodeURIComponent(v.id)}/token`, { method: 'PATCH', body: JSON.stringify({ token: v.token }) }),
+      onSettled: refresh,
+    }),
+    sync: useMutation({ mutationFn: (id: string) => api(`/pancake/pages/${encodeURIComponent(id)}/sync`, { method: 'POST' }), onSettled: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => api(`/pancake/pages/${encodeURIComponent(id)}`, { method: 'DELETE' }), onSettled: refresh }),
+  }
+}

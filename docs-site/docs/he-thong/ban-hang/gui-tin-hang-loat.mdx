@@ -1,0 +1,102 @@
+---
+title: Gửi tin hàng loạt
+description: Đồng bộ và quét thành viên nhóm Zalo, gửi một tin tới nhiều nhóm theo lịch, nhắn 1-1 và kết bạn hàng loạt mà không bị Zalo khoá nick.
+sidebar_position: 6
+---
+
+Tab **Gửi tin hàng loạt** trong **Chăm sóc Zalo** gồm năm tab con: **Nhóm**, **Quét thành viên**, **Gửi vào nhóm**,
+**Nhắn 1-1 & kết bạn**, **Bạn bè**. Ô chọn nick ở góc phải quyết định bạn đang làm việc với nick Zalo nào (chấm màu cạnh tên là
+tình trạng kết nối). Chỉ dùng được với nick Zalo; page Pancake không gửi hàng loạt được.
+
+Nick đang mất kết nối hoặc cần đăng nhập lại thì các tab báo **Tài khoản chưa kết nối**: kết nối lại ở tab **Tài khoản Zalo**
+(xem [Chăm sóc Zalo — hộp thư](./cham-soc-zalo.mdx#tài-khoản-zalo-và-page-pancake)) rồi quay lại.
+
+:::warning Đọc trước khi gửi hàng loạt
+Zalo khoá nick gửi quá nhiều, quá nhanh, nhất là gửi cho **người lạ**. Hệ thống đã chặn sẵn: nick mới làm ấm ba tuần
+(30 → 80 → 150 tin/ngày), sau đó tối đa 1.000 tin/ngày, không quá 20 tin trong 30 giây; gửi hàng loạt cũng tính vào hạn mức này.
+Bạn vẫn nên:
+
+- Giữ **giới hạn mỗi ngày** thấp (mặc định 30) khi nhắn hoặc kết bạn với người lạ; tăng dần sau vài tuần nếu không có cảnh báo.
+- Để **khoảng nghỉ** dài: càng dài càng giống người thật.
+- Không gửi cùng một nội dung y hệt cho hàng trăm người; dùng `{ten}` để chèn tên người nhận.
+- Hạn chế **Nhắc @All** trong nhóm: chỉ chạy khi bạn là quản trị viên nhóm và rất dễ bị báo cáo.
+- Thử trên nick phụ trước khi dùng nick chính.
+:::
+
+## Nhóm
+
+Danh sách nhóm Zalo nick đang tham gia, với số thành viên, số đã quét và lần quét cuối.
+
+1. Lần đầu (hoặc khi vừa vào nhóm mới), bấm **Đồng bộ nhóm** để tải danh sách.
+2. Tích chọn các nhóm cần làm, rồi bấm:
+   - **Quét thành viên**: lấy danh sách thành viên các nhóm này, xem ở tab **Quét thành viên**.
+   - **Gửi tin tới các nhóm này**: mở form gửi vào nhóm với các nhóm đã chọn sẵn.
+3. Menu ở cuối mỗi dòng: **Mở trong hộp thư** để đọc nhóm như một hội thoại, **Rời nhóm** để nick rời nhóm trên Zalo
+   (muốn vào lại phải có link hoặc lời mời mới).
+
+**Tham gia nhóm bằng đường dẫn**: dán link nhóm Zalo, bấm **Xem trước nhóm** để biết tên và số thành viên. Sau đó chọn
+**Tham gia nhóm**, hoặc **Quét thành viên qua link** để lấy danh sách thành viên mà không cần vào nhóm.
+
+## Quét thành viên
+
+Kết quả các lần quét. Khối **Các lần quét gần đây** cho biết tiến độ (**Đang chờ**, **Đang quét**, **Hoàn thành**,
+**Xong một phần**, **Thất bại**) và số người lấy được; huỷ được lần quét đang chạy.
+
+Lọc danh sách theo nhóm, tên, **Bạn bè** (đã kết bạn / chưa kết bạn) và **Quản trị** (chỉ quản trị viên / không phải). Mỗi
+người có nhãn **Bạn bè**, **Chưa kết bạn** và **Trong CRM** nếu đã có trong CRM.
+
+Chọn từng người (hoặc **Chọn cả trang**), hoặc chọn một nhóm để nhắm cả nhóm, rồi:
+
+- **Thêm vào CRM**: tạo khách trong [CRM](./crm.mdx); người đã có sẵn thì bỏ qua.
+- **Tải CSV**: tải danh sách về máy.
+- **Nhắn tin 1-1 hàng loạt** hoặc **Kết bạn hàng loạt**: mở form chiến dịch với danh sách người nhận điền sẵn.
+
+:::info Dữ liệu cá nhân
+Danh sách thành viên là thông tin cá nhân của người khác. Chỉ tải về khi cần, không chia sẻ ra ngoài, và xoá tệp CSV khi dùng xong.
+:::
+
+## Gửi vào nhóm
+
+Một nội dung gửi lần lượt tới nhiều nhóm, gửi ngay hoặc theo lịch.
+
+1. Bấm **Tạo tin mới** (hoặc chọn nhóm ở tab **Nhóm** rồi bấm **Gửi tin tới các nhóm này**).
+2. Đặt tên dễ nhớ, ví dụ “Khuyến mãi cuối tuần”. Nhập **Nội dung tin nhắn** (tối đa 4.000 ký tự) và thêm **Hình ảnh** nếu cần.
+3. Chọn **Các nhóm cần gửi**.
+4. Chọn lịch: **Gửi ngay**, **Một lần** (chọn ngày giờ), **Hằng ngày** hoặc **Hằng tuần** (chọn giờ gửi theo giờ Việt Nam,
+   các ngày trong tuần, ngày kết thúc nếu có).
+5. Đặt **Khoảng nghỉ giữa các nhóm (giây)**: mặc định ngẫu nhiên 20–45 giây. Nghỉ càng lâu càng an toàn.
+6. Bấm **Lưu nháp** để xem lại sau, hoặc **Lưu và kích hoạt** để bắt đầu chạy.
+
+Trong danh sách, cột **Trạng thái** cho biết tin đang **Nháp**, **Đang chạy**, **Tạm dừng**, **Hoàn thành** hay **Đã huỷ**;
+cột **Lần gần nhất** ghi số nhóm đã gửi và số lỗi. Mỗi dòng có nút gửi ngay một lượt, tạm dừng / kích hoạt, sửa, xoá, và
+**Xem các lượt gửi**: từng lượt, từng nhóm **Đã gửi**, **Thất bại** hay **Bỏ qua** kèm lý do.
+
+## Nhắn 1-1 & kết bạn
+
+Một **chiến dịch** gửi tin nhắn riêng hoặc lời mời kết bạn tới từng người, trong khung giờ và giới hạn mỗi ngày.
+
+1. Bấm **Tạo chiến dịch** (hoặc chọn người ở tab **Quét thành viên** rồi bấm **Nhắn tin 1-1 hàng loạt** / **Kết bạn hàng loạt**).
+2. Chọn loại: **Nhắn tin** hoặc **Kết bạn**.
+3. Viết nội dung: tin nhắn tối đa 2.000 ký tự (kèm ảnh được), lời mời kết bạn tối đa 150 ký tự. Dùng `{ten}` để chèn tên người
+   nhận, ví dụ `Chào {ten}, mình thấy bạn trong nhóm…`.
+4. Đặt **Khung giờ gửi** (mặc định 08:00–21:00), **Giới hạn mỗi ngày** (mặc định 30), **Khoảng nghỉ giữa mỗi người**
+   (mặc định 60–180 giây, tối thiểu 15 giây). Giữ **Bỏ qua người đã là bạn bè** nếu chỉ muốn tiếp cận người mới.
+5. **Người nhận**: mỗi dòng một số điện thoại, có thể kèm tên sau dấu phẩy (ví dụ `0901234567, Lan`). Nếu mở từ kết quả quét
+   thì danh sách đã điền sẵn.
+6. Bấm **Lưu nháp** để xem lại sau, hoặc **Lưu và kích hoạt** để bắt đầu gửi trong khung giờ.
+
+Cột **Tiến độ** và **Hôm nay** cho biết đã gửi bao nhiêu trên tổng và trên giới hạn ngày. Mở **Xem danh sách người nhận** để thấy
+từng người **Đang chờ**, **Đã gửi**, **Thất bại** hay **Bỏ qua**, và thêm người nhận mới (số trùng tự bỏ qua).
+
+Khi nick hết hạn mức trong ngày, bị khoá gửi hoặc tắt **Cho phép gửi tin từ ứng dụng**, chiến dịch tự **tạm dừng** và ghi lý do.
+Xử lý xong nguyên nhân thì bấm **Kích hoạt** lại.
+
+## Bạn bè
+
+Danh sách bạn bè Zalo của nick: bấm **Đồng bộ bạn bè** để tải, tìm theo tên. Khối **Lời mời kết bạn đã gửi** liệt kê lời mời
+đang chờ với lời nhắn và giờ gửi; bấm **Thu hồi** để rút lời mời đã chờ lâu.
+
+## Liên quan
+
+- [Chăm sóc Zalo — hộp thư](./cham-soc-zalo.mdx): khách trả lời tin hàng loạt sẽ về hộp thư như mọi hội thoại khác.
+- [CRM](./crm.mdx)

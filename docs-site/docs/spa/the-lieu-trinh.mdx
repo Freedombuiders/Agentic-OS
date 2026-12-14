@@ -1,0 +1,117 @@
+---
+title: Thẻ & liệu trình
+description: Phát hành thẻ khi bán gói, trừ buổi, đọc số buổi còn lại, huỷ buổi trừ nhầm, gia hạn và thu hồi thẻ.
+sidebar_position: 7
+---
+
+Khi khách mua một gói liệu trình, spa đã thu tiền trước cho nhiều buổi chưa làm. Màn **Thẻ & liệu trình**
+(menu **Lenxy SMP › Thẻ & liệu trình**) theo dõi phần nợ đó: thẻ nào còn bao nhiêu buổi, còn nợ khách bao nhiêu tiền dịch vụ
+và đã treo bao lâu. Kỹ thuật viên (KTV) và tư vấn viên dùng màn này để **trừ buổi** mỗi lần khách tới làm.
+
+## Thẻ sinh ra từ đâu
+
+Không có nút “tạo thẻ” riêng. Thẻ được **phát hành tự động** khi một đơn hàng bán gói liệu trình:
+
+1. Ở [Bán hàng (POS)](./ban-hang-pos.mdx), chọn khách rồi thêm gói ở nhóm **Thẻ liệu trình**.
+2. Chốt đơn. Ngay khi đơn chuyển sang chờ thanh toán, hệ thống tạo thẻ mã `THE-LT-…` cho khách.
+3. Mỗi dịch vụ trong gói thành một dòng của thẻ với số buổi riêng. Gói combo 3 dịch vụ × 5 buổi cho ra một thẻ có
+   3 dòng, mỗi dòng 5 buổi.
+4. Hạn dùng tính từ ngày phát hành theo thời hạn của gói; gói không có thời hạn thì thẻ **Không giới hạn**.
+
+Gói **Unlimited** không có trần số buổi: trừ bao nhiêu lần cũng được.
+
+## Danh sách thẻ
+
+<Shot id="spa-the-list" />
+
+Bảng mặc định chỉ hiện thẻ **còn buổi**, xếp **theo rủi ro**: thẻ nợ khách nhiều tiền và treo lâu nằm trên cùng. Cột đầu
+không phải mã thẻ mà là số tiền dịch vụ còn nợ khách, vì đây là câu hỏi chính của màn.
+
+- **Tiền đã thu, chưa trả dịch vụ** = tổng của giá trị thẻ × (số buổi còn / tổng buổi) trên các thẻ đang dùng. Tiền bán
+  thẻ đã ghi doanh thu lúc bán, nên con số này là phần spa còn “nợ” khách bằng dịch vụ.
+- Thẻ không giới hạn buổi không chia được tiền theo buổi, nên ghi **Không quy đổi được** và được đếm riêng ở ô thứ ba,
+  không cộng vào ô đầu.
+- Cột **Hạn dùng** và **Trạng thái** tự ẩn khi mọi dòng cùng một giá trị.
+- Ô tìm kiếm nhận mã thẻ, tên khách hoặc số điện thoại. Muốn xem thẻ đã dùng hết, bấm **Hết buổi** hoặc **Tất cả**.
+
+**Màu cam** trên màn này luôn là tiền đang treo: khách đã trả mà spa chưa làm dịch vụ. Không phải lỗi, nhưng thẻ treo lâu
+(nhiều tháng không có buổi nào) là khách nên được gọi mời quay lại.
+
+### Trạng thái thẻ
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Đang dùng** | Còn buổi, còn hạn. Trừ buổi được. |
+| **Đã dùng hết** | Mọi dịch vụ trong thẻ đã dùng đủ số buổi. Huỷ một buổi đã trừ thì thẻ quay lại Đang dùng. |
+| **Hết hạn** | Quá hạn dùng. Gia hạn để dùng tiếp. |
+| **Đã thu hồi** | Đã thu hồi, không trừ buổi được nữa. |
+
+## Chi tiết thẻ
+
+Bấm mã thẻ để mở chi tiết.
+
+<Shot id="spa-the-detail" />
+
+- **Dịch vụ còn nợ khách** cho biết tiền còn treo và số buổi đã dùng / tổng buổi của cả thẻ.
+- **Nhịp buổi** cho biết khách dùng thẻ nhanh chậm thế nào: từ lúc mua đến buổi đầu, giãn cách trung bình, đã dùng bao lâu,
+  nhịp gói quy định và dự kiến còn phải dùng bao lâu nữa. Giãn cách dài hơn hẳn nhịp gói là dấu hiệu khách đang bỏ dở.
+- **Dịch vụ trong thẻ**: mỗi dịch vụ giữ số buổi riêng. Muốn biết khách còn mấy buổi của dịch vụ nào, đọc ở đây.
+
+### Lịch sử từng buổi
+
+<Shot id="spa-the-history" />
+
+Mỗi buổi đã trừ là một dòng: số thứ tự buổi, dịch vụ, ngày làm, cách buổi trước bao nhiêu ngày, KTV thực hiện và đơn đối
+ứng. Mỗi buổi đều có một **đơn 0đ** để buổi đó hiện trong lịch sử đơn hàng và tính hoa hồng cho KTV. Buổi đã huỷ vẫn nằm
+trong danh sách, mờ đi, kèm chữ đỏ **Đã huỷ** và lý do.
+
+## Trừ buổi
+
+Làm mỗi lần khách tới làm dịch vụ theo thẻ.
+
+1. Mở thẻ của khách (tìm theo tên hoặc số điện thoại ở danh sách thẻ).
+2. Bấm **Trừ buổi** (nút vàng góc trên). Nút bị tắt nếu thẻ không ở trạng thái Đang dùng.
+3. Chọn **Dịch vụ**. Danh sách chỉ có dịch vụ còn buổi, kèm số buổi còn / tổng (`8/12`), hoặc `∞` nếu không giới hạn.
+4. Chọn **KTV thực hiện**. Ô này bắt buộc: không có buổi nào được trừ mà không rõ ai làm.
+5. Ghi chú nếu cần, rồi bấm **Trừ buổi** trong hộp thoại.
+
+<Shot id="spa-the-use" />
+
+Một lần trừ buổi tạo cùng lúc ba thứ: đơn 0đ, dòng đơn có KTV, và bản ghi buổi. Nếu dịch vụ có
+[định mức vật tư](./dich-vu.mdx), kho tự trừ vật tư theo định mức. Trừ xong, màn mở luôn **Báo cáo tình
+trạng** của buổi đó để KTV tải ảnh và ghi điểm soi da đầu; đóng lại cũng được, sau này bấm **Ghi báo cáo** ở dòng buổi đó
+để ghi tiếp.
+
+:::warning
+Hệ thống không cho trừ khi thẻ đã hết hạn, đã thu hồi, hoặc dịch vụ đã dùng đủ số buổi. Gặp trường hợp này, kiểm lại thẻ
+với khách trước, đừng tạo đơn khác để “trừ bù”.
+:::
+
+## Huỷ buổi trừ nhầm
+
+Trừ nhầm dịch vụ hoặc nhầm thẻ thì huỷ buổi, không xoá:
+
+1. Ở **Lịch sử từng buổi**, bấm **Huỷ buổi** trên dòng cần huỷ.
+2. Ghi **Lý do huỷ** (bắt buộc) rồi xác nhận.
+
+Bản ghi vẫn được giữ và đánh dấu đã huỷ, buổi được trả lại cho khách, đơn 0đ đối ứng bị huỷ theo. Huỷ buổi đụng tới quyền
+lợi của khách nên cần quyền riêng `card.session.void`, mặc định chỉ Admin có.
+
+## Gia hạn và thu hồi thẻ
+
+- **Gia hạn**: đặt hạn dùng mới, hoặc bấm **Bỏ hạn dùng** để thẻ không giới hạn thời gian. Thẻ hết hạn được gia hạn thì
+  dùng tiếp được.
+- **Thu hồi thẻ**: ghi lý do rồi xác nhận. Buổi đã dùng giữ nguyên, buổi còn lại không dùng được nữa và khách có thể cần được
+  hoàn tiền. **Không hoàn tác được.**
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem danh sách, chi tiết thẻ | `card.list`, `card.view` | Admin, Quản lý, Tư vấn, KTV, Kế toán |
+| Phát hành thẻ (qua bán gói) | `card.issue` | Admin, Quản lý, Tư vấn |
+| Trừ buổi | `card.session.use` | Admin, Quản lý, Tư vấn, KTV |
+| Huỷ buổi đã trừ | `card.session.void` | Chỉ Admin (quyền nhạy cảm) |
+| Gia hạn, thu hồi thẻ | `card.extend`, `card.revoke` | Chỉ Admin (quyền nhạy cảm) |
+
+Xem thêm [Phân quyền](./phan-quyen.mdx).

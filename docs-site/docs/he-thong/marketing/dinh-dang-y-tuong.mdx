@@ -1,0 +1,89 @@
+---
+title: Định dạng và ý tưởng
+description: Gom video vượt trội thành format, đọc bảng Gold · Silver · Bronze, xác nhận format, rồi chọn ý tưởng và giao cho GenBot sản xuất.
+sidebar_position: 4
+---
+
+Hai tab giữa của Xưởng nội dung biến nghiên cứu thành việc cụ thể. **Định dạng** trả lời “kiểu video nào đang ăn”. **Ý tưởng**
+trả lời “tuần này mình làm bài gì”.
+
+## Định dạng
+
+<Shot id="ht-mk-format" />
+
+**Định dạng** (format) là một khuôn video lặp lại và hiệu quả trên nhiều người làm, ví dụ “So sánh A với B” hay “3 lỗi người
+mới hay mắc”. Bài làm theo format đã chứng minh thì dễ thắng hơn bài tự nghĩ từ đầu.
+
+### Có format bằng cách nào
+
+- **Để bot tìm**: bấm **Bot tìm format từ Dream 100**, chọn **Hệ số tối thiểu** (mặc định ×3) và **Số video tối đa**, rồi
+  **Giao cho bot**. Bot Chiến lược đọc các video vượt nền, gom thành format ở trạng thái **Đang theo dõi** và điền sẵn bảng
+  Gold · Silver · Bronze. Dải trạng thái ở đầu màn cho biết bot đang làm (**Bot đang làm**, **Xong**…).
+- **Từ một video**: ở Dream 100, bấm **→ Định dạng** trên thẻ video để thêm nó vào bảng của một format có sẵn.
+- **Tự tạo**: bấm **Định dạng mới**, nhập tên, loại nội dung (**Video ngắn**, **YouTube dài**, **Bài viết**), kỹ năng viết,
+  creator nguồn và các **nhịp** (hook ở giây 0, bằng chứng ở giây 5…).
+
+### Đọc một format
+
+Bấm một format ở cột trái để xem chi tiết bên phải:
+
+- **Bảng Gold · Silver · Bronze**: các video mẫu xếp hạng theo lượt xem so với mức nền của chính bảng. Gold là từ 5 lần mức nền
+  trở lên, Bronze là dưới trung vị. Mỗi dòng chấm 5 yếu tố **đẩy lên** (thông minh, phi lý hoặc bất ngờ, đổi góc nhìn, kết nối người xem, tạo căng
+  thẳng) và 4 yếu tố **kéo xuống** (thương hiệu quá đà, làm quá kỹ, ảnh/video stock, thẩm mỹ rập khuôn): ● có, ◐ một phần, ○ không.
+  Bấm **Tính lại GSB** sau khi thêm dòng.
+- **Bài của mình**: khi bài của bạn làm theo format này đã đăng đủ 7 ngày, nó tự thêm một dòng vào bảng, nên bạn thấy format
+  có hợp với kênh mình không.
+- **Giả thuyết** (H1, H2…): điều cần kiểm, ví dụ “hook có con số cụ thể hơn hook câu hỏi”. Trạng thái **Giả thuyết → Đang thử →
+  Đã kiểm chứng** hoặc **Bị bác bỏ**. Bấm **Gửi sang sổ bài học** khi đã chắc; bot đọc sổ này mỗi lần viết.
+
+### Xác nhận format
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Đang theo dõi** | Bot mới tìm ra, chưa đủ chắc. Ý tưởng theo format này vẫn được đề xuất nhưng **không được tự đăng** |
+| **Đã xác nhận** | Bạn đã duyệt. Bot Chiến lược ưu tiên format này khi đề xuất ý tưởng |
+| **Trend** | Xu hướng ngắn hạn, làm nhanh rồi thôi |
+
+Bấm **Xác nhận format** ở một format đang theo dõi. Theo luật Kane, nên xác nhận khi format đã lặp từ 5 lần trở lên mà vẫn ăn;
+dưới 5 lần, AIOS hỏi lại trước khi xác nhận. Format đã xác nhận có nút **Tạo 20 ý tưởng** để bot Chiến lược nghĩ ngay 20 ý tưởng
+theo format đó.
+
+## Ý tưởng
+
+<Shot id="ht-mk-ideas" />
+
+Mỗi sáng (mặc định 06:20) bot Chiến lược đề xuất một loạt ý tưởng (mặc định 12) vào ngăn **Mới**. Giờ và số lượng đổi ở
+[cài đặt Kho nội dung](./tong-quan.mdx). Cần thêm ngay thì bấm **Đề xuất thêm**; tự nghĩ được thì bấm **Thêm ý tưởng**.
+
+Mỗi ý tưởng có tiêu đề, tóm tắt, **câu chốt**, format, loại nội dung, **EOV** (cảm xúc người xem mang về: Aha, Tò mò, Được đồng cảm, Cảm hứng…),
+**góc generalist** (tiền, thời gian, địa vị, nỗi sợ, tò mò: góc để người ngoài ngành cũng muốn xem), giả thuyết cần kiểm và
+**hạng 1–5** (1 là mạnh nhất). Ý tưởng sinh từ video Dream 100 ghi rõ video gốc.
+
+| Ngăn | Nghĩa |
+|---|---|
+| **Mới** | Ý tưởng vừa vào, chưa xem |
+| **Đã chọn** | Bạn đã bấm **Chọn lọc**: đáng làm, chờ giao |
+| **Đã giao** | Đã thành việc ở cột Sản xuất |
+| **Đã bỏ** | Không làm |
+
+:::info
+Ý tưởng có nhãn **Định dạng chưa xác nhận** vẫn giao được, nhưng sẽ không tự đăng. Nếu ý tưởng có cảnh báo “Video gốc này brand
+khác cũng đang dùng”, hãy giữ góc khác và đăng lệch ngày.
+:::
+
+### Giao ý tưởng cho GenBot
+
+1. Tích ô các ý tưởng muốn làm ở danh sách bên trái.
+2. Ở khung **Giao cho GenBot** bên phải, chọn **Các bước**: **Viết kịch bản**, **Kiểm duyệt (bot khác chấm điểm)**,
+   **Làm video**. Bài viết chữ thì tắt Làm video.
+3. Chọn **Thương hiệu** rồi tích **Kênh** sẽ đăng. Mỗi kênh thành một bản riêng (hook và caption riêng) trong cùng một việc.
+4. **Cách làm video**: để **Theo mặc định của kênh**, hoặc chọn Video Studio tự dựng, tự quay, Google Flow, Talking Head Editor
+   (bạn tải footage lên), Viral Shorts, hoặc không làm video.
+5. **Khi làm xong**: **Chờ tôi duyệt** (nên dùng) hoặc **Tự đăng không cần duyệt**.
+6. Bấm **Giao … việc cho GenBot**. Ý tưởng chuyển sang **Đã giao**, việc hiện ở cột **GenBot đang làm** của
+   [Sản xuất](./san-xuat-lich-dang.mdx).
+
+:::warning
+Kênh phải thuộc thương hiệu đã chọn. Thương hiệu chưa có kênh thì khung ghi “Thương hiệu này chưa có kênh.”: gán kênh ở
+[Thương hiệu và kênh](./thuong-hieu-kenh.mdx) trước.
+:::

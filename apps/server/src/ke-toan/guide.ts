@@ -25,7 +25,7 @@ export const KT_RULES = [
   'Mọi cảnh báo rủi ro do code tính (ke_toan_rui_ro). Bạn chỉ giải thích nguyên nhân và đề xuất việc làm, không tự tạo cảnh báo.',
 ];
 
-export function ktGuide(ctx: ServerContext, role?: KtRole) {
+export async function ktGuide(ctx: ServerContext, role?: KtRole) {
   if (role && !KT_ROLES.includes(role)) throw new KtError(`Vai không hợp lệ. Chọn một trong: ${KT_ROLES.join(', ')}.`);
   const roles = (role ? [role] : [...KT_ROLES]).map((r) => ({
     role: r,
@@ -38,6 +38,6 @@ export function ktGuide(ctx: ServerContext, role?: KtRole) {
     roles,
     rules: KT_RULES,
     tools: ['ke_toan_tong_quan', 'ke_toan_dong_tien', 'ke_toan_cong_no', 'ke_toan_so_thu_chi', 'ke_toan_rui_ro', 'ke_toan_nhac_no_nhap'],
-    sources: overview(ctx.db).sources,
+    sources: (await overview(ctx.db)).sources,
   };
 }

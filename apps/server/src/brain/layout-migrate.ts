@@ -4,7 +4,7 @@
 // Không xoá gì ngoài bản cũ đã chép xong; thư mục rỗng còn lại sau khi dời được dọn.
 import fs from 'node:fs';
 import path from 'node:path';
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import { BRAIN_AREAS, BRAIN_PATHS } from '@aios/shared';
 
 const A = BRAIN_AREAS;
@@ -148,11 +148,11 @@ export function rewriteLinks(root: string, folderId: string, prefixes: Array<[st
   return changed;
 }
 
-const hasTable = (db: Database.Database, t: string) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
-const hasCol = (db: Database.Database, t: string, c: string) => (db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).some((r) => r.name === c);
+const hasTable = async (db: AiosDb, t: string) => !!(await db.prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?').get(t));
+const hasCol = async (db: AiosDb, t: string, c: string) => !!(await db.prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?').get(t, c));
 
 /** Sửa các cột lưu đường dẫn tương đối trong kho `folderId`. Chỉ mục tìm kiếm (brain_docs/links) bị xoá để server lập lại. */
-export function applyDb(db: Database.Database, folderId: string, prefixes: Array<[string, string]>): Record<string, number> {
+export async function applyDb(db: AiosDb, folderId: string, prefixes: Array<[string, string]>): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   const cols: Array<[string, string]> = [
     ['brain_usage', 'path'], ['brain_misses', 'path'], ['memory_events', 'path'],
@@ -161,34 +161,34 @@ export function applyDb(db: Database.Database, folderId: string, prefixes: Array
   ];
   // Cụ thể trước (marketing/ho-so.md trước marketing/…): sắp theo độ dài giảm dần.
   const pairs = [...prefixes].sort((a, b) => b[0].length - a[0].length);
-  db.transaction(() => {
-    for (const [t, c] of cols) {
-      if (!hasTable(db, t) || !hasCol(db, t, c)) continue;
-      const scoped = hasCol(db, t, 'folder_id');
-      let n = 0;
-      for (const [from, to] of pairs) {
-        const where = `(${c} = @from OR substr(${c}, 1, length(@from) + 1) = @from || '/')${scoped ? ' AND folder_id = @folder' : ''}`;
-        const sql = `UPDATE OR IGNORE ${t} SET ${c} = @to || substr(${c}, length(@from) + 1) WHERE ${where}`;
-        n += db.prepare(sql).run({ from, to, folder: folderId }).changes;
-      }
-      if (n) out[`${t}.${c}`] = n;
-    }
-    // Tham chiếu brain://<folder>/<path> trong JSON của Kho nội dung và Studio.
-    for (const [t, cs] of [['mkt_content', ['assets_json', 'source_json']], ['studio_jobs', ['source_json']]] as const) {
-      if (!hasTable(db, t)) continue;
-      for (const c of cs) {
-        if (!hasCol(db, t, c)) continue;
-        let n = 0;
-        for (const [from, to] of pairs) {
-          n += db.prepare(`UPDATE ${t} SET ${c} = replace(${c}, @a, @b) WHERE instr(${c}, @a) > 0`)
-            .run({ a: `brain://${folderId}/${from}`, b: `brain://${folderId}/${to}` }).changes;
+  await db.transaction(async () => {
+        for (const [t, c] of cols) {
+          if (!await hasTable(db, t) || !await hasCol(db, t, c)) continue;
+          const scoped = await hasCol(db, t, 'folder_id');
+          let n = 0;
+          for (const [from, to] of pairs) {
+            const where = `(${c} = @from OR substr(${c}, 1, length(@from) + 1) = @from || '/')${scoped ? ' AND folder_id = @folder' : ''}`;
+            const sql = `UPDATE OR IGNORE ${t} SET ${c} = @to || substr(${c}, length(@from) + 1) WHERE ${where}`;
+            n += (await db.prepare(sql).run({ from, to, folder: folderId })).changes;
+          }
+          if (n) out[`${t}.${c}`] = n;
         }
-        if (n) out[`${t}.${c}`] = n;
-      }
-    }
-    for (const t of ['brain_docs', 'brain_links']) {
-      if (hasTable(db, t)) out[`${t} (xoá để lập lại)`] = db.prepare(`DELETE FROM ${t} WHERE folder_id = ?`).run(folderId).changes;
-    }
-  })();
+        // Tham chiếu brain://<folder>/<path> trong JSON của Kho nội dung và Studio.
+        for (const [t, cs] of [['mkt_content', ['assets_json', 'source_json']], ['studio_jobs', ['source_json']]] as const) {
+          if (!await hasTable(db, t)) continue;
+          for (const c of cs) {
+            if (!await hasCol(db, t, c)) continue;
+            let n = 0;
+            for (const [from, to] of pairs) {
+              n += (await db.prepare(`UPDATE ${t} SET ${c} = replace(${c}, @a, @b) WHERE instr(${c}, @a) > 0`)
+                          .run({ a: `brain://${folderId}/${from}`, b: `brain://${folderId}/${to}` })).changes;
+            }
+            if (n) out[`${t}.${c}`] = n;
+          }
+        }
+        for (const t of ['brain_docs', 'brain_links']) {
+          if (await hasTable(db, t)) out[`${t} (xoá để lập lại)`] = (await db.prepare(`DELETE FROM ${t} WHERE folder_id = ?`).run(folderId)).changes;
+        }
+      })();
   return out;
 }

@@ -6,6 +6,7 @@ import type { ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { MILESTONE_HOURS } from '../../learn/format.js';
 import { downloadThumb, thumbName, thumbsDir } from '../insights/sync.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const DAY = 86_400_000;
 const WINDOW_DAYS = 180;
@@ -30,10 +31,10 @@ export interface IgSummary { accounts: number; media: number; metrics: number; t
 let running = false;
 export const isRunning = () => running;
 
-const getSet = (ctx: ServerContext, k: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+const getSet = (ctx: ServerContext, k: string) => settingsOf(ctx.db).get(k) ?? null;
 const putSet = (ctx: ServerContext, k: string, v: string | null) => {
-  if (v === null) ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-  else ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+  if (v === null) void settingsOf(ctx.db).set(k, null);
+  else void settingsOf(ctx.db).set(k, v);
 };
 
 /** Chỉ tải ảnh từ CDN của Instagram/Facebook qua https. */
@@ -127,19 +128,19 @@ async function syncAccount(ctx: ServerContext, exec: Exec, accountId: string, ig
     try { if (await downloadThumb(String(u.profile_picture_url), path.join(thumbsDir(ctx), file), f, allowedIgHost)) avatar = THUMB_URL(file); } catch { /* bỏ qua */ }
     if (!avatar && fs.existsSync(path.join(thumbsDir(ctx), file))) avatar = THUMB_URL(file);
   }
-  db.prepare(
-    `INSERT INTO mkt_channels (id, platform, name, avatar_url, external_id, url, enabled, status, last_synced_at)
+  await db.prepare(
+        `INSERT INTO mkt_channels (id, platform, name, avatar_url, external_id, url, enabled, status, last_synced_at)
      VALUES (?, 'instagram', ?, ?, ?, ?, 1, 'active', ?)
      ON CONFLICT(id) DO UPDATE SET name=excluded.name, avatar_url=COALESCE(excluded.avatar_url, mkt_channels.avatar_url), url=excluded.url, status='active', status_note=NULL, last_synced_at=excluded.last_synced_at`,
-  ).run(cid, name, avatar, igId, username ? `https://www.instagram.com/${username}/` : null, nowIso);
-  db.prepare(
-    `INSERT INTO mkt_ig_accounts (ig_user_id, connected_account_id, username, checked_at) VALUES (?,?,?,?)
+      ).run(cid, name, avatar, igId, username ? `https://www.instagram.com/${username}/` : null, nowIso);
+  await db.prepare(
+        `INSERT INTO mkt_ig_accounts (ig_user_id, connected_account_id, username, checked_at) VALUES (?,?,?,?)
      ON CONFLICT(ig_user_id) DO UPDATE SET connected_account_id=excluded.connected_account_id, username=excluded.username, checked_at=excluded.checked_at`,
-  ).run(igId, accountId, username, nowIso);
-  db.prepare(
-    `INSERT INTO mkt_channel_daily (channel_id, day, followers) VALUES (?,?,?)
+      ).run(igId, accountId, username, nowIso);
+  await db.prepare(
+        `INSERT INTO mkt_channel_daily (channel_id, day, followers) VALUES (?,?,?)
      ON CONFLICT(channel_id, day) DO UPDATE SET followers=excluded.followers`,
-  ).run(cid, today, num(u.followers_count));
+      ).run(cid, today, num(u.followers_count));
 
   await syncMedia(ctx, exec, cid, name, now, f, sum);
   await syncDaily(ctx, exec, cid, now, sum);
@@ -193,23 +194,23 @@ async function syncMedia(ctx: ServerContext, exec: Exec, cid: string, chName: st
     if (!thumbFile && src) {
       try { if (await downloadThumb(String(src), dest, f, allowedIgHost)) { thumbFile = file; sum.thumbs++; } } catch { /* ảnh lỗi thì bỏ qua */ }
     }
-    db.transaction(() => {
-      upPost.run({
-        id: pid, cid, cn: chName, type, text: caption, title: caption.split('\n').find((l) => l.trim())?.trim().slice(0, 120) || null,
-        link: m.permalink ?? null, at: publishedAt, mid, thumb: thumbFile ? THUMB_URL(thumbFile) : null,
-      });
-      upMedia.run(pid, mid, type === 'reel' ? 1 : 0, thumbFile, src ?? null, nowIso);
-    })();
+    await db.transaction(async () => {
+            await upPost.run({
+                      id: pid, cid, cn: chName, type, text: caption, title: caption.split('\n').find((l) => l.trim())?.trim().slice(0, 120) || null,
+                      link: m.permalink ?? null, at: publishedAt, mid, thumb: thumbFile ? THUMB_URL(thumbFile) : null,
+                    });
+            await upMedia.run(pid, mid, type === 'reel' ? 1 : 0, thumbFile, src ?? null, nowIso);
+          })();
     sum.media++;
 
     const age = Math.max(0, (now().getTime() - Date.parse(publishedAt)) / 3_600_000);
-    const have = snaps.all(pid) as { milestone: string | null }[];
+    const have = (await snaps.all(pid)) as { milestone: string | null }[];
     const cur = Object.entries(MILESTONE_HOURS).filter(([, h]) => h <= age).map(([k]) => k).pop() ?? null;
     const due = cur === null ? have.length === 0 : !have.some((s) => s.milestone === cur);
     if (!due) continue;
     const ins = await mediaInsights(exec, mid, type === 'reel', unsupported);
-    insSnap.run(pid, nowIso, age, cur, ins.views ?? null, ins.reach ?? null, num(m.like_count), num(m.comments_count), ins.shares ?? null,
-      JSON.stringify({ saved: ins.saved ?? null, totalInteractions: ins.total_interactions ?? null, avgWatchMs: ins.ig_reels_avg_watch_time ?? null }));
+    await insSnap.run(pid, nowIso, age, cur, ins.views ?? null, ins.reach ?? null, num(m.like_count), num(m.comments_count), ins.shares ?? null,
+            JSON.stringify({ saved: ins.saved ?? null, totalInteractions: ins.total_interactions ?? null, avgWatchMs: ins.ig_reels_avg_watch_time ?? null }));
     sum.metrics++;
   }
 }
@@ -244,23 +245,23 @@ async function syncDaily(ctx: ServerContext, exec: Exec, cid: string, now: () =>
     const vals = arr(rows?.values).map((v: any) => ({ t: Date.parse(v?.end_time ?? ''), v: num(v?.value) })).filter((v) => Number.isFinite(v.t) && v.v !== null);
     const up = ctx.db.prepare(`INSERT INTO mkt_channel_daily (channel_id, day) VALUES (?,?) ON CONFLICT(channel_id, day) DO NOTHING`);
     const set = ctx.db.prepare(`UPDATE mkt_channel_daily SET ${col[metric]} = ? WHERE channel_id = ? AND day = ?`);
-    ctx.db.transaction(() => {
-      for (const x of vals) {
-        const day = iso(new Date(x.t - DAY));
-        up.run(cid, day); set.run(x.v, cid, day); days.add(day);
-      }
-    })();
+    await ctx.db.transaction(async () => {
+            for (const x of vals) {
+              const day = iso(new Date(x.t - DAY));
+              await up.run(cid, day); await set.run(x.v, cid, day); days.add(day);
+            }
+          })();
   }
   sum.dailyDays += days.size;
 }
 
-export function instagramStatus(ctx: ServerContext): IgStatus {
-  const rows = ctx.db.prepare(
-    `SELECT a.ig_user_id, a.username,
+export async function instagramStatus(ctx: ServerContext): Promise<IgStatus> {
+  const rows = (await ctx.db.prepare(
+      `SELECT a.ig_user_id, a.username,
        (SELECT COUNT(*) FROM mkt_posts p WHERE p.channel_id = 'instagram:' || a.ig_user_id) AS media,
        (SELECT followers FROM mkt_channel_daily d WHERE d.channel_id = 'instagram:' || a.ig_user_id AND followers IS NOT NULL ORDER BY day DESC LIMIT 1) AS followers
      FROM mkt_ig_accounts a ORDER BY a.username`,
-  ).all() as { ig_user_id: string; username: string | null; media: number; followers: number | null }[];
+    ).all()) as { ig_user_id: string; username: string | null; media: number; followers: number | null }[];
   return {
     running, lastRunAt: getSet(ctx, K.run), lastOkAt: getSet(ctx, K.ok), lastError: getSet(ctx, K.err),
     accounts: rows.map((r) => ({ igUserId: r.ig_user_id, username: r.username, media: r.media, followers: r.followers })),

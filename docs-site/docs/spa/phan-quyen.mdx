@@ -1,0 +1,96 @@
+---
+title: Phân quyền
+description: Nhóm quyền mặc định, chọn mức quyền cho từng mảng, ma trận quyền nhạy cảm và cách lưu thay đổi an toàn.
+sidebar_position: 14
+---
+
+Màn **Nhóm quyền** quyết định mỗi chức vụ được làm gì. Màn này chưa có trong menu; mở bằng địa chỉ `/spa/roles` (ví dụ
+`http://localhost:5273/spa/roles`). Người dùng chính là chủ spa (Admin).
+
+Hệ thống cũ có khoảng 412 ô tích không ai duyệt nổi. Ở đây vẫn đủ từng ấy độ chi tiết, nhưng gom thành ba lớp: **mức** cho các
+mảng lớn, **ma trận quyền nhạy cảm**, và **các mảng còn lại** thu gọn.
+
+## Nhóm quyền mặc định
+
+| Nhóm | Loại | Dùng cho |
+|---|---|---|
+| Admin | Nhóm quản trị | Chủ phòng khám, toàn quyền |
+| Quản lý | Nhóm quản trị | Quản lý cơ sở, trừ cấu hình hệ thống |
+| Tư vấn viên | Nhóm nhân viên | Lễ tân, tư vấn gói, lên đơn |
+| KTV | Nhóm nhân viên | Kỹ thuật viên |
+| Marketing | Nhóm nhân viên | Chiến dịch, nguồn khách |
+| Kế toán | Nhóm nhân viên | Thu chi, công nợ, hoa hồng |
+| KH tiềm năng, Khách trở lại, Khách VIP | Hạng khách | Chỉ để phân loại khách, không có quyền truy cập |
+
+Chức vụ gán cho nhân viên ở [Đội ngũ](./doi-ngu.mdx) chính là các nhóm này. Người giữ nhiều chức vụ có tổng quyền của các nhóm.
+
+## Chọn nhóm và mức quyền
+
+<Shot id="spa-pq-muc" />
+
+1. Ở hàng **Nhóm đang sửa**, bấm một nhóm. Số cạnh tên nhóm là số quyền đang bật; dòng dưới tóm tắt "Đang bật *x*/*y* quyền ·
+   *n* người thuộc nhóm".
+2. Phần **1. Chọn mức cho từng mảng** gồm các mảng lớn (Khách hàng, Bán hàng, Thẻ liệu trình, Báo cáo). Mỗi mảng có vài mức
+   từ thấp đến cao, ví dụ **Chỉ xem → Lễ tân → Tư vấn → Toàn quyền**. Mức sau gồm trọn mức trước.
+3. Mỗi thẻ mức ghi số quyền cộng dồn (ví dụ `5/10`), mô tả ngắn và dòng **Mở:** liệt kê đúng các quyền mức đó thêm vào.
+4. Bấm một thẻ để chọn mức đó. Mức đang chọn có **viền vàng kim và chấm đặc ●**; các mức khác chấm rỗng ○.
+5. Nếu bộ quyền không khớp mức nào, dòng cam **⚠ Tuỳ chỉnh** hiện dưới mảng. Chọn một mức để gọn lại, hoặc giữ nguyên nếu đó là
+   ý muốn.
+
+Phần **3. Các mảng còn lại** (danh mục, kho, nhân viên, thu chi, xuất dữ liệu, hệ thống…) mặc định thu gọn thành dải chip. Bấm một
+chip để mở từng ô tích, hoặc dùng **Bật hết / Tắt hết** cho cả mảng.
+
+Hạng khách (KH tiềm năng, Khách trở lại, Khách VIP) không có gì để bật; chọn vào chỉ thấy thông báo giải thích.
+
+## Ma trận quyền nhạy cảm
+
+<Shot id="spa-pq-nhay-cam" />
+
+Phần **2. Quyền nhạy cảm × nhóm người dùng** là chỗ đáng soi từng dòng. Đây là các quyền đụng vào tiền hoặc buổi đã ghi: xoá
+khách, huỷ đơn, hoàn tiền, xoá phiếu thu, sửa giờ thu tiền, huỷ buổi đã trừ, sửa số buổi của thẻ, gia hạn / thu hồi thẻ, huỷ
+phiếu kho đã ghi sổ, chốt trả lương, xoá phiếu thu chi, cài đặt đội bot…
+
+- Mỗi dòng là một quyền (tên và khoá quyền), mỗi cột là một nhóm.
+- Ô **✓ Bật** (viền xanh) hoặc **✕ Tắt** (xám). Bấm ô để đổi; ma trận sửa được cho mọi nhóm cùng lúc, không cần chọn nhóm trước.
+- **Mọi lần dùng quyền nhạy cảm đều ghi vào nhật ký**, kể cả khi chỉ đọc.
+
+:::danger Khuyến nghị
+Mặc định mọi quyền nhạy cảm chỉ bật cho Admin. Không ai ngoài chủ giữ nhóm Admin. Giữ **tắt** `order.refund`,
+`order.payment.delete`, `card.session.void` cho mọi nhóm trừ Admin. Bật `audit.view` cho Quản lý và Kế toán để có người soát chéo.
+:::
+
+## Lưu thay đổi an toàn
+
+<Shot id="spa-pq-luu" />
+
+Mọi thao tác ở trên chỉ sửa **bản nháp**; chưa có gì thay đổi cho tới khi bạn áp dụng.
+
+1. Sau khi sửa, nhóm có thay đổi hiện chữ cam **• đã sửa** trên chip, và thanh dưới đáy ghi "Đã đổi *n* nhóm".
+2. Muốn huỷ hết, bấm **Bỏ thay đổi**.
+3. Bấm **Lưu**. Hộp **Áp dụng thay đổi quyền?** liệt kê từng nhóm: thêm bao nhiêu quyền, bớt bao nhiêu, ảnh hưởng mấy người. Đọc
+   kỹ, nhất là số người bị ảnh hưởng.
+4. Bấm **Áp dụng** để lưu, hoặc **Huỷ** để quay lại sửa tiếp.
+
+Người trong các nhóm đó nhận quyền mới ở **lần đăng nhập kế tiếp**. Thay đổi được ghi vào nhật ký kèm danh sách quyền thêm và
+bớt. Không có quyền `role.grant` thì khi áp dụng sẽ báo "Bạn không có quyền role.grant".
+
+:::tip
+Ẩn nút trên giao diện chỉ để gọn mắt; máy chủ luôn kiểm quyền lại ở mỗi thao tác, nên tắt quyền là chặn thật.
+:::
+
+## Quyền hạn chế phạm vi và che dữ liệu
+
+Ngoài quyền làm việc, còn hai loại quyền đặc biệt (nằm trong các mảng còn lại):
+
+- **Giới hạn phạm vi**: `scope.order.today_only`, `scope.report.today_only`, `scope.cash.today_only` (chỉ thấy dữ liệu hôm nay),
+  `scope.report.year.blocked` (chặn báo cáo năm), `scope.branch.own_only` (chỉ chi nhánh mình), `scope.appointment.own_only` (KTV
+  chỉ thấy lịch của mình).
+- **Che trường**: các khoá `hide.*`, ví dụ `hide.customer.phone`, `hide.product.cost`. Người dùng vẫn mở được màn nhưng giá trị bị
+  che.
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem màn Nhóm quyền | `role.view` | Admin, Quản lý |
+| Áp dụng thay đổi quyền | `role.grant` | chỉ Admin |

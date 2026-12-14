@@ -19,6 +19,7 @@ import type { RocketClient } from '../marketing/rocket.js';
 import { getMarketingService } from '../marketing/service.js';
 import { arr } from '../marketing/util.js';
 import { expandHome, mediaOf } from './assets.js';
+import { seqMap } from "../lib/seq.js";
 
 export class PublishError extends Error {
   constructor(message: string, readonly status: 400 | 403 | 404 | 409 | 502 = 400) { super(message); }
@@ -46,8 +47,8 @@ const nowIso = (deps: PublishDeps) => (deps.now?.() ?? new Date()).toISOString()
 
 // ── Brand & kênh ────────────────────────────────────────────────────────────
 
-export function needBrand(ctx: ServerContext, brandId: string): MarketingBrand {
-  const { catalog } = safeCatalog(ctx);
+export async function needBrand(ctx: ServerContext, brandId: string): Promise<MarketingBrand> {
+  const { catalog } = await safeCatalog(ctx);
   const b = catalog.brands.find((x) => x.id === brandId);
   if (!b) {
     const ids = catalog.brands.map((x) => `${x.id} (${x.name})`).join(', ');
@@ -56,8 +57,8 @@ export function needBrand(ctx: ServerContext, brandId: string): MarketingBrand {
   return b;
 }
 
-function channelRow(ctx: ServerContext, id: string): ChannelRow | null {
-  return (ctx.db.prepare('SELECT id, platform, name, url, social_account_id, can_publish, status, enabled FROM mkt_channels WHERE id = ?').get(id) as ChannelRow | undefined) ?? null;
+async function channelRow(ctx: ServerContext, id: string): Promise<ChannelRow | null> {
+  return ((await ctx.db.prepare('SELECT id, platform, name, url, social_account_id, can_publish, status, enabled FROM mkt_channels WHERE id = ?').get(id)) as ChannelRow | undefined) ?? null;
 }
 
 /** Đường đăng của một kênh: kênh có socialAccountId của Rocket → Rocket; Instagram nối Composio → Composio; còn lại chưa đăng được. */
@@ -77,26 +78,26 @@ export function routeOf(ctx: ServerContext, ch: ChannelRow): { route: PublishRou
   return { route: 'none', ready: false, reason: hint };
 }
 
-export function targetOf(ctx: ServerContext, ch: ChannelRow): PublishTarget {
+export async function targetOf(ctx: ServerContext, ch: ChannelRow): Promise<PublishTarget> {
   const r = routeOf(ctx, ch);
-  const { profile } = getProfile(ctx, ch.id);
+  const { profile } = await getProfile(ctx, ch.id);
   return { channelId: ch.id, name: ch.name, platform: ch.platform, url: ch.url, ...r, market: profile.market, language: profile.language };
 }
 
-export function brandTargets(ctx: ServerContext, brandId: string): BrandPublishTargets {
-  const b = needBrand(ctx, brandId);
+export async function brandTargets(ctx: ServerContext, brandId: string): Promise<BrandPublishTargets> {
+  const b = await needBrand(ctx, brandId);
   const targets: PublishTarget[] = [];
   for (const id of b.channelIds) {
-    const ch = channelRow(ctx, id);
-    targets.push(ch ? targetOf(ctx, ch) : { channelId: id, name: id, platform: id.split(':')[0] ?? 'other', url: null, route: 'none', ready: false, reason: 'Kênh không còn trong danh sách kênh đã đồng bộ.' });
+    const ch = await channelRow(ctx, id);
+    targets.push(ch ? await targetOf(ctx, ch) : { channelId: id, name: id, platform: id.split(':')[0] ?? 'other', url: null, route: 'none', ready: false, reason: 'Kênh không còn trong danh sách kênh đã đồng bộ.' });
   }
   return { brandId: b.id, brandName: b.name, targets };
 }
 
 /** Đường đăng của mọi kênh (cho màn Kênh). */
-export function allRoutes(ctx: ServerContext): Record<string, PublishTarget> {
-  const rows = ctx.db.prepare('SELECT id, platform, name, url, social_account_id, can_publish, status, enabled FROM mkt_channels').all() as ChannelRow[];
-  return Object.fromEntries(rows.map((r) => [r.id, targetOf(ctx, r)]));
+export async function allRoutes(ctx: ServerContext): Promise<Record<string, PublishTarget>> {
+  const rows = (await ctx.db.prepare('SELECT id, platform, name, url, social_account_id, can_publish, status, enabled FROM mkt_channels').all()) as ChannelRow[];
+  return Object.fromEntries(await seqMap(rows, async (r) => [r.id, await targetOf(ctx, r)]));
 }
 
 // ── Nhật ký publish_requests ────────────────────────────────────────────────
@@ -107,36 +108,36 @@ interface ReqRow {
   scheduled_at: string | null; text: string; by_who: string; created_at: string; updated_at: string;
 }
 
-function toRequest(ctx: ServerContext, r: ReqRow): PublishRequest {
-  const { catalog } = safeCatalog(ctx);
+async function toRequest(ctx: ServerContext, r: ReqRow): Promise<PublishRequest> {
+  const { catalog } = await safeCatalog(ctx);
   return {
     id: r.id, brandId: r.brand_id, brandName: catalog.brands.find((b) => b.id === r.brand_id)?.name ?? null,
-    channelId: r.channel_id, channelName: channelRow(ctx, r.channel_id)?.name ?? null, platform: r.platform, route: r.route,
+    channelId: r.channel_id, channelName: (await channelRow(ctx, r.channel_id))?.name ?? null, platform: r.platform, route: r.route,
     kaneJobId: r.kane_job_id, contentId: r.content_id, status: r.status, providerPostId: r.provider_post_id, permalink: r.permalink,
     error: r.error, scheduledAt: r.scheduled_at, text: r.text, by: r.by_who, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }
 
-export function listRequests(ctx: ServerContext, o: { brandId?: string; channelId?: string; kaneJobId?: string; limit?: number } = {}): PublishRequest[] {
+export async function listRequests(ctx: ServerContext, o: { brandId?: string; channelId?: string; kaneJobId?: string; limit?: number } = {}): Promise<PublishRequest[]> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (o.brandId) { where.push('brand_id = ?'); args.push(o.brandId); }
   if (o.channelId) { where.push('channel_id = ?'); args.push(o.channelId); }
   if (o.kaneJobId) { where.push('kane_job_id = ?'); args.push(o.kaneJobId); }
-  const rows = ctx.db.prepare(`SELECT * FROM publish_requests ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`).all(...args, Math.min(200, o.limit ?? 50)) as ReqRow[];
-  return rows.map((r) => toRequest(ctx, r));
+  const rows = (await ctx.db.prepare(`SELECT * FROM publish_requests ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`).all(...args, Math.min(200, o.limit ?? 50))) as ReqRow[];
+  return await seqMap(rows, async (r) => await toRequest(ctx, r));
 }
 
-export function getRequest(ctx: ServerContext, id: string): PublishRequest {
-  const r = ctx.db.prepare('SELECT * FROM publish_requests WHERE id = ?').get(id) as ReqRow | undefined;
+export async function getRequest(ctx: ServerContext, id: string): Promise<PublishRequest> {
+  const r = (await ctx.db.prepare('SELECT * FROM publish_requests WHERE id = ?').get(id)) as ReqRow | undefined;
   if (!r) throw new PublishError(`Không có lần đăng ${id}.`, 404);
-  return toRequest(ctx, r);
+  return await toRequest(ctx, r);
 }
 
-function patchRequest(ctx: ServerContext, id: string, p: Partial<Pick<ReqRow, 'status' | 'provider_post_id' | 'permalink' | 'error'>>, deps: PublishDeps): void {
+async function patchRequest(ctx: ServerContext, id: string, p: Partial<Pick<ReqRow, 'status' | 'provider_post_id' | 'permalink' | 'error'>>, deps: PublishDeps): Promise<void> {
   const keys = Object.keys(p) as Array<keyof typeof p>;
   if (!keys.length) return;
-  ctx.db.prepare(`UPDATE publish_requests SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...keys.map((k) => p[k] ?? null), nowIso(deps), id);
+  await ctx.db.prepare(`UPDATE publish_requests SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...keys.map((k) => p[k] ?? null), nowIso(deps), id);
 }
 
 // ── Nội dung, file ──────────────────────────────────────────────────────────
@@ -220,45 +221,45 @@ function rocketProblems(r: any): string[] {
 
 // ── Ghi kết quả về Kane / Kho nội dung ──────────────────────────────────────
 
-function afterPosted(ctx: ServerContext, req: { kane_job_id: string | null; content_id: string | null; channel_id: string; provider_post_id?: string | null }, ch: ChannelRow, permalink: string, externalId: string | null): string | null {
+async function afterPosted(ctx: ServerContext, req: { kane_job_id: string | null; content_id: string | null; channel_id: string; provider_post_id?: string | null }, ch: ChannelRow, permalink: string, externalId: string | null): Promise<string | null> {
   const notes: string[] = [];
   if (req.kane_job_id) {
-    try { setPublication(ctx, req.kane_job_id, ch.id, { status: 'posted', url: permalink, account: ch.name }, true); } catch (e) { notes.push(`Không ghi được vào việc Kane: ${(e as Error).message}`); }
+    try { await setPublication(ctx, req.kane_job_id, ch.id, { status: 'posted', url: permalink, account: ch.name }, true); } catch (e) { notes.push(`Không ghi được vào việc Kane: ${(e as Error).message}`); }
   }
   if (req.content_id) {
-    try { updateContent(ctx, req.content_id, { status: 'published', permalink, channelId: ch.id, publishedAt: new Date().toISOString(), ...(externalId ? { externalPostId: externalId } : {}) }); } catch (e) { notes.push(`Không ghi được Kho nội dung: ${(e as Error).message}`); }
+    try { await updateContent(ctx, req.content_id, { status: 'published', permalink, channelId: ch.id, publishedAt: new Date().toISOString(), ...(externalId ? { externalPostId: externalId } : {}) }); } catch (e) { notes.push(`Không ghi được Kho nội dung: ${(e as Error).message}`); }
   }
   return notes.length ? notes.join(' ') : null;
 }
 
-function afterFailed(ctx: ServerContext, req: { kane_job_id: string | null }, ch: ChannelRow, error: string): void {
+async function afterFailed(ctx: ServerContext, req: { kane_job_id: string | null }, ch: ChannelRow, error: string): Promise<void> {
   if (!req.kane_job_id) return;
-  try { setPublication(ctx, req.kane_job_id, ch.id, { status: 'failed', error }, true); } catch { /* việc không còn kênh này */ }
+  try { await setPublication(ctx, req.kane_job_id, ch.id, { status: 'failed', error }, true); } catch { /* việc không còn kênh này */ }
 }
 
 // ── Đăng ────────────────────────────────────────────────────────────────────
 
 export async function brandPublish(ctx: ServerContext, input: BrandPublishInput, by: 'bot' | 'owner', deps: PublishDeps = {}): Promise<BrandPublishResult> {
-  const brand = needBrand(ctx, input.brandId);
+  const brand = await needBrand(ctx, input.brandId);
   const channelIds = [...new Set(input.channelIds)];
   const outside = channelIds.filter((id) => !brand.channelIds.includes(id));
   if (outside.length) {
-    const own = brandTargets(ctx, brand.id).targets.map((t) => `${t.channelId} (${t.name})`).join(', ');
+    const own = (await brandTargets(ctx, brand.id)).targets.map((t) => `${t.channelId} (${t.name})`).join(', ');
     throw new PublishError(`Kênh ${outside.join(', ')} không thuộc brand ${brand.name}. AIOS chỉ đăng lên kênh của đúng brand. Kênh của ${brand.name}: ${own || 'chưa gán kênh nào (chủ gán ở AIOS › Thương hiệu › Kênh)'}.`, 403);
   }
-  const chans = channelIds.map((id) => {
-    const ch = channelRow(ctx, id);
-    if (!ch) throw new PublishError(`Kênh ${id} không còn trong danh sách kênh đã đồng bộ.`, 404);
-    return ch;
-  });
+  const chans = await seqMap(channelIds, async (id) => {
+        const ch = await channelRow(ctx, id);
+        if (!ch) throw new PublishError(`Kênh ${id} không còn trong danh sách kênh đã đồng bộ.`, 404);
+        return ch;
+      });
 
   // Duyệt: có việc Kane thì kiểm phía máy chủ (ownerApproved một mình không đủ).
-  const job = input.kaneJobId ? (() => { try { return getJob(ctx, input.kaneJobId!); } catch { throw new PublishError(`Không có việc Kane ${input.kaneJobId}.`, 404); } })() : null;
+  const job = input.kaneJobId ? await (async () => { try { return await getJob(ctx, input.kaneJobId!); } catch { throw new PublishError(`Không có việc Kane ${input.kaneJobId}.`, 404); } })() : null;
   if (job) {
     if (job.brandId && job.brandId !== brand.id) throw new PublishError(`Việc ${job.id} thuộc brand ${job.brandId}, không phải ${brand.id}. Không đăng chéo brand.`, 403);
     for (const ch of chans) {
       if (job.channelIds.length && !job.channelIds.includes(ch.id)) throw new PublishError(`Kênh ${ch.name} không nằm trong các kênh đích của việc ${job.id}. Chủ thêm kênh vào việc rồi duyệt lại.`, 409);
-      const block = kanePostBlocker(ctx, job.id, ch.platform, ch.id);
+      const block = await kanePostBlocker(ctx, job.id, ch.platform, ch.id);
       if (block) throw new PublishError(block, 409);
     }
   }
@@ -272,7 +273,7 @@ export async function brandPublish(ctx: ServerContext, input: BrandPublishInput,
   };
   const fileRef = input.file ?? job?.assetUrl ?? undefined;
   const results: BrandPublishResult['results'] = [];
-  const plan = chans.map((ch) => ({ ch, ...routeOf(ctx, ch), text: textFor(ch), aspect: getProfile(ctx, ch.id).profile.aspect }));
+  const plan = await seqMap(chans, async (ch) => ({ ch, ...routeOf(ctx, ch), text: textFor(ch), aspect: (await getProfile(ctx, ch.id)).profile.aspect }));
 
   for (const p of plan) {
     if (!p.ready) results.push({ channelId: p.ch.id, name: p.ch.name, route: p.route, ok: false, status: 'failed', requestId: null, permalink: null, error: p.reason, note: null });
@@ -311,45 +312,45 @@ export async function brandPublish(ctx: ServerContext, input: BrandPublishInput,
     const key = `aios:${baseKey}:${p.ch.id}`;
     const like = `${key.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`;
     const sameKey = "(request_key = ? OR request_key LIKE ? ESCAPE '\\')";
-    const existing = ctx.db.prepare(`SELECT * FROM publish_requests WHERE ${sameKey} ORDER BY created_at DESC, rowid DESC LIMIT 1`).get(key, like) as ReqRow | undefined;
+    const existing = (await ctx.db.prepare(`SELECT * FROM publish_requests WHERE ${sameKey} ORDER BY created_at DESC, rowid DESC LIMIT 1`).get(key, like)) as ReqRow | undefined;
     if (existing && existing.status !== 'failed') {
       results.push({ channelId: p.ch.id, name: p.ch.name, route: existing.route, ok: true, status: existing.status, requestId: existing.id, permalink: existing.permalink, error: null, note: 'Bài này đã gửi đăng trước đó, AIOS KHÔNG đăng lại. Xem trạng thái bằng brand_publish_status.' });
       continue;
     }
-    const attempt = existing ? (ctx.db.prepare(`SELECT COUNT(*) n FROM publish_requests WHERE ${sameKey}`).get(key, like) as { n: number }).n : 0;
+    const attempt = existing ? ((await ctx.db.prepare(`SELECT COUNT(*) n FROM publish_requests WHERE ${sameKey}`).get(key, like)) as { n: number }).n : 0;
     const requestKey = attempt ? `${key}:${attempt + 1}` : key;
     const id = `pr_${crypto.randomUUID()}`;
     const at = nowIso(deps);
-    ctx.db.prepare(
-      `INSERT INTO publish_requests (id, brand_id, channel_id, platform, route, kane_job_id, content_id, request_key, status, scheduled_at, text, by_who, created_at, updated_at)
+    await ctx.db.prepare(
+            `INSERT INTO publish_requests (id, brand_id, channel_id, platform, route, kane_job_id, content_id, request_key, status, scheduled_at, text, by_who, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,'sending',?,?,?,?,?)`,
-    ).run(id, brand.id, p.ch.id, p.ch.platform, p.route, input.kaneJobId ?? null, input.contentId ?? null, requestKey, input.scheduledAt ?? null, p.text.slice(0, 10000), by, at, at);
+          ).run(id, brand.id, p.ch.id, p.ch.platform, p.route, input.kaneJobId ?? null, input.contentId ?? null, requestKey, input.scheduledAt ?? null, p.text.slice(0, 10000), by, at, at);
     const req = { kane_job_id: input.kaneJobId ?? null, content_id: input.contentId ?? null, channel_id: p.ch.id };
 
     try {
       if (p.route === 'rocket') {
         const r = await publishRocket(ctx, rocket!, p.ch, { requestKey, text: p.text, fileId: rocketFileId, postType: postTypeFor(p.ch.platform, p.aspect, media, input.postType), title: cleanTitle(input.title || job?.title || p.text.split('\n')[0] || brand.name), scheduledAt: input.scheduledAt }, deps);
-        patchRequest(ctx, id, { status: r.status, provider_post_id: r.postId, permalink: r.permalink, error: r.error }, deps);
+        await patchRequest(ctx, id, { status: r.status, provider_post_id: r.postId, permalink: r.permalink, error: r.error }, deps);
         let note: string | null = null;
-        if (r.status === 'posted' && r.permalink) note = afterPosted(ctx, req, p.ch, r.permalink, r.externalId);
-        if (r.status === 'failed') afterFailed(ctx, req, p.ch, r.error ?? 'Rocket AI báo đăng lỗi.');
+        if (r.status === 'posted' && r.permalink) note = await afterPosted(ctx, req, p.ch, r.permalink, r.externalId);
+        if (r.status === 'failed') await afterFailed(ctx, req, p.ch, r.error ?? 'Rocket AI báo đăng lỗi.');
         results.push({ channelId: p.ch.id, name: p.ch.name, route: 'rocket', ok: r.status !== 'failed', status: r.status, requestId: id, permalink: r.permalink, error: r.error, note: note ?? statusNote(r.status, id) });
       } else {
         const igInput: IgInput = { account: p.ch.id, ...(media?.localPath ? { file: media.localPath } : /^https?:/i.test(fileRef ?? '') ? { url: fileRef } : {}), caption: p.text, contentId: input.contentId, kaneJobId: input.kaneJobId, ...(input.postType === 'photo' ? { kind: 'image' as const } : {}) };
         const ig = deps.instagram ? await deps.instagram(igInput, by) : await startIgPublish(ctx, igInput, by);
         if (!ig.ok) {
-          patchRequest(ctx, id, { status: 'failed', error: ig.error }, deps);
+          await patchRequest(ctx, id, { status: 'failed', error: ig.error }, deps);
           results.push({ channelId: p.ch.id, name: p.ch.name, route: 'composio-instagram', ok: false, status: 'failed', requestId: id, permalink: null, error: ig.error, note: null });
         } else {
           const status: PublishStatus = ig.post.status === 'posted' ? 'posted' : ig.post.status === 'failed' ? 'failed' : 'processing';
-          patchRequest(ctx, id, { status, provider_post_id: ig.post.id, permalink: ig.post.permalink, error: ig.post.error }, deps);
+          await patchRequest(ctx, id, { status, provider_post_id: ig.post.id, permalink: ig.post.permalink, error: ig.post.error }, deps);
           results.push({ channelId: p.ch.id, name: p.ch.name, route: 'composio-instagram', ok: status !== 'failed', status, requestId: id, permalink: ig.post.permalink, error: ig.post.error, note: ig.duplicate ? 'Bài trùng trong 24 giờ, AIOS không đăng lại.' : statusNote(status, id) });
         }
       }
     } catch (e) {
       const msg = (e as Error).message || 'Đăng lỗi.';
-      patchRequest(ctx, id, { status: 'failed', error: msg }, deps);
-      afterFailed(ctx, req, p.ch, msg);
+      await patchRequest(ctx, id, { status: 'failed', error: msg }, deps);
+      await afterFailed(ctx, req, p.ch, msg);
       results.push({ channelId: p.ch.id, name: p.ch.name, route: p.route, ok: false, status: 'failed', requestId: id, permalink: null, error: msg, note: null });
     }
   }
@@ -395,25 +396,25 @@ async function publishRocket(ctx: ServerContext, c: RocketClient, ch: ChannelRow
 
 /** Làm mới trạng thái một lần đăng (hỏi Rocket / Instagram), ghi link vào Kane / Kho nội dung khi vừa lên. */
 export async function refreshRequest(ctx: ServerContext, id: string, deps: PublishDeps = {}): Promise<PublishRequest> {
-  const r = ctx.db.prepare('SELECT * FROM publish_requests WHERE id = ?').get(id) as ReqRow | undefined;
+  const r = (await ctx.db.prepare('SELECT * FROM publish_requests WHERE id = ?').get(id)) as ReqRow | undefined;
   if (!r) throw new PublishError(`Không có lần đăng ${id}.`, 404);
-  if (r.status === 'posted' || r.status === 'failed' || !r.provider_post_id) return toRequest(ctx, r);
-  const ch = channelRow(ctx, r.channel_id);
-  if (!ch) return toRequest(ctx, r);
+  if (r.status === 'posted' || r.status === 'failed' || !r.provider_post_id) return await toRequest(ctx, r);
+  const ch = await channelRow(ctx, r.channel_id);
+  if (!ch) return await toRequest(ctx, r);
   if (r.route === 'rocket') {
     const c = deps.rocket !== undefined ? deps.rocket : getMarketingService(ctx).client();
     if (!c) throw new PublishError('Không mở được kết nối Rocket AI.', 409);
     let t = rocketTarget(await c.callTool<any>('get_post', { postId: r.provider_post_id }), ch.social_account_id ?? '');
     if (t.status === 'posted' && !t.permalink) t = { ...t, status: 'processing' };
-    patchRequest(ctx, id, { status: t.status, permalink: t.permalink, error: t.error }, deps);
-    if (t.status === 'posted' && t.permalink) afterPosted(ctx, r, ch, t.permalink, t.externalId);
-    if (t.status === 'failed') afterFailed(ctx, r, ch, t.error ?? 'Rocket AI báo đăng lỗi.');
+    await patchRequest(ctx, id, { status: t.status, permalink: t.permalink, error: t.error }, deps);
+    if (t.status === 'posted' && t.permalink) await afterPosted(ctx, r, ch, t.permalink, t.externalId);
+    if (t.status === 'failed') await afterFailed(ctx, r, ch, t.error ?? 'Rocket AI báo đăng lỗi.');
   } else {
-    const p = getIgPost(ctx, r.provider_post_id);
+    const p = await getIgPost(ctx, r.provider_post_id);
     if (p) {
       const status: PublishStatus = p.status === 'posted' ? 'posted' : p.status === 'failed' ? 'failed' : 'processing';
-      patchRequest(ctx, id, { status, permalink: p.permalink, error: p.error }, deps);
+      await patchRequest(ctx, id, { status, permalink: p.permalink, error: p.error }, deps);
     }
   }
-  return getRequest(ctx, id);
+  return await getRequest(ctx, id);
 }

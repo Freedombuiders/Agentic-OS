@@ -1,0 +1,101 @@
+---
+title: Bán hàng (POS)
+description: Lập đơn tại quầy cho dịch vụ, sản phẩm, thẻ liệu trình, thẻ trả trước; giảm giá, chia nhiều phương thức thanh toán và ghi nợ.
+sidebar_position: 5
+---
+
+Màn **Bán hàng (POS)** (menu **Lenxy SMP › Bán hàng (POS)**) là nơi thu ngân lập đơn và thu tiền. Màn chia hai cột: trái
+chọn khách và mặt hàng, phải là giỏ hàng, tiền và thanh toán. Mọi con số trên màn tính bằng đúng công thức máy chủ dùng để
+lưu, nên số khách thấy và số ghi vào sổ luôn khớp.
+
+<Shot id="spa-pos-catalog" />
+
+## Bán một đơn từ đầu đến cuối
+
+1. **Chọn khách.** Gõ tên hoặc số điện thoại vào ô tìm rồi bấm vào khách. Khách lẻ chưa có hồ sơ thì gõ tên vào ô **Tên
+   khách lẻ**. Đơn phải có một trong hai thì mới lưu được.
+2. **Chọn mặt hàng.** Mở nhóm **Dịch vụ**, **Sản phẩm**, **Thẻ liệu trình** hoặc **Thẻ trả trước**, dùng ô **Tìm…** nếu danh
+   mục dài, rồi bấm vào mặt hàng để thêm vào giỏ. Bấm lại cùng mặt hàng thì số lượng tăng thêm 1.
+3. **Chỉnh giỏ hàng**: số lượng, giảm giá dòng, KTV thực hiện (xem bên dưới).
+4. **Giảm giá đơn, phụ thu, VAT** nếu có.
+5. **Thanh toán**: chọn phương thức và số tiền, có thể chia nhiều phương thức.
+6. Bấm nút lớn cuối cột phải. Đơn được lưu và màn chuyển sang [chi tiết đơn](./don-hang.mdx), nơi in được hoá đơn.
+
+Khi đã chọn khách có hồ sơ, ô khách hiện thêm ba thông tin để tư vấn: **Thẻ còn buổi**, **Công nợ hiện có** (màu cam nếu
+khách đang nợ) và **Lần gặp gần nhất**. Bấm **Đổi khách** để chọn lại.
+
+:::tip Mở POS với khách chọn sẵn
+Từ hồ sơ khách, nút bán hàng mở POS với khách đó được chọn sẵn. Lịch hẹn khách đã đến thì dùng **Tạo đơn hàng** ở
+[Lịch hẹn](./lich-hen.mdx) thay vì gõ lại dịch vụ.
+:::
+
+## Giỏ hàng và giảm giá
+
+<Shot id="spa-pos-cart" />
+
+Mỗi dòng trong giỏ có:
+
+- **SL**: nút − / + hoặc gõ số.
+- **Giảm dòng**: số tiền (đồng) giảm riêng cho dòng đó.
+- **KTV**: người làm dịch vụ. Nên chọn đúng vì **hoa hồng KTV** tính theo dòng và theo người được chọn ở đây.
+- Biểu tượng thùng rác: bỏ dòng.
+
+Giảm giá cả đơn, phụ thu và VAT nằm ở khối tiền bên dưới giỏ. Bấm **Thêm điều chỉnh** để mở bốn ô **Giảm (đ)**, **Giảm
+(%)**, **Phụ thu (%)**, **VAT (%)**. Thứ tự tính luôn cố định:
+
+1. **Tiền hàng** = tổng các dòng (đã trừ giảm dòng).
+2. **Giảm giá đơn** = số lớn hơn giữa Giảm (đ) và Giảm (%) × Tiền hàng. Điền cả hai thì hệ thống lấy số lớn hơn, không cộng dồn.
+3. **Phụ thu** tính trên số sau giảm giá; **VAT** tính trên (sau giảm giá + phụ thu).
+4. **Tổng cộng** = sau giảm giá + phụ thu + VAT. Tiền làm tròn đến đồng.
+
+:::info Danh mục chưa có mặt hàng?
+Nếu nhóm hàng trống hoặc không tải được, dưới thông báo có ô **Tên mặt hàng**, **Đơn giá** và nút **Thêm dòng bằng tay**
+để vẫn bán được.
+:::
+
+## Bán thẻ liệu trình, thẻ trả trước, trừ buổi
+
+- **Thẻ liệu trình**: chọn gói ở nhóm **Thẻ liệu trình**. Khi đơn được lưu, hệ thống tự phát hành thẻ cho khách với số buổi
+  của gói. Thẻ luôn thuộc về một khách, nên đơn có thẻ liệu trình **phải chọn khách có hồ sơ** (khách lẻ không lưu được).
+  Doanh thu ghi nhận ngay lúc bán thẻ, không rải theo buổi. Xem [Thẻ & liệu trình](./the-lieu-trinh.mdx).
+- **Thẻ trả trước**: chọn mệnh giá ở nhóm **Thẻ trả trước**. Số dư ví của khách xem ở màn Thẻ & liệu trình; khi khách trả
+  bằng ví thì chọn phương thức **TK trả trước**.
+- **Trừ buổi** trên thẻ đã mua làm ở màn Thẻ & liệu trình. Đơn chỉ gồm dòng trừ buổi có tổng 0đ và nút lưu đổi thành **Lưu
+  đơn trừ buổi**.
+
+## Thanh toán: chia nhiều phương thức, thu thiếu thành ghi nợ
+
+<Shot id="spa-pos-pay" />
+
+- Mặc định có một dòng **Tiền mặt**. Bấm **Thêm phương thức** để thêm dòng (ví dụ một phần tiền mặt, một phần chuyển khoản).
+  Có 12 phương thức: Tiền mặt, Chuyển khoản, Thẻ ATM, Visa / Master, MoMo, mPOS, PayOn QR, Payoo, Payoo QR, TK thưởng,
+  TK trả trước, Khác.
+- **Điền nốt phần còn lại** cộng phần còn thiếu vào dòng đó. Dấu × bỏ một dòng.
+- **TK trả trước** bắt buộc chọn thẻ trả trước của khách (danh sách ghi mã thẻ và số dư). Đơn khách lẻ không trả bằng ví được.
+- **Khách đưa**: gõ số tiền mặt khách đưa để biết **Tiền thối lại**. Tiền thối không cộng vào số đã thu.
+
+Nhãn nút lưu cho biết đơn sẽ thế nào:
+
+| Nhãn nút | Khi nào | Trạng thái đơn sau khi lưu |
+|---|---|---|
+| **Thu …** | Đã thu đủ tổng cộng | Đã thanh toán |
+| **Lưu đơn ghi nợ …** | Thu một phần, hoặc chưa thu đồng nào | Ghi nợ (thu một phần) hoặc Chờ thanh toán (chưa thu) |
+| **Lưu đơn trừ buổi** | Giỏ chỉ có dòng trừ buổi | Đã thanh toán, 0đ |
+
+Thu thiếu thì màn hiện dòng cam "Thiếu … — đơn này sẽ ghi nợ". Phần thiếu thành **công nợ** của khách; thu tiếp sau ở
+[chi tiết đơn](./don-hang.mdx#thu-tiếp-phần-còn-nợ).
+
+:::warning Không ghi thu quá hoá đơn
+Nếu tổng các dòng thanh toán lớn hơn tổng cộng, màn báo đỏ "Đang ghi thu nhiều hơn hoá đơn" và **không cho lưu**. Chỉ ghi
+đúng số tiền spa thực giữ lại; tiền thối dùng ô **Khách đưa**.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Lập đơn | `order.create` | Admin, Quản lý, Tư vấn |
+| Giảm giá | `order.discount` | Admin, Quản lý, Tư vấn |
+| Ghi nhận thu tiền | `order.pay` | Admin, Quản lý, Tư vấn, Kế toán |
+
+Xem thêm [Phân quyền](./phan-quyen.mdx).

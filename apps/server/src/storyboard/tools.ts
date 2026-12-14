@@ -9,6 +9,7 @@ import { findCast } from '../cast/service.js';
 import { storyboardSkillDir } from './bot.js';
 import { approveClip, approveScript, captionsJob, createJob, drawClips, generateClip, getJob, listJobs, renderJob, report, saveDoc, sbRoot } from './service.js';
 import { storyboardBriefSchema } from '@aios/shared';
+import { seqMap } from "../lib/seq.js";
 
 const tool = <S extends z.ZodType>(name: string, description: string, schema: S, run: (ctx: ServerContext, a: z.infer<S>) => unknown | Promise<unknown>): Tool =>
   ({ name, description, schema, run: run as Tool['run'] });
@@ -50,19 +51,19 @@ function lessonsFile(ctx: ServerContext): string {
   return dest;
 }
 
-function templates(ctx: ServerContext) {
-  const rows = ctx.db.prepare('SELECT id FROM storyboard_jobs WHERE is_template = 1 ORDER BY created_at, rowid LIMIT 3').all() as Array<{ id: string }>;
-  return rows.map((r) => {
-    const j = getJob(ctx, r.id);
-    return { id: j.id, title: j.title, doc: j.doc, sheets: j.clips.map((c) => ({ clipId: c.clipId, path: c.sheetPath })), videos: j.clips.map((c) => ({ clipId: c.clipId, path: c.videoPath })), finalPath: j.finalPath };
-  });
+async function templates(ctx: ServerContext) {
+  const rows = (await ctx.db.prepare('SELECT id FROM storyboard_jobs WHERE is_template = 1 ORDER BY created_at, rowid LIMIT 3').all()) as Array<{ id: string }>;
+  return await seqMap(rows, async (r) => {
+        const j = await getJob(ctx, r.id);
+        return { id: j.id, title: j.title, doc: j.doc, sheets: j.clips.map((c) => ({ clipId: c.clipId, path: c.sheetPath })), videos: j.clips.map((c) => ({ clipId: c.clipId, path: c.videoPath })), finalPath: j.finalPath };
+      });
 }
 
-function castEntries(ctx: ServerContext, ids: string[]) {
+async function castEntries(ctx: ServerContext, ids: string[]) {
   const out: unknown[] = [];
   for (const id of ids) {
     try {
-      const c = findCast(ctx, id);
+      const c = await findCast(ctx, id);
       out.push({ id: c.id, name: c.name, imagePath: c.imagePath, look: c.look, voiceBase: c.voiceBase, voiceStyle: c.voiceStyle || null });
     } catch { /* nhân vật đã xoá */ }
   }
@@ -73,14 +74,14 @@ export const STORYBOARD_TOOLS: Tool[] = [
   tool('storyboard_job_get',
     'Storyboard Video: đọc việc mã sb_…: brief, kịch bản (doc) + mốc giây + trần âm tiết từng clip, trạng thái tờ/clip/kiểm (kèm đường dẫn khung ảnh để Read), việc mẫu (kịch bản + tờ storyboard + phim để học theo), đường dẫn skill storyboard-video + kinh-nghiem.md, nhân vật trong Thư viện của brief (ảnh, look, giọng) và giới hạn. Gọi đầu tiên khi nhận việc.',
     z.object({ jobId }),
-    (ctx, a) => {
-      const j = getJob(ctx, a.jobId);
+    async (ctx, a) => {
+      const j = await getJob(ctx, a.jobId);
       const dir = storyboardSkillDir();
       return {
         ...botView(j), brief: j.brief, doc: j.doc, isTemplate: j.isTemplate,
-        templates: templates(ctx).filter((t) => t.id !== j.id),
+        templates: (await templates(ctx)).filter((t) => t.id !== j.id),
         skill: { dir, files: [path.join(dir, 'SKILL.md'), lessonsFile(ctx)] },
-        cast: castEntries(ctx, j.brief.castIds),
+        cast: await castEntries(ctx, j.brief.castIds),
         limits: { syllablesPerSec: STORYBOARD_SYLLABLES_PER_SEC, maxClipSec: STORYBOARD_CLIP_MAX_SEC, maxCastPerClip: STORYBOARD_MAX_CAST_PER_CLIP },
       };
     }),
@@ -88,15 +89,15 @@ export const STORYBOARD_TOOLS: Tool[] = [
   tool('storyboard_save',
     'Storyboard Video: ghi kịch bản + storyboard (doc: style, locations, cast, clips[shots]) cho việc sb_…. Chỉ khi storyboard chưa được duyệt. Trả mốc giây từng clip và cảnh báo clip quá trần âm tiết: sửa tới khi hết cảnh báo.',
     z.object({ jobId, doc: z.unknown() }),
-    (ctx, a) => {
-      const { job, warnings } = saveDoc(ctx, a.jobId, a.doc);
+    async (ctx, a) => {
+      const { job, warnings } = await saveDoc(ctx, a.jobId, a.doc);
       return { ok: true, timings: job.timings, warnings, estimatedCredits: job.estimatedCredits, next: 'Gửi anh Hoàng kịch bản trong chat (từng clip: cảnh · lời · hình), chờ anh trả lời đồng ý rồi mới storyboard_approve {what:"script"}.' };
     }),
 
   tool('storyboard_draw',
     'Storyboard Video: nhờ AIOS vẽ (lại) tờ storyboard bằng Codex cho clipIds (mặc định mọi clip chưa có tờ), chỉ sau khi kịch bản được duyệt (storyboard_approve script). note = chỉnh sửa cho lần vẽ lại. Chạy nền, dùng storyboard_wait để chờ. Vẽ lại sẽ bỏ duyệt clip đó.',
     z.object({ jobId, clipIds: z.array(clipId).max(8).optional(), note: z.string().trim().max(600).optional() }),
-    (ctx, a) => botView(drawClips(ctx, a.jobId, a.clipIds, a.note))),
+    async (ctx, a) => botView(await drawClips(ctx, a.jobId, a.clipIds, a.note))),
 
   tool('storyboard_generate',
     'Storyboard Video: tạo MỘT clip trên Google Flow (Omni 1.2 Flash, tốn credit thật). AIOS TỪ CHỐI nếu anh Hoàng chưa duyệt (storyboard_approve) storyboard và tờ của clip đó, hoặc clip đang chạy/đã có video. Không tự tạo lại clip lỗi: hỏi chủ trước. Chạy nền, dùng storyboard_wait.',
@@ -107,14 +108,14 @@ export const STORYBOARD_TOOLS: Tool[] = [
     'Storyboard Video: chờ tối đa ~40 s tới khi tờ vẽ xong / clip Flow xong (và tự kiểm xong) rồi trả trạng thái; còn đang chạy thì gọi lại. Khi clip xong có check (cú cắt, lời nghe được, lỗi tự dò, khung ảnh để Read).',
     z.object({ jobId, clipId: clipId.optional() }),
     async (ctx, a) => {
-      const pending = () => {
-        const j = getJob(ctx, a.jobId);
+      const pending = async () => {
+        const j = await getJob(ctx, a.jobId);
         const cs = a.clipId ? j.clips.filter((c) => c.clipId === a.clipId) : j.clips;
         return cs.some((c) => c.sheetStatus === 'drawing' || c.genStatus === 'queued' || c.genStatus === 'running' || (c.genStatus === 'done' && !c.check && !c.genError));
       };
       const end = Date.now() + WAIT_MS;
-      while (pending() && Date.now() < end) await sleep(2000);
-      return { ...botView(getJob(ctx, a.jobId)), stillRunning: pending() };
+      while (await pending() && Date.now() < end) await sleep(2000);
+      return { ...botView(await getJob(ctx, a.jobId)), stillRunning: await pending() };
     }),
 
   tool('storyboard_report',
@@ -128,17 +129,17 @@ export const STORYBOARD_TOOLS: Tool[] = [
         crops: z.array(z.object({ from: z.number().min(0), to: z.number().min(0), keep: z.number().min(0.5).max(0.99) })).max(6).optional(),
       }).optional(),
     }),
-    (ctx, a) => botView(report(ctx, a.jobId, { clipId: a.clipId, verdict: a.verdict, note: a.note, issues: a.issues as never, fixes: a.fixes as never }))),
+    async (ctx, a) => botView(await report(ctx, a.jobId, { clipId: a.clipId, verdict: a.verdict, note: a.note, issues: a.issues as never, fixes: a.fixes as never }))),
 
   tool('storyboard_render',
     'Storyboard Video: dựng phim từ các clip đã có video (cắt theo fixes, chữ vàng, -14 LUFS) → final.mp4. Chạy nền vài phút; xem finalPath qua storyboard_job_get. Sau đó đề xuất chữ phụ đề trong chat, anh Hoàng đồng ý thì storyboard_captions.',
     z.object({ jobId }),
-    (ctx, a) => ({ ...botView(renderJob(ctx, a.jobId)), note: 'Đang dựng ở nền; gọi storyboard_job_get sau 1–3 phút để lấy finalPath.' })),
+    async (ctx, a) => ({ ...botView(await renderJob(ctx, a.jobId)), note: 'Đang dựng ở nền; gọi storyboard_job_get sau 1–3 phút để lấy finalPath.' })),
 
   tool('storyboard_list',
     'Storyboard Video: danh sách việc sb_… (mới nhất trước, việc mẫu đánh dấu isTemplate). Dùng khi anh Hoàng nhắc tới một video cũ.',
     z.object({}),
-    (ctx) => ({ jobs: listJobs(ctx) })),
+    async (ctx) => ({ jobs: await listJobs(ctx) })),
 
   tool('storyboard_create',
     'Storyboard Video: tạo việc mới khi anh Hoàng giao video trong chat. brief: title (bắt buộc), brand (vd "son-toan-cau"), topic, pillar, length "2x15" | "3x15+7" | "4x15", castIds (id Thư viện nhân vật, vd chị Oanh ch_962c9dfa114d, chú Tư ch_55d9b45e8990), modelVideo {title,url,file}, notes, templateJobId (mặc định việc mẫu đầu tiên). Trả jobId; rồi storyboard_job_get và làm theo skill storyboard-video.',
@@ -151,13 +152,13 @@ export const STORYBOARD_TOOLS: Tool[] = [
   tool('storyboard_approve',
     'Storyboard Video: ghi lại việc anh Hoàng ĐÃ ĐỒNG Ý trong chat. CHỈ gọi khi tin nhắn mới nhất của anh Hoàng nói rõ đồng ý đúng phần đó (vd "ok kịch bản", "duyệt C1 C2", "tạo đi"); im lặng, câu hỏi hay góp ý KHÔNG phải đồng ý. ownerQuote = chép nguyên văn câu anh Hoàng. what "script": khoá kịch bản, AIOS tự vẽ mọi tờ storyboard (storyboard_wait rồi gửi ảnh cho anh xem). what "clips": duyệt tờ storyboard của clipIds (mặc định mọi clip đã vẽ xong); duyệt đủ thì mới storyboard_generate được.',
     z.object({ jobId, what: z.enum(['script', 'clips']), clipIds: z.array(clipId).max(8).optional(), ownerQuote: z.string().trim().min(2).max(500) }),
-    (ctx, a) => {
+    async (ctx, a) => {
       ctx.log(`[storyboard] ${a.jobId} duyệt ${a.what}${a.clipIds?.length ? ` ${a.clipIds.join(',')}` : ''} theo lời anh Hoàng: "${a.ownerQuote}"`);
-      if (a.what === 'script') return botView(approveScript(ctx, a.jobId));
-      const j = getJob(ctx, a.jobId);
+      if (a.what === 'script') return botView(await approveScript(ctx, a.jobId));
+      const j = await getJob(ctx, a.jobId);
       const ids = a.clipIds?.length ? a.clipIds : j.clips.filter((c) => c.sheetStatus === 'done' && !c.approvedAt).map((c) => c.clipId);
       let last = j;
-      for (const id of ids) last = approveClip(ctx, a.jobId, id);
+      for (const id of ids) last = await approveClip(ctx, a.jobId, id);
       return botView(last);
     }),
 

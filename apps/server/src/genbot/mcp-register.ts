@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from './ui.js';
+import { settingsOf } from '../pg/settings.js';
 
 export interface StdioMcpEntry { type: 'stdio'; command: string; args: string[]; env?: Record<string, string> }
 export interface McpRegisterDeps {
@@ -31,10 +32,10 @@ const errOf = (what: string, r: { status: number; data: unknown }) => {
 
 const hashKey = (name: string) => `genbot.mcp_hash.${name}`;
 function getHash(ctx: ServerContext, name: string): string | null {
-  return (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(hashKey(name)) as { value: string } | undefined)?.value ?? null;
+  return settingsOf(ctx.db).get(hashKey(name)) ?? null;
 }
 function setHash(ctx: ServerContext, name: string, v: string): void {
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(hashKey(name), v);
+  void settingsOf(ctx.db).set(hashKey(name), v);
 }
 
 export async function registerStdioMcp(ctx: ServerContext, name: string, entry: StdioMcpEntry, deps: McpRegisterDeps = {}): Promise<McpRegisterState> {

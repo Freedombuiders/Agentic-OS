@@ -1,0 +1,59 @@
+---
+title: Sản phẩm
+description: Sản phẩm bán, vật tư tiêu hao và thuốc — số tồn, đơn vị quy đổi, giá bán và giá nhập.
+sidebar_position: 9
+---
+
+Màn **Sản phẩm** (menu **Lenxy SMP › Sản phẩm**) chứa mọi mặt hàng có đếm tồn: sản phẩm bán cho khách, vật tư tiêu hao
+dùng khi làm dịch vụ và thuốc. Thủ kho và quản lý dùng màn này để khai sản phẩm, đơn vị và giá; số tồn chi tiết theo từng
+kho xem ở [Kho](./kho.mdx).
+
+## Danh sách sản phẩm
+
+<Shot id="spa-sp-list" />
+
+Cột đầu là **SL còn lại**, vì câu hỏi đầu tiên với một mặt hàng là còn bao nhiêu. Tình trạng luôn có cả chữ lẫn biểu tượng:
+
+| Tình trạng | Nghĩa |
+|---|---|
+| **Âm kho** (đỏ) | Số tồn dưới 0: đã bán hoặc dùng nhiều hơn số đã nhập. Dữ liệu đang lệch, cần lập phiếu nhập bù. |
+| **Hết hàng** | Tồn đúng bằng 0. |
+| **Bình thường** | Còn hàng. |
+
+- Khi có mã âm, dải cảnh báo trên cùng ghi số sản phẩm âm kho. Bấm **Âm kho** để chỉ xem các mã đó.
+- Thẻ **Sản phẩm bán / Vật tư tiêu hao / Thuốc** lọc theo loại, kèm số lượng mỗi loại.
+- Cột **Giá nhập** luôn là `****` ở danh sách. Giá nhập chỉ xem được trong form sản phẩm, và chỉ khi bạn có quyền.
+
+## Thêm hoặc sửa sản phẩm
+
+1. Bấm **Thêm sản phẩm**, hoặc biểu tượng bút chì cuối dòng để sửa.
+2. Điền **Tên** và **Giá bán** (bắt buộc), chọn **Loại**, **Nhãn hiệu**, **Danh mục**.
+3. Chọn **Đơn vị gốc**: đơn vị dùng để đếm tồn và nhập kho (chai, hộp, cái…).
+4. Nếu sản phẩm còn được dùng lẻ theo đơn vị nhỏ hơn, chọn **Đơn vị quy đổi** và nhập **Tỉ lệ**: 1 đơn vị gốc bằng bao nhiêu
+   đơn vị quy đổi. Ví dụ dầu gội: đơn vị gốc `chai`, đơn vị quy đổi `ml`, tỉ lệ `100`. Có đơn vị quy đổi thì bắt buộc
+   nhập tỉ lệ.
+5. Điền giá ưu đãi, SKU, mã vạch, trạng thái nếu cần, rồi bấm **Lưu**.
+
+<Shot id="spa-sp-form" />
+
+Với tỉ lệ ở ví dụ trên, tồn −8 chai được hiện là **−8 chai (−800 ml)** ở màn Kho, và định mức dịch vụ khai theo `ml` được quy
+về chai khi trừ kho.
+
+:::tip
+Vật tư dùng trong định mức dịch vụ phải có loại **Vật tư tiêu hao**, nếu không sẽ không chọn được ở
+[Dịch vụ](./dich-vu.mdx).
+:::
+
+## Giá nhập
+
+Giá nhập không bao giờ đi kèm danh sách. Mở một sản phẩm rồi bấm **Hiện giá nhập**. Không có quyền `product.cost.view` thì
+ô vẫn là `****` và có dòng nhắc thiếu quyền. Màn [Kho](./kho.mdx) thì dùng giá của phiếu nhập đã ghi sổ gần nhất có ghi giá;
+mã chưa có phiếu nào như vậy mới lấy giá nhập khai ở đây.
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem sản phẩm | `product.list`, `product.view` | Mọi nhóm |
+| Xem giá nhập | `product.cost.view` | Admin, Quản lý, Kế toán |
+| Thêm, sửa sản phẩm | `product.create`, `product.edit` | Admin, Quản lý |

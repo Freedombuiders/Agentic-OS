@@ -88,7 +88,8 @@ export interface JarvisStatus {
   };
   call: JarvisCall | null;
   /** Bot chính để chat trong thanh Jarvis (mặc định bot GenBot có tên chứa "CEO"; chủ đổi được). */
-  ceo: { id: string | null; name: string | null };
+  /** soulOk: SOUL bot CEO đã có khối dặn đọc màn hình (aios:begin screen) bản hiện tại. */
+  ceo: { id: string | null; name: string | null; soulOk: boolean };
 }
 
 /** PUT /api/jarvis/live. Key chỉ đi thẳng sang GenBot, AIOS không lưu. Chuỗi rỗng = xoá key đó. */
@@ -121,12 +122,33 @@ export const JARVIS_PAGES = [
 ] as const;
 export type JarvisPagePath = (typeof JARVIS_PAGES)[number]['path'];
 
+/**
+ * Một thứ trang đang mở mà bot nên biết id (khách, đơn, thẻ…), do trang tự khai qua hook useScreenContext.
+ * Chữ trên màn hình chỉ cho tên; id giúp bot gọi đúng công cụ mà không phải đoán.
+ */
+export const jarvisScreenEntitySchema = z.object({
+  /** Loại, vd "spa.customer", "spa.order". */
+  kind: z.string().min(1).max(60),
+  id: z.string().min(1).max(120),
+  /** Tên người đọc được, vd "Nguyễn Thị Lan (KH0012)". */
+  label: z.string().max(200).default(''),
+  /** Vài dữ kiện ngắn đáng biết (trạng thái, số dư…), không bắt buộc. */
+  facts: z.record(z.string().max(60), z.string().max(200)).optional(),
+});
+export type JarvisScreenEntity = z.infer<typeof jarvisScreenEntitySchema>;
+
 /** Màn hình AIOS đang mở, do trình duyệt báo về (POST /api/jarvis/screen) để Jarvis "nhìn" được. */
 export const jarvisScreenSchema = z.object({
   path: z.string().max(300),
   title: z.string().max(200),
   /** Chữ đang hiện trên trang (đã cắt), cho công cụ ui_read_screen. */
   text: z.string().max(6000).default(''),
+  /** Những thứ trang đang mở (khách, đơn…) kèm id. */
+  entities: z.array(jarvisScreenEntitySchema).max(20).default([]),
+  /** Tab đang hiện trước mắt anh (không bị ẩn sau tab khác). */
+  visible: z.boolean().default(true),
+  /** Trả lời cho yêu cầu đọc màn hình nào (sự kiện screen_request), nếu có. */
+  reqId: z.string().max(64).optional(),
 });
 export type JarvisScreenInput = z.infer<typeof jarvisScreenSchema>;
 export interface JarvisScreen extends JarvisScreenInput {
@@ -154,4 +176,6 @@ export interface JarvisBrief {
 export type JarvisEvent =
   | { type: 'tool'; id: string; at: string; tool: string; label: string; summary: string; ok: boolean }
   | { type: 'navigate'; id: string; at: string; path: string; label: string }
-  | { type: 'call'; id: string; at: string; call: JarvisCall | null };
+  | { type: 'call'; id: string; at: string; call: JarvisCall | null }
+  /** Server cần màn hình mới nhất (bot vừa gọi ui_read_screen): tab đang hiện báo lại ngay qua POST /screen kèm reqId. */
+  | { type: 'screen_request'; id: string; at: string; reqId: string };

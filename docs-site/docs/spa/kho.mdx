@@ -1,0 +1,97 @@
+---
+title: Kho
+description: Xem tồn theo kho, đọc đơn vị quy đổi, lập phiếu nhập, ghi sổ hoặc huỷ phiếu và xử lý mã âm kho.
+sidebar_position: 10
+---
+
+Màn **Kho** (menu **Lenxy SMP › Kho**) trả lời hai câu: mỗi mã hàng còn bao nhiêu trong từng kho, và phiếu nào đã làm số đó
+thay đổi. Người dùng chính là thủ kho; quản lý và kế toán xem để đối chiếu.
+
+## Tồn kho
+
+<Shot id="spa-kho-list" />
+
+Bốn ô trên cùng là những con số cần biết trước khi nhìn bảng:
+
+- **Số mã đang theo dõi** và **Số mã đã hết hàng**.
+- **Số mã đang âm kho**, kèm tổng số đơn vị đang thiếu. Ô đỏ khi có mã âm, xanh khi không có.
+- **Giá trị tồn**. Khi còn mã chưa có giá nhập, ô ghi **Chưa tính được** kèm số mã thiếu giá, thay vì in một con số sai.
+
+Bảng xếp cột **Còn lại** lên đầu, kèm tình trạng bằng chữ và biểu tượng: **Âm kho** (đỏ), **Hết hàng** (cam),
+**Bình thường** (xanh). Lọc theo kho ở ô chọn kho, tìm theo tên hoặc mã, hoặc tích **Chỉ mã đang âm**.
+
+### Đọc đơn vị
+
+Số tồn luôn ghi theo **đơn vị gốc** của sản phẩm. Nếu sản phẩm có đơn vị quy đổi, số trong ngoặc là cùng lượng đó tính theo
+đơn vị nhỏ: `−8 chai (−800 ml)` nghĩa là thiếu 8 chai, tức 800 ml với tỉ lệ 1 chai = 100 ml. Đơn vị và tỉ lệ khai ở
+[Sản phẩm](./san-pham.mdx).
+
+Cột **Đầu kỳ** là số tồn lúc chuyển dữ liệu sang. **Giá nhập** lấy từ phiếu nhập đã ghi sổ gần nhất có ghi giá; chưa có
+thì ghi “chưa có giá”, và cột **Giá trị** để trống.
+
+## Tồn kho thay đổi khi nào
+
+Số tồn không sửa tay được. Nó chỉ đổi qua các bút toán kho:
+
+- **Phiếu nhập** đã ghi sổ (lập ở màn này).
+- **Trừ buổi** ở [Thẻ & liệu trình](./the-lieu-trinh.mdx): vật tư bị trừ theo
+  [định mức vật tư](./dich-vu.mdx) của dịch vụ.
+- Dữ liệu chuyển từ hệ thống cũ (số đầu kỳ và các phiếu cũ).
+
+Phiếu **nháp** chưa làm đổi tồn; chỉ phiếu **đã ghi sổ** mới đổi. Huỷ một phiếu đã ghi sổ thì hệ thống ghi một bút toán đảo
+dấu, bút toán cũ vẫn giữ để còn dấu vết.
+
+## Lập phiếu nhập kho
+
+1. Bấm **Lập phiếu nhập**. Panel phiếu nhập mở ngay trên bảng tồn.
+2. Chọn **Kho** nhận hàng, điền **Nhà cung cấp** và **Ghi chú** nếu có.
+3. Các dòng đã điền sẵn mọi mã đang âm, kèm số lượng cần bù về 0 (chữ đỏ “cần … để về 0”). Sửa **Số lượng** theo số hàng
+   thực nhận, và điền **Giá nhập (VND)** cho mỗi đơn vị.
+4. Bỏ dòng không nhập bằng biểu tượng thùng rác. Thêm mã khác ở ô **Thêm dòng › Chọn mã hàng**.
+5. Bấm **Lưu và ghi sổ** để tồn cập nhật ngay, hoặc **Lưu nháp** nếu chưa chắc số liệu.
+
+<Shot id="spa-kho-receipt" />
+
+Ô **Đơn vị** mặc định là đơn vị gốc. Nếu nhập theo đơn vị quy đổi (ví dụ `ml`), gõ đơn vị đó vào ô: hệ thống tự quy về đơn
+vị gốc theo tỉ lệ của sản phẩm.
+
+## Phiếu gần đây
+
+Dưới bảng tồn là danh sách **Phiếu gần đây**: mã phiếu, loại (**Phiếu nhập**, **Phiếu xuất**, **Kiểm kê**), ngày và trạng
+thái.
+
+| Trạng thái | Nghĩa | Việc có thể làm |
+|---|---|---|
+| **Nháp** (cam, có dấu cảnh báo) | Đã lưu nhưng chưa đổi tồn. Việc còn dở. | **Ghi sổ** hoặc **Huỷ phiếu** |
+| **Đã ghi sổ** (xanh) | Tồn đã cập nhật. | **Huỷ phiếu** (ghi bút toán đảo dấu) |
+| **Đã huỷ** | Không còn tác dụng. | — |
+
+Màn này hiện chỉ lập được phiếu nhập. Phiếu xuất và kiểm kê có trong danh sách khi được tạo từ nơi khác (ví dụ dữ liệu cũ).
+
+## Xử lý âm kho
+
+Âm kho nghĩa là hàng đã ra nhiều hơn số đã nhập trong hệ thống: thường do hàng về mà không ai lập phiếu nhập (hệ thống cũ
+không có phiếu nhập, nên nhiều mã đang âm từ lúc chuyển sang). Đây là **dữ liệu lệch**, không phải hàng thật âm, nên màn
+dùng màu đỏ.
+
+1. Đếm thực tế số hàng đang có của các mã âm.
+2. Bấm **Lập phiếu nhập**: mọi mã âm đã có sẵn với số cần bù về 0.
+3. Sửa số lượng thành *số cần bù + số đang có thực tế*, điền giá nhập nếu biết.
+4. Bấm **Lưu và ghi sổ**. Ô **Số mã đang âm kho** giảm tương ứng, và khi mọi mã đã có giá nhập, ô **Giá trị tồn** bắt đầu
+   tính được.
+
+:::warning
+Đừng tạo phiếu nhập “cho đủ số” khi chưa đếm thực tế: tồn trên máy sẽ đúng về 0 nhưng vẫn lệch với kệ hàng. Nếu chưa chắc,
+**Lưu nháp** rồi ghi sổ sau khi đã đếm.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem tồn, xem bút toán kho | `stock.list`, `stock.move.view` | Admin, Quản lý, Tư vấn, KTV, Kế toán |
+| Lập phiếu | `stock.doc.create` | Admin, Quản lý, KTV |
+| Ghi sổ phiếu | `stock.doc.post` | Admin, Quản lý, Kế toán |
+| Huỷ phiếu | `stock.doc.void` | Chỉ Admin (quyền nhạy cảm) |
+
+Người lập phiếu và người ghi sổ có thể khác nhau: KTV lập nháp khi hàng về, kế toán hoặc quản lý kiểm rồi bấm **Ghi sổ**.

@@ -9,6 +9,6 @@ export function instagramRoutes(ctx: ServerContext): Hono {
     if (!isRunning()) void runInstagramSync(ctx).catch((e) => ctx.log(`instagram: ${(e as Error).message}`));
     return c.json({ started: true }, 202);
   });
-  r.get('/status', (c) => c.json(instagramStatus(ctx)));
+  r.get('/status', async (c) => c.json(await instagramStatus(ctx)));
   return r;
 }

@@ -128,7 +128,7 @@ export function buildPillars(ps: PostFact[], labels: Record<number, string>): { 
     const postShare = g.length / tagged.length;
     const interactionShare = totalInter > 0 ? inter / totalInter : 0;
     const index = totalInter > 0 ? interactionShare / postShare : null;
-    const avg = (f: (s: NonNullable<ReturnType<typeof refSnap>>) => number | null) => {
+    const avg = (f: (s: NonNullable<Awaited<ReturnType<typeof refSnap>>>) => number | null) => {
       const v = nz(g.map((p) => { const s = refSnap(p); return s ? f(s) : null; }));
       return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     };
@@ -333,25 +333,25 @@ export function buildDashboard(i: DashboardInput): ChannelDashboard {
 
 // ── đọc DB ────────────────────────────────────────────────────────────
 
-export function latestInsight(ctx: ServerContext, channelId: string): ChannelInsight | null {
-  const r = ctx.db.prepare('SELECT channel_id, days, created_at, summary_json, actions_json FROM mkt_channel_insight WHERE channel_id = ? ORDER BY created_at DESC LIMIT 1').get(channelId) as
+export async function latestInsight(ctx: ServerContext, channelId: string): Promise<ChannelInsight | null> {
+  const r = (await ctx.db.prepare('SELECT channel_id, days, created_at, summary_json, actions_json FROM mkt_channel_insight WHERE channel_id = ? ORDER BY created_at DESC LIMIT 1').get(channelId)) as
     | { channel_id: string; days: number; created_at: string; summary_json: string; actions_json: string } | undefined;
   if (!r) return null;
   try { return { channelId: r.channel_id, days: r.days, createdAt: r.created_at, summary: JSON.parse(r.summary_json), actions: JSON.parse(r.actions_json) }; } catch { return null; }
 }
 
-export function readDashboard(ctx: ServerContext, channelId: string, days: number, now = new Date()): ChannelDashboard | null {
-  const ch = ctx.db.prepare('SELECT id, name, avatar_url, external_id FROM mkt_channels WHERE id = ?').get(channelId) as { id: string; name: string; avatar_url: string | null; external_id: string } | undefined;
+export async function readDashboard(ctx: ServerContext, channelId: string, days: number, now = new Date()): Promise<ChannelDashboard | null> {
+  const ch = (await ctx.db.prepare('SELECT id, name, avatar_url, external_id FROM mkt_channels WHERE id = ?').get(channelId)) as { id: string; name: string; avatar_url: string | null; external_id: string } | undefined;
   if (!ch) return null;
   const win = windowOf(now, days);
-  const facts = loadFacts(ctx, channelId, new Date(Date.parse(`${win.prevStart}T00:00:00Z`) - 86400_000).toISOString(), new Date(now.getTime() + 86400_000).toISOString());
+  const facts = await loadFacts(ctx, channelId, new Date(Date.parse(`${win.prevStart}T00:00:00Z`) - 86400_000).toISOString(), new Date(now.getTime() + 86400_000).toISOString());
   const platform = channelId.split(':')[0] ?? 'facebook';
-  const daily: DailyRow[] = (ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3), win.end) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
+  const daily: DailyRow[] = ((await ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3), win.end)) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
     .map((d) => ({ day: d.day, followers: d.followers, followsGained: d.follows_gained, reach: d.reach }));
   if (platform === 'youtube') {
     // YouTube không có reach: số theo ngày là lượt xem trong mkt_yt_channel_daily.
     const byDay = new Map(daily.map((d) => [d.day, d]));
-    const ytRows = ctx.db.prepare('SELECT day, views, subscribers_gained FROM mkt_yt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(ch.external_id, addDays(win.prevStart, -3), win.end) as Array<{ day: string; views: number | null; subscribers_gained: number | null }>;
+    const ytRows = (await ctx.db.prepare('SELECT day, views, subscribers_gained FROM mkt_yt_channel_daily WHERE channel_id = ? AND day >= ? AND day <= ? ORDER BY day').all(ch.external_id, addDays(win.prevStart, -3), win.end)) as Array<{ day: string; views: number | null; subscribers_gained: number | null }>;
     for (const r of ytRows) {
       const d = byDay.get(r.day) ?? { day: r.day, followers: null, followsGained: null, reach: null };
       d.reach = r.views; d.followsGained = r.subscribers_gained ?? d.followsGained;
@@ -359,20 +359,20 @@ export function readDashboard(ctx: ServerContext, channelId: string, days: numbe
     }
     daily.sort((a, b) => a.day.localeCompare(b.day));
   }
-  const t = loadTaxonomy(ctx);
-  const m = metricsFor(ctx, facts.map((f) => f.id));
-  const ups = ctx.db.prepare("SELECT p.id, p.title, p.text, p.post_type, p.permalink, p.scheduled_at, p.sort_at, a.verdict FROM mkt_posts p LEFT JOIN mkt_post_analysis a ON a.post_id = p.id WHERE p.channel_id = ? AND p.status IN ('scheduled','draft') ORDER BY p.sort_at LIMIT 5").all(channelId) as Array<{ id: string; title: string | null; text: string; post_type: string | null; permalink: string | null; scheduled_at: string | null; sort_at: string; verdict: string | null }>;
-  const connected = platform !== 'facebook' || !!ctx.db.prepare('SELECT 1 FROM mkt_fb_page_accounts WHERE page_id = ? AND connected_account_id IS NOT NULL').get(ch.external_id);
+  const t = await loadTaxonomy(ctx);
+  const m = await metricsFor(ctx, facts.map((f) => f.id));
+  const ups = (await ctx.db.prepare("SELECT p.id, p.title, p.text, p.post_type, p.permalink, p.scheduled_at, p.sort_at, a.verdict FROM mkt_posts p LEFT JOIN mkt_post_analysis a ON a.post_id = p.id WHERE p.channel_id = ? AND p.status IN ('scheduled','draft') ORDER BY p.sort_at LIMIT 5").all(channelId)) as Array<{ id: string; title: string | null; text: string; post_type: string | null; permalink: string | null; scheduled_at: string | null; sort_at: string; verdict: string | null }>;
+  const connected = platform !== 'facebook' || !!await ctx.db.prepare('SELECT 1 FROM mkt_fb_page_accounts WHERE page_id = ? AND connected_account_id IS NOT NULL').get(ch.external_id);
   const lastFol = [...daily].reverse().find((d) => d.followers !== null)?.followers ?? null;
   return buildDashboard({
-    now, days, facts, daily, connected, platform, isTony: isOwnChannel(ctx, ch),
+    now, days, facts, daily, connected, platform, isTony: await isOwnChannel(ctx, ch),
     page: { id: ch.external_id, channelId: ch.id, name: ch.name, avatarUrl: ch.avatar_url, followers: lastFol },
     labels: { pillars: t.pillars, hooks: t.hookTypes, formulas: t.formulas },
     upcoming: ups.map((u) => ({
       postId: u.id, title: (u.title?.trim() || u.text.split('\n').find((l) => l.trim())?.trim() || '').slice(0, 90), scheduledAt: u.scheduled_at ?? u.sort_at,
       format: formatOf({ postType: u.post_type, permalink: u.permalink, vertical: null, lengthS: null, mediaCount: null }), verdict: u.verdict ?? 'chua-kiem',
     })),
-    insight: latestInsight(ctx, channelId),
+    insight: await latestInsight(ctx, channelId),
     gradeOfPost: (id) => m.get(id)?.grade ?? gradeOf(null),
   });
 }

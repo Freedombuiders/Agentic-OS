@@ -1,0 +1,126 @@
+---
+title: Brain (knowledge base)
+description: Where everything your bots know lives — read, search and edit notes, see the link graph, add folders and give each bot read/write access.
+sidebar_position: 1
+---
+
+The **Brain** (menu **Workspace › Brain**) is your business's shared memory. Each piece of knowledge is a Markdown note (a `.md`
+file) in a folder on your computer, just like Obsidian. People can read it, bots can read it, and several AIOS screens write to
+it too: Products, Business model, Learn from posts.
+
+The page has five tabs: **Vault**, **Business model**, **Graph**, **Folders**, **Memory**. This page covers Vault, Graph and
+Folders. The other two have their own pages: [Bot memory](./bo-nho.mdx) and [Business model](./mo-hinh-kinh-doanh.mdx).
+
+:::info How bots use the Brain
+- When AIOS hands a bot a job, the bot gets the relevant knowledge with it. When you chat with a bot directly in GenBot, the bot
+  **searches** and **reads** notes itself using AIOS tools.
+- When a bot searches and finds nothing useful, AIOS records a **knowledge gap** (see the **Gaps** mode on the Graph tab, and
+  each note's info panel). That tells you what to write next.
+- Bots only **write** to folders you allow on the Folders tab. The `90 BỘ NÃO AI/91 Công thức/` folder (the bots' recipes and
+  skills) is always read-only for bots.
+:::
+
+## Vault
+
+<Shot id="ht-kt-brain-notes" />
+
+The left column is the folder tree of the selected brain, the middle column is the open note, and the right column is that
+note's info.
+
+### Find and read a note
+
+1. Pick a brain in the box at the top of the left column (or with the brain switcher at the top right).
+2. Open folders in the tree and click a note, **or** type at least 2 characters into **Search notes…**: results show the path
+   and the matching text.
+3. The note opens in the middle. The **Properties** block at the top holds its declared fields (name, description, type…).
+   Links written as `[[note name]]` are clickable and jump to the other note.
+
+### Edit a note
+
+1. Open the note and press **Edit**. The content turns into a Markdown editor.
+2. Press **Save** when done, or **Cancel** to drop the changes.
+3. If the note was just changed somewhere else (a bot wrote to it, or you edited it in Obsidian), the app **does not save**, so
+   the newer version isn't overwritten, and shows “This note was just edited elsewhere”. Press **Copy my version**, then
+   **Reload** to get the latest version and paste your part back in.
+
+### Create a note
+
+1. Press the **+** button next to the brain picker.
+2. Enter the **Path** from the root of the brain, subfolders allowed, e.g. `notes/idea.md`.
+3. Write the content (Markdown) and press **Create note**. If a note already exists at that path, the app asks you to pick
+   another name.
+
+:::tip
+You can also edit notes in Obsidian or any other editor. Back in the app, press **Sync** at the top right so AIOS re-reads the
+changes straight away.
+:::
+
+### Note info (right column)
+
+- **Graph around this note** and **Notes linking here**: which notes this one connects to.
+- **Bots using it today**: which bots can read (Read) or write (Write) this folder, with **hits** (the bot found its answer in the
+  note) and **misses** (the bot looked here but the note did not have enough).
+- **History**: earlier versions; press **Revert** to go back to one. Only available when the folder is a Git repository.
+- **Questions the bot could not answer**: questions from the last 7 days that led a bot here without enough to answer. Add
+  that information to the note so the bot can answer next time.
+
+On narrow screens this column is hidden; press **Note info** to open it.
+
+## Graph
+
+<Shot id="ht-kt-brain-graph" />
+
+Each dot is a note, each line a link between two notes, and bigger dots have more links. Use this tab to see the whole brain at
+a glance: which areas are dense, which are isolated, what the bots are using.
+
+- **All**: every note.
+- **Used by AI today**: bright dots are notes the bots used in answers today.
+- **Gaps**: red dots are notes the bots looked up today that did not have enough information. Fill these in first.
+
+How to use it: click a dot to open the note in the Vault tab; hover to see linked notes; drag a dot to move it; drag the
+background to pan; scroll to zoom. **Graph settings** has a name filter, **Include related notes**, **Show orphan notes** (notes
+with no links), **Ignore folders**, and **Colouring** by folder or note type.
+
+:::note
+If a brain is very large, only the first part is drawn and the tab shows “Graph is not fully shown”. Pick a smaller folder or use
+the filter.
+:::
+
+## Folders
+
+<Shot id="ht-kt-brain-folders" />
+
+Each **brain** is a notes folder on your computer, for example the company's main brain or a separate Obsidian vault. The main
+brain (**Kho chính**) is always there; Business model and Memory are stored in it.
+
+### Add a brain
+
+1. Press **Add folder** (or **Add brain** in the brain switcher at the top right).
+2. Fill in **Name**, **Path** (press **Browse…** to pick a folder on the computer) and an optional **Description**.
+3. Save. AIOS reads and indexes every `.md` note in that folder.
+
+The app never deletes or moves your files. The bin icon on a folder card only **removes** the folder from the Brain and clears
+its index; the files stay on disk, and you can add the folder back any time.
+
+A folder card shows **Not found on this machine** when its path no longer exists (external drive unplugged, folder renamed).
+Press the pencil to fix the path. If search results look incomplete, press **Re-index**.
+
+### Give bots access
+
+The **Bot access** table has one row per bot and two boxes per folder, **Read · Write**.
+
+1. Tick **Read** to let the bot read the folder, tick **Write** to let it create and edit notes there.
+2. Bots you have not changed are marked **Default**: they read every folder and write nowhere. Press **Default** at the end of a
+   row to put a bot back to that.
+
+:::warning
+Only grant **Write** on folders a bot really needs to write to (for example a content folder for the Content bot). The main
+brain should not hold personal material or lists of named customers with phone numbers: customer data belongs in the CRM and
+Lenxy SMP.
+:::
+
+## Related
+
+- [Bot memory](./bo-nho.mdx): what bots remember about you and your business.
+- [Products](./san-pham.mdx): the product catalogue, stored as folders in the Brain.
+- [Skills Library](./thu-vien-ky-nang.mdx): the **Brain knowledge base** skill opens this screen.

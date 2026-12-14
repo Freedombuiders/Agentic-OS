@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { migrate, openDb } from './db.js';
+import { openDb } from './db.js';
 import { createCipher } from './crypto.js';
 
 describe('db', () => {
-  it('migrate tạo bảng và chạy lại không đổi gì', () => {
+  it('CSDL test (Postgres) có đủ bảng lõi, bảng module và bảng spa', async () => {
     const db = openDb(':memory:');
-    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[]).map((r) => r.name);
-    expect(tables).toEqual(expect.arrayContaining(['settings', 'bots', '_migrations']));
-    expect(migrate(db)).toEqual([]);
+    const tables = ((await db.prepare("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public'").all()) as { name: string }[]).map((r) => r.name);
+    expect(tables).toEqual(expect.arrayContaining(['settings', 'bots', 'crm_deals', 'zalo_messages', 'kt_transactions', 'spa_customer', 'aios_kysely_migration']));
+    await db.close();
   });
   it('mã hoá khứ hồi', () => {
     const c = createCipher('abc');

@@ -1,0 +1,1 @@
+{"w":1440,"h":760,"title":"CRM Import / Export screen","boxes":[{"n":1,"x":248,"y":87,"w":1168,"h":121,"label":"Export each data type to CSV, opens in Excel"},{"n":2,"x":248,"y":216,"w":1168,"h":125,"label":"Import CSV: pick the data type, choose a file, map columns"},{"n":3,"x":248,"y":349,"w":1168,"h":171,"label":"Import from the old Obsidian plugin (read-only)"}]}

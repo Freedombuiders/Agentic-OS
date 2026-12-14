@@ -1,0 +1,95 @@
+---
+title: Production and calendar
+description: Follow posts across the columns from bot writing to ranking, approve or request changes, read the post detail page and the per-channel posting calendar.
+sidebar_position: 5
+---
+
+Once you have sent ideas, everything else happens in the **Production** and **Calendar** tabs of Content Studio. Your main job
+here is to **approve**.
+
+## Production board
+
+<Shot id="ht-mk-board" />
+
+Each card is one job (one post, possibly going to several channels). Cards move from left to right:
+
+| Column | What's happening | What you do |
+|---|---|---|
+| **GenBot working** | The Writer bot writes, the Reviewer bot scores, AIOS builds the video. The card shows three progress dots **Write · Score · Video** | Wait. If a card is stuck for long, open it to see what the bot is waiting for |
+| **Needs review** | The post reached the score (or ran out of rewrites) and the video is done | Read, watch the video, click **Approve →** or **Revise** |
+| **Approved · ready to post** | Each channel has a slot; the card says when it is scheduled or when it will auto-post | Nothing; to post early use **Post now** |
+| **Posted · measuring** | The post is live on at least one channel. AIOS collects numbers at 24 hours, 72 hours and 7 days | Wait for the numbers |
+| **Ranked** | 7-day numbers are in and the post has a Gold / Silver / Bronze rank | Read the result, remix winners |
+
+The last column, **Drop here to discard**: drag a card into it to discard the job (only for jobs not yet ranked).
+
+The chips above the board are quick filters: **Needs review**, **Blocked**, **Low score**, **Building**. The **Search jobs** box
+searches by title.
+
+### Approving a post
+
+1. Click a card in **Needs review** to open its detail page.
+2. Read the **Script**, watch the **Video** and check **Channel versions** (each channel's hook and caption). Look at the
+   **Kane score** and the factors scored low.
+3. If it's good, click **Approve →**. Each channel takes its next open slot from the channel profile; channels without slots use
+   the default **Post time** (19:00).
+4. If not, click **Revise**, write what to change (e.g. “stronger hook, drop the call to action at the end”) and click **Send to
+   bot**. The post goes back to **GenBot working**.
+
+To approve several posts at once, tick the boxes in the card corners and click **Approve and schedule into next open slots**, or
+**Request changes**.
+
+:::warning
+Approving locks the exact version you saw. If anyone edits the script, video, hook or caption after approval, the post goes back
+to **Needs review** and must be approved again; posts not re-approved are not published.
+:::
+
+### Card labels
+
+- **Score** (0–100) from the Reviewer bot, plus “rewritten N times” if any.
+- **Low score**: still below the threshold after all rewrites. Read more carefully before approving.
+- **Missing URL: …**: the post is live but has no link on that platform, so it can't be measured. Paste the link on the detail page.
+- **Auto-post**: the job was sent with auto-posting.
+- **No schedule yet**: the post is approved but the channel has no open slot.
+
+The **Auto-post without review** switch at the top of the board is the same switch as **Allow auto-publish** in the settings. While
+it's off, every post waits for your approval. See the auto-post conditions in [Marketing overview](./tong-quan.mdx).
+
+## Post detail page
+
+Click a card to open its detail page. The step strip at the top shows where the post is: **Brief → Sources → Script → Video →
+Channel versions → Review → Publish → Results**.
+
+- **What the bots were given**: the context bundle frozen when the job was sent (brand, channel, persona, lessons, format, brief).
+  Use it to understand why the bot wrote what it did.
+- **Video**: the job status in Video Studio. Click **Rebuild** if the video failed, **Open in Video Studio** for details. For the
+  self-recorded method, click **Upload footage**: Talking Head Editor will cut and edit it.
+- **Channel versions and results**: one row per channel with hook, caption, slot, status (**Not posted**, **Posted**, **Failed**,
+  **Skipped**), post link and numbers. A **Failed** row has a **Retry** button; AIOS retries on its own up to 3 times, 30 minutes
+  apart.
+- **Metrics by milestone**: views at 24 hours, 72 hours and 7 days for each platform. The Publish & Measure bot fills them in; you
+  can also type them yourself.
+- **Manual rank**: use it when the channel doesn't have 5 posts yet for AIOS to compute a baseline.
+- **Remix**: creates new ideas from this post for the brand's other channels. They land in the **Shortlisted** tray of Ideas.
+- **History**: every event of the job (sent, written, scored, approved, posted, failed). **Open GenBot chat** shows the
+  conversation with the bot.
+
+## Calendar
+
+<Shot id="ht-mk-calendar" />
+
+The **Calendar** tab shows 7 days, one row per channel. Use the arrows to go back or forward; **Today** returns to the current
+week. Pick a brand or channel in the **Working on** bar to narrow it down.
+
+| Colour | Meaning |
+|---|---|
+| Green | **Posted**. Click to open the post on the platform |
+| Purple | **Scheduled**: approved, waiting for its time |
+| Amber | **Waiting for review**: aimed at this slot but not approved yet |
+| Red | **Failed**: could not be posted |
+| Grey | **Open slot**: the channel has a slot but no post |
+
+:::tip
+Lots of grey in the next 2 days means the channel is running out of posts. Go to [Channels](./thuong-hieu-kenh.mdx) and click
+**Top up … low channels with ideas**, or quickly approve the posts waiting in Needs review.
+:::

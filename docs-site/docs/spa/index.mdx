@@ -1,0 +1,48 @@
+---
+title: Giới thiệu Lenxy SMP
+description: Lenxy SMP là gì, ai dùng, và cách đọc giao diện chung.
+sidebar_position: 1
+slug: /spa/
+---
+
+**Lenxy SMP** là phần quản lý phòng khám tóc / spa nằm trong AIOS: khách hàng, lịch hẹn, bán hàng (POS), thẻ liệu trình,
+dịch vụ, sản phẩm, kho, thu chi, báo cáo và đội ngũ. Nghiệp vụ giữ đúng như hệ thống cũ (thẻ liệu trình – POS – công nợ),
+dữ liệu cũ đã được chuyển sang đầy đủ.
+
+## Ai dùng màn nào
+
+| Vai trò | Dùng nhiều nhất |
+|---|---|
+| Lễ tân | [Khách hàng](./khach-hang.mdx), [Lịch hẹn](./lich-hen.mdx) |
+| Tư vấn viên / Thu ngân | [Bán hàng (POS)](./ban-hang-pos.mdx), [Đơn hàng](./don-hang.mdx), [Thẻ & liệu trình](./the-lieu-trinh.mdx) |
+| Kỹ thuật viên (KTV) | [Lịch hẹn](./lich-hen.mdx), trừ buổi ở [Thẻ & liệu trình](./the-lieu-trinh.mdx) |
+| Thủ kho | [Sản phẩm](./san-pham.mdx), [Kho](./kho.mdx) |
+| Kế toán | [Thu chi](./thu-chi.mdx), [Báo cáo doanh thu](./bao-cao.mdx) |
+| Quản lý / Chủ spa | [Tổng quan](./tong-quan.mdx), [Đội ngũ](./doi-ngu.mdx), [Phân quyền](./phan-quyen.mdx), [Đội bot AI](./doi-bot-ai.mdx) |
+
+Bạn chỉ thấy những mục mình có quyền. Thiếu mục nào thì nhờ quản lý kiểm lại nhóm quyền ở [Phân quyền](./phan-quyen.mdx).
+
+## Giao diện chung
+
+<Shot id="spa-chung-khung" />
+
+Mọi màn trong Lenxy SMP có cùng bố cục: menu bên trái, thanh trên cùng (tìm kiếm, ngôn ngữ, sáng/tối) và nội dung ở giữa.
+
+- **Tìm nhanh**: bấm ô tìm hoặc nhấn <kbd>⌘</kbd> + <kbd>K</kbd>, gõ tên hoặc số điện thoại khách, hoặc tên màn cần mở.
+- **Tạo mới**: tạo nhanh khách, lịch hẹn hay đơn mà không phải đi qua menu.
+- **Việc cần xử lý** (ở Tổng quan): mỗi ô là một việc đang treo, ví dụ đơn còn nợ hay mã hàng âm kho. Bấm để đi thẳng tới đó.
+
+## Quy ước màu
+
+- **Vàng kim**: mục đang mở, nút hành động chính, con số quan trọng nhất của màn.
+- **Cam**: tiền đang treo, như công nợ hoặc thẻ còn buổi khách đã trả tiền mà chưa dùng.
+- **Đỏ**: dữ liệu sai lệch cần sửa, như tồn kho âm hoặc nhập liệu lỗi.
+
+## Định dạng
+
+Tiền viết dạng `1.234.567đ`, ngày `dd/MM/yyyy`, giờ `HH:mm`. Giao diện có tiếng Việt và tiếng Anh, đổi ở nút **EN / VI**
+trên thanh trên cùng; dữ liệu không đổi theo ngôn ngữ.
+
+:::tip
+Ảnh trong tài liệu dùng tên và số điện thoại giả. Số tiền, mã đơn và tên dịch vụ là dữ liệu mẫu, có thể khác màn hình của bạn.
+:::

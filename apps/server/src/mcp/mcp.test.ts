@@ -18,12 +18,12 @@ import { TOOLS } from './tools.js';
 let kit: Kit;
 const OWNER = { kind: 'owner' } as const;
 
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
   setSetting(kit.ctx, 'learn.folder', 'chinh');
-  kit.ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, inbox_id, can_publish) VALUES ('facebook:1','facebook','Page','1','9',1)").run();
+  await kit.ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, inbox_id, can_publish) VALUES ('facebook:1','facebook','Page','1','9',1)").run();
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const read = (rel: string) => fs.readFileSync(path.join(kit.dir, ...rel.split('/')), 'utf8');
 
@@ -41,10 +41,10 @@ async function callTool(name: string, args: unknown) {
   return j.result;
 }
 
-function addPost(id: string, ext: string, text: string, at = new Date().toISOString()) {
-  kit.ctx.db.prepare(
-    "INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, text, permalink, published_at, external_post_id, sort_at) VALUES (?, 'facebook:1','Page','facebook','page','published',?,?,?,?,?)",
-  ).run(id, text, `https://fb.com/${ext}`, at, ext, at);
+async function addPost(id: string, ext: string, text: string, at = new Date().toISOString()) {
+  await kit.ctx.db.prepare(
+        "INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, text, permalink, published_at, external_post_id, sort_at) VALUES (?, 'facebook:1','Page','facebook','page','published',?,?,?,?,?)",
+      ).run(id, text, `https://fb.com/${ext}`, at, ext, at);
 }
 
 const INPUT = {
@@ -120,19 +120,19 @@ describe('Kho nội dung', () => {
     expect(note.body).toContain('3 lỗi phổ biến');
   });
 
-  it('mã lạ vẫn lưu nhưng bị đánh dấu; mo_dau chỉ ghi khi là mã của Học', () => {
-    const { item } = createContent(kit.ctx, { ...INPUT, intent: { hookType: 'nguoc-so-dong', scriptType: 'vlog-la' } }, 'bot');
+  it('mã lạ vẫn lưu nhưng bị đánh dấu; mo_dau chỉ ghi khi là mã của Học', async () => {
+    const { item } = await createContent(kit.ctx, { ...INPUT, intent: { hookType: 'nguoc-so-dong', scriptType: 'vlog-la' } }, 'bot');
     expect(item.unknownCodes).toEqual(['scriptType:vlog-la']);
     const d = parseNote(read(item.notePath!)).data;
     expect(d.kieu_hook).toBe('nguoc-so-dong');
     expect(d.mo_dau).toBeUndefined();
   });
 
-  it('cập nhật chỉ thay khối máy quản lý, giữ chữ chủ viết', () => {
-    const { item } = createContent(kit.ctx, INPUT, 'bot');
+  it('cập nhật chỉ thay khối máy quản lý, giữ chữ chủ viết', async () => {
+    const { item } = await createContent(kit.ctx, INPUT, 'bot');
     const p = path.join(kit.dir, ...item.notePath!.split('/'));
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## Ghi chú\n', '## Ghi chú\nChủ: quay lại cảnh mở đầu.\n'));
-    updateContent(kit.ctx, item.id, { body: 'Bản mới hoàn toàn.', status: 'scheduled' });
+    await updateContent(kit.ctx, item.id, { body: 'Bản mới hoàn toàn.', status: 'scheduled' });
     const text = read(item.notePath!);
     expect(text).toContain('Bản mới hoàn toàn.');
     expect(text).not.toContain('3 lỗi phổ biến');
@@ -140,19 +140,19 @@ describe('Kho nội dung', () => {
     expect(parseNote(text).data.trang_thai).toBe('scheduled');
   });
 
-  it('chưa chọn thư mục: vẫn lưu, báo rõ cho bot', () => {
+  it('chưa chọn thư mục: vẫn lưu, báo rõ cho bot', async () => {
     setSetting(kit.ctx, 'learn.folder', null);
-    const r = createContent(kit.ctx, INPUT, 'bot');
+    const r = await createContent(kit.ctx, INPUT, 'bot');
     expect(r.item.notePath).toBeNull();
     expect(r.note).toContain('Chưa chọn thư mục');
   });
 
-  it('ghép bài theo externalPostId (dạng pageid_postid) và điền ý đồ vào ghi chú bai-dang đã có, giữ khoá chủ gõ', () => {
-    const { item } = createContent(kit.ctx, INPUT, 'bot');
-    addPost('facebook:1#999', '1_999', INPUT.body);
-    writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/2026-12-01-bai.md`, buildNote({ loai: 'bai-dang', id: 'facebook:1#999', nen_tang: 'facebook', tru_cot: 'Chủ tự gắn' }, '# Bài\n'), {}, OWNER);
-    kit.ctx.db.prepare("INSERT INTO learn_post_index (folder_id, post_id, rel_path, created_at) VALUES ('chinh','facebook:1#999',?,0)").run(`${BRAIN_PATHS.posts}/2026-12-01-bai.md`);
-    const r = updateContent(kit.ctx, item.id, { status: 'published', externalPostId: '999' });
+  it('ghép bài theo externalPostId (dạng pageid_postid) và điền ý đồ vào ghi chú bai-dang đã có, giữ khoá chủ gõ', async () => {
+    const { item } = await createContent(kit.ctx, INPUT, 'bot');
+    await addPost('facebook:1#999', '1_999', INPUT.body);
+    await writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/2026-12-01-bai.md`, buildNote({ loai: 'bai-dang', id: 'facebook:1#999', nen_tang: 'facebook', tru_cot: 'Chủ tự gắn' }, '# Bài\n'), {}, OWNER);
+    await kit.ctx.db.prepare("INSERT INTO learn_post_index (folder_id, post_id, rel_path, created_at) VALUES ('chinh','facebook:1#999',?,0)").run(`${BRAIN_PATHS.posts}/2026-12-01-bai.md`);
+    const r = await updateContent(kit.ctx, item.id, { status: 'published', externalPostId: '999' });
     expect(r.item.postId).toBe('facebook:1#999');
     expect(r.item.permalink).toBe('https://fb.com/1_999');
     const d = parseNote(read(`${BRAIN_PATHS.posts}/2026-12-01-bai.md`)).data;
@@ -162,23 +162,23 @@ describe('Kho nội dung', () => {
   });
 
   it('ghép theo chữ khi bot quên mã bài; Học tạo ghi chú bai-dang đã có ý đồ', async () => {
-    const { item } = createContent(kit.ctx, { ...INPUT, status: 'published' }, 'bot');
-    addPost('facebook:1#777', '1_777', `${INPUT.body}\n#hashtag`);
-    expect(linkPending(kit.ctx)).toBe(1);
+    const { item } = await createContent(kit.ctx, { ...INPUT, status: 'published' }, 'bot');
+    await addPost('facebook:1#777', '1_777', `${INPUT.body}\n#hashtag`);
+    expect(await linkPending(kit.ctx)).toBe(1);
     const svc = new LearnService(kit.ctx, { now: () => Math.floor(Date.now() / 1000), runBot: (async () => ({ ok: false, error: 'x' })) as never, metrics: async () => new Map() });
     const res = await svc.sync();
     expect(res.created).toBe(1);
-    const rel = (kit.ctx.db.prepare("SELECT rel_path FROM learn_post_index WHERE post_id = 'facebook:1#777'").get() as { rel_path: string }).rel_path;
+    const rel = ((await kit.ctx.db.prepare("SELECT rel_path FROM learn_post_index WHERE post_id = 'facebook:1#777'").get()) as { rel_path: string }).rel_path;
     expect(parseNote(read(rel)).data).toMatchObject({ loai: 'bai-dang', loai_kich_ban: 'danh-sach', kieu_hook: 'cau-hoi', noi_dung_id: item.id });
   });
 
-  it('content_learnings nhóm theo loại kịch bản từ ghi chú bai-dang', () => {
+  it('content_learnings nhóm theo loại kịch bản từ ghi chú bai-dang', async () => {
     const now = new Date();
     const at = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString().replace('Z', '+00:00');
-    const mk = (slug: string, loai: string, er: number) =>
-      writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/${slug}.md`, buildNote({ loai: 'bai-dang', nen_tang: 'facebook', tieu_de: slug, dang_luc: at(48), loai_kich_ban: loai, kieu_hook: 'con-so', so_do: [{ moc: '24h', er, reach: 1000 }] }, '#\n'), {}, OWNER);
-    mk('a', 'danh-sach', 5); mk('b', 'danh-sach', 3); mk('c', 'ke-chuyen', 1);
-    const l = contentLearnings(kit.ctx, { moc: '24h' });
+    const mk = async (slug: string, loai: string, er: number) =>
+      await writeNote(kit.ctx, 'chinh', `${BRAIN_PATHS.posts}/${slug}.md`, buildNote({ loai: 'bai-dang', nen_tang: 'facebook', tieu_de: slug, dang_luc: at(48), loai_kich_ban: loai, kieu_hook: 'con-so', so_do: [{ moc: '24h', er, reach: 1000 }] }, '#\n'), {}, OWNER);
+    await mk('a', 'danh-sach', 5); await mk('b', 'danh-sach', 3); await mk('c', 'ke-chuyen', 1);
+    const l = await contentLearnings(kit.ctx, { moc: '24h' });
     expect(l.byScriptType[0]).toMatchObject({ key: 'danh-sach', label: 'Danh sách / top N', n: 2, medianEr: 4 });
     expect(l.byHookType[0]).toMatchObject({ key: 'con-so', n: 3 });
     expect(l.topContents[0]!.title).toBe('a');
@@ -186,24 +186,24 @@ describe('Kho nội dung', () => {
 
   it('REST /api/content: danh sách, lọc, sửa', async () => {
     const app = contentRoutes(kit.ctx);
-    const { item } = createContent(kit.ctx, INPUT, 'bot');
-    createContent(kit.ctx, { ...INPUT, title: 'Khác', intent: { scriptType: 'ke-chuyen' } }, 'bot');
+    const { item } = await createContent(kit.ctx, INPUT, 'bot');
+    await createContent(kit.ctx, { ...INPUT, title: 'Khác', intent: { scriptType: 'ke-chuyen' } }, 'bot');
     const list = await (await app.request('/?scriptType=danh-sach')).json() as { items: Array<{ id: string }> };
     expect(list.items.map((i) => i.id)).toEqual([item.id]);
     const patched = await (await app.request(`/${item.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ intent: { hookType: 'con-so' } }) })).json() as { item: { intent: { hookType: string; scriptType: string } } };
     expect(patched.item.intent).toEqual({ hookType: 'con-so' }); // chủ gửi đủ ý đồ: thay nguyên
-    expect(updateContent(kit.ctx, item.id, { intent: { scriptType: 'ke-chuyen' } }).item.intent).toEqual({ hookType: 'con-so', scriptType: 'ke-chuyen' }); // bot: gộp
+    expect((await updateContent(kit.ctx, item.id, { intent: { scriptType: 'ke-chuyen' } })).item.intent).toEqual({ hookType: 'con-so', scriptType: 'ke-chuyen' }); // bot: gộp
     expect((await app.request('/c_khongco')).status).toBe(404);
     const tax = await (await app.request('/taxonomy')).json() as { taxonomy: { scriptTypes: Record<string, string> } };
     expect(tax.taxonomy.scriptTypes['re-short']).toBeTruthy();
   });
 
   it('chuẩn hoá format (reel → video-ngan) và enrichContent tự điền phân loại còn thiếu', async () => {
-    const { item } = createContent(kit.ctx, {
-      ...INPUT,
-      title: '53 tác tử AI vận hành công ty không nhân viên',
-      intent: { hook: 'Thử hình dung công ty chạy cả ngày không cần nhắc', format: 'reel', cta: 'Comment hệ thống' },
-    }, 'bot:video-editor');
+    const { item } = await createContent(kit.ctx, {
+          ...INPUT,
+          title: '53 tác tử AI vận hành công ty không nhân viên',
+          intent: { hook: 'Thử hình dung công ty chạy cả ngày không cần nhắc', format: 'reel', cta: 'Comment hệ thống' },
+        }, 'bot:video-editor');
     expect(item.intent.format).toBe('video-ngan');
     expect(item.unknownCodes).toEqual([]);
 

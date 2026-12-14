@@ -7,6 +7,7 @@ import { createComposio, ComposioError } from './client.js';
 import { ComposioService } from './service.js';
 import { composioRoutes } from './routes.js';
 import { getComposioService } from './service.js';
+import { settingsOf } from '../pg/settings.js';
 
 const KEY = 'ak_secretKEY1234';
 const j = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status });
@@ -50,7 +51,7 @@ describe('composio', () => {
     const acc = await (await app.request('/api/composio/accounts')).text();
     expect(acc).not.toContain(KEY);
     expect(JSON.parse(acc).accounts[0]).toMatchObject({ id: 'ca_1', toolkit: 'facebook', label: 'Trà Sen' });
-    const stored = (db.prepare("SELECT value FROM settings WHERE key='composio.api_key'").get() as any).value;
+    const stored = settingsOf(db).get('composio.api_key')!;
     expect(stored).not.toContain(KEY);
     const del = await (await app.request('/api/composio/connection', { method: 'DELETE' })).json();
     expect(del.connection.connected).toBe(false);

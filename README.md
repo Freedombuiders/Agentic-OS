@@ -25,14 +25,14 @@
 
 Ứng dụng chạy trên máy cá nhân: chăm sóc khách qua Zalo, quản lý khách (CRM), theo dõi kênh mẫu (Dream 100), làm nội dung marketing. Mọi agent AI là bot GenBot, gọi qua Bot API.
 
-Đây là bản làm lại từ đầu (React 19 + Hono + SQLite). Code cũ (Preact, kiến trúc module SDK) nằm ở `old/`, giữ làm tài liệu tham khảo.
+Đây là bản làm lại từ đầu (React 19 + Hono + Postgres). Code cũ (Preact, kiến trúc module SDK) nằm ở `old/`, giữ làm tài liệu tham khảo.
 
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `apps/web` | Giao diện: Vite, React, TypeScript, Tailwind 4, shadcn/ui, react-router, TanStack Query |
-| `apps/server` | API: Hono, better-sqlite3, cổng 4480, chỉ bind `127.0.0.1` |
+| `apps/server` | API: Hono, Postgres (Kysely), cổng 4480, chỉ bind `127.0.0.1` |
 | `packages/shared` | Schema zod dùng chung giữa web và server |
 | `docs/KE-HOACH.md` | Kế hoạch chi tiết theo giai đoạn |
 | `old/` | Bản cũ |

@@ -14,6 +14,7 @@ import { ComposioError, type ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { updateContent } from '../../mcp/content.js';
 import { setPublication } from '../../kane/jobs.js';
+import { seqMap } from "../../lib/seq.js";
 
 export class InstagramError extends Error {}
 
@@ -76,11 +77,11 @@ function resolve(ctx: ServerContext, deps: InstagramDeps) {
 
 /** Tài khoản Instagram AIOS đã đồng bộ (mkt_ig_accounts), kèm trạng thái kết nối hiện tại trên Composio. */
 export async function listAccounts(ctx: ServerContext, deps: InstagramDeps = {}): Promise<{ accounts: IgAccount[]; errors: string[] }> {
-  const rows = ctx.db.prepare(
-    `SELECT a.ig_user_id, a.connected_account_id, a.username, c.name
+  const rows = (await ctx.db.prepare(
+      `SELECT a.ig_user_id, a.connected_account_id, a.username, c.name
        FROM mkt_ig_accounts a LEFT JOIN mkt_channels c ON c.id = 'instagram:' || a.ig_user_id
       WHERE a.connected_account_id IS NOT NULL ORDER BY a.username`,
-  ).all() as { ig_user_id: string; connected_account_id: string; username: string | null; name: string | null }[];
+    ).all()) as { ig_user_id: string; connected_account_id: string; username: string | null; name: string | null }[];
   const errors: string[] = [];
   const live = new Map<string, string>();
   let liveOk = false;
@@ -185,26 +186,26 @@ const flights = (ctx: ServerContext) => { let m = inflight.get(ctx); if (!m) { m
 
 const STALE = 'Server AIOS khởi động lại khi đang đăng. Mở Instagram kiểm tra bài đã lên chưa trước khi đăng lại.';
 
-export function getPost(ctx: ServerContext, id: string): IgPost | null {
-  const r = ctx.db.prepare('SELECT * FROM instagram_posts WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+export async function getPost(ctx: ServerContext, id: string): Promise<IgPost | null> {
+  const r = (await ctx.db.prepare('SELECT * FROM instagram_posts WHERE id = ?').get(id)) as Record<string, unknown> | undefined;
   if (!r) return null;
   if (r.status === 'running' && !flights(ctx).has(id)) {
-    ctx.db.prepare("UPDATE instagram_posts SET status = 'failed', error = ?, finished_at = ? WHERE id = ? AND status = 'running'").run(STALE, new Date().toISOString(), id);
-    return getPost(ctx, id);
+    await ctx.db.prepare("UPDATE instagram_posts SET status = 'failed', error = ?, finished_at = ? WHERE id = ? AND status = 'running'").run(STALE, new Date().toISOString(), id);
+    return await getPost(ctx, id);
   }
   return rowOut(r);
 }
 
-export function listPosts(ctx: ServerContext, limit = 20): IgPost[] {
-  const ids = ctx.db.prepare('SELECT id FROM instagram_posts ORDER BY created_at DESC LIMIT ?').all(limit) as { id: string }[];
-  return ids.map((x) => getPost(ctx, x.id)!).filter(Boolean);
+export async function listPosts(ctx: ServerContext, limit = 20): Promise<IgPost[]> {
+  const ids = (await ctx.db.prepare('SELECT id FROM instagram_posts ORDER BY created_at DESC LIMIT ?').all(limit)) as { id: string }[];
+  return (await seqMap(ids, async (x) => (await getPost(ctx, x.id))!)).filter(Boolean);
 }
 
 /** Chờ lần đăng xong tối đa ms rồi trả trạng thái hiện tại. */
 export async function waitPost(ctx: ServerContext, id: string, ms: number): Promise<IgPost | null> {
   const p = flights(ctx).get(id);
   if (p) await Promise.race([p, realSleep(ms)]);
-  return getPost(ctx, id);
+  return await getPost(ctx, id);
 }
 
 // ── Đăng ───────────────────────────────────────────────────────────────────
@@ -251,25 +252,25 @@ export async function startPublish(ctx: ServerContext, input: PublishInput, sour
 
     // Bot gọi lại cùng bài: trả lần đăng đang chạy hoặc đã lên trong 24 giờ, không đăng lần hai.
     const since = new Date(now().getTime() - DUP_WINDOW_MS).toISOString();
-    const prev = ctx.db.prepare("SELECT id FROM instagram_posts WHERE fingerprint = ? AND created_at >= ? AND status IN ('running', 'posted') ORDER BY created_at DESC LIMIT 1")
-      .get(fingerprint, since) as { id: string } | undefined;
+    const prev = (await ctx.db.prepare("SELECT id FROM instagram_posts WHERE fingerprint = ? AND created_at >= ? AND status IN ('running', 'posted') ORDER BY created_at DESC LIMIT 1")
+          .get(fingerprint, since)) as { id: string } | undefined;
     if (prev) {
-      const p = getPost(ctx, prev.id);
+      const p = await getPost(ctx, prev.id);
       if (p && p.status !== 'failed') return { ok: true, post: p, duplicate: true };
     }
 
     const id = `igp_${randomBytes(6).toString('hex')}`;
-    ctx.db.prepare(
-      `INSERT INTO instagram_posts (id, status, step, ig_user_id, username, composio_account_id, kind, file_path, media_url, caption, share_to_feed, fingerprint,
+    await ctx.db.prepare(
+            `INSERT INTO instagram_posts (id, status, step, ig_user_id, username, composio_account_id, kind, file_path, media_url, caption, share_to_feed, fingerprint,
          content_id, kane_job_id, source, created_at) VALUES (?, 'running', 'upload', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, acc.igUserId, acc.username, acc.connectedAccountId, media.kind, media.file?.path ?? null, media.url ?? null, caption,
-      media.kind === 'reel' ? (input.shareToFeed === false ? 0 : 1) : null, fingerprint, input.contentId ?? null, input.kaneJobId ?? null, source, now().toISOString());
+          ).run(id, acc.igUserId, acc.username, acc.connectedAccountId, media.kind, media.file?.path ?? null, media.url ?? null, caption,
+            media.kind === 'reel' ? (input.shareToFeed === false ? 0 : 1) : null, fingerprint, input.contentId ?? null, input.kaneJobId ?? null, source, now().toISOString());
     ctx.log(`instagram: bắt đầu đăng ${id} (${media.kind}, @${acc.username ?? acc.igUserId}, ${source})`);
 
     const job = runPost(ctx, id, acc, media, input, deps).finally(() => flights(ctx).delete(id));
     flights(ctx).set(id, job);
     await Promise.race([job, realSleep(deps.waitMs ?? 100_000)]);
-    return { ok: true, post: getPost(ctx, id)! };
+    return { ok: true, post: (await getPost(ctx, id))! };
   } catch (e) {
     if (e instanceof InstagramError || e instanceof ComposioError) return { ok: false, error: e.message };
     throw e;
@@ -278,22 +279,22 @@ export async function startPublish(ctx: ServerContext, input: PublishInput, sour
 
 async function runPost(ctx: ServerContext, id: string, acc: IgAccount, media: Media, input: PublishInput, deps: InstagramDeps): Promise<void> {
   const warnings: string[] = [];
-  const set = (f: Record<string, unknown>) => {
+  const set = async (f: Record<string, unknown>) => {
     const keys = Object.keys(f);
-    ctx.db.prepare(`UPDATE instagram_posts SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map((k) => f[k]), id);
+    await ctx.db.prepare(`UPDATE instagram_posts SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map((k) => f[k]), id);
   };
   let step = 'upload';
   let client: ComposioClient; let userIdOf: (id: string) => Promise<string | undefined>; let now: () => Date; let sleep: (ms: number) => Promise<void>;
   try {
     ({ client, userIdOf, now, sleep } = resolve(ctx, deps));
   } catch (e) {
-    set({ status: 'failed', error: (e as Error).message, finished_at: new Date().toISOString() });
+    await set({ status: 'failed', error: (e as Error).message, finished_at: new Date().toISOString() });
     return;
   }
-  const createdAt = (ctx.db.prepare('SELECT created_at FROM instagram_posts WHERE id = ?').get(id) as { created_at: string }).created_at;
-  const kane = (p: Parameters<typeof setPublication>[3]) => {
+  const createdAt = ((await ctx.db.prepare('SELECT created_at FROM instagram_posts WHERE id = ?').get(id)) as { created_at: string }).created_at;
+  const kane = async (p: Parameters<typeof setPublication>[3]) => {
     if (!input.kaneJobId) return;
-    try { setPublication(ctx, input.kaneJobId, 'instagram', p, true); } catch (e) { warnings.push(`Không ghi được vào việc Kane ${input.kaneJobId}: ${(e as Error).message}`); }
+    try { await setPublication(ctx, input.kaneJobId, 'instagram', p, true); } catch (e) { warnings.push(`Không ghi được vào việc Kane ${input.kaneJobId}: ${(e as Error).message}`); }
   };
 
   try {
@@ -312,7 +313,7 @@ async function runPost(ctx: ServerContext, id: string, acc: IgAccount, media: Me
     }
 
     // 2. Tạo container.
-    step = 'container'; set({ step });
+    step = 'container'; await set({ step });
     if (media.kind === 'reel') {
       args.media_type = 'REELS';
       args.share_to_feed = input.shareToFeed !== false;
@@ -322,7 +323,7 @@ async function runPost(ctx: ServerContext, id: string, acc: IgAccount, media: Me
     if (media.kind !== 'story') args.caption = input.caption.trim();
     const containerId = idOf(await exec(CREATE, args, 180_000));
     if (!containerId) throw new InstagramError('Composio tạo container nhưng không trả mã container.');
-    step = 'publish'; set({ step, container_id: containerId });
+    step = 'publish'; await set({ step, container_id: containerId });
 
     // 3. Đăng. Tool tự chờ container FINISHED (tối đa max_wait_seconds); video lâu hơn thì thử lại với cùng container.
     let mediaId: string | null = null;
@@ -357,35 +358,35 @@ async function runPost(ctx: ServerContext, id: string, acc: IgAccount, media: Me
     if (media.kind !== 'story' && typeof m?.caption === 'string' && !sameCaption(m.caption, input.caption)) {
       warnings.push('Caption trên Instagram khác bản đã gửi (có thể bị cắt hoặc đổi ký tự). Mở bài kiểm tra; Instagram không cho sửa caption qua API.');
     }
-    set({ status: 'posted', step, media_id: mediaId, permalink, finished_at: now().toISOString(), error: null });
+    await set({ status: 'posted', step, media_id: mediaId, permalink, finished_at: now().toISOString(), error: null });
     ctx.log(`instagram: đã đăng ${id} → ${mediaId}`);
 
     // Hiện ngay ở Social; lượt đồng bộ sau bổ sung ảnh + số đo.
     try {
       const cid = `instagram:${acc.igUserId}`;
       const cap = input.caption.trim();
-      ctx.db.prepare(
-        `INSERT OR IGNORE INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, title, permalink, published_at, external_post_id, sort_at, media_count)
+      await ctx.db.prepare(
+                `INSERT OR IGNORE INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, title, permalink, published_at, external_post_id, sort_at, media_count)
          VALUES (?, ?, ?, 'instagram', 'page', 'published', ?, ?, ?, ?, ?, ?, ?, 1)`,
-      ).run(`${cid}#${mediaId}`, cid, acc.name, media.kind === 'reel' ? 'reel' : media.kind === 'image' ? 'photo' : 'story', cap,
-        cap.split('\n').find((l) => l.trim())?.trim().slice(0, 120) || null, permalink, postedAt, mediaId, postedAt);
+              ).run(`${cid}#${mediaId}`, cid, acc.name, media.kind === 'reel' ? 'reel' : media.kind === 'image' ? 'photo' : 'story', cap,
+                cap.split('\n').find((l) => l.trim())?.trim().slice(0, 120) || null, permalink, postedAt, mediaId, postedAt);
     } catch (e) { warnings.push(`Không ghi được vào Social: ${(e as Error).message}`); }
 
     if (input.contentId) {
-      try { updateContent(ctx, input.contentId, { status: 'published', externalPostId: mediaId, ...(permalink ? { permalink } : {}), channelId: `instagram:${acc.igUserId}`, publishedAt: postedAt }); }
+      try { await updateContent(ctx, input.contentId, { status: 'published', externalPostId: mediaId, ...(permalink ? { permalink } : {}), channelId: `instagram:${acc.igUserId}`, publishedAt: postedAt }); }
       catch (e) { warnings.push(`Không cập nhật được nội dung ${input.contentId}: ${(e as Error).message}`); }
     }
-    kane({ status: 'posted', url: permalink ?? `https://www.instagram.com/${acc.username ?? ''}/`, account: acc.username ? `@${acc.username}` : acc.name, postedAt });
+    await kane({ status: 'posted', url: permalink ?? `https://www.instagram.com/${acc.username ?? ''}/`, account: acc.username ? `@${acc.username}` : acc.name, postedAt });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const where = step === 'upload' ? 'tải file lên' : step === 'container' ? 'tạo bản nháp' : 'đăng';
     const unsure = step === 'publish' ? ' Có thể bài vẫn lên sau ít phút: mở Instagram kiểm tra trước khi đăng lại.' : '';
     const error = `Lỗi ở bước ${where}: ${msg}${unsure}`.slice(0, 1000);
-    set({ status: 'failed', error, finished_at: new Date().toISOString() });
-    kane({ status: 'failed', error: error.slice(0, 500) });
+    await set({ status: 'failed', error, finished_at: new Date().toISOString() });
+    await kane({ status: 'failed', error: error.slice(0, 500) });
     ctx.log(`instagram: đăng ${id} lỗi (${msg})`);
   } finally {
-    set({ warnings: warnings.length ? JSON.stringify(warnings) : null });
+    await set({ warnings: warnings.length ? JSON.stringify(warnings) : null });
   }
 }
 

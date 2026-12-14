@@ -18,6 +18,8 @@ export type TplDept = {
   vi?: string // Vietnamese name, shown small in EN and as title in VI
   tagline: string // one short line
   taglineVi?: string
+  /** Phòng chỉ áp dụng cho một mảng (vd. Lenxy Spa): nhãn + link tới màn quản lý. */
+  scope?: { label: string; labelVi: string; to: string }
   count: number // agents this department claims (>= agents.length); extra shows as "+N more agents"
   agents: TplAgent[] // 5–6 shown in the card
 }

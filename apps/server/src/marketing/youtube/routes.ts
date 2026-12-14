@@ -9,6 +9,6 @@ export function youtubeRoutes(ctx: ServerContext): Hono {
     if (!isRunning()) void runYoutubeSync(ctx).catch((e) => ctx.log(`youtube: ${(e as Error).message}`));
     return c.json({ started: true }, 202);
   });
-  r.get('/status', (c) => c.json(youtubeStatus(ctx)));
+  r.get('/status', async (c) => c.json(await youtubeStatus(ctx)));
   return r;
 }

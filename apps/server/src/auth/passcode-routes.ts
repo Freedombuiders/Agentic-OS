@@ -14,6 +14,8 @@ import {
   updatePasscode,
 } from './passcode.js';
 import type { Role } from './types.js';
+import { corePgOf } from '../pg/core.js';
+import { pgError, PG_UNIQUE_VIOLATION } from '../modules/spa/db/pg.js';
 
 const ROLES: Role[] = ['admin', 'member'];
 type Bad = { error: string; code: 'weak' | 'duplicate' | 'bad_request' | 'unavailable' };
@@ -30,21 +32,27 @@ export function passcodeAdminRoutes(auth: AuthInstance): Hono {
     return v;
   };
   const role = (raw: unknown): Role | Bad => (ROLES.includes(raw as Role) ? (raw as Role) : { error: 'Vai trò không hợp lệ.', code: 'bad_request' });
-  const codeHash = (raw: unknown, exceptId?: number): string | Bad => {
+  const codeHash = async (raw: unknown, exceptId?: number): Promise<string | Bad> => {
     const code = normalizeCode(raw);
     const weak = checkCode(code);
     if (weak) return { error: weak, code: 'weak' };
     const h = pc.hash(code);
-    if (codeTaken(db, h, exceptId)) return { error: 'Mã này đã có người dùng. Chọn mã khác.', code: 'duplicate' };
+    if (await codeTaken(await corePgOf(db), h, exceptId)) return { error: 'Mã này đã có người dùng. Chọn mã khác.', code: 'duplicate' };
     return h;
   };
   const isBad = (v: unknown): v is Bad => typeof v === 'object' && v !== null && 'code' in v;
   const id = (raw: string): number | null => (/^\d{1,12}$/.test(raw) ? Number(raw) : null);
   const unavailable = (): Bad => ({ error: pc.reason ?? 'Đăng nhập bằng mã đang tắt.', code: 'unavailable' });
 
-  r.get('/', (c) => {
+  /** Hai người cùng đặt một mã đúng lúc: ràng buộc UNIQUE chặn người sau, báo như trùng mã. */
+  const duplicate = (e: unknown): Bad | null =>
+    pgError(e)?.code === PG_UNIQUE_VIOLATION ? { error: 'Mã này đã có người dùng. Chọn mã khác.', code: 'duplicate' } : null;
+
+  r.get('/', async (c) => {
     const t = now();
-    return c.json({ available: pc.available, reason: pc.reason, items: listPasscodes(db).map((row) => toView(db, row, t)) });
+    const pg = await corePgOf(db);
+    const items = await Promise.all((await listPasscodes(pg)).map((row) => toView(pg, row, t)));
+    return c.json({ available: pc.available, reason: pc.reason, items });
   });
 
   r.post('/', async (c) => {
@@ -54,15 +62,23 @@ export function passcodeAdminRoutes(auth: AuthInstance): Hono {
     if (isBad(n)) return c.json(n, 400);
     const ro = role(body?.role ?? 'member');
     if (isBad(ro)) return c.json(ro, 400);
-    const h = codeHash(body?.code);
+    const h = await codeHash(body?.code);
     if (isBad(h)) return c.json(h, 400);
     const t = now();
-    return c.json({ item: toView(db, insertPasscode(db, { name: n, role: ro, codeHash: h }, t), t) }, 201);
+    const pg = await corePgOf(db);
+    try {
+      return c.json({ item: await toView(pg, await insertPasscode(pg, { name: n, role: ro, codeHash: h }, t), t) }, 201);
+    } catch (e) {
+      const d = duplicate(e);
+      if (d) return c.json(d, 400);
+      throw e;
+    }
   });
 
   r.patch('/:id', async (c) => {
     const pid = id(c.req.param('id'));
-    if (pid === null || !getPasscode(db, pid)) return c.json({ error: 'Không tìm thấy mã.', code: 'not_found' }, 404);
+    const pg = await corePgOf(db);
+    if (pid === null || !(await getPasscode(pg, pid))) return c.json({ error: 'Không tìm thấy mã.', code: 'not_found' }, 404);
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return c.json({ error: 'Thiếu dữ liệu.', code: 'bad_request' }, 400);
     const patch: { name?: string; role?: Role; enabled?: boolean; codeHash?: string } = {};
@@ -83,17 +99,25 @@ export function passcodeAdminRoutes(auth: AuthInstance): Hono {
     }
     if (body.code !== undefined) {
       if (!pc.available) return c.json(unavailable(), 400);
-      const h = codeHash(body.code, pid);
+      const h = await codeHash(body.code, pid);
       if (isBad(h)) return c.json(h, 400);
       patch.codeHash = h;
     }
     const t = now();
-    return c.json({ item: toView(db, updatePasscode(db, pid, patch, t)!, t) });
+    try {
+      const row = await updatePasscode(pg, pid, patch, t);
+      if (!row) return c.json({ error: 'Không tìm thấy mã.', code: 'not_found' }, 404);
+      return c.json({ item: await toView(pg, row, t) });
+    } catch (e) {
+      const d = duplicate(e);
+      if (d) return c.json(d, 400);
+      throw e;
+    }
   });
 
-  r.delete('/:id', (c) => {
+  r.delete('/:id', async (c) => {
     const pid = id(c.req.param('id'));
-    if (pid === null || !deletePasscode(db, pid)) return c.json({ error: 'Không tìm thấy mã.', code: 'not_found' }, 404);
+    if (pid === null || !(await deletePasscode(await corePgOf(db), pid))) return c.json({ error: 'Không tìm thấy mã.', code: 'not_found' }, 404);
     return c.json({ ok: true });
   });
 

@@ -170,27 +170,27 @@ function atomicWrite(r: Resolved, text: string, prev: Current | undefined, exclu
   return fs.statSync(r.abs);
 }
 
-function guardRead(ctx: ServerContext, p: Principal, folderId: string): void {
-  if (p.kind === 'bot' && !canBotRead(ctx, p.id, folderId)) throw new BrainError(`Bot không có quyền đọc thư mục "${folderId}".`, 403);
+async function guardRead(ctx: ServerContext, p: Principal, folderId: string): Promise<void> {
+  if (p.kind === 'bot' && !await canBotRead(ctx, p.id, folderId)) throw new BrainError(`Bot không có quyền đọc thư mục "${folderId}".`, 403);
 }
-function guardWrite(ctx: ServerContext, p: Principal, folderId: string, rel: string): void {
+async function guardWrite(ctx: ServerContext, p: Principal, folderId: string, rel: string): Promise<void> {
   if (p.kind !== 'bot') return;
   if (isBotReadOnly(rel)) throw new BrainError(`Bot không được ghi ${folderId}/${rel}: chỉ chủ tạo và sửa công thức.`, 403);
-  if (!canBotWrite(ctx, p.id, folderId, rel)) throw new BrainError(`Bot không có quyền ghi ${folderId}/${rel}.`, 403);
+  if (!await canBotWrite(ctx, p.id, folderId, rel)) throw new BrainError(`Bot không có quyền ghi ${folderId}/${rel}.`, 403);
 }
 
-export function readNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }): BrainFile {
+export async function readNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }): Promise<BrainFile> {
   const r = resolve(ctx, folderId, relPath);
-  guardRead(ctx, p, folderId);
+  await guardRead(ctx, p, folderId);
   const cur = current(r.abs);
   if (!cur) throw new BrainError(`Không tìm thấy ghi chú ${folderId}/${r.rel}.`, 404);
   return toFile(folderId, r.rel, cur.text, cur.st.mtimeMs, cur.hash);
 }
 
 /** Sau khi file đã ghi: chỉ mục, sự kiện, commit. Lỗi ở đây không được biến một lần ghi tốt thành lỗi. */
-function afterWrite(ctx: ServerContext, p: Principal, folderId: string, r: Resolved, message: string): void {
+async function afterWrite(ctx: ServerContext, p: Principal, folderId: string, r: Resolved, message: string): Promise<void> {
   try {
-    indexPaths(ctx, getFolder(ctx, folderId), [r.rel]);
+    await indexPaths(ctx, getFolder(ctx, folderId), [r.rel]);
   } catch (e) {
     ctx.log(`brain: lập chỉ mục ghi chú vừa đổi lỗi (${e instanceof Error ? e.message : e})`);
   }
@@ -198,28 +198,28 @@ function afterWrite(ctx: ServerContext, p: Principal, folderId: string, r: Resol
   getBrainState(ctx).commits.add(r.root, [r.rel], message, principalName(p));
 }
 
-function commit(ctx: ServerContext, p: Principal, folderId: string, r: Resolved, text: string, prev: Current | undefined, message: string): BrainFile {
+async function commit(ctx: ServerContext, p: Principal, folderId: string, r: Resolved, text: string, prev: Current | undefined, message: string): Promise<BrainFile> {
   const st = atomicWrite(r, text, prev, !prev);
   const file = toFile(folderId, r.rel, text, st.mtimeMs);
   rememberOwn(ctx, folderId, r.rel, file.hash);
-  afterWrite(ctx, p, folderId, r, message);
+  await afterWrite(ctx, p, folderId, r, message);
   return file;
 }
 
 /** Ghi cả file (trình soạn ghi chú). Tạo file thiếu; file đã có cần expectHash/expectMtimeMs hoặc overwrite. */
-export function writeNote(ctx: ServerContext, folderId: string, relPath: string, content: string, o: WriteOpts = {}, p: Principal = { kind: 'owner' }): BrainFile {
+export async function writeNote(ctx: ServerContext, folderId: string, relPath: string, content: string, o: WriteOpts = {}, p: Principal = { kind: 'owner' }): Promise<BrainFile> {
   const r = resolve(ctx, folderId, relPath);
-  guardWrite(ctx, p, folderId, r.rel);
+  await guardWrite(ctx, p, folderId, r.rel);
   const cur = current(r.abs);
   checkExpected(cur, o, `${folderId}/${r.rel}`);
   if (cur && content === cur.text) return toFile(folderId, r.rel, cur.text, cur.st.mtimeMs, cur.hash);
-  return commit(ctx, p, folderId, r, content, cur, o.message ?? `Sửa ${r.rel}`);
+  return await commit(ctx, p, folderId, r, content, cur, o.message ?? `Sửa ${r.rel}`);
 }
 
 /** Đưa ghi chú về như ngay trước commit `hash` (một lần ghi bình thường: chỉ mục, sự kiện, commit mới). Hoàn tác là chủ chủ động nên ghi đè bản hiện tại. */
-export function revertNote(ctx: ServerContext, folderId: string, relPath: string, hash: string, p: Principal = { kind: 'owner' }): BrainFile {
+export async function revertNote(ctx: ServerContext, folderId: string, relPath: string, hash: string, p: Principal = { kind: 'owner' }): Promise<BrainFile> {
   const r = resolve(ctx, folderId, relPath);
-  guardWrite(ctx, p, folderId, r.rel);
+  await guardWrite(ctx, p, folderId, r.rel);
   const git = getBrainState(ctx).git;
   let before: string | undefined;
   try {
@@ -230,17 +230,17 @@ export function revertNote(ctx: ServerContext, folderId: string, relPath: string
   if (before === undefined) throw new BrainError(`Ghi chú ${r.rel} chưa có trước commit ${hash.slice(0, 7)}, không có bản để khôi phục.`, 400);
   const cur = current(r.abs);
   if (cur && cur.text === before) return toFile(folderId, r.rel, cur.text, cur.st.mtimeMs, cur.hash);
-  return commit(ctx, p, folderId, r, before, cur, `Hoàn tác ${r.rel} về trước ${hash.slice(0, 7)}`);
+  return await commit(ctx, p, folderId, r, before, cur, `Hoàn tác ${r.rel} về trước ${hash.slice(0, 7)}`);
 }
 
 /** Xoá ghi chú (cùng cách an toàn như ghi): trong thư mục, không symlink, bot có quyền ghi. Gỡ khỏi chỉ mục, phát sự kiện, xếp hàng commit. */
-export function deleteNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }, message?: string): void {
+export async function deleteNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }, message?: string): Promise<void> {
   const r = resolve(ctx, folderId, relPath);
-  guardWrite(ctx, p, folderId, r.rel);
+  await guardWrite(ctx, p, folderId, r.rel);
   const cur = current(r.abs);
   if (!cur) throw new BrainError(`Không tìm thấy ghi chú ${folderId}/${r.rel}.`, 404);
   fs.unlinkSync(r.abs);
-  afterWrite(ctx, p, folderId, r, message ?? `Xoá ${r.rel}`); // indexPaths thấy file mất thì gỡ khỏi chỉ mục
+  await afterWrite(ctx, p, folderId, r, message ?? `Xoá ${r.rel}`); // indexPaths thấy file mất thì gỡ khỏi chỉ mục
 }
 
 /** Lịch sử git của ghi chú; [] khi thư mục không phải repo. */

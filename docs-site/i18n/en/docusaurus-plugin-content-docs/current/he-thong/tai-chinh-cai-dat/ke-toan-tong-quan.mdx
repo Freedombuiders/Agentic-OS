@@ -1,0 +1,92 @@
+---
+title: Accounting — overview and settings
+description: Read cash on hand, monthly profit, runway, the 13-week cash flow and risk alerts; enter the opening balance and recurring items, and assign accounting bots.
+sidebar_position: 1
+---
+
+The **Accounting** screen (menu **Finance › Accounting**, admins only) answers an owner's three questions: how much cash is
+there and how long will it last, is this month a profit or a loss, and what risks are there. Figures combine the ledger,
+contracts and payment instalments in the CRM, and ad spend. Four tabs: **Overview**, **Receivables**, **Ledger**, **Settings**.
+
+:::info
+This is the accounting of the business (the company running AIOS). The spa clinic's cash book is under
+[Lenxy SMP › Cash in/out](../../spa/thu-chi.mdx).
+:::
+
+## Overview
+
+<Shot id="ht-tc-overview" />
+
+The header reads **Finance, month …**; use the arrows or the month picker on the right to see another month. Below the five
+figures are data-source chips (cash balance, bank statement/MISA ledger, CRM contracts, Meta ads, recurring items), each saying
+whether that source is in place or missing.
+
+### The five key figures
+
+| Tile | Meaning |
+|---|---|
+| **Cash on hand** | Opening balance plus income minus expenses up to today. If it says **No opening balance yet**, enter the balance in **Settings** |
+| **Monthly revenue** | Money received this month, with % change from last month |
+| **Monthly costs** | Money spent this month, with % change from last month |
+| **Profit** | Revenue minus costs, with the profit **margin** |
+| **Runway** | Cash on hand divided by average costs over the last 3 months: how many months are left with no new income |
+
+Open **How the numbers are calculated** under the tiles to see where each figure comes from. If a figure is wrong, fix it in the
+[Ledger](./cong-no-so-thu-chi.mdx#so-thu-chi), not on this screen.
+
+### 13-week cash flow
+
+A chart forecasting cash over the next 13 weeks. The **solid line** is actual, the **dashed line** is forecast and the **shaded
+band** spans the worst to best case. Press **Worst / Base / Best** to switch scenario; the horizontal **Safe** line is the cash
+threshold you set. Below it are **Expected in**, **Expected out**, the **Lowest** point and the list of **Assumptions in use**. A
+"Missing: …" line with a **Fill in** button points to the data to enter for a sharper forecast (usually the opening balance and
+recurring items).
+
+Further down are the **Revenue, costs and profit, 12 months** chart and the **Cost breakdown** for the selected month (with ad
+spend as a share of revenue).
+
+### Risk alerts
+
+The app computes alerts from the figures; bots only explain them and never raise alerts on their own. Each alert has a level of
+**High**, **Medium** or **Low** and a source. Click an alert to open the screen where you deal with it. Examples:
+
+| Alert | When | Level |
+|---|---|---|
+| Cash below threshold | The forecast has a week where cash drops below the safe threshold | High |
+| Short runway | Under 3 months | High |
+| Overdue receivables | A payment instalment is more than 30 days overdue (over 60 days is High) | Medium / High |
+| Ads not paying off | Ad spend up more than 30% while revenue rose less than 10% over 30 days | Medium |
+| Revenue concentration | One customer makes up more than 30% of the quarter's revenue | Low |
+| Unusual costs | A cost group is up more than 50% on its 3-month average | Low |
+
+### AI accounting team
+
+Four roles, one GenBot bot each: **Chief accountant**, **Receivables**, **Documents & books**, **Tax**. Bots draft, you approve;
+bots never move money, file returns or send anything outside.
+
+- **Assign task**: gives the bot the routine work of that role (reports, receivables review…). The **Latest task** line shows its
+  status.
+- **Open chat**: opens the conversation for the latest task.
+- **No bot assigned** with an **Assign a bot in Settings** link: the role has no bot yet.
+
+## Accounting settings \{#cai-dat-ke-toan}
+
+<Shot id="ht-tc-settings" />
+
+Do this once at the start so the Overview figures mean something.
+
+1. **Business details**: **Company name**, **Accounting regime** (TT133 for small businesses, TT200, or household business),
+   **VAT filing period** (monthly or quarterly).
+2. **Safe cash threshold (VND)**: the minimum cash you want to keep. 0 means no threshold alerts.
+3. **Opening cash balance (VND)** and **Balance date**: total cash and bank at the end of that date. Without it, **Cash on
+   hand**, runway and the cash-flow forecast cannot be calculated.
+4. Press this block's **Save**.
+5. **Bot for each role**: pick a GenBot bot already linked to AIOS for each role and press the block's **Save**.
+6. **Recurring income and expenses**: add payroll, rent, tool fees… with type (income/expense), category, amount, **Cadence**
+   (weekly, monthly, quarterly, yearly) and **Day** (weekday or day of month). The **Active** switch pauses an item without
+   deleting it. Press **Add entry** to save. These items feed the cash-flow forecast and the payables list.
+
+:::tip
+At the start of each month, update the opening balance to match the real bank balance and import last month's ledger. Forecasts
+and alerts are only right when the ledger is complete.
+:::

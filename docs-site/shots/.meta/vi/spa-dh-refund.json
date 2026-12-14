@@ -1,0 +1,1 @@
+{"w":400,"h":431,"title":"Hộp xác nhận hoàn tiền","boxes":[{"n":1,"x":20,"y":146,"w":360,"h":40,"label":"Số tiền hoàn (mặc định bằng số đã thu)"},{"n":2,"x":20,"y":184,"w":360,"h":40,"label":"Phương thức trả lại tiền cho khách"},{"n":3,"x":20,"y":252,"w":360,"h":72,"label":"Lý do: bắt buộc"},{"n":4,"x":227,"y":371,"w":153,"h":40,"label":"Xác nhận hoàn tiền"}]}

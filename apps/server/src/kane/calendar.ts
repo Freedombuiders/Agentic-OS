@@ -26,14 +26,14 @@ function parseRange(from?: string, to?: string, now = new Date()): { from: Date;
 
 interface PubJoin { job_id: string; channel_id: string; status: string; slot_at: string | null; posted_at: string | null; url: string | null; title: string; stage: string; created_at: string }
 
-export function kaneCalendar(ctx: ServerContext, q: { from?: string; to?: string; brandId?: string; ownerId?: string } = {}, now = new Date()): KaneCalendar {
+export async function kaneCalendar(ctx: ServerContext, q: { from?: string; to?: string; brandId?: string; ownerId?: string } = {}, now = new Date()): Promise<KaneCalendar> {
   const { from, to } = parseRange(q.from, q.to, now);
   const fromIso = from.toISOString();
   const toIso = to.toISOString();
-  const { catalog } = safeCatalog(ctx);
-  const brands = brandOfChannels(ctx, catalog);
-  const profiles = listProfiles(ctx);
-  const channels = ctx.db.prepare('SELECT id, platform, name FROM mkt_channels ORDER BY platform, name').all() as { id: string; platform: string; name: string }[];
+  const { catalog } = await safeCatalog(ctx);
+  const brands = await brandOfChannels(ctx, catalog);
+  const profiles = await listProfiles(ctx);
+  const channels = (await ctx.db.prepare('SELECT id, platform, name FROM mkt_channels ORDER BY platform, name').all()) as { id: string; platform: string; name: string }[];
   const inRange = (iso: string | null | undefined): iso is string => !!iso && iso >= fromIso && iso < toIso;
   const rows: KaneCalendarChannel[] = [];
   let openSlots = 0;
@@ -47,10 +47,10 @@ export function kaneCalendar(ctx: ServerContext, q: { from?: string; to?: string
 
     const items: KaneCalendarItem[] = [];
     const kaneUrls = new Set<string>();
-    const pubs = ctx.db.prepare(
-      `SELECT p.job_id, p.channel_id, p.status, p.slot_at, p.posted_at, p.url, j.title, j.stage, j.created_at
+    const pubs = (await ctx.db.prepare(
+          `SELECT p.job_id, p.channel_id, p.status, p.slot_at, p.posted_at, p.url, j.title, j.stage, j.created_at
          FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id WHERE p.channel_id = ? AND j.stage != 'discarded'`,
-    ).all(ch.id) as PubJoin[];
+        ).all(ch.id)) as PubJoin[];
     for (const p of pubs) {
       if (p.url) kaneUrls.add(p.url);
       const base = { title: p.title, jobId: p.job_id, url: p.url, source: 'kane' as const };
@@ -60,10 +60,10 @@ export function kaneCalendar(ctx: ServerContext, q: { from?: string; to?: string
       if ((p.stage === 'approved' || p.stage === 'published') && inRange(p.slot_at)) items.push({ ...base, at: p.slot_at, status: 'scheduled' });
       else if (p.stage === 'review') { const at = p.slot_at ?? now.toISOString(); if (inRange(at)) items.push({ ...base, at, status: 'review' }); }
     }
-    const synced = ctx.db.prepare(
-      `SELECT id, status, title, text, permalink, COALESCE(published_at, scheduled_at, sort_at) at FROM mkt_posts
+    const synced = (await ctx.db.prepare(
+          `SELECT id, status, title, text, permalink, COALESCE(published_at, scheduled_at, sort_at) at FROM mkt_posts
         WHERE channel_id = ? AND COALESCE(published_at, scheduled_at, sort_at) >= ? AND COALESCE(published_at, scheduled_at, sort_at) < ?`,
-    ).all(ch.id, fromIso, toIso) as { id: string; status: string; title: string | null; text: string; permalink: string | null; at: string }[];
+        ).all(ch.id, fromIso, toIso)) as { id: string; status: string; title: string | null; text: string; permalink: string | null; at: string }[];
     for (const s of synced) {
       if (s.permalink && kaneUrls.has(s.permalink)) continue;
       const st = s.status.toLowerCase();
@@ -87,8 +87,8 @@ export function kaneCalendar(ctx: ServerContext, q: { from?: string; to?: string
   }
 
   const ids = new Set(rows.map((r) => r.channelId));
-  const approvedUnscheduled = (ctx.db.prepare(
-    "SELECT p.channel_id FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id WHERE j.stage = 'approved' AND p.status = 'pending' AND p.slot_at IS NULL",
-  ).all() as { channel_id: string }[]).filter((r) => ids.has(r.channel_id)).length;
+  const approvedUnscheduled = ((await ctx.db.prepare(
+      "SELECT p.channel_id FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id WHERE j.stage = 'approved' AND p.status = 'pending' AND p.slot_at IS NULL",
+    ).all()) as { channel_id: string }[]).filter((r) => ids.has(r.channel_id)).length;
   return { from: fromIso, to: toIso, channels: rows, openSlots, approvedUnscheduled };
 }

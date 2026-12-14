@@ -28,12 +28,12 @@ beforeEach(() => {
 });
 
 /** Khách + hợp đồng + một đợt thanh toán. */
-function addPayment(o: { name?: string; due: string; amount: number; status?: string; paidAt?: string | null; paidVnd?: number | null; label?: string }): { paymentId: number; contactId: number; contractId: number } {
+async function addPayment(o: { name?: string; due: string; amount: number; status?: string; paidAt?: string | null; paidVnd?: number | null; label?: string }): Promise<{ paymentId: number; contactId: number; contractId: number }> {
   n++;
-  const contactId = Number(ctx.db.prepare('INSERT INTO crm_contacts (name) VALUES (?)').run(o.name ?? `Khách ${n}`).lastInsertRowid);
-  const contractId = Number(ctx.db.prepare('INSERT INTO crm_contracts (code, title, contact_id, status) VALUES (?,?,?,?)').run(`HD-${n}`, `Hợp đồng ${n}`, contactId, o.status ?? 'da-ky').lastInsertRowid);
+  const contactId = Number((await ctx.db.prepare('INSERT INTO crm_contacts (name) VALUES (?)').run(o.name ?? `Khách ${n}`)).lastInsertRowid);
+  const contractId = Number((await ctx.db.prepare('INSERT INTO crm_contracts (code, title, contact_id, status) VALUES (?,?,?,?)').run(`HD-${n}`, `Hợp đồng ${n}`, contactId, o.status ?? 'da-ky')).lastInsertRowid);
   const paymentId = Number(
-    ctx.db.prepare('INSERT INTO crm_payments (contract_id, label, due_date, amount_vnd, paid_at, paid_vnd) VALUES (?,?,?,?,?,?)').run(contractId, o.label ?? 'Đợt 1', o.due, o.amount, o.paidAt ?? null, o.paidVnd ?? null).lastInsertRowid,
+    (await ctx.db.prepare('INSERT INTO crm_payments (contract_id, label, due_date, amount_vnd, paid_at, paid_vnd) VALUES (?,?,?,?,?,?)').run(contractId, o.label ?? 'Đợt 1', o.due, o.amount, o.paidAt ?? null, o.paidVnd ?? null)).lastInsertRowid,
   );
   return { paymentId, contactId, contractId };
 }
@@ -64,7 +64,7 @@ async function misaXlsx(): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-const sumTx = (where = '1=1') => ctx.db.prepare(`SELECT COUNT(*) AS n FROM kt_transactions WHERE deleted_at IS NULL AND ${where}`).get() as { n: number };
+const sumTx = async (where = '1=1') => (await ctx.db.prepare(`SELECT COUNT(*) AS n FROM kt_transactions WHERE deleted_at IS NULL AND ${where}`).get()) as { n: number };
 
 describe('đọc ngày và số tiền', () => {
   it('số tiền các kiểu Việt/Anh', () => {
@@ -134,7 +134,7 @@ describe('nhập file', () => {
     const r = await commitImport(ctx.db, ctx.dataDir, { token, sheet: p.sheet, headerRow: p.headerRow, mapping: p.mapping!, source: p.source });
     expect(r.added).toBe(3);
     expect(r.skipped).toBeGreaterThanOrEqual(2);
-    const rows = ctx.db.prepare('SELECT * FROM kt_transactions ORDER BY date').all() as { direction: string; amount_vnd: number; category: string; doc_no: string; date: string }[];
+    const rows = (await ctx.db.prepare('SELECT * FROM kt_transactions ORDER BY date').all()) as { direction: string; amount_vnd: number; category: string; doc_no: string; date: string }[];
     expect(rows.map((x) => [x.date, x.direction, x.amount_vnd, x.category])).toEqual([
       ['2026-01-05', 'thu', 12_000_000, 'doanh-thu'],
       ['2026-01-07', 'chi', 8_500_000, 'luong'],
@@ -157,8 +157,8 @@ describe('nhập file', () => {
     expect(a).toMatchObject({ added: 3, duplicates: 0, skipped: 1 });
     const b = await run();
     expect(b).toMatchObject({ added: 0, duplicates: 3 });
-    expect(sumTx().n).toBe(3);
-    const cats = ctx.db.prepare('SELECT category FROM kt_transactions ORDER BY date').all() as { category: string }[];
+    expect((await sumTx()).n).toBe(3);
+    const cats = (await ctx.db.prepare('SELECT category FROM kt_transactions ORDER BY date').all()) as { category: string }[];
     expect(cats.map((c) => c.category)).toEqual(['doanh-thu', 'thue-van-phong', 'thue-phi']);
     expect(fs.readdirSync(path.join(ctx.dataDir, 'ke-toan', 'imports')).some((f) => f.startsWith(`${a.importId}-`))).toBe(true);
   });
@@ -176,31 +176,31 @@ describe('nhập file', () => {
   });
 
   it('ghép tiền vào với đợt CRM (không sửa CRM)', async () => {
-    const pay = addPayment({ due: '2026-01-10', amount: 12_000_000 });
-    const other = addPayment({ due: '2026-06-10', amount: 12_000_000 }); // quá xa ngày
-    const draft = addPayment({ due: '2026-01-10', amount: 12_000_000, status: 'nhap' }); // hợp đồng nháp
-    const before = ctx.db.prepare('SELECT * FROM crm_payments ORDER BY id').all();
+    const pay = await addPayment({ due: '2026-01-10', amount: 12_000_000 });
+    const other = await addPayment({ due: '2026-06-10', amount: 12_000_000 }); // quá xa ngày
+    const draft = await addPayment({ due: '2026-01-10', amount: 12_000_000, status: 'nhap' }); // hợp đồng nháp
+    const before = await ctx.db.prepare('SELECT * FROM crm_payments ORDER BY id').all();
     const token = await openUpload(ctx.dataDir, 'vcb.csv', Buffer.from(VCB_CSV));
     const p = await previewImport(ctx.dataDir, token);
     const r = await commitImport(ctx.db, ctx.dataDir, { token, sheet: p.sheet, headerRow: p.headerRow, mapping: p.mapping!, source: p.source });
     expect(r.matchedCrm).toBe(1);
-    const t = ctx.db.prepare("SELECT crm_payment_id FROM kt_transactions WHERE direction='thu'").get() as { crm_payment_id: number };
+    const t = (await ctx.db.prepare("SELECT crm_payment_id FROM kt_transactions WHERE direction='thu'").get()) as { crm_payment_id: number };
     expect(t.crm_payment_id).toBe(pay.paymentId);
     expect(other.paymentId).not.toBe(t.crm_payment_id);
     expect(draft.paymentId).not.toBe(t.crm_payment_id);
-    expect(ctx.db.prepare('SELECT * FROM crm_payments ORDER BY id').all()).toEqual(before);
+    expect(await ctx.db.prepare('SELECT * FROM crm_payments ORDER BY id').all()).toEqual(before);
   });
 });
 
 describe('tổng quan', () => {
-  it('doanh thu không tính hai lần: CRM đã thu + tiền vào khớp CRM chỉ tính một lần', () => {
-    saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-01' });
-    const pay = addPayment({ due: '2026-12-01', amount: 50_000_000, paidAt: '2026-12-01', paidVnd: 50_000_000 });
-    ctx.db.prepare("INSERT INTO kt_transactions (date, direction, amount_vnd, category, source, crm_payment_id) VALUES ('2026-12-02','thu',50000000,'doanh-thu','sao-ke',?)").run(pay.paymentId);
-    createTransaction(ctx.db, { date: '2026-12-02', direction: 'thu', amountVnd: 10_000_000, category: 'doanh-thu', description: 'khách lẻ' });
-    createTransaction(ctx.db, { date: '2026-12-02', direction: 'chi', amountVnd: 20_000_000, category: 'luong' });
-    createTransaction(ctx.db, { date: '2026-12-02', direction: 'chi', amountVnd: 5_000_000, category: 'chuyen-noi-bo' });
-    const o = overview(ctx.db, '2026-12', TODAY);
+  it('doanh thu không tính hai lần: CRM đã thu + tiền vào khớp CRM chỉ tính một lần', async () => {
+    await saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-01' });
+    const pay = await addPayment({ due: '2026-12-01', amount: 50_000_000, paidAt: '2026-12-01', paidVnd: 50_000_000 });
+    await ctx.db.prepare("INSERT INTO kt_transactions (date, direction, amount_vnd, category, source, crm_payment_id) VALUES ('2026-12-02','thu',50000000,'doanh-thu','sao-ke',?)").run(pay.paymentId);
+    await createTransaction(ctx.db, { date: '2026-12-02', direction: 'thu', amountVnd: 10_000_000, category: 'doanh-thu', description: 'khách lẻ' });
+    await createTransaction(ctx.db, { date: '2026-12-02', direction: 'chi', amountVnd: 20_000_000, category: 'luong' });
+    await createTransaction(ctx.db, { date: '2026-12-02', direction: 'chi', amountVnd: 5_000_000, category: 'chuyen-noi-bo' });
+    const o = await overview(ctx.db, '2026-12', TODAY);
     expect(o.revenueVnd).toBe(60_000_000);
     expect(o.costVnd).toBe(20_000_000);
     expect(o.profitVnd).toBe(40_000_000);
@@ -211,46 +211,46 @@ describe('tổng quan', () => {
     expect(o.costBreakdown[0]).toMatchObject({ category: 'luong', amountVnd: 20_000_000 });
   });
 
-  it('tiền null khi chưa có số dư đầu kỳ', () => {
-    const o = overview(ctx.db, '2026-12', TODAY);
+  it('tiền null khi chưa có số dư đầu kỳ', async () => {
+    const o = await overview(ctx.db, '2026-12', TODAY);
     expect(o.cashVnd).toBeNull();
     expect(o.runwayMonths).toBeNull();
   });
 
-  it('quảng cáo Meta không tính hai lần khi sổ đã có khoản quảng cáo; chỉ cộng cấp chiến dịch', () => {
-    ctx.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency) VALUES ('a1','x1','TK chính','VND')").run();
-    ctx.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency) VALUES ('a2','x2','TK USD','USD')").run();
+  it('quảng cáo Meta không tính hai lần khi sổ đã có khoản quảng cáo; chỉ cộng cấp chiến dịch', async () => {
+    await ctx.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency) VALUES ('a1','x1','TK chính','VND')").run();
+    await ctx.db.prepare("INSERT INTO mkt_ad_accounts (id, external_id, name, currency) VALUES ('a2','x2','TK USD','USD')").run();
     const ins = ctx.db.prepare('INSERT INTO mkt_ad_daily (account_id, level, external_id, day, name, spend) VALUES (?,?,?,?,?,?)');
-    ins.run('a1', 'campaign', 'c1', '2026-12-01', 'C1', 6_000_000);
-    ins.run('a1', 'campaign', 'c2', '2026-12-02', 'C2', 4_000_000);
-    ins.run('a1', 'adset', 's1', '2026-12-01', 'S1', 6_000_000); // cùng tiền ở cấp nhóm: không cộng
-    ins.run('a2', 'campaign', 'c9', '2026-12-01', 'U', 999_000_000); // USD: bỏ qua
-    let o = overview(ctx.db, '2026-12', TODAY);
+    await ins.run('a1', 'campaign', 'c1', '2026-12-01', 'C1', 6_000_000);
+    await ins.run('a1', 'campaign', 'c2', '2026-12-02', 'C2', 4_000_000);
+    await ins.run('a1', 'adset', 's1', '2026-12-01', 'S1', 6_000_000); // cùng tiền ở cấp nhóm: không cộng
+    await ins.run('a2', 'campaign', 'c9', '2026-12-01', 'U', 999_000_000); // USD: bỏ qua
+    let o = await overview(ctx.db, '2026-12', TODAY);
     expect(o.costVnd).toBe(10_000_000);
     expect(o.notes.join(' ')).toMatch(/Meta Ads/);
     expect(o.notes.join(' ')).toMatch(/TK USD/);
-    createTransaction(ctx.db, { date: '2026-12-03', direction: 'chi', amountVnd: 8_000_000, category: 'quang-cao', description: 'Facebook ads' });
-    o = overview(ctx.db, '2026-12', TODAY);
+    await createTransaction(ctx.db, { date: '2026-12-03', direction: 'chi', amountVnd: 8_000_000, category: 'quang-cao', description: 'Facebook ads' });
+    o = await overview(ctx.db, '2026-12', TODAY);
     expect(o.costVnd).toBe(8_000_000);
     expect(o.notes.join(' ')).not.toMatch(/lấy từ Meta Ads/);
   });
 });
 
 describe('dự báo 13 tuần', () => {
-  it('thiếu số dư: không dựng tuần, nói thiếu gì', () => {
-    const f = forecast(ctx.db, TODAY);
+  it('thiếu số dư: không dựng tuần, nói thiếu gì', async () => {
+    const f = await forecast(ctx.db, TODAY);
     expect(f.startCashVnd).toBeNull();
     expect(f.weeks).toEqual([]);
     expect(f.missing.join(' ')).toMatch(/số dư/);
   });
 
-  it('khoản định kỳ và đợt quá hạn / sắp tới theo ba kịch bản', () => {
-    saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-30', safeCashVnd: 80_000_000 });
-    createRecurring(ctx.db, { label: 'Lương', direction: 'chi', category: 'luong', amountVnd: 30_000_000, cadence: 'thang', day: 5 });
-    addPayment({ due: '2026-11-13', amount: 40_000_000, label: 'Đợt 2' }); // quá hạn 20 ngày
-    addPayment({ due: '2026-12-20', amount: 10_000_000 }); // sắp tới
-    addPayment({ due: '2026-06-01', amount: 99_000_000 }); // quá hạn > 90 ngày: bỏ
-    const f: KtForecast = forecast(ctx.db, TODAY);
+  it('khoản định kỳ và đợt quá hạn / sắp tới theo ba kịch bản', async () => {
+    await saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-30', safeCashVnd: 80_000_000 });
+    await createRecurring(ctx.db, { label: 'Lương', direction: 'chi', category: 'luong', amountVnd: 30_000_000, cadence: 'thang', day: 5 });
+    await addPayment({ due: '2026-11-13', amount: 40_000_000, label: 'Đợt 2' }); // quá hạn 20 ngày
+    await addPayment({ due: '2026-12-20', amount: 10_000_000 }); // sắp tới
+    await addPayment({ due: '2026-06-01', amount: 99_000_000 }); // quá hạn > 90 ngày: bỏ
+    const f: KtForecast = await forecast(ctx.db, TODAY);
     expect(f.weeks).toHaveLength(13);
     expect(f.weeks[0]!.weekStart).toBe('2026-11-30');
     expect(f.startCashVnd).toBe(100_000_000);
@@ -272,17 +272,17 @@ describe('dự báo 13 tuần', () => {
 });
 
 describe('công nợ', () => {
-  it('xếp theo tuổi nợ, bỏ hợp đồng nháp/huỷ và đợt đã thu', () => {
-    addPayment({ due: '2026-12-10', amount: 10_000_000 });
-    addPayment({ due: '2026-11-20', amount: 10_000_000 });
-    addPayment({ due: '2026-10-20', amount: 10_000_000 });
-    addPayment({ due: '2026-09-20', amount: 10_000_000 });
-    addPayment({ due: '2026-06-01', amount: 10_000_000 });
-    addPayment({ due: '2026-06-01', amount: 10_000_000, status: 'nhap' });
-    addPayment({ due: '2026-06-01', amount: 10_000_000, status: 'huy' });
-    addPayment({ due: '2026-06-01', amount: 10_000_000, paidAt: '2026-06-05', paidVnd: 10_000_000 });
-    addPayment({ due: '2026-11-01', amount: 10_000_000, paidVnd: 4_000_000 }); // thu một phần
-    const r: KtReceivables = receivables(ctx.db, TODAY);
+  it('xếp theo tuổi nợ, bỏ hợp đồng nháp/huỷ và đợt đã thu', async () => {
+    await addPayment({ due: '2026-12-10', amount: 10_000_000 });
+    await addPayment({ due: '2026-11-20', amount: 10_000_000 });
+    await addPayment({ due: '2026-10-20', amount: 10_000_000 });
+    await addPayment({ due: '2026-09-20', amount: 10_000_000 });
+    await addPayment({ due: '2026-06-01', amount: 10_000_000 });
+    await addPayment({ due: '2026-06-01', amount: 10_000_000, status: 'nhap' });
+    await addPayment({ due: '2026-06-01', amount: 10_000_000, status: 'huy' });
+    await addPayment({ due: '2026-06-01', amount: 10_000_000, paidAt: '2026-06-05', paidVnd: 10_000_000 });
+    await addPayment({ due: '2026-11-01', amount: 10_000_000, paidVnd: 4_000_000 }); // thu một phần
+    const r: KtReceivables = await receivables(ctx.db, TODAY);
     expect(r.items).toHaveLength(6);
     expect(r.items[0]!.bucket).toBe('tren-90');
     expect(Object.fromEntries(r.buckets.map((b) => [b.id, b.count]))).toEqual({ 'trong-han': 1, '1-30': 1, '31-60': 2, '61-90': 1, 'tren-90': 1 });
@@ -293,13 +293,13 @@ describe('công nợ', () => {
 });
 
 describe('rủi ro', () => {
-  it('no-qua-han, tien-duoi-nguong, thieu-nguon', () => {
-    saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-30', safeCashVnd: 80_000_000 });
-    createRecurring(ctx.db, { label: 'Lương', direction: 'chi', category: 'luong', amountVnd: 30_000_000, cadence: 'thang', day: 5 });
-    addPayment({ name: 'A', due: '2026-09-20', amount: 100_000_000 }); // 74 ngày
-    addPayment({ name: 'B', due: '2026-10-20', amount: 60_000_000 }); // 44 ngày
-    addPayment({ name: 'C', due: '2026-10-25', amount: 26_000_000 });
-    const rs = risks(ctx.db, TODAY);
+  it('no-qua-han, tien-duoi-nguong, thieu-nguon', async () => {
+    await saveSettings(ctx.db, { openingCashVnd: 100_000_000, openingDate: '2026-11-30', safeCashVnd: 80_000_000 });
+    await createRecurring(ctx.db, { label: 'Lương', direction: 'chi', category: 'luong', amountVnd: 30_000_000, cadence: 'thang', day: 5 });
+    await addPayment({ name: 'A', due: '2026-09-20', amount: 100_000_000 }); // 74 ngày
+    await addPayment({ name: 'B', due: '2026-10-20', amount: 60_000_000 }); // 44 ngày
+    await addPayment({ name: 'C', due: '2026-10-25', amount: 26_000_000 });
+    const rs = await risks(ctx.db, TODAY);
     const noi = rs.find((r) => r.id === 'no-qua-han')!;
     expect(noi.level).toBe('cao');
     expect(noi.title).toBe('3 khách nợ quá hạn > 30 ngày · 186tr');
@@ -315,60 +315,60 @@ describe('rủi ro', () => {
   });
 
   it('thieu-nguon đủ ba nguồn khi chưa nhập gì; sao-ke-cu khi sao kê cũ', async () => {
-    let rs = risks(ctx.db, TODAY);
+    let rs = await risks(ctx.db, TODAY);
     expect(rs.map((r) => r.id).sort()).toEqual(['thieu-nguon-dinh-ky', 'thieu-nguon-ngan-hang', 'thieu-nguon-so-du']);
     const token = await openUpload(ctx.dataDir, 'vcb.csv', Buffer.from(VCB_CSV));
     const p = await previewImport(ctx.dataDir, token);
     await commitImport(ctx.db, ctx.dataDir, { token, sheet: p.sheet, headerRow: p.headerRow, mapping: p.mapping!, source: p.source });
-    rs = risks(ctx.db, TODAY);
+    rs = await risks(ctx.db, TODAY);
     expect(rs.find((r) => r.id === 'sao-ke-cu')!.level).toBe('vua');
   });
 });
 
 describe('nháp nhắc nợ → Chăm sóc Zalo', () => {
-  function seedZalo(contactId: number) {
-    ctx.db.prepare("INSERT INTO zalo_accounts (id, label) VALUES ('acc1','Nick')").run();
-    const tid = Number(ctx.db.prepare("INSERT INTO zalo_threads (account_id, peer_id, kind, name) VALUES ('acc1','u1','dm','Khách')").run().lastInsertRowid);
-    const cid = Number(ctx.db.prepare('INSERT INTO care_conversations (thread_id) VALUES (?)').run(tid).lastInsertRowid);
-    ctx.db.prepare("INSERT INTO crm_contact_links (contact_id, channel, account_id, peer_id) VALUES (?, 'zalo', 'acc1', 'u1')").run(contactId);
+  async function seedZalo(contactId: number) {
+    await ctx.db.prepare("INSERT INTO zalo_accounts (id, label) VALUES ('acc1','Nick')").run();
+    const tid = Number((await ctx.db.prepare("INSERT INTO zalo_threads (account_id, peer_id, kind, name) VALUES ('acc1','u1','dm','Khách')").run()).lastInsertRowid);
+    const cid = Number((await ctx.db.prepare('INSERT INTO care_conversations (thread_id) VALUES (?)').run(tid)).lastInsertRowid);
+    await ctx.db.prepare("INSERT INTO crm_contact_links (contact_id, channel, account_id, peer_id) VALUES (?, 'zalo', 'acc1', 'u1')").run(contactId);
     return cid;
   }
 
-  it('chuyển nháp thành care_drafts, thay nháp đang mở, ghi nhật ký', () => {
-    const { paymentId, contactId } = addPayment({ due: '2026-10-20', amount: 60_000_000 });
-    const conv = seedZalo(contactId);
-    ctx.db.prepare("INSERT INTO care_drafts (conversation_id, text, source) VALUES (?, 'cũ', 'bot')").run(conv);
-    expect(receivables(ctx.db, TODAY).items[0]!.hasZalo).toBe(true);
-    const rem = createReminder(ctx.db, { paymentId, level: 2, text: 'Chào anh, nhắc anh đợt 1 ạ.' });
+  it('chuyển nháp thành care_drafts, thay nháp đang mở, ghi nhật ký', async () => {
+    const { paymentId, contactId } = await addPayment({ due: '2026-10-20', amount: 60_000_000 });
+    const conv = await seedZalo(contactId);
+    await ctx.db.prepare("INSERT INTO care_drafts (conversation_id, text, source) VALUES (?, 'cũ', 'bot')").run(conv);
+    expect((await receivables(ctx.db, TODAY)).items[0]!.hasZalo).toBe(true);
+    const rem = await createReminder(ctx.db, { paymentId, level: 2, text: 'Chào anh, nhắc anh đợt 1 ạ.' });
     expect(rem.createdBy).toBe('chu');
     expect(rem.status).toBe('nhap');
-    const sent = sendReminderToCare(ctx, rem.id);
+    const sent = await sendReminderToCare(ctx, rem.id);
     expect(sent.status).toBe('da-chuyen');
     expect(sent.careDraftId).not.toBeNull();
-    const drafts = ctx.db.prepare('SELECT status, source, text FROM care_drafts ORDER BY id').all() as { status: string; source: string; text: string }[];
+    const drafts = (await ctx.db.prepare('SELECT status, source, text FROM care_drafts ORDER BY id').all()) as { status: string; source: string; text: string }[];
     expect(drafts).toEqual([
       { status: 'superseded', source: 'bot', text: 'cũ' },
       { status: 'open', source: 'ke-toan', text: 'Chào anh, nhắc anh đợt 1 ạ.' },
     ]);
-    const act = ctx.db.prepare("SELECT kind, reason FROM care_activity WHERE conversation_id = ?").get(conv) as { kind: string; reason: string };
+    const act = (await ctx.db.prepare("SELECT kind, reason FROM care_activity WHERE conversation_id = ?").get(conv)) as { kind: string; reason: string };
     expect(act).toEqual({ kind: 'reply-draft', reason: 'Kế toán: nháp nhắc nợ' });
-    expect(() => sendReminderToCare(ctx, rem.id)).toThrow(/đã được xử lý/);
-    expect(listReminders(ctx.db, 'da-chuyen')).toHaveLength(1);
+    await expect((async () => await sendReminderToCare(ctx, rem.id))()).rejects.toThrow(/đã được xử lý/);
+    expect(await listReminders(ctx.db, 'da-chuyen')).toHaveLength(1);
   });
 
-  it('409 khi khách chưa nối hội thoại Zalo', () => {
-    const { paymentId } = addPayment({ due: '2026-10-20', amount: 60_000_000 });
-    const rem = createReminder(ctx.db, { paymentId, level: 1, text: 'nhắc' });
-    expect(() => sendReminderToCare(ctx, rem.id)).toThrow(/Khách chưa nối hội thoại Zalo ở Chăm sóc/);
+  it('409 khi khách chưa nối hội thoại Zalo', async () => {
+    const { paymentId } = await addPayment({ due: '2026-10-20', amount: 60_000_000 });
+    const rem = await createReminder(ctx.db, { paymentId, level: 1, text: 'nhắc' });
+    await expect((async () => await sendReminderToCare(ctx, rem.id))()).rejects.toThrow(/Khách chưa nối hội thoại Zalo ở Chăm sóc/);
   });
 });
 
 describe('đội bot và MCP', () => {
-  it('team báo vai chưa gán bot; lời giao việc dặn gọi ke_toan_huong_dan', () => {
-    const t = listTeam(ctx);
+  it('team báo vai chưa gán bot; lời giao việc dặn gọi ke_toan_huong_dan', async () => {
+    const t = await listTeam(ctx);
     expect(t).toHaveLength(4);
     expect(t[0]!.problem).toMatch(/Chưa chọn bot/);
-    const msg = buildAskMessage(ctx, { role: 'cong-no', note: '', paymentId: undefined });
+    const msg = await buildAskMessage(ctx, { role: 'cong-no', note: '', paymentId: undefined });
     expect(msg).toMatch(/ke_toan_huong_dan/);
     expect(msg).toMatch(/NHÁP/);
     expect(msg).toMatch(/nhac-no-zalo/);
@@ -382,7 +382,7 @@ describe('đội bot và MCP', () => {
       const t = KE_TOAN_TOOLS.find((x) => x.name === name)!;
       return t.run(ctx, t.schema.parse(args) as never);
     };
-    const { paymentId } = addPayment({ due: '2026-10-20', amount: 60_000_000 });
+    const { paymentId } = await addPayment({ due: '2026-10-20', amount: 60_000_000 });
     const out = (await run('ke_toan_nhac_no_nhap', { paymentId, level: 1, text: 'Nhắc nhẹ' })) as { reminder: { createdBy: string; status: string } };
     expect(out.reminder).toMatchObject({ createdBy: 'bot', status: 'nhap' });
     const g = (await run('ke_toan_huong_dan', { role: 'cong-no' })) as { roles: { skills: { path: string }[] }[]; rules: string[] };

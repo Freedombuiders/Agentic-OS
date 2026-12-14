@@ -19,7 +19,7 @@ export function toZgMedia(r: MediaRow): ZgMedia {
 
 export type SaveMediaResult = { ok: true; media: ZgMedia } | { ok: false; error: string };
 
-export function saveMedia(ctx: ServerContext, data: Buffer, filename: string, mime: string): SaveMediaResult {
+export async function saveMedia(ctx: ServerContext, data: Buffer, filename: string, mime: string): Promise<SaveMediaResult> {
   const m = mime.toLowerCase().split(';')[0]!.trim();
   if (!EXT[m]) return { ok: false, error: 'Chỉ nhận ảnh JPEG, PNG, WebP hoặc GIF.' };
   if (data.length === 0) return { ok: false, error: 'Tệp ảnh trống.' };
@@ -29,33 +29,33 @@ export function saveMedia(ctx: ServerContext, data: Buffer, filename: string, mi
   fs.mkdirSync(mediaDir(ctx), { recursive: true });
   const row: MediaRow = { id, filename: clean, mime: m, size: data.length };
   fs.writeFileSync(fileOf(ctx, row), data);
-  ctx.db.prepare('INSERT INTO zalo_outreach_media (id, filename, mime, size) VALUES (?, ?, ?, ?)').run(id, clean, m, data.length);
+  await ctx.db.prepare('INSERT INTO zalo_outreach_media (id, filename, mime, size) VALUES (?, ?, ?, ?)').run(id, clean, m, data.length);
   return { ok: true, media: toZgMedia(row) };
 }
 
-export function getMediaRow(ctx: ServerContext, id: string): MediaRow | undefined {
-  return ctx.db.prepare('SELECT id, filename, mime, size FROM zalo_outreach_media WHERE id=?').get(id) as MediaRow | undefined;
+export async function getMediaRow(ctx: ServerContext, id: string): Promise<MediaRow | undefined> {
+  return (await ctx.db.prepare('SELECT id, filename, mime, size FROM zalo_outreach_media WHERE id=?').get(id)) as MediaRow | undefined;
 }
 
 /** Đọc file ảnh để phục vụ GET /media/:id. */
-export function readMedia(ctx: ServerContext, id: string): { data: Buffer; mime: string } | null {
-  const r = getMediaRow(ctx, id);
+export async function readMedia(ctx: ServerContext, id: string): Promise<{ data: Buffer; mime: string } | null> {
+  const r = await getMediaRow(ctx, id);
   if (!r) return null;
   try { return { data: fs.readFileSync(fileOf(ctx, r)), mime: r.mime }; } catch { return null; }
 }
 
 /** Danh sách ZgMedia theo thứ tự id (bỏ id không còn). */
-export function mediaList(ctx: ServerContext, ids: string[]): ZgMedia[] {
+export async function mediaList(ctx: ServerContext, ids: string[]): Promise<ZgMedia[]> {
   const out: ZgMedia[] = [];
-  for (const id of ids) { const r = getMediaRow(ctx, id); if (r) out.push(toZgMedia(r)); }
+  for (const id of ids) { const r = await getMediaRow(ctx, id); if (r) out.push(toZgMedia(r)); }
   return out;
 }
 
 /** Nạp bytes ảnh để gửi. Ảnh thiếu (xoá/mất file) bị bỏ qua kèm cảnh báo. */
-export function loadMedia(ctx: ServerContext, ids: string[]): { data: Buffer; filename: string }[] {
+export async function loadMedia(ctx: ServerContext, ids: string[]): Promise<{ data: Buffer; filename: string }[]> {
   const out: { data: Buffer; filename: string }[] = [];
   for (const id of ids) {
-    const r = getMediaRow(ctx, id);
+    const r = await getMediaRow(ctx, id);
     let data: Buffer | null = null;
     if (r) { try { data = fs.readFileSync(fileOf(ctx, r)); } catch { data = null; } }
     if (!r || !data) { ctx.log(`[zalo-outreach] bỏ qua ảnh ${id}: không còn trên máy`); continue; }

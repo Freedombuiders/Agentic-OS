@@ -6,6 +6,7 @@ import { dispatchIdeas, type KaneDeps } from './jobs.js';
 import { tickKaneSchedule } from './schedule.js';
 import { seedKaneSkills } from './skills.js';
 import { getKaneSettings, KaneError } from './store.js';
+import { settingsOf } from '../pg/settings.js';
 
 const LAST_DAY = 'kane.last_ideas_day';
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -17,9 +18,9 @@ export function tickKane(ctx: ServerContext, at: Date = new Date(), deps: KaneDe
   if (!time) return false;
   if (`${p2(at.getHours())}:${p2(at.getMinutes())}` < time) return false;
   const day = localDayOf(at);
-  const last = (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(LAST_DAY) as { value: string } | undefined)?.value;
+  const last = (settingsOf(ctx.db).get(LAST_DAY) ?? undefined);
   if (last === day) return false;
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(LAST_DAY, day);
+  void settingsOf(ctx.db).set(LAST_DAY, day);
   dispatchIdeas(ctx, null, deps).then(
     (t) => ctx.log(`kane: đã giao bot ${t.botName} đề xuất ý tưởng hằng ngày`),
     (e) => ctx.log(`kane: không giao được đề xuất ý tưởng hằng ngày: ${e instanceof KaneError ? e.message : (e as Error).message}`),
@@ -31,9 +32,9 @@ let timer: NodeJS.Timeout | null = null;
 
 export const kaneFeature: Feature = {
   name: 'kane',
-  start(ctx) {
+  async start(ctx) {
     if (timer) clearInterval(timer);
-    seedKaneSkills(ctx);
+    await seedKaneSkills(ctx);
     timer = setInterval(() => {
       try {
         tickKane(ctx);

@@ -13,7 +13,7 @@ describe('GenBot supervisor', () => {
   it('không bật gì khi GenBot đã chạy sẵn (app desktop)', async () => {
     let launched = false;
     const sup = createGenbotSupervisor({ detect: async () => 'http://127.0.0.1:8799', launcher: () => { launched = true; return null; } });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(20);
     expect(genbotServerState().kind).toBe('external');
     expect(launched).toBe(false);
@@ -22,7 +22,7 @@ describe('GenBot supervisor', () => {
 
   it('báo thiếu khi không tìm thấy GenBot', async () => {
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => null });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(20);
     expect(genbotServerState().kind).toBe('missing');
     await sup.stop();
@@ -38,7 +38,7 @@ describe('GenBot supervisor', () => {
   it('bật server khi chưa có, tắt đúng tiến trình mình bật (AIOS_GENBOT_KEEP_RUNNING=0)', async () => {
     const { script } = fakeServer();
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => ({ exec: process.execPath, script, env: {} }), keepRunning: false });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(300);
     const st = genbotServerState();
     expect(st.kind).toBe('running');
@@ -51,7 +51,7 @@ describe('GenBot supervisor', () => {
     const { dir, script } = fakeServer();
     const logFile = path.join(dir, 'genbot.log');
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => ({ exec: process.execPath, script, env: {} }), keepRunning: true, logFile });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(300);
     const st = genbotServerState();
     expect(st.kind).toBe('running');
@@ -68,7 +68,7 @@ describe('GenBot supervisor', () => {
     }) as unknown as typeof import('node:child_process').spawn;
     const { dir, script } = fakeServer();
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => ({ exec: process.execPath, script, env: {} }), spawn, logFile: path.join(dir, 'g.log') });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(50);
     const st = genbotServerState();
     expect(st.kind).toBe('crashed');
@@ -79,7 +79,7 @@ describe('GenBot supervisor', () => {
   it('không bật server khi thư mục dữ liệu đang có tiến trình sống giữ lease', async () => {
     let launched = false;
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => true, launcher: () => { launched = true; return null; } });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(20);
     expect(genbotServerState().kind).toBe('external');
     expect(launched).toBe(false);
@@ -94,7 +94,7 @@ describe('GenBot supervisor', () => {
       return nodeSpawn(cmd, args, opts as never);
     }) as unknown as typeof nodeSpawn;
     const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => ({ exec: process.execPath, script, env: {} }), spawn, keepRunning: false });
-    sup.start(ctx);
+    await sup.start(ctx);
     await wait(300);
     expect(env?.OMB_YIELD_TO_DESKTOP).toBe('1');
     await sup.stop();

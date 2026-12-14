@@ -5,6 +5,7 @@ import { ComposioError, type ComposioClient } from '../composio/client.js';
 import { getComposioService } from '../composio/service.js';
 import { updateContent } from '../mcp/content.js';
 import { setPublication } from '../kane/jobs.js';
+import { settingsOf } from '../pg/settings.js';
 
 export class LinkedInError extends Error {}
 
@@ -108,7 +109,7 @@ export async function listAccounts(ctx: ServerContext, deps: LinkedInDeps = {}):
     seen.add(p.p.authorUrn);
     accounts.push(p.p);
   }
-  const saved = (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(K_DEFAULT) as { value: string } | undefined)?.value;
+  const saved = (settingsOf(ctx.db).get(K_DEFAULT) ?? undefined);
   const defaultAccountId = accounts.find((x) => x.id === saved)?.id ?? accounts[0]?.id ?? null;
   return { accounts, defaultAccountId, errors };
 }
@@ -122,8 +123,8 @@ function rowOut(r: Record<string, unknown>): LinkedInPostRow {
   };
 }
 
-export function listPosts(ctx: ServerContext, limit = 20): LinkedInPostRow[] {
-  return (ctx.db.prepare('SELECT * FROM linkedin_posts ORDER BY id DESC LIMIT ?').all(limit) as Record<string, unknown>[]).map(rowOut);
+export async function listPosts(ctx: ServerContext, limit = 20): Promise<LinkedInPostRow[]> {
+  return ((await ctx.db.prepare('SELECT * FROM linkedin_posts ORDER BY id DESC LIMIT ?').all(limit)) as Record<string, unknown>[]).map(rowOut);
 }
 
 export interface PublishInput {
@@ -151,15 +152,15 @@ export async function publish(ctx: ServerContext, input: PublishInput, source: '
   }
 
   const at = now().toISOString();
-  const insert = (o: { urn: string | null; url: string | null; status: string; error: string | null }) =>
-    ctx.db.prepare(`INSERT INTO linkedin_posts (post_urn, url, composio_account_id, author_urn, author_name, text, visibility, status, error, content_id, kane_job_id, source, created_at)
+  const insert = async (o: { urn: string | null; url: string | null; status: string; error: string | null }) =>
+    await ctx.db.prepare(`INSERT INTO linkedin_posts (post_urn, url, composio_account_id, author_urn, author_name, text, visibility, status, error, content_id, kane_job_id, source, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(o.urn, o.url, acc.id, acc.authorUrn, acc.name, text, visibility, o.status, o.error, input.contentId ?? null, input.kaneJobId ?? null, source, at);
+            .run(o.urn, o.url, acc.id, acc.authorUrn, acc.name, text, visibility, o.status, o.error, input.contentId ?? null, input.kaneJobId ?? null, source, at);
 
   const warnings: string[] = [];
-  const markKane = (p: Parameters<typeof setPublication>[3]) => {
+  const markKane = async (p: Parameters<typeof setPublication>[3]) => {
     if (!input.kaneJobId) return;
-    try { setPublication(ctx, input.kaneJobId, 'linkedin', p, true); } catch (e) { warnings.push(`Không ghi được vào việc Kane ${input.kaneJobId}: ${e instanceof Error ? e.message : e}`); }
+    try { await setPublication(ctx, input.kaneJobId, 'linkedin', p, true); } catch (e) { warnings.push(`Không ghi được vào việc Kane ${input.kaneJobId}: ${e instanceof Error ? e.message : e}`); }
   };
 
   let data: unknown;
@@ -171,8 +172,8 @@ export async function publish(ctx: ServerContext, input: PublishInput, source: '
     const msg = e instanceof Error ? e.message : String(e);
     const dup = /duplicate of (urn:li:(?:share|ugcPost):\d+)/i.exec(msg)?.[1];
     const error = dup ? 'LinkedIn báo bài này trùng với một bài đã có, nên không đăng lại.' : `LinkedIn/Composio báo lỗi: ${msg}`;
-    insert({ urn: null, url: null, status: 'failed', error });
-    markKane({ status: 'failed', error: error.slice(0, 500) });
+    await insert({ urn: null, url: null, status: 'failed', error });
+    await markKane({ status: 'failed', error: error.slice(0, 500) });
     ctx.log(`linkedin: đăng lỗi (${msg})`);
     if (!(e instanceof ComposioError) && !dup) throw e;
     return { ok: false, error, ...(dup ? { existingUrl: postUrl(dup) } : {}), warnings };
@@ -182,26 +183,26 @@ export async function publish(ctx: ServerContext, input: PublishInput, source: '
   if (!urn) {
     // Đăng có thể đã lên nhưng không có mã bài: không gửi lại để tránh đăng trùng.
     const error = 'Composio báo thành công nhưng không trả mã bài. Đừng đăng lại; nhờ chủ kiểm trang LinkedIn.';
-    insert({ urn: null, url: acc.profileUrl, status: 'posted', error });
+    await insert({ urn: null, url: acc.profileUrl, status: 'posted', error });
     warnings.push(error);
-    markKane({ status: 'posted', url: acc.profileUrl ? `${acc.profileUrl}/recent-activity/all/` : null, account: acc.name, postedAt: at });
+    await markKane({ status: 'posted', url: acc.profileUrl ? `${acc.profileUrl}/recent-activity/all/` : null, account: acc.name, postedAt: at });
     return { ok: true, postUrn: '', url: acc.profileUrl ?? '', account: acc.name, visibility, warnings };
   }
   const url = postUrl(urn);
-  insert({ urn, url, status: 'posted', error: null });
+  await insert({ urn, url, status: 'posted', error: null });
   ctx.log(`linkedin: đã đăng ${urn} (${source})`);
 
   if (input.contentId) {
-    try { updateContent(ctx, input.contentId, { status: 'published', externalPostId: urn, permalink: url, publishedAt: at }); }
+    try { await updateContent(ctx, input.contentId, { status: 'published', externalPostId: urn, permalink: url, publishedAt: at }); }
     catch (e) { warnings.push(`Không cập nhật được nội dung ${input.contentId}: ${e instanceof Error ? e.message : e}`); }
   }
-  markKane({ status: 'posted', url, account: acc.name, postedAt: at });
+  await markKane({ status: 'posted', url, account: acc.name, postedAt: at });
   return { ok: true, postUrn: urn, url, account: acc.name, visibility, warnings };
 }
 
 /** Chỉ xoá bài do AIOS đăng (có trong linkedin_posts). */
 export async function removePost(ctx: ServerContext, postUrn: string, deps: LinkedInDeps = {}): Promise<{ ok: boolean; error?: string }> {
-  const r = ctx.db.prepare("SELECT * FROM linkedin_posts WHERE post_urn = ? AND status = 'posted'").get(postUrn) as Record<string, unknown> | undefined;
+  const r = (await ctx.db.prepare("SELECT * FROM linkedin_posts WHERE post_urn = ? AND status = 'posted'").get(postUrn)) as Record<string, unknown> | undefined;
   if (!r) return { ok: false, error: 'Chỉ xoá được bài do AIOS đăng và còn trên LinkedIn. Xem linkedin_accounts › recentPosts.' };
   const { client, userIdOf, now } = resolve(ctx, deps);
   const acct = String(r.composio_account_id);
@@ -211,7 +212,7 @@ export async function removePost(ctx: ServerContext, postUrn: string, deps: Link
     if (e instanceof ComposioError) return { ok: false, error: `LinkedIn/Composio báo lỗi: ${e.message}` };
     throw e;
   }
-  ctx.db.prepare("UPDATE linkedin_posts SET status = 'deleted', deleted_at = ? WHERE id = ?").run(now().toISOString(), r.id);
+  await ctx.db.prepare("UPDATE linkedin_posts SET status = 'deleted', deleted_at = ? WHERE id = ?").run(now().toISOString(), r.id);
   ctx.log(`linkedin: đã xoá ${postUrn}`);
   return { ok: true };
 }

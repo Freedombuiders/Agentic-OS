@@ -273,6 +273,7 @@ export const workspaceI18n = createI18n({
   'runs.kind.thumbnail': { en: 'Make thumbnails', vi: 'Tạo thumbnail' },
   'runs.kind.bmc': { en: 'Build business model', vi: 'Dựng mô hình kinh doanh' },
   'runs.kind.ads-review': { en: 'Review ads', vi: 'Xem quảng cáo' },
+  'runs.kind.spa-bot': { en: 'Spa bot job', vi: 'Việc của bot Spa' },
   'runs.kind.care-reply': { en: 'Draft a customer reply', vi: 'Soạn trả lời khách' },
   'runs.kind.kt-reminder': { en: 'Payment reminder', vi: 'Nhắc thanh toán' },
   'runs.kind.crm-followup': { en: 'CRM follow-up', vi: 'Chăm sóc lại khách' },

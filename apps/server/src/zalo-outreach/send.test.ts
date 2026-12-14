@@ -34,7 +34,7 @@ class FakeApi implements ZaloApiLike {
   async sendFriendRequest(msg: string, uid: string) { this.friendReqs.push({ msg, uid }); return {}; }
 }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const until = async (fn: () => boolean, ms = 2000) => { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)); } };
+const until = async (fn: () => boolean | Promise<boolean>, ms = 2000) => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)); } };
 
 let clock = new Date('2026-12-02T03:00:00Z'); // 10:00 giờ VN
 async function setup() {
@@ -54,10 +54,10 @@ async function setup() {
   const mgr = getZaloManager(ctx, { lib, echoDelayMs: 0 });
   const sid = mgr.startLogin();
   await until(() => mgr.getLogin(sid)?.phase === 'ok');
-  await until(() => mgr.listAccounts()[0]?.connection === 'connected');
-  ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=1, warmup_enabled=0').run();
+  await until(async () => (await mgr.listAccounts())[0]?.connection === 'connected');
+  await ctx.db.prepare('UPDATE zalo_accounts SET send_enabled=1, warmup_enabled=0').run();
   const ins = ctx.db.prepare('INSERT INTO zalo_groups (account_id, group_id, name) VALUES (?, ?, ?)');
-  ins.run('u-self', 'g1', 'Nhóm Một'); ins.run('u-self', 'g2', 'Nhóm Hai'); ins.run('u-self', 'g3', 'Nhóm Ba');
+  await ins.run('u-self', 'g1', 'Nhóm Một'); await ins.run('u-self', 'g2', 'Nhóm Hai'); await ins.run('u-self', 'g3', 'Nhóm Ba');
   return { ctx, api, mgr };
 }
 const bInput = (o: Record<string, unknown> = {}) => ZgGroupBroadcastInputSchema.parse({ name: 'T', accountId: 'u-self', text: 'Xin chào cả nhóm', groupIds: ['g1', 'g2'], minDelaySec: 5, maxDelaySec: 5, ...o });
@@ -101,15 +101,15 @@ describe('lịch gửi', () => {
 describe('gửi nhóm theo lịch', () => {
   it('2 nhóm, một nhóm lỗi → partial; album ảnh rồi chữ; @All', async () => {
     const { ctx, api } = await setup();
-    const m = saveMedia(ctx, PNG, 'a.png', 'image/png');
+    const m = await saveMedia(ctx, PNG, 'a.png', 'image/png');
     expect(m.ok).toBe(true);
     const mediaId = m.ok ? m.media.id : '';
     api.failTo.add('g2');
-    const b = created(bc.createBroadcast(ctx, bInput({ mediaIds: [mediaId], mentionAll: true, activate: true })));
+    const b = created(await bc.createBroadcast(ctx, bInput({ mediaIds: [mediaId], mentionAll: true, activate: true })));
     expect(b.groups).toEqual([{ id: 'g1', name: 'Nhóm Một' }, { id: 'g2', name: 'Nhóm Hai' }]);
-    const run = created(bc.runBroadcastNow(ctx, b.id));
+    const run = created(await bc.runBroadcastNow(ctx, b.id));
     await run.done;
-    const d = created(bc.runDetail(ctx, run.runId));
+    const d = created(await bc.runDetail(ctx, run.runId));
     expect(d.run.state).toBe('partial');
     expect(d.run.sent).toBe(1);
     expect(d.run.failed).toBe(1);
@@ -120,26 +120,26 @@ describe('gửi nhóm theo lịch', () => {
     expect(toG1[1]!.mentions).toEqual([{ uid: '-1', pos: 0, len: 4 }]);
     expect(toG1[1]!.type).toBe(1);
     // hiện trong hộp thư care
-    expect(ctx.db.prepare("SELECT COUNT(*) AS n FROM zalo_messages WHERE sender='operator'").get()).toEqual({ n: 2 });
+    expect(await ctx.db.prepare("SELECT COUNT(*) AS n FROM zalo_messages WHERE sender='operator'").get()).toEqual({ n: 2 });
   });
 
   it('chạy tiếp bỏ qua bước đã xong; khoá UNIQUE chống trùng; lượt trước còn chạy thì bỏ qua', async () => {
     const { ctx, api } = await setup();
-    const m = saveMedia(ctx, PNG, 'a.png', 'image/png');
+    const m = await saveMedia(ctx, PNG, 'a.png', 'image/png');
     const mediaId = m.ok ? m.media.id : '';
-    const b = created(bc.createBroadcast(ctx, bInput({ mediaIds: [mediaId], groupIds: ['g1', 'g2'] })));
+    const b = created(await bc.createBroadcast(ctx, bInput({ mediaIds: [mediaId], groupIds: ['g1', 'g2'] })));
     // Giả lập tiến trình trước sập: g1 đã gửi ảnh (bước 1), g2 chưa gì.
-    ctx.db.prepare("INSERT INTO zalo_group_broadcast_runs (broadcast_id, scheduled_for, triggered_by, state, total, started_at) VALUES (?, '2026-12-02T02:00:00.000Z', 'schedule', 'running', 2, '2026-12-02T02:00:00.000Z')").run(b.id);
-    const runId = (ctx.db.prepare('SELECT id FROM zalo_group_broadcast_runs').get() as { id: number }).id;
-    ctx.db.prepare("INSERT INTO zalo_group_broadcast_targets (run_id, group_id, group_name, sent_steps) VALUES (?, 'g1', 'Nhóm Một', 1), (?, 'g2', 'Nhóm Hai', 0)").run(runId, runId);
+    await ctx.db.prepare("INSERT INTO zalo_group_broadcast_runs (broadcast_id, scheduled_for, triggered_by, state, total, started_at) VALUES (?, '2026-12-02T02:00:00.000Z', 'schedule', 'running', 2, '2026-12-02T02:00:00.000Z')").run(b.id);
+    const runId = ((await ctx.db.prepare('SELECT id FROM zalo_group_broadcast_runs').get()) as { id: number }).id;
+    await ctx.db.prepare("INSERT INTO zalo_group_broadcast_targets (run_id, group_id, group_name, sent_steps) VALUES (?, 'g1', 'Nhóm Một', 1), (?, 'g2', 'Nhóm Hai', 0)").run(runId, runId);
     // trùng giờ → từ chối
-    expect(bc.startRun(ctx, b.id, '2026-12-02T02:00:00.000Z', 'schedule')).toBeNull();
+    expect(await bc.startRun(ctx, b.id, '2026-12-02T02:00:00.000Z', 'schedule')).toBeNull();
     // chạy bù một lượt khác trong lúc lượt cũ 'running' → bị bỏ qua
-    const dup = bc.startRun(ctx, b.id, '2026-12-02T02:30:00.000Z', 'schedule');
+    const dup = await bc.startRun(ctx, b.id, '2026-12-02T02:30:00.000Z', 'schedule');
     expect(dup?.skipped).toBe(true);
-    expect((created(bc.runDetail(ctx, dup!.runId))).run.skipReason).toBe('PREVIOUS_RUN_ACTIVE');
-    bc.recoverBroadcastRuns(ctx); // lượt dở của chiến dịch 'draft' vẫn chạy tiếp (xem tài liệu)
-    await until(() => (ctx.db.prepare('SELECT state FROM zalo_group_broadcast_runs WHERE id=?').get(runId) as { state: string }).state === 'completed');
+    expect((created(await bc.runDetail(ctx, dup!.runId))).run.skipReason).toBe('PREVIOUS_RUN_ACTIVE');
+    await bc.recoverBroadcastRuns(ctx); // lượt dở của chiến dịch 'draft' vẫn chạy tiếp (xem tài liệu)
+    await until(async () => ((await ctx.db.prepare('SELECT state FROM zalo_group_broadcast_runs WHERE id=?').get(runId)) as { state: string }).state === 'completed');
     const g1 = api.sent.filter((s) => s.to === 'g1');
     expect(g1.map((s) => s.attachments)).toEqual([undefined]); // chỉ gửi chữ, không gửi lại ảnh
     expect(g1[0]!.text).toBe('Xin chào cả nhóm');
@@ -150,64 +150,64 @@ describe('gửi nhóm theo lịch', () => {
 
   it('nick offline → skipped NICK_OFFLINE; 3 nhóm lỗi LOCKED liên tiếp → dừng và tạm dừng chiến dịch', async () => {
     const { ctx, api } = await setup();
-    const b = created(bc.createBroadcast(ctx, bInput({ groupIds: ['g1', 'g2', 'g3'] })));
-    ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='test'").run();
-    const run = created(bc.runBroadcastNow(ctx, b.id));
+    const b = created(await bc.createBroadcast(ctx, bInput({ groupIds: ['g1', 'g2', 'g3'] })));
+    await ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='test'").run();
+    const run = created(await bc.runBroadcastNow(ctx, b.id));
     await run.done;
-    const d = created(bc.runDetail(ctx, run.runId));
+    const d = created(await bc.runDetail(ctx, run.runId));
     expect(d.run.state).toBe('failed');
     expect(d.run.failed).toBe(3);
     expect(api.sent.length).toBe(0);
-    expect(created(bc.broadcastDetail(ctx, b.id)).item.state).toBe('paused');
+    expect(created(await bc.broadcastDetail(ctx, b.id)).item.state).toBe('paused');
     // thêm 4 nhóm: nhóm thứ 4 bị bỏ qua khi dừng
     ctx.db.prepare("UPDATE zalo_groups SET group_id=group_id");
-    ctx.db.prepare('UPDATE zalo_accounts SET locked_reason=NULL').run();
-    const b2 = created(bc.createBroadcast(ctx, bInput({ groupIds: ['g1', 'g2', 'g3', 'g4'] })));
-    ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='x'").run();
-    const r2 = created(bc.runBroadcastNow(ctx, b2.id));
+    await ctx.db.prepare('UPDATE zalo_accounts SET locked_reason=NULL').run();
+    const b2 = created(await bc.createBroadcast(ctx, bInput({ groupIds: ['g1', 'g2', 'g3', 'g4'] })));
+    await ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='x'").run();
+    const r2 = created(await bc.runBroadcastNow(ctx, b2.id));
     await r2.done;
-    expect(created(bc.runDetail(ctx, r2.runId)).targets.map((t) => t.state)).toEqual(['failed', 'failed', 'failed', 'skipped']);
+    expect(created(await bc.runDetail(ctx, r2.runId)).targets.map((t) => t.state)).toEqual(['failed', 'failed', 'failed', 'skipped']);
   });
 
   it('scheduler: daily đến hạn thì chạy và dời mốc; once xong thì completed', async () => {
     const { ctx, api } = await setup();
-    const daily = created(bc.createBroadcast(ctx, bInput({ scheduleKind: 'daily', timesOfDay: ['10:30'], activate: true })));
+    const daily = created(await bc.createBroadcast(ctx, bInput({ scheduleKind: 'daily', timesOfDay: ['10:30'], activate: true })));
     expect(daily.nextRunAt).toBe('2026-12-02T03:30:00.000Z');
-    const once = created(bc.createBroadcast(ctx, bInput({ scheduleKind: 'once', runAt: '2026-12-02T03:10:00.000Z', groupIds: ['g3'], activate: true })));
+    const once = created(await bc.createBroadcast(ctx, bInput({ scheduleKind: 'once', runAt: '2026-12-02T03:10:00.000Z', groupIds: ['g3'], activate: true })));
     clock = new Date('2026-12-02T03:31:00Z');
     await outreachTick(ctx);
     await until(() => bc.activeBroadcastIds().length === 0);
-    const d1 = created(bc.broadcastDetail(ctx, daily.id));
+    const d1 = created(await bc.broadcastDetail(ctx, daily.id));
     expect(d1.runs[0]!.state).toBe('completed');
     expect(d1.item.nextRunAt).toBe('2026-12-03T03:30:00.000Z');
     expect(d1.item.state).toBe('active');
-    expect(created(bc.broadcastDetail(ctx, once.id)).item.state).toBe('completed');
+    expect(created(await bc.broadcastDetail(ctx, once.id)).item.state).toBe('completed');
     expect(api.sent.map((s) => s.to).sort()).toEqual(['g1', 'g2', 'g3']);
   });
 });
 
 describe('chiến dịch 1-1', () => {
-  const addScan = (ctx: ServerContext, rows: [string, string, string][]) => {
+  const addScan = async (ctx: ServerContext, rows: [string, string, string][]) => {
     const st = ctx.db.prepare('INSERT INTO zalo_scan_members (account_id, group_id, uid, name) VALUES (?, ?, ?, ?)');
-    for (const [g, u, n] of rows) st.run('u-self', g, u, n);
+    for (const [g, u, n] of rows) await st.run('u-self', g, u, n);
   };
 
   it('người nhận: gộp, bỏ trùng, bỏ chính nick, chuẩn hoá SĐT, loại bạn bè', async () => {
     const { ctx } = await setup();
-    addScan(ctx, [['g1', 'u1', 'Lan'], ['g1', 'u2', 'Mai'], ['g2', 'u2', 'Mai'], ['g1', 'u-self', 'Tôi'], ['g1', 'u3', '']]);
-    ctx.db.prepare("INSERT INTO zalo_friends (account_id, uid, name) VALUES ('u-self', 'u2', 'Mai')").run();
-    const c = created(cp.createCampaign(ctx, cInput({ recipients: { fromScanGroupIds: ['g1', 'g2'], onlyNonFriends: true, phones: ['+84 901 234 567, Hoa', '0901234567', 'abc'], uids: ['u1'] } })));
+    await addScan(ctx, [['g1', 'u1', 'Lan'], ['g1', 'u2', 'Mai'], ['g2', 'u2', 'Mai'], ['g1', 'u-self', 'Tôi'], ['g1', 'u3', '']]);
+    await ctx.db.prepare("INSERT INTO zalo_friends (account_id, uid, name) VALUES ('u-self', 'u2', 'Mai')").run();
+    const c = created(await cp.createCampaign(ctx, cInput({ recipients: { fromScanGroupIds: ['g1', 'g2'], onlyNonFriends: true, phones: ['+84 901 234 567, Hoa', '0901234567', 'abc'], uids: ['u1'] } })));
     expect(c.counts.total).toBe(3); // u1, u3, phone
-    const det = created(cp.campaignDetail(ctx, c.id));
+    const det = created(await cp.campaignDetail(ctx, c.id));
     expect(det.targets.map((t) => [t.uid, t.phone, t.name])).toEqual([['u1', null, 'Lan'], ['u3', null, ''], [null, '0901234567', 'Hoa']]);
-    const r = created(cp.addTargets(ctx, c.id, { uids: ['u1', 'u9'] }));
+    const r = created(await cp.addTargets(ctx, c.id, { uids: ['u1', 'u9'] }));
     expect(r).toEqual({ added: 1, duplicate: 1 });
   });
 
   it('khung giờ, hạn mức ngày, {ten}, nghỉ giữa các người', async () => {
     const { ctx, api } = await setup();
-    addScan(ctx, [['g1', 'u1', 'Lan'], ['g1', 'u2', ''], ['g1', 'u3', 'Mai']]);
-    const c = created(cp.createCampaign(ctx, cInput({ dailyCap: 2, windowStart: '09:00', windowEnd: '12:00', recipients: { fromScanGroupIds: ['g1'] }, activate: true })));
+    await addScan(ctx, [['g1', 'u1', 'Lan'], ['g1', 'u2', ''], ['g1', 'u3', 'Mai']]);
+    const c = created(await cp.createCampaign(ctx, cInput({ dailyCap: 2, windowStart: '09:00', windowEnd: '12:00', recipients: { fromScanGroupIds: ['g1'] }, activate: true })));
     clock = new Date('2026-12-01T20:00:00Z'); // 03:00 VN, ngoài khung
     expect(await cp.advanceCampaign(ctx, c.id)).toBe('window');
     expect(api.sent.length).toBe(0);
@@ -219,11 +219,11 @@ describe('chiến dịch 1-1', () => {
     clock = new Date('2026-12-02T03:02:00Z');
     expect(await cp.advanceCampaign(ctx, c.id)).toBe('cap'); // đủ 2/ngày
     expect(api.sent.map((s) => [s.to, s.text])).toEqual([['u1', 'Chào Lan!'], ['u2', 'Chào bạn!']]);
-    expect(created(cp.campaignDetail(ctx, c.id)).item.counts.sentToday).toBe(2);
+    expect(created(await cp.campaignDetail(ctx, c.id)).item.counts.sentToday).toBe(2);
     // sang ngày mới (VN) thì gửi tiếp và xong
     clock = new Date('2026-12-03T03:00:00Z');
     expect(await cp.advanceCampaign(ctx, c.id)).toBe('sent');
-    const after = created(cp.campaignDetail(ctx, c.id)).item;
+    const after = created(await cp.campaignDetail(ctx, c.id)).item;
     expect(after.state).toBe('completed');
     expect(api.sent.at(-1)!.text).toBe('Chào Mai!');
     expect(api.sent.at(-1)!.type).toBe(0);
@@ -233,12 +233,12 @@ describe('chiến dịch 1-1', () => {
     const { ctx, api } = await setup();
     api.phones['0901111111'] = 'p1';
     api.phones['0902222222'] = 'uf'; // đã là bạn
-    ctx.db.prepare("INSERT INTO zalo_friends (account_id, uid, name) VALUES ('u-self', 'uf', 'Bạn cũ'), ('u-self', 'ub', 'Bạn B')").run();
-    const c = created(cp.createCampaign(ctx, cInput({ kind: 'friend_request', text: 'Chào {ten}, mình kết bạn nhé', recipients: { phones: ['0901111111, Lan', '0909999999', '0902222222'], uids: ['ub', 'u5'] }, activate: true })));
+    await ctx.db.prepare("INSERT INTO zalo_friends (account_id, uid, name) VALUES ('u-self', 'uf', 'Bạn cũ'), ('u-self', 'ub', 'Bạn B')").run();
+    const c = created(await cp.createCampaign(ctx, cInput({ kind: 'friend_request', text: 'Chào {ten}, mình kết bạn nhé', recipients: { phones: ['0901111111, Lan', '0909999999', '0902222222'], uids: ['ub', 'u5'] }, activate: true })));
     const step = async () => { const r = await cp.advanceCampaign(ctx, c.id); clock = new Date(clock.getTime() + 60_000); return r; };
     const seen: string[] = [];
-    for (let i = 0; i < 12; i++) { seen.push(await step()); if (created(cp.campaignDetail(ctx, c.id)).item.state === 'completed') break; }
-    const det = created(cp.campaignDetail(ctx, c.id));
+    for (let i = 0; i < 12; i++) { seen.push(await step()); if (created(await cp.campaignDetail(ctx, c.id)).item.state === 'completed') break; }
+    const det = created(await cp.campaignDetail(ctx, c.id));
     expect(det.item.state).toBe('completed');
     const by = (k: 'phone' | 'uid', v: string) => det.targets.find((t) => t[k] === v)!;
     expect(by('phone', '0901111111')).toMatchObject({ state: 'sent', uid: 'p1', name: 'Lan' });
@@ -252,11 +252,11 @@ describe('chiến dịch 1-1', () => {
 
   it('nick bị khoá → chiến dịch tự tạm dừng, người nhận vẫn chờ', async () => {
     const { ctx } = await setup();
-    addScan(ctx, [['g1', 'u1', 'Lan']]);
-    const c = created(cp.createCampaign(ctx, cInput({ recipients: { fromScanGroupIds: ['g1'] }, activate: true })));
-    ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='Zalo khoá'").run();
+    await addScan(ctx, [['g1', 'u1', 'Lan']]);
+    const c = created(await cp.createCampaign(ctx, cInput({ recipients: { fromScanGroupIds: ['g1'] }, activate: true })));
+    await ctx.db.prepare("UPDATE zalo_accounts SET locked_reason='Zalo khoá'").run();
     expect(await cp.advanceCampaign(ctx, c.id)).toBe('paused');
-    const it = created(cp.campaignDetail(ctx, c.id));
+    const it = created(await cp.campaignDetail(ctx, c.id));
     expect(it.item.state).toBe('paused');
     expect(it.item.pausedReason).toContain('khoá');
     expect(it.item.counts.pending).toBe(1);

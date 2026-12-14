@@ -10,6 +10,10 @@ export interface Principal {
   name: string | null;
   /** true = tin theo kết nối nội bộ (localDirect), không có phiên đăng nhập. */
   local: boolean;
+  /** 'google' = nhân viên spa đăng nhập Google (Better Auth); chỉ được vào /api/spa. */
+  via?: 'google';
+  /** Nhân viên spa ứng với phiên Google (spa_staff.id); resolveSpaActor dùng thẳng. */
+  spaStaffId?: string;
 }
 
 /** Biến gắn vào ngữ cảnh Hono. */
@@ -35,4 +39,8 @@ export interface AuthDeps {
   peerAddress?: (c: Context) => string | undefined;
   /** Tìm GenBot trên máy này (luôn loopback http). */
   detectUi?: () => Promise<string | null>;
+  /** Thay đăng nhập Google (better-auth.ts) khi chạy test. */
+  spaLogin?: import('./better-auth.js').SpaLogin;
+  /** Spa chạy Postgres: bảng ba_* và tra nhân viên nằm trên Postgres (ctx.spaLogin). */
+  spaLoginPg?: import('./better-auth.js').SpaLoginPg;
 }

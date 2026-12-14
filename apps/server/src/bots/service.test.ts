@@ -4,6 +4,9 @@ import { createCipher } from '../crypto.js';
 import { resetGate } from '../genbot/client.js';
 import type { ServerContext } from '../context.js';
 import { runBotById, runBotForRole } from './service.js';
+import { addBotRow, patchAllBots } from './testkit.js';
+import { waitBotRuns } from '../bots/store.js';
+import { corePgOf } from '../pg/core.js';
 
 const cipher = createCipher('test-secret');
 let ctx: ServerContext;
@@ -12,8 +15,7 @@ const status = (s: number) => (async () => new Response('{}', { status: s })) as
 let n = 0;
 function add(name: string, role: string, o: { key?: string | null; paused?: number; max?: number } = {}) {
   const key = o.key === undefined ? 'secret-key-abcd' : o.key;
-  ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(`id${++n}`, name, role, `b${n}`, 'http://127.0.0.1:8800', key ? cipher.encrypt(key) : null, key ? key.slice(-4) : null, o.max ?? 50, o.paused ?? 0);
+  addBotRow(ctx.db, { id: `id${++n}`, name: name, role: role, bot_id: `b${n}`, base_url: 'http://127.0.0.1:8800', key_cipher: key ? cipher.encrypt(key) : null, key_last4: key ? key.slice(-4) : null, max_runs_day: o.max ?? 50, paused: o.paused ?? 0 });
   return `id${n}`;
 }
 beforeEach(() => {
@@ -43,7 +45,8 @@ describe('runBotForRole', () => {
   it('không giới hạn lượt/ngày và ghi bot_runs', async () => {
     add('A', 'tro-ly', { max: 2 });
     for (const t of ['1', '2', '3']) expect((await runBotForRole(ctx, 'tro-ly', input, { fetch: ok(t), cipher })).ok).toBe(true);
-    expect((ctx.db.prepare('SELECT COUNT(*) n FROM bot_runs').get() as { n: number }).n).toBe(3);
+    await waitBotRuns();
+    expect(await (await corePgOf(ctx.db)).selectFrom('bot_runs').selectAll().execute()).toHaveLength(3);
   });
   it('map lỗi GenBot và 429', async () => {
     add('A', 'cskh');
@@ -56,7 +59,7 @@ describe('runBotForRole', () => {
   });
   it('không lộ khoá trong lỗi và không ném khi khoá hỏng', async () => {
     add('A', 'cskh');
-    ctx.db.prepare('UPDATE bots SET key_cipher = ?').run('v1:bad');
+    patchAllBots(ctx.db, { key_cipher: 'v1:bad' });
     const r = await runBotForRole(ctx, 'cskh', input, { fetch: ok('x'), cipher });
     expect(r).toMatchObject({ ok: false, code: 'GENBOT_ERROR' });
   });

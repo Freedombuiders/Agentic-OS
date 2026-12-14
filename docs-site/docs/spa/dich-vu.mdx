@@ -1,0 +1,86 @@
+---
+title: Dịch vụ
+description: Danh mục dịch vụ — thời lượng, giá, hoa hồng nhân viên và định mức vật tư mỗi buổi.
+sidebar_position: 8
+---
+
+Dịch vụ là gốc của lịch hẹn, đơn hàng và hoa hồng: lịch hẹn lấy **thời lượng** để tính giờ kết thúc, POS lấy **giá**,
+hoa hồng của KTV và tư vấn viên tính theo **commission** khai ở từng dịch vụ, còn kho trừ vật tư theo **định mức**. Màn
+**Dịch vụ** (menu **Lenxy SMP › Dịch vụ**) là nơi quản lý cả bốn thứ này. Người dùng chính: quản lý, chủ spa.
+
+## Danh sách dịch vụ
+
+<Shot id="spa-dv-list" />
+
+Cột đầu là **Thời lượng** và sửa được ngay trong dòng, vì đây là việc cần làm trước tiên: dữ liệu chuyển từ hệ thống cũ để
+mọi dịch vụ ở 0 phút.
+
+- Dải cảnh báo trên cùng đếm số dịch vụ **chưa có thời lượng thật** và **chưa gắn danh mục**, tính trên toàn bộ danh mục
+  chứ không chỉ trang đang xem. Mọi thứ đã đủ thì dải chuyển sang dấu tích xanh.
+- Nhãn đỏ **Tạm** cạnh ô thời lượng nghĩa là số này nạp từ hệ thống cũ, chưa phải số thật. Lịch hẹn không tính được giờ
+  kết thúc cho các dịch vụ này.
+- Dịch vụ chưa có danh mục hiện chữ cam ở cột **Danh mục**.
+- Cột nào mọi dòng cùng một giá trị (giá ưu đãi, trạng thái, đặt online…) thì tự ẩn, có ghi chú ở chân bảng.
+
+### Điền thời lượng cho nhiều dịch vụ một lượt
+
+1. Bấm **Chỉ dịch vụ thiếu thời lượng** để chỉ còn các dòng cần sửa.
+2. Gõ số phút vào ô ở cột **Thời lượng** của từng dòng.
+3. Bấm **Lưu N thời lượng** ở góc phải (N là số dòng đã sửa). Muốn bỏ hết thì bấm **Bỏ thay đổi**.
+
+Dòng nào lưu không được sẽ có thông báo riêng; các dòng khác vẫn được lưu.
+
+## Thêm hoặc sửa một dịch vụ
+
+1. Bấm **Thêm dịch vụ**, hoặc biểu tượng bút chì cuối dòng để sửa.
+2. Điền bốn ô quyết định dịch vụ: **Tên**, **Danh mục**, **Giá bán** và **Thời lượng (phút)**. Thời lượng phải lớn hơn
+   0: hệ thống không cho lưu dịch vụ 0 phút.
+3. Thêm ảnh nếu có. Ảnh đầu tiên là ảnh bìa, hiện ở danh sách và màn bán hàng.
+4. Mở **Thông tin mở rộng** khi cần: giá ưu đãi, thứ tự hiển thị, mã hệ thống cũ, trạng thái (**Đang bán** / **Đã khoá**),
+   mô tả và công tắc **Cho đặt online**.
+5. Khai **Commission nhân viên** và **Định mức vật tư mỗi buổi** (xem bên dưới).
+6. Bấm **Lưu**. Dịch vụ, hoa hồng và định mức được lưu cùng lúc.
+
+<Shot id="spa-dv-form" />
+
+:::tip
+Ngừng bán một dịch vụ thì đặt trạng thái **Đã khoá** thay vì xoá: các đơn và thẻ cũ vẫn trỏ đúng dịch vụ đó.
+:::
+
+## Hoa hồng nhân viên
+
+<Shot id="spa-dv-commission" />
+
+Hoa hồng khai cho bốn vai trò: **Kế toán**, **KTV**, **Marketing**, **Tư vấn viên**. Chọn một trong hai chế độ tính:
+
+- **Cố định theo tiền tour**: mỗi vai trò nhận một số tiền cố định cho mỗi lần bán (nhân với số lượng trên dòng đơn).
+- **Tính trên % doanh thu**: mỗi vai trò nhận một tỉ lệ phần trăm. Dưới ô hiện ngay số tiền tương ứng với giá bán.
+
+Hoa hồng luôn tính trên **tiền của dòng đơn sau giảm giá**, không trên tổng đơn. Dòng cuối khối cho biết tổng hoa hồng và
+phần phòng khám còn lại; tổng vượt giá dịch vụ thì hiện cảnh báo đỏ. Để trống hoặc 0 nghĩa là vai trò đó không có hoa hồng.
+
+Hoa hồng được sinh khi đơn được thanh toán (hoặc ghi nợ) lần đầu. Đổi mức hoa hồng ở đây chỉ áp cho các đơn sau đó, không
+sửa lại đơn đã thanh toán.
+
+## Định mức vật tư
+
+Định mức là lượng vật tư tiêu hao mỗi buổi làm dịch vụ dùng hết, ví dụ 1 ống serum và 5 ml dầu gội. Mỗi lần
+[trừ buổi](./the-lieu-trinh.mdx) dịch vụ đó, kho tự trừ đúng các lượng này.
+
+1. Trong khối **Định mức vật tư mỗi buổi**, bấm **Thêm vật tư**.
+2. Chọn vật tư, nhập **Định mức** (số lượng) và **Đơn vị**.
+3. Bỏ một dòng bằng biểu tượng thùng rác. Bấm **Lưu**.
+
+:::info
+Danh sách chỉ có sản phẩm loại **Vật tư tiêu hao**. Danh sách trống thì vào [Sản phẩm](./san-pham.mdx), tạo hoặc đổi loại
+sản phẩm sang Vật tư tiêu hao trước.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định bật cho |
+|---|---|---|
+| Xem dịch vụ | `service.list`, `service.view` | Mọi nhóm |
+| Thêm, sửa dịch vụ | `service.create`, `service.edit` | Admin, Quản lý |
+| Sửa hoa hồng | `service.commission.edit` | Admin, Quản lý |
+| Sửa định mức vật tư | `service.consumable.edit` | Admin, Quản lý, KTV |

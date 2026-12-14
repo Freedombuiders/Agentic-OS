@@ -172,6 +172,11 @@ export const jarvisI18n = createI18n({
     en: 'Defaults to the CEO bot, the main bot that coordinates the team.',
     vi: 'Mặc định là bot CEO, bot chính điều phối cả đội.',
   },
+  'settings.ceoScreenMissing': {
+    en: "This bot hasn't been told to read the AIOS screen you're on, so it may guess when you say \"this one\".",
+    vi: 'Bot này chưa được dặn đọc màn hình AIOS anh đang mở, nên khi anh hỏi "cái này" nó có thể đoán mò.',
+  },
+  'settings.ceoScreenApply': { en: 'Add instruction', vi: 'Thêm lời dặn' },
   'settings.botReady': { en: 'Jarvis bot is ready', vi: 'Bot Jarvis đã sẵn sàng' },
   'settings.title': { en: 'Jarvis settings', vi: 'Cài đặt Jarvis' },
   'settings.desc': { en: 'Voice runs on GenBot Live call.', vi: 'Giọng nói chạy qua cuộc gọi Live của GenBot.' },

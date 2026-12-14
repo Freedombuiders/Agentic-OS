@@ -10,21 +10,21 @@ export const ADS_TOOLS: Tool[] = [
     name: 'ads_overview',
     description: 'Xem quảng cáo Meta của chủ (chỉ đọc). Gọi TRƯỚC khi đề xuất thao tác. Không có accountId: trả danh sách tài khoản (id, tên, tiền tệ, nguồn, canWrite, chế độ agent, mục tiêu CPA, ngân sách tháng). Có accountId: KPI (chi tiêu, kết quả, CPA, CTR) trong days ngày (7, 14 hoặc 30, mặc định 7), từng chiến dịch kèm nhóm quảng cáo (trạng thái, ngân sách ngày, chi tiêu, kết quả, CPA, CTR), khuyến nghị đang mở theo luật, thao tác đang chờ duyệt, chế độ và giới hạn của agent. Mọi số tiền ở đơn vị chính của tiền tệ tài khoản (VND, USD…). Dữ liệu là số đã đồng bộ, không bịa thêm.',
     schema: z.object({ accountId: z.string().max(64).optional(), days: z.union([z.literal(7), z.literal(14), z.literal(30)]).optional() }),
-    run: ((ctx, a: { accountId?: string; days?: 7 | 14 | 30 }) => {
+    run: (async (ctx, a: { accountId?: string; days?: 7 | 14 | 30 }) => {
       const svc = getMarketingService(ctx);
       if (!a.accountId) {
         return {
-          accounts: svc.ads.listAccounts().map((x) => ({
+          accounts: (await svc.ads.listAccounts()).map((x) => ({
             id: x.id, name: x.name, currency: x.currency, source: x.source, canWrite: x.canWrite, mode: x.agent.mode,
             targetCpa: x.targetCpa, monthlyBudget: x.monthlyBudget, pendingActions: x.pendingActions, lastSyncedAt: x.lastSyncedAt, syncError: x.syncError,
           })),
         };
       }
       const days = a.days ?? 7;
-      const acc = svc.ads.listAccounts().find((x) => x.id === a.accountId);
+      const acc = (await svc.ads.listAccounts()).find((x) => x.id === a.accountId);
       if (!acc) return { ok: false, error: 'Không tìm thấy tài khoản quảng cáo. Gọi ads_overview không có accountId để xem danh sách.' };
-      const ov = svc.ads.overview(acc.id, days, true);
-      const sets = svc.ads.adsets(acc.id, days);
+      const ov = await svc.ads.overview(acc.id, days, true);
+      const sets = await svc.ads.adsets(acc.id, days);
       const row = (e: { externalId: string; name: string; status: string; dailyBudget: number | null; kpis: { spend: number; results: number; cpa: number | null; ctr: number | null } }) => ({
         id: e.externalId, name: e.name, status: e.status, dailyBudget: e.dailyBudget, spend: r2(e.kpis.spend), results: e.kpis.results, cpa: r2(e.kpis.cpa), ctrPct: r2(e.kpis.ctr),
       });
@@ -34,8 +34,8 @@ export const ADS_TOOLS: Tool[] = [
         kpis: { spend: r2(ov.kpis.spend), results: ov.kpis.results, cpa: r2(ov.kpis.cpa), ctrPct: r2(ov.kpis.ctr), impressions: ov.kpis.impressions, clicks: ov.kpis.clicks },
         previousKpis: ov.previous ? { spend: r2(ov.previous.spend), results: ov.previous.results, cpa: r2(ov.previous.cpa) } : null,
         campaigns: ov.campaigns.map((c) => ({ ...row(c), adsets: sets.filter((s) => s.parentExternalId === c.externalId).map(row) })),
-        recommendations: svc.ads.listRecommendations(acc.id, 'open').map((x) => ({ id: x.id, level: x.level, entityId: x.entityExternalId, entityName: x.entityName, action: x.action, rule: x.rule, reason: x.reason })),
-        pendingActions: svc.actions.list({ accountId: acc.id, status: 'pending' }).map((x) => ({ id: x.id, level: x.level, entityId: x.entityExternalId, entityName: x.entityName, kind: x.kind, fromBudget: x.fromBudget, toBudget: x.toBudget, source: x.source, reason: x.reason })),
+        recommendations: (await svc.ads.listRecommendations(acc.id, 'open')).map((x) => ({ id: x.id, level: x.level, entityId: x.entityExternalId, entityName: x.entityName, action: x.action, rule: x.rule, reason: x.reason })),
+        pendingActions: (await svc.actions.list({ accountId: acc.id, status: 'pending' })).map((x) => ({ id: x.id, level: x.level, entityId: x.entityExternalId, entityName: x.entityName, kind: x.kind, fromBudget: x.fromBudget, toBudget: x.toBudget, source: x.source, reason: x.reason })),
         agent: { mode: acc.agent.mode, maxStepPct: acc.agent.maxStepPct, maxDailyBudget: acc.agent.maxDailyBudget, note: 'Chế độ auto: chỉ tắt luôn được; bật lại luôn chờ duyệt; ngân sách đổi tối đa maxStepPct% mỗi lần, không quá maxDailyBudget, mỗi đối tượng tự tăng 1 lần/3 ngày.' },
       };
     }) as Tool['run'],

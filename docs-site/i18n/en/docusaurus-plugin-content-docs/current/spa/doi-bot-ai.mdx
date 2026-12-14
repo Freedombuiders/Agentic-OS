@@ -1,0 +1,82 @@
+---
+title: AI team
+description: 14 AI bots that read Lenxy SMP data and draft work for sales, operations, marketing and management — setting up the team, schedules and assigning tasks.
+sidebar_position: 15
+---
+
+The **AI team** screen (menu **Lenxy SMP › AI team**) manages 14 AI bots running on GenBot, grouped in the **Lenxy Spa** department.
+Each bot holds one role, from answering new enquiries to the owner's morning report.
+
+The hard rule: **bots only read data and draft; people send and click.** Bots never create orders, take money, deduct sessions,
+issue or revoke cards, record cash vouchers or change prices. Every message to a customer is a draft waiting for a person.
+
+## Reading the screen
+
+<Shot id="spa-bot-doi" />
+
+All four status tiles at the top must be **green ✓** for the team to work:
+
+| Tile | Green when | If orange ⚠ |
+|---|---|---|
+| **GenBot** | GenBot is running on the machine | Start GenBot (UI on port 8799) and reload the page |
+| **Department** | The `lenxy-spa` department exists | Click **Create team** |
+| **Shared context** | The department's shared context is written | Click **Update team** |
+| **Bots ready** | 14/14 | Read the failing bot card, then click **Update team** |
+
+Below are the bot cards in four groups. Each card shows the role, the bot name (`lenxy-spa-…`), what it does, its state (**✓ Ready**
+or an orange problem), its schedule and the last task.
+
+| Group | Roles |
+|---|---|
+| **Sales** | SMP consultant, Lead follow-up, Renewal & touch-up |
+| **Operations** | Schedule coordinator, Aftercare, Stock, Data checker |
+| **Marketing** | Before/after content, Win-back, Reviews & referrals, Lead source → revenue |
+| **Management** | Morning report, Debt reminders, Staff assistant |
+
+## Creating or updating the team (first time)
+
+1. Make sure GenBot is running (**GenBot** tile green). The top-right button is disabled while it is not.
+2. Fill in **How the bots talk**:
+   - **Clinic name**: the name bots use with customers.
+   - **Main channel to customers**: Personal Zalo, Zalo OA / ZNS or Messenger.
+   - **Hand off to**: who takes over when a bot cannot handle something, for example "reception".
+   Click that box's **Save**.
+3. Click **Create team** (first time) or **Update team**. The system creates missing bots, writes their personality, installs skills,
+   links them to AIOS and groups them in the department. It is safe to click again; nothing is duplicated.
+4. When done it says "Team is ready"; if it says "some bots need attention", read the orange line on that bot's card.
+
+:::info
+Each time you change **How the bots talk**, click **Update team** so the bots pick it up.
+:::
+
+## Turning on schedules
+
+Cards with a suggested schedule read **Auto run HH:mm · days**, for example "every day" at 07:00 for the schedule coordinator. Flip
+the switch on that line to turn the schedule on or off. Cards reading **Runs only when assigned** have no schedule.
+
+Schedules are **off** by default; the owner chooses which bots run daily. A good start is **Morning report**, **Schedule
+coordinator** and **Data checker**: they only read and only report internally, never touching customers.
+
+## Assigning a task to a bot
+
+<Shot id="spa-bot-giao-viec" />
+
+1. Click **Assign task** on the bot card.
+2. Write the task in **What should the bot do?**, for example "Draft reminders for the 5 oldest debts". Leave it empty to run the
+   role's default task (shown under the dialog title).
+3. Click **Assign**. The system says "Task sent. The draft will show up in the bot chat."
+4. Click **Open chat** on the card to read the result. **Last task** on the card shows the task and its status.
+5. Review the draft, edit if needed, then send it yourself or do the action yourself on the right screen (order, booking, voucher…).
+
+:::warning Sensitive data
+Medical records and scalp photos only go to the role that needs them (Aftercare). Before/after photos are used as content only with
+the customer's consent. The debt reminder bot never sends anything on its own.
+:::
+
+## Permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| Open AI team | `bot.view` | Admin, Manager |
+| Assign tasks | `bot.assign` | Admin, Manager |
+| Create / update the team, edit settings, switch schedules | `bot.settings` (sensitive) | Admin only |

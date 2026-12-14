@@ -9,10 +9,10 @@ let svc: DreamService | null = null;
 let started: ServerContext | null = null;
 
 /** Đưa một video vào hàng đợi phân tích do quy tắc tự động. Trả true khi thật sự có lượt mới cần chạy. */
-export function enqueueAuto(ctx: ServerContext, videoId: string): boolean {
-  const before = getAnalysisQueue(ctx).get(videoId);
+export async function enqueueAuto(ctx: ServerContext, videoId: string): Promise<boolean> {
+  const before = await getAnalysisQueue(ctx).get(videoId);
   if (before && before.status !== 'error') return false;
-  getAnalysisQueue(ctx).enqueue(videoId, 'auto');
+  await getAnalysisQueue(ctx).enqueue(videoId, 'auto');
   return true;
 }
 
@@ -25,30 +25,30 @@ export function enqueueAuto(ctx: ServerContext, videoId: string): boolean {
 export function wireDream(ctx: ServerContext): DreamService {
   const s = getDreamService(ctx);
   const queue = getAnalysisQueue(ctx);
-  queue.onDone = (videoId, _result, trigger) => {
-    createIdeaFromAnalysis(ctx, videoId, trigger);
+  queue.onDone = async (videoId, _result, trigger) => {
+    await createIdeaFromAnalysis(ctx, videoId, trigger);
   };
-  s.onScanDone = () => {
-    const n = runRules(ctx, (videoId) => enqueueAuto(ctx, videoId));
+  s.onScanDone = async () => {
+    const n = await runRules(ctx, async (videoId) => await enqueueAuto(ctx, videoId));
     if (n) ctx.log(`dream: quy tắc tự động đưa ${n} video đi phân tích`);
-    const picks = runCloneRules(ctx);
+    const picks = await runCloneRules(ctx);
     if (picks) ctx.log(`dream: rule clone đề xuất thêm ${picks} video`);
   };
-  s.onVideoAdded = (videoId, analyze) => {
-    if (analyze) queue.enqueue(videoId, 'manual');
+  s.onVideoAdded = async (videoId, analyze) => {
+    if (analyze) await queue.enqueue(videoId, 'manual');
   };
   return s;
 }
 
 export const dreamFeature: Feature = {
   name: 'dream',
-  start(ctx) {
+  async start(ctx) {
     started = ctx;
     svc = wireDream(ctx);
     svc.startTimer();
-    getAnalysisQueue(ctx).start();
+    await getAnalysisQueue(ctx).start();
     // Kho nội dung Kane dùng chung nhịp lịch với Dream 100: chép skill + đề xuất ý tưởng hằng ngày.
-    void kaneFeature.start(ctx);
+    await kaneFeature.start(ctx);
   },
   stop() {
     svc?.stopTimer();

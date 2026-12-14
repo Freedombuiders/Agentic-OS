@@ -1,0 +1,63 @@
+---
+title: Talking Head Editor
+description: Turn a talking-to-camera phone clip into a 9:16 reel with captions, motion scenes and sound; approve the preview before the bot exports the final cut.
+sidebar_position: 2
+---
+
+**Talking Head Editor** turns a clip you filmed yourself (talking to camera; retakes and pauses are fine) into a designed 9:16
+reel: the bot picks the best take of each line, cuts silences, adds captions that keep clear of your face, scenes that
+illustrate what you say and sound effects, then sends a **preview** for you to approve. The bot only exports the final cut
+after you approve.
+
+It is built on the open-source ghost-editor (MIT licence) and runs as a skill of the Talking Head Editor bot on this computer.
+
+## Styles and presets
+
+In the [template library](./thu-vien-mau.mdx), the **Talking head & footage** group opens by default. Filter by **Talking Head
+Editor styles** (19 styles such as Clean OS, Seoul list, POV montage…) or **Talking Head Editor presets** (7 ready-made looks).
+Each card says what kind of talk the style suits. Styles tagged **No camera** (e.g. Vector explainer) need no clip: you give a
+script and the bot builds the illustrations and voice.
+
+:::info
+Style preview images exist only on the original machine (the author does not allow reuse of the demo clips). Other computers
+show a purple tile with the style name instead; everything still works.
+:::
+
+## Handing a clip to the bot
+
+<Shot id="ht-vs-ghost" />
+
+1. Film the clip on your phone and talk naturally. If you fluff a line, just say it again; no need to restart.
+2. In the template library, click the style you want. The **Create video** form opens on the right.
+3. Set the **Video title**.
+4. Drag the clip into **Raw clip (talking head)**, or click to choose it. MP4, MOV, M4V, WEBM and MKV up to 4 GB are accepted.
+   Wait for **Uploading… %** to finish.
+5. Pick the **Spoken language**: Vietnamese, English or Russian.
+6. If you followed a script, paste it into **Script (optional)** so the bot picks the right take of each line. If you spoke
+   freely, leave it empty. For **No camera** styles this field becomes **Script** and is the core of the video.
+7. Add anything else under **Extra notes for the bot**: a length limit ("under 45 s"), a product link, sources for numbers you
+   quote, extra clips.
+8. Press **Hand to Talking Head Editor bot**.
+
+## Approving the preview
+
+Follow it in the [Jobs](./tac-vu.mdx) tab:
+
+1. The job moves from **Bot received** to **In render**. The bot may post progress notes right under the job title.
+2. When the job moves to **Waiting on you**, press **Watch preview** to see the reel.
+3. Happy with it? Press **Review**: the bot gets your approval and exports the final cut. Not yet? Press **Request changes**,
+   say exactly what to fix ("bigger text, drop the last scene") and press **Send to bot**.
+4. When done, the job shows **Done**; press **Watch video** to view it and **Download MP4**.
+
+:::tip
+The cleaner the audio the better: record close to your mouth in a room with little echo. The author has tested Talking Head
+Editor with English and Russian; for Vietnamese, check the captions in the preview carefully (diacritics, line breaks) before
+approving.
+:::
+
+## When the bot cannot do it yet
+
+- The form says no bot is set for this kind of video: you can still save, and the job stays **Unassigned**. Ask your admin to
+  pick a bot in [Settings](./cai-dat.mdx), then press **Hand off again** in the Jobs tab.
+- The bot reports missing tools (ffmpeg, Whisper, sound library…): this computer is not fully set up for Talking Head Editor.
+  See [Settings › Talking Head Editor](./cai-dat.mdx#talking-head-editor).

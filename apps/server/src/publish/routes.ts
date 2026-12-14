@@ -36,19 +36,19 @@ export function publishRoutes(ctx: ServerContext): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  r.get('/routes', (c) => c.json({ routes: allRoutes(ctx) }));
+  r.get('/routes', async (c) => c.json({ routes: await allRoutes(ctx) }));
 
-  r.get('/:id/targets', (c) => c.json(brandTargets(ctx, c.req.param('id'))));
+  r.get('/:id/targets', async (c) => c.json(await brandTargets(ctx, c.req.param('id'))));
 
-  r.get('/:id/assets', (c) => {
+  r.get('/:id/assets', async (c) => {
     const kindRaw = c.req.query('kind');
     const kind = (BRAND_ASSET_KINDS as readonly string[]).includes(kindRaw ?? '') ? kindRaw as BrandAssetKind : undefined;
-    return c.json(brandAssets(ctx, needBrand(ctx, c.req.param('id')), { kind, q: c.req.query('q'), limit: Math.min(1000, Number(c.req.query('limit')) || 300) }));
+    return c.json(brandAssets(ctx, await needBrand(ctx, c.req.param('id')), { kind, q: c.req.query('q'), limit: Math.min(1000, Number(c.req.query('limit')) || 300) }));
   });
 
   /** Xem trước một tệp trong thư mục tài sản đã khai báo của brand (không đọc được tệp ngoài các thư mục đó). */
-  r.get('/:id/asset-file', (c) => {
-    const brand = needBrand(ctx, c.req.param('id'));
+  r.get('/:id/asset-file', async (c) => {
+    const brand = await needBrand(ctx, c.req.param('id'));
     const file = c.req.query('path') ?? '';
     const type = TYPES[path.extname(file).toLowerCase()];
     if (!file || !path.isAbsolute(file) || !type || !mediaOf(file)) throw new PublishError('Tệp không hợp lệ.');
@@ -59,7 +59,7 @@ export function publishRoutes(ctx: ServerContext): Hono {
     });
   });
 
-  r.get('/:id/publish-log', (c) => c.json({ requests: listRequests(ctx, { brandId: c.req.param('id'), channelId: c.req.query('channelId'), limit: Number(c.req.query('limit')) || 50 }) }));
+  r.get('/:id/publish-log', async (c) => c.json({ requests: await listRequests(ctx, { brandId: c.req.param('id'), channelId: c.req.query('channelId'), limit: Number(c.req.query('limit')) || 50 }) }));
 
   r.post('/:id/publish', async (c) => {
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;

@@ -25,18 +25,18 @@ export function channelRoutes(ctx: ServerContext): Hono {
     return id;
   };
 
-  r.get('/dashboard', (c) => {
-    const d = readDashboard(ctx, need(c), parseDays(c.req.query('days')));
+  r.get('/dashboard', async (c) => {
+    const d = await readDashboard(ctx, need(c), parseDays(c.req.query('days')));
     if (!d) throw new MarketingError('Không tìm thấy kênh.', 404);
     return c.json(d);
   });
-  r.get('/posts', (c) => c.json(readPosts(ctx, need(c), parseDays(c.req.query('days')), parseMilestone(c.req.query('milestone')))));
-  r.get('/posts.csv', (c) => {
-    const { rows } = readPosts(ctx, need(c), parseDays(c.req.query('days')), parseMilestone(c.req.query('milestone')));
+  r.get('/posts', async (c) => c.json(await readPosts(ctx, need(c), parseDays(c.req.query('days')), parseMilestone(c.req.query('milestone')))));
+  r.get('/posts.csv', async (c) => {
+    const { rows } = await readPosts(ctx, need(c), parseDays(c.req.query('days')), parseMilestone(c.req.query('milestone')));
     return new Response(rowsToCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="bai-dang.csv"' } });
   });
-  r.get('/posts/:id/curve', (c) => {
-    const d = readCurve(ctx, decodeURIComponent(c.req.param('id')));
+  r.get('/posts/:id/curve', async (c) => {
+    const d = await readCurve(ctx, decodeURIComponent(c.req.param('id')));
     if (!d) throw new MarketingError('Không tìm thấy bài.', 404);
     return c.json(d);
   });

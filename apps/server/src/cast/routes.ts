@@ -17,22 +17,22 @@ export function castRoutes(ctx: ServerContext, deps: CastDeps = {}): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  r.get('/', (c) => c.json({ characters: listCast(ctx) }));
-  r.post('/', async (c) => c.json({ character: createCast(ctx, await c.req.json().catch(() => null)) }, 201));
-  r.get('/:id', (c) => c.json({ character: getCast(ctx, c.req.param('id')) }));
-  r.patch('/:id', async (c) => c.json({ character: updateCast(ctx, c.req.param('id'), await c.req.json().catch(() => null)) }));
-  r.delete('/:id', (c) => {
-    deleteCast(ctx, c.req.param('id'));
+  r.get('/', async (c) => c.json({ characters: await listCast(ctx) }));
+  r.post('/', async (c) => c.json({ character: await createCast(ctx, await c.req.json().catch(() => null)) }, 201));
+  r.get('/:id', async (c) => c.json({ character: await getCast(ctx, c.req.param('id')) }));
+  r.patch('/:id', async (c) => c.json({ character: await updateCast(ctx, c.req.param('id'), await c.req.json().catch(() => null)) }));
+  r.delete('/:id', async (c) => {
+    await deleteCast(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
 
   // Ảnh tham chiếu: gửi thẳng nội dung file (JPG/PNG/WEBP) làm body.
   r.put('/:id/image', async (c) => {
     if (Number(c.req.header('content-length') ?? 0) > MAX_CAST_IMAGE) throw new CastError('Ảnh quá lớn (tối đa 15 MB).');
-    return c.json({ character: saveCastImage(ctx, c.req.param('id'), Buffer.from(await c.req.arrayBuffer())) });
+    return c.json({ character: await saveCastImage(ctx, c.req.param('id'), Buffer.from(await c.req.arrayBuffer())) });
   });
-  r.get('/:id/image', (c) => {
-    const { file, mime } = castImageFile(ctx, c.req.param('id'));
+  r.get('/:id/image', async (c) => {
+    const { file, mime } = await castImageFile(ctx, c.req.param('id'));
     return new Response(fs.readFileSync(file), { headers: { 'content-type': mime, 'cache-control': 'private, max-age=60' } });
   });
 

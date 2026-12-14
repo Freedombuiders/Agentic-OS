@@ -113,19 +113,19 @@ export async function runExtraSync(ctx: ServerContext, opts: ExtraSyncOpts = {})
     const userOf = opts.accountUserId ?? ((c, id) => svc.accountUserId(c, id));
     const f = opts.fetch ?? fetch;
     const since = new Date(now.getTime() - WINDOW_DAYS * DAY).toISOString();
-    const cands = ctx.db.prepare(
-      `SELECT p.id AS post_id, p.channel_id, p.external_post_id, p.permalink, p.post_type, p.published_at, m.external_ref, m.is_vertical,
+    const cands = (await ctx.db.prepare(
+          `SELECT p.id AS post_id, p.channel_id, p.external_post_id, p.permalink, p.post_type, p.published_at, m.external_ref, m.is_vertical,
               (SELECT MAX(captured_at) FROM mkt_post_metrics_extra x WHERE x.post_id = p.id) AS last_extra
        FROM mkt_posts p LEFT JOIN mkt_post_media m ON m.post_id = p.id
        WHERE p.published_at >= ? AND p.status NOT IN ('scheduled','draft') AND EXISTS (SELECT 1 FROM mkt_post_metrics q WHERE q.post_id = p.id)`,
-    ).all(since) as Cand[];
+        ).all(since)) as Cand[];
     const byChannel = new Map<string, Cand[]>();
     for (const c of cands) byChannel.set(c.channel_id, [...(byChannel.get(c.channel_id) ?? []), c]);
 
     const ins = ctx.db.prepare('INSERT OR REPLACE INTO mkt_post_metrics_extra (post_id, captured_at, clicks, views_3s, avg_watch_s, plays, follows, raw_json) VALUES (?,?,?,?,?,?,?,?)');
     for (const [channelId, list] of byChannel) {
-      const ch = ctx.db.prepare('SELECT name, external_id FROM mkt_channels WHERE id = ?').get(channelId) as { name: string; external_id: string } | undefined;
-      const acct = ch ? (ctx.db.prepare('SELECT connected_account_id FROM mkt_fb_page_accounts WHERE page_id = ?').get(ch.external_id) as { connected_account_id: string | null } | undefined)?.connected_account_id : null;
+      const ch = (await ctx.db.prepare('SELECT name, external_id FROM mkt_channels WHERE id = ?').get(channelId)) as { name: string; external_id: string } | undefined;
+      const acct = ch ? ((await ctx.db.prepare('SELECT connected_account_id FROM mkt_fb_page_accounts WHERE page_id = ?').get(ch.external_id)) as { connected_account_id: string | null } | undefined)?.connected_account_id : null;
       if (!ch || !acct) { sum.unreachable.push(ch?.name ?? channelId); continue; }
       let token: string | null = null;
       try {
@@ -154,7 +154,7 @@ export async function runExtraSync(ctx: ServerContext, opts: ExtraSyncOpts = {})
           if (!postId) continue;
           try {
             const v = await collectPost(f, tk, { postId, videoId: videoIdOf(c, isVideo) });
-            ins.run(c.post_id, now.toISOString(), v.clicks, v.views3s, v.avgWatchS, v.plays, v.follows, JSON.stringify(v.raw));
+            await ins.run(c.post_id, now.toISOString(), v.clicks, v.views3s, v.avgWatchS, v.plays, v.follows, JSON.stringify(v.raw));
             sum.stored++;
           } catch (e) {
             if (e instanceof GraphError && e.fatal) { stop = true; sum.stoppedReason = 'Page token bị từ chối hoặc Facebook giới hạn tần suất.'; }

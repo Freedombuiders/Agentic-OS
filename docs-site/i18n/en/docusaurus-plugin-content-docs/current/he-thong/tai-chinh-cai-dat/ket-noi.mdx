@@ -1,0 +1,97 @@
+---
+title: Connections
+description: Connect Notion, Linear, GitHub, Canva and other services once for every bot to share; set permission levels, block single tools and see what bots called.
+sidebar_position: 3
+---
+
+The **Connections** screen (menu **System › Connections › Services**, admins only) is where you give the bot team access to
+outside services: Notion, Linear, GitHub, Canva, Stripe, ElevenLabs… Each account is connected **once** here and every GenBot
+bot sees its tools right away; you set how far bots may go, and the app enforces it in code rather than just asking the bots.
+
+<Shot id="ht-tc-connections" />
+
+The top line sums things up: **N of M connected** and **Everything is running** or **N need you**. Items that need you also show
+in the **Needs you** panel on the right, with a **Fix** button.
+
+- **Engine**: GenBot, the engine that runs every bot. **Connected** is fine; if it shows **Off**, open GenBot on this computer.
+- **Hub**: your existing connections, one card per account.
+- **Channels**: social and messaging accounts (Facebook, Instagram, YouTube through Composio; Zalo). Channels are connected
+  under [Settings › Connections and keys](./cai-dat.mdx#composio).
+- **Add a connection**: the service catalogue, with a search box and group filters.
+
+If the top of the screen says the aios MCP is not registered in GenBot, bots cannot see any connections yet: press **Open
+Settings** and check the **Engine** section.
+
+## Connection cards and statuses
+
+Each card shows the service name, account, a status dot, the permission level and "N/M tools available to bots".
+
+| Status | Meaning | What to do |
+|---|---|---|
+| **Running** | Connection is fine, bots can use it | Nothing |
+| **Needs sign-in** | The sign-in expired or never happened | Press **Sign in again** on the card |
+| **Error** | The last check failed, reason in orange | Press **Check again**; if it still fails, open the card and fix the key |
+| **Not checked** | Just added, not checked yet | Press **Check again** |
+| **Off** | You turned bot access off | Turn it back on in the details panel |
+
+The app checks every connection every 30 minutes. To check now, press **Check all** at the top right.
+
+## Adding a connection
+
+In the **Add a connection** catalogue, each service has a tag saying how it connects:
+
+- **One tap**: press **Connect**, the service's sign-in page opens, sign in and press allow. No app to create, no key to copy.
+- **Paste key**: the service needs an API key. The form has steps with an **Open page** button that takes you to the right
+  place to get the key; paste it into the field and press **Connect**.
+- **Open**: the service needs no sign-in; press **Connect** and you're done.
+- **Runs locally**: a program running on this computer (e.g. ElevenLabs).
+
+Before pressing **Connect**, choose the **Bot permission** (see below). Once a service is connected, the button becomes **Add
+account** for connecting a second account.
+
+### Adding by MCP link
+
+For a service not in the catalogue, press **Add connection** at the top right (or the **Add by link** card) and paste an MCP
+link (`https://…`) or an `mcpServers` config block. The app probes it, tells you whether the server is open, needs sign-in or
+needs an API key, and shows the right fields to fill.
+
+:::warning
+The **Command on this machine (stdio)** type runs a program on this computer. Only add commands you trust. Bots cannot create
+this type of connection from chat.
+:::
+
+## Details panel: permissions, tools, log
+
+<Shot id="ht-tc-connection-sheet" />
+
+Click a card to open the panel on the right, which has three tabs.
+
+**Overview**
+
+- **Name**: rename it (pencil icon).
+- **Bots can use it**: when off, bots see none of this connection's tools.
+- Permission level; choose one and press **Save permission**:
+
+  | Level | What bots may do |
+  |---|---|
+  | **Read only** | Only look at data. Every create, edit, send or delete is blocked |
+  | **Drafts** | Create and edit ordinary data. Sending messages, posting, deleting and paying stay blocked |
+  | **Full access** | Real actions: send, post, delete, pay. You must tick **I understand the risk** |
+
+- **Default account** / **Make default**: when a service has several accounts.
+- **Test connection**: checks again and refreshes the tool list. **Edit credentials**: replace the key (leave a field empty to
+  keep the old key).
+- **Disconnect**: bots lose every tool of the service and its log is deleted; you can reconnect at any time.
+
+**Tools**: each tool of the service, tagged **Read**, **Write** or **Danger**. The **Bots can use it** switch blocks a single
+tool. A tool marked **Blocked by permission** needs the level changed in the Overview tab.
+
+**Log**: the last 100 calls: time, tool, group, result (**Success**, **Error**, **Blocked by permission**) and duration.
+
+:::info
+Keys are encrypted the moment they are saved and stay on this computer only; the interface never shows a key again. Tools that
+cannot be classed as read or write are treated as **Danger**, so they only run under **Full access**.
+:::
+
+Start with **Read only**, move up to **Drafts** only when a bot needs to create data, and keep **Full access** for services
+where you accept that a bot sends, posts or spends money on your behalf.

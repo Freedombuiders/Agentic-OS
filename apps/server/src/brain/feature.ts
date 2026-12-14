@@ -10,7 +10,7 @@ let started: ServerContext | null = null;
 /** Gọi sau khi đổi danh sách thư mục (brain.yaml): lập chỉ mục thư mục mới / dọn thư mục đã gỡ, dựng lại watcher. */
 export async function afterFoldersChanged(ctx: ServerContext): Promise<void> {
   try {
-    reindex(ctx);
+    await reindex(ctx);
     await getBrainState(ctx).onFoldersChanged?.();
   } catch (e) {
     ctx.log(`brain: cập nhật sau khi đổi thư mục lỗi (${e instanceof Error ? e.message : e})`);
@@ -22,7 +22,7 @@ export const brainFeature: Feature = {
   async start(ctx) {
     started = ctx;
     ensureConfig(ctx);
-    const r = reindex(ctx); // quét tăng dần theo mtime: nhanh khi không có gì đổi
+    const r = await reindex(ctx); // quét tăng dần theo mtime: nhanh khi không có gì đổi
     if (r.indexed || r.removed) ctx.log(`brain: lập chỉ mục ${r.indexed} ghi chú, gỡ ${r.removed}`);
     watcher = createBrainWatch(ctx);
     getBrainState(ctx).onFoldersChanged = () => watcher?.refresh() ?? Promise.resolve();

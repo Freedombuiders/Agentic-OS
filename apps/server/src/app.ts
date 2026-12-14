@@ -12,12 +12,11 @@ import { zaloRoutes } from './zalo/routes.js';
 import { outreachDirectoryRoutes } from './zalo-outreach/routes-directory.js';
 import { outreachSendRoutes } from './zalo-outreach/routes-send.js';
 import { careRoutes } from './care/routes.js';
+import { pancakeHookRoutes, pancakeRoutes } from './pancake/routes.js';
 import { dreamRoutes } from './dream/routes.js';
 import { scrapersRoutes } from './scrapers/routes.js';
 import { studioRoutes } from './studio/routes.js';
 import { flowRoutes } from './flow/routes.js';
-import { bluewindRoutes } from './bluewind/routes.js';
-import { bluewindTeamRoutes } from './bluewind/team-routes.js';
 import { castRoutes } from './cast/routes.js';
 import { composioRoutes } from './composio/routes.js';
 import { connectionsRoutes } from './connections/routes.js';
@@ -53,6 +52,9 @@ import { createAuth } from './auth/index.js';
 import { authRoutes } from './auth/routes.js';
 import { passcodeAdminRoutes } from './auth/passcode-routes.js';
 import type { AuthDeps, AuthVars } from './auth/types.js';
+import { spaRoutes } from './modules/spa/routes.js';
+import { brandingRoutes } from './branding/routes.js';
+import { settingsOf } from './pg/settings.js';
 
 export const VERSION = '0.2.0';
 
@@ -60,11 +62,11 @@ export function genbotBaseUrl(): string {
   return (process.env.GENBOT_BASE_URL?.trim() || 'http://127.0.0.1:8800').replace(/\/+$/, '');
 }
 
-export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono {
+export async function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Promise<Hono> {
   const app = new Hono<{ Variables: AuthVars }>();
 
   // Đăng nhập bằng GenBot (GB-SSO). Phải đăng ký TRƯỚC mọi route để chạy trước chúng. Không có ctx (không có DB) thì bỏ qua.
-  const auth = deps.ctx ? createAuth(deps.ctx.db, deps.auth) : null;
+  const auth = deps.ctx ? createAuth(deps.ctx.db, { ...deps.auth, spaLoginPg: deps.auth?.spaLoginPg ?? deps.ctx.spaLogin }) : null;
   app.use('*', async (c, next) => {
     if (auth) return auth.securityHeaders(c, next);
     return next();
@@ -86,12 +88,12 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/zalo-outreach', outreachDirectoryRoutes(deps.ctx));
     app.route('/api/zalo-outreach', outreachSendRoutes(deps.ctx));
     app.route('/api/care', careRoutes(deps.ctx));
+    app.route('/api/pancake', pancakeRoutes(deps.ctx));
+    app.route('/api/hooks', pancakeHookRoutes(deps.ctx));
     app.route('/api/dream', dreamRoutes(deps.ctx));
     app.route('/api/scrapers', scrapersRoutes(deps.ctx));
     app.route('/api/studio', studioRoutes(deps.ctx));
     app.route('/api/flow', flowRoutes(deps.ctx));
-    app.route('/api/bluewind/team', bluewindTeamRoutes(deps.ctx));
-    app.route('/api/bluewind', bluewindRoutes(deps.ctx));
     app.route('/api/cast', castRoutes(deps.ctx));
     app.route('/api/composio', composioRoutes(deps.ctx));
     app.route('/api/connections', connectionsRoutes(deps.ctx));
@@ -119,11 +121,13 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/accounting', keToanRoutes(deps.ctx));
     app.route('/api/ke-toan', keToanRoutes(deps.ctx));
     app.route('/api/thumbnails', thumbnailsRoutes(deps.ctx));
-    app.route('/api/storyboard', storyboardRoutes(deps.ctx));
+    app.route('/api/storyboard', await storyboardRoutes(deps.ctx));
     app.route('/api/business', businessRoutes(deps.ctx));
     app.route('/api/mcp', mcpRoutes(deps.ctx));
     app.route('/api/mcp-link', mcpLinkRoutes(deps.ctx));
     app.route('/api/content', contentRoutes(deps.ctx));
+    app.route('/api/spa', spaRoutes(deps.ctx));
+    app.route('/api/branding', brandingRoutes(deps.ctx));
   }
 
   app.get('/api/health', async (c) => {
@@ -142,7 +146,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     error = (await probe(baseUrl)) ?? undefined;
     // Máy đã có app GenBot desktop mà cổng 8799 bị chiếm thì app chạy ở 18799/28799, Bot API ở cổng kế tiếp (18800/28800).
     // Chủ chưa tự đặt địa chỉ thì đi theo app đang chạy.
-    const explicit = Boolean(process.env.GENBOT_BASE_URL?.trim()) || Boolean(deps.ctx?.db.prepare("SELECT 1 FROM settings WHERE key = 'genbot.baseUrl' AND value <> ''").get());
+    const explicit = Boolean(process.env.GENBOT_BASE_URL?.trim()) || Boolean(deps.ctx && settingsOf(deps.ctx.db).get('genbot.baseUrl'));
     if (error && !explicit) {
       const ui = await detectGenbotUi();
       const port = ui ? Number(new URL(ui).port) : 0;

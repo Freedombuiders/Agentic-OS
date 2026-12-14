@@ -1,0 +1,810 @@
+[
+  {
+    "id": "spa-the-list",
+    "route": "/spa/cards",
+    "title": {
+      "vi": "Danh sách thẻ liệu trình",
+      "en": "Treatment card list"
+    },
+    "waitFor": "tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> p:text-is(\"Tiền đã thu, chưa trả dịch vụ\"))",
+          "en": "div.rounded-xl.border:has(> p:text-is(\"Service owed to customers\"))"
+        },
+        "label": {
+          "vi": "Tổng tiền khách đã trả cho những buổi chưa làm",
+          "en": "Total money paid for sessions not yet delivered"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> p:text-is(\"Treo lâu nhất\"))",
+          "en": "div.rounded-xl.border:has(> p:text-is(\"Longest outstanding\"))"
+        },
+        "label": {
+          "vi": "Thẻ còn nợ dịch vụ lâu nhất",
+          "en": "Card owing service the longest"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> p:text-is(\"Thẻ không giới hạn (không quy đổi được)\"))",
+          "en": "div.rounded-xl.border:has(> p:text-is(\"Unlimited cards (not convertible)\"))"
+        },
+        "label": {
+          "vi": "Thẻ không giới hạn buổi, theo dõi riêng",
+          "en": "Unlimited cards, tracked separately"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> button:text-is(\"Còn buổi\"))",
+          "en": "div:has(> button:text-is(\"Still has sessions\"))"
+        },
+        "label": {
+          "vi": "Lọc: còn buổi / hết buổi / tất cả, kèm trạng thái và cách sắp xếp",
+          "en": "Filter: sessions left / used up / all, plus status and sort"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:first-child",
+        "label": {
+          "vi": "Tiền dịch vụ còn nợ khách và số ngày đã treo",
+          "en": "Service still owed and days outstanding"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:nth-child(2) a",
+        "label": {
+          "vi": "Mã thẻ: bấm để mở chi tiết",
+          "en": "Card code: click to open the card"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:nth-child(4)",
+        "label": {
+          "vi": "Số buổi đã dùng / tổng buổi",
+          "en": "Sessions used / total"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-the-detail",
+    "route": "/spa/cards",
+    "title": {
+      "vi": "Chi tiết thẻ liệu trình",
+      "en": "Treatment card detail"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(2) a"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "role=button[name=\"Gia hạn\"]",
+          "en": "role=button[name=\"Extend\"]"
+        },
+        "label": {
+          "vi": "Gia hạn hoặc bỏ hạn dùng",
+          "en": "Extend or clear the expiry date"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Thu hồi thẻ\"]",
+          "en": "role=button[name=\"Revoke card\"]"
+        },
+        "label": {
+          "vi": "Thu hồi thẻ (không hoàn tác được)",
+          "en": "Revoke the card (cannot be undone)"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Trừ buổi\"]",
+          "en": "role=button[name=\"Use a session\"]"
+        },
+        "label": {
+          "vi": "Trừ một buổi khi khách tới làm",
+          "en": "Deduct a session when the customer comes in"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> p:text-is(\"Dịch vụ còn nợ khách\"))",
+          "en": "div.rounded-xl.border:has(> p:text-is(\"Service still owed\"))"
+        },
+        "label": {
+          "vi": "Tiền dịch vụ còn nợ khách, số buổi đã dùng",
+          "en": "Service still owed and sessions used"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(> header h2:text-is(\"Nhịp buổi\"))",
+          "en": "section:has(> header h2:text-is(\"Session rhythm\"))"
+        },
+        "label": {
+          "vi": "Nhịp buổi: khách đi đều hay bỏ dở",
+          "en": "Session rhythm: is the customer coming regularly?"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(> header h2:text-is(\"Dịch vụ trong thẻ\"))",
+          "en": "section:has(> header h2:text-is(\"Services in this card\"))"
+        },
+        "label": {
+          "vi": "Số buổi còn lại của từng dịch vụ",
+          "en": "Sessions left for each service"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-the-history",
+    "route": "/spa/cards",
+    "title": {
+      "vi": "Lịch sử từng buổi của thẻ",
+      "en": "Card session history"
+    },
+    "viewport": [
+      1440,
+      1400
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(2) a"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "clip": {
+      "vi": "section:has(> header h2:text-is(\"Lịch sử từng buổi\"))",
+      "en": "section:has(> header h2:text-is(\"Session history\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "th:text-is(\"Cách buổi trước bao nhiêu ngày\")",
+          "en": "th:text-is(\"Days since previous session\")"
+        },
+        "label": {
+          "vi": "Giãn cách giữa hai buổi",
+          "en": "Gap between two sessions"
+        }
+      },
+      {
+        "target": {
+          "vi": "th:text-is(\"KTV thực hiện\")",
+          "en": "th:text-is(\"Therapist\")"
+        },
+        "label": {
+          "vi": "KTV đã làm buổi đó",
+          "en": "Therapist who did the session"
+        }
+      },
+      {
+        "target": {
+          "vi": "th:text-is(\"Đơn\")",
+          "en": "th:text-is(\"Order\")"
+        },
+        "label": {
+          "vi": "Đơn 0đ đối ứng của buổi",
+          "en": "The 0đ order behind the session"
+        }
+      },
+      {
+        "target": {
+          "vi": "tbody button:has-text(\"báo cáo\")",
+          "en": "tbody button:has-text(\"report\")"
+        },
+        "label": {
+          "vi": "Ghi hoặc mở báo cáo tình trạng của lần tới",
+          "en": "Add or open the condition report for the visit"
+        }
+      },
+      {
+        "target": {
+          "vi": "tbody button:has-text(\"Huỷ buổi\")",
+          "en": "tbody button:has-text(\"Void this session\")"
+        },
+        "label": {
+          "vi": "Huỷ buổi trừ nhầm (cần quyền, phải ghi lý do)",
+          "en": "Void a wrongly deducted session (needs permission and a reason)"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-the-use",
+    "route": "/spa/cards",
+    "title": {
+      "vi": "Hộp thoại trừ buổi",
+      "en": "Use-a-session dialog"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(2) a"
+      },
+      {
+        "wait": 800
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Trừ buổi\"]",
+          "en": "role=button[name=\"Use a session\"]"
+        }
+      },
+      {
+        "wait": 600
+      }
+    ],
+    "clip": "[role=\"dialog\"]",
+    "annotations": [
+      {
+        "target": "#spa-use-service",
+        "label": {
+          "vi": "Dịch vụ cần trừ, kèm số buổi còn / tổng",
+          "en": "Service to deduct, with sessions left / total"
+        }
+      },
+      {
+        "target": "#spa-use-staff",
+        "label": {
+          "vi": "KTV thực hiện (bắt buộc)",
+          "en": "Therapist (required)"
+        }
+      },
+      {
+        "target": "#spa-use-note",
+        "label": {
+          "vi": "Ghi chú buổi làm",
+          "en": "Session note"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] button:text-is(\"Trừ buổi\")",
+          "en": "[role=\"dialog\"] button:text-is(\"Deduct the session\")"
+        },
+        "label": {
+          "vi": "Xác nhận trừ buổi",
+          "en": "Confirm the deduction"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-dv-list",
+    "route": "/spa/services",
+    "title": {
+      "vi": "Danh sách dịch vụ",
+      "en": "Service list"
+    },
+    "waitFor": "tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(p:text-is(\"Dữ liệu còn cần xử lý\"))",
+          "en": "div.rounded-xl.border:has(p:text-is(\"Data still needs attention\"))"
+        },
+        "label": {
+          "vi": "Cảnh báo: dịch vụ thiếu thời lượng hoặc danh mục",
+          "en": "Warning: services missing a duration or category"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Chỉ dịch vụ thiếu thời lượng\"]",
+          "en": "role=button[name=\"Only missing duration\"]"
+        },
+        "label": {
+          "vi": "Lọc nhanh các dịch vụ cần sửa",
+          "en": "Quick filter for services to fix"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:first-child",
+        "label": {
+          "vi": "Gõ thời lượng ngay trong cột; nhãn Tạm = chưa có số thật",
+          "en": "Type the duration in the column; Placeholder = no real value yet"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Thêm dịch vụ\"]",
+          "en": "role=button[name=\"New service\"]"
+        },
+        "label": {
+          "vi": "Thêm dịch vụ mới",
+          "en": "Add a new service"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Sửa dịch vụ\"]",
+          "en": "role=button[name=\"Edit service\"]"
+        },
+        "label": {
+          "vi": "Mở form sửa dịch vụ",
+          "en": "Open the service form"
+        }
+      }
+    ],
+    "viewport": [
+      1680,
+      900
+    ]
+  },
+  {
+    "id": "spa-dv-form",
+    "route": "/spa/services",
+    "title": {
+      "vi": "Form dịch vụ",
+      "en": "Service form"
+    },
+    "viewport": [
+      1440,
+      1150
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Sửa dịch vụ\"]",
+          "en": "role=button[name=\"Edit service\"]"
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "clip": "[role=\"dialog\"]",
+    "annotations": [
+      {
+        "target": "#svc-name",
+        "label": {
+          "vi": "Tên dịch vụ (bắt buộc)",
+          "en": "Service name (required)"
+        }
+      },
+      {
+        "target": "#svc-price",
+        "label": {
+          "vi": "Giá bán (bắt buộc)",
+          "en": "Price (required)"
+        }
+      },
+      {
+        "target": "#svc-dur",
+        "label": {
+          "vi": "Thời lượng, phải lớn hơn 0 phút",
+          "en": "Duration, must be above 0 minutes"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Thông tin mở rộng\")",
+          "en": "button:text-is(\"More details\")"
+        },
+        "label": {
+          "vi": "Giá ưu đãi, mã cũ, trạng thái, đặt online",
+          "en": "Promo price, legacy code, status, online booking"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> div > div > p:text-is(\"Commission nhân viên\"))",
+          "en": "div.rounded-xl.border:has(> div > div > p:text-is(\"Staff commission\"))"
+        },
+        "label": {
+          "vi": "Hoa hồng cho 4 vai trò",
+          "en": "Commission for 4 roles"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(> p:text-is(\"Định mức vật tư mỗi buổi\"))",
+          "en": "div.rounded-xl.border:has(> p:text-is(\"Consumables per session\"))"
+        },
+        "label": {
+          "vi": "Định mức vật tư trừ kho mỗi buổi",
+          "en": "Consumables taken from stock each session"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-dv-commission",
+    "route": "/spa/services",
+    "title": {
+      "vi": "Khối hoa hồng của dịch vụ",
+      "en": "Service commission block"
+    },
+    "viewport": [
+      1440,
+      1150
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Sửa dịch vụ\"]",
+          "en": "role=button[name=\"Edit service\"]"
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "clip": {
+      "vi": "div.rounded-xl.border:has(> div > div > p:text-is(\"Commission nhân viên\"))",
+      "en": "div.rounded-xl.border:has(> div > div > p:text-is(\"Staff commission\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "div:has(> button:text-is(\"Cố định theo tiền tour\"))",
+          "en": "div:has(> button:text-is(\"Flat tour fee\"))"
+        },
+        "label": {
+          "vi": "Chế độ tính: tiền tour cố định hoặc % doanh thu",
+          "en": "Mode: flat tour fee or percent of revenue"
+        }
+      },
+      {
+        "target": "#comm-ktv",
+        "label": {
+          "vi": "Mức cho từng vai trò (KTV, tư vấn, kế toán, marketing)",
+          "en": "Amount per role (technician, consultant, accountant, marketing)"
+        }
+      },
+      {
+        "target": {
+          "vi": "span:has-text(\"Tổng hoa hồng\")",
+          "en": "span:has-text(\"Total commission\")"
+        },
+        "label": {
+          "vi": "Tổng hoa hồng so với giá dịch vụ",
+          "en": "Total commission against the price"
+        }
+      },
+      {
+        "target": {
+          "vi": "span:has-text(\"Phòng khám còn lại\")",
+          "en": "span:has-text(\"Clinic keeps\")"
+        },
+        "label": {
+          "vi": "Phần phòng khám giữ lại",
+          "en": "What the clinic keeps"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-sp-list",
+    "route": "/spa/products",
+    "title": {
+      "vi": "Danh sách sản phẩm",
+      "en": "Product list"
+    },
+    "waitFor": "tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "div.rounded-xl.border:has(p:has-text(\"sản phẩm đang âm kho\"))",
+          "en": "div.rounded-xl.border:has(p:has-text(\"products show negative stock\"))"
+        },
+        "label": {
+          "vi": "Cảnh báo âm kho, bấm nút để chỉ xem mã âm",
+          "en": "Negative-stock warning; the button shows only those items"
+        }
+      },
+      {
+        "target": "[role=\"tablist\"]",
+        "label": {
+          "vi": "Loại: sản phẩm bán, vật tư tiêu hao, thuốc",
+          "en": "Type: retail product, consumable, medicine"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Thêm sản phẩm\"]",
+          "en": "role=button[name=\"New product\"]"
+        },
+        "label": {
+          "vi": "Thêm sản phẩm mới",
+          "en": "Add a new product"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:first-child",
+        "label": {
+          "vi": "Số còn lại và tình trạng kho",
+          "en": "Quantity left and stock state"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:has-text(\"****\")",
+        "label": {
+          "vi": "Giá nhập luôn ẩn ở danh sách",
+          "en": "Cost price is always hidden in the list"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Sửa sản phẩm\"]",
+          "en": "role=button[name=\"Edit product\"]"
+        },
+        "label": {
+          "vi": "Mở form sửa sản phẩm",
+          "en": "Open the product form"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-sp-form",
+    "route": "/spa/products",
+    "title": {
+      "vi": "Form sản phẩm",
+      "en": "Product form"
+    },
+    "viewport": [
+      1440,
+      960
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Sửa sản phẩm\"]",
+          "en": "role=button[name=\"Edit product\"]"
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "clip": "[role=\"dialog\"]",
+    "annotations": [
+      {
+        "target": "#prd-name",
+        "label": {
+          "vi": "Tên sản phẩm (bắt buộc)",
+          "en": "Product name (required)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] div:has(> label:text-is(\"Loại\"))",
+          "en": "[role=\"dialog\"] div:has(> label:text-is(\"Type\"))"
+        },
+        "label": {
+          "vi": "Loại: bán, vật tư tiêu hao, thuốc",
+          "en": "Type: retail, consumable, medicine"
+        }
+      },
+      {
+        "target": "#prd-price",
+        "label": {
+          "vi": "Giá bán",
+          "en": "Sale price"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] div:has(> label:text-is(\"Đơn vị gốc\"))",
+          "en": "[role=\"dialog\"] div:has(> label:text-is(\"Base unit\"))"
+        },
+        "label": {
+          "vi": "Đơn vị gốc dùng để đếm tồn",
+          "en": "Base unit used to count stock"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] div:has(> label:text-is(\"Đơn vị quy đổi\"))",
+          "en": "[role=\"dialog\"] div:has(> label:text-is(\"Sub unit\"))"
+        },
+        "label": {
+          "vi": "Đơn vị quy đổi và tỉ lệ (vd 1 chai = 100 ml)",
+          "en": "Sub unit and ratio (e.g. 1 bottle = 100 ml)"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Hiện giá nhập\"]",
+          "en": "role=button[name=\"Show cost price\"]"
+        },
+        "label": {
+          "vi": "Xem giá nhập (cần quyền product.cost.view)",
+          "en": "Show cost price (needs product.cost.view)"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kho-list",
+    "route": "/spa/stock",
+    "title": {
+      "vi": "Màn kho: tồn và phiếu",
+      "en": "Stock screen: levels and vouchers"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "waitFor": "tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "div:has(> div > span:text-is(\"Số mã đang âm kho\"))",
+          "en": "div:has(> div > span:text-is(\"Items below zero\"))"
+        },
+        "label": {
+          "vi": "Số mã đang âm và tổng số thiếu",
+          "en": "Items below zero and total shortfall"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> div > span:text-is(\"Giá trị tồn\"))",
+          "en": "div:has(> div > span:text-is(\"Stock value\"))"
+        },
+        "label": {
+          "vi": "Giá trị tồn; thiếu giá nhập thì báo chưa tính được",
+          "en": "Stock value; says not calculable when cost prices are missing"
+        }
+      },
+      {
+        "target": {
+          "vi": "select[aria-label=\"Kho\"]",
+          "en": "select[aria-label=\"Warehouse\"]"
+        },
+        "label": {
+          "vi": "Chọn kho, tìm mã, lọc chỉ mã đang âm",
+          "en": "Pick a warehouse, search, show only items below zero"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Lập phiếu nhập\")",
+          "en": "button:has-text(\"New goods receipt\")"
+        },
+        "label": {
+          "vi": "Lập phiếu nhập kho",
+          "en": "Create a goods receipt"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:first-child",
+        "label": {
+          "vi": "Còn lại (đơn vị gốc và quy đổi) kèm tình trạng",
+          "en": "Quantity left (base and sub unit) with state"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:nth-child(5)",
+        "label": {
+          "vi": "Giá nhập của mã",
+          "en": "Item purchase price"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kho-receipt",
+    "route": "/spa/stock",
+    "title": {
+      "vi": "Panel lập phiếu nhập kho",
+      "en": "Goods receipt panel"
+    },
+    "viewport": [
+      1440,
+      1600
+    ],
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "button:has-text(\"Lập phiếu nhập\")",
+          "en": "button:has-text(\"New goods receipt\")"
+        }
+      },
+      {
+        "wait": 600
+      }
+    ],
+    "clip": {
+      "vi": "section:has(> header h2:text-is(\"Phiếu nhập kho\"))",
+      "en": "section:has(> header h2:text-is(\"Goods receipt\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "section label:has-text(\"Nhà cung cấp\")",
+          "en": "section label:has-text(\"Supplier\")"
+        },
+        "label": {
+          "vi": "Kho nhận, nhà cung cấp, ghi chú",
+          "en": "Receiving warehouse, supplier, note"
+        }
+      },
+      {
+        "target": "section ul > li:first-child > div:first-child",
+        "label": {
+          "vi": "Mã đang âm, điền sẵn số cần bù về 0",
+          "en": "Item below zero, pre-filled with the quantity to get back to zero"
+        }
+      },
+      {
+        "target": {
+          "vi": "section ul > li:first-child label:has-text(\"Số lượng\")",
+          "en": "section ul > li:first-child label:has-text(\"Quantity\")"
+        },
+        "label": {
+          "vi": "Số lượng thực nhập",
+          "en": "Quantity actually received"
+        }
+      },
+      {
+        "target": {
+          "vi": "section ul > li:first-child label:has-text(\"Giá nhập\")",
+          "en": "section ul > li:first-child label:has-text(\"Purchase price\")"
+        },
+        "label": {
+          "vi": "Giá nhập mỗi đơn vị",
+          "en": "Purchase price per unit"
+        }
+      },
+      {
+        "target": {
+          "vi": "section label:has-text(\"Thêm dòng\")",
+          "en": "section label:has-text(\"Add line\")"
+        },
+        "label": {
+          "vi": "Thêm mã hàng khác",
+          "en": "Add another item"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Lưu và ghi sổ\")",
+          "en": "button:text-is(\"Save and post\")"
+        },
+        "label": {
+          "vi": "Ghi sổ ngay: tồn kho cập nhật",
+          "en": "Post now: stock updates"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Lưu nháp\")",
+          "en": "button:text-is(\"Save as draft\")"
+        },
+        "label": {
+          "vi": "Lưu nháp: chưa đổi tồn",
+          "en": "Save as draft: stock unchanged"
+        }
+      }
+    ]
+  }
+]

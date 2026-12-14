@@ -1,0 +1,1 @@
+{"w":1440,"h":1000,"title":"Import ledger dialog","boxes":[{"n":1,"x":348,"y":406,"w":744,"h":24,"label":"Takes .xlsx or .csv files"},{"n":2,"x":348,"y":430,"w":744,"h":28,"label":"Export the book from MISA to Excel, or use a bank statement"},{"n":3,"x":348,"y":466,"w":744,"h":128,"label":"Choose the statement or MISA file"}]}

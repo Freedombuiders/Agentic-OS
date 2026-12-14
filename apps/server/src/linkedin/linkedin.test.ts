@@ -9,7 +9,7 @@ import { listAccounts, listPosts, parsePostUrn, publish, removePost, toLittleTex
 
 let kit: Kit;
 beforeEach(() => { kit = makeKit(); setSetting(kit.ctx, 'learn.folder', 'chinh'); });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const PROFILE = { id: 'sW8ucE17is', localizedFirstName: 'Hoang', localizedLastName: 'Tran', localizedHeadline: 'AI', vanityName: 'hoanghd218', profileUrl: 'https://www.linkedin.com/in/hoanghd218' };
 
@@ -51,23 +51,23 @@ describe('LinkedIn', () => {
 
   it('đăng bài: gửi đúng tham số, ghi lịch sử, cập nhật nội dung', async () => {
     const { calls, deps } = fake();
-    const { item } = createContent(kit.ctx, { title: 'Bài LinkedIn', body: 'x', intent: {}, channels: [], status: 'ready', assets: [], tags: [] }, 'bot:test');
+    const { item } = await createContent(kit.ctx, { title: 'Bài LinkedIn', body: 'x', intent: {}, channels: [], status: 'ready', assets: [], tags: [] }, 'bot:test');
     const r = await publish(kit.ctx, { text: 'Chào (mọi người) #AI', contentId: item.id }, 'bot', deps);
     expect(r).toMatchObject({ ok: true, postUrn: 'urn:li:share:7534431808206155776', url: 'https://www.linkedin.com/feed/update/urn:li:share:7534431808206155776/', account: 'Hoang Tran', visibility: 'PUBLIC', warnings: [] });
     const create = calls.find((c) => c.slug === 'LINKEDIN_CREATE_LINKED_IN_POST')!;
     expect(create.id).toBe('ca_new');
     expect(create.args).toEqual({ author: 'urn:li:person:sW8ucE17is', commentary: 'Chào \\(mọi người\\) #AI', visibility: 'PUBLIC', lifecycleState: 'PUBLISHED' });
-    const c = getContent(kit.ctx, item.id);
+    const c = await getContent(kit.ctx, item.id);
     expect(c.status).toBe('published');
     expect(c.permalink).toBe('https://www.linkedin.com/feed/update/urn:li:share:7534431808206155776/');
-    expect(listPosts(kit.ctx)[0]).toMatchObject({ status: 'posted', text: 'Chào (mọi người) #AI', source: 'bot', contentId: item.id });
+    expect((await listPosts(kit.ctx))[0]).toMatchObject({ status: 'posted', text: 'Chào (mọi người) #AI', source: 'bot', contentId: item.id });
   });
 
   it('bài trùng: báo lỗi kèm link bài cũ, không ghi là đã đăng', async () => {
     const { deps } = fake({ create: () => { throw new ComposioError('{"message":"Content is a duplicate of urn:li:share:999","status":422}', 'tool'); } });
     const r = await publish(kit.ctx, { text: 'lặp' }, 'bot', deps);
     expect(r).toMatchObject({ ok: false, existingUrl: 'https://www.linkedin.com/feed/update/urn:li:share:999/' });
-    expect(listPosts(kit.ctx)[0]).toMatchObject({ status: 'failed', postUrn: null });
+    expect((await listPosts(kit.ctx))[0]).toMatchObject({ status: 'failed', postUrn: null });
   });
 
   it('quá dài hoặc chưa có tài khoản thì không gọi Composio đăng', async () => {
@@ -83,7 +83,7 @@ describe('LinkedIn', () => {
     await publish(kit.ctx, { text: 'xoá tôi' }, 'bot', deps);
     expect(await removePost(kit.ctx, 'urn:li:share:7534431808206155776', deps)).toEqual({ ok: true });
     expect(calls.at(-1)).toMatchObject({ slug: 'LINKEDIN_DELETE_LINKED_IN_POST', args: { share_id: '7534431808206155776' }, id: 'ca_new' });
-    expect(listPosts(kit.ctx)[0]?.status).toBe('deleted');
+    expect((await listPosts(kit.ctx))[0]?.status).toBe('deleted');
   });
 
   it('MCP: có 3 tool, linkedin_post bắt buộc ownerApproved', () => {

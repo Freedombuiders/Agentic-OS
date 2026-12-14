@@ -1,0 +1,120 @@
+---
+title: Orders
+description: Find orders, track debt by age, collect the remaining balance, void a receipt, refund and cancel an order.
+sidebar_position: 6
+---
+
+The **Orders** screen (menu **Lenxy SMP › Orders**) lists every order created at the [Point of sale](./ban-hang-pos.mdx) or
+from [Appointments](./lich-hen.mdx). The table puts **orders with debt first**, oldest and largest on top, so cashiers and
+accountants see straight away what needs attention.
+
+## Order list
+
+<Shot id="spa-dh-list" />
+
+**Outstanding debt by age** splits the total owed by customers into four boxes: **0–7 days** (green), **8–30 days** (gold),
+**31–90 days** (orange), **Over 90 days** (red). Each box shows the amount and number of orders. Click a box to turn on
+**Owing only**.
+
+Finding an order:
+
+- Click a status (**Awaiting payment**, **On credit**, **Paid**, **Cancelled**) to show only that status; click it again to clear.
+- **Owing only** keeps orders that are not fully paid.
+- The two date boxes filter by sale date (from, to).
+- **Clear filters** brings back the full list. 20 orders per page.
+
+The first column, **Still owed · for how long**, shows the amount still missing and how many days it has been owed; fully paid
+orders show **Settled**. Click the **order code** to open it.
+
+:::tip One customer's debt
+To see a customer's total debt, open their profile in [Customers](./khach-hang.mdx). The POS also shows **Outstanding debt** as
+soon as you select a customer.
+:::
+
+## Order statuses
+
+The status is **derived from the money collected**; nobody can set it by hand.
+
+| Status | Colour | When |
+|---|---|---|
+| **Awaiting payment** | gold | Saved, nothing collected yet |
+| **On credit** | orange | Part collected |
+| **Paid** | green | Fully collected (including 0đ session-use orders) |
+| **Cancelled** | red | Cancelled, kept with the reason |
+
+A partial refund on a paid order sends it back to **On credit**; so does voiding a receipt.
+
+## Order detail
+
+<Shot id="spa-dh-detail" />
+
+The detail page has:
+
+- **Items on this order**: item, quantity, unit price, line discount, line total. Prices and names are **as sold**; changing the
+  price list later does not change old orders.
+- **Payment history**: each payment is a receipt with its own code (for example `#0000092`), method and time. Refund receipts are
+  negative amounts in red.
+- **Commission**: click **Show commission** to expand. Commission is generated automatically the first time the order is paid,
+  computed on each line's total (after line discount) for the technician chosen on the line and for the consultant, marketing
+  and accountant roles.
+- **Change log**: who did what to the order after it was created.
+- The money block on the right: **Total**, **Paid**, **Still owed**.
+- **Print invoice** opens a printable invoice in a new tab.
+
+### Collect the remaining debt
+
+The **Record a payment** box only appears while the order still owes money.
+
+1. Open the order (filter **Owing only** to find it quickly).
+2. Pick the method under **Payment**. With **Prepaid wallet** you must also pick one of the customer's prepaid cards.
+3. Type the **Amount collected**, or click **Fill the rest** to enter exactly what is still owed.
+4. Click **Record a payment**. The new receipt appears in the payment history; once fully paid the order becomes **Paid**.
+
+If the customer pays off the debt in several instalments, repeat these steps each time; each one is a separate receipt.
+
+## Fixing mistakes: void a receipt, refund, cancel
+
+Money that has been recorded is **never edited or deleted**. Each action below adds a new record and keeps the trail, and each
+asks for a **reason**.
+
+| Situation | What to do | Result |
+|---|---|---|
+| A receipt was recorded wrongly (wrong amount, wrong method) | Click **Void this receipt** next to it | The old receipt stays, marked "reversed"; a counter receipt for the same amount is written; the order owes money again. Record the correct receipt with **Record a payment** |
+| Give money back to the customer | Click **Refund** | A negative receipt is written |
+| The order was made by mistake or the customer no longer buys | Click **Cancel order** | The order becomes **Cancelled** and shows a red strip with the reason and time |
+
+<Shot id="spa-dh-refund" />
+
+Refund: the amount defaults to what was collected and can be lowered for a partial refund; choose how the money goes back to
+the customer (refunding to the **Prepaid wallet** is only allowed up to what this order paid from that same wallet), type the
+reason, then click **Refund …**.
+
+:::danger Required order when cancelling a paid order
+A **Paid** order cannot be cancelled directly: **refund first**, then **Cancel order**. Once an order is cancelled you can no
+longer collect, refund or void receipts on it.
+:::
+
+:::warning Large refunds need an approver
+A refund above the threshold the spa has configured must be made by someone allowed to approve refunds
+(`order.refund.approve`). Anyone else gets a message saying it must be done by someone allowed to approve refunds: ask a
+manager to do it.
+:::
+
+## Required permissions
+
+`!` marks a sensitive permission, on only for Admin by default.
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View the order list and detail | `order.list` / `order.view` | Admin, Manager, Consultant, Technician, Accountant |
+| Collect payment | `order.pay` | Admin, Manager, Consultant, Accountant |
+| Print invoice | `order.print` | Admin, Manager, Consultant, Accountant |
+| Void a receipt | `order.payment.delete` | Admin (`!`) |
+| Refund | `order.refund` | Admin (`!`) |
+| Approve refunds above the threshold | `order.refund.approve` | Admin (`!`) |
+| Cancel an order | `order.cancel` | Admin (`!` for Manager) |
+| View commission | `order.commission.view` | Admin, Manager, Consultant, Technician, Accountant |
+| Edit commission | `order.commission.edit` | Admin, Manager |
+| Edit commission on a paid order | `order.commission.edit_paid` | Admin (`!`) |
+
+See also [Roles & permissions](./phan-quyen.mdx).

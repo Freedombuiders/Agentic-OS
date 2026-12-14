@@ -10,7 +10,7 @@ export interface Me {
   /** true = chủ máy đang dùng thẳng trên máy này, không có phiên đăng nhập. */
   local: boolean
   /** Cách đăng nhập của phiên hiện tại. */
-  method: 'local' | 'sso' | 'passcode'
+  method: 'local' | 'sso' | 'passcode' | 'google'
   genbotPeopleUrl?: string
 }
 
@@ -33,6 +33,8 @@ export async function handleAuthResponse(res: Response): Promise<void> {
   if (res.status !== 401 && res.status !== 403) return
   const code = ((await res.clone().json().catch(() => null)) as { code?: string } | null)?.code
   if (res.status === 401 && (code === 'unauthenticated' || code === 'genbot_unreachable')) redirectToLogin()
+  // Nhân viên spa đăng nhập Google chỉ dùng được /api/spa: lỡ mở màn khác thì đưa về /spa.
+  if (res.status === 403 && code === 'spa_only' && !window.location.pathname.startsWith('/spa')) window.location.assign('/spa')
   if (res.status === 403 && code === 'admin_only') toast.error(authI18n.t('auth.adminOnly.toast'), { id: 'admin-only' })
 }
 

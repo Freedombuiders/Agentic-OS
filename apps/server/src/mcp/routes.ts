@@ -76,16 +76,16 @@ export function contentRoutes(ctx: ServerContext): Hono {
   });
   const json = (c: { req: { json(): Promise<unknown> } }) => c.req.json().catch(() => null);
 
-  r.get('/', (c) => c.json({ items: listContent(ctx, contentListQuerySchema.parse(c.req.query())) }));
-  r.get('/taxonomy', (c) => c.json({ taxonomy: contentTaxonomy(ctx) }));
-  r.get('/learnings', (c) => {
+  r.get('/', async (c) => c.json({ items: await listContent(ctx, contentListQuerySchema.parse(c.req.query())) }));
+  r.get('/taxonomy', async (c) => c.json({ taxonomy: await contentTaxonomy(ctx) }));
+  r.get('/learnings', async (c) => {
     const q = z.object({ days: z.coerce.number().int().min(7).max(365).optional(), moc: z.string().max(10).optional() }).parse(c.req.query());
-    const { topContents: _t, note, ...learnings } = contentLearnings(ctx, q);
+    const { topContents: _t, note, ...learnings } = await contentLearnings(ctx, q);
     return c.json({ learnings, note });
   });
   r.post('/', async (c) => {
-    const saved = createContent(ctx, contentCreateSchema.parse(await json(c)), 'owner');
-    scheduleContentEnrich(ctx, saved.item.id);
+    const saved = await createContent(ctx, contentCreateSchema.parse(await json(c)), 'owner');
+    await scheduleContentEnrich(ctx, saved.item.id);
     return c.json({ item: saved.item }, 201);
   });
   r.post('/analyze-missing', async (c) => {
@@ -97,10 +97,10 @@ export function contentRoutes(ctx: ServerContext): Hono {
     if (res.error && !res.updated) return c.json({ error: res.error, item: res.item }, 502);
     return c.json({ item: res.item, updated: res.updated, filled: res.filled });
   });
-  r.get('/:id', (c) => c.json({ item: getContent(ctx, c.req.param('id')) }));
-  r.patch('/:id', async (c) => c.json({ item: updateContent(ctx, c.req.param('id'), contentUpdateSchema.parse(await json(c)), { replaceIntent: true }).item }));
-  r.delete('/:id', (c) => {
-    deleteContent(ctx, c.req.param('id'));
+  r.get('/:id', async (c) => c.json({ item: await getContent(ctx, c.req.param('id')) }));
+  r.patch('/:id', async (c) => c.json({ item: (await updateContent(ctx, c.req.param('id'), contentUpdateSchema.parse(await json(c)), { replaceIntent: true })).item }));
+  r.delete('/:id', async (c) => {
+    await deleteContent(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
   return r;

@@ -9,6 +9,7 @@ import { evaluate, THRESHOLDS, type RuleObject } from './rules.js';
 import { MarketingError } from './util.js';
 import type { ComposioService } from '../composio/service.js';
 import { ComposioAdsSync, dropRocketDuplicates } from './ads-composio.js';
+import { seqMap } from "../lib/seq.js";
 
 const HISTORY_DAYS = 30;
 const ADSET_DAYS = 7;
@@ -41,7 +42,7 @@ export function kpisOf(t: { spend: number; impressions: number; clicks: number; 
   };
 }
 const zero = () => ({ spend: 0, impressions: 0, clicks: 0, results: 0 });
-const add = (a: ReturnType<typeof zero>, r: { spend: number; impressions: number; clicks: number; results: number }) => {
+const add = (a: Awaited<ReturnType<typeof zero>>, r: { spend: number; impressions: number; clicks: number; results: number }) => {
   a.spend += r.spend; a.impressions += r.impressions; a.clicks += r.clicks; a.results += r.results;
   return a;
 };
@@ -64,7 +65,7 @@ export class AdsSync {
   afterEvaluate: ((accountId: string) => Promise<void>) | null = null;
   /** Cho biết agent của tài khoản (do AdsActions cung cấp, gắn bởi MarketingService). */
   agentOf: ((a: AccRow) => MktAdAccountFull['agent']) | null = null;
-  pendingOf: ((accountId: string) => number) | null = null;
+  pendingOf: ((accountId: string) => Promise<number>) | null = null;
 
   constructor(private ctx: ServerContext, private now: () => Date, private client: () => RocketClient | null, private composio: () => ComposioService) {
     this.composioSync = new ComposioAdsSync(ctx, now, composio);
@@ -75,41 +76,40 @@ export class AdsSync {
   hasSource(): boolean { return !!this.client() || this.composioSync.available(); }
 
   // ── Tài khoản ────────────────────────────────────────────────────────────
-  private toFull(r: AccRow): MktAdAccountFull {
+  private async toFull(r: AccRow): Promise<MktAdAccountFull> {
     return {
       ...toAccount(r), source: r.source, canWrite: r.source === 'composio',
       agent: this.agentOf?.(r) ?? { mode: r.agent_mode, botId: r.agent_bot_id, botName: null, maxStepPct: r.max_step_pct, maxDailyBudget: r.max_daily_budget, lastReviewDay: r.agent_last_review_day },
-      pendingActions: this.pendingOf?.(r.id) ?? 0,
+      pendingActions: await this.pendingOf?.(r.id) ?? 0,
     };
   }
-  fullAccount(id: string): MktAdAccountFull {
-    const r = this.acc(id);
+  async fullAccount(id: string): Promise<MktAdAccountFull> {
+    const r = await this.acc(id);
     if (!r) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
-    return this.toFull(r);
+    return await this.toFull(r);
   }
 
   /** Composio trước, rồi tài khoản chi nhiều trong 30 ngày trước. Chỉ hiện nguồn đang có khoá. */
-  listAccounts(): MktAdAccountFull[] {
+  async listAccounts(): Promise<MktAdAccountFull[]> {
     const rocket = !!this.client();
     const comp = this.composioSync.available();
     const from = addDays(dayIn(this.now(), DEFAULT_TZ), -29);
-    const spend = new Map((this.db.prepare("SELECT account_id, SUM(spend) AS s FROM mkt_ad_daily WHERE level = 'campaign' AND day >= ? GROUP BY account_id").all(from) as { account_id: string; s: number }[]).map((r) => [r.account_id, r.s]));
-    return (this.db.prepare('SELECT * FROM mkt_ad_accounts').all() as AccRow[])
-      .filter((r) => (r.source === 'composio' ? comp : rocket))
-      .sort((x, y) => (x.source === y.source ? 0 : x.source === 'composio' ? -1 : 1) || (spend.get(y.id) ?? 0) - (spend.get(x.id) ?? 0) || x.name.localeCompare(y.name))
-      .map((r) => this.toFull(r));
+    const spend = new Map(((await this.db.prepare("SELECT account_id, SUM(spend) AS s FROM mkt_ad_daily WHERE level = 'campaign' AND day >= ? GROUP BY account_id").all(from)) as { account_id: string; s: number }[]).map((r) => [r.account_id, r.s]));
+    return await seqMap(((await this.db.prepare('SELECT * FROM mkt_ad_accounts').all()) as AccRow[])
+              .filter((r) => (r.source === 'composio' ? comp : rocket))
+              .sort((x, y) => (x.source === y.source ? 0 : x.source === 'composio' ? -1 : 1) || (spend.get(y.id) ?? 0) - (spend.get(x.id) ?? 0) || x.name.localeCompare(y.name)), async (r) => await this.toFull(r));
   }
-  private acc(id: string): AccRow | undefined {
-    return this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id) as AccRow | undefined;
+  private async acc(id: string): Promise<AccRow | undefined> {
+    return (await this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id)) as AccRow | undefined;
   }
 
-  patchAccount(id: string, p: MktPatchAdAccount): MktAdAccountFull {
-    if (!this.acc(id)) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
-    if (p.enabled !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET enabled = ? WHERE id = ?').run(p.enabled ? 1 : 0, id);
-    if (p.targetCpa !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET target_cpa = ? WHERE id = ?').run(p.targetCpa, id);
-    if (p.monthlyBudget !== undefined) this.db.prepare('UPDATE mkt_ad_accounts SET monthly_budget = ? WHERE id = ?').run(p.monthlyBudget, id);
-    if (p.targetCpa !== undefined || p.enabled !== undefined) this.evaluateAccount(id);
-    return this.toFull(this.acc(id)!);
+  async patchAccount(id: string, p: MktPatchAdAccount): Promise<MktAdAccountFull> {
+    if (!await this.acc(id)) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
+    if (p.enabled !== undefined) await this.db.prepare('UPDATE mkt_ad_accounts SET enabled = ? WHERE id = ?').run(p.enabled ? 1 : 0, id);
+    if (p.targetCpa !== undefined) await this.db.prepare('UPDATE mkt_ad_accounts SET target_cpa = ? WHERE id = ?').run(p.targetCpa, id);
+    if (p.monthlyBudget !== undefined) await this.db.prepare('UPDATE mkt_ad_accounts SET monthly_budget = ? WHERE id = ?').run(p.monthlyBudget, id);
+    if (p.targetCpa !== undefined || p.enabled !== undefined) await this.evaluateAccount(id);
+    return await this.toFull((await this.acc(id))!);
   }
 
   async syncAccounts(c: RocketClient): Promise<void> {
@@ -128,14 +128,14 @@ export class AdsSync {
       `INSERT INTO mkt_ad_accounts (id, external_id, name, currency, timezone, result_type) VALUES (@id,@ext,@name,@currency,@tz,@rt)
        ON CONFLICT(id) DO UPDATE SET external_id=excluded.external_id, name=excluded.name, currency=excluded.currency, timezone=excluded.timezone, result_type=excluded.result_type`,
     );
-    this.db.transaction(() => {
-      for (const a of list) {
-        if (!a?.id) continue;
-        if (this.acc(String(a.id))?.source === 'composio') continue;
-        up.run({ id: String(a.id), ext: String(a.externalAccountId ?? a.id), name: String(a.name ?? a.id), currency: a.currency || 'VND', tz: a.timezoneName || DEFAULT_TZ, rt: a.conversionActionType ?? null });
-      }
-    })();
-    dropRocketDuplicates(this.ctx);
+    await this.db.transaction(async () => {
+            for (const a of list) {
+              if (!a?.id) continue;
+              if ((await this.acc(String(a.id)))?.source === 'composio') continue;
+              await up.run({ id: String(a.id), ext: String(a.externalAccountId ?? a.id), name: String(a.name ?? a.id), currency: a.currency || 'VND', tz: a.timezoneName || DEFAULT_TZ, rt: a.conversionActionType ?? null });
+            }
+          })();
+    await dropRocketDuplicates(this.ctx);
   }
 
   // ── Đồng bộ số liệu ──────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ export class AdsSync {
         const r = await this.composioSync.sync();
         errors.push(...r.errors.map((m) => new MarketingError(m, 500)));
         for (const id of r.syncedIds) {
-          this.evaluateAccount(id);
+          await this.evaluateAccount(id);
           await this.afterEvaluate?.(id);
         }
       } catch (e) { errors.push(e as Error); }
@@ -172,7 +172,7 @@ export class AdsSync {
 
   private async syncRocket(c: RocketClient): Promise<void> {
     await this.syncAccounts(c);
-    const accounts = (this.db.prepare("SELECT * FROM mkt_ad_accounts WHERE enabled = 1 AND source = 'rocket'").all() as AccRow[]);
+    const accounts = ((await this.db.prepare("SELECT * FROM mkt_ad_accounts WHERE enabled = 1 AND source = 'rocket'").all()) as AccRow[]);
     // Nhóm theo "hôm nay" của tài khoản để một lần gọi phục vụ nhiều tài khoản.
     const groups = new Map<string, AccRow[]>();
     for (const a of accounts) {
@@ -184,7 +184,7 @@ export class AdsSync {
     for (const [today, accs] of groups) {
       const done = new Map<string, Set<string>>(); // accountId -> ngày đã chốt
       for (const a of accs) {
-        done.set(a.id, new Set((this.db.prepare('SELECT day FROM mkt_ad_days WHERE account_id = ? AND closed = 1').all(a.id) as { day: string }[]).map((r) => r.day)));
+        done.set(a.id, new Set(((await this.db.prepare('SELECT day FROM mkt_ad_days WHERE account_id = ? AND closed = 1').all(a.id)) as { day: string }[]).map((r) => r.day)));
       }
       const fresh = new Set(dayRange(addDays(today, -(REFRESH_DAYS - 1)), today));
       const wanted = dayRange(addDays(today, -(HISTORY_DAYS - 1)), today)
@@ -196,37 +196,37 @@ export class AdsSync {
         for (const day of wanted) {
           const camps = await this.fetchEntities(c, 'campaign', day, ids);
           const sets = day >= adsetFrom ? await this.fetchEntities(c, 'adset', day, ids) : null;
-          this.store(accs, day, today, camps, sets);
+          await this.store(accs, day, today, camps, sets);
         }
-        for (const a of accs) this.db.prepare('UPDATE mkt_ad_accounts SET last_synced_at = ?, sync_error = NULL WHERE id = ?').run(nowIso, a.id);
+        for (const a of accs) await this.db.prepare('UPDATE mkt_ad_accounts SET last_synced_at = ?, sync_error = NULL WHERE id = ?').run(nowIso, a.id);
       } catch (e) {
-        for (const a of accs) { errors.set(a.id, (e as Error).message); this.db.prepare('UPDATE mkt_ad_accounts SET sync_error = ? WHERE id = ?').run((e as Error).message, a.id); }
+        for (const a of accs) { errors.set(a.id, (e as Error).message); await this.db.prepare('UPDATE mkt_ad_accounts SET sync_error = ? WHERE id = ?').run((e as Error).message, a.id); }
       }
-      for (const a of accs) if (!errors.has(a.id)) this.evaluateAccount(a.id);
+      for (const a of accs) if (!errors.has(a.id)) await this.evaluateAccount(a.id);
     }
     if (errors.size) throw new MarketingError([...new Set(errors.values())][0]!, 500);
   }
 
-  private store(accs: AccRow[], day: string, today: string, camps: any[], sets: any[] | null) {
+  private async store(accs: AccRow[], day: string, today: string, camps: any[], sets: any[] | null) {
     const ins = this.db.prepare(
       `INSERT OR REPLACE INTO mkt_ad_daily (account_id, level, external_id, day, name, parent_external_id, parent_name, status, daily_budget, lifetime_budget, spend, impressions, clicks, results)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     );
-    this.db.transaction(() => {
-      for (const a of accs) {
-        for (const [level, rows] of [['campaign', camps], ['adset', sets]] as const) {
-          if (!rows) continue;
-          this.db.prepare('DELETE FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day = ?').run(a.id, level, day);
-          for (const r of rows) {
-            if (String(r.adAccountId) !== a.id) continue;
-            ins.run(a.id, level, String(r.externalId), day, String(r.name ?? r.externalId), r.parentExternalId ?? null, r.parentName ?? null,
-              String(r.effectiveStatus ?? ''), numOrNull(r.dailyBudget), numOrNull(r.lifetimeBudget), num(r.spend), num(r.impressions), num(r.clicks), num(r.conversions));
-          }
-        }
-        this.db.prepare('INSERT INTO mkt_ad_days (account_id, day, closed) VALUES (?,?,?) ON CONFLICT(account_id, day) DO UPDATE SET closed = excluded.closed')
-          .run(a.id, day, day < today ? 1 : 0);
-      }
-    })();
+    await this.db.transaction(async () => {
+            for (const a of accs) {
+              for (const [level, rows] of [['campaign', camps], ['adset', sets]] as const) {
+                if (!rows) continue;
+                await this.db.prepare('DELETE FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day = ?').run(a.id, level, day);
+                for (const r of rows) {
+                  if (String(r.adAccountId) !== a.id) continue;
+                  await ins.run(a.id, level, String(r.externalId), day, String(r.name ?? r.externalId), r.parentExternalId ?? null, r.parentName ?? null,
+                                  String(r.effectiveStatus ?? ''), numOrNull(r.dailyBudget), numOrNull(r.lifetimeBudget), num(r.spend), num(r.impressions), num(r.clicks), num(r.conversions));
+                }
+              }
+              await this.db.prepare('INSERT INTO mkt_ad_days (account_id, day, closed) VALUES (?,?,?) ON CONFLICT(account_id, day) DO UPDATE SET closed = excluded.closed')
+                          .run(a.id, day, day < today ? 1 : 0);
+            }
+          })();
   }
 
   // ── Tổng quan ────────────────────────────────────────────────────────────
@@ -236,10 +236,10 @@ export class AdsSync {
     return m;
   }
 
-  private entities(a: AccRow, level: 'campaign' | 'adset', from: string, to: string, parent?: string): MktAdEntity[] {
-    const rows = this.db.prepare('SELECT * FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day >= ? AND day <= ?').all(a.id, level, from, to) as DailyRow[];
+  private async entities(a: AccRow, level: 'campaign' | 'adset', from: string, to: string, parent?: string): Promise<MktAdEntity[]> {
+    const rows = (await this.db.prepare('SELECT * FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day >= ? AND day <= ?').all(a.id, level, from, to)) as DailyRow[];
     const latest = this.latest(rows);
-    const totals = new Map<string, ReturnType<typeof zero>>();
+    const totals = new Map<string, Awaited<ReturnType<typeof zero>>>();
     for (const r of rows) totals.set(r.external_id, add(totals.get(r.external_id) ?? zero(), r));
     return [...latest.values()]
       .filter((r) => !parent || r.parent_external_id === parent)
@@ -251,8 +251,8 @@ export class AdsSync {
       .sort((x, y) => y.kpis.spend - x.kpis.spend);
   }
 
-  overview(accountId: string, days: number, hasSource: boolean): MktAdsOverview {
-    const a = this.acc(accountId);
+  async overview(accountId: string, days: number, hasSource: boolean): Promise<MktAdsOverview> {
+    const a = await this.acc(accountId);
     if (!a) {
       if (hasSource) throw new MarketingError('Không tìm thấy tài khoản quảng cáo.', 404);
       const t = dayIn(this.now(), DEFAULT_TZ);
@@ -261,8 +261,8 @@ export class AdsSync {
     const today = dayIn(this.now(), a.timezone);
     const from = addDays(today, -(days - 1));
     const prevFrom = addDays(from, -days);
-    const rows = this.db.prepare("SELECT day, spend, impressions, clicks, results FROM mkt_ad_daily WHERE account_id = ? AND level = 'campaign' AND day >= ? AND day <= ?")
-      .all(a.id, addDays(prevFrom, 0) < `${today.slice(0, 7)}-01` ? prevFrom : `${today.slice(0, 7)}-01`, today) as { day: string; spend: number; impressions: number; clicks: number; results: number }[];
+    const rows = (await this.db.prepare("SELECT day, spend, impressions, clicks, results FROM mkt_ad_daily WHERE account_id = ? AND level = 'campaign' AND day >= ? AND day <= ?")
+          .all(a.id, addDays(prevFrom, 0) < `${today.slice(0, 7)}-01` ? prevFrom : `${today.slice(0, 7)}-01`, today)) as { day: string; spend: number; impressions: number; clicks: number; results: number }[];
     const sumRange = (f: string, t: string) => rows.filter((r) => r.day >= f && r.day <= t).reduce((x, r) => add(x, r), zero());
     const prevRows = rows.filter((r) => r.day >= prevFrom && r.day < from);
     const daily = dayRange(from, today).map((day) => {
@@ -273,28 +273,28 @@ export class AdsSync {
     const mtd = sumRange(monthStart, today).spend;
     const elapsed = Number(today.slice(8, 10));
     const projected = (mtd / elapsed) * daysInMonth(today);
-    const closed = (this.db.prepare('SELECT MAX(day) AS d FROM mkt_ad_days WHERE account_id = ? AND closed = 1').get(a.id) as { d: string | null }).d;
+    const closed = ((await this.db.prepare('SELECT MAX(day) AS d FROM mkt_ad_days WHERE account_id = ? AND closed = 1').get(a.id)) as { d: string | null }).d;
     return {
       accountId: a.id, currency: a.currency, from, to: today,
       kpis: kpisOf(sumRange(from, today)),
       previous: prevRows.length ? kpisOf(sumRange(prevFrom, addDays(from, -1))) : null,
       daily,
       budget: a.monthly_budget ? { monthlyBudget: a.monthly_budget, spentMonthToDate: mtd, projectedMonth: projected, pacePct: (projected / a.monthly_budget) * 100 } : null,
-      campaigns: this.entities(a, 'campaign', from, today),
+      campaigns: await this.entities(a, 'campaign', from, today),
       closedThrough: closed,
     };
   }
 
-  adsets(accountId: string, days: number, campaignId?: string): MktAdEntity[] {
-    const a = this.acc(accountId);
+  async adsets(accountId: string, days: number, campaignId?: string): Promise<MktAdEntity[]> {
+    const a = await this.acc(accountId);
     if (!a) return [];
     const today = dayIn(this.now(), a.timezone);
-    return this.entities(a, 'adset', addDays(today, -(days - 1)), today, campaignId);
+    return await this.entities(a, 'adset', addDays(today, -(days - 1)), today, campaignId);
   }
 
   // ── Khuyến nghị ──────────────────────────────────────────────────────────
-  private toRec(r: RecRow): MktAdRecommendation {
-    const a = this.acc(r.account_id);
+  private async toRec(r: RecRow): Promise<MktAdRecommendation> {
+    const a = await this.acc(r.account_id);
     return {
       id: r.id, accountId: r.account_id, level: r.level, entityExternalId: r.entity_external_id, entityName: r.entity_name, action: r.action,
       rule: r.rule, reason: r.reason, status: r.status === 'expired' ? 'open' : r.status, createdAt: r.created_at, updatedAt: r.updated_at,
@@ -302,26 +302,26 @@ export class AdsSync {
     };
   }
 
-  listRecommendations(accountId: string, status?: 'open' | 'done' | 'snoozed'): MktAdRecommendation[] {
+  async listRecommendations(accountId: string, status?: 'open' | 'done' | 'snoozed'): Promise<MktAdRecommendation[]> {
     const rows = (status
-      ? this.db.prepare('SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status = ? ORDER BY updated_at DESC, id DESC').all(accountId, status)
-      : this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status IN ('open','snoozed') ORDER BY CASE action WHEN 'off_now' THEN 0 WHEN 'off' THEN 1 ELSE 2 END, updated_at DESC, id DESC").all(accountId)) as RecRow[];
-    return rows.map((r) => this.toRec(r));
+      ? await this.db.prepare('SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status = ? ORDER BY updated_at DESC, id DESC').all(accountId, status)
+      : await this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND status IN ('open','snoozed') ORDER BY CASE action WHEN 'off_now' THEN 0 WHEN 'off' THEN 1 ELSE 2 END, updated_at DESC, id DESC").all(accountId)) as RecRow[];
+    return await seqMap(rows, async (r) => await this.toRec(r));
   }
 
-  actOnRecommendation(id: number, action: 'done' | 'snooze' | 'reopen'): MktAdRecommendation {
-    const r = this.db.prepare('SELECT * FROM mkt_ad_recs WHERE id = ?').get(id) as RecRow | undefined;
+  async actOnRecommendation(id: number, action: 'done' | 'snooze' | 'reopen'): Promise<MktAdRecommendation> {
+    const r = (await this.db.prepare('SELECT * FROM mkt_ad_recs WHERE id = ?').get(id)) as RecRow | undefined;
     if (!r || r.status === 'expired') throw new MarketingError('Không tìm thấy khuyến nghị.', 404);
     const nowD = this.now();
     const iso = nowD.toISOString();
-    if (action === 'done') this.db.prepare("UPDATE mkt_ad_recs SET status='done', done_at=?, snoozed_until=NULL, updated_at=? WHERE id=?").run(iso, iso, id);
-    else if (action === 'snooze') this.db.prepare("UPDATE mkt_ad_recs SET status='snoozed', snoozed_until=?, updated_at=? WHERE id=?").run(new Date(nowD.getTime() + THRESHOLDS.snoozeSec * 1000).toISOString(), iso, id);
-    else this.db.prepare("UPDATE mkt_ad_recs SET status='open', done_at=NULL, snoozed_until=NULL, last_seen_at=?, updated_at=? WHERE id=?").run(iso, iso, id);
-    return this.toRec(this.db.prepare('SELECT * FROM mkt_ad_recs WHERE id = ?').get(id) as RecRow);
+    if (action === 'done') await this.db.prepare("UPDATE mkt_ad_recs SET status='done', done_at=?, snoozed_until=NULL, updated_at=? WHERE id=?").run(iso, iso, id);
+    else if (action === 'snooze') await this.db.prepare("UPDATE mkt_ad_recs SET status='snoozed', snoozed_until=?, updated_at=? WHERE id=?").run(new Date(nowD.getTime() + THRESHOLDS.snoozeSec * 1000).toISOString(), iso, id);
+    else await this.db.prepare("UPDATE mkt_ad_recs SET status='open', done_at=NULL, snoozed_until=NULL, last_seen_at=?, updated_at=? WHERE id=?").run(iso, iso, id);
+    return await this.toRec((await this.db.prepare('SELECT * FROM mkt_ad_recs WHERE id = ?').get(id)) as RecRow);
   }
 
-  evaluateAccount(accountId: string): void {
-    const a = this.acc(accountId);
+  async evaluateAccount(accountId: string): Promise<void> {
+    const a = await this.acc(accountId);
     if (!a) return;
     const nowD = this.now();
     const nowMs = nowD.getTime();
@@ -330,7 +330,7 @@ export class AdsSync {
     const upd = this.db.prepare("UPDATE mkt_ad_recs SET status = 'expired' WHERE account_id = ? AND status = 'open' AND last_seen_at < ?");
     const stale = new Date(nowMs - THRESHOLDS.staleSec * 1000).toISOString();
 
-    const rows = this.db.prepare('SELECT * FROM mkt_ad_daily WHERE account_id = ? AND day >= ?').all(a.id, addDays(today, -9)) as DailyRow[];
+    const rows = (await this.db.prepare('SELECT * FROM mkt_ad_daily WHERE account_id = ? AND day >= ?').all(a.id, addDays(today, -9))) as DailyRow[];
     const objs = new Map<string, RuleObject>();
     for (const r of rows) {
       const k = `${r.level}:${r.external_id}`;
@@ -343,27 +343,27 @@ export class AdsSync {
       o.status = l.status; o.dailyBudget = l.daily_budget; o.name = l.name; o.parentId = l.parent_external_id;
     }
 
-    const lastUp = (level: string, id: string): number | null => {
-      const r = this.db.prepare("SELECT done_at FROM mkt_ad_recs WHERE account_id = ? AND level = ? AND entity_external_id = ? AND action = 'up' AND done_at IS NOT NULL ORDER BY done_at DESC LIMIT 1").get(a.id, level, id) as { done_at: string } | undefined;
-      return r ? new Date(r.done_at).getTime() / 1000 : null;
-    };
+    // Lần tăng ngân sách gần nhất của từng đối tượng, đọc trước để luật chạy đồng bộ.
+    const ups = (await this.db.prepare("SELECT level, entity_external_id, MAX(done_at) AS done_at FROM mkt_ad_recs WHERE account_id = ? AND action = 'up' AND done_at IS NOT NULL GROUP BY level, entity_external_id").all(a.id)) as { level: string; entity_external_id: string; done_at: string }[];
+    const upAt = new Map(ups.map((u) => [`${u.level}:${u.entity_external_id}`, new Date(u.done_at).getTime() / 1000]));
+    const lastUp = (level: string, id: string): number | null => upAt.get(`${level}:${id}`) ?? null;
     const cands = a.target_cpa && a.enabled ? evaluate([...objs.values()], { today, targetCpa: a.target_cpa, currency: a.currency, nowSec: nowMs / 1000, lastUpAt: lastUp }) : [];
 
-    this.db.transaction(() => {
-      for (const c of cands) {
-        const ex = this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status IN ('open','snoozed') ORDER BY id DESC LIMIT 1").get(a.id, c.level, c.id) as RecRow | undefined;
-        if (ex) {
-          const snoozing = ex.status === 'snoozed' && ex.snoozed_until && new Date(ex.snoozed_until).getTime() > nowMs;
-          this.db.prepare('UPDATE mkt_ad_recs SET action=?, rule=?, reason=?, entity_name=?, updated_at=?, last_seen_at=?, status=?, snoozed_until=? WHERE id=?')
-            .run(c.action, c.rule, c.reason, c.name, iso, iso, snoozing ? 'snoozed' : 'open', snoozing ? ex.snoozed_until : null, ex.id);
-          continue;
-        }
-        const done = this.db.prepare("SELECT done_at FROM mkt_ad_recs WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status = 'done' AND done_at IS NOT NULL ORDER BY done_at DESC LIMIT 1").get(a.id, c.level, c.id) as { done_at: string } | undefined;
-        if (done && nowMs - new Date(done.done_at).getTime() < THRESHOLDS.doneCooldownSec * 1000) continue;
-        this.db.prepare('INSERT INTO mkt_ad_recs (account_id, level, entity_external_id, entity_name, action, rule, reason, status, created_at, updated_at, last_seen_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-          .run(a.id, c.level, c.id, c.name, c.action, c.rule, c.reason, 'open', iso, iso, iso);
-      }
-      upd.run(a.id, stale);
-    })();
+    await this.db.transaction(async () => {
+            for (const c of cands) {
+              const ex = (await this.db.prepare("SELECT * FROM mkt_ad_recs WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status IN ('open','snoozed') ORDER BY id DESC LIMIT 1").get(a.id, c.level, c.id)) as RecRow | undefined;
+              if (ex) {
+                const snoozing = ex.status === 'snoozed' && ex.snoozed_until && new Date(ex.snoozed_until).getTime() > nowMs;
+                await this.db.prepare('UPDATE mkt_ad_recs SET action=?, rule=?, reason=?, entity_name=?, updated_at=?, last_seen_at=?, status=?, snoozed_until=? WHERE id=?')
+                              .run(c.action, c.rule, c.reason, c.name, iso, iso, snoozing ? 'snoozed' : 'open', snoozing ? ex.snoozed_until : null, ex.id);
+                continue;
+              }
+              const done = (await this.db.prepare("SELECT done_at FROM mkt_ad_recs WHERE account_id = ? AND level = ? AND entity_external_id = ? AND status = 'done' AND done_at IS NOT NULL ORDER BY done_at DESC LIMIT 1").get(a.id, c.level, c.id)) as { done_at: string } | undefined;
+              if (done && nowMs - new Date(done.done_at).getTime() < THRESHOLDS.doneCooldownSec * 1000) continue;
+              await this.db.prepare('INSERT INTO mkt_ad_recs (account_id, level, entity_external_id, entity_name, action, rule, reason, status, created_at, updated_at, last_seen_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+                          .run(a.id, c.level, c.id, c.name, c.action, c.rule, c.reason, 'open', iso, iso, iso);
+            }
+            await upd.run(a.id, stale);
+          })();
   }
 }

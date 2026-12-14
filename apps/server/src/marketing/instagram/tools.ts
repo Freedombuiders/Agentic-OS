@@ -36,7 +36,7 @@ export const INSTAGRAM_TOOLS: Tool[] = [
         ok: true,
         accounts: r.accounts.map((a) => ({ channelId: a.channelId, username: a.username, name: a.name, status: a.status ?? 'không kiểm được' })),
         errors: r.errors,
-        recentPosts: listPosts(ctx, 10).map((p) => ({ id: p.id, status: p.status, account: p.username, kind: p.kind, url: p.permalink, createdAt: p.createdAt, caption: p.caption.slice(0, 100), error: p.error })),
+        recentPosts: (await listPosts(ctx, 10)).map((p) => ({ id: p.id, status: p.status, account: p.username, kind: p.kind, url: p.permalink, createdAt: p.createdAt, caption: p.caption.slice(0, 100), error: p.error })),
       };
     })) as Tool['run'],
   },
@@ -59,7 +59,7 @@ export const INSTAGRAM_TOOLS: Tool[] = [
     run: (async (ctx, a: { file?: string; url?: string; caption: string; kind?: IgKind; account?: string; shareToFeed?: boolean; coverUrl?: string; thumbOffsetMs?: number; contentId?: string; kaneJobId?: string }) => guard(async () => {
       // Việc Kane: máy chủ tự kiểm đã duyệt, cờ ownerApproved của bot không đủ.
       if (a.kaneJobId) {
-        const why = kanePostBlocker(ctx, a.kaneJobId, 'instagram', a.account);
+        const why = await kanePostBlocker(ctx, a.kaneJobId, 'instagram', a.account);
         if (why) return { ok: false as const, error: why };
       }
       const r = await startPublish(ctx, { ...a }, 'bot', { waitMs: WAIT_MS });

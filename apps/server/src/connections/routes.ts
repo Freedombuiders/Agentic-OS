@@ -77,6 +77,6 @@ export function connectionsRoutes(ctx: ServerContext): Hono {
     return c.json(await svc().beginSignIn(c.req.param('id'), b.data.redirectBase));
   });
   r.get('/:id/tools', (c) => c.json({ tools: svc().tools(c.req.param('id')) }));
-  r.get('/:id/calls', (c) => c.json({ calls: svc().calls(c.req.param('id')) }));
+  r.get('/:id/calls', async (c) => c.json({ calls: await svc().calls(c.req.param('id')) }));
   return r;
 }

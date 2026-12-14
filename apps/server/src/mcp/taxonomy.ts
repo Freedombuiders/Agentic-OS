@@ -24,10 +24,10 @@ export const DEFAULT_SCRIPT_TYPES: Record<string, string> = {
   khac: 'Khác',
 };
 
-function overrideScriptTypes(ctx: ServerContext): Record<string, string> {
+async function overrideScriptTypes(ctx: ServerContext): Promise<Record<string, string>> {
   const folder = learnFolder(ctx) || 'chinh';
   try {
-    const data = parseNote(readNote(ctx, folder, OVERRIDE_PATH, { kind: 'system', id: 'mcp' }).content).data;
+    const data = parseNote((await readNote(ctx, folder, OVERRIDE_PATH, { kind: 'system', id: 'mcp' })).content).data;
     const v = data.scriptTypes;
     const out: Record<string, string> = {};
     if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -39,14 +39,14 @@ function overrideScriptTypes(ctx: ServerContext): Record<string, string> {
   }
 }
 
-export function contentTaxonomy(ctx: ServerContext): ContentTaxonomy {
-  const t = loadTaxonomy(ctx);
+export async function contentTaxonomy(ctx: ServerContext): Promise<ContentTaxonomy> {
+  const t = await loadTaxonomy(ctx);
   return {
     hookTypes: t.hookTypes,
     formulas: t.formulas,
     pillars: Object.fromEntries(Object.entries(t.pillars).map(([k, v]) => [String(k), v])),
     formats4a: t.formats4a,
-    scriptTypes: { ...DEFAULT_SCRIPT_TYPES, ...overrideScriptTypes(ctx) },
+    scriptTypes: { ...DEFAULT_SCRIPT_TYPES, ...await overrideScriptTypes(ctx) },
     formats: { ...DINH_DANG_LABELS },
   };
 }

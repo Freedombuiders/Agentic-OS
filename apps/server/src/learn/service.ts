@@ -13,6 +13,7 @@ import { createScorer, type Scorer } from './score-draft.js';
 import { contentLabStats, DEFAULT_DAYS, DEFAULT_MOC, isMilestone } from './stats.js';
 import { syncPostNotes, type SyncResult } from './sync.js';
 import { createWeekly, type Weekly } from './weekly.js';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 export { LessonError };
 
@@ -63,7 +64,7 @@ export class LearnService {
   autoTimer: NodeJS.Timeout | null = null;
 
   constructor(readonly ctx: ServerContext, deps: LearnDeps = {}) {
-    const setting = (k: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? '';
+    const setting = (k: string) => settingsOf(ctx.db).get(k) ?? '';
     const runBot: RunBot = deps.runBot ?? (async (input) => {
       const r = await runBotForRole(ctx, 'noi-dung', input);
       return r.ok ? { ok: true, text: r.text } : { ok: false, error: r.error };
@@ -84,26 +85,26 @@ export class LearnService {
   }
 
   private set(k: string, v: string | null) {
-    if (v === null || v === '') this.ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-    else this.ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+    if (v === null || v === '') void settingsOf(this.ctx.db).set(k, null);
+    else void settingsOf(this.ctx.db).set(k, v);
   }
 
-  status(): LearnStatus {
+  async status(): Promise<LearnStatus> {
     const folder = this.env.folder();
     const state = folderState(this.env);
     let folderName: string | null = null;
     try { folderName = folder ? getFolder(this.ctx, folder).name : null; } catch { /* không còn */ }
-    const lessons = state === 'ok' ? this.playbook.list().length : 0;
-    const at = this.ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(K_SYNC_AT) as { value: string } | undefined;
+    const lessons = state === 'ok' ? (await this.playbook.list()).length : 0;
+    const at = settingRow(this.ctx.db, K_SYNC_AT);
     return {
       state, folder, folderName, moc: this.env.moc(), trialPosts: this.env.trialPosts(),
-      notes: state === 'ok' ? postNotes(this.env).length : 0, lessons,
+      notes: state === 'ok' ? (await postNotes(this.env)).length : 0, lessons,
       lastSyncAt: at ? Number(at.value) : null, running: !!this.current,
       folders: loadFolders(this.ctx).map((f) => ({ id: f.id, name: f.name })),
     };
   }
 
-  setConfig(c: LearnConfig): LearnStatus {
+  async setConfig(c: LearnConfig): Promise<LearnStatus> {
     if (c.folder !== undefined) {
       if (c.folder) {
         try { getFolder(this.ctx, c.folder); } catch { throw new LessonError('bad_request', 'Thư mục này không có trong Kho kiến thức.'); }
@@ -112,7 +113,7 @@ export class LearnService {
     }
     if (c.moc !== undefined) this.set(K_MOC, c.moc);
     if (c.trialPosts !== undefined) this.set(K_TRIAL, String(c.trialPosts));
-    return this.status();
+    return await this.status();
   }
 
   /** Một lượt đồng bộ; đang chạy thì trả lượt đó (không chạy chồng). */
@@ -128,21 +129,21 @@ export class LearnService {
   async tick(): Promise<void> {
     if (folderState(this.env) !== 'ok') return;
     await this.sync();
-    this.playbook.evaluate();
+    await this.playbook.evaluate();
     await this.weekly.catchUp();
   }
 
-  contentLab(q: { days?: number; moc?: string }) {
-    const status = this.status();
+  async contentLab(q: { days?: number; moc?: string }) {
+    const status = await this.status();
     const moc = q.moc && isMilestone(q.moc) ? q.moc : this.env.moc();
     if (status.state !== 'ok') return { status: status.state, moc, stats: null };
-    return { status: status.state, moc, stats: contentLabStats(postNotes(this.env), { days: q.days ?? DEFAULT_DAYS, moc, now: this.env.now() }) };
+    return { status: status.state, moc, stats: contentLabStats(await postNotes(this.env), { days: q.days ?? DEFAULT_DAYS, moc, now: this.env.now() }) };
   }
 
   /** Nhờ bot nghĩ ra tối đa 3 giả thuyết từ số liệu; chỉ thêm mục Chờ duyệt, không ghi bài học. */
   async suggest(): Promise<{ added: number; note: string | null }> {
     if (folderState(this.env) !== 'ok') throw new LessonError('bad_request', 'Chưa chọn thư mục Kho kiến thức.');
-    const lab = this.contentLab({});
+    const lab = await this.contentLab({});
     if (!lab.stats || lab.stats.totals.measured < 3) return { added: 0, note: 'Chưa đủ bài đã đo (cần ít nhất 3) để bot đề xuất.' };
     const s = lab.stats;
     const data = {
@@ -163,7 +164,7 @@ export class LearnService {
       const title = cleanLine(p.tieu_de, 160);
       if (!title) continue;
       const area = (AREAS as readonly string[]).includes(p.mang ?? '') ? (p.mang as (typeof AREAS)[number]) : 'noi-dung';
-      this.playbook.proposeNew('bot:noi-dung', { title, area, text: cleanLine(p.noi_dung, 1500) });
+      await this.playbook.proposeNew('bot:noi-dung', { title, area, text: cleanLine(p.noi_dung, 1500) });
       added++;
     }
     return { added, note: null };

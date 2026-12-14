@@ -1,0 +1,126 @@
+---
+title: Appointments
+description: Book appointments, assign technicians, claim online bookings, update the status when the customer arrives and create an order from a booking.
+sidebar_position: 4
+---
+
+The **Appointments** screen (menu **Lenxy SMP › Appointments**) is where reception schedules customers and technicians see
+who they are working on today. Each appointment has a customer, a date and time, one or more services and the technician(s)
+in charge. The end time is **not typed in**: the system adds the total duration of the selected services to the start time.
+
+## Four ways to view the calendar
+
+<Shot id="spa-lh-week" />
+
+- **Week** (default) and **Month**: every booking in that range. Click a day's header to open that day in Day view.
+- **Day**: a grid with one column per technician, best for arranging the day.
+- **Table**: a filterable list, best for finding one specific booking.
+
+The left column always shows a mini month for jumping to another date and the agenda of the selected day. **Today** brings you
+back to the current date; the refresh button loads the latest bookings (for example after a colleague booked on another computer).
+
+### Day view: one column per technician
+
+<Shot id="spa-lh-day" />
+
+The grid runs from opening to closing time in 30-minute slots. Under each technician's name are their staff code and the number
+of bookings that day. The **Online bookings waiting for a technician** strip at the top collects bookings customers made online
+that nobody has claimed; they stay off the grid until a technician is assigned.
+
+:::info Only seeing your own bookings?
+If the screen says "You only see your own appointments", your account is limited in scope (`scope.appointment.own_only`,
+usually for technicians). Ask a manager if you need to see other people's bookings.
+:::
+
+## Book a new appointment
+
+<Shot id="spa-lh-create" />
+
+1. Click **New appointment**, or click an **empty slot** on the grid: the panel opens with that slot's date, time and
+   technician already filled in.
+2. **Customer**: type at least 2 characters of a name or phone number and pick the customer from the list. For a walk-in with
+   no profile, leave the search empty and fill in **Walk-in name** and **Walk-in phone**.
+3. Pick the **Date**, **Time** (15-minute steps) and **Appointment type** (Care, Treatment plan, Medical, Default).
+4. Tick one or more **Services**. The "Total … min · ends at …" line shows when it finishes.
+5. Pick the **Technicians** (click a name to toggle it; several are allowed).
+6. Optional: a **Note**, **Send an SMS reminder**, and **Repeat** every day / week / month.
+7. Click **Save appointment**. The new booking starts as **Unconfirmed**.
+
+You can also open this panel from a customer's profile, or from **Create › New appointment** in the top bar; the customer is
+then already selected.
+
+:::warning Two common errors when saving
+- **"The technician already has an overlapping appointment"**: a technician cannot have two bookings at the same time. The
+  message shows the code and time of the clashing booking; change the time or pick another technician.
+- **A service is greyed out with "0 min" in red**: the service has no duration yet, so it cannot be booked. The Appointments
+  screen also shows a yellow warning with an **Open Services** button; fill in the minutes on [Services](./dich-vu.mdx) and
+  come back.
+:::
+
+A **repeating booking** creates the next 12 occurrences up front. Any occurrence where the technician is already busy at that
+time is skipped, and a message tells you how many were skipped. Editing one occurrence later changes only that one.
+
+## Handle a booking: confirm, mark arrived, create an order
+
+Click a booking (on the grid, in the day agenda or in the table) to open the edit panel. The bottom section shows the current
+status and **only the valid next steps**.
+
+<Shot id="spa-lh-edit" />
+
+A receptionist's usual routine:
+
+1. Call the customer to confirm → click **Confirm**.
+2. The customer arrives → click **Mark arrived**. Past the time and they never came → **Mark no-show**.
+3. Click **Create order**: the system creates an order with the booking's services and shows its code. Then open
+   [Orders](./don-hang.mdx) to take payment. A booking that already has an order shows "Order …" next to its status and
+   cannot create a second one.
+4. Reminded the customer yourself → **Mark reminder sent** to record it.
+
+To change the time, services or technician, edit them in the panel and click **Save appointment**.
+
+### Claim an online booking
+
+Bookings customers make online have the status **Online booking** and no technician. In the **Online bookings waiting for a
+technician** strip, click **Assign technician** → pick a technician in the panel → click **Claim**. The booking becomes
+**Unconfirmed** and moves into that technician's column.
+
+## Appointment statuses
+
+Each status has its own **icon, label and colour**, so the calendar stays readable in black and white. Open statuses use a
+dashed border.
+
+| Status | Icon · colour | Meaning | Next steps |
+|---|---|---|---|
+| **Online booking** | globe · deep gold | Booked by the customer, no technician yet | Claim, Cancel |
+| **Unconfirmed** | clock · grey, dashed | Booked, not yet confirmed by phone | Confirm, Cancel |
+| **Confirmed** | check mark · gold | The customer confirmed they will come | Mark arrived, Mark no-show, Cancel |
+| **Arrived** | person · green | The customer is at the spa | Create order (if none yet) |
+| **No-show** | X · orange, dashed | The customer did not come | (final) |
+| **Cancelled** | no-entry sign · red, dashed | The booking was cancelled | (final) |
+
+**Create order** is available in every status except Cancelled and No-show.
+
+## Find bookings in the table
+
+<Shot id="spa-lh-table" />
+
+The table lists code, time and duration, customer, services, technician, type and status, 50 bookings per page. The search box
+takes a booking code, name or phone number. **Advanced filters** add a date range, technician, status, type and **Unassigned
+only** (a booking with no technician shows **Not assigned** in orange). If the table is empty because of filters, click
+**Clear filters**.
+
+:::tip
+Use **Unassigned only** at the start of the day to make sure no booking slips through.
+:::
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View bookings | `appointment.list` / `.view` | Admin, Manager, Consultant, Technician, Marketing |
+| Create, edit, change status, assign technician, create order | `appointment.create` / `.edit` | Admin, Manager, Consultant |
+| Mark reminder sent | `appointment.remind` | Admin, Manager, Consultant, Marketing |
+| See only your own bookings | `scope.appointment.own_only` | assigned individually, usually to technicians |
+
+Without the permission the server refuses the action and shows an error. Administrators set permissions per user group on
+[Roles & permissions](./phan-quyen.mdx).

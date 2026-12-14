@@ -1,0 +1,1 @@
+{"w":464,"h":405,"title":"Use-a-session dialog","boxes":[{"n":1,"x":20,"y":120,"w":424,"h":40,"label":"Service to deduct, with sessions left / total"},{"n":2,"x":20,"y":184,"w":424,"h":40,"label":"Therapist (required)"},{"n":3,"x":20,"y":248,"w":424,"h":72,"label":"Session note"},{"n":4,"x":289,"y":345,"w":155,"h":40,"label":"Confirm the deduction"}]}

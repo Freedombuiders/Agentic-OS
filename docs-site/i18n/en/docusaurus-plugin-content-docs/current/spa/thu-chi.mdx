@@ -1,0 +1,81 @@
+---
+title: Cash in / out
+description: Record income and expense vouchers outside sales, read the period's cash flow, and filter vouchers by category or payment method.
+sidebar_position: 11
+---
+
+The **Cash in / out** screen (menu **Lenxy SMP › Cash in/out**) records every voucher that moved money into or out of the clinic's
+till. It is used mainly by the accountant and the manager.
+
+Vouchers come from two places:
+
+- **Created by sales**: each time an order is paid in [Point of sale](./ban-hang-pos.mdx) or [Orders](./don-hang.mdx), the system
+  creates an income voucher in the **Sales** category. Nothing to enter by hand.
+- **Entered by hand**: money outside sales, such as salary, rent, supplies, ads (expense vouchers), or tips and other income
+  (income vouchers).
+
+Income voucher codes start with `PT-`, expense voucher codes with `PC-`.
+
+## Reading the screen
+
+<Shot id="spa-tc-tong-quan" />
+
+By default the screen shows **this month** (from the 1st to today). Change the period with the two date boxes or the **This month**,
+**Last month**, **Last 30 days**, **This year** buttons.
+
+The first box reads the cash flow as one sentence:
+
+> Opening … + in … − out … = **closing balance**
+
+- **Opening**: income minus expenses of every voucher *before* the period starts.
+- **In / out**: total income and expense vouchers *within* the period.
+- **Closing balance**: the number to remember, large and gold. It turns **red** when negative (more went out than the till held).
+
+In the table, the **Amount** column carries a sign and a colour: **green +** is income, **red −** is an expense. **Method** shows
+how the money moved (cash, bank transfer, card, MoMo…).
+
+:::warning No expense voucher in this period
+When the period has no expense voucher, an orange box warns that the profit figure does not reflect real costs. The revenue report
+then leaves **Profit** blank ("Not calculable yet"). Enter the period's costs (rent, salary, supplies, ads) before trusting any margin.
+:::
+
+## Recording an expense (or income)
+
+<Shot id="spa-tc-phieu-moi" />
+
+1. Click **Record an expense** (or **Record income**) at the top right. The form opens just below the cash-flow box.
+2. Enter the **Amount (VND)**, digits only, greater than 0.
+3. Pick a **Category**. Only categories of the right direction are listed: expense categories for an expense, income categories
+   for income.
+4. Pick the **Method**: Cash, Bank transfer, ATM card, Visa / Master, MoMo, mPOS or Other. Pick the real method and avoid **Other**,
+   so the till can be reconciled with the bank.
+5. Fill in **Paid to / received from** and **Reason**, for example "November electricity bill".
+6. Check the **Date**: today by default; change it when recording a past expense so it lands in the right period.
+7. Click **Save voucher**. The voucher appears in the table and the cash-flow sentence updates. **Cancel** or ✕ closes the form
+   without saving.
+
+:::info What if a voucher is wrong?
+The Cash in / out screen has no edit or delete button. A sales income voucher is never deleted; if one is wrong, record an
+offsetting voucher (opposite direction, same amount) and give the reason in **Reason**. Deleting cash vouchers (`cash.delete`) is a
+sensitive permission held only by Admin by default, and every use is written to the audit log.
+:::
+
+## Filtering and searching
+
+- **Direction** box: **In and out**, **In only** or **Out only**.
+- Click **More filters** to filter by **category** or **method**, or type in **Search reason or partner…**.
+- If the filters hide every row, the screen says "No voucher matches the filters"; click **Hide filters** to clear them.
+
+The cash-flow sentence always covers the whole period and ignores the filters. For money per payment method, see section 2 of the
+[Revenue report](./bao-cao.mdx).
+
+## Permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| Open Cash in / out | `cash.list` | Admin, Manager, Accountant |
+| Record income / expense | `cash.create` | Admin, Manager, Accountant |
+| Delete a voucher | `cash.delete` (sensitive) | Admin only |
+| See today's vouchers only | `scope.cash.today_only` | groups with it see only today |
+
+Change permissions in [Permissions](./phan-quyen.mdx).

@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils'
 import { ComposioCard } from './composio-card'
 import { SubscriptionsSection } from './subscriptions-section'
 import { PasscodesSection } from './passcodes-section'
+import { AppNameBlock } from './app-name-block'
+import { DEFAULT_APP_NAME } from '@aios/shared'
 import { useRole } from '@/lib/auth'
 
 const GROUPS = [
@@ -105,6 +107,9 @@ export function SettingsPage() {
                 <h2 className="text-lg font-semibold">{t('settings.tab.general')}</h2>
                 <p className="text-sm text-muted-foreground">{t('settings.general.sub')}</p>
               </div>
+              <Block title={t('settings.general.appNameTitle')} description={t('settings.general.appNameDesc', { default: DEFAULT_APP_NAME })}>
+                <AppNameBlock isAdmin={isAdmin} />
+              </Block>
               <Block title={t('settings.general.languageTitle')} description={t('settings.general.languageDesc')}>
                 <LanguageSwitcher className="w-fit" />
               </Block>

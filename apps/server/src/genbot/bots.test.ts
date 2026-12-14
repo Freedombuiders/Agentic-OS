@@ -4,6 +4,7 @@ import { createCipher } from '../crypto.js';
 import type { ServerContext } from '../context.js';
 import { linkGenbotBot, listGenbotBots, GenbotLinkError, parseLooseJson } from './bots.js';
 import { genbotBotsRoutes } from './routes.js';
+import { listBots } from '../bots/store.js';
 
 const cipher = createCipher('test-secret');
 const UI = 'http://127.0.0.1:8799';
@@ -27,7 +28,7 @@ function fake(f: Fake) {
   }) as unknown as typeof fetch;
   return { fn, calls };
 }
-const rows = () => ctx.db.prepare('SELECT * FROM bots').all() as { bot_id: string; name: string; role: string; base_url: string; key_cipher: string; key_last4: string }[];
+const rows = () => listBots(ctx.db) as unknown as { bot_id: string; name: string; role: string; base_url: string; key_cipher: string; key_last4: string }[];
 
 describe('linkGenbotBot', () => {
   it('Bot API tắt: bật và lưu khoá mã hoá', async () => {

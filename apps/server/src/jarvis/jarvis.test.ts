@@ -3,10 +3,11 @@ import { openDb } from '../db.js';
 import type { ServerContext } from '../context.js';
 import { GenbotLinkError } from '../genbot/bots.js';
 import { ensureJarvisBot, updateLive, savedJarvisBotId } from './genbot.js';
-import { applyJarvisBlock, soulIsCurrent } from './soul.js';
+import { applyCeoScreenBlock, applyJarvisBlock, ceoSoulIsCurrent, soulIsCurrent } from './soul.js';
 import { buildBrief } from './brief.js';
 import { JARVIS_TOOLS } from './tools.js';
-import { recentJarvisEvents, resetJarvisEvents, subscribeJarvis } from './events.js';
+import { getScreen, recentJarvisEvents, resetJarvisEvents, setScreen, subscribeJarvis } from './events.js';
+import { settingsOf } from '../pg/settings.js';
 
 const UI = 'http://127.0.0.1:8799';
 let ctx: ServerContext;
@@ -81,8 +82,8 @@ describe('updateLive', () => {
 });
 
 describe('brief', () => {
-  it('db trống: 5 thẻ và lời đọc không rỗng', () => {
-    const b = buildBrief(ctx);
+  it('db trống: 5 thẻ và lời đọc không rỗng', async () => {
+    const b = await buildBrief(ctx);
     expect(b.cards.map((c) => c.key)).toEqual(['care', 'sales', 'content', 'tasks', 'studio']);
     expect(b.spoken.length).toBeGreaterThan(0);
   });
@@ -129,7 +130,7 @@ describe('startJarvisCall', () => {
     return { fn, calls };
   }
   beforeEach(() => {
-    ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('jarvis.genbot_bot_id', 'jb1')").run();
+    void settingsOf(ctx.db).set('jarvis.genbot_bot_id', 'jb1');
   });
 
   it('OpenAI: gửi lời mời đúng bot + luồng chính, trả lời đáp', async () => {
@@ -154,5 +155,41 @@ describe('startJarvisCall', () => {
     const f = liveFake('openai', { status: 200, body: { call: { callId: 'c2' } } });
     await expect(startJarvisCall(ctx, 'v=0', { fetch: f.fn, ui: UI })).rejects.toThrow();
     expect(f.calls.find((c) => c.m === 'POST /api/live/call/end')?.body).toEqual({ callId: 'c2' });
+  });
+});
+
+describe('đọc màn hình', () => {
+  const read = () => tool('ui_read_screen').run(ctx, {} as never) as Promise<Record<string, unknown>>;
+  it('không có tab nào thì trả bản đã lưu, đánh dấu cũ', async () => {
+    setScreen({ path: '/spa', title: 'Spa' });
+    const r = await read();
+    expect(r).toMatchObject({ path: '/spa', fresh: false });
+    expect(r.note).toBeTruthy();
+  });
+  it('xin tab đang hiện báo lại và trả entities mới', async () => {
+    setScreen({ path: '/old', title: 'Cũ' });
+    subscribeJarvis((e) => {
+      if (e.type !== 'screen_request') return;
+      setScreen({ path: '/hidden', title: 'Ẩn', visible: false, reqId: e.reqId });
+      setScreen({ path: '/spa/customers/c1', title: 'Lan', reqId: e.reqId, entities: [{ kind: 'spa.customer', id: 'c1', label: 'Lan (KH1)' }] });
+    });
+    const r = await read();
+    expect(r).toMatchObject({ path: '/spa/customers/c1', fresh: true, entities: [{ id: 'c1' }] });
+    expect(recentJarvisEvents().some((e) => e.type === 'screen_request')).toBe(false);
+  });
+  it('tab ẩn không đè màn hình tab đang hiện', () => {
+    setScreen({ path: '/a', title: 'A' });
+    setScreen({ path: '/b', title: 'B', visible: false });
+    expect(getScreen()?.path).toBe('/a');
+  });
+});
+
+describe('khối dặn bot CEO', () => {
+  it('thêm vào cuối, giữ phần chủ viết, áp lại không nhân đôi', () => {
+    const once = applyCeoScreenBlock('Bạn là CEO.');
+    expect(once.startsWith('Bạn là CEO.')).toBe(true);
+    expect(ceoSoulIsCurrent(once)).toBe(true);
+    expect(applyCeoScreenBlock(once)).toBe(once);
+    expect(ceoSoulIsCurrent('Bạn là CEO.')).toBe(false);
   });
 });

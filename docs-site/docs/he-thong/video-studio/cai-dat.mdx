@@ -1,0 +1,69 @@
+---
+title: Cài đặt Video Studio
+description: Chọn bot cho từng loại video, kiểm tra bộ dựng LumReels và Talking Head Editor, thư viện mẫu Google Flow, Viral Shorts; ghi chú cài đặt cho quản trị.
+sidebar_position: 6
+---
+
+Tab **Cài đặt** (menu **Xưởng Video › Cài đặt**) cho biết máy này đã sẵn sàng dựng loại video nào và bot nào nhận việc. Phần lớn
+chỉ cần làm một lần khi thiết lập máy.
+
+<Shot id="ht-vs-settings" />
+
+## Chọn bot cho từng loại video
+
+Khối **Bot làm video** có năm dòng: **Video chuyển động**, **Dựng từ clip của bạn**, **Talking Head Editor**, **Mẫu Google Flow**,
+**Viral Shorts**. Chọn một bot GenBot cho mỗi dòng; Viral Shorts có thể dùng chung bot với Google Flow. Lưu ngay khi chọn.
+
+- Dòng đỏ “Bot này chưa bật quyền Thay mặt tôi (Acts as me)”: bot sẽ không dùng được công cụ dựng video. Bật quyền đó cho bot
+  trong GenBot.
+- Chọn bot cho Talking Head Editor thì ứng dụng tự cài skill Talking Head Editor vào bot đó.
+- Dòng nào **Chưa chọn bot** thì việc thuộc loại đó nằm ở trạng thái **Chưa giao** trong [Tác vụ](./tac-vu.mdx).
+
+## Talking Head Editor \{#talking-head-editor}
+
+Nhãn cạnh tên cho biết tình trạng: **Sẵn sàng**, **Thiếu N** (còn thiếu N phần) hoặc **Chưa kiểm**. Dấu tích xanh là đạt, dấu
+x đỏ là thiếu, gạch ngang là tuỳ chọn.
+
+1. Bấm **Kiểm tra máy** (mất tới 1 phút). Ứng dụng chỉ kiểm, không cài gì, rồi liệt kê từng phần (bấm **Xem cả N mục** để xem hết).
+2. Còn thiếu thì bấm **Giao bot cài đặt**: bot Talking Head Editor cài phần còn thiếu (ffmpeg, Whisper, gói Python, thư viện âm
+   thanh) và hỏi bạn khoá Gemini miễn phí trong chat. Phần tuỳ chọn chỉ cài khi bạn bảo.
+3. Bot báo xong thì bấm **Kiểm tra máy** lại.
+
+Dòng **ffmpeg libass** báo thiếu là bình thường, không cần cài.
+
+## Thư viện Google Flow và Viral Shorts
+
+Hai khối **Mẫu Google Flow** và **Mẫu Viral Shorts** cho biết máy có bao nhiêu mẫu. Số 0 nghĩa là chưa chép bộ mẫu về máy, nên
+tab tương ứng trong thư viện trống. Hai bộ này là nội dung mua, chỉ dùng nội bộ, không nằm trong mã nguồn.
+
+## Công cụ dựng video (LumReels)
+
+Bộ dựng của nhóm **Video chuyển động** và **Edit đơn giản**, chạy trên máy này. Nhãn **Đang chạy** / **Đã dừng** cho biết trạng
+thái; danh sách bên dưới là từng phần cần có. Dòng **Dựng từ clip của bạn: chưa cài đặt** nghĩa là chưa cài phần edit clip tự quay.
+
+- **Khởi động lại**: bộ dựng đứng hoặc báo dừng.
+- **Đăng ký lại với GenBot**: dòng **Liên kết GenBot** báo chưa đăng ký, bot không thấy công cụ dựng.
+- **Giọng đọc cục bộ (VieNeu)**: giọng đọc tiếng Việt chạy trên máy. Server này phải bật bằng tay, ứng dụng không tự bật.
+
+## Cài đặt cho quản trị \{#cai-dat-cho-quan-tri}
+
+`npm install` chỉ cài phần ứng dụng. Các phần dưới đây cài một lần trên mỗi máy; thiếu thì màn vẫn mở được nhưng bot không dựng
+được loại video tương ứng. Sau mỗi bước, quay lại tab Cài đặt này để kiểm.
+
+| Phần | Cần cho | Cách cài |
+|---|---|---|
+| Talking Head Editor | Nhóm Talking head | macOS Apple silicon, Homebrew, `uv`, khoảng 4 GB. Cài Python riêng `~/.venvs/media`, tải thư viện nhạc/SFX bằng `library_restore.py --licensed-only`, thêm `GEMINI_API_KEY` vào `vendor/ghost-editor/.env`, rồi chạy `doctor.sh`. Hoặc bấm **Giao bot cài đặt** |
+| Edit clip tự quay (LumReels) | Edit đơn giản | `cd vendor/lumreels && node edit/setup.mjs` (Python 3.10–3.12, khoảng 6 GB) |
+| Video demo mẫu chuyển động | Xem demo khi rê chuột | `npm run studio:demos` (khoảng 120 MB). Không tải thì trình duyệt phát từ site LumReels (cần mạng) |
+| Mẫu Google Flow | Tab Google Flow | `npm run flow:templates` (khoảng 300 MB, chép từ máy nguồn qua ssh) |
+| Mẫu Viral Shorts | Tab Viral Shorts | `npm run viral:prompts [đường dẫn bộ mã]` (khoảng 36 MB) |
+| flow-mcp | Google Flow, Viral Shorts | `cd vendor/flow-mcp && npm install && npm run build`, cần Google Chrome; rồi đăng nhập ở [Flow Studio](./nhan-vat-flow.mdx#ket-noi-flow) |
+| Giọng VieNeu | Giọng đọc tiếng Việt chạy trên máy | Bật server VieNeu ở `http://127.0.0.1:8000` bằng tay |
+| GenBot | Mọi loại video | GenBot phải đang chạy trên máy để nhận việc |
+
+Lệnh chi tiết từng bước nằm ở mục “Cài thêm sau khi clone” trong `CLAUDE.md` của repo và `docs/VIDEO-STUDIO.md`.
+
+:::warning
+Mọi lệnh Python của Talking Head Editor chạy với `~/.venvs/media/bin` đứng đầu PATH; không `pip install` vào Python hệ thống.
+Đừng build lại ffmpeg để sửa dòng libass: làm vậy thay ffmpeg của cả máy.
+:::

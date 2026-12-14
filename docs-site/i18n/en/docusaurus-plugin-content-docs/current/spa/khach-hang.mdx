@@ -1,0 +1,149 @@
+---
+title: Customers
+description: Find customers, add new ones, use the quick view and read the 360° profile — debt, treatment cards, appointments, medical record.
+sidebar_position: 3
+---
+
+Every order, treatment card and appointment hangs off a customer record. The **Customers** screen (menu **Lenxy SMP ›
+Customers**) is where receptionists and consultants find customers, add new ones and see at a glance what each person needs:
+collect debt, invite back, or nothing at all.
+
+## Customer list
+
+<Shot id="spa-kh-list" />
+
+The first column is not the name but **To do**: open the screen and you know who to call today.
+
+| To do | When | What to do |
+|---|---|---|
+| **Collect debt** (orange, wallet icon) | The customer owes money on at least one order. The small line reads “Owes …” | Remind them to pay at the next visit, or call |
+| **Invite back** (gold, calendar icon) | No visit for 90 days or more. For customers who never bought, counted from the day the profile was created | Call or message to invite them back |
+| **Not due** (grey, check mark) | No debt and a recent visit | Nothing to do |
+
+Debt always wins: a customer who owes money and has not visited for a long time shows **Collect debt**. Each state has its own
+icon as well as text, so you can read it without relying on colour.
+
+The other columns: **Owes** (orange when there is debt, “—” otherwise), **Last seen** (date and days ago; “Never” if the customer
+has not visited), **Total spend**, **Active cards** (treatment cards still running). Under the name you see the customer code
+(like `KH-00035`), phone number and customer group.
+
+### Ready-made segments
+
+The tabs above the table are common filters, each with a count:
+
+- **All**
+- **Has debt**: customers who owe money.
+- **No visit > 90 days**: your call list for win-backs.
+- **Has a running card**: customers with an active treatment card — book their next session.
+- **New in 30 days**: profiles created in the last 30 days.
+
+### Find a customer
+
+1. Type into **Search name, phone or code…**: a name (part of it is fine), phone number or customer code. The table filters as
+   you type.
+2. Narrow down with **Customer group**, **Source**, **Owner** if needed. Filters add up with the selected segment tab.
+3. If nobody matches, the screen tells you which filters are blocking. Click **Clear filters** to get the full list back.
+4. Click the **customer name** to open the profile, or click elsewhere on the row for the **Quick view**.
+
+:::tip
+The search box at the top of every spa screen (<kbd>⌘</kbd> + <kbd>K</kbd>) also finds customers by name or phone, without
+opening the Customers screen first.
+:::
+
+The table shows 20 customers per page; use **Previous** / **Next** at the bottom.
+
+## Quick view
+
+<Shot id="spa-kh-preview" />
+
+Click a row (not the name) and the **Quick view** opens on the right while the list stays behind it. Handy when a customer calls
+or is standing at the desk and you need to know right away: do they owe money, how many sessions are left on their card, do they
+have an appointment.
+
+- **Call** opens your phone app with the customer's number. **Book** opens Appointments with the new-appointment form already
+  filled with this customer. **Sell** opens the POS with the customer selected.
+- **What happens next** suggests the next step from real data: collect the debt before the next session, an upcoming appointment,
+  a card with sessions left that needs booking, or an invitation back after a long absence.
+- Below are the running treatment cards and upcoming appointments, each with a **+ Sell a card** / **+ Book** button.
+- Click **Open full profile** to go to the customer profile.
+
+## Add a new customer
+
+<Shot id="spa-kh-form" />
+
+1. Click **New customer** at the top right of the Customers screen (or **Create › New customer** in the top bar of any spa
+   screen).
+2. Enter **Full name** and **Phone**. Only these two are required.
+3. To add more, open the groups: **Contact details** (email, gender, birthday, job, Facebook), **Classification** (customer group,
+   source, owner, referral code), **Address**, **Note**. You can leave them empty and fill them in later.
+4. Click **Save customer**. The new profile opens right after saving.
+
+### Phone number checks
+
+- The number must be a valid Vietnamese number: 10 digits starting with 0. Typing `+84…`, spaces or dots is fine — the system
+  normalises it. A wrong format shows “Not a valid Vietnamese phone number (10 digits starting with 0).” right under the field.
+- **Each number belongs to one customer only.** Once you have typed a valid number the system checks it; if it is already taken,
+  the field says “Already used by [name] ([code]).” with an **Open that profile** button. A second customer with the same number
+  cannot be saved.
+
+:::warning
+A duplicate-number warning almost always means the customer already has a profile. Click **Open that profile** and use it — do
+not create a new profile with a different number just to get it saved: purchase history, cards and debt would end up split
+across two records.
+:::
+
+## Customer profile
+
+<Shot id="spa-kh-detail" />
+
+The profile has three columns:
+
+- **Left — who the customer is**: name, code, phone, group and tags; **Call** / **Book** / **Sell** buttons; the **About** block
+  (birthday, gender, email, job, address, source, referrer, owner, customer since). When a birthday is within 14 days a gold
+  reminder appears next to it.
+- **Middle — key numbers and history**: **Total spend** (with number of orders, average order value, first visit),
+  **Outstanding** (orange when there is debt), **Visits** (with the latest date), **Prepaid balance**. Three tabs sit below.
+- **Right — what's next**: the **What happens next** block, running **Treatment cards** (progress bar of sessions used, expiry
+  date; click to open the card) and **Upcoming appointments**.
+
+### The three tabs
+
+- **Journey**: everything that happened with the customer over time — orders, payments, treatment sessions, appointments,
+  photos, notes — with the staff member and amount. Click **Load more** for older items.
+- **Medical record**: existing conditions, pregnancy / drug allergies, current need, symptoms, consultation guidance and target.
+- **Notes**: anything the team should know about the customer. Click **Save note** after editing.
+
+### Check a customer's history, cards and debt
+
+1. Find the customer in the list and click the name.
+2. Look at **Outstanding** in the middle column. If it is not zero, **What happens next** shows the amount to collect before the
+   next session.
+3. Look at **Treatment cards** on the right: sessions left and expiry date. Click a card for session-by-session details.
+4. Open the **Journey** tab to see every order, every payment and every session done.
+
+### Medical record and allergy warning
+
+<Shot id="spa-kh-medical" />
+
+Staff allowed to edit the medical record (by default technicians, managers and admins) record what the consultation found and click **Save medical record**. The **Pregnancy / drug
+allergies** field is special: once filled, the profile always shows a red **Allergy: …** banner in the left column, so anyone
+opening the profile sees it before doing a treatment.
+
+### Edit the profile
+
+Click **Edit profile** at the top right. The form is the same as for a new customer, pre-filled; a changed phone number is checked
+for duplicates just like when creating.
+
+## Required permissions
+
+| Task | Permission | Default groups |
+|---|---|---|
+| See the list, quick view, open a profile | `customer.list`, `customer.view` | All groups |
+| Add customers, edit profiles and notes | `customer.create`, `customer.edit` | Admin, Manager, Consultant |
+| See the medical record (and allergy banner) | `customer.medical.view` | Admin, Manager, Consultant, Technician |
+| Edit the medical record | `customer.medical.edit` | Admin, Manager, Technician |
+
+- Without permission to see the medical record, the tab reads “You do not have permission to read the medical record.” and the
+  allergy banner is not shown.
+- Some groups may have the customer's **phone number** or **spend** hidden; those fields stay empty even though the profile
+  opens. Ask a manager to check your permission group if you need them.

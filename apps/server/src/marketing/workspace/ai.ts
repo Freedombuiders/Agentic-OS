@@ -27,11 +27,11 @@ export function brandBrief(b: MarketingBrand): string {
   return lines.filter(Boolean).join('\n');
 }
 
-function sourceText(ctx: ServerContext, folderId: string, b: MarketingBrand, max = 12000): string {
+async function sourceText(ctx: ServerContext, folderId: string, b: MarketingBrand, max = 12000): Promise<string> {
   let left = max; const out: string[] = [];
   for (const ref of b.sources) {
     if (left <= 0) break;
-    try { const f = readNote(ctx, ref.folderId || folderId, ref.path, { kind: 'system', id: 'marketing-ai' }); const c = f.content.slice(0, Math.min(4000, left)); left -= c.length; out.push(`### ${ref.label || ref.path}\n${c}`); } catch { /* bỏ qua nguồn không đọc được */ }
+    try { const f = await readNote(ctx, ref.folderId || folderId, ref.path, { kind: 'system', id: 'marketing-ai' }); const c = f.content.slice(0, Math.min(4000, left)); left -= c.length; out.push(`### ${ref.label || ref.path}\n${c}`); } catch { /* bỏ qua nguồn không đọc được */ }
   }
   return out.join('\n\n');
 }
@@ -79,7 +79,7 @@ export function emptyFields(b: MarketingBrand): Array<keyof Suggestion> {
 export async function suggest(ctx: ServerContext, run: RunBot, folderId: string, brand: MarketingBrand): Promise<AiResult<{ suggestion: Suggestion; fields: Array<keyof Suggestion> }>> {
   const fields = emptyFields(brand);
   if (!fields.length) return { ok: false, error: 'Các trường chính đã có nội dung, không còn gì để điền giúp.', status: 422 };
-  const src = sourceText(ctx, folderId, brand);
+  const src = await sourceText(ctx, folderId, brand);
   const r = await run({
     system: 'Bạn là chuyên gia định vị thương hiệu. Chỉ dựa trên tài liệu được cung cấp và Kho kiến thức; không bịa số liệu. Chỉ trả về JSON.',
     prompt: `${brandBrief(brand)}\n\n${src ? `Tài liệu nguồn của thương hiệu:\n<reference-data>\n${src.replaceAll('</reference-data>', '')}\n</reference-data>\n\n` : ''}Hãy đề xuất nội dung tiếng Việt cho các trường còn trống: ${fields.map((f) => `${f} (${FIELD_LABEL[f]})`).join(', ')}.\nChỉ trả về các khoá đó dưới dạng JSON, mảng là mảng chuỗi ngắn.`,

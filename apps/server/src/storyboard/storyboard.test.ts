@@ -14,16 +14,16 @@ import {
 const doc = (): StoryboardDoc => storyboardDocSchema.parse(JSON.parse(JSON.stringify(C1_DOC)));
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 let tmp: string;
-const wait = async (f: () => boolean, ms = 2000) => {
+const wait = async (f: () => boolean | Promise<boolean>, ms = 2000) => {
   const end = Date.now() + ms;
-  while (!f() && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
+  while (!(await f()) && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
 };
 
 function setup() {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aios-sb-'));
   return { db: openDb(':memory:'), dataDir: tmp, log: () => {} };
 }
-type Ctx = ReturnType<typeof setup>;
+type Ctx = Awaited<ReturnType<typeof setup>>;
 const mkJob = async (ctx: Ctx) => (await createJob(ctx, { title: 'Sơn đón Tết' })).id;
 
 /** Máy vẽ giả: ghi PNG và đếm số lần gọi. */
@@ -120,32 +120,32 @@ describe('kịch bản + cổng duyệt', () => {
     fakes();
     const ctx = setup();
     const id = await mkJob(ctx);
-    expect(getJob(ctx, id).error).toContain('Chưa có bot');
-    const { job, warnings } = saveDoc(ctx, id, doc());
+    expect((await getJob(ctx, id)).error).toContain('Chưa có bot');
+    const { job, warnings } = await saveDoc(ctx, id, doc());
     expect(warnings).toEqual([]);
     expect(job.clips.map((c) => c.clipId)).toEqual(['C1']);
     expect(job.estimatedCredits).toBe(60);
 
-    approveScript(ctx, id);
-    await wait(() => getJob(ctx, id).clips[0]!.sheetStatus === 'done');
-    expect(getJob(ctx, id).clips[0]!.sheetStatus).toBe('done');
-    approveClip(ctx, id, 'C1');
-    expect(getJob(ctx, id).step).toBe('generate');
+    await approveScript(ctx, id);
+    await wait(async () => (await getJob(ctx, id)).clips[0]!.sheetStatus === 'done');
+    expect((await getJob(ctx, id)).clips[0]!.sheetStatus).toBe('done');
+    await approveClip(ctx, id, 'C1');
+    expect((await getJob(ctx, id)).step).toBe('generate');
 
     // sau khi duyệt storyboard thì không sửa kịch bản
-    expect(() => saveDoc(ctx, id, doc())).toThrow('đã được duyệt');
+    await expect((async () => await saveDoc(ctx, id, doc()))()).rejects.toThrow('đã được duyệt');
     // vẽ lại → bỏ duyệt, mở lại việc sửa
-    redraw(ctx, id, 'C1', 'sáng hơn');
-    expect(getJob(ctx, id).storyboardApprovedAt).toBeNull();
-    await wait(() => getJob(ctx, id).clips[0]!.sheetStatus === 'done');
+    await redraw(ctx, id, 'C1', 'sáng hơn');
+    expect((await getJob(ctx, id)).storyboardApprovedAt).toBeNull();
+    await wait(async () => (await getJob(ctx, id)).clips[0]!.sheetStatus === 'done');
     const d2 = doc();
     d2.clips[0]!.shots[0]!.say = 'Khoan đã chú Tư!';
-    saveDoc(ctx, id, d2);
-    const c = getJob(ctx, id).clips[0]!;
+    await saveDoc(ctx, id, d2);
+    const c = (await getJob(ctx, id)).clips[0]!;
     expect(c).toMatchObject({ sheetStatus: 'none', approvedAt: null });
     const d3 = doc();
     d3.clips = [{ ...d3.clips[0]!, id: 'C2' }];
-    expect(saveDoc(ctx, id, d3).job.clips.map((x) => x.clipId)).toEqual(['C2']);
+    expect((await saveDoc(ctx, id, d3)).job.clips.map((x) => x.clipId)).toEqual(['C2']);
   });
 
   it('không duyệt kịch bản khi clip quá trần âm tiết', async () => {
@@ -154,20 +154,20 @@ describe('kịch bản + cổng duyệt', () => {
     const id = await mkJob(ctx);
     const d = doc();
     d.clips[0]!.duration = 7;
-    saveDoc(ctx, id, d);
-    expect(() => approveScript(ctx, id)).toThrow(/Clip C1: \d+ âm tiết, quá trần 26/);
+    await saveDoc(ctx, id, d);
+    await expect((async () => await approveScript(ctx, id))()).rejects.toThrow(/Clip C1: \d+ âm tiết, quá trần 26/);
   });
 
   it('tạo clip bị từ chối cho tới khi duyệt storyboard + tờ; không gọi Flow', async () => {
     const calls = fakes();
     const ctx = setup();
     const id = await mkJob(ctx);
-    saveDoc(ctx, id, doc());
+    await saveDoc(ctx, id, doc());
     await expect(generateClip(ctx, id, 'C1')).rejects.toThrow('chưa duyệt storyboard');
-    approveScript(ctx, id);
-    await wait(() => getJob(ctx, id).clips[0]!.sheetStatus === 'done');
+    await approveScript(ctx, id);
+    await wait(async () => (await getJob(ctx, id)).clips[0]!.sheetStatus === 'done');
     await expect(generateClip(ctx, id, 'C1')).rejects.toThrow('chưa duyệt storyboard');
-    approveClip(ctx, id, 'C1');
+    await approveClip(ctx, id, 'C1');
     const j = await generateClip(ctx, id, 'C1');
     expect(j.clips[0]).toMatchObject({ genStatus: 'queued', flowJobId: 'fj1' });
     const gen = calls.flow.filter((c) => c.m === 'generate');
@@ -182,10 +182,10 @@ describe('kịch bản + cổng duyệt', () => {
     const calls = fakes();
     const ctx = setup();
     const id = await mkJob(ctx);
-    saveDoc(ctx, id, doc());
-    approveScript(ctx, id);
-    await wait(() => getJob(ctx, id).clips[0]!.sheetStatus === 'done');
-    approveClip(ctx, id, 'C1');
+    await saveDoc(ctx, id, doc());
+    await approveScript(ctx, id);
+    await wait(async () => (await getJob(ctx, id)).clips[0]!.sheetStatus === 'done');
+    await approveClip(ctx, id, 'C1');
     await generateClip(ctx, id, 'C1');
     setStoryboardDeps({
       flow: (async (m: string, a: unknown) => {
@@ -196,8 +196,8 @@ describe('kịch bản + cổng duyệt', () => {
       }) as never,
     });
     await pollOnce(ctx);
-    expect(getJob(ctx, id).clips[0]).toMatchObject({ genStatus: 'failed' });
-    expect(getJob(ctx, id).clips[0]!.genError).toContain('Không tự tạo lại');
+    expect((await getJob(ctx, id)).clips[0]).toMatchObject({ genStatus: 'failed' });
+    expect((await getJob(ctx, id)).clips[0]!.genError).toContain('Không tự tạo lại');
     expect(calls.flow.filter((c) => c.m === 'generate')).toHaveLength(1);
     await expect(generateClip(ctx, id, 'C1')).rejects.toThrow('Flow có thể đã tạo clip này');
     expect((await generateClip(ctx, id, 'C1', { again: true })).clips[0]!.flowJobId).toBe('fj2');
@@ -207,55 +207,55 @@ describe('kịch bản + cổng duyệt', () => {
     fakes();
     const ctx = setup();
     const id = await mkJob(ctx);
-    saveDoc(ctx, id, doc());
-    approveScript(ctx, id);
-    await wait(() => getJob(ctx, id).clips[0]!.sheetStatus === 'done');
-    approveClip(ctx, id, 'C1');
+    await saveDoc(ctx, id, doc());
+    await approveScript(ctx, id);
+    await wait(async () => (await getJob(ctx, id)).clips[0]!.sheetStatus === 'done');
+    await approveClip(ctx, id, 'C1');
     await generateClip(ctx, id, 'C1');
     const video = path.join(tmp, 'flowout', `storyboard-${id}`, 'scene-01.mp4');
     fs.mkdirSync(path.dirname(video), { recursive: true });
     fs.writeFileSync(video, 'mp4');
     setStoryboardDeps({ flow: (async () => ({ jobs: [{ id: 'fj1', status: 'done', files: [video] }] })) as never, pythonExists: () => false, flowOut: () => path.join(tmp, 'flowout') });
     await pollOnce(ctx);
-    await wait(() => !!getJob(ctx, id).clips[0]!.genError);
-    const c = getJob(ctx, id).clips[0]!;
+    await wait(async () => !!(await getJob(ctx, id)).clips[0]!.genError);
+    const c = (await getJob(ctx, id)).clips[0]!;
     expect(c).toMatchObject({ genStatus: 'done', credits: 60, videoPath: video });
     expect(c.genError).toContain('Chưa kiểm được');
-    expect(() => renderJob(ctx, id)).toThrow('thiếu Python');
+    await expect((async () => await renderJob(ctx, id))()).rejects.toThrow('thiếu Python');
   });
 });
 
 describe('việc mẫu + file', () => {
-  function template(ctx: Ctx) {
+  async function template(ctx: Ctx) {
     const dir = path.join(tmp, 'elsewhere');
     fs.mkdirSync(dir, { recursive: true });
     const vid = path.join(dir, 'v.mp4');
     fs.writeFileSync(vid, '0123456789');
     fs.writeFileSync(path.join(dir, 'secret.txt'), 'x');
-    ctx.db.prepare("INSERT INTO storyboard_jobs (id, title, brief_json, step, doc_json, is_template, created_at, updated_at) VALUES ('sb_000000000001','Mẫu','{\"title\":\"Mẫu\"}','done',?,1,'t','t')").run(JSON.stringify(doc()));
-    ctx.db.prepare("INSERT INTO storyboard_clips (job_id, clip_id, gen_status, video_file, updated_at) VALUES ('sb_000000000001','C1','done',?,'t')").run(vid);
+    await ctx.db.prepare("INSERT INTO storyboard_jobs (id, title, brief_json, step, doc_json, is_template, created_at, updated_at) VALUES ('sb_000000000001','Mẫu','{\"title\":\"Mẫu\"}','done',?,1,'t','t')").run(JSON.stringify(doc()));
+    await ctx.db.prepare("INSERT INTO storyboard_clips (job_id, clip_id, gen_status, video_file, updated_at) VALUES ('sb_000000000001','C1','done',?,'t')").run(vid);
     return { vid, secret: path.join(dir, 'secret.txt') };
   }
 
   it('việc mẫu chỉ đọc', async () => {
     fakes();
     const ctx = setup();
-    template(ctx);
-    expect(() => saveDoc(ctx, 'sb_000000000001', doc())).toThrow(StoryboardError);
-    expect(() => approveScript(ctx, 'sb_000000000001')).toThrow('chỉ để xem');
+    await template(ctx);
+    await expect((async () => await saveDoc(ctx, 'sb_000000000001', doc()))()).rejects.toThrow(StoryboardError);
+    await expect((async () => await approveScript(ctx, 'sb_000000000001'))()).rejects.toThrow('chỉ để xem');
     await expect(generateClip(ctx, 'sb_000000000001', 'C1')).rejects.toThrow('chỉ để xem');
-    expect(() => deleteJob(ctx, 'sb_000000000001')).toThrow('chỉ để xem');
+    await expect((async () => await deleteJob(ctx, 'sb_000000000001'))()).rejects.toThrow('chỉ để xem');
   });
 
   it('route file: chặn đường dẫn ngoài, cho file việc mẫu tham chiếu, hỗ trợ Range', async () => {
     fakes();
     const ctx = setup();
-    const t = template(ctx);
+    const t = await template(ctx);
     const id = await mkJob(ctx);
     const own = path.join(tmp, 'storyboard', id, 'sheets', 'C1.png');
     fs.mkdirSync(path.dirname(own), { recursive: true });
     fs.writeFileSync(own, PNG);
-    const app = storyboardRoutes(ctx, { poll: false });
+    const app = await storyboardRoutes(ctx, { poll: false });
     const get = (jid: string, p: string, h: Record<string, string> = {}) => app.request(`/jobs/${jid}/file?path=${encodeURIComponent(p)}`, { headers: h });
 
     expect((await get(id, own)).status).toBe(200);

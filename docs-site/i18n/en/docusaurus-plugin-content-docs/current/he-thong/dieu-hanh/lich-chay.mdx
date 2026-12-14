@@ -1,0 +1,86 @@
+---
+title: Routines
+description: Every scheduled bot job in one place — what runs when and how it went; turn on/off, run now, edit, create a routine.
+sidebar_position: 7
+---
+
+Many bot jobs run on a clock: the morning report, debt reminders, lead follow-ups, end-of-day data checks… The **Routines**
+screen (menu **Work › Routines**) gathers every scheduled job of your GenBot agents into one table: what runs when, how the last
+run went, and you can change it right here without opening GenBot.
+
+## Reading the Routines screen
+
+<Shot id="ht-dh-routines" />
+
+The four cards at the top:
+
+- **Active routines**: routines turned on, out of all routines.
+- **Runs · 30 days**: runs and failures over 30 days.
+- **Success rate**: share of runs that finished without error.
+- **Next run**: how long until the next run, and which routine.
+
+The **Routines** table has the columns **On** (switch), **Routine** (name and the start of its instructions), **Agent**,
+**Schedule** (for example *Every day at 07:30*, *Mon, Tue, Wed at 10:00*, *Every 30 min*), **Next run**, **Last run**, and three
+buttons: **Run now**, **Edit**, **Delete**.
+
+Statuses in the **Last run** column:
+
+| Status | Meaning |
+|---|---|
+| **Done** | Finished with a result |
+| **Queued** / **Running** / **Waiting** | The run is in line or in progress |
+| **Needs you** | The bot stopped to ask you; open the conversation to answer |
+| **Failed** | The run broke; click it to read the error |
+| **Missed** | The time came but it could not run (usually the computer was asleep or GenBot was off) |
+| **Skipped** / **Stopped** | The run was skipped or you stopped it |
+| **Never ran** | A new routine that has not reached its time yet |
+
+## Common tasks
+
+### See the result of a run
+
+1. Click the status in the **Last run** column (or open the **Run history** tab and click a row).
+2. A panel on the right shows the **Result** the bot returned (or the **Error**), and the **Instructions** it was given.
+3. Click **Open the full conversation** to see it in GenBot.
+
+The **Run history** tab lists each run: status, start time, how long it took, result. A run in progress has a **Stop** button.
+
+### Pause or test a routine
+
+- Flip the **On** switch to turn it off; the routine stays, it just stops running. Flip it again to turn it back on.
+- Click **Run now** (the ▶ button) to run once outside the schedule — handy after editing the instructions.
+
+### Create a routine
+
+<Shot id="ht-dh-routine-new" />
+
+1. Click **New routine** at the top right.
+2. Fill in **Name** and pick the **Agent**.
+3. In **What should the agent do?**, write the request as you would message a staff member, for example “Summarize yesterday’s
+   Zalo chats and CRM deals, send me 5 bullet points.”
+4. Choose **When**:
+   - **On days**: click the days (Mon…Sun) and set the time.
+   - **Every N minutes**: minutes between runs, optionally limited to **Only from … to …** during the day.
+   - **Once**: pick a date and time.
+   - **Cron**: a cron expression and time zone (for technical users).
+5. Set **Max minutes per run** if needed, keep **Turn on now** if it should start today, then click **Create**.
+
+To edit a routine, click its name or the **Edit** button; the form is the same, click **Save**.
+
+:::tip
+You can also message an agent in [Agents](./doi-ngu-bot.mdx): “every morning at 7, remind me…”. Routines the bot creates show up
+here too.
+:::
+
+:::warning
+**Delete** cannot be undone. To stop a routine for a while, flip the **On** switch instead.
+:::
+
+## Spa team routines
+
+Routines named **Lenxy Spa · …** (Lead follow-up, Morning report, Data check…) are created when you build the bot team in
+[AI team](../../spa/doi-bot-ai.mdx). You can turn them on/off and test them here; to change the time, edit them like any other
+routine.
+
+If you see “Could not reach GenBot” instead of the table, open the GenBot app on the computer and reload the page. The
+**Open in GenBot** button opens GenBot's own routine manager.

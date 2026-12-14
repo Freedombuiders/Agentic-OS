@@ -36,118 +36,118 @@ export function crmRoutes(ctx: ServerContext): Hono {
   const query = (c: Context): Record<string, unknown> => c.req.query();
 
   // cài đặt + thống kê
-  app.get('/settings', (c) => c.json(repo.getSettings(db)));
-  app.put('/settings', async (c) => c.json(repo.saveSettings(db, await body(c))));
-  app.get('/stats', (c) => c.json(repo.stats(db, c.req.query('from'), c.req.query('to'))));
+  app.get('/settings', async (c) => c.json(await repo.getSettings(db)));
+  app.put('/settings', async (c) => c.json(await repo.saveSettings(db, await body(c))));
+  app.get('/stats', async (c) => c.json(await repo.stats(db, c.req.query('from'), c.req.query('to'))));
 
   // khách
-  app.get('/contacts', (c) => c.json(repo.listContacts(db, query(c))));
-  app.get('/contacts/duplicates', (c) => {
+  app.get('/contacts', async (c) => c.json(await repo.listContacts(db, query(c))));
+  app.get('/contacts/duplicates', async (c) => {
     const x = c.req.query();
-    return c.json(repo.findDuplicates(db, { phone: x.phone, email: x.email, excludeId: x.excludeId ? Number(x.excludeId) : undefined }));
+    return c.json(await repo.findDuplicates(db, { phone: x.phone, email: x.email, excludeId: x.excludeId ? Number(x.excludeId) : undefined }));
   });
   app.post('/contacts/merge', async (c) => {
     const b = await body(c);
-    return c.json(repo.mergeContacts(db, Number(b.keepId), Number(b.mergeId)));
+    return c.json(await repo.mergeContacts(db, Number(b.keepId), Number(b.mergeId)));
   });
-  app.post('/contacts', async (c) => c.json(repo.createContact(db, await body(c)), 201));
-  app.get('/contacts/:id', (c) => c.json(repo.contactDetail(db, id(c))));
-  app.patch('/contacts/:id', async (c) => c.json(repo.updateContact(db, id(c), await body(c))));
-  app.delete('/contacts/:id', (c) => {
-    repo.setDeleted(db, 'crm_contacts', id(c), true);
+  app.post('/contacts', async (c) => c.json(await repo.createContact(db, await body(c)), 201));
+  app.get('/contacts/:id', async (c) => c.json(await repo.contactDetail(db, id(c))));
+  app.patch('/contacts/:id', async (c) => c.json(await repo.updateContact(db, id(c), await body(c))));
+  app.delete('/contacts/:id', async (c) => {
+    await repo.setDeleted(db, 'crm_contacts', id(c), true);
     return c.json({ ok: true });
   });
-  app.post('/contacts/:id/restore', (c) => {
-    repo.setDeleted(db, 'crm_contacts', id(c), false);
-    return c.json(repo.getContact(db, id(c)));
+  app.post('/contacts/:id/restore', async (c) => {
+    await repo.setDeleted(db, 'crm_contacts', id(c), false);
+    return c.json(await repo.getContact(db, id(c)));
   });
   app.post('/contacts/:id/links', async (c) => {
-    repo.addLink(db, id(c), await body(c));
+    await repo.addLink(db, id(c), await body(c));
     return c.json({ ok: true });
   });
   app.delete('/contacts/:id/links', async (c) => {
-    repo.removeLink(db, id(c), await body(c));
+    await repo.removeLink(db, id(c), await body(c));
     return c.json({ ok: true });
   });
 
   // công ty
-  app.get('/companies', (c) => c.json(repo.listCompanies(db, query(c))));
-  app.post('/companies', async (c) => c.json(repo.createCompany(db, await body(c)), 201));
-  app.get('/companies/:id', (c) => c.json(repo.companyDetail(db, id(c))));
-  app.patch('/companies/:id', async (c) => c.json(repo.updateCompany(db, id(c), await body(c))));
-  app.delete('/companies/:id', (c) => {
-    repo.setDeleted(db, 'crm_companies', id(c), true);
+  app.get('/companies', async (c) => c.json(await repo.listCompanies(db, query(c))));
+  app.post('/companies', async (c) => c.json(await repo.createCompany(db, await body(c)), 201));
+  app.get('/companies/:id', async (c) => c.json(await repo.companyDetail(db, id(c))));
+  app.patch('/companies/:id', async (c) => c.json(await repo.updateCompany(db, id(c), await body(c))));
+  app.delete('/companies/:id', async (c) => {
+    await repo.setDeleted(db, 'crm_companies', id(c), true);
     return c.json({ ok: true });
   });
-  app.post('/companies/:id/restore', (c) => {
-    repo.setDeleted(db, 'crm_companies', id(c), false);
-    return c.json(repo.getCompanyRow(db, id(c)));
+  app.post('/companies/:id/restore', async (c) => {
+    await repo.setDeleted(db, 'crm_companies', id(c), false);
+    return c.json(await repo.getCompanyRow(db, id(c)));
   });
 
   // cơ hội
-  app.get('/deals', (c) => c.json(repo.listDeals(db, query(c))));
-  app.post('/deals', async (c) => c.json(repo.createDeal(db, await body(c)), 201));
-  app.get('/deals/:id', (c) => c.json(repo.getDeal(db, id(c))));
-  app.patch('/deals/:id', async (c) => c.json(repo.updateDeal(db, id(c), await body(c))));
-  app.delete('/deals/:id', (c) => {
-    repo.setDeleted(db, 'crm_deals', id(c), true);
+  app.get('/deals', async (c) => c.json(await repo.listDeals(db, query(c))));
+  app.post('/deals', async (c) => c.json(await repo.createDeal(db, await body(c)), 201));
+  app.get('/deals/:id', async (c) => c.json(await repo.getDeal(db, id(c))));
+  app.patch('/deals/:id', async (c) => c.json(await repo.updateDeal(db, id(c), await body(c))));
+  app.delete('/deals/:id', async (c) => {
+    await repo.setDeleted(db, 'crm_deals', id(c), true);
     return c.json({ ok: true });
   });
-  app.post('/deals/:id/restore', (c) => {
-    repo.setDeleted(db, 'crm_deals', id(c), false);
-    return c.json(repo.getDeal(db, id(c)));
+  app.post('/deals/:id/restore', async (c) => {
+    await repo.setDeleted(db, 'crm_deals', id(c), false);
+    return c.json(await repo.getDeal(db, id(c)));
   });
 
   // hợp đồng + đợt thanh toán
-  app.get('/contracts', (c) => c.json(repo.listContracts(db, query(c))));
-  app.post('/contracts', async (c) => c.json(repo.createContract(db, await body(c)), 201));
-  app.get('/contracts/:id', (c) => c.json(repo.getContract(db, id(c))));
-  app.patch('/contracts/:id', async (c) => c.json(repo.updateContract(db, id(c), await body(c))));
-  app.delete('/contracts/:id', (c) => {
-    repo.setDeleted(db, 'crm_contracts', id(c), true);
+  app.get('/contracts', async (c) => c.json(await repo.listContracts(db, query(c))));
+  app.post('/contracts', async (c) => c.json(await repo.createContract(db, await body(c)), 201));
+  app.get('/contracts/:id', async (c) => c.json(await repo.getContract(db, id(c))));
+  app.patch('/contracts/:id', async (c) => c.json(await repo.updateContract(db, id(c), await body(c))));
+  app.delete('/contracts/:id', async (c) => {
+    await repo.setDeleted(db, 'crm_contracts', id(c), true);
     return c.json({ ok: true });
   });
-  app.post('/contracts/:id/restore', (c) => {
-    repo.setDeleted(db, 'crm_contracts', id(c), false);
-    return c.json(repo.getContract(db, id(c)));
+  app.post('/contracts/:id/restore', async (c) => {
+    await repo.setDeleted(db, 'crm_contracts', id(c), false);
+    return c.json(await repo.getContract(db, id(c)));
   });
-  app.post('/payments/:id/pay', async (c) => c.json(repo.payPayment(db, id(c), await optBody(c), false)));
-  app.post('/payments/:id/unpay', (c) => c.json(repo.payPayment(db, id(c), {}, true)));
+  app.post('/payments/:id/pay', async (c) => c.json(await repo.payPayment(db, id(c), await optBody(c), false)));
+  app.post('/payments/:id/unpay', async (c) => c.json(await repo.payPayment(db, id(c), {}, true)));
 
   // hoạt động
-  app.get('/activities', (c) => c.json(repo.listActivities(db, query(c))));
-  app.post('/activities', async (c) => c.json(repo.createActivity(db, await body(c)), 201));
-  app.patch('/activities/:id', async (c) => c.json(repo.updateActivity(db, id(c), await body(c))));
-  app.delete('/activities/:id', (c) => {
-    repo.deleteActivity(db, id(c));
+  app.get('/activities', async (c) => c.json(await repo.listActivities(db, query(c))));
+  app.post('/activities', async (c) => c.json(await repo.createActivity(db, await body(c)), 201));
+  app.patch('/activities/:id', async (c) => c.json(await repo.updateActivity(db, id(c), await body(c))));
+  app.delete('/activities/:id', async (c) => {
+    await repo.deleteActivity(db, id(c));
     return c.json({ ok: true });
   });
 
   // việc cần làm
-  app.get('/tasks', (c) => c.json(repo.listTasks(db, query(c))));
-  app.post('/tasks', async (c) => c.json(repo.createTask(db, await body(c)), 201));
-  app.patch('/tasks/:id', async (c) => c.json(repo.updateTask(db, id(c), await body(c))));
-  app.delete('/tasks/:id', (c) => {
-    repo.deleteTask(db, id(c));
+  app.get('/tasks', async (c) => c.json(await repo.listTasks(db, query(c))));
+  app.post('/tasks', async (c) => c.json(await repo.createTask(db, await body(c)), 201));
+  app.patch('/tasks/:id', async (c) => c.json(await repo.updateTask(db, id(c), await body(c))));
+  app.delete('/tasks/:id', async (c) => {
+    await repo.deleteTask(db, id(c));
     return c.json({ ok: true });
   });
 
   // xuất / nhập
-  app.get('/export/:file', (c) => {
+  app.get('/export/:file', async (c) => {
     const m = /^(\w+)\.csv$/.exec(c.req.param('file'));
     const kind = m?.[1] ?? '';
     if (!(EXPORT_KINDS as readonly string[]).includes(kind)) throw new CrmError('Loại xuất không hợp lệ.', 404);
-    return new Response(exportCsv(db, kind), {
+    return new Response(await exportCsv(db, kind), {
       headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="crm-${kind}.csv"` },
     });
   });
   app.post('/import/10x', async (c) => {
     const b = await body(c);
-    return c.json(import10x(db, typeof b.dir === 'string' ? b.dir : ''));
+    return c.json(await import10x(db, typeof b.dir === 'string' ? b.dir : ''));
   });
   app.post('/import/:kind', async (c) => {
     const b = await body(c);
-    return c.json(importRows(db, c.req.param('kind'), b.rows as Record<string, unknown>[], b.mode === 'update' ? 'update' : 'skip'));
+    return c.json(await importRows(db, c.req.param('kind'), b.rows as Record<string, unknown>[], b.mode === 'update' ? 'update' : 'skip'));
   });
 
   return app;

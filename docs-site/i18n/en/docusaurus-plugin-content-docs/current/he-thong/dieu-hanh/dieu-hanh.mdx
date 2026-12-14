@@ -1,0 +1,81 @@
+---
+title: Mission Control
+description: A one-page dashboard — revenue, cash, receivables, Zalo, sales, marketing, finance and how well your AI team performs.
+sidebar_position: 2
+---
+
+**Mission Control** (menu **Workspace › Mission Control**) puts every number from your business and your AI team on one page.
+Open it every morning to see where to look today; click any number to jump to the screen behind it.
+
+## Top of the page: six headline numbers and agent performance
+
+<Shot id="ht-dh-mc" />
+
+### Pick the period
+
+The **Today** / **7 days** / **30 days** buttons at the top right change the window for period-based numbers: bot runs, sales
+results, views, agent performance. Monthly numbers (revenue this month) and balances (cash, receivables) do not change with
+these buttons. The numbers refresh every 30 seconds.
+
+### Six headline numbers
+
+| Card | Tells you | Click to open |
+|---|---|---|
+| **Revenue this month** | Revenue from the ledger, compared with the same days last month | Accounting |
+| **Cash on hand** | Cash balance and how many months it covers. Shows **Set opening balance** if not entered yet | Accounting |
+| **Receivables** | Total customers still owe you, and how much is overdue | Accounting |
+| **Open deals value** | Total value of sales opportunities not yet closed | CRM |
+| **Zalo chats to reply** | Zalo conversations waiting, and how many need a human | Zalo Care |
+| **Bot runs** | Bot runs in the period and how many failed | [Runs](./luot-chay.mdx) |
+
+**Receivables** and **Zalo chats to reply** turn **orange** when something is overdue or a chat waits for a person: do those
+first. A card showing “—” means there is no data yet, not zero.
+
+:::info
+Revenue here comes from the shared AIOS ledger (Accounting menu). Spa revenue on its own is in
+[Revenue reports](../../spa/bao-cao.mdx).
+:::
+
+### Agent performance
+
+The **Agent performance** block answers “what did the bots do for me this period”:
+
+- **Revenue closed by agents**: value of contracts the bots helped close, plus the open pipeline.
+- **Hours saved**: an estimate of 4 minutes per successful run + 1 minute per 300 characters the bots wrote, converted to money at
+  the hourly rate shown under the table.
+- **Success rate**, **Tasks completed**, **Active agents** (out of all agents).
+
+The **Agent leaderboard** lists each bot: runs, success rate, tasks done, revenue closed, savings and when it was last active.
+A green dot on the avatar means the bot ran in the period; a stopped bot shows **paused**. The **Success** bar is green at
+95% or more and amber below 90%. Below the table is the **Success rate per day** chart.
+
+## The blocks further down
+
+Scroll down to see each area; every card has an **Open ↗** link to its screen:
+
+- **Sales & CRM**: pipeline by stage, deals won, win rate, new contacts, contracts signed, collected, CRM tasks due.
+- **Customer care**: Zalo chats by status (needs reply, waiting on customer, done) and how the AI handles chats
+  (drafts replies, replies automatically, observes only).
+- **Marketing & content**: social channels, views per day, content by stage, Dream 100.
+- **Finance**: revenue and cost over 12 months, receivables aging.
+- **AI team** (picture below) and **System**: connections, knowledge base, monthly subscription spend.
+
+<Shot id="ht-dh-mc-ai" />
+
+An empty card shows a short explanation and a button to where the data comes from (for example **Open CRM**,
+**Connect channels**, **Open Accounting**).
+
+## Common tasks
+
+**Morning check (5 minutes)**
+
+1. Open **Mission Control** and pick **Today**.
+2. Look at orange cards first: click **Zalo chats to reply** to answer customers, click **Receivables** if anything is overdue.
+3. Check **Bot runs**: if some failed, click the card to open [Runs](./luot-chay.mdx) and see which bot broke.
+4. Go to [Review](./cho-duyet.mdx) to approve the drafts the bots finished overnight.
+
+**Weekly review of the AI team**
+
+1. Pick **7 days**.
+2. Read the **Agent leaderboard**: a bot with many runs but a low success rate needs its schedule and instructions checked in
+   [Routines](./lich-chay.mdx); a bot with 0 runs all week may have its routine turned off.

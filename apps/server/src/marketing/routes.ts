@@ -30,41 +30,41 @@ export function marketingRoutes(ctx: ServerContext): Hono {
   });
   r.delete('/connection', (c) => c.json({ connection: svc().deleteConnection() }));
 
-  r.get('/sync', (c) => c.json({ status: svc().syncStatus() }));
+  r.get('/sync', async (c) => c.json({ status: await svc().syncStatus() }));
   r.post('/sync', async (c) => {
     const b = syncBody.safeParse((await json(c)) ?? {});
     if (!b.success) throw new MarketingError('Phần đồng bộ không hợp lệ.');
-    return c.json({ status: svc().startSync(b.data.parts) }, 202);
+    return c.json({ status: await svc().startSync(b.data.parts) }, 202);
   });
 
-  r.get('/channels', (c) => c.json({ channels: svc().listChannels() }));
+  r.get('/channels', async (c) => c.json({ channels: await svc().listChannels() }));
   r.patch('/channels/:id', async (c) => {
     const b = mktPatchChannelSchema.safeParse(await json(c));
     if (!b.success) throw new MarketingError('Dữ liệu kênh không hợp lệ.');
-    return c.json({ channel: svc().patchChannel(decodeURIComponent(c.req.param('id')), b.data) });
+    return c.json({ channel: await svc().patchChannel(decodeURIComponent(c.req.param('id')), b.data) });
   });
 
-  r.get('/social/overview', (c) => {
+  r.get('/social/overview', async (c) => {
     const d = Number(c.req.query('days'));
-    return c.json({ overview: svc().socialOverview([7, 30, 90].includes(d) ? d : 30, { channelId: c.req.query('channelId') || undefined, platform: c.req.query('platform') || undefined }) });
+    return c.json({ overview: await svc().socialOverview([7, 30, 90].includes(d) ? d : 30, { channelId: c.req.query('channelId') || undefined, platform: c.req.query('platform') || undefined }) });
   });
-  r.get('/posts', (c) => {
+  r.get('/posts', async (c) => {
     const q = mktPostsQuerySchema.safeParse(c.req.query());
     if (!q.success) throw new MarketingError('Bộ lọc bài đăng không hợp lệ.');
-    return c.json({ posts: svc().listPosts(q.data) });
+    return c.json({ posts: await svc().listPosts(q.data) });
   });
 
-  r.get('/ads/accounts', (c) => c.json({ accounts: svc().ads.listAccounts(), sources: { rocket: svc().connected(), composio: svc().ads.composioSync.available() } }));
+  r.get('/ads/accounts', async (c) => c.json({ accounts: await svc().ads.listAccounts(), sources: { rocket: svc().connected(), composio: svc().ads.composioSync.available() } }));
   r.patch('/ads/accounts/:id/agent', async (c) => {
     const b = mktPatchAdAgentSchema.safeParse(await json(c));
     if (!b.success) throw new MarketingError('Cấu hình agent không hợp lệ (giới hạn mỗi lần 1–100%, trần ngân sách phải lớn hơn 0).');
     const id = decodeURIComponent(c.req.param('id'));
     await svc().actions.patchAgent(id, b.data);
-    return c.json({ account: svc().ads.fullAccount(id) });
+    return c.json({ account: await svc().ads.fullAccount(id) });
   });
-  r.get('/ads/actions', (c) => {
+  r.get('/ads/actions', async (c) => {
     const st = z.enum(['pending', 'applied', 'failed', 'rejected']).safeParse(c.req.query('status'));
-    return c.json({ actions: svc().actions.list({ accountId: c.req.query('accountId') || undefined, status: st.success ? st.data : undefined }) });
+    return c.json({ actions: await svc().actions.list({ accountId: c.req.query('accountId') || undefined, status: st.success ? st.data : undefined }) });
   });
   r.post('/ads/actions', async (c) => {
     const accountId = c.req.query('accountId');
@@ -89,30 +89,30 @@ export function marketingRoutes(ctx: ServerContext): Hono {
   r.patch('/ads/accounts/:id', async (c) => {
     const b = mktPatchAdAccountSchema.safeParse(await json(c));
     if (!b.success) throw new MarketingError('Dữ liệu tài khoản quảng cáo không hợp lệ (mục tiêu và ngân sách phải lớn hơn 0).');
-    return c.json({ account: svc().ads.patchAccount(decodeURIComponent(c.req.param('id')), b.data) });
+    return c.json({ account: await svc().ads.patchAccount(decodeURIComponent(c.req.param('id')), b.data) });
   });
-  r.get('/ads/overview', (c) => {
+  r.get('/ads/overview', async (c) => {
     const q = mktAdsOverviewQuerySchema.safeParse(c.req.query());
     if (!q.success) throw new MarketingError('Chọn tài khoản và khoảng 7, 14 hoặc 30 ngày.');
-    return c.json({ overview: svc().ads.overview(q.data.accountId, q.data.days, svc().hasAdsSource()) });
+    return c.json({ overview: await svc().ads.overview(q.data.accountId, q.data.days, svc().hasAdsSource()) });
   });
-  r.get('/ads/adsets', (c) => {
+  r.get('/ads/adsets', async (c) => {
     const accountId = c.req.query('accountId');
     const days = daysQ.safeParse(c.req.query('days'));
     if (!accountId || !days.success) throw new MarketingError('Chọn tài khoản và khoảng 7, 14 hoặc 30 ngày.');
-    return c.json({ adsets: svc().hasAdsSource() ? svc().ads.adsets(accountId, days.data, c.req.query('campaignId') || undefined) : [] });
+    return c.json({ adsets: svc().hasAdsSource() ? await svc().ads.adsets(accountId, days.data, c.req.query('campaignId') || undefined) : [] });
   });
-  r.get('/ads/recommendations', (c) => {
+  r.get('/ads/recommendations', async (c) => {
     const accountId = c.req.query('accountId');
     if (!accountId) throw new MarketingError('Chọn tài khoản quảng cáo.');
     const st = z.enum(['open', 'done', 'snoozed']).safeParse(c.req.query('status'));
-    return c.json({ recommendations: svc().hasAdsSource() ? svc().ads.listRecommendations(accountId, st.success ? st.data : undefined) : [] });
+    return c.json({ recommendations: svc().hasAdsSource() ? await svc().ads.listRecommendations(accountId, st.success ? st.data : undefined) : [] });
   });
   r.post('/ads/recommendations/:id', async (c) => {
     const b = mktRecommendationActionSchema.safeParse(await json(c));
     const id = Number(c.req.param('id'));
     if (!b.success || !Number.isInteger(id)) throw new MarketingError('Hành động không hợp lệ.');
-    return c.json({ recommendation: svc().ads.actOnRecommendation(id, b.data.action) });
+    return c.json({ recommendation: await svc().ads.actOnRecommendation(id, b.data.action) });
   });
 
   return r;

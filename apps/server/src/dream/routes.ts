@@ -21,7 +21,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  r.get('/channels', (c) => c.json({ channels: svc().listChannels() }));
+  r.get('/channels', async (c) => c.json({ channels: await svc().listChannels() }));
 
   r.post('/channels', async (c) => {
     const body = addChannelRequestSchema.safeParse(await c.req.json().catch(() => null));
@@ -29,7 +29,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     return c.json({ channel: await svc().addChannel(body.data.input, body.data.platform) }, 201);
   });
 
-  r.get('/channels/groups', (c) => c.json({ groups: svc().groups() }));
+  r.get('/channels/groups', async (c) => c.json({ groups: await svc().groups() }));
 
   r.post('/channels/bulk', async (c) => {
     const body = bulkAddChannelsRequestSchema.safeParse(await c.req.json().catch(() => null));
@@ -40,15 +40,15 @@ export function dreamRoutes(ctx: ServerContext): Hono {
   r.patch('/channels/:id', async (c) => {
     const body = patchChannelFullRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DreamError('Dữ liệu sửa kênh không hợp lệ.');
-    return c.json({ channel: svc().patchChannel(decodeURIComponent(c.req.param('id')), body.data) });
+    return c.json({ channel: await svc().patchChannel(decodeURIComponent(c.req.param('id')), body.data) });
   });
 
-  r.delete('/channels/:id', (c) => {
-    svc().deleteChannel(decodeURIComponent(c.req.param('id')));
+  r.delete('/channels/:id', async (c) => {
+    await svc().deleteChannel(decodeURIComponent(c.req.param('id')));
     return c.json({ ok: true });
   });
 
-  r.get('/videos', (c) => {
+  r.get('/videos', async (c) => {
     const q = c.req.query();
     const num = (v: string | undefined) => {
       if (v === undefined || v === '') return undefined;
@@ -60,20 +60,20 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     const postedFrom = dreamIsoDateSchema.safeParse(q.postedFrom);
     const postedTo = dreamIsoDateSchema.safeParse(q.postedTo);
     return c.json({
-      videos: svc().listVideos({
-        outliersOnly: q.outliersOnly === '1' || q.outliersOnly === 'true',
-        platform: q.platform || undefined,
-        channel: q.channel || undefined,
-        format: format.success ? format.data : undefined,
-        minRatio: num(q.minRatio),
-        minViews: num(q.minViews),
-        days: num(q.days),
-        postedFrom: postedFrom.success ? postedFrom.data : undefined,
-        postedTo: postedTo.success ? postedTo.data : undefined,
-        q: q.q?.slice(0, 200) || undefined,
-        sort: sort.success ? sort.data : undefined,
-        limit: num(q.limit),
-      }),
+      videos: await svc().listVideos({
+                outliersOnly: q.outliersOnly === '1' || q.outliersOnly === 'true',
+                platform: q.platform || undefined,
+                channel: q.channel || undefined,
+                format: format.success ? format.data : undefined,
+                minRatio: num(q.minRatio),
+                minViews: num(q.minViews),
+                days: num(q.days),
+                postedFrom: postedFrom.success ? postedFrom.data : undefined,
+                postedTo: postedTo.success ? postedTo.data : undefined,
+                q: q.q?.slice(0, 200) || undefined,
+                sort: sort.success ? sort.data : undefined,
+                limit: num(q.limit),
+              }),
     });
   });
 
@@ -83,9 +83,9 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     return f.data;
   };
 
-  r.post('/videos/search', async (c) => c.json({ videos: svc().searchVideos(parseFilter(await c.req.json().catch(() => ({})))) }));
+  r.post('/videos/search', async (c) => c.json({ videos: await svc().searchVideos(parseFilter(await c.req.json().catch(() => ({})))) }));
 
-  r.get('/videos/export.csv', (c) => {
+  r.get('/videos/export.csv', async (c) => {
     let raw: unknown = {};
     try {
       raw = c.req.query('filter') ? JSON.parse(c.req.query('filter')!) : {};
@@ -93,7 +93,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
       throw new DreamError('Bộ lọc video không hợp lệ.');
     }
     const f = parseFilter(raw);
-    const csv = videosToCsv(svc().searchVideos({ ...f, limit: f.limit ?? 500 }));
+    const csv = videosToCsv(await svc().searchVideos({ ...f, limit: f.limit ?? 500 }));
     return c.body(csv, 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="dream-videos.csv"' });
   });
 
@@ -103,20 +103,20 @@ export function dreamRoutes(ctx: ServerContext): Hono {
     return c.json({ video: await svc().addVideoByUrl(body.data.url, body.data.analyze ?? true) }, 201);
   });
 
-  r.get('/videos/:id', (c) => {
-    const video = svc().getVideo(decodeURIComponent(c.req.param('id')));
+  r.get('/videos/:id', async (c) => {
+    const video = await svc().getVideo(decodeURIComponent(c.req.param('id')));
     if (!video) throw new DreamError('Không thấy video này.', 404);
     return c.json({ video });
   });
 
-  r.get('/filters', (c) => c.json({ filters: svc().listFilters() }));
+  r.get('/filters', async (c) => c.json({ filters: await svc().listFilters() }));
   r.post('/filters', async (c) => {
     const body = saveFilterRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DreamError('Đặt tên cho bộ lọc (tối đa 60 ký tự).');
-    return c.json({ filter: svc().saveFilter(body.data.name, body.data.filter) }, 201);
+    return c.json({ filter: await svc().saveFilter(body.data.name, body.data.filter) }, 201);
   });
-  r.delete('/filters/:id', (c) => {
-    svc().deleteFilter(Number(c.req.param('id')));
+  r.delete('/filters/:id', async (c) => {
+    await svc().deleteFilter(Number(c.req.param('id')));
     return c.json({ ok: true });
   });
 
@@ -124,9 +124,9 @@ export function dreamRoutes(ctx: ServerContext): Hono {
   r.post('/scan', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { channelIds?: unknown } | null;
     const ids = Array.isArray(body?.channelIds) ? body.channelIds.filter((x): x is string => typeof x === 'string').slice(0, 100) : undefined;
-    return c.json(svc().startScan('manual', ids?.length ? ids : undefined), 202);
+    return c.json(await svc().startScan('manual', ids?.length ? ids : undefined), 202);
   });
-  r.get('/scan/latest', (c) => c.json({ run: svc().latestRun() }));
+  r.get('/scan/latest', async (c) => c.json({ run: await svc().latestRun() }));
 
   r.get('/schedule', (c) => c.json({ schedule: svc().getSchedule() }));
   r.put('/schedule', async (c) => {
@@ -147,7 +147,7 @@ export function dreamRoutes(ctx: ServerContext): Hono {
   r.route('/', analyzeRoutes(ctx));
   r.route('/', cloneRoutes(ctx));
   r.route('/', clonePicksRoutes(ctx));
-  r.route('/', libraryRoutes(ctx, { enqueue: (videoId) => enqueueAuto(ctx, videoId) }));
+  r.route('/', libraryRoutes(ctx, { enqueue: async (videoId) => await enqueueAuto(ctx, videoId) }));
 
   return r;
 }

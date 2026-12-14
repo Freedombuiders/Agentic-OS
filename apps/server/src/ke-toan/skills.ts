@@ -21,7 +21,7 @@ function walk(dir: string, base = ''): string[] {
 }
 
 /** Trả số file đã chép. Không ném lỗi: thiếu thư mục nguồn (hoặc rỗng) hay kho "chinh" thì bỏ qua. */
-export function seedKeToanSkills(ctx: ServerContext, src = SKILLS_SRC): number {
+export async function seedKeToanSkills(ctx: ServerContext, src = SKILLS_SRC): Promise<number> {
   let copied = 0;
   try {
     if (!fs.existsSync(src)) return 0;
@@ -33,7 +33,7 @@ export function seedKeToanSkills(ctx: ServerContext, src = SKILLS_SRC): number {
       if (fs.existsSync(dest)) continue;
       const text = fs.readFileSync(path.join(src, ...rel.split('/')), 'utf8');
       try {
-        writeNote(ctx, FOLDER_ID, `${KE_TOAN_BRAIN_DIR}/${rel}`, text, { message: `Kế toán: thêm skill ${rel}` }, { kind: 'system', id: 'ke-toan' });
+        await writeNote(ctx, FOLDER_ID, `${KE_TOAN_BRAIN_DIR}/${rel}`, text, { message: `Kế toán: thêm skill ${rel}` }, { kind: 'system', id: 'ke-toan' });
       } catch {
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, text, { flag: 'wx' });

@@ -1,0 +1,77 @@
+---
+title: Overview
+description: The first screen of Lenxy SMP — what needs handling, money collected, open debt and the key charts for the period.
+sidebar_position: 2
+---
+
+The **Overview** screen (menu **Lenxy SMP › Overview**) gives managers and spa owners the whole picture on one screen: what is
+pending, how much came in this period, who still owes money, which services sell best. Every figure is calculated for the
+**period** selected at the top.
+
+<Shot id="spa-tq-dashboard" />
+
+## Read the screen in 30 seconds
+
+1. **Pick the period.** By default it runs from the 1st of this month to today. Type **From** / **To** dates or use the quick
+   buttons **This month**, **Last month**, **Last 30 days**, **This year**. Everything below recalculates.
+2. **Check the Needs handling strip.** Each chip is a pending task. Click a chip to go straight to the screen where you fix it;
+   hover it for details. When nothing is pending the strip reads “Nothing needs handling right now.”
+3. **Read the six key figures** left to right: money actually received, profit, money customers still owe, sessions the spa
+   still owes customers, number of sales, number of buying customers.
+4. **Look at the charts** for trends and trouble spots.
+
+### “Needs handling” chips
+
+| Chip | Meaning | Clicking opens |
+|---|---|---|
+| **N orders still owe money** (red, with the amount) | Some orders are not fully paid | Revenue reports, debt section |
+| **N items are below zero in stock** (red) | Some items have negative stock, so stock figures are wrong | Stock, to balance it |
+| **No expense recorded this period** (red) | No expense voucher yet, so profit cannot be calculated | Cash in/out, to record expenses |
+| **N stock vouchers are still drafts** (orange) | Stock in/out vouchers created but not posted | Stock, to post them |
+
+**Red** chips involve money or wrong figures — handle them first. **Orange** chips should be done but are less urgent.
+
+### The six key figures
+
+| Figure | What it means |
+|---|---|
+| **Collected** | Money actually received in the period (orders and treatment cards), excluding what customers still owe. |
+| **Profit** | Money in minus money out for the period. Shows **Not calculable yet** when there is no expense voucher in the period. Negative profit is red. |
+| **Open debt** | Total still owed by customers, with the number of orders in debt. |
+| **Services still owed** | Value of treatment-card sessions customers have paid for but not used yet — sessions the spa still “owes” them. |
+| **Sales** | Number of orders and cards sold in the period. |
+| **Buying customers** | Customers who bought something in the period, with the number of new profiles. |
+
+## The charts
+
+- **Trend over 12 months**: bars are sales, the line is money collected each month. A tall bar with a low line means you sold
+  but have not collected in full.
+- **Debt by age**: debt split by days since the order (0–30, 31–60, 61–90, >90). The older the debt, the harder it is to
+  collect. The three largest debtors are listed underneath.
+- **By payment method**: money collected by cash, bank transfer, card, e-wallet…
+
+<Shot id="spa-tq-charts" />
+
+Scroll down for the rankings and breakdowns:
+
+- **Top services**, **Top products**: the top five, with how many were sold.
+- **Sales by staff**: sales and commission per person.
+- **Top customers** in the period.
+- **Collections mix** (orders versus treatment cards, plus tips if any), **Cash in / out**, **Card payments** (paid and still
+  owed on cards), **Card sessions** (sessions used and sessions still owed to customers).
+- **Sales & marketing**: ad spend, ROAS, cost per new customer, post engagement, new customers and revenue by source. Ad and
+  post figures come from AIOS Marketing; if no ad account is connected these tiles stay empty with a reminder.
+
+:::tip
+At the end of the day a manager only needs to open Overview, click **This month** and clear every red chip. That is the list of
+backlog items with money waiting on them.
+:::
+
+## Required permissions
+
+- Opening the screen: `dashboard.view` (every default group has it).
+- Each tile needs the matching report permission: collected, profit and trend need `report.revenue`; debt needs `report.debt`;
+  services/products need `report.service` / `report.product`; sales by staff needs `report.commission`; top customers and
+  Sales & marketing need `report.customer`; cards need `report.card`.
+- A tile you have no permission for is hidden or shows “—”; the rest works as usual. Technicians, for example, usually do not
+  see money figures.

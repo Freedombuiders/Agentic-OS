@@ -1,0 +1,973 @@
+[
+  {
+    "id": "ht-dh-jarvis",
+    "route": "/jarvis",
+    "title": {
+      "vi": "Màn Jarvis",
+      "en": "Jarvis screen"
+    },
+    "steps": [
+      {
+        "wait": 2500
+      }
+    ],
+    "annotations": [
+      {
+        "target": "div.uppercase.tracking-widest >> nth=0 >> xpath=..",
+        "label": {
+          "vi": "Thẻ số liệu: tin Zalo cần trả lời, bán hàng, nội dung, việc giao bot, video",
+          "en": "Number cards: Zalo chats to reply, sales, content, bot jobs, videos"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Tóm tắt >> xpath=..",
+          "en": "text=Summary >> xpath=.."
+        },
+        "label": {
+          "vi": "Tóm tắt Jarvis sẽ đọc khi bạn gọi",
+          "en": "The summary Jarvis reads out when you call"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Hoạt động >> xpath=..",
+          "en": "text=Activity >> xpath=.."
+        },
+        "label": {
+          "vi": "Nhật ký việc Jarvis vừa làm (đọc số, mở trang, giao việc)",
+          "en": "Log of what Jarvis just did (read numbers, open pages, hand off work)"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Gọi Jarvis\"]",
+          "en": "role=button[name=\"Call Jarvis\"]"
+        },
+        "label": {
+          "vi": "Gọi Jarvis bằng giọng nói",
+          "en": "Call Jarvis by voice"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Cài đặt\"]",
+          "en": "role=button[name=\"Settings\"]"
+        },
+        "label": {
+          "vi": "Cài đặt: bot Jarvis, khoá giọng nói, giọng đọc",
+          "en": "Settings: Jarvis bot, voice key, voice"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Phản ứng theo giọng nói\")",
+          "en": "label:has-text(\"Voice reactive\")"
+        },
+        "label": {
+          "vi": "Quả cầu nhún theo giọng bạn khi đang gọi",
+          "en": "The orb moves with your voice during a call"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-jarvis-settings",
+    "route": "/jarvis",
+    "title": {
+      "vi": "Cài đặt Jarvis",
+      "en": "Jarvis settings"
+    },
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Cài đặt\"]",
+          "en": "role=button[name=\"Settings\"]"
+        },
+        "wait": 2000
+      }
+    ],
+    "blur": [
+      "[role=dialog] input",
+      "[role=dialog] button[role=combobox] >> nth=0"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] :text-is(\"Bot Jarvis\") >> xpath=../..",
+          "en": "[role=dialog] :text-is(\"Jarvis bot\") >> xpath=../.."
+        },
+        "label": {
+          "vi": "GenBot phải Đang chạy; tạo hoặc cập nhật bot Jarvis",
+          "en": "GenBot must be Running; create or update the Jarvis bot"
+        }
+      },
+      {
+        "target": "[role=dialog] button[role=combobox] >> nth=0",
+        "label": {
+          "vi": "Bot cho tab Chat (mặc định bot CEO)",
+          "en": "Bot for the Chat tab (CEO bot by default)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] :text-is(\"Nhà cung cấp giọng nói\") >> xpath=..",
+          "en": "[role=dialog] :text-is(\"Voice provider\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Chọn nhà cung cấp giọng nói",
+          "en": "Pick the voice provider"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] :text-is(\"Khoá Gemini\") >> xpath=../..",
+          "en": "[role=dialog] :text-is(\"Gemini key\") >> xpath=../.."
+        },
+        "label": {
+          "vi": "Dán khoá rồi Lưu (ảnh đã làm mờ ô khoá)",
+          "en": "Paste the key and Save (key boxes blurred)"
+        }
+      },
+      {
+        "target": "[role=dialog] button[role=combobox] >> nth=1",
+        "label": {
+          "vi": "Giọng đọc",
+          "en": "Voice"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-jarvis-panel",
+    "route": "/mission-control",
+    "title": {
+      "vi": "Bảng Jarvis mở bên phải màn",
+      "en": "The Jarvis panel docked on the right"
+    },
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "click": "header button:has-text(\"Jarvis\")",
+        "wait": 2500
+      }
+    ],
+    "blur": [
+      "aside iframe",
+      "aside div.truncate.text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": "header button:has-text(\"Jarvis\")",
+        "label": {
+          "vi": "Bật/tắt bảng Jarvis từ mọi màn",
+          "en": "Open or close the Jarvis panel from any screen"
+        }
+      },
+      {
+        "target": {
+          "vi": "aside button:has-text(\"Chat\") >> xpath=..",
+          "en": "aside button:has-text(\"Chat\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Chat: nhắn với bot CEO · Gọi điện: nói chuyện với Jarvis",
+          "en": "Chat: message the CEO bot · Call: talk to Jarvis"
+        }
+      },
+      {
+        "target": "aside iframe",
+        "label": {
+          "vi": "Khung chat GenBot (ảnh đã làm mờ)",
+          "en": "GenBot chat (blurred in this picture)"
+        }
+      },
+      {
+        "target": {
+          "vi": "aside a[title=\"Mở trong tab mới\"]",
+          "en": "aside a[title=\"Open in new tab\"]"
+        },
+        "label": {
+          "vi": "Mở khung chat ở tab mới",
+          "en": "Open the chat in a new tab"
+        }
+      },
+      {
+        "target": {
+          "vi": "aside button[title=\"Đóng\"]",
+          "en": "aside button[title=\"Close\"]"
+        },
+        "label": {
+          "vi": "Đóng bảng",
+          "en": "Close the panel"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-hub",
+    "route": "/",
+    "title": {
+      "vi": "Bản đồ OS",
+      "en": "OS Map"
+    },
+    "viewport": [
+      1440,
+      1280
+    ],
+    "steps": [
+      {
+        "wait": 2500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:text-is(\"OS của bạn\") >> xpath=..",
+          "en": "button:text-is(\"Your OS\") >> xpath=.."
+        },
+        "label": {
+          "vi": "OS của bạn: sơ đồ thật · Mẫu OS: thư viện sơ đồ theo ngành",
+          "en": "Your OS: your real map · Templates: maps by industry"
+        }
+      },
+      {
+        "target": "main button[role=combobox]",
+        "label": {
+          "vi": "Chọn sơ đồ để xem (của bạn hoặc một mẫu)",
+          "en": "Pick which map to view (yours or a template)"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Thu nhỏ\"] >> xpath=..",
+          "en": "button[aria-label=\"Zoom out\"] >> xpath=.."
+        },
+        "label": {
+          "vi": "Thu phóng, vừa khung, dừng hiệu ứng, toàn màn hình",
+          "en": "Zoom, fit, pause motion, full screen"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Kinh doanh & CSKH >> xpath=ancestor::div[contains(@class,'rounded')][1]",
+          "en": "text=Sales & Zalo Care >> xpath=ancestor::div[contains(@class,'rounded')][1]"
+        },
+        "label": {
+          "vi": "Một phòng ban AI và các bot bên trong; bấm bot thật để chat",
+          "en": "One AI department and its bots; click a live bot to chat"
+        }
+      },
+      {
+        "target": {
+          "vi": "main a[href=\"/approvals\"]:has-text(\"Chờ bạn duyệt\")",
+          "en": "main a[href=\"/approvals\"]:has-text(\"Waiting on you\")"
+        },
+        "label": {
+          "vi": "Bốn ô nhanh: chờ duyệt, thất bại, đang chạy, xong hôm nay",
+          "en": "Four quick tiles: waiting, failed, running, done today"
+        }
+      },
+      {
+        "target": "main a[href=\"/bot-city\"]",
+        "label": {
+          "vi": "Sang Thành phố Bot hoặc Thư viện Kỹ năng",
+          "en": "Go to Bot City or the Skills Library"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-templates",
+    "route": "/?tab=templates",
+    "title": {
+      "vi": "Thư viện Mẫu OS",
+      "en": "OS template library"
+    },
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Việt Nam\") >> xpath=..",
+          "en": "button:has-text(\"Vietnam\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Lọc mẫu: Tất cả, Việt Nam, Quốc tế",
+          "en": "Filter templates: All, Vietnam, Global"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm theo ngành hoặc phòng ban\"]",
+          "en": "input[placeholder=\"Search an industry or team\"]"
+        },
+        "label": {
+          "vi": "Tìm theo ngành hoặc phòng ban",
+          "en": "Search by industry or team"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Đang chạy · của bạn\")",
+          "en": "a:has-text(\"Live · yours\")"
+        },
+        "label": {
+          "vi": "Sơ đồ đang chạy thật của bạn",
+          "en": "Your live, running map"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Spa & thẩm mỹ viện\")",
+          "en": "a:has-text(\"Spa\")"
+        },
+        "label": {
+          "vi": "Một mẫu theo ngành; bấm để xem sơ đồ với dữ liệu mẫu",
+          "en": "An industry template; click to view its map with sample data"
+        },
+        "nth": 0
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-mc",
+    "route": "/mission-control",
+    "title": {
+      "vi": "Màn Điều hành",
+      "en": "Mission Control"
+    },
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:text-is(\"Hôm nay\") >> xpath=..",
+          "en": "button:text-is(\"Today\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Chọn khoảng thời gian: Hôm nay, 7 ngày, 30 ngày",
+          "en": "Pick the period: Today, 7 days, 30 days"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Doanh thu tháng này\")",
+          "en": "a:has-text(\"Revenue this month\")"
+        },
+        "label": {
+          "vi": "Sáu ô số chính; bấm ô để mở màn chi tiết",
+          "en": "Six headline numbers; click one to open its screen"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:has-text(\"Tin Zalo cần trả lời\")",
+          "en": "a:has-text(\"Zalo chats to reply\")"
+        },
+        "label": {
+          "vi": "Ô chuyển cam khi có việc cần người xử lý",
+          "en": "Turns orange when a person needs to act"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Giờ công tiết kiệm >> xpath=..",
+          "en": "text=Hours saved >> xpath=.."
+        },
+        "label": {
+          "vi": "Hiệu quả agent: doanh số chốt, giờ tiết kiệm, tỷ lệ thành công…",
+          "en": "Agent performance: revenue closed, hours saved, success rate…"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Bảng xếp hạng agent >> xpath=ancestor::div[contains(@class,'p-4')][1]",
+          "en": "text=Agent leaderboard >> xpath=ancestor::div[contains(@class,'p-4')][1]"
+        },
+        "label": {
+          "vi": "Bảng xếp hạng từng agent",
+          "en": "Leaderboard per agent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-mc-ai",
+    "route": "/mission-control",
+    "title": {
+      "vi": "Điều hành: khối Đội ngũ AI và Hệ thống",
+      "en": "Mission Control: AI team and System blocks"
+    },
+    "viewport": [
+      1440,
+      4200
+    ],
+    "steps": [
+      {
+        "wait": 2500
+      }
+    ],
+    "clip": {
+      "vi": "section:has(> div > h2:text-is(\"Đội ngũ AI\"))",
+      "en": "section:has(> div > h2:text-is(\"AI team\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "text=Lượt chạy theo ngày >> xpath=ancestor::div[contains(@class,'p-4')][1]",
+          "en": "text=Bot runs per day >> xpath=ancestor::div[contains(@class,'p-4')][1]"
+        },
+        "label": {
+          "vi": "Số lượt bot chạy mỗi ngày",
+          "en": "Bot runs per day"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Tác vụ theo trạng thái >> xpath=ancestor::div[contains(@class,'p-4')][1]",
+          "en": "text=Tasks by status >> xpath=ancestor::div[contains(@class,'p-4')][1]"
+        },
+        "label": {
+          "vi": "Việc giao bot theo trạng thái",
+          "en": "Bot jobs by status"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Bot hoạt động nhiều nhất >> xpath=ancestor::div[contains(@class,'p-4')][1]",
+          "en": "text=Busiest bots >> xpath=ancestor::div[contains(@class,'p-4')][1]"
+        },
+        "label": {
+          "vi": "Bot bận nhất trong kỳ",
+          "en": "Busiest bots in the period"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-approvals",
+    "route": "/approvals",
+    "title": {
+      "vi": "Màn Chờ duyệt",
+      "en": "Review screen"
+    },
+    "viewport": [
+      1440,
+      700
+    ],
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "text=Đang xem >> xpath=..",
+          "en": "text=Working on >> xpath=.."
+        },
+        "label": {
+          "vi": "Lọc theo thương hiệu và kênh",
+          "en": "Filter by brand and channel"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Video và kịch bản\") >> xpath=..",
+          "en": "button:has-text(\"Videos & scripts\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Nhóm việc chờ duyệt, kèm số lượng",
+          "en": "Groups of items waiting, with counts"
+        }
+      },
+      {
+        "target": {
+          "vi": "b:text-is(\"Không có mục nào đang chờ duyệt\") >> xpath=..",
+          "en": "b:text-is(\"Nothing waits for you\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Danh sách việc chờ duyệt bên trái, chi tiết bên phải",
+          "en": "Waiting items on the left, details on the right"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-runs",
+    "route": "/runs",
+    "title": {
+      "vi": "Màn Lượt chạy",
+      "en": "Runs screen"
+    },
+    "viewport": [
+      1440,
+      760
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main span:text-is(\"Chờ bạn duyệt\") >> xpath=../..",
+          "en": "main span:text-is(\"Waiting on you\") >> xpath=../.."
+        },
+        "label": {
+          "vi": "Bốn ô đếm theo trạng thái",
+          "en": "Four counters by status"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Đang chạy\") >> xpath=..",
+          "en": "button:text-is(\"Running\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Lọc theo trạng thái",
+          "en": "Filter by status"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm lượt chạy\"]",
+          "en": "input[placeholder=\"Search runs\"]"
+        },
+        "label": {
+          "vi": "Tìm theo nội dung việc hoặc tên bot",
+          "en": "Search by job text or bot name"
+        }
+      },
+      {
+        "target": "main select",
+        "label": {
+          "vi": "Chỉ xem một bot",
+          "en": "Show one bot only"
+        }
+      },
+      {
+        "target": "tbody tr >> nth=0",
+        "label": {
+          "vi": "Một lượt chạy; bấm để mở chi tiết",
+          "en": "One run; click to open it"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-run-detail",
+    "route": "/runs/at_eba285da8de9",
+    "title": {
+      "vi": "Chi tiết một lượt chạy",
+      "en": "Run detail"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "role=link[name=\"Mở trò chuyện trong GenBot\"]",
+          "en": "role=link[name=\"Open chat in GenBot\"]"
+        },
+        "label": {
+          "vi": "Mở cuộc trò chuyện của bot trong GenBot",
+          "en": "Open the bot's conversation in GenBot"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Tiến trình\") >> xpath=..",
+          "en": "h2:text-is(\"Timeline\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Tiến trình: đã giao, đang xử lý, chờ duyệt, xong hoặc lỗi",
+          "en": "Timeline: sent, working, waiting, done or error"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Chỉ dẫn đã gửi cho bot\") >> xpath=../..",
+          "en": "h2:text-is(\"Instruction sent to the bot\") >> xpath=../.."
+        },
+        "label": {
+          "vi": "Chỉ dẫn đã gửi cho bot (bấm để mở)",
+          "en": "The instruction sent to the bot (click to expand)"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Nhắn thêm cho bot\") >> xpath=..",
+          "en": "h2:text-is(\"Message the bot\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Nhắn thêm yêu cầu cho chính lượt chạy này",
+          "en": "Send a follow-up to this same run"
+        }
+      },
+      {
+        "target": {
+          "vi": "h2:text-is(\"Thông tin lượt chạy\") >> xpath=..",
+          "en": "h2:text-is(\"About this run\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Thông tin: bot, loại việc, giờ bắt đầu, cập nhật",
+          "en": "Details: bot, kind, started, updated"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-routines",
+    "route": "/routines",
+    "title": {
+      "vi": "Màn Lịch chạy",
+      "en": "Routines screen"
+    },
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "text=Lịch đang bật >> xpath=..",
+          "en": "text=Active routines >> xpath=.."
+        },
+        "label": {
+          "vi": "Lịch đang bật, lượt chạy, tỷ lệ thành công, lần chạy tới",
+          "en": "Active routines, runs, success rate, next run"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Lịch sử chạy\") >> xpath=..",
+          "en": "button:has-text(\"Run history\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Tab Lịch / Lịch sử chạy",
+          "en": "Routines / Run history tabs"
+        }
+      },
+      {
+        "target": "main select",
+        "label": {
+          "vi": "Lọc theo agent",
+          "en": "Filter by agent"
+        }
+      },
+      {
+        "target": "tbody tr >> nth=0 >> role=switch",
+        "label": {
+          "vi": "Bật/tắt lịch",
+          "en": "Turn a routine on or off"
+        }
+      },
+      {
+        "target": {
+          "vi": "tbody tr >> nth=0 >> td >> nth=5",
+          "en": "tbody tr >> nth=0 >> td >> nth=5"
+        },
+        "label": {
+          "vi": "Kết quả lần gần nhất; bấm để xem chi tiết",
+          "en": "Last result; click to see it"
+        }
+      },
+      {
+        "target": "tbody tr >> nth=0 >> td >> nth=6",
+        "label": {
+          "vi": "Chạy ngay · Sửa · Xoá",
+          "en": "Run now · Edit · Delete"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Tạo lịch\"]",
+          "en": "role=button[name=\"New routine\"]"
+        },
+        "label": {
+          "vi": "Tạo lịch mới",
+          "en": "Create a routine"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-routine-new",
+    "route": "/routines",
+    "title": {
+      "vi": "Tạo lịch chạy",
+      "en": "New routine"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Tạo lịch\"]",
+          "en": "role=button[name=\"New routine\"]"
+        },
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": "[role=dialog] input >> nth=0",
+        "label": {
+          "vi": "Tên lịch",
+          "en": "Routine name"
+        }
+      },
+      {
+        "target": "[role=dialog] select",
+        "label": {
+          "vi": "Agent thực hiện",
+          "en": "The agent that does it"
+        }
+      },
+      {
+        "target": "[role=dialog] textarea",
+        "label": {
+          "vi": "Việc agent cần làm, viết như nhắn tin",
+          "en": "What the agent should do, written like a message"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:text-is(\"Theo ngày\") >> xpath=..",
+          "en": "[role=dialog] button:text-is(\"On days\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Kiểu lặp: theo ngày, mỗi N phút, một lần, cron",
+          "en": "Repeat: on days, every N minutes, once, cron"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:text-is(\"T2\") >> xpath=../..",
+          "en": "[role=dialog] button:text-is(\"Mon\") >> xpath=../.."
+        },
+        "label": {
+          "vi": "Chọn thứ và giờ chạy",
+          "en": "Pick days and time"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] label:has-text(\"Bật ngay\")",
+          "en": "[role=dialog] label:has-text(\"Turn on now\")"
+        },
+        "label": {
+          "vi": "Bật ngay sau khi tạo",
+          "en": "Turn on as soon as it is created"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-botcity",
+    "route": "/bot-city",
+    "title": {
+      "vi": "Thành phố Bot, dạng Văn phòng",
+      "en": "Bot City, Office view"
+    },
+    "steps": [
+      {
+        "wait": 4000
+      },
+      {
+        "hover": {
+          "vi": "span:text-is(\"Bot\") >> xpath=../..",
+          "en": "div.flex-wrap:has-text(\"Bots\"):has-text(\"Done today\") >> nth=-1"
+        },
+        "wait": 1000
+      }
+    ],
+    "blur": [
+      "text=tony-mkt",
+      "text=/CEO$/"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "span:text-is(\"Bot\") >> xpath=../..",
+          "en": "div.flex-wrap:has-text(\"Bots\"):has-text(\"Done today\") >> nth=-1"
+        },
+        "label": {
+          "vi": "Ô đếm: tổng bot, đang làm, chờ duyệt, xong hôm nay",
+          "en": "Counters: bots, working, waiting, done today"
+        }
+      },
+      {
+        "target": {
+          "vi": "span[title=\"Trạng thái trực tiếp từ GenBot\"]",
+          "en": "span[title=\"Live status from GenBot\"]"
+        },
+        "label": {
+          "vi": "Xanh: trạng thái trực tiếp từ GenBot",
+          "en": "Green: live status from GenBot"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Văn phòng\") >> xpath=..",
+          "en": "button:text-is(\"Office\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Đổi dạng xem: Văn phòng 3D hoặc Bảng",
+          "en": "Switch view: 3D Office or Board"
+        }
+      },
+      {
+        "target": {
+          "vi": "span.inline-flex:text-is(\"Đang rảnh\") >> xpath=..",
+          "en": "span.inline-flex:text-is(\"Idle\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Chú giải màu trạng thái",
+          "en": "Status colour legend"
+        }
+      },
+      {
+        "target": "div.text-orange-700:has-text(\"✋\")",
+        "label": {
+          "vi": "Quầy việc chờ bạn duyệt",
+          "en": "Desk of work waiting on you"
+        }
+      },
+      {
+        "target": {
+          "vi": "text=Kệ việc xong",
+          "en": "text=Done shelf"
+        },
+        "label": {
+          "vi": "Kệ việc xong hôm nay",
+          "en": "Shelf of work done today"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-botcity-board",
+    "route": "/bot-city",
+    "title": {
+      "vi": "Thành phố Bot, dạng Bảng",
+      "en": "Bot City, Board view"
+    },
+    "steps": [
+      {
+        "wait": 2000
+      },
+      {
+        "click": {
+          "vi": "button:text-is(\"Bảng\")",
+          "en": "button:text-is(\"Board\")"
+        },
+        "wait": 2500
+      }
+    ],
+    "blur": [
+      "text=tony-mkt",
+      "text=/CEO$/"
+    ],
+    "annotations": [
+      {
+        "target": "section.bg-inner >> nth=0",
+        "label": {
+          "vi": "Mỗi cột một trạng thái, kèm số bot",
+          "en": "One column per status, with the bot count"
+        }
+      },
+      {
+        "target": "section.bg-inner button:has-text(\"lenxy-spa-tro-ly\") >> xpath=..",
+        "label": {
+          "vi": "Thẻ bot: tên bot và phòng ban; bấm để xem chi tiết",
+          "en": "Bot card: name and department; click for details"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-dh-genbot",
+    "route": "/genbot",
+    "title": {
+      "vi": "Đội ngũ Bot (GenBot nhúng trong AIOS)",
+      "en": "Agents (GenBot inside AIOS)"
+    },
+    "waitFor": "iframe[title=\"GenBot\"]",
+    "steps": [
+      {
+        "wait": 6000
+      }
+    ],
+    "blur": [
+      "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> aside div.overflow-y-auto",
+      "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> [role=log]",
+      "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> aside div[role=button][aria-label*=\"·\"]",
+      "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> main button:has-text(\"Sonnet\")"
+    ],
+    "annotations": [
+      {
+        "target": "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> aside div.px-3.pb-1 > button",
+        "label": {
+          "vi": "Hộp thư: việc bot đang chờ bạn",
+          "en": "Inbox: things bots are waiting on you for"
+        }
+      },
+      {
+        "target": "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> aside div.overflow-y-auto",
+        "label": {
+          "vi": "Danh sách bot và cuộc trò chuyện (ảnh đã làm mờ)",
+          "en": "Bots and conversations (blurred in this picture)"
+        },
+        "nth": 1
+      },
+      {
+        "target": "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> main div.glass-bar button >> nth=0",
+        "label": {
+          "vi": "Bot đang trò chuyện",
+          "en": "The bot you are talking to"
+        }
+      },
+      {
+        "target": "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> main .composer-shell",
+        "label": {
+          "vi": "Ô nhắn tin giao việc cho bot",
+          "en": "Message box to give the bot work"
+        }
+      },
+      {
+        "target": "iframe[title=\"GenBot\"] >> internal:control=enter-frame >> aside button[class*=\"group/apps\"]",
+        "label": {
+          "vi": "Kết nối ứng dụng cho bot dùng",
+          "en": "Connect apps for bots to use"
+        }
+      }
+    ]
+  }
+]

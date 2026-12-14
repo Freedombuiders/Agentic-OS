@@ -1,0 +1,515 @@
+[
+  {
+    "id": "spa-tq-dashboard",
+    "route": "/spa",
+    "title": {
+      "vi": "Màn Tổng quan của Lenxy SMP",
+      "en": "Lenxy SMP Overview screen"
+    },
+    "waitFor": {
+      "vi": "h2:text-is(\"Xu hướng 12 tháng\")",
+      "en": "h2:text-is(\"Trend over 12 months\")"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:text-is(\"Tháng này\")",
+          "en": "button:text-is(\"This month\")"
+        },
+        "label": {
+          "vi": "Chọn kỳ xem: nhập ngày hoặc bấm nhanh Tháng này, Tháng trước, 30 ngày qua, Năm nay",
+          "en": "Pick the period: type dates or use This month, Last month, Last 30 days, This year"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Việc cần xử lý\"]",
+          "en": "[aria-label=\"Needs handling\"]"
+        },
+        "label": {
+          "vi": "Việc cần xử lý: mỗi chip dẫn tới màn để xử lý",
+          "en": "Needs handling: each chip opens the screen where you fix it"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.grid:has(> div > div > span:text-is(\"Tiền thực thu\"))",
+          "en": "div.grid:has(> div > div > span:text-is(\"Collected\"))"
+        },
+        "label": {
+          "vi": "Sáu chỉ số chính của kỳ",
+          "en": "Six key figures for the period"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Xu hướng 12 tháng\"))",
+          "en": "section:has(h2:text-is(\"Trend over 12 months\"))"
+        },
+        "label": {
+          "vi": "Xu hướng doanh thu 12 tháng",
+          "en": "Revenue trend over 12 months"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Công nợ theo tuổi nợ\"))",
+          "en": "section:has(h2:text-is(\"Debt by age\"))"
+        },
+        "label": {
+          "vi": "Công nợ theo tuổi nợ và ba khách nợ nhiều nhất",
+          "en": "Debt by age and the three largest debtors"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Theo phương thức thanh toán\"))",
+          "en": "section:has(h2:text-is(\"By payment method\"))"
+        },
+        "label": {
+          "vi": "Tiền thu theo phương thức thanh toán",
+          "en": "Collections by payment method"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-tq-charts",
+    "route": "/spa",
+    "title": {
+      "vi": "Các bảng xếp hạng và cơ cấu trên màn Tổng quan",
+      "en": "Rankings and breakdowns on the Overview screen"
+    },
+    "waitFor": {
+      "vi": "h2:text-is(\"Buổi trên thẻ liệu trình\")",
+      "en": "h2:text-is(\"Card sessions\")"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Dịch vụ doanh thu cao\"))",
+          "en": "section:has(h2:text-is(\"Top services\"))"
+        },
+        "label": {
+          "vi": "Dịch vụ mang lại doanh thu cao nhất",
+          "en": "Services bringing in the most revenue"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Doanh số theo nhân viên\"))",
+          "en": "section:has(h2:text-is(\"Sales by staff\"))"
+        },
+        "label": {
+          "vi": "Doanh số và hoa hồng theo nhân viên",
+          "en": "Sales and commission by staff member"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Khách chi nhiều nhất\"))",
+          "en": "section:has(h2:text-is(\"Top customers\"))"
+        },
+        "label": {
+          "vi": "Khách chi nhiều nhất trong kỳ",
+          "en": "Customers who spent the most in the period"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Cơ cấu tiền thu\"))",
+          "en": "section:has(h2:text-is(\"Collections mix\"))"
+        },
+        "label": {
+          "vi": "Tiền thu từ đơn hàng so với thẻ liệu trình",
+          "en": "Money from orders versus treatment cards"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Buổi trên thẻ liệu trình\"))",
+          "en": "section:has(h2:text-is(\"Card sessions\"))"
+        },
+        "label": {
+          "vi": "Số buổi đã dùng và còn nợ khách trên thẻ",
+          "en": "Card sessions used and still owed to customers"
+        }
+      },
+      {
+        "target": {
+          "vi": "section[aria-label=\"Sale & Marketing\"]",
+          "en": "section[aria-label=\"Sales & marketing\"]"
+        },
+        "label": {
+          "vi": "Sale & Marketing: chi quảng cáo đổi ra khách và doanh thu",
+          "en": "Sales & marketing: ad spend turned into customers and revenue"
+        }
+      }
+    ],
+    "viewport": [
+      1440,
+      1900
+    ],
+    "clip": {
+      "vi": "section[aria-label=\"Sale & Marketing\"] >> xpath=..",
+      "en": "section[aria-label=\"Sales & marketing\"] >> xpath=.."
+    }
+  },
+  {
+    "id": "spa-kh-list",
+    "route": "/spa/customers",
+    "title": {
+      "vi": "Danh sách khách hàng",
+      "en": "Customer list"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm khách\")",
+          "en": "main button:has-text(\"New customer\")"
+        },
+        "label": {
+          "vi": "Thêm khách mới",
+          "en": "Add a new customer"
+        }
+      },
+      {
+        "target": "[role=tablist]",
+        "label": {
+          "vi": "Phân khúc dựng sẵn, kèm số khách mỗi nhóm",
+          "en": "Ready-made segments with a count for each"
+        }
+      },
+      {
+        "target": "#spa-cus-q",
+        "label": {
+          "vi": "Tìm theo tên, số điện thoại hoặc mã khách",
+          "en": "Search by name, phone or customer code"
+        }
+      },
+      {
+        "target": "div:has(> label[for=spa-cus-group])",
+        "label": {
+          "vi": "Lọc theo nhóm khách; hai ô bên cạnh lọc theo nguồn khách và nhân viên phụ trách",
+          "en": "Filter by customer group; the next two boxes filter by source and owner"
+        }
+      },
+      {
+        "target": "thead tr",
+        "label": {
+          "vi": "Còn nợ, Gặp gần nhất, Tổng chi tiêu, Thẻ đang chạy",
+          "en": "Owes, Last seen, Total spend, Active cards"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:first-child",
+        "label": {
+          "vi": "Việc cần làm với khách: Thu nợ, Mời quay lại hoặc Chưa tới hạn",
+          "en": "What to do next: Collect debt, Invite back or Not due"
+        }
+      },
+      {
+        "target": "tbody tr:first-child td:nth-child(2) a",
+        "label": {
+          "vi": "Bấm tên để mở hồ sơ; bấm chỗ khác trên dòng để xem nhanh",
+          "en": "Click the name for the profile; click elsewhere on the row for a quick view"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kh-preview",
+    "route": "/spa/customers",
+    "title": {
+      "vi": "Ô Xem nhanh một khách",
+      "en": "Customer quick view"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(3)",
+        "wait": 1500
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": "[role=dialog] h2",
+        "label": {
+          "vi": "Tên, mã khách, số điện thoại, nhóm khách",
+          "en": "Name, customer code, phone, customer group"
+        }
+      },
+      {
+        "target": "[role=dialog] div.grid-cols-3",
+        "label": {
+          "vi": "Gọi, Đặt lịch, Bán hàng ngay cho khách này",
+          "en": "Call, Book or Sell for this customer right away"
+        }
+      },
+      {
+        "target": "[role=dialog] div.grid-cols-2",
+        "label": {
+          "vi": "Tổng chi tiêu, Công nợ, Lượt đến, Buổi đã dùng",
+          "en": "Total spend, Outstanding, Visits, Sessions used"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.rounded-\\[12px\\]:has-text(\"Việc tiếp theo\")",
+          "en": "[role=dialog] div.rounded-\\[12px\\]:has-text(\"What happens next\")"
+        },
+        "label": {
+          "vi": "Việc tiếp theo nên làm với khách",
+          "en": "What to do next with this customer"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] a:has-text(\"Mở hồ sơ đầy đủ\")",
+          "en": "[role=dialog] a:has-text(\"Open full profile\")"
+        },
+        "label": {
+          "vi": "Mở hồ sơ đầy đủ",
+          "en": "Open the full profile"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kh-form",
+    "route": "/spa/customers",
+    "title": {
+      "vi": "Form thêm khách hàng",
+      "en": "New customer form"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": {
+          "vi": "main button:has-text(\"Thêm khách\")",
+          "en": "main button:has-text(\"New customer\")"
+        },
+        "wait": 600
+      },
+      {
+        "fill": [
+          "[role=dialog] input >> nth=0",
+          "Nguyễn Thị Lan"
+        ]
+      },
+      {
+        "fill": [
+          "[role=dialog] input[inputmode=tel]",
+          "09123"
+        ]
+      },
+      {
+        "press": "Tab",
+        "wait": 300
+      },
+      {
+        "click": {
+          "vi": "[role=dialog] button:has-text(\"Phân loại\")",
+          "en": "[role=dialog] button:has-text(\"Classification\")"
+        },
+        "wait": 400
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": "[role=dialog] input >> nth=0",
+        "label": {
+          "vi": "Họ tên (bắt buộc)",
+          "en": "Full name (required)"
+        }
+      },
+      {
+        "target": "[role=dialog] input[inputmode=tel]",
+        "label": {
+          "vi": "Số điện thoại (bắt buộc): kiểm đúng dạng và trùng ngay khi gõ",
+          "en": "Phone (required): format and duplicates are checked as you type"
+        }
+      },
+      {
+        "target": "[role=dialog] [role=alert]",
+        "label": {
+          "vi": "Lỗi hiện ngay dưới ô",
+          "en": "Errors show right under the field"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"Phân loại\")",
+          "en": "[role=dialog] button:has-text(\"Classification\")"
+        },
+        "label": {
+          "vi": "Nhóm thông tin phụ, bấm để mở: nhóm khách, nguồn, phụ trách, mã giới thiệu",
+          "en": "Optional groups, click to open: group, source, owner, referral code"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"Lưu khách hàng\")",
+          "en": "[role=dialog] button:has-text(\"Save customer\")"
+        },
+        "label": {
+          "vi": "Lưu khách hàng",
+          "en": "Save customer"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kh-detail",
+    "route": "/spa/customers",
+    "title": {
+      "vi": "Hồ sơ khách hàng",
+      "en": "Customer profile"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(2) a",
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "a:has-text(\"Về danh sách khách\")",
+          "en": "a:has-text(\"Back to customers\")"
+        },
+        "label": {
+          "vi": "Về danh sách khách",
+          "en": "Back to the customer list"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Sửa hồ sơ\")",
+          "en": "button:has-text(\"Edit profile\")"
+        },
+        "label": {
+          "vi": "Sửa hồ sơ",
+          "en": "Edit profile"
+        }
+      },
+      {
+        "target": "div.grid-cols-3:has(a[href^=\"tel:\"])",
+        "label": {
+          "vi": "Gọi, Đặt lịch, Bán hàng",
+          "en": "Call, Book, Sell"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-\\[12px\\]:has(> span:text-is(\"Về khách hàng\"))",
+          "en": "div.rounded-\\[12px\\]:has(> span:text-is(\"About\"))"
+        },
+        "label": {
+          "vi": "Thông tin khách: ngày sinh, nguồn, phụ trách, khách từ ngày",
+          "en": "About the customer: birthday, source, owner, customer since"
+        }
+      },
+      {
+        "target": "main div.grid:has(> div:has(p.text-\\[26px\\]))",
+        "label": {
+          "vi": "Tổng chi tiêu, Công nợ, Lượt đến, Số dư trả trước",
+          "en": "Total spend, Outstanding, Visits, Prepaid balance"
+        }
+      },
+      {
+        "target": "main [role=tablist]",
+        "label": {
+          "vi": "Ba tab: Hành trình, Hồ sơ y tế, Ghi chú",
+          "en": "Three tabs: Journey, Medical record, Notes"
+        }
+      },
+      {
+        "target": {
+          "vi": "aside:has(> div > span:text-is(\"Việc tiếp theo\"))",
+          "en": "aside:has(> div > span:text-is(\"What happens next\"))"
+        },
+        "label": {
+          "vi": "Việc tiếp theo, thẻ liệu trình, lịch hẹn sắp tới",
+          "en": "Next step, treatment cards, upcoming appointments"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-kh-medical",
+    "route": "/spa/customers",
+    "title": {
+      "vi": "Tab Hồ sơ y tế trong hồ sơ khách",
+      "en": "Medical record tab of a customer profile"
+    },
+    "waitFor": "tbody tr",
+    "steps": [
+      {
+        "click": "tbody tr:first-child td:nth-child(2) a",
+        "wait": 1500
+      },
+      {
+        "click": "#spa-tab-medical",
+        "wait": 800
+      }
+    ],
+    "clip": "#spa-tab-medical >> xpath=ancestor::main[1]",
+    "annotations": [
+      {
+        "target": "#spa-tab-medical",
+        "label": {
+          "vi": "Tab Hồ sơ y tế",
+          "en": "Medical record tab"
+        }
+      },
+      {
+        "target": "#med-allergies",
+        "label": {
+          "vi": "Thai kỳ / dị ứng thuốc: điền ở đây thì hiện cảnh báo đỏ ở cột trái",
+          "en": "Pregnancy / drug allergies: anything here shows as a red warning in the left column"
+        }
+      },
+      {
+        "target": "#med-consult_guidance",
+        "label": {
+          "vi": "Hướng tư vấn và mục tiêu tư vấn",
+          "en": "Consultation guidance and target"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Lưu hồ sơ y tế\")",
+          "en": "button:has-text(\"Save medical record\")"
+        },
+        "label": {
+          "vi": "Lưu hồ sơ y tế",
+          "en": "Save medical record"
+        }
+      }
+    ],
+    "viewport": [
+      1440,
+      1300
+    ]
+  }
+]

@@ -1,0 +1,59 @@
+---
+title: Tracking jobs
+description: See videos in progress, approve previews, pick a Viral Shorts idea, request changes, hand a job off again or cancel it.
+sidebar_position: 3
+---
+
+The **Jobs** tab (menu **Video Studio › Jobs**) lists every video handed to a bot, newest first. The number in brackets on the
+tab, e.g. **Jobs (2)**, counts jobs running or waiting on you. The list refreshes every 10 seconds; no need to reload the page.
+
+<Shot id="ht-vs-jobs" />
+
+With no jobs yet the tab is empty; press **Pick a template** to go back to the [template library](./thu-vien-mau.mdx).
+
+## A job row
+
+Each job is a card: template image on the left, title and status tag, a sub-line with the template name, the step the builder is
+on, the bot name and the time created. Bot notes show right below (press **Show more** if long). When you make several
+templates at once, the jobs are grouped under one heading "… · N videos · time".
+
+Jobs created from the Content hub (a post that needs a video) carry a **From Content hub** chip linking back to that post.
+
+### Statuses
+
+| Tag | Meaning | What to do |
+|---|---|---|
+| **Unassigned** | Saved but not yet sent to a bot (no bot chosen, or GenBot is off) | Pick a bot in [Settings](./cai-dat.mdx), then press **Hand off again** |
+| **Bot received** | The bot has accepted the job | Wait |
+| **In render** | The bot is working. The sub-line shows the step: writing scenes, making the preview, exporting… | Wait, or **Open chat** to see what the bot is doing |
+| **Waiting on you** | The bot sent a preview, images or a list of ideas | Review and approve (below) |
+| **Done** (solid tag) | The final video is ready | **Watch video**, **Download MP4** |
+| **Error** (red tag) | The bot or builder reported an error, reason in red under the card | Read it, then **Hand off again** or **Request changes** |
+| **Cancelled** | You cancelled it | Nothing to do |
+
+## Buttons on each job
+
+- **Watch video** / **Watch preview**: opens the player, with **Download MP4** and **Copy path** (the file path on this computer).
+- **Review**: shown only for Talking Head Editor, Google Flow and Viral Shorts jobs that are **Waiting on you**. Sends your
+  approval into the bot's own chat so it does the next step (export the final cut, or make the video after you have seen the
+  images).
+- **Open chat**: opens the conversation with the bot for this exact job, to ask or add instructions.
+- **Request changes**: write what to change ("bigger text, quieter music, drop the last scene") then **Send to bot**.
+- **Hand off again**: resends an **Unassigned** or **Error** job to the bot.
+- **Cancel**: stops an unfinished job. **Delete**: removes the job from the list; cannot be undone.
+- **In Content hub**: shown once the bot has saved the video to the Content hub; press to open it.
+
+## Picking a Viral Shorts idea
+
+For a Viral Shorts template set to **I'll pick from 10 ideas**, the bot sends a list of ideas and the job moves to **Waiting on
+you**:
+
+1. Read the **Pick an idea (10)** box in the job card.
+2. To add instructions, type in **Extra note for the bot (optional)**.
+3. Press **Pick** next to the idea you want. A line "Idea #N: …" replaces the list; the bot writes the production pack, makes
+   the images, then asks you before making the video.
+
+:::warning
+Google Flow and Viral Shorts videos use your Google Flow plan credits (images do not). The bot always asks before making a
+video; don't press **Review** before you have looked at the images.
+:::

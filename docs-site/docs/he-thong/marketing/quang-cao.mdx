@@ -1,0 +1,78 @@
+---
+title: Quảng cáo
+description: Nối Meta Ads, đọc khuyến nghị tắt hoặc tăng ngân sách, và để agent quảng cáo đề xuất hoặc tự chạy thay đổi trong giới hạn bạn đặt.
+sidebar_position: 7
+---
+
+Màn **Marketing › Facebook Ads** (tiêu đề **Quảng cáo**) đọc số liệu Meta Ads theo từng chiến dịch và nhóm quảng cáo, gợi ý việc
+cần làm, và với tài khoản nối qua Composio thì cho bạn (hoặc một bot) tắt, bật, đổi ngân sách ngày ngay trong AIOS.
+
+<Shot id="ht-mk-ads" />
+
+## Nối tài khoản quảng cáo
+
+Có hai cách, chọn ở ô **Hãy nối Meta Ads trước**:
+
+| Cách | Làm được gì |
+|---|---|
+| **Nối Meta Ads (Composio)** | Xem số liệu **và** điều khiển: tắt, bật lại, sửa ngân sách ngày. Nhãn tài khoản ghi **Composio · ghi được** |
+| **Nối Rocket AI** | **Chỉ xem** số liệu. Nhãn ghi **Rocket · chỉ đọc** |
+
+Việc nối do quản trị viên làm ở màn **Kết nối** (cần tài khoản Meta có quyền quản lý quảng cáo). AIOS đồng bộ mỗi giờ: chiến dịch
+30 ngày gần nhất, nhóm quảng cáo 7 ngày.
+
+## Đặt mục tiêu
+
+Với mỗi tài khoản, mở **Mục tiêu** và nhập **CPA mục tiêu** (chi phí cho một kết quả: một khách để lại số, một tin nhắn, một đơn…)
+và **Ngân sách tháng**. AIOS gợi ý sẵn CPA theo số của kỳ đang xem. Bật **Theo dõi tài khoản này** để tài khoản vào báo cáo.
+
+## Khung Cần xử lý
+
+Dựa trên CPA mục tiêu, AIOS gắn cho từng chiến dịch, nhóm quảng cáo một khuyến nghị:
+
+| Khuyến nghị | Nghĩa |
+|---|---|
+| **Tắt ngay** | Tiêu nhiều mà không ra kết quả, hoặc CPA vượt xa mục tiêu |
+| **Nên tắt** | CPA cao hơn mục tiêu một cách ổn định |
+| **Tăng ngân sách** | CPA tốt hơn mục tiêu, nên tăng 20% |
+| **Theo dõi** | Chưa đủ số để kết luận |
+
+Mỗi mục có **Áp dụng** (tài khoản Composio), **Mở Trình quản lý quảng cáo**, **Đánh dấu đã xong** hoặc **Ẩn 24 giờ**.
+
+:::warning
+Đây là quảng cáo thật đang tiêu tiền. Thay đổi bạn bấm trong màn này (tắt, bật, đổi ngân sách) có hiệu lực trên Meta **ngay**, sau
+một bước xác nhận. AIOS không bao giờ xoá hay lưu trữ quảng cáo.
+:::
+
+## Agent quảng cáo
+
+Khung **Agent quảng cáo** cho từng tài khoản chọn mức để bot giúp:
+
+| Chế độ | Ai làm |
+|---|---|
+| **Tự tay** | Chỉ gợi ý, bạn tự bấm |
+| **Agent đề xuất · bạn duyệt** | Khuyến nghị và đề xuất của bot vào hàng **Chờ bạn duyệt**; chỉ chạy khi bạn bấm **Duyệt** |
+| **Agent tự chạy** | Agent tự áp dụng thay đổi trong giới hạn bên dưới; vượt giới hạn thì vẫn chờ duyệt |
+
+Hai chế độ sau cần tài khoản nối qua Composio. Cách bật:
+
+1. Chọn **Bot GenBot (tuỳ chọn)**. Không chọn thì chỉ dùng luật có sẵn. Có bot thì mỗi ngày một lần, sau lượt đồng bộ, bot xem
+   số liệu và đề xuất thao tác.
+2. Đặt **Tối đa % mỗi lần đổi ngân sách** (mặc định 20) và **Trần ngân sách ngày** (để **Không giới hạn** nếu không cần).
+   Bấm **Lưu giới hạn**.
+3. Chọn chế độ. Chọn **Agent tự chạy** thì AIOS hỏi lại một lần trước khi bật.
+4. Cần bot xem ngay thì bấm **Giao agent xem ngay**; **Mở chat** để đọc bot nghĩ gì.
+
+Giới hạn của chế độ tự chạy:
+
+- Tắt quảng cáo: luôn được.
+- **Bật lại** quảng cáo: không bao giờ tự làm, luôn chờ bạn duyệt.
+- Đổi ngân sách: không quá % đã đặt mỗi lần, không vượt trần, mỗi đối tượng tự tăng tối đa một lần mỗi 3 ngày.
+
+Mọi thay đổi (do bạn, do luật hay do bot) ghi ở **Nhật ký gần đây** với trạng thái **Đã áp dụng**, **Lỗi** (Meta từ chối) hoặc
+**Đã bỏ qua**.
+
+:::tip
+Bài đạt hạng Gold ở [Tăng trưởng & học](./ket-qua-do-luong.mdx) có nút **Đưa sang Quảng cáo**: bài đã thắng tự nhiên thường là
+mẫu quảng cáo tốt.
+:::

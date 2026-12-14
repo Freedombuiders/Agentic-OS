@@ -1,0 +1,77 @@
+---
+title: Công nợ và sổ thu chi
+description: Xem tuổi nợ, soạn tin nhắc thanh toán và chuyển sang Zalo Care; nhập sao kê ngân hàng hoặc sổ MISA vào sổ thu chi, thêm khoản thủ công.
+sidebar_position: 2
+---
+
+Hai tab **Công nợ** và **Sổ thu chi** của màn **Kế toán** là nơi làm việc hằng ngày: biết ai đang nợ để nhắc, và giữ sổ thu chi
+đủ để [Tổng quan](./ke-toan-tong-quan.mdx) tính đúng.
+
+## Công nợ
+
+<Shot id="ht-tc-receivables" />
+
+Công nợ lấy từ các **đợt thanh toán hợp đồng trong CRM**: hợp đồng chưa thu đủ đợt nào thì đợt đó là một khoản phải thu. Chưa có
+hợp đồng thì tab trống, bấm **Mở CRM** để thêm hợp đồng và đợt thanh toán.
+
+- **Tuổi nợ phải thu**: tổng phải thu, số quá hạn, chia theo nhóm **Trong hạn**, **1–30 ngày**, **31–60 ngày**, **61–90 ngày**,
+  **Trên 90 ngày**.
+- **Khách hàng còn công nợ**: mỗi dòng một đợt, quá hạn lâu nhất ở trên. Cột **Còn lại**, **Tuổi nợ** (“quá N ngày” hoặc hạn
+  ngày nào), **Nhắc nợ** (**Chưa nhắc** hoặc trạng thái bản nháp).
+- **Phải chi trong 30 ngày tới**: lấy từ các khoản định kỳ trong [Cài đặt](./ke-toan-tong-quan.mdx#cai-dat-ke-toan). Trống thì
+  bấm **Thêm khoản định kỳ**.
+
+### Nhắc một khách thanh toán
+
+1. Ở dòng khách, bấm **Bot soạn** (bot Công nợ viết nháp) hoặc biểu tượng bút **Tự soạn**.
+2. Tự soạn: chọn **Mức nhắc**: **Mức 1: nhắc nhẹ nhàng**, **Mức 2: nhắc kèm ngày đến hạn**, **Mức 3: nhắc lần cuối**. Bấm vào ô
+   **Nội dung** để điền mẫu có sẵn tên đợt, hợp đồng, số tiền, rồi sửa cho tự nhiên. Bấm **Lưu nháp**.
+3. Mở bản nháp (biểu tượng tờ giấy ở cột thao tác) để đọc lại. Bản nháp do bot soạn ghi tên bot.
+4. Chọn một trong ba:
+   - **Chuyển sang Zalo Care**: tin vào hàng duyệt của Chăm sóc Zalo, bạn duyệt ở đó rồi mới gửi.
+   - **Sao chép**: chép nội dung để tự gửi qua kênh khác.
+   - **Bỏ qua**: huỷ bản nháp.
+
+:::warning
+Khách chưa liên kết với hội thoại Zalo trong Zalo Care thì không chuyển thẳng được; hộp nháp báo rõ. Sao chép để gửi tay, hoặc
+liên kết khách với Zalo trước.
+:::
+
+Không có tin nào được gửi tự động từ màn này: bot chỉ soạn nháp, người duyệt mới gửi.
+
+## Sổ thu chi \{#so-thu-chi}
+
+<Shot id="ht-tc-ledger" />
+
+Sổ thu chi là danh sách mọi khoản tiền vào, ra của doanh nghiệp. Có hai cách đưa dữ liệu vào: nhập file, hoặc thêm tay.
+
+- Lọc theo **Từ ngày**, **Đến ngày**, **Loại** (thu/chi), **Danh mục**, hoặc gõ vào ô **Tìm kiếm** (đối tượng, diễn giải, số
+  chứng từ). **Tổng thu**, **Tổng chi** và số giao dịch tính theo phần đang lọc.
+- Mỗi dòng ghi ngày, diễn giải, đối tượng, số tiền, danh mục và nguồn (nhập tay hay từ file). Khoản thu khớp
+  với một đợt thanh toán CRM có nhãn **Khớp CRM**.
+- Đổi được danh mục ngay trên dòng; biểu tượng thùng rác xoá một khoản (có hỏi lại).
+
+### Nhập sao kê ngân hàng hoặc sổ MISA
+
+<Shot id="ht-tc-import" />
+
+1. Xuất file: sổ quỹ hoặc sổ tiền gửi từ MISA ra Excel, hoặc tải sao kê từ ngân hàng. Nhận `.xlsx` và `.csv`.
+2. Bấm **Nhập file**, chọn file.
+3. Ứng dụng đọc file và tự đoán: trang tính, **Hàng tiêu đề**, **Loại file** và cột nào là gì. Kiểm lại từng ô:
+   **Ngày** (bắt buộc), **Diễn giải**, rồi hoặc **Số tiền (1 cột có dấu)**, hoặc cặp **Tiền vào (thu)** / **Tiền ra (chi)**,
+   thêm **Đối tượng**, **Số chứng từ**, **Tài khoản** nếu có. Cột không dùng để **Không dùng**.
+4. Bấm **Nhập vào sổ**. Kết quả ghi: **Đã thêm**, **Bỏ qua trùng** (dòng đã có từ lần nhập trước), **Dòng lỗi**, **Khớp CRM**.
+5. Bấm **Xong**.
+
+Nhập lại cùng một file không tạo dòng trùng. Nhập nhầm thì xoá cả lượt ở khối **Lịch sử nhập file**: xoá một lượt là xoá mọi
+giao dịch của lượt đó.
+
+### Thêm một khoản bằng tay
+
+Bấm **Thêm khoản**, điền **Ngày**, **Loại** (Thu/Chi), **Số tiền (VND)**, **Danh mục**, và nếu có **Đối tượng**, **Diễn giải**,
+**Số chứng từ**, **Tài khoản** (ví dụ 6422). Bấm **Thêm**.
+
+:::tip
+Ứng dụng tự phân loại danh mục khi nhập file. Lướt qua các dòng mới và sửa danh mục sai: cơ cấu chi phí và cảnh báo “chi phí bất
+thường” dựa vào danh mục.
+:::

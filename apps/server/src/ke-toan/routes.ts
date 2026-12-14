@@ -38,41 +38,41 @@ export function keToanRoutes(ctx: ServerContext): Hono {
   };
 
   // cài đặt
-  app.get('/settings', (c) => c.json(getSettings(db)));
-  app.put('/settings', async (c) => c.json(saveSettings(db, await body(c))));
+  app.get('/settings', async (c) => c.json(await getSettings(db)));
+  app.put('/settings', async (c) => c.json(await saveSettings(db, await body(c))));
 
   // tổng quan
-  app.get('/overview', (c) => {
+  app.get('/overview', async (c) => {
     const month = c.req.query('month');
     if (month !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new KtError('Tháng dạng YYYY-MM.');
-    return c.json(overview(db, month));
+    return c.json(await overview(db, month));
   });
-  app.get('/forecast', (c) => c.json(forecast(db)));
-  app.get('/risks', (c) => c.json(risks(db)));
+  app.get('/forecast', async (c) => c.json(await forecast(db)));
+  app.get('/risks', async (c) => c.json(await risks(db)));
 
   // công nợ
-  app.get('/receivables', (c) => c.json(receivables(db)));
-  app.get('/payables', (c) => {
+  app.get('/receivables', async (c) => c.json(await receivables(db)));
+  app.get('/payables', async (c) => {
     const days = c.req.query('days') === undefined ? 30 : Number(c.req.query('days'));
     if (!Number.isFinite(days) || days < 1) throw new KtError('Số ngày không hợp lệ.');
-    return c.json(payables(db, days));
+    return c.json(await payables(db, days));
   });
 
   // sổ thu chi
-  app.get('/transactions', (c) => c.json(listTransactions(db, ktTransactionQuerySchema.parse(c.req.query()))));
-  app.post('/transactions', async (c) => c.json(createTransaction(db, await body(c)), 201));
-  app.patch('/transactions/:id', async (c) => c.json(patchTransaction(db, id(c), await body(c))));
-  app.delete('/transactions/:id', (c) => {
-    deleteTransaction(db, id(c));
+  app.get('/transactions', async (c) => c.json(await listTransactions(db, ktTransactionQuerySchema.parse(c.req.query()))));
+  app.post('/transactions', async (c) => c.json(await createTransaction(db, await body(c)), 201));
+  app.patch('/transactions/:id', async (c) => c.json(await patchTransaction(db, id(c), await body(c))));
+  app.delete('/transactions/:id', async (c) => {
+    await deleteTransaction(db, id(c));
     return c.json({ ok: true });
   });
 
   // khoản định kỳ
-  app.get('/recurring', (c) => c.json(listRecurring(db)));
-  app.post('/recurring', async (c) => c.json(createRecurring(db, await body(c)), 201));
-  app.patch('/recurring/:id', async (c) => c.json(patchRecurring(db, id(c), await body(c))));
-  app.delete('/recurring/:id', (c) => {
-    deleteRecurring(db, id(c));
+  app.get('/recurring', async (c) => c.json(await listRecurring(db)));
+  app.post('/recurring', async (c) => c.json(await createRecurring(db, await body(c)), 201));
+  app.patch('/recurring/:id', async (c) => c.json(await patchRecurring(db, id(c), await body(c))));
+  app.delete('/recurring/:id', async (c) => {
+    await deleteRecurring(db, id(c));
     return c.json({ ok: true });
   });
 
@@ -95,24 +95,24 @@ export function keToanRoutes(ctx: ServerContext): Hono {
     return c.json(await previewImport(ctx.dataDir, token, opts));
   });
   app.post('/imports/commit', async (c) => c.json(await commitImport(db, ctx.dataDir, ktImportCommitSchema.parse(await body(c)))));
-  app.get('/imports', (c) => c.json(listImports(db)));
-  app.delete('/imports/:id', (c) => {
-    deleteImport(db, ctx.dataDir, id(c));
+  app.get('/imports', async (c) => c.json(await listImports(db)));
+  app.delete('/imports/:id', async (c) => {
+    await deleteImport(db, ctx.dataDir, id(c));
     return c.json({ ok: true });
   });
 
   // nháp nhắc nợ
-  app.get('/reminders', (c) => {
+  app.get('/reminders', async (c) => {
     const st = c.req.query('status');
     if (st !== undefined && !['nhap', 'da-chuyen', 'bo-qua'].includes(st)) throw new KtError('Trạng thái không hợp lệ.');
-    return c.json(listReminders(db, st));
+    return c.json(await listReminders(db, st));
   });
-  app.post('/reminders', async (c) => c.json(createReminder(db, ktReminderInputSchema.parse(await body(c)), 'chu'), 201));
-  app.post('/reminders/:id/send-to-care', (c) => c.json(sendReminderToCare(ctx, id(c))));
-  app.post('/reminders/:id/discard', (c) => c.json(discardReminder(db, id(c))));
+  app.post('/reminders', async (c) => c.json(await createReminder(db, ktReminderInputSchema.parse(await body(c)), 'chu'), 201));
+  app.post('/reminders/:id/send-to-care', async (c) => c.json(await sendReminderToCare(ctx, id(c))));
+  app.post('/reminders/:id/discard', async (c) => c.json(await discardReminder(db, id(c))));
 
   // đội bot
-  app.get('/team', (c) => c.json(listTeam(ctx)));
+  app.get('/team', async (c) => c.json(await listTeam(ctx)));
   app.post('/ask', async (c) => c.json(await askRole(ctx, ktAskSchema.parse(await body(c))), 201));
 
   return app;

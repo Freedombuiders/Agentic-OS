@@ -1,0 +1,30 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.system.category.Điều hành & bot AI": {
+    "message": "Operations & AI bots",
+    "description": "The label for category 'Điều hành & bot AI' in sidebar 'system'"
+  },
+  "sidebar.system.category.Kiến thức & kỹ năng": {
+    "message": "Knowledge & skills",
+    "description": "The label for category 'Kiến thức & kỹ năng' in sidebar 'system'"
+  },
+  "sidebar.system.category.Bán hàng & chăm sóc": {
+    "message": "Sales & customer care",
+    "description": "The label for category 'Bán hàng & chăm sóc' in sidebar 'system'"
+  },
+  "sidebar.system.category.Marketing & nội dung": {
+    "message": "Marketing & content",
+    "description": "The label for category 'Marketing & nội dung' in sidebar 'system'"
+  },
+  "sidebar.system.category.Video Studio": {
+    "message": "Video Studio",
+    "description": "The label for category 'Video Studio' in sidebar 'system'"
+  },
+  "sidebar.system.category.Tài chính & cài đặt": {
+    "message": "Finance & settings",
+    "description": "The label for category 'Tài chính & cài đặt' in sidebar 'system'"
+  }
+}

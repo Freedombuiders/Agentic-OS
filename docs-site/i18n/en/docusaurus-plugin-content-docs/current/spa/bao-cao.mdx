@@ -1,0 +1,76 @@
+---
+title: Revenue report
+description: Read the five sections of the revenue report — collected, still owed, by payment method, till money, tips, profit — and the monthly chart.
+sidebar_position: 12
+---
+
+The **Revenue report** screen (menu **Lenxy SMP › Revenue reports**) keeps the same five sections, in the same order, as the old
+system's report, so the accountant can check it line by line. It is used mainly by the owner, the manager and the accountant.
+
+## Picking the period
+
+The default is **this month**. Change it with **From / To** or the **This month**, **Last month**, **Last 30 days**, **This year**
+buttons. Every section recalculates; the line "Period … → …" under section 1 shows the period in view.
+
+## Sections 1 and 2: what was sold, how it was paid
+
+<Shot id="spa-bc-doanh-thu" />
+
+**1. Collected sales revenue** has three rows:
+
+| Row | Meaning |
+|---|---|
+| **Orders** | Service and product orders in the period |
+| **Treatment cards** | Cards sold in the period. Card money counts **when the card is sold**, not spread over the sessions |
+| **Total** | Sum of the two rows (bold) |
+
+Each row has three columns: **Count**, **Collected** (money actually received, gold) and **Still owed** (what customers have not paid
+yet). **Still owed** turns **orange** when above 0 and stays grey at 0. To see who owes, open [Customers](./khach-hang.mdx) › the
+debt tab.
+
+**2. By payment method** lists the amount per method used in the period, largest first. Methods with no money are folded into one
+grey line, "*n* methods with no money this period — Namely: …", so the list stays short but complete.
+
+:::tip
+If most money lands in **Other**, the cashier is not picking the real method at payment time. Ask them to choose a specific one
+(cash, bank transfer, card…) so the till and bank statements can be reconciled.
+:::
+
+## Sections 3, 4, 5 and the chart
+
+<Shot id="spa-bc-tong-hop" />
+
+- **3. Goods money**: **Into the till** (all income vouchers, green) and **Out of the till** (all expense vouchers, red when above 0)
+  in the period. These match the in / out figures on [Cash in / out](./thu-chi.mdx).
+- **4. Tips**: number of tip vouchers and total tips. A tip is an income voucher whose category name contains "tip" or "boa". With no
+  tips the section says "No tip recorded in this period".
+- **5. Summary**:
+  - **Money in** = collected sales (section 1) + income vouchers entered by hand. Vouchers created by sales are not counted twice.
+  - **Money out** = all expense vouchers.
+  - **Profit** = money in − money out, gold when positive, red when negative.
+- **Sales and collections by month**: bars are sales, the line is money collected, over 12 months. The gap between bar and line is
+  money sold but not yet collected.
+
+:::warning Profit "Not calculable yet"
+When the period has no expense voucher, **Profit** says **Not calculable yet** with the reason, instead of treating costs as 0 and
+reporting all revenue as profit. Record salary, rent, supplies and marketing in [Cash in / out](./thu-chi.mdx), then look again.
+:::
+
+## A quick month-end read
+
+1. Pick **Last month**.
+2. Section 1: compare **Collected** with **Still owed** on the **Total** row. A large amount owed means planning debt collection.
+3. Section 2: check cash and bank-transfer totals against the till book and the bank statement.
+4. Section 5: trust **Profit** only once the month's costs are all entered.
+5. Chart: compare this month with previous months to see the trend.
+
+## Permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| Open the revenue report | `report.revenue` | Admin, Manager, Accountant |
+| Yearly report | `report.revenue.year` | Admin, Manager, Accountant |
+| Today-only report | `scope.report.today_only` | groups with it can only pick today |
+| Block the yearly report | `scope.report.year.blocked` | |
+
+A revenue summary also shows on [Overview](./tong-quan.mdx) with `dashboard.revenue`.

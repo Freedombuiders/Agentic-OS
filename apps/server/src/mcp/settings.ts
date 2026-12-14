@@ -1,18 +1,19 @@
 // Đọc/ghi bảng settings cho MCP "aios" (khoá, tự đăng ký) và thư mục Kho kiến thức của Học từ bài đăng.
 import crypto from 'node:crypto';
 import type { ServerContext } from '../context.js';
+import { settingsOf } from '../pg/settings.js';
 
 export const K_TOKEN = 'mcp.token';
 export const K_AUTO = 'mcp.autoRegister';
 export const K_REG_HASH = 'mcp.registeredTokenHash';
 
 export function getSetting(ctx: ServerContext, key: string): string {
-  return (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? '';
+  return settingsOf(ctx.db).get(key) ?? '';
 }
 
 export function setSetting(ctx: ServerContext, key: string, value: string | null): void {
-  if (value === null) ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(key);
-  else ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+  if (value === null) void settingsOf(ctx.db).set(key, null);
+  else void settingsOf(ctx.db).set(key, value);
 }
 
 /** Khoá Bearer của /api/mcp; sinh lần đầu cần. Không bao giờ ghi ra log. */

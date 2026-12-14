@@ -36,68 +36,68 @@ function view(ctx: ServerContext, r: Row): CastCharacter {
   };
 }
 
-const rowOf = (ctx: ServerContext, id: string) => ctx.db.prepare('SELECT * FROM cast_characters WHERE id = ?').get(id) as Row | undefined;
+const rowOf = async (ctx: ServerContext, id: string) => (await ctx.db.prepare('SELECT * FROM cast_characters WHERE id = ?').get(id)) as Row | undefined;
 
-export function listCast(ctx: ServerContext): CastCharacter[] {
-  return (ctx.db.prepare('SELECT * FROM cast_characters ORDER BY updated_at DESC').all() as Row[]).map((r) => view(ctx, r));
+export async function listCast(ctx: ServerContext): Promise<CastCharacter[]> {
+  return ((await ctx.db.prepare('SELECT * FROM cast_characters ORDER BY updated_at DESC').all()) as Row[]).map((r) => view(ctx, r));
 }
 
-export function getCast(ctx: ServerContext, id: string): CastCharacter {
-  const r = rowOf(ctx, id);
+export async function getCast(ctx: ServerContext, id: string): Promise<CastCharacter> {
+  const r = await rowOf(ctx, id);
   if (!r) throw new CastError('Không thấy nhân vật này.', 404);
   return view(ctx, r);
 }
 
 /** Tìm theo mã ch_… hoặc tên (không phân biệt hoa thường). */
-export function findCast(ctx: ServerContext, idOrName: string): CastCharacter {
+export async function findCast(ctx: ServerContext, idOrName: string): Promise<CastCharacter> {
   const key = idOrName.trim();
-  const r = (ctx.db.prepare('SELECT * FROM cast_characters WHERE id = ? OR lower(name) = lower(?)').get(key, key) as Row | undefined);
+  const r = ((await ctx.db.prepare('SELECT * FROM cast_characters WHERE id = ? OR lower(name) = lower(?)').get(key, key)) as Row | undefined);
   if (!r) throw new CastError(`Không thấy nhân vật "${key}" trong thư viện. Xem danh sách bằng cast_list.`, 404);
   return view(ctx, r);
 }
 
-function nameTaken(ctx: ServerContext, name: string, exceptId?: string): boolean {
-  const r = ctx.db.prepare('SELECT id FROM cast_characters WHERE lower(name) = lower(?)').get(name) as { id: string } | undefined;
+async function nameTaken(ctx: ServerContext, name: string, exceptId?: string): Promise<boolean> {
+  const r = (await ctx.db.prepare('SELECT id FROM cast_characters WHERE lower(name) = lower(?)').get(name)) as { id: string } | undefined;
   return !!r && r.id !== exceptId;
 }
 
-export function createCast(ctx: ServerContext, body: unknown): CastCharacter {
+export async function createCast(ctx: ServerContext, body: unknown): Promise<CastCharacter> {
   const parsed = castInputSchema.safeParse(body);
   if (!parsed.success) throw new CastError(parsed.error.issues[0]?.message ?? 'Thông tin nhân vật không hợp lệ.');
   const c = parsed.data;
-  if (nameTaken(ctx, c.name)) throw new CastError(`Đã có nhân vật tên "${c.name}".`, 409);
+  if (await nameTaken(ctx, c.name)) throw new CastError(`Đã có nhân vật tên "${c.name}".`, 409);
   const id = newId();
   const t = now();
-  ctx.db.prepare(`INSERT INTO cast_characters (id, name, role, look, personality, voice_base, voice_style, voice_sample, notes, created_at, updated_at)
+  await ctx.db.prepare(`INSERT INTO cast_characters (id, name, role, look, personality, voice_base, voice_style, voice_sample, notes, created_at, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(id, c.name, c.role, c.look, c.personality, c.voiceBase, c.voiceStyle, c.voiceSample, c.notes, t, t);
-  return getCast(ctx, id);
+  return await getCast(ctx, id);
 }
 
 const COLS: Record<keyof CastInput, string> = {
   name: 'name', role: 'role', look: 'look', personality: 'personality', voiceBase: 'voice_base', voiceStyle: 'voice_style', voiceSample: 'voice_sample', notes: 'notes',
 };
 
-export function updateCast(ctx: ServerContext, id: string, body: unknown): CastCharacter {
-  getCast(ctx, id);
+export async function updateCast(ctx: ServerContext, id: string, body: unknown): Promise<CastCharacter> {
+  await getCast(ctx, id);
   const parsed = castPatchSchema.safeParse(body);
   if (!parsed.success) throw new CastError(parsed.error.issues[0]?.message ?? 'Thông tin nhân vật không hợp lệ.');
   // partial() vẫn điền default cho trường vắng mặt: chỉ ghi các trường thật sự được gửi lên.
   const sent = body && typeof body === 'object' ? Object.keys(body) : [];
   const entries = Object.entries(parsed.data).filter(([k]) => sent.includes(k) && k in COLS) as [keyof CastInput, string][];
   const name = entries.find(([k]) => k === 'name')?.[1];
-  if (name && nameTaken(ctx, name, id)) throw new CastError(`Đã có nhân vật tên "${name}".`, 409);
+  if (name && await nameTaken(ctx, name, id)) throw new CastError(`Đã có nhân vật tên "${name}".`, 409);
   if (entries.length) {
-    ctx.db.prepare(`UPDATE cast_characters SET ${entries.map(([k]) => `${COLS[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
-      .run(...entries.map(([, v]) => v), now(), id);
+    await ctx.db.prepare(`UPDATE cast_characters SET ${entries.map(([k]) => `${COLS[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+            .run(...entries.map(([, v]) => v), now(), id);
   }
-  return getCast(ctx, id);
+  return await getCast(ctx, id);
 }
 
-export function deleteCast(ctx: ServerContext, id: string): void {
-  const r = rowOf(ctx, id);
+export async function deleteCast(ctx: ServerContext, id: string): Promise<void> {
+  const r = await rowOf(ctx, id);
   if (!r) throw new CastError('Không thấy nhân vật này.', 404);
   if (r.image_file) fs.rmSync(path.join(castDir(ctx), r.image_file), { force: true });
-  ctx.db.prepare('DELETE FROM cast_characters WHERE id = ?').run(id);
+  await ctx.db.prepare('DELETE FROM cast_characters WHERE id = ?').run(id);
 }
 
 function sniffMime(buf: Buffer): string | null {
@@ -108,8 +108,8 @@ function sniffMime(buf: Buffer): string | null {
 }
 
 /** Ghi ảnh tham chiếu (thay ảnh cũ). Nhận JPG, PNG, WEBP. */
-export function saveCastImage(ctx: ServerContext, id: string, buf: Buffer): CastCharacter {
-  const r = rowOf(ctx, id);
+export async function saveCastImage(ctx: ServerContext, id: string, buf: Buffer): Promise<CastCharacter> {
+  const r = await rowOf(ctx, id);
   if (!r) throw new CastError('Không thấy nhân vật này.', 404);
   if (!buf.length) throw new CastError('Chưa có ảnh.');
   if (buf.length > MAX_CAST_IMAGE) throw new CastError('Ảnh quá lớn (tối đa 15 MB).');
@@ -119,12 +119,12 @@ export function saveCastImage(ctx: ServerContext, id: string, buf: Buffer): Cast
   const file = `${id}-${Date.now().toString(36)}.${EXT[mime]}`;
   fs.writeFileSync(path.join(castDir(ctx), file), buf);
   if (r.image_file && r.image_file !== file) fs.rmSync(path.join(castDir(ctx), r.image_file), { force: true });
-  ctx.db.prepare('UPDATE cast_characters SET image_file = ?, updated_at = ? WHERE id = ?').run(file, now(), id);
-  return getCast(ctx, id);
+  await ctx.db.prepare('UPDATE cast_characters SET image_file = ?, updated_at = ? WHERE id = ?').run(file, now(), id);
+  return await getCast(ctx, id);
 }
 
 /** Bot đưa ảnh có sẵn trên máy (ảnh Codex vẽ, ảnh chủ gửi) vào thư viện. */
-export function importCastImage(ctx: ServerContext, id: string, file: string): CastCharacter {
+export async function importCastImage(ctx: ServerContext, id: string, file: string): Promise<CastCharacter> {
   if (!path.isAbsolute(file)) throw new CastError('Cần đường dẫn tuyệt đối tới ảnh.');
   let buf: Buffer;
   try {
@@ -132,11 +132,11 @@ export function importCastImage(ctx: ServerContext, id: string, file: string): C
   } catch {
     throw new CastError(`Không đọc được ảnh ${file}.`);
   }
-  return saveCastImage(ctx, id, buf);
+  return await saveCastImage(ctx, id, buf);
 }
 
-export function castImageFile(ctx: ServerContext, id: string): { file: string; mime: string } {
-  const c = getCast(ctx, id);
+export async function castImageFile(ctx: ServerContext, id: string): Promise<{ file: string; mime: string }> {
+  const c = await getCast(ctx, id);
   if (!c.imagePath) throw new CastError('Nhân vật chưa có ảnh.', 404);
   return { file: c.imagePath, mime: MIME[path.extname(c.imagePath).slice(1).toLowerCase()] ?? 'application/octet-stream' };
 }
@@ -168,7 +168,7 @@ export function portraitPrompt(c: Pick<CastCharacter, 'look' | 'hasImage'>, note
  * Mất 1–3 phút; mỗi nhân vật chỉ một lượt vẽ cùng lúc.
  */
 export async function drawCastPortrait(ctx: ServerContext, id: string, note?: string, deps: CastDeps = {}): Promise<CastCharacter> {
-  const c = getCast(ctx, id);
+  const c = await getCast(ctx, id);
   if (!c.look.trim()) throw new CastError('Viết mô tả ngoại hình (look) trước, Codex vẽ theo đó.');
   if (busy.has(id)) throw new CastError('Đang vẽ chân dung nhân vật này, chờ xong rồi thử lại.', 409);
   busy.add(id);
@@ -177,7 +177,7 @@ export async function drawCastPortrait(ctx: ServerContext, id: string, note?: st
   try {
     const out = await run(ctx, portraitPrompt(c, note), c.imagePath ? [c.imagePath] : []);
     cleanup = out.cleanup;
-    return importCastImage(ctx, id, out.file);
+    return await importCastImage(ctx, id, out.file);
   } catch (e) {
     if (e instanceof CastError) throw e;
     throw new CastError(`Codex không vẽ được: ${e instanceof Error ? e.message : String(e)}`, 502);

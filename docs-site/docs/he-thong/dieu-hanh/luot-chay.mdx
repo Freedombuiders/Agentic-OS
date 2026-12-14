@@ -1,0 +1,57 @@
+---
+title: Lượt chạy
+description: Danh sách mọi việc đã giao cho bot và tiến độ — đang chạy, chờ duyệt, hoàn tất, thất bại; mở chi tiết, nhắn thêm cho bot.
+sidebar_position: 6
+---
+
+Mỗi lần bạn (hoặc một màn trong AIOS, hoặc Jarvis) giao việc cho bot là có một **lượt chạy**. Màn **Lượt chạy** (menu
+**Công việc › Lượt chạy**) liệt kê tất cả, mới nhất ở trên, để bạn biết việc nào đang làm, việc nào xong, việc nào hỏng.
+
+## Danh sách lượt chạy
+
+<Shot id="ht-dh-runs" />
+
+Bốn ô đầu trang đếm **Đang chạy**, **Chờ bạn duyệt**, **Xong hôm nay**, **Thất bại**.
+
+| Trạng thái | Nghĩa | Nên làm gì |
+|---|---|---|
+| **Đang chờ gửi** | Việc đã tạo, chưa tới tay bot | Đợi vài giây; lâu không đổi thì kiểm GenBot có đang chạy |
+| **Đang chạy** | Bot đang làm | Không cần làm gì |
+| **Chờ bạn duyệt** | Bot cần bạn đồng ý mới làm tiếp | Mở [Chờ duyệt](./cho-duyet.mdx) hoặc mở chat trong GenBot |
+| **Hoàn tất** | Xong | Bấm vào để xem kết quả |
+| **Thất bại** | Bot báo lỗi hoặc không làm được | Mở chi tiết, đọc lỗi, nhắn thêm cho bot hoặc giao lại |
+
+Cột **Lượt chạy** ghi loại việc (vd *Việc của bot Spa*, *Tạo video*, *Soạn trả lời khách*) và một đoạn yêu cầu; cột **Bot** là
+bot nhận việc; **Bắt đầu** và **Cập nhật** là lúc giao và lúc có thay đổi gần nhất.
+
+### Tìm một lượt chạy
+
+1. Chọn tab trạng thái: **Tất cả**, **Đang chạy**, **Chờ duyệt**, **Hoàn tất**, **Thất bại**.
+2. Gõ vào ô **Tìm lượt chạy** (chữ trong yêu cầu hoặc tên bot), hoặc chọn một bot ở ô **Tất cả bot**.
+3. Bấm vào dòng để mở chi tiết.
+
+## Chi tiết một lượt chạy
+
+<Shot id="ht-dh-run-detail" />
+
+- **Tiến trình**: các bước *Đã giao cho bot* → *Bot đang xử lý* → *Chờ bạn xác nhận* (nếu có) → *Hoàn tất* hoặc *Lỗi*, kèm giờ.
+- **Chỉ dẫn đã gửi cho bot**: nguyên văn lời giao việc. Bấm tiêu đề để mở/đóng.
+- **Nhắn thêm cho bot**: gõ yêu cầu bổ sung rồi bấm **Gửi**. Tin đi vào đúng cuộc trò chuyện của lượt chạy này, nên bot hiểu
+  ngữ cảnh. Lượt chạy không có luồng GenBot thì ô này báo không gửi được.
+- **Thông tin lượt chạy**: động cơ AI, bot, loại việc, đối tượng, giờ bắt đầu và cập nhật.
+- **Liên kết liên quan**: **Kết quả trong thư viện nội dung →** (nếu bot đã lưu kết quả) và **Trò chuyện GenBot →**.
+
+Nút trên cùng: **Mở trò chuyện trong GenBot** (xem bot đã làm gì, từng bước), **Xem kết quả** (khi có), **Sao chép mã lượt chạy**
+(gửi mã này khi cần nhờ người kỹ thuật kiểm tra).
+
+### Xử lý một lượt chạy thất bại
+
+1. Mở lượt chạy, xem bước **Lỗi** ở **Tiến trình**.
+2. Bấm **Mở trò chuyện trong GenBot** để đọc bot báo lỗi gì (thiếu kết nối, hết hạn mức, thiếu dữ liệu…).
+3. Lỗi do thiếu thông tin: gõ phần còn thiếu vào **Nhắn thêm cho bot** rồi **Gửi**.
+4. Lỗi do kết nối hoặc GenBot tắt: sửa kết nối trước, rồi giao lại việc từ màn ban đầu.
+
+:::tip
+Lượt chạy theo lịch (báo cáo sáng, nhắc công nợ…) có lịch sử riêng ở tab **Lịch sử chạy** của [Lịch chạy](./lich-chay.mdx).
+Màn **Lượt chạy** là các việc được giao từ AIOS.
+:::

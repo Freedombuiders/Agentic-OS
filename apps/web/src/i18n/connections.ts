@@ -232,7 +232,7 @@ export const connectionsI18n = createI18n({
   'tools.blockedByYou': { en: 'Blocked by you', vi: 'Bạn đã chặn' },
   'tools.blockedByPerm': { en: 'Blocked by permission', vi: 'Bị chặn bởi mức quyền' },
   'tools.viaBrand': { en: 'Posts only via brand_publish', vi: 'Chỉ đăng qua brand_publish' },
-  'tools.viaBrandTitle': { en: 'Bots never post straight to a channel. Founder OS checks the brand, channel and approval, then calls this tool itself.', vi: 'Bot không đăng thẳng lên kênh. Founder OS kiểm brand, kênh và bản duyệt rồi tự gọi công cụ này.' },
+  'tools.viaBrandTitle': { en: 'Bots never post straight to a channel. {app} checks the brand, channel and approval, then calls this tool itself.', vi: 'Bot không đăng thẳng lên kênh. {app} kiểm brand, kênh và bản duyệt rồi tự gọi công cụ này.' },
   'tools.allowed': { en: 'Bots can use it', vi: 'Bot được dùng' },
   'tools.toggleAria': { en: 'Let bots use {name}', vi: 'Cho bot dùng {name}' },
   'tools.blockedByPermTitle': {

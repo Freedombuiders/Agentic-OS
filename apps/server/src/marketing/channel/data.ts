@@ -1,6 +1,7 @@
 // Đọc dữ liệu thô của một kênh (bài + ảnh chụp số đo + số đo phụ + phân tích) thành PostFact để các hàm thuần tính toán.
 import type { ServerContext } from '../../context.js';
 import { milestoneFor } from '../../learn/format.js';
+import { seqMap } from "../../lib/seq.js";
 
 export function median(xs: number[]): number | null {
   if (!xs.length) return null;
@@ -67,35 +68,35 @@ export function refSnap(p: PostFact): Snap | null {
 export const latestSnap = (p: PostFact): Snap | null => p.snaps[p.snaps.length - 1] ?? null;
 export const milestoneSnap = (p: PostFact, m: string): Snap | null => [...p.snaps].reverse().find((s) => s.milestone === m) ?? null;
 
-export function loadFacts(ctx: ServerContext, channelId: string, fromIso: string, toIso: string): PostFact[] {
+export async function loadFacts(ctx: ServerContext, channelId: string, fromIso: string, toIso: string): Promise<PostFact[]> {
   const db = ctx.db;
-  const posts = db.prepare(
-    `SELECT p.id, p.title, p.text, p.post_type, p.permalink, p.thumbnail_url, p.published_at, p.media_count, m.is_vertical, m.length_s
+  const posts = (await db.prepare(
+      `SELECT p.id, p.title, p.text, p.post_type, p.permalink, p.thumbnail_url, p.published_at, p.media_count, m.is_vertical, m.length_s
      FROM mkt_posts p LEFT JOIN mkt_post_media m ON m.post_id = p.id
      WHERE p.channel_id = ? AND p.status NOT IN ('scheduled','draft') AND p.published_at IS NOT NULL AND p.published_at >= ? AND p.published_at < ?
      ORDER BY p.published_at`,
-  ).all(channelId, fromIso, toIso) as Array<{ id: string; title: string | null; text: string; post_type: string | null; permalink: string | null; thumbnail_url: string | null; published_at: string; media_count: number | null; is_vertical: number | null; length_s: number | null }>;
+    ).all(channelId, fromIso, toIso)) as Array<{ id: string; title: string | null; text: string; post_type: string | null; permalink: string | null; thumbnail_url: string | null; published_at: string; media_count: number | null; is_vertical: number | null; length_s: number | null }>;
   const snapStmt = db.prepare('SELECT captured_at, age_hours, milestone, views, reach, reactions, comments, shares FROM mkt_post_metrics WHERE post_id = ? ORDER BY captured_at ASC');
   const extraStmt = db.prepare('SELECT clicks, views_3s, avg_watch_s, plays, follows FROM mkt_post_metrics_extra WHERE post_id = ? ORDER BY captured_at DESC');
   const anStmt = db.prepare("SELECT pillar, hook_type, formula FROM mkt_post_analysis WHERE post_id = ? AND status = 'done'");
-  return posts.map((p) => {
-    const snaps = (snapStmt.all(p.id) as Array<Record<string, any>>).map((r) => ({
-      capturedAt: r.captured_at, ageHours: r.age_hours, milestone: r.milestone, views: r.views, reach: r.reach, reactions: r.reactions, comments: r.comments, shares: r.shares,
-    })) as Snap[];
-    // Mỗi cột lấy giá trị khác null gần nhất (một lần chụp có thể chỉ đo được một phần).
-    const ex = extraStmt.all(p.id) as Array<{ clicks: number | null; views_3s: number | null; avg_watch_s: number | null; plays: number | null; follows: number | null }>;
-    const pick = <K extends keyof (typeof ex)[number]>(k: K): number | null => ex.find((r) => r[k] !== null)?.[k] ?? null;
-    const extraV: Extra = { clicks: pick('clicks'), views3s: pick('views_3s'), avgWatchS: pick('avg_watch_s'), plays: pick('plays'), follows: pick('follows') };
-    const extra: Extra | null = Object.values(extraV).some((v) => v !== null) ? extraV : null;
-    const an = anStmt.get(p.id) as { pillar: number | null; hook_type: string | null; formula: string | null } | undefined;
-    const firstLine = (p.text ?? '').split('\n').find((l) => l.trim())?.trim() ?? '';
-    return {
-      id: p.id, title: (p.title?.trim() || firstLine).slice(0, 90), postType: p.post_type, permalink: p.permalink, thumb: p.thumbnail_url,
-      publishedAt: p.published_at, vertical: p.is_vertical === null ? null : !!p.is_vertical, lengthS: p.length_s, mediaCount: p.media_count,
-      erBase: channelId.startsWith('youtube:') ? 'views' : 'reach',
-      snaps, extra, pillar: an?.pillar ?? null, hookType: an?.hook_type ?? null, formula: an?.formula ?? null,
-    };
-  });
+  return await seqMap(posts, async (p) => {
+        const snaps = ((await snapStmt.all(p.id)) as Array<Record<string, any>>).map((r) => ({
+          capturedAt: r.captured_at, ageHours: r.age_hours, milestone: r.milestone, views: r.views, reach: r.reach, reactions: r.reactions, comments: r.comments, shares: r.shares,
+        })) as Snap[];
+        // Mỗi cột lấy giá trị khác null gần nhất (một lần chụp có thể chỉ đo được một phần).
+        const ex = (await extraStmt.all(p.id)) as Array<{ clicks: number | null; views_3s: number | null; avg_watch_s: number | null; plays: number | null; follows: number | null }>;
+        const pick = <K extends keyof (typeof ex)[number]>(k: K): number | null => ex.find((r) => r[k] !== null)?.[k] ?? null;
+        const extraV: Extra = { clicks: pick('clicks'), views3s: pick('views_3s'), avgWatchS: pick('avg_watch_s'), plays: pick('plays'), follows: pick('follows') };
+        const extra: Extra | null = Object.values(extraV).some((v) => v !== null) ? extraV : null;
+        const an = (await anStmt.get(p.id)) as { pillar: number | null; hook_type: string | null; formula: string | null } | undefined;
+        const firstLine = (p.text ?? '').split('\n').find((l) => l.trim())?.trim() ?? '';
+        return {
+          id: p.id, title: (p.title?.trim() || firstLine).slice(0, 90), postType: p.post_type, permalink: p.permalink, thumb: p.thumbnail_url,
+          publishedAt: p.published_at, vertical: p.is_vertical === null ? null : !!p.is_vertical, lengthS: p.length_s, mediaCount: p.media_count,
+          erBase: channelId.startsWith('youtube:') ? 'views' : 'reach',
+          snaps, extra, pillar: an?.pillar ?? null, hookType: an?.hook_type ?? null, formula: an?.formula ?? null,
+        };
+      });
 }
 
 /** Ngày, thứ (0 = Thứ Hai), giờ theo múi giờ `tz`. */

@@ -5,7 +5,8 @@ import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
 import { AgentTaskError, dispatchAgentTask } from '../agent-tasks/service.js';
 import { buildBrief, careDetail, contentDetail, salesDetail, tasksDetail } from './brief.js';
-import { emitJarvis, getScreen, jarvisSubscriberCount } from './events.js';
+import { emitJarvis, jarvisSubscriberCount, requestScreen } from './events.js';
+import { botById, listBots, usableBot } from '../bots/store.js';
 
 type Run<A> = (ctx: ServerContext, a: A) => unknown | Promise<unknown>;
 
@@ -52,21 +53,24 @@ const NO_TAB = 'Chưa có tab AIOS nào đang mở để nhận lệnh. Anh mở
 
 export const JARVIS_TOOLS: Tool[] = [
   mk('jarvis_brief', 'Tổng quan', 'Tổng quan nhanh toàn hệ thống: khách Zalo chờ, CRM, nội dung, việc giao bot, video. Gọi ĐẦU TIÊN mỗi cuộc gọi hoặc khi anh hỏi "có gì mới", "hôm nay thế nào". Trả về đoạn `spoken` để đọc lại gần nguyên văn.',
-    z.object({}), (ctx) => buildBrief(ctx), (r) => (r as { spoken: string }).spoken),
-  mk('jarvis_care', 'Đọc Zalo', 'Chi tiết khách Zalo đang chờ trả lời hoặc cần người thật. Gọi khi anh hỏi về tin nhắn, khách hỏi, chăm sóc. Số điện thoại đã che, không đọc ra.', z.object({}), (ctx) => careDetail(ctx)),
-  mk('jarvis_sales', 'Đọc CRM', 'Chi tiết bán hàng: deal đang mở theo giai đoạn và giá trị, việc CRM tới hạn hôm nay, khoản thu trong 7 ngày tới. Gọi khi anh hỏi doanh số, deal, công nợ, việc cần làm với khách.', z.object({}), (ctx) => salesDetail(ctx)),
-  mk('jarvis_content', 'Đọc nội dung', 'Chi tiết nội dung: bài đang làm, chờ anh duyệt, lịch đăng và đã đăng hôm nay. Gọi khi anh hỏi về bài, video đang sản xuất, lịch đăng.', z.object({}), (ctx) => contentDetail(ctx)),
-  mk('jarvis_tasks', 'Đọc việc đã giao', 'Việc đã giao cho bot trong 48 giờ qua (đang chạy, chờ duyệt, lỗi) và video đang dựng ở Video Studio. Gọi khi anh hỏi "bot làm tới đâu rồi", "video xong chưa".', z.object({}), (ctx) => tasksDetail(ctx)),
+    z.object({}), async (ctx) => await buildBrief(ctx), (r) => (r as { spoken: string }).spoken),
+  mk('jarvis_care', 'Đọc Zalo', 'Chi tiết khách Zalo đang chờ trả lời hoặc cần người thật. Gọi khi anh hỏi về tin nhắn, khách hỏi, chăm sóc. Số điện thoại đã che, không đọc ra.', z.object({}), async (ctx) => await careDetail(ctx)),
+  mk('jarvis_sales', 'Đọc CRM', 'Chi tiết bán hàng: deal đang mở theo giai đoạn và giá trị, việc CRM tới hạn hôm nay, khoản thu trong 7 ngày tới. Gọi khi anh hỏi doanh số, deal, công nợ, việc cần làm với khách.', z.object({}), async (ctx) => await salesDetail(ctx)),
+  mk('jarvis_content', 'Đọc nội dung', 'Chi tiết nội dung: bài đang làm, chờ anh duyệt, lịch đăng và đã đăng hôm nay. Gọi khi anh hỏi về bài, video đang sản xuất, lịch đăng.', z.object({}), async (ctx) => await contentDetail(ctx)),
+  mk('jarvis_tasks', 'Đọc việc đã giao', 'Việc đã giao cho bot trong 48 giờ qua (đang chạy, chờ duyệt, lỗi) và video đang dựng ở Video Studio. Gọi khi anh hỏi "bot làm tới đâu rồi", "video xong chưa".', z.object({}), async (ctx) => await tasksDetail(ctx)),
   mk('jarvis_bots', 'Xem danh sách bot', 'Danh sách bot nhận việc được (đã liên kết, không tạm dừng). Gọi TRƯỚC jarvis_delegate để lấy botId đúng, và khi anh hỏi "có bot nào".',
     z.object({}),
     (ctx) => {
-      const bots = (ctx.db.prepare('SELECT id, name, role FROM bots WHERE key_cipher IS NOT NULL AND paused = 0 ORDER BY name').all() as { id: string; name: string; role: string }[]);
+      const bots = listBots(ctx.db)
+        .filter(usableBot)
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .map((b) => ({ id: b.id, name: b.name, role: b.role as string }));
       return { spoken: bots.length ? `Có ${bots.length} bot nhận việc được: ${bots.map((b) => b.name).join(', ')}.` : 'Chưa có bot nào sẵn sàng nhận việc.', bots };
     }),
   mk('jarvis_delegate', 'Giao việc cho bot', 'Giao một việc cho một bot trong đội. CHỈ gọi sau khi đã đọc lại việc cho anh nghe và anh nói rõ đồng ý. botId lấy từ jarvis_bots. task viết đầy đủ, tự đứng được (bot không nghe được cuộc gọi). Không dùng để gửi tin cho khách hay đăng bài.',
     z.object({ botId: z.string().min(1), task: z.string().trim().min(5).max(4000), why: z.string().trim().max(500).optional() }),
     async (ctx, a) => {
-      const row = ctx.db.prepare('SELECT id, name FROM bots WHERE id = ?').get(a.botId) as { id: string; name: string } | undefined;
+      const row = botById(ctx.db, a.botId) as { id: string; name: string } | undefined;
       if (!row) throw new AgentTaskError('Không có bot này. Gọi jarvis_bots để lấy danh sách rồi chọn lại.', 404);
       const message = `[Jarvis giao việc từ cuộc gọi của anh Hoàng]\n${a.task}${a.why ? `\n\nLý do: ${a.why}` : ''}`;
       const t = await dispatchAgentTask(ctx, { kind: 'jarvis', subjectId: `jarvis-${Date.now()}`, botId: row.id, note: a.why ?? a.task.slice(0, 120), message });
@@ -83,10 +87,23 @@ export const JARVIS_TOOLS: Tool[] = [
       const delivered = jarvisSubscriberCount();
       return { opened: page.label, path: page.path, delivered, spoken: delivered ? `Đã mở ${page.label}.` : NO_TAB, ...(delivered ? {} : { note: NO_TAB }) };
     }, (r) => `Mở ${(r as { opened: string }).opened}`),
-  mk('ui_read_screen', 'Đọc màn hình', 'Đọc trang AIOS anh đang xem (tiêu đề và chữ đang hiện). Gọi khi anh hỏi "cái này là gì", "trên màn hình có gì", "đọc giúp anh".',
+  mk('ui_read_screen', 'Đọc màn hình',
+    'Đọc trang AIOS anh đang mở trên trình duyệt: đường dẫn, tiêu đề, chữ đang hiện và `entities` (khách, đơn, thẻ… kèm id). ' +
+      'Gọi TRƯỚC KHI trả lời mỗi khi câu hỏi chỉ vào thứ anh đang xem mà không nêu tên: "cái này", "ở đây", "trang này", "khách này", ' +
+      '"đơn này", "số này là gì", "trên màn hình có gì", "sao lại thế này". Đọc ngay lúc gọi nên luôn là màn hình mới nhất. ' +
+      'Dùng id trong `entities` khi gọi tiếp công cụ khác; không đoán id từ chữ.',
     z.object({}),
-    () => {
-      const s = getScreen();
-      return s ? { path: s.path, title: s.title, text: s.text, at: s.at } : { spoken: 'Chưa có tab AIOS nào báo màn hình. Anh mở AIOS trên trình duyệt rồi hỏi lại.' };
+    async () => {
+      const { screen: s, fresh } = await requestScreen();
+      if (!s) return { spoken: 'Chưa có tab AIOS nào báo màn hình. Anh mở AIOS trên trình duyệt rồi hỏi lại.' };
+      return {
+        path: s.path,
+        title: s.title,
+        entities: s.entities,
+        text: s.text,
+        at: s.at,
+        fresh,
+        ...(fresh ? {} : { note: 'Không tab nào đang hiện trả lời kịp; đây là màn hình báo gần nhất, có thể đã cũ.' }),
+      };
     }, (r) => ((r as { title?: string }).title ? `Đọc "${(r as { title: string }).title}"` : 'Chưa có màn hình')),
 ];

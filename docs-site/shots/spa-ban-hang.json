@@ -1,0 +1,790 @@
+[
+  {
+    "id": "spa-lh-week",
+    "route": "/spa/appointments",
+    "title": {
+      "vi": "Màn Lịch hẹn, dạng Tuần",
+      "en": "Appointments screen, Week view"
+    },
+    "waitFor": "input[type=\"date\"]",
+    "steps": [
+      {
+        "fill": [
+          "input[type=\"date\"]",
+          "2025-04-12"
+        ],
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": "input[type=\"date\"]",
+        "label": {
+          "vi": "Chọn ngày; mũi tên hai bên lùi/tiến một tuần (hoặc một ngày, một tháng tuỳ dạng xem)",
+          "en": "Pick a date; the arrows step back/forward one week (or a day or month, depending on the view)"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> button[aria-pressed]:has-text(\"Dạng bảng\"))",
+          "en": "div:has(> button[aria-pressed]:has-text(\"Table\"))"
+        },
+        "label": {
+          "vi": "Đổi dạng xem: Ngày (cột theo KTV), Tuần, Tháng, Dạng bảng",
+          "en": "Switch view: Day (one column per technician), Week, Month, Table"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Tạo lịch hẹn\"]",
+          "en": "role=button[name=\"New appointment\"]"
+        },
+        "label": {
+          "vi": "Tạo lịch hẹn mới",
+          "en": "Create a new appointment"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-\\[12px\\]:has(> div > span > button[aria-label=\"Tháng trước\"])",
+          "en": "div.rounded-\\[12px\\]:has(> div > span > button[aria-label=\"Previous month\"])"
+        },
+        "label": {
+          "vi": "Lịch tháng nhỏ: chấm dưới ngày là ngày có lịch; bấm để chuyển ngày",
+          "en": "Mini month: a dot under a day means it has bookings; click to jump there"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> div > span:has-text(\"lịch trong ngày\"))",
+          "en": "div:has(> div > span:has-text(\"appointments this day\"))"
+        },
+        "label": {
+          "vi": "Danh sách lịch của ngày đang chọn; \"+ Thêm\" để đặt lịch ngày đó",
+          "en": "Agenda of the selected day; \"+ Add\" books on that day"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> span:has-text(\"Chưa xác nhận\")):has(> span:has-text(\"Đặt online\"))",
+          "en": "div.flex-wrap:has(> span:has-text(\"Unconfirmed\")):has(> span:has-text(\"Online booking\"))"
+        },
+        "label": {
+          "vi": "Chú giải 6 trạng thái lịch: mỗi trạng thái có biểu tượng và màu riêng",
+          "en": "Legend of the 6 statuses: each has its own icon and colour"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-lh-day",
+    "route": "/spa/appointments",
+    "title": {
+      "vi": "Dạng Ngày: mỗi KTV một cột",
+      "en": "Day view: one column per technician"
+    },
+    "waitFor": "input[type=\"date\"]",
+    "steps": [
+      {
+        "fill": [
+          "input[type=\"date\"]",
+          "2025-04-12"
+        ],
+        "wait": 800
+      },
+      {
+        "click": {
+          "vi": "button[aria-pressed]:has-text(\"Ngày\")",
+          "en": "button[aria-pressed]:has-text(\"Day\")"
+        },
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "section[aria-label=\"Khách tự đặt, chưa ai nhận\"]",
+          "en": "section[aria-label=\"Online bookings waiting for a technician\"]"
+        },
+        "label": {
+          "vi": "Lịch khách tự đặt online, chưa có KTV: gán KTV để lịch vào lưới",
+          "en": "Online bookings with no technician yet: assign one so they move onto the grid"
+        }
+      },
+      {
+        "target": "text=NV-00001",
+        "label": {
+          "vi": "Cột của một KTV (tên, mã nhân viên)",
+          "en": "A technician's column (name, staff code)"
+        },
+        "pad": 30
+      },
+      {
+        "target": "div.relative.border-l > button.absolute",
+        "label": {
+          "vi": "Một lịch hẹn: giờ, khách, dịch vụ, biểu tượng trạng thái. Bấm để mở",
+          "en": "An appointment: time, customer, services, status icon. Click to open it"
+        }
+      },
+      {
+        "target": "div.relative.border-l >> nth=0 >> button[aria-label$=\" 09:30\"]",
+        "label": {
+          "vi": "Ô trống: bấm để đặt lịch đúng KTV và giờ đó",
+          "en": "Empty slot: click to book that technician at that time"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-lh-create",
+    "route": "/spa/appointments",
+    "title": {
+      "vi": "Panel Tạo lịch hẹn",
+      "en": "New appointment panel"
+    },
+    "waitFor": "input[type=\"date\"]",
+    "steps": [
+      {
+        "click": {
+          "vi": "role=button[name=\"Tạo lịch hẹn\"]",
+          "en": "role=button[name=\"New appointment\"]"
+        },
+        "wait": 800
+      },
+      {
+        "click": "[role=dialog] input[type=checkbox]:not([disabled])",
+        "wait": 300
+      },
+      {
+        "click": "[role=dialog] button[aria-pressed]",
+        "wait": 300
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] input[placeholder=\"Tìm theo tên hoặc số điện thoại\"]",
+          "en": "[role=dialog] input[placeholder=\"Search by name or phone\"]"
+        },
+        "label": {
+          "vi": "Tìm khách có hồ sơ; khách lẻ thì gõ tên và số điện thoại ở hai ô bên dưới",
+          "en": "Find an existing customer; for a walk-in type the name and phone in the two boxes below"
+        }
+      },
+      {
+        "target": "[role=dialog] div.grid-cols-3",
+        "label": {
+          "vi": "Ngày, giờ hẹn (bước 15 phút) và loại lịch",
+          "en": "Date, time (15-minute steps) and appointment type"
+        }
+      },
+      {
+        "target": "[role=dialog] ul.max-h-44",
+        "label": {
+          "vi": "Chọn một hoặc nhiều dịch vụ; dịch vụ 0 phút bị khoá",
+          "en": "Pick one or more services; 0-minute services are locked"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] p:has-text(\"kết thúc\")",
+          "en": "[role=dialog] p:has-text(\"ends at\")"
+        },
+        "label": {
+          "vi": "Tổng thời lượng và giờ kết thúc, hệ thống tự tính",
+          "en": "Total duration and end time, computed for you"
+        }
+      },
+      {
+        "target": "[role=dialog] ul.flex-wrap",
+        "label": {
+          "vi": "Chọn KTV phụ trách (có thể nhiều người)",
+          "en": "Pick the technician(s) in charge"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] label:has(select):has-text(\"Lặp lại\")",
+          "en": "[role=dialog] label:has(select):has-text(\"Repeat\")"
+        },
+        "label": {
+          "vi": "Lịch lặp hằng ngày / tuần / tháng (sinh sẵn 12 kỳ)",
+          "en": "Repeat daily / weekly / monthly (12 occurrences created ahead)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] >> role=button[name=\"Lưu lịch hẹn\"]",
+          "en": "[role=dialog] >> role=button[name=\"Save appointment\"]"
+        },
+        "label": {
+          "vi": "Lưu lịch",
+          "en": "Save the appointment"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-lh-edit",
+    "route": "/spa/appointments",
+    "title": {
+      "vi": "Mở một lịch đã có: đổi trạng thái, tạo đơn",
+      "en": "An existing appointment: change status, create an order"
+    },
+    "waitFor": "input[type=\"date\"]",
+    "steps": [
+      {
+        "fill": [
+          "input[type=\"date\"]",
+          "2025-05-03"
+        ],
+        "wait": 1200
+      },
+      {
+        "click": "ul.max-h-\\[360px\\] li button",
+        "wait": 800
+      }
+    ],
+    "clip": "[role=dialog]",
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] h2:has-text(\"Sửa lịch hẹn\")",
+          "en": "[role=dialog] h2:has-text(\"Edit appointment\")"
+        },
+        "label": {
+          "vi": "Mã lịch đang sửa",
+          "en": "Code of the appointment being edited"
+        }
+      },
+      {
+        "target": "[role=dialog] div.space-y-2.rounded-\\[9px\\] span[title]",
+        "label": {
+          "vi": "Trạng thái hiện tại của lịch",
+          "en": "Current status of the appointment"
+        }
+      },
+      {
+        "target": "[role=dialog] div.space-y-2.rounded-\\[9px\\] div.flex-wrap",
+        "label": {
+          "vi": "Các bước tiếp theo hợp lệ: xác nhận, khách đã đến / không đến, hủy, tạo đơn, đánh dấu đã nhắc",
+          "en": "Valid next steps: confirm, arrived / no-show, cancel, create order, mark reminder sent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-lh-table",
+    "route": "/spa/appointments",
+    "title": {
+      "vi": "Lịch hẹn dạng bảng, có bộ lọc",
+      "en": "Appointments as a table, with filters"
+    },
+    "waitFor": "input[type=\"date\"]",
+    "steps": [
+      {
+        "click": {
+          "vi": "button[aria-pressed]:has-text(\"Dạng bảng\")",
+          "en": "button[aria-pressed]:has-text(\"Table\")"
+        },
+        "wait": 800
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Bộ lọc nâng cao\"]",
+          "en": "role=button[name=\"Advanced filters\"]"
+        },
+        "wait": 500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "input[placeholder=\"Mã lịch, tên hoặc số điện thoại\"]",
+          "en": "input[placeholder=\"Code, customer name or phone\"]"
+        },
+        "label": {
+          "vi": "Tìm theo mã lịch, tên hoặc số điện thoại khách",
+          "en": "Search by appointment code, customer name or phone"
+        }
+      },
+      {
+        "target": "div.grid:has(> label > select)",
+        "label": {
+          "vi": "Bộ lọc nâng cao: khoảng ngày, KTV, trạng thái, loại lịch",
+          "en": "Advanced filters: date range, technician, status, type"
+        }
+      },
+      {
+        "target": {
+          "vi": "label:has-text(\"Chỉ lịch chưa gán KTV\")",
+          "en": "label:has-text(\"Unassigned only\")"
+        },
+        "label": {
+          "vi": "Chỉ hiện lịch chưa có KTV",
+          "en": "Show only bookings with no technician"
+        }
+      },
+      {
+        "target": "table tbody tr",
+        "label": {
+          "vi": "Mỗi dòng một lịch; bấm để mở panel sửa",
+          "en": "One row per appointment; click to open the edit panel"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-pos-catalog",
+    "route": "/spa/pos",
+    "title": {
+      "vi": "Màn Bán hàng (POS) lúc mới mở",
+      "en": "Point of sale when first opened"
+    },
+    "waitFor": "[role=tabpanel] li button",
+    "annotations": [
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm theo tên hoặc số điện thoại…\"]",
+          "en": "input[placeholder=\"Search name or phone…\"]"
+        },
+        "label": {
+          "vi": "Tìm khách có hồ sơ (tên hoặc số điện thoại)",
+          "en": "Find a customer with a profile (name or phone)"
+        }
+      },
+      {
+        "target": "#walkin",
+        "label": {
+          "vi": "Hoặc gõ tên khách lẻ",
+          "en": "Or type a walk-in name"
+        }
+      },
+      {
+        "target": "[role=tablist]",
+        "label": {
+          "vi": "Nhóm hàng: Dịch vụ, Sản phẩm, Thẻ liệu trình, Thẻ trả trước",
+          "en": "Item groups: Services, Products, Treatment cards, Prepaid cards"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm…\"]",
+          "en": "input[placeholder=\"Search…\"]"
+        },
+        "label": {
+          "vi": "Tìm mặt hàng trong nhóm đang mở",
+          "en": "Search items in the open group"
+        }
+      },
+      {
+        "target": "[role=tabpanel] li button",
+        "label": {
+          "vi": "Bấm một mặt hàng để thêm vào giỏ (bấm lại để tăng số lượng)",
+          "en": "Click an item to add it to the cart (click again to add one more)"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Giỏ hàng\"))",
+          "en": "section:has(h2:text-is(\"Cart\"))"
+        },
+        "label": {
+          "vi": "Giỏ hàng",
+          "en": "Cart"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-pos-cart",
+    "route": "/spa/pos",
+    "title": {
+      "vi": "Giỏ hàng có hai dịch vụ, giảm giá đơn",
+      "en": "Cart with two services and an order discount"
+    },
+    "waitFor": "[role=tabpanel] li button",
+    "steps": [
+      {
+        "fill": [
+          "#walkin",
+          {
+            "vi": "Khách lẻ",
+            "en": "Walk-in"
+          }
+        ]
+      },
+      {
+        "click": "[role=tabpanel] li:nth-child(1) button",
+        "wait": 200
+      },
+      {
+        "click": "[role=tabpanel] li:nth-child(2) button",
+        "wait": 200
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Thêm điều chỉnh\"]",
+          "en": "role=button[name=\"Add adjustment\"]"
+        },
+        "wait": 200
+      },
+      {
+        "fill": [
+          "#adj-dp",
+          "10"
+        ],
+        "wait": 300
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Giỏ hàng\")) input[aria-label=\"SL\"]",
+          "en": "section:has(h2:text-is(\"Cart\")) input[aria-label=\"Qty\"]"
+        },
+        "label": {
+          "vi": "Số lượng (nút − / +)",
+          "en": "Quantity (− / + buttons)"
+        },
+        "pad": 40
+      },
+      {
+        "target": {
+          "vi": "input[aria-label=\"Giảm dòng\"]",
+          "en": "input[aria-label=\"Line discount\"]"
+        },
+        "label": {
+          "vi": "Giảm giá riêng cho dòng này (đồng)",
+          "en": "Discount on this line only (VND)"
+        }
+      },
+      {
+        "target": {
+          "vi": "select[aria-label=\"KTV\"]",
+          "en": "select[aria-label=\"Technician\"]"
+        },
+        "label": {
+          "vi": "KTV làm dòng này (dùng để tính hoa hồng)",
+          "en": "Technician for this line (used for commission)"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Bỏ dòng\"]",
+          "en": "role=button[name=\"Remove line\"]"
+        },
+        "label": {
+          "vi": "Bỏ dòng khỏi giỏ",
+          "en": "Remove the line"
+        }
+      },
+      {
+        "target": "section:has(#adj-dp)",
+        "label": {
+          "vi": "Tiền hàng, giảm giá đơn, phụ thu, VAT và Tổng cộng",
+          "en": "Items, order discount, service charge, VAT and Total"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-pos-pay",
+    "route": "/spa/pos",
+    "title": {
+      "vi": "Thanh toán bằng hai phương thức, thiếu tiền thành ghi nợ",
+      "en": "Split payment over two methods; the shortfall becomes debt"
+    },
+    "waitFor": "[role=tabpanel] li button",
+    "steps": [
+      {
+        "fill": [
+          "#walkin",
+          {
+            "vi": "Khách lẻ",
+            "en": "Walk-in"
+          }
+        ]
+      },
+      {
+        "click": "[role=tabpanel] li:nth-child(1) button",
+        "wait": 200
+      },
+      {
+        "click": "[role=tabpanel] li:nth-child(2) button",
+        "wait": 200
+      },
+      {
+        "fill": [
+          {
+            "vi": "input[aria-label=\"Số tiền thu\"]",
+            "en": "input[aria-label=\"Amount collected\"]"
+          },
+          "1000000"
+        ]
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Thêm phương thức\"]",
+          "en": "role=button[name=\"Add a payment method\"]"
+        },
+        "wait": 200
+      },
+      {
+        "fill": [
+          {
+            "vi": ":nth-match(input[aria-label=\"Số tiền thu\"], 2)",
+            "en": ":nth-match(input[aria-label=\"Amount collected\"], 2)"
+          },
+          "1000000"
+        ],
+        "wait": 300
+      }
+    ],
+    "clip": {
+      "vi": "section:has(h2:text-is(\"Thanh toán\"))",
+      "en": "section:has(h2:text-is(\"Payment\"))"
+    },
+    "annotations": [
+      {
+        "target": {
+          "vi": "role=button[name=\"Thêm phương thức\"]",
+          "en": "role=button[name=\"Add a payment method\"]"
+        },
+        "label": {
+          "vi": "Thêm dòng thanh toán để chia nhiều phương thức",
+          "en": "Add a payment row to split across methods"
+        }
+      },
+      {
+        "target": "div.grid-cols-\\[1fr_1fr_auto\\] >> nth=1",
+        "label": {
+          "vi": "Mỗi dòng: phương thức, số tiền, nút điền nốt phần còn lại",
+          "en": "Each row: method, amount, and a button that fills in the rest"
+        }
+      },
+      {
+        "target": {
+          "vi": "p:has-text(\"đơn này sẽ ghi nợ\")",
+          "en": "p:has-text(\"goes on credit\")"
+        },
+        "label": {
+          "vi": "Thu thiếu: phần còn lại thành công nợ",
+          "en": "Short payment: the rest becomes debt"
+        }
+      },
+      {
+        "target": "#tendered",
+        "label": {
+          "vi": "Khách đưa tiền mặt bao nhiêu thì gõ vào đây để biết tiền thối lại",
+          "en": "Type the cash handed over to see the change to give back"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Thanh toán\")) button.w-full",
+          "en": "section:has(h2:text-is(\"Payment\")) button.w-full"
+        },
+        "label": {
+          "vi": "Lưu đơn; nhãn nút cho biết thu đủ hay ghi nợ",
+          "en": "Save the order; the label tells you whether it is fully paid or on credit"
+        }
+      }
+    ],
+    "viewport": [
+      1440,
+      1500
+    ]
+  },
+  {
+    "id": "spa-dh-list",
+    "route": "/spa/orders",
+    "title": {
+      "vi": "Danh sách đơn hàng, xếp theo công nợ",
+      "en": "Order list, sorted by debt"
+    },
+    "waitFor": "table tbody tr",
+    "annotations": [
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Công nợ theo tuổi nợ\"))",
+          "en": "section:has(h2:text-is(\"Outstanding debt by age\"))"
+        },
+        "label": {
+          "vi": "Công nợ chia theo tuổi nợ; bấm một ô để lọc đơn còn nợ",
+          "en": "Debt split by age; click a box to show owing orders"
+        }
+      },
+      {
+        "target": "main [data-slot=toggle-group], [data-slot=toggle-group]:has(button:has-text(\"Đã huỷ\")), [data-slot=toggle-group]:has(button:has-text(\"Cancelled\"))",
+        "label": {
+          "vi": "Lọc theo trạng thái đơn",
+          "en": "Filter by order status"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Chỉ đơn còn nợ\"]",
+          "en": "role=button[name=\"Owing only\"]"
+        },
+        "label": {
+          "vi": "Chỉ đơn còn nợ",
+          "en": "Owing orders only"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[aria-label=\"Từ ngày\"]",
+          "en": "input[aria-label=\"From\"]"
+        },
+        "label": {
+          "vi": "Khoảng ngày bán",
+          "en": "Date range"
+        }
+      },
+      {
+        "target": "table tbody tr td >> nth=0",
+        "label": {
+          "vi": "Cột đầu: số còn nợ và đã nợ bao lâu (màu đậm dần theo tuổi nợ)",
+          "en": "First column: amount owed and for how long (colour deepens with age)"
+        }
+      },
+      {
+        "target": "table tbody tr td a",
+        "label": {
+          "vi": "Bấm mã đơn để mở chi tiết",
+          "en": "Click the order code to open it"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-dh-detail",
+    "route": "/spa/orders",
+    "title": {
+      "vi": "Chi tiết một đơn còn nợ",
+      "en": "Detail of an order with debt"
+    },
+    "waitFor": "table tbody tr td a",
+    "steps": [
+      {
+        "click": "table tbody tr td a",
+        "wait": 1500
+      }
+    ],
+    "fullPage": false,
+    "annotations": [
+      {
+        "target": "[data-slot=badge] >> nth=0",
+        "label": {
+          "vi": "Trạng thái đơn (tự suy ra từ số tiền đã thu)",
+          "en": "Order status (derived from what has been collected)"
+        }
+      },
+      {
+        "target": "a[href$=\"/print\"]",
+        "label": {
+          "vi": "In hoá đơn",
+          "en": "Print invoice"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Hoàn tiền\"]",
+          "en": "role=button[name=\"Refund\"]"
+        },
+        "label": {
+          "vi": "Hoàn tiền (phiếu thu âm, cần quyền)",
+          "en": "Refund (a negative receipt; needs permission)"
+        }
+      },
+      {
+        "target": {
+          "vi": "role=button[name=\"Huỷ đơn\"]",
+          "en": "role=button[name=\"Cancel order\"]"
+        },
+        "label": {
+          "vi": "Huỷ đơn (phải nêu lý do)",
+          "en": "Cancel the order (a reason is required)"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Lịch sử thanh toán\"))",
+          "en": "section:has(h2:text-is(\"Payment history\"))"
+        },
+        "label": {
+          "vi": "Các phiếu thu của đơn; phiếu sai thì huỷ bằng phiếu đối ứng",
+          "en": "Receipts on this order; a wrong one is voided with a counter receipt"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h2:text-is(\"Ghi nhận thu\"))",
+          "en": "section:has(h2:text-is(\"Record a payment\"))"
+        },
+        "label": {
+          "vi": "Thu tiếp phần còn nợ",
+          "en": "Collect the remaining debt"
+        }
+      }
+    ]
+  },
+  {
+    "id": "spa-dh-refund",
+    "route": "/spa/orders",
+    "title": {
+      "vi": "Hộp xác nhận hoàn tiền",
+      "en": "Refund confirmation dialog"
+    },
+    "waitFor": "table tbody tr td a",
+    "steps": [
+      {
+        "click": "table tbody tr td a",
+        "wait": 1500
+      },
+      {
+        "click": {
+          "vi": "role=button[name=\"Hoàn tiền\"]",
+          "en": "role=button[name=\"Refund\"]"
+        },
+        "wait": 600
+      }
+    ],
+    "clip": "[role=alertdialog]",
+    "annotations": [
+      {
+        "target": "[role=alertdialog] input >> nth=0",
+        "label": {
+          "vi": "Số tiền hoàn (mặc định bằng số đã thu)",
+          "en": "Amount to refund (defaults to what was collected)"
+        }
+      },
+      {
+        "target": "[role=alertdialog] [role=combobox]",
+        "label": {
+          "vi": "Phương thức trả lại tiền cho khách",
+          "en": "How the money goes back to the customer"
+        }
+      },
+      {
+        "target": "#confirm-reason",
+        "label": {
+          "vi": "Lý do: bắt buộc",
+          "en": "Reason: required"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=alertdialog] button:has-text(\"Hoàn \")",
+          "en": "[role=alertdialog] button:has-text(\"Refund \")"
+        },
+        "label": {
+          "vi": "Xác nhận hoàn tiền",
+          "en": "Confirm the refund"
+        }
+      }
+    ]
+  }
+]

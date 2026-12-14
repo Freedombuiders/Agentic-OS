@@ -9,24 +9,24 @@ export const TAG_V = 1;
 export const MAX_ACTIVE_TOPICS = 20;
 const MIN_ACTIVE = 4;
 
-export function listTopics(ctx: ServerContext): TopicRef[] {
-  return ctx.db.prepare("SELECT key, label, definition FROM content_topics WHERE status = 'active' ORDER BY created_at, rowid").all() as TopicRef[];
+export async function listTopics(ctx: ServerContext): Promise<TopicRef[]> {
+  return (await ctx.db.prepare("SELECT key, label, definition FROM content_topics WHERE status = 'active' ORDER BY created_at, rowid").all()) as TopicRef[];
 }
 
 /** key -> nhãn, gồm cả chủ đề đã retired và 'khac'. */
-export function topicLabels(ctx: ServerContext): Record<string, string> {
+export async function topicLabels(ctx: ServerContext): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  for (const r of ctx.db.prepare('SELECT key, label FROM content_topics ORDER BY created_at, rowid').all() as Array<{ key: string; label: string }>) out[r.key] = r.label;
+  for (const r of (await ctx.db.prepare('SELECT key, label FROM content_topics ORDER BY created_at, rowid').all()) as Array<{ key: string; label: string }>) out[r.key] = r.label;
   out.khac = 'Khác';
   return out;
 }
 
 /** Cần sinh thêm chủ đề: < 4 chủ đề đang dùng, hoặc >= 30% trong 40 bài gắn gần nhất (tag_v hiện tại) rơi vào 'khac'. */
-export function needsInduction(ctx: ServerContext): boolean {
-  if (listTopics(ctx).length < MIN_ACTIVE) return true;
-  const rows = ctx.db.prepare(
-    `SELECT a.topic FROM mkt_post_analysis a WHERE a.tag_v = ? AND a.status = 'done' ORDER BY a.analyzed_at DESC LIMIT 40`,
-  ).all(TAG_V) as Array<{ topic: string | null }>;
+export async function needsInduction(ctx: ServerContext): Promise<boolean> {
+  if ((await listTopics(ctx)).length < MIN_ACTIVE) return true;
+  const rows = (await ctx.db.prepare(
+      `SELECT a.topic FROM mkt_post_analysis a WHERE a.tag_v = ? AND a.status = 'done' ORDER BY a.analyzed_at DESC LIMIT 40`,
+    ).all(TAG_V)) as Array<{ topic: string | null }>;
   if (!rows.length) return false;
   return rows.filter((r) => !r.topic || r.topic === 'khac').length / rows.length >= 0.3;
 }
@@ -38,12 +38,12 @@ const topicShape = z.object({
 });
 
 export async function induceTopics(ctx: ServerContext, runBot: RunBot, now: () => Date = () => new Date()): Promise<{ added: number }> {
-  const existing = listTopics(ctx);
-  const all = new Set((ctx.db.prepare('SELECT key FROM content_topics').all() as Array<{ key: string }>).map((r) => r.key));
+  const existing = await listTopics(ctx);
+  const all = new Set(((await ctx.db.prepare('SELECT key FROM content_topics').all()) as Array<{ key: string }>).map((r) => r.key));
   if (existing.length >= MAX_ACTIVE_TOPICS) return { added: 0 };
-  const posts = ctx.db.prepare(
-    `SELECT title, text FROM mkt_posts WHERE status IN ('published','partial') AND published_at IS NOT NULL ORDER BY published_at DESC LIMIT 80`,
-  ).all() as Array<{ title: string | null; text: string }>;
+  const posts = (await ctx.db.prepare(
+      `SELECT title, text FROM mkt_posts WHERE status IN ('published','partial') AND published_at IS NOT NULL ORDER BY published_at DESC LIMIT 80`,
+    ).all()) as Array<{ title: string | null; text: string }>;
   if (!posts.length) return { added: 0 };
   const lines = posts.map((p, i) => {
     const first = (p.text.split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 160);
@@ -68,7 +68,7 @@ ${stripUntrusted(lines.join('\n'))}
     if (active >= MAX_ACTIVE_TOPICS) break;
     const p = topicShape.safeParse(raw);
     if (!p.success || p.data.key === 'khac' || all.has(p.data.key)) continue;
-    ins.run(p.data.key, p.data.label, p.data.definition, now().toISOString());
+    await ins.run(p.data.key, p.data.label, p.data.definition, now().toISOString());
     all.add(p.data.key); active++; added++;
   }
   return { added };

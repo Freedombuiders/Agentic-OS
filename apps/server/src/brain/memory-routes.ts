@@ -40,17 +40,17 @@ export function memoryRoutes(ctx: ServerContext): Hono {
     return p.data;
   }
 
-  r.get('/', (c) => c.json(overview(ctx)));
-  r.post('/', async (c) => c.json(remember(ctx, await body(c, memoryAddSchema), 'owner')));
-  r.patch('/', async (c) => c.json(update(ctx, await body(c, memoryUpdateSchema), 'owner')));
-  r.post('/forget', async (c) => c.json(forget(ctx, (await body(c, memoryForgetSchema)).path, 'owner')));
+  r.get('/', async (c) => c.json(await overview(ctx)));
+  r.post('/', async (c) => c.json(await remember(ctx, await body(c, memoryAddSchema), 'owner')));
+  r.patch('/', async (c) => c.json(await update(ctx, await body(c, memoryUpdateSchema), 'owner')));
+  r.post('/forget', async (c) => c.json(await forget(ctx, (await body(c, memoryForgetSchema)).path, 'owner')));
   r.post('/events/:id/undo', async (c) => {
     const id = Number(c.req.param('id'));
     if (!Number.isInteger(id) || id < 1) throw new BrainError('Mã thay đổi không hợp lệ.', 400);
     await body(c, z.object({}).passthrough(), true);
-    return c.json(undo(ctx, id, 'owner'));
+    return c.json(await undo(ctx, id, 'owner'));
   });
-  r.put('/settings', async (c) => c.json(setLearning(ctx, (await body(c, memorySettingsSchema)).learning)));
+  r.put('/settings', async (c) => c.json(await setLearning(ctx, (await body(c, memorySettingsSchema)).learning)));
 
   return r;
 }

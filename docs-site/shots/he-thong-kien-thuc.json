@@ -1,0 +1,687 @@
+[
+  {
+    "id": "ht-kt-brain-notes",
+    "route": "/brain?folder=chinh&note=90%20B%E1%BB%98%20N%C3%83O%20AI%2F91%20C%C3%B4ng%20th%E1%BB%A9c%2Fke-toan%2Fxuat-excel%2FSKILL.md",
+    "title": {
+      "vi": "Tab Kho ghi chú: cây thư mục, ghi chú đang mở và thông tin ghi chú",
+      "en": "Vault tab: folder tree, the open note and its info panel"
+    },
+    "waitFor": {
+      "vi": "text=Đồ thị quanh ghi chú này",
+      "en": "text=Graph around this note"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "div[role=\"tablist\"]:has-text(\"Kho ghi chú\")",
+          "en": "div[role=\"tablist\"]:has-text(\"Vault\")"
+        },
+        "label": {
+          "vi": "Năm tab của Brain: Kho ghi chú, Mô hình kinh doanh, Đồ thị, Thư mục, Bộ nhớ",
+          "en": "The five Brain tabs: Vault, Business model, Graph, Folders, Memory"
+        }
+      },
+      {
+        "target": {
+          "vi": "div:has(> button[aria-label=\"Đồng bộ ngay\"])",
+          "en": "div:has(> button[aria-label=\"Sync now\"])"
+        },
+        "label": {
+          "vi": "Kho đang xem, số ghi chú và nút Đồng bộ (đọc lại ghi chú vừa sửa ngoài app)",
+          "en": "Current brain, note count and Sync (re-reads notes edited outside the app)"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Đổi hoặc quản lý brain\"]",
+          "en": "button[aria-label=\"Switch or manage brains\"]"
+        },
+        "label": {
+          "vi": "Đổi sang brain khác, thêm, sửa hoặc gỡ brain",
+          "en": "Switch to another brain, or add, edit, remove one"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Ghi chú mới\"]",
+          "en": "button[aria-label=\"New note\"]"
+        },
+        "label": {
+          "vi": "Tạo ghi chú mới trong thư mục đang chọn",
+          "en": "Create a new note in the selected folder"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[aria-label=\"Tìm ghi chú\"]",
+          "en": "input[aria-label=\"Search notes\"]"
+        },
+        "label": {
+          "vi": "Tìm theo chữ trong tiêu đề và nội dung (gõ từ 2 ký tự)",
+          "en": "Search titles and content (type 2+ characters)"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Sửa\")",
+          "en": "button:has-text(\"Edit\")"
+        },
+        "label": {
+          "vi": "Sửa ghi chú ngay trong app (Markdown)",
+          "en": "Edit the note in the app (Markdown)"
+        }
+      },
+      {
+        "target": {
+          "vi": "aside:has-text(\"Đồ thị quanh ghi chú này\")",
+          "en": "aside:has-text(\"Graph around this note\")"
+        },
+        "label": {
+          "vi": "Thông tin ghi chú: liên kết, bot đang dùng, lịch sử, câu bot chưa trả lời được",
+          "en": "Note info: links, bots using it, history, questions bots could not answer"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-brain-graph",
+    "route": "/brain",
+    "title": {
+      "vi": "Tab Đồ thị: mỗi chấm là một ghi chú",
+      "en": "Graph tab: each dot is a note"
+    },
+    "waitFor": {
+      "vi": "button[aria-label=\"Đồng bộ ngay\"]",
+      "en": "button[aria-label=\"Sync now\"]"
+    },
+    "steps": [
+      {
+        "click": {
+          "vi": "role=tab[name=\"Đồ thị\"]",
+          "en": "role=tab[name=\"Graph\"]"
+        }
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button[aria-label=\"Chọn thư mục kiến thức\"]",
+          "en": "button[aria-label=\"Select knowledge folder\"]"
+        },
+        "label": {
+          "vi": "Chọn thư mục cần vẽ",
+          "en": "Pick the folder to draw"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Chế độ đồ thị\"]",
+          "en": "[aria-label=\"Graph mode\"]"
+        },
+        "label": {
+          "vi": "Tất cả · AI dùng hôm nay · Còn thiếu",
+          "en": "All · Used by AI today · Gaps"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Hướng dẫn dùng đồ thị\"]",
+          "en": "[aria-label=\"How to use the graph\"]"
+        },
+        "label": {
+          "vi": "Rê chuột vào đây để xem cách thao tác",
+          "en": "Hover here for how to use the graph"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Cài đặt đồ thị\"]",
+          "en": "button[aria-label=\"Graph settings\"]"
+        },
+        "label": {
+          "vi": "Cài đặt đồ thị (lọc, tô màu theo thư mục hoặc loại, cỡ chấm); các nút bên dưới để phóng to, thu nhỏ, vừa khung",
+          "en": "Graph settings (filters, colour by folder or type, dot size); the buttons below zoom in, zoom out and fit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-brain-folders",
+    "route": "/brain?tab=folders",
+    "title": {
+      "vi": "Tab Thư mục: các brain và quyền đọc/ghi của từng bot",
+      "en": "Folders tab: brains and each bot's read/write access"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "waitFor": {
+      "vi": "text=Quyền truy cập của bot",
+      "en": "text=Bot access"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm thư mục\")",
+          "en": "button:has-text(\"Add folder\")"
+        },
+        "label": {
+          "vi": "Thêm một thư mục ghi chú hoặc Obsidian vault",
+          "en": "Add a notes folder or an Obsidian vault"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Lập chỉ mục lại\")",
+          "en": "button:has-text(\"Re-index\")"
+        },
+        "label": {
+          "vi": "Đọc lại toàn bộ ghi chú để tìm kiếm chính xác",
+          "en": "Re-read every note so search is accurate"
+        }
+      },
+      {
+        "target": {
+          "vi": "div[data-slot=\"card\"]:has-text(\"Bot đọc\")",
+          "en": "div[data-slot=\"card\"]:has-text(\"Bots read\")"
+        },
+        "label": {
+          "vi": "Thẻ thư mục: đường dẫn, số ghi chú, bot nào đọc, bot nào ghi; bút để sửa, thùng rác để gỡ",
+          "en": "Folder card: path, note count, which bots read and write; pencil to edit, bin to remove"
+        }
+      },
+      {
+        "target": {
+          "vi": "table",
+          "en": "table"
+        },
+        "label": {
+          "vi": "Bảng quyền: tích Đọc / Ghi cho từng bot với từng thư mục",
+          "en": "Access table: tick Read / Write per bot and folder"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-brain-memory",
+    "route": "/brain?tab=memory",
+    "title": {
+      "vi": "Tab Bộ nhớ: những gì bot ghi nhớ về bạn và doanh nghiệp",
+      "en": "Memory tab: what bots remember about you and your business"
+    },
+    "waitFor": {
+      "vi": "text=Thêm điều cần nhớ",
+      "en": "text=Add something to remember"
+    },
+    "steps": [
+      {
+        "wait": 800
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": "role=switch",
+        "label": {
+          "vi": "Cho phép bot tự lưu ký ức mới",
+          "en": "Let bots save new memories on their own"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h3:text-is(\"Thay đổi gần đây\"))",
+          "en": "section:has(h3:text-is(\"Recently changed\"))"
+        },
+        "label": {
+          "vi": "Thay đổi gần đây: ai nhớ gì, lúc nào; nút Hoàn tác",
+          "en": "Recent changes: who remembered what, when; Revert button"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h3:text-is(\"Thêm điều cần nhớ\"))",
+          "en": "section:has(h3:text-is(\"Add something to remember\"))"
+        },
+        "label": {
+          "vi": "Tự thêm một điều cần nhớ: chọn nhóm, viết nội dung, bấm Ghi nhớ",
+          "en": "Add a memory yourself: pick a group, write it, press Remember"
+        }
+      },
+      {
+        "target": {
+          "vi": "section:has(h3:has-text(\"Về bạn\"))",
+          "en": "section:has(h3:has-text(\"About you\"))"
+        },
+        "label": {
+          "vi": "Bốn nhóm ký ức, mỗi mục có nút Sửa và Quên",
+          "en": "Four memory groups, each item has Edit and Forget"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Mục lục bot đang đọc\")",
+          "en": "button:has-text(\"Index the bots read\")"
+        },
+        "label": {
+          "vi": "Mục lục bot đọc ở đầu mỗi cuộc trò chuyện",
+          "en": "The index bots read at the start of every chat"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-business",
+    "route": "/brain?tab=business",
+    "title": {
+      "vi": "Mô hình kinh doanh khi chưa có canvas",
+      "en": "Business model before any canvas exists"
+    },
+    "viewport": [
+      1440,
+      620
+    ],
+    "waitFor": {
+      "vi": "text=Chưa có Business Model Canvas",
+      "en": "text=No Business Model Canvas yet"
+    },
+    "steps": [
+      {
+        "wait": 800
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "div[role=\"tablist\"]:has(button:text-is(\"Business Model Canvas\"))",
+          "en": "div[role=\"tablist\"]:has(button:text-is(\"Business Model Canvas\"))"
+        },
+        "label": {
+          "vi": "Chọn Business Model Canvas (9 khối) hoặc Value Proposition Canvas (theo phân khúc)",
+          "en": "Pick the Business Model Canvas (9 blocks) or the Value Proposition Canvas (per segment)"
+        }
+      },
+      {
+        "target": {
+          "vi": "div[role=\"tablist\"]:has(button:has-text(\"Phỏng vấn\"))",
+          "en": "div[role=\"tablist\"]:has(button:has-text(\"Interview\"))"
+        },
+        "label": {
+          "vi": "Xem dạng Canvas hoặc trả lời Phỏng vấn từng bước",
+          "en": "View as Canvas or answer the step-by-step Interview"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Bot BMC\")",
+          "en": "button:has-text(\"BMC bot\")"
+        },
+        "label": {
+          "vi": "Bot BMC: tạo hoặc chọn bot, xem yêu cầu gần đây",
+          "en": "BMC bot: create or choose a bot, see recent requests"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:text-is(\"Tạo canvas\")",
+          "en": "button:text-is(\"Create canvas\")"
+        },
+        "label": {
+          "vi": "Tạo canvas trống lần đầu",
+          "en": "Create the empty canvas the first time"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-skills",
+    "route": "/skills",
+    "title": {
+      "vi": "Thư viện Kỹ năng",
+      "en": "Skills Library"
+    },
+    "waitFor": {
+      "vi": "text=Bản tóm tắt nhân bản video",
+      "en": "text=Video clone brief"
+    },
+    "steps": [
+      {
+        "wait": 600
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm kỹ năng\"] >> nth=-1",
+          "en": "input[placeholder=\"Search skills\"] >> nth=-1"
+        },
+        "label": {
+          "vi": "Tìm kỹ năng theo tên, mô tả hoặc bot",
+          "en": "Search by name, description or bot"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> button:text-is(\"Tất cả danh mục\"))",
+          "en": "div.flex-wrap:has(> button:text-is(\"All categories\"))"
+        },
+        "label": {
+          "vi": "Lọc theo nhóm: Nghiên cứu, Nội dung, Video, Bán hàng…",
+          "en": "Filter by group: Research, Content, Video, Sales…"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-\\[14px\\]:has-text(\"Bản tóm tắt nhân bản video\")",
+          "en": "div.rounded-\\[14px\\]:has-text(\"Video clone brief\")"
+        },
+        "label": {
+          "vi": "Thẻ kỹ năng: tên, việc nó làm, bot thường làm việc này",
+          "en": "Skill card: name, what it does, the bot that usually does it"
+        }
+      },
+      {
+        "target": {
+          "vi": "span:text-is(\"Cần bạn duyệt\")",
+          "en": "span:text-is(\"Needs your OK\")"
+        },
+        "label": {
+          "vi": "Cần bạn duyệt: bot soạn sẵn, chỉ gửi hoặc đăng sau khi bạn đồng ý",
+          "en": "Needs your OK: the bot drafts, nothing is sent or posted until you approve"
+        }
+      },
+      {
+        "target": {
+          "vi": "a:text-is(\"Chạy\")",
+          "en": "a:text-is(\"Run\")"
+        },
+        "label": {
+          "vi": "Chạy: mở màn thực hiện kỹ năng",
+          "en": "Run: opens the screen that does the job"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-skill-run",
+    "route": "/skills/video-clone-brief",
+    "title": {
+      "vi": "Màn chạy kỹ năng Bản tóm tắt nhân bản video",
+      "en": "Running the Video clone brief skill"
+    },
+    "waitFor": {
+      "vi": "text=Kết quả nhận được",
+      "en": "text=What you get"
+    },
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground",
+      "div[class*=\"max-h-[320px]\"]"
+    ],
+    "annotations": [
+      {
+        "target": "div[class*=\"max-h-[320px]\"]",
+        "label": {
+          "vi": "Chọn video mẫu trong danh sách Dream 100 (tìm theo tiêu đề hoặc kênh)",
+          "en": "Pick a sample video from your Dream 100 list (search by title or creator)"
+        }
+      },
+      {
+        "target": "#skill-note",
+        "label": {
+          "vi": "Ghi điều cần đổi: sản phẩm, giọng điệu, thời lượng",
+          "en": "Note what should change: product, voice, length"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Giao cho bot\")",
+          "en": "button:has-text(\"Hand to bot\")"
+        },
+        "label": {
+          "vi": "Giao cho bot. Kết quả là bản nháp, không gửi hay đăng gì",
+          "en": "Hand to the bot. You get a draft; nothing is sent or posted"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-\\[14px\\]:has(h3:text-is(\"Nơi thực thi\"))",
+          "en": "div.rounded-\\[14px\\]:has(h3:text-is(\"Where this runs\"))"
+        },
+        "label": {
+          "vi": "Bot nào làm việc này",
+          "en": "Which bot does the job"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.rounded-\\[14px\\]:has(h3:text-is(\"Kết quả nhận được\"))",
+          "en": "div.rounded-\\[14px\\]:has(h3:text-is(\"What you get\"))"
+        },
+        "label": {
+          "vi": "Bạn nhận được gì khi bot làm xong",
+          "en": "What you get when the bot is done"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-products",
+    "route": "/products",
+    "title": {
+      "vi": "Màn Sản phẩm: danh mục sản phẩm và dịch vụ cho đội bot",
+      "en": "Products: the catalogue of products and services for your bots"
+    },
+    "waitFor": "h3:has-text(\"Phần mềm trợ lý\")",
+    "steps": [
+      {
+        "wait": 1000
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "button:has-text(\"Kiến thức cho bot\")",
+          "en": "button:has-text(\"Bot knowledge\")"
+        },
+        "label": {
+          "vi": "Kiến thức cho bot: bản tóm tắt bot đọc, sao chép được",
+          "en": "Bot knowledge: the summary bots read, ready to copy"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Thêm mới\")",
+          "en": "main button:text-is(\"Add\")"
+        },
+        "label": {
+          "vi": "Thêm sản phẩm hoặc dịch vụ từ mẫu",
+          "en": "Add a product or service from a template"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.grid:has(> div > span:text-is(\"Bot đang dùng\"))",
+          "en": "div.grid:has(> div > span:text-is(\"Used by bots\"))"
+        },
+        "label": {
+          "vi": "Tổng số, đang bán, bot đang dùng, cần kiểm tra",
+          "en": "Total, on sale, used by bots, need attention"
+        }
+      },
+      {
+        "target": {
+          "vi": "div.flex-wrap:has(> button:has-text(\"Tất cả (\"))",
+          "en": "div.flex-wrap:has(> button:has-text(\"All (\"))"
+        },
+        "label": {
+          "vi": "Lọc theo phân loại; bên phải lọc thương hiệu, trạng thái và ô tìm",
+          "en": "Filter by type; brand, status and search to the right"
+        }
+      },
+      {
+        "target": "div[role=\"button\"]:has(h3:has-text(\"Phần mềm trợ lý\"))",
+        "label": {
+          "vi": "Thẻ sản phẩm: trạng thái, giá, thương hiệu, đối tượng. Bấm để mở chi tiết",
+          "en": "Product card: status, price, brand, audience. Click to open details"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-product-sheet",
+    "route": "/products",
+    "title": {
+      "vi": "Chi tiết một sản phẩm",
+      "en": "Product details"
+    },
+    "waitFor": "h3:has-text(\"Phần mềm trợ lý\")",
+    "steps": [
+      {
+        "click": "div[role=\"button\"]:has(h3:has-text(\"Phần mềm trợ lý\"))"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": "[data-slot=\"sheet-title\"]",
+        "label": {
+          "vi": "Tên, phân loại, trạng thái và giá",
+          "en": "Name, type, status and price"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] button:has-text(\"Mở thư mục\")",
+          "en": "[role=\"dialog\"] button:has-text(\"Open folder\")"
+        },
+        "label": {
+          "vi": "Mở thư mục tệp .md của sản phẩm trên máy",
+          "en": "Open the product's .md folder on this computer"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[aria-label=\"Thương hiệu sở hữu sản phẩm\"]",
+          "en": "button[aria-label=\"Brand that owns this product\"]"
+        },
+        "label": {
+          "vi": "Gắn sản phẩm vào một thương hiệu",
+          "en": "Link the product to a brand"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=\"dialog\"] button:has-text(\"Tạo lại ảnh\")",
+          "en": "[role=\"dialog\"] button:has-text(\"Regenerate image\")"
+        },
+        "label": {
+          "vi": "Nhờ Codex vẽ lại ảnh bìa",
+          "en": "Ask Codex to redraw the cover image"
+        }
+      },
+      {
+        "target": "[role=\"dialog\"] [role=\"tablist\"]",
+        "label": {
+          "vi": "Tổng quan, các tệp FAQ / kịch bản, Chỉnh sửa",
+          "en": "Overview, FAQ / script files, Edit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-kt-learn",
+    "route": "/marketing/learn",
+    "title": {
+      "vi": "Học từ bài đăng khi chưa chọn thư mục",
+      "en": "Learn from posts before a folder is chosen"
+    },
+    "viewport": [
+      1440,
+      560
+    ],
+    "waitFor": {
+      "vi": "text=Chọn một thư mục để bắt đầu",
+      "en": "text=Choose a folder to start"
+    },
+    "steps": [
+      {
+        "wait": 600
+      }
+    ],
+    "blur": [
+      "[data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": "a[aria-current=\"step\"]",
+        "label": {
+          "vi": "Bước 6 trong luồng Marketing",
+          "en": "Step 6 of the Marketing flow"
+        }
+      },
+      {
+        "target": {
+          "vi": "button[role=\"combobox\"]:has-text(\"Chọn thư mục\")",
+          "en": "button[role=\"combobox\"]:has-text(\"Choose a folder\")"
+        },
+        "label": {
+          "vi": "Chọn thư mục trong Kho kiến thức để lưu bài đăng và bài học",
+          "en": "Choose a Brain folder to keep posts and lessons"
+        }
+      },
+      {
+        "target": {
+          "vi": "button:has-text(\"Dùng thư mục này\")",
+          "en": "button:has-text(\"Use this folder\")"
+        },
+        "label": {
+          "vi": "Bấm để bắt đầu",
+          "en": "Press to start"
+        }
+      }
+    ]
+  }
+]

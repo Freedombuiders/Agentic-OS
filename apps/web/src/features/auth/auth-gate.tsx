@@ -17,6 +17,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (unauthenticated) redirectToLogin()
   }, [unauthenticated])
+  // Nhân viên spa (đăng nhập Google) chỉ được vào Lenxy SMP; server chặn phần còn lại bằng 403 spa_only.
+  const spaOnly = me.data?.method === 'google' && !window.location.pathname.startsWith('/spa')
+  useEffect(() => {
+    if (spaOnly) window.location.replace('/spa')
+  }, [spaOnly])
 
   if (me.isError) {
     return (
@@ -28,7 +33,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </FullScreen>
     )
   }
-  if (!me.isSuccess || unauthenticated) {
+  if (!me.isSuccess || unauthenticated || spaOnly) {
     return (
       <FullScreen>
         <Loader2 className="size-5 animate-spin" aria-hidden />
