@@ -1,0 +1,97 @@
+---
+title: Dream 100
+description: Track competitor channels, find videos that beat their channel's usual level, analyse why they won, set clone rules, and send videos to Formats or Ideas.
+sidebar_position: 3
+---
+
+**Dream 100** is a list of up to 100 channels you want to learn from: competitors and great creators in your field. AIOS scans
+them, works out how many times each video beat that channel's own usual level, and puts the outliers at the top. This is the raw
+material for your formats and ideas.
+
+Open **Content Studio › Dream 100**. The screen has six tabs: **Videos**, **Clone picks**, **Scripts**, **Hook library**,
+**Tracked channels**, **Auto-analysis**.
+
+## Add channels to track
+
+<Shot id="ht-mk-dream-channels" />
+
+1. Open the **Tracked channels** tab and click **Add channel**.
+2. Paste a channel link (YouTube, TikTok, Facebook, LinkedIn, Instagram, Douyin), or several links at once, one per line. You
+   can type a **Group** name (e.g. “Hair industry - Vietnam”) to filter by later.
+3. AIOS scans the new channel right away and fetches videos from the last 3 months. Later scans only fetch new posts.
+
+Turn on **Auto scan** in the **Scan schedule** box and pick a **Scan time** to have AIOS scan every morning (off by default). Need
+fresh numbers now? Click **Scan now**. The switch in the **Track** column pauses scanning a channel but keeps its videos; the bin
+icon removes the channel completely.
+
+:::info
+A **Niche** groups competitor channels that several brands share. Click **Niches** to create one, then place channels in it from
+the **Niche** column. Each brand picks the niches it follows in its Positioning step. When you pick a brand in the **Working on**
+bar, Dream 100 only shows that brand's niches. If two brands take the same source video within the niche's spacing period,
+AIOS warns you.
+:::
+
+## Find outlier videos
+
+<Shot id="ht-mk-dream-videos" />
+
+By default the **Videos** tab shows videos with a **ratio** of ×2 or more from the last 30 days, sorted by ratio.
+
+- **Ratio** (green chip, “x13.6”) = the video's numbers divided by the median of same-age videos on that same channel. ×13.6 means
+  this video got 13.6 times the usual views. Videos younger than 48 hours have no ratio yet.
+- Filter in the left column: channel, channel group, keyword, ratio, views, engagement, posting time. Save filters you use
+  often to reopen them quickly.
+- Quick-filter by length (**All**, **Short**, **Long**) and platform in the top row. **Export CSV** downloads the filtered list.
+- **Paste video link** adds a single video that isn't from a tracked channel.
+
+:::tip
+Instagram, LinkedIn and Douyin don't publish view counts, so for these platforms AIOS uses likes and comments instead.
+:::
+
+### What to do with a video
+
+Each video card has these buttons:
+
+| Button | Result |
+|---|---|
+| **Analyze** | The bot reads the transcript and explains why the video won, its hooks (spoken, on-screen text, visual), storytelling, cut pace, and suggests angles. When done the label changes to **Analyzed**; click **View analysis** to read it |
+| **→ Format** | Adds the video to a format's Gold · Silver · Bronze table ([Formats](./dinh-dang-y-tuong.mdx)) |
+| **Idea** | Creates an idea from this video, optionally tied to a format; it goes to the Ideas tab |
+| **Clone** | Has a bot remake the video in your own style; for a text post the bot rewrites it |
+
+Tick the box in the corner of several cards to act in bulk: have the bot find formats from the selected videos, **Add to GSB**,
+or add them to the clone list.
+
+The bot that analyses videos is the one picked under **Choose AI bot** (an orange dot means none is picked). Choose a bot that
+specialises in content, not your customer-care bot.
+
+## Clone picks
+
+<Shot id="ht-mk-dream-clone" />
+
+Instead of scrolling every video, set **rules** so AIOS suggests videos worth cloning. Rules only **suggest**; they never send
+work to a bot on their own.
+
+1. Click **New rule** (or a quick template such as **Likes ≥ 1,000** or **Outlier ×2**).
+2. Choose channels, platforms and thresholds: likes, comments, views, outlier ratio, minimum hours since posting, within how many
+   days, videos only, caption containing or excluding keywords. The preview shows right away how many videos match.
+3. Save. The rule runs when saved, after every scan, and when you click **Run rules now**.
+4. In the **Suggested** tray, filter by rule or channel, select videos, then click **Clone** (each video becomes one bot job) or
+   **Skip** (the rule won't suggest that video again).
+
+Videos you sent are in the **Sent to bot** tray. Skipped videos are in **Skipped**; click **Back to suggestions** if you change
+your mind.
+
+## The other tabs
+
+- **Scripts**: write a script in four steps, Topic → Research → Hook → Script, starting from an idea. **My voice** stores a sample
+  of your writing style so the bot writes like you.
+- **Hook library**: good hooks saved from video analyses (open an analysis and press <kbd>H</kbd>) or via **Add a hook manually**.
+  Bots use this library when writing new hooks.
+- **Auto-analysis**: rules (e.g. ratio ×5 or more, 100,000+ views, posted within 7 days) so that after each scan, matching videos are
+  analysed by the bot automatically and added to Ideas. Each rule has a daily video limit.
+
+:::warning
+Cloning means learning the **structure** of a winning video, not copying its content. The bot is told to keep your brand's own
+angle; still read carefully before approving.
+:::

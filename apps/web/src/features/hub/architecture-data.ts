@@ -4,7 +4,7 @@ import { BRAIN_AREAS } from '@aios/shared'
 import type { GenbotBot } from '@/features/genbot/bots-api'
 import type { OsTemplate } from './os-template'
 
-export type DeptId = 'sales' | 'marketing' | 'ads' | 'finance' | 'ops' | 'ceo'
+export type DeptId = 'sales' | 'marketing' | 'ads' | 'finance' | 'ops' | 'ceo' | 'spa'
 
 export const PLATFORMS = ['zalo', 'facebook', 'messenger', 'tiktok', 'shopee', 'lazada', 'youtube', 'insta', 'gads', 'meta', 'gmail', 'sheet', 'misa', 'kiotviet', 'ghn', 'momo']
 
@@ -45,7 +45,11 @@ export const SERVERS = [
 ]
 
 export type MockAgent = { name: string; nameVi?: string; desc: string; descVi?: string; icons: [string, string] }
-export type Dept = { id: DeptId; title: string; vi: string; tagline: string; taglineVi?: string; mock: MockAgent[] }
+export type Dept = {
+  id: DeptId; title: string; vi: string; tagline: string; taglineVi?: string; mock: MockAgent[]
+  /** Phòng chỉ áp dụng cho một mảng kinh doanh (hiện nhãn "Riêng cho spa" và link tới màn quản lý). */
+  scope?: { label: string; labelVi: string; to: string }
+}
 
 export const DEPTS: Dept[] = [
   {
@@ -125,6 +129,20 @@ export const DEPTS: Dept[] = [
       { name: 'Inbox Triage', nameVi: 'Phân loại hộp thư', desc: 'Sorts Gmail into act, read, ignore', descVi: 'Phân loại Gmail theo cần xử lý, cần đọc, bỏ qua', icons: ['gmail', 'spark'] },
     ],
   },
+  {
+    id: 'spa', title: 'Lenxy Spa', vi: 'Lenxy Spa',
+    tagline: '14 bots for the SMP clinic only, from sales to operations',
+    taglineVi: '14 bot chỉ phục vụ phòng khám SMP, từ sale đến vận hành',
+    scope: { label: 'Spa only', labelVi: 'Riêng cho spa', to: '/spa/bots' },
+    mock: [
+      { name: 'Morning report', nameVi: 'Báo cáo sáng', desc: 'Revenue, debt, today\'s schedule at 7:30', descVi: 'Doanh thu, công nợ, lịch hôm nay lúc 7:30', icons: ['bars', 'sheet'] },
+      { name: 'Schedule coordinator', nameVi: 'Điều phối lịch', desc: 'Technician load, unconfirmed bookings', descVi: 'Lịch theo KTV, lịch chưa xác nhận', icons: ['user', 'tick'] },
+      { name: 'Aftercare', nameVi: 'Chăm sóc sau buổi', desc: 'Day 1, 3, 7 check-ins after SMP', descVi: 'Hỏi thăm ngày 1, 3, 7 sau buổi SMP', icons: ['zalo', 'user'] },
+      { name: 'SMP consultant', nameVi: 'Tư vấn viên SMP', desc: 'Answers new enquiries with real prices', descVi: 'Trả lời khách mới, báo giá đúng bảng giá', icons: ['zalo', 'messenger'] },
+      { name: 'Win-back', nameVi: 'Gọi khách cũ quay lại', desc: 'Unused sessions and lapsed customers', descVi: 'Thẻ còn buổi, khách lâu chưa quay lại', icons: ['zalo', 'spark'] },
+      { name: 'Data checker', nameVi: 'Soát dữ liệu', desc: 'Finds data-entry mistakes nightly', descVi: 'Soát lỗi nhập liệu mỗi tối', icons: ['sqlite', 'alert'] },
+    ],
+  },
 ]
 
 export const OBSERVABILITY = ['sheet', 'gads', 'meta', 'tiktok', 'shopee', 'sqlite', 'globe']
@@ -167,7 +185,12 @@ const RULES: [DeptId, RegExp][] = [
   ['marketing', /video|studio|clone|content|kich-ban|mkt|bds|reel|edit|flow|y-tuong|dang-da/],
 ]
 
+/** Department GenBot của đội Lenxy Spa (khớp SPA_BOT_SECTION ở @aios/shared). */
+const SPA_SECTION = 'lenxy-spa'
+
 export function assignDept(bot: Pick<GenbotBot, 'name' | 'section' | 'description'>): DeptId {
+  // Bot của đội spa luôn về phòng Lenxy Spa, kể cả khi tên trùng luật của phòng chung (bao-cao, cong-no, kho…).
+  if (bot.section === SPA_SECTION || bot.name.toLowerCase().startsWith(`${SPA_SECTION}-`)) return 'spa'
   const hay = `${bot.name} ${bot.section ?? ''}`.toLowerCase()
   for (const [id, re] of RULES) if (re.test(hay)) return id
   const d = (bot.description ?? '').toLowerCase()
@@ -213,8 +236,8 @@ export const FOUNDER: OsTemplate = {
   category: 'Retail & E-commerce',
   headline: 'How {n} AI agents run your whole business',
   headlineVi: 'Cách {n} AI agent vận hành toàn bộ doanh nghiệp của bạn',
-  pitch: 'Your real setup: GenBot agents in six departments, Zalo first, data in SQL + the Brain vault.',
-  pitchVi: 'Hệ thống thật của bạn: đội ngũ bot GenBot chia theo 6 phòng ban, ưu tiên Zalo, dữ liệu lưu tại SQL + kho Brain.',
+  pitch: 'Your real setup: GenBot agents in six shared departments plus the spa-only Lenxy Spa team, Zalo first, data in SQL + the Brain vault.',
+  pitchVi: 'Hệ thống thật của bạn: đội ngũ bot GenBot chia theo 6 phòng ban chung và đội riêng Lenxy Spa, ưu tiên Zalo, dữ liệu lưu tại SQL + kho Brain.',
   live: true,
   platforms: PLATFORMS,
   systemOfRecord: SYSTEM_OF_RECORD,
@@ -225,7 +248,7 @@ export const FOUNDER: OsTemplate = {
   brain: { vault: 'Brain vault', vaultVi: 'Kho Brain', notes: '', folders: BRAIN_FALLBACK_FOLDERS },
   errors: ERRORS,
   servers: SERVERS,
-  depts: DEPTS.map((d) => ({ id: d.id, title: d.title, vi: d.vi, tagline: d.tagline, taglineVi: d.taglineVi, count: d.mock.length, agents: d.mock })),
+  depts: DEPTS.map((d) => ({ id: d.id, title: d.title, vi: d.vi, tagline: d.tagline, taglineVi: d.taglineVi, scope: d.scope, count: d.mock.length, agents: d.mock })),
   observability: OBSERVABILITY,
   handoff: HANDOFF,
   status: STATUS,

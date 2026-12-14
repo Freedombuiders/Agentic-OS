@@ -13,7 +13,7 @@ export async function scrapeVideo(url: string, d: YtdlpDeps = defaultYtdlpDeps()
   if (p.platform === 'linkedin') return scrapeLinkedinPost(p.url);
   const bin = d.ytdlp();
   if (!bin) throw new ScraperError('Chưa cài yt-dlp trên máy (brew install yt-dlp), nên chưa lấy được thông tin video.', 'NOT_INSTALLED');
-  let info: ReturnType<typeof parseYtdlpSingle>;
+  let info: Awaited<ReturnType<typeof parseYtdlpSingle>>;
   try {
     const out = await d.exec(bin, ['--ignore-config', '--no-cookies', '-J', '--skip-download', '--no-warnings', '--', p.url], 90_000);
     info = parseYtdlpSingle(JSON.parse(out));

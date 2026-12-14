@@ -117,9 +117,8 @@ Các công cụ này không có trong `tools/list`. Bot cố gọi thì nhận `
 và lượt gọi được ghi `allowed=false`. Màn Kết nối hiện chúng là "Chỉ đăng qua brand_publish", không bật lại được.
 
 Lời dặn bot nằm ở: `INSTRUCTIONS` trong `apps/server/src/mcp/protocol.ts` (dòng "LUẬT BRAND"), `system_map` mục
-"Luật Brand → Kênh → Đăng", lời giao việc Kane (`kane/messages.ts`), Video Studio (`studio/message.ts`), SOUL Bluewind
-Facebook và `docs/studio/soul-video-studio*.md`. Bot GenBot đọc các chỉ dẫn này từ MCP mỗi lần chạy nên tự theo luật mới;
-SOUL Bluewind áp dụng ở lần dựng đội tiếp theo.
+"Luật Brand → Kênh → Đăng", lời giao việc Kane (`kane/messages.ts`), Video Studio (`studio/message.ts`)
+và `docs/studio/soul-video-studio*.md`. Bot GenBot đọc các chỉ dẫn này từ MCP mỗi lần chạy nên tự theo luật mới.
 
 Lưu ý: luật này chỉ chặn được những gì đi qua AIOS. Bot nào còn được cài MCP Rocket riêng (`rocketconnector`) ngoài AIOS thì
 vẫn gọi được thẳng; gỡ MCP đó khỏi bot để luật có hiệu lực hoàn toàn.

@@ -1,0 +1,53 @@
+---
+title: Thành phố Bot
+description: Cả đội bot làm việc trong một văn phòng 3D — bot nào đang làm, đang rảnh, việc nào chờ bạn; xem dạng văn phòng hoặc bảng.
+sidebar_position: 4
+---
+
+**Thành phố Bot** (menu **Không gian làm việc › Thành phố Bot**) vẽ toàn bộ đội bot như nhân viên ngồi trong một văn phòng:
+mỗi phòng ban một khu, mỗi bot một bàn. Liếc qua là biết ai đang làm, ai rảnh và việc nào đang chờ bạn.
+
+## Dạng Văn phòng
+
+<Shot id="ht-dh-botcity" />
+
+- **Ô đếm** trên cùng: tổng số **Bot**, **Đang làm**, **Chờ bạn duyệt**, **Xong hôm nay**.
+- **Trực tiếp từ GenBot** (chấm xanh): trạng thái lấy thẳng từ GenBot. Nếu ghi **Chỉ việc từ AIOS** thì luồng trực tiếp đang tắt,
+  màn chỉ thấy việc giao từ AIOS.
+- Mỗi khu có nhãn tên phòng ban và tình trạng (**N đang làm**, **N chờ duyệt** hoặc **Yên tĩnh**). Bot đang làm có nhãn tên
+  nổi trên bàn.
+- **Quầy Chờ bạn duyệt** và **Kệ việc xong** ở mép văn phòng đếm việc chờ bạn và việc xong hôm nay.
+
+Màu trạng thái:
+
+| Màu | Trạng thái |
+|---|---|
+| Tím | **Đang làm** |
+| Cam | **Chờ bạn duyệt** |
+| Xanh lá | **Xong hôm nay** |
+| Xám | **Đang rảnh** |
+
+Kéo để xoay, cuộn để thu phóng; nút **−** / **+** / **Vừa khung** ở góc phải đưa văn phòng về giữa.
+
+## Dạng Bảng
+
+<Shot id="ht-dh-botcity-board" />
+
+Bấm **Bảng** để xem danh sách gọn: bốn cột theo trạng thái (**Chờ bạn duyệt**, **Đang làm**, **Xong hôm nay**, **Đang rảnh**),
+mỗi cột ghi số bot. Thẻ bot ghi tên bot và phòng ban (bot không thuộc phòng nào ghi **Sảnh chung**); bot đang làm thì thẻ hiện
+việc đang chạy, bấm vào để mở [lượt chạy](./luot-chay.mdx) đó.
+
+## Xem một bot
+
+1. Bấm vào một bot (trong văn phòng hoặc ở bảng).
+2. Khung thông tin bot hiện trạng thái và **Lượt chạy gần đây**; cột chat với bot mở bên phải, văn phòng co lại nhưng vẫn bấm được.
+3. Nhắn cho bot ngay trong cột chat; bấm **Toàn trang** để mở chat ở [Đội ngũ Bot](./doi-ngu-bot.mdx). Đóng cột chat rồi muốn mở
+   lại thì bấm **Chat với …** ở khung thông tin bot.
+
+## Khi màn trống
+
+- “Không thể kết nối tới GenBot…”: GenBot chưa chạy. Mở ứng dụng GenBot rồi tải lại; kiểm tra thêm ở trang **Kết nối**.
+- “Chưa có bot nào”: tạo bot ở [Đội ngũ Bot](./doi-ngu-bot.mdx), hoặc dựng đội bot spa ở [Đội bot AI](../../spa/doi-bot-ai.mdx).
+
+Nút **Quản lý bot** ở góc phải mở [Đội ngũ Bot](./doi-ngu-bot.mdx). Số liệu chi tiết về hiệu quả từng bot xem ở
+[Điều hành](./dieu-hanh.mdx) › **Bảng xếp hạng agent**.

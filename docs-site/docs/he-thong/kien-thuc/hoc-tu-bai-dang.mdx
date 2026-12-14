@@ -1,0 +1,86 @@
+---
+title: Học từ bài đăng
+description: Biến bài đã đăng thành bài học — phân tích kiểu bài hiệu quả, sổ bài học, đề xuất chờ duyệt, tổng kết tuần và chấm điểm bản nháp.
+sidebar_position: 6
+---
+
+**Học từ bài đăng** là bước cuối của luồng Marketing (**6 Học từ kết quả** trên thanh bước, hoặc thẻ **Học từ bài đăng của bạn**
+trong [Thư viện Kỹ năng](./thu-vien-ky-nang.mdx)). Màn này ghi nhận từng bài bạn đã đăng, so sánh kiểu bài nào hiệu quả, rồi
+gom thành **sổ bài học**: những quy tắc đã được số liệu chứng minh, để bot dùng khi viết bài mới.
+
+:::info Bot dùng sổ bài học thế nào
+- Mỗi bài đã đăng thành một ghi chú trong Kho kiến thức; mỗi bài học cũng là một ghi chú, có bằng chứng và quy tắc kiểm tra.
+- Bot có thể **đề xuất** giả thuyết mới hoặc đổi trạng thái bài học, nhưng không có gì được áp dụng trước khi bạn bấm **Duyệt**.
+- Chỉ bài học **Đã kiểm chứng** (do bạn xác nhận) mới được dùng để **chấm điểm bản nháp**.
+- Bot Nội dung viết phần nhận xét trong **Tổng kết tuần**; chưa có bot thì bản tổng kết chỉ có số liệu.
+:::
+
+## Bắt đầu: chọn thư mục
+
+<Shot id="ht-kt-learn" />
+
+Lần đầu mở, màn chỉ có khối **Chọn một thư mục để bắt đầu**. Chưa chọn thì mô-đun này không đọc hay ghi gì.
+
+1. Bấm **Chọn thư mục** và chọn một thư mục trong Kho kiến thức (thường là **Kho chính**).
+2. Bấm **Dùng thư mục này**. Từ đó máy bắt đầu ghi nhận các bài bạn đã đăng.
+
+Thư mục đã chọn bị gỡ khỏi Kho kiến thức thì màn báo **Thư mục đã chọn không còn tồn tại**; chọn thư mục khác.
+
+:::warning Số liệu hiện có
+Chỉ số bài đăng lấy từ Rocket AI. Hiện Rocket mới trả về **số bình luận**, chưa có lượt tiếp cận, cảm xúc hay chia sẻ, nên chưa
+tính được ER (tỉ lệ tương tác). Ô nào chưa có số liệu ghi **chưa đo**, không bao giờ hiện 0. Cần kết nối và đồng bộ Rocket AI ở
+màn **Kết nối** trước.
+:::
+
+## Sau khi đã chọn thư mục
+
+Đầu màn ghi thư mục đang lưu, hai ô **Bài đã ghi nhận** và **Bài học**, và nút **Đồng bộ ngay** để kéo bài mới về. Bên dưới là
+bốn tab; khối **Chấm điểm bản nháp** luôn nằm cuối màn.
+
+### Phân tích nội dung
+
+So sánh các bài trong 90 ngày qua:
+
+1. Chọn mốc đo ở **So sánh bài đăng ở cùng mốc đo**: 1 giờ, 6 giờ, 24 giờ, 3 ngày, 7 ngày, 28 ngày sau khi đăng. So ở cùng một
+   mốc mới công bằng giữa bài cũ và bài mới.
+2. Đọc bảng **ER trung vị: định dạng × chủ đề**, rồi **Theo loại hook** và **Theo độ dài**. Ô **chưa thử** là tổ hợp bạn chưa
+   đăng bài nào; nhãn **ít mẫu** nghĩa là quá ít bài để kết luận.
+3. **Danh sách bài đăng** ở cuối cho từng bài: độ dài, ngày đăng, ER, các mốc đã đo.
+
+### Sổ bài học
+
+Mỗi bài học đi qua bốn trạng thái: **Giả thuyết** → **Đang thử** → **Đã kiểm chứng**, hoặc **Bị bác bỏ**.
+
+1. Bấm **Thêm giả thuyết**, ghi **Tiêu đề** (ví dụ “Video dưới 45 giây có hiệu quả tốt hơn”) và **Mô tả**, bấm **Thêm**.
+2. Bài học tự sang **Đang thử** khi có đủ 3 bằng chứng. Thẻ bài học ghi **Bằng chứng còn hiệu lực**, **Quy tắc** và tiến độ
+   thử nghiệm (số bài đã đo, ER trung vị so với kênh).
+3. Thấy đủ thuyết phục thì bấm **Đánh dấu đã kiểm chứng**. Bước này luôn cần bạn bấm. Sai thì **Bác bỏ**; đổi ý thì
+   **Quay lại đang thử** hoặc **Mở lại**.
+4. Bấm **Đánh giá lại ngay** để app tính lại theo số liệu mới nhất.
+
+:::note
+Bài học bị sửa tay thành “Đã kiểm chứng” ngay trong tệp ghi chú sẽ có cảnh báo vàng và chưa được dùng để chấm điểm. Bấm
+**Xác nhận đã kiểm chứng** để dùng.
+:::
+
+### Chờ duyệt
+
+Nơi gom đề xuất của bot: **Giả thuyết mới** hoặc đổi trạng thái một bài học. Bấm **Nhờ bot đề xuất** để bot đọc số liệu và gợi
+ý; mỗi đề xuất có **Duyệt** và **Bỏ qua**. Chưa bấm Duyệt thì chưa có gì thay đổi.
+
+### Tổng kết tuần
+
+Bản tổng kết tự viết vào sáng thứ Hai (hoặc khi máy mở lên). Chọn tuần bằng các nút **Tuần …**; bấm
+**Viết tổng kết tuần trước** nếu muốn viết ngay. Trong mỗi tuần có **Đề xuất tuần này**: tích các mục muốn làm rồi bấm
+**Duyệt các mục đã chọn** để chốt kế hoạch tuần.
+
+## Chấm điểm bản nháp
+
+Trước khi đăng, dán bài nháp vào ô **Dán bản nháp bài đăng…**, chọn định dạng (Reel, Video, Ảnh…) và giờ dự kiến đăng nếu có,
+rồi bấm **Chấm điểm**. Kết quả ghi **Khớp sổ bài học x/y**: bài nháp đạt bao nhiêu quy tắc trong các bài học đã kiểm chứng,
+từng quy tắc có dấu tích hoặc dấu chéo. Cần thì bấm **Chấm thêm cả hook** để chấm riêng câu mở đầu.
+
+## Liên quan
+
+- [Kho kiến thức](./kho-kien-thuc.mdx): bài đăng và bài học được lưu thành ghi chú ở đây.
+- [Bộ nhớ của bot](./bo-nho.mdx): ghi nhanh một quyết định về giọng văn để bot luôn nhớ.

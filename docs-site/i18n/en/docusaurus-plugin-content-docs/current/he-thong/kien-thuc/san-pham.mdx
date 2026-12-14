@@ -1,0 +1,83 @@
+---
+title: Products
+description: The catalogue of products and services your bots use when selling — add products, edit content, link a brand, and set the status bots read.
+sidebar_position: 5
+---
+
+The **Products** screen (menu **Sales › Products**) is the catalogue of what you sell: courses, coaching, software, services,
+goods. Sales and customer-care bots read it so they quote the right price, the right plan and the right script.
+
+:::note
+This is the AIOS product catalogue for your bots. Items sold at the spa counter (stock, cost, POS) live in
+[Lenxy SMP › Products](../../spa/san-pham.mdx).
+:::
+
+Each product is a folder in the Brain (`30 SẢN PHẨM & OFFER/31 Danh mục sản phẩm/<name>/`) with an `index.md` file (main details
+and sales copy) and other `.md` files such as FAQ, objection handling and closing scripts.
+
+<Shot id="ht-kt-products" />
+
+## Reading the screen
+
+- The four tiles at the top: **Products** (total), **On sale**, **Used by bots**, **Need attention** (products with warnings or
+  files that could not be read).
+- The filter row: type (**All**, then one button per product type, as named in your templates), **All brands**, **All statuses** and **Search name, description,
+  tags…**.
+- Each card: cover image, status, type, price (with the original price and % off if any), brand, shops, short description,
+  **For**, and tags. **Used by bots** on a card means bots are reading that product. A yellow triangle means the product needs
+  attention; hover to see why.
+
+### Status decides whether bots read it
+
+| Status | Bots read it? |
+|---|---|
+| **On sale** | Yes |
+| **Coming soon** | Yes |
+| **Paused** | No |
+| **Discontinued** | No |
+
+:::warning
+A product that was just created, or is **Paused**, is invisible to bots. To have bots sell a product, set it to **On sale** or
+**Coming soon** (edit the status field on the **Edit** tab).
+:::
+
+## Add a product or service
+
+1. Press **Add**.
+2. Enter the **Name** (for example “30-day Content Course”) and choose a **Type**. Each type has its own template.
+3. Press **Create**. The app creates the folder from the template and opens the **Edit** tab so you can fill it in.
+
+## View and edit a product
+
+<Shot id="ht-kt-product-sheet" />
+
+Click a card to open its details on the right.
+
+- **Overview**: the audience, key details, the **Plan / Price / Description** table and the sales copy.
+- The tabs in the middle (for example objection handling, FAQ) are the other `.md` files in the product folder.
+- **Edit**: the whole `index.md` file. The block between the two `---` lines at the top holds the fields (name, price, status,
+  audience…); the rest is the content. Press **Save** when done, or **Undo** to drop your changes.
+- **Open signup page** and the shop buttons open the product's sales links.
+- **Open folder** opens the product folder on the computer, to edit it in Obsidian or another editor.
+- The brand picker (**No brand** when empty): link the product to a brand so that brand's bots see it.
+- **Create image with Codex** / **Regenerate image**: ask Codex to draw a cover, with optional hints. It takes about 30 to 90
+  seconds.
+
+:::tip
+A **Could not read** message at the top usually means the `---` block at the top of a file is broken (a missing mark, wrong
+indentation). Open that product's **Edit** tab and fix it.
+:::
+
+## Bot knowledge
+
+Press **Bot knowledge** to see the exact product summary bots read (only **On sale** and **Coming soon** products), with the
+product count and character count.
+
+- Zalo bots read it automatically when drafting replies; nothing else to do.
+- For Facebook/Messenger: press **Copy** and paste it into that bot's knowledge.
+- If it says the content is too long and was truncated, shorten the `.md` files, especially long descriptions.
+
+## Related
+
+- [Brain](./kho-kien-thuc.mdx): product folders live in the main brain and open in the Vault tab.
+- [Business model](./mo-hinh-kinh-doanh.mdx): the overall value proposition and revenue streams.

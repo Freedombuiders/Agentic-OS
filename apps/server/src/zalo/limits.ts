@@ -1,6 +1,6 @@
 // Bộ chống khoá nick. Con số lấy từ bản cũ (old/modules/zalo/README.md): 1000 tin/ngày, 20 tin/30 giây,
 // giờ nghỉ 22:00-07:00 (chỉ chặn gửi tự động), nuôi nick tuần 1/2/3 = 30/80/150, khoá khi Zalo từ chối 3 lần liên tiếp trên >=2 hội thoại.
-import type Database from 'better-sqlite3';
+import type { AiosDb } from '../db.js';
 import type { ZaloSendCode } from '@aios/shared';
 
 export const LIMITS = {
@@ -49,78 +49,78 @@ export function dailyCap(a: AccountLimitRow, now: Date): number {
   return w > 0 ? Math.min(LIMITS.dailyMessages, LIMITS.warmupSchedule[w - 1]!) : LIMITS.dailyMessages;
 }
 
-export function sentToday(db: Database.Database, accountId: string, now: Date): number {
-  const r = db.prepare("SELECT count FROM zalo_usage WHERE account_id=? AND day=? AND op='message'").get(accountId, dayKey(now)) as { count: number } | undefined;
+export async function sentToday(db: AiosDb, accountId: string, now: Date): Promise<number> {
+  const r = (await db.prepare("SELECT count FROM zalo_usage WHERE account_id=? AND day=? AND op='message'").get(accountId, dayKey(now))) as { count: number } | undefined;
   return r?.count ?? 0;
 }
 
 export type SendCheck = { ok: true } | { ok: false; code: ZaloSendCode; message: string };
 
-export function checkSend(
-  db: Database.Database,
+export async function checkSend(
+  db: AiosDb,
   a: AccountLimitRow,
   threadId: number,
   actor: SendActor,
   now: Date = new Date(),
-): SendCheck {
+): Promise<SendCheck> {
   if (a.locked_reason) return { ok: false, code: 'LOCKED', message: `Nick đang bị khoá gửi: ${a.locked_reason}` };
   if (!a.send_enabled) return { ok: false, code: 'SEND_OFF', message: 'Nick đang tắt "Cho phép gửi tin". Bật lại ở phần nick Zalo.' };
-  if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
+  if (await db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
     return { ok: false, code: 'OPTOUT', message: 'Khách đã nhờ không nhắn nữa. Bỏ dấu từ chối nếu chắc chắn muốn nhắn.' };
   }
   // Không chặn gửi tự động theo giờ: giờ nghỉ của bot chỉnh ở Quy tắc chăm sóc (mặc định tắt).
   const cap = dailyCap(a, now);
-  if (sentToday(db, a.id, now) >= cap) {
+  if (await sentToday(db, a.id, now) >= cap) {
     const w = warmupWeek(a, now);
     return { ok: false, code: 'LIMIT', message: w > 0 ? `Đã đủ ${cap} tin hôm nay (nick đang nuôi, tuần ${w}).` : `Đã đủ ${cap} tin hôm nay.` };
   }
-  const recent = db
-    .prepare('SELECT COUNT(*) AS n FROM zalo_send_log WHERE account_id=? AND at_ms > ?')
-    .get(a.id, now.getTime() - LIMITS.burstWindowMs) as { n: number };
+  const recent = (await db
+      .prepare('SELECT COUNT(*) AS n FROM zalo_send_log WHERE account_id=? AND at_ms > ?')
+      .get(a.id, now.getTime() - LIMITS.burstWindowMs)) as { n: number };
   if (recent.n >= LIMITS.burstMax) return { ok: false, code: 'RATE', message: 'Gửi quá nhanh (tối đa 20 tin trong 30 giây). Chờ một chút.' };
   return { ok: true };
 }
 
-export function recordSent(db: Database.Database, accountId: string, threadId: number, now: Date = new Date()): void {
-  db.transaction(() => {
-    db.prepare(
-      "INSERT INTO zalo_usage (account_id, day, op, count) VALUES (?, ?, 'message', 1) ON CONFLICT(account_id, day, op) DO UPDATE SET count = count + 1",
-    ).run(accountId, dayKey(now));
-    db.prepare('INSERT INTO zalo_send_log (account_id, at_ms) VALUES (?, ?)').run(accountId, now.getTime());
-    db.prepare('DELETE FROM zalo_send_log WHERE at_ms < ?').run(now.getTime() - 10 * LIMITS.burstWindowMs);
-    db.prepare('DELETE FROM zalo_rejects WHERE account_id=? AND thread_id=?').run(accountId, threadId);
-  })();
+export async function recordSent(db: AiosDb, accountId: string, threadId: number, now: Date = new Date()): Promise<void> {
+  await db.transaction(async () => {
+        await db.prepare(
+                "INSERT INTO zalo_usage (account_id, day, op, count) VALUES (?, ?, 'message', 1) ON CONFLICT(account_id, day, op) DO UPDATE SET count = count + 1",
+              ).run(accountId, dayKey(now));
+        await db.prepare('INSERT INTO zalo_send_log (account_id, at_ms) VALUES (?, ?)').run(accountId, now.getTime());
+        await db.prepare('DELETE FROM zalo_send_log WHERE at_ms < ?').run(now.getTime() - 10 * LIMITS.burstWindowMs);
+        await db.prepare('DELETE FROM zalo_rejects WHERE account_id=? AND thread_id=?').run(accountId, threadId);
+      })();
 }
 
 /** Ghi một lần Zalo từ chối. Trả lý do khoá nếu vừa tự khoá nick. */
-export function recordReject(db: Database.Database, accountId: string, threadId: number): string | null {
-  db.prepare(
-    'INSERT INTO zalo_rejects (account_id, thread_id, consecutive) VALUES (?, ?, 1) ON CONFLICT(account_id, thread_id) DO UPDATE SET consecutive = consecutive + 1',
-  ).run(accountId, threadId);
-  const n = (db
-    .prepare('SELECT COUNT(*) AS n FROM zalo_rejects WHERE account_id=? AND consecutive >= ?')
-    .get(accountId, LIMITS.rejectStreak) as { n: number }).n;
+export async function recordReject(db: AiosDb, accountId: string, threadId: number): Promise<string | null> {
+  await db.prepare(
+        'INSERT INTO zalo_rejects (account_id, thread_id, consecutive) VALUES (?, ?, 1) ON CONFLICT(account_id, thread_id) DO UPDATE SET consecutive = consecutive + 1',
+      ).run(accountId, threadId);
+  const n = ((await db
+      .prepare('SELECT COUNT(*) AS n FROM zalo_rejects WHERE account_id=? AND consecutive >= ?')
+      .get(accountId, LIMITS.rejectStreak)) as { n: number }).n;
   if (n >= LIMITS.rejectThreads) {
     const reason = `Zalo từ chối liên tiếp ${LIMITS.rejectStreak} lần trên ${n} hội thoại`;
-    db.prepare('UPDATE zalo_accounts SET locked_reason=?, send_enabled=0 WHERE id=?').run(reason, accountId);
+    await db.prepare('UPDATE zalo_accounts SET locked_reason=?, send_enabled=0 WHERE id=?').run(reason, accountId);
     return reason;
   }
   return null;
 }
 
 /** Kiểm cho thao tác không phải tin (cảm xúc, thu hồi): không tính vào hạn mức ngày, chỉ chặn khi nick khoá/tắt gửi/khách từ chối và gửi dồn quá nhanh. */
-export function checkAction(db: Database.Database, a: AccountLimitRow, threadId: number, now: Date = new Date()): SendCheck {
+export async function checkAction(db: AiosDb, a: AccountLimitRow, threadId: number, now: Date = new Date()): Promise<SendCheck> {
   if (a.locked_reason) return { ok: false, code: 'LOCKED', message: `Nick đang bị khoá gửi: ${a.locked_reason}` };
   if (!a.send_enabled) return { ok: false, code: 'SEND_OFF', message: 'Nick đang tắt "Cho phép gửi tin". Bật lại ở phần nick Zalo.' };
-  if (db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
+  if (await db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(a.id, threadId)) {
     return { ok: false, code: 'OPTOUT', message: 'Khách đã nhờ không nhắn nữa. Bỏ dấu từ chối nếu chắc chắn muốn thao tác.' };
   }
-  const recent = db.prepare('SELECT COUNT(*) AS n FROM zalo_send_log WHERE account_id=? AND at_ms > ?').get(a.id, now.getTime() - LIMITS.burstWindowMs) as { n: number };
+  const recent = (await db.prepare('SELECT COUNT(*) AS n FROM zalo_send_log WHERE account_id=? AND at_ms > ?').get(a.id, now.getTime() - LIMITS.burstWindowMs)) as { n: number };
   if (recent.n >= LIMITS.burstMax) return { ok: false, code: 'RATE', message: 'Thao tác quá nhanh (tối đa 20 lần trong 30 giây). Chờ một chút.' };
   return { ok: true };
 }
 
 /** Ghi một thao tác vào bộ đếm gửi dồn (không tính vào số tin trong ngày). */
-export function recordAction(db: Database.Database, accountId: string, now: Date = new Date()): void {
-  db.prepare('INSERT INTO zalo_send_log (account_id, at_ms) VALUES (?, ?)').run(accountId, now.getTime());
+export async function recordAction(db: AiosDb, accountId: string, now: Date = new Date()): Promise<void> {
+  await db.prepare('INSERT INTO zalo_send_log (account_id, at_ms) VALUES (?, ?)').run(accountId, now.getTime());
 }

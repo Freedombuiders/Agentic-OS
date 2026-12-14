@@ -1,0 +1,1 @@
+{"w":400,"h":331,"title":"Assigning a task to a bot","boxes":[{"n":1,"x":20,"y":44,"w":360,"h":68,"label":"Leave empty to run the role's default task"},{"n":2,"x":20,"y":120,"w":360,"h":126,"label":"Describe the task"},{"n":3,"x":284,"y":271,"w":96,"h":40,"label":"Assign; the draft appears in the bot chat"}]}

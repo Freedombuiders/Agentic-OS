@@ -1,0 +1,82 @@
+---
+title: Đội bot AI
+description: 14 bot AI đọc dữ liệu Lenxy SMP và soạn nháp cho sale, vận hành, marketing, quản lý — cách dựng đội, bật lịch chạy và giao việc.
+sidebar_position: 15
+---
+
+Màn **Đội bot AI** (menu **Lenxy SMP › Đội bot AI**) quản lý 14 bot AI chạy trên GenBot, gom trong department **Lenxy Spa**.
+Mỗi bot giữ một vai, từ tư vấn khách mới đến báo cáo sáng cho chủ.
+
+Nguyên tắc cứng: **bot chỉ đọc dữ liệu và soạn nháp; người gửi, người bấm.** Bot không tạo đơn, không thu tiền, không trừ buổi,
+không phát hành hay thu hồi thẻ, không lập phiếu thu chi, không sửa giá. Mọi tin nhắn cho khách đều là bản nháp chờ người duyệt.
+
+## Đọc màn Đội bot AI
+
+<Shot id="spa-bot-doi" />
+
+Bốn ô tình trạng trên cùng phải **xanh ✓** hết thì đội mới chạy được:
+
+| Ô | Xanh khi | Nếu cam ⚠ |
+|---|---|---|
+| **GenBot** | GenBot đang chạy trên máy | Mở GenBot (giao diện cổng 8799) rồi tải lại trang |
+| **Department** | Đã có department `lenxy-spa` | Bấm **Tạo đội bot** |
+| **Bối cảnh chung** | Đã ghi bối cảnh chung cho department | Bấm **Cập nhật đội bot** |
+| **Bot sẵn sàng** | Đủ 14/14 | Xem thẻ bot báo lỗi, rồi bấm **Cập nhật đội bot** |
+
+Bên dưới là các thẻ bot chia bốn nhóm. Mỗi thẻ có tên vai, tên bot (`lenxy-spa-…`), mô tả việc, tình trạng (**✓ Sẵn sàng** hoặc
+lỗi màu cam), lịch chạy và việc gần nhất.
+
+| Nhóm | Vai |
+|---|---|
+| **Sale** | Tư vấn viên SMP, Bám lead, Gia hạn & bảo dưỡng |
+| **Vận hành** | Điều phối lịch, Chăm sóc sau buổi, Kho, Soát dữ liệu |
+| **Marketing** | Nội dung trước/sau, Gọi khách cũ quay lại, Đánh giá & giới thiệu, Nguồn khách → doanh thu |
+| **Quản lý** | Báo cáo sáng, Nhắc công nợ, Trợ lý nội bộ |
+
+## Dựng hoặc cập nhật đội bot (lần đầu)
+
+1. Đảm bảo GenBot đang chạy (ô **GenBot** xanh). Nút ở góc phải bị mờ khi GenBot chưa chạy.
+2. Điền khung **Bot nói thế nào**:
+   - **Tên phòng khám**: tên bot dùng khi xưng với khách.
+   - **Kênh nhắn khách chính**: Zalo cá nhân, Zalo OA / ZNS hoặc Messenger.
+   - **Chuyển cho ai khi bot không xử lý được**: ví dụ "lễ tân", "KTV trưởng".
+   Bấm **Lưu** của khung.
+3. Bấm **Tạo đội bot** (lần đầu) hoặc **Cập nhật đội bot**. Hệ thống tự tạo bot còn thiếu, ghi tính cách, cài kỹ năng, nối với
+   AIOS và gom vào department. Bấm lại bao nhiêu lần cũng được, không tạo trùng.
+4. Xong thì báo "Đội bot đã sẵn sàng"; nếu báo "vài bot cần xem lại", đọc dòng cam trên thẻ bot đó.
+
+:::info
+Mỗi lần đổi khung **Bot nói thế nào**, nhớ bấm **Cập nhật đội bot** để bot nhận cài đặt mới.
+:::
+
+## Bật lịch tự chạy
+
+Thẻ có lịch gợi ý ghi **Tự chạy HH:mm · ngày**, ví dụ "Tự chạy 07:00 · mỗi ngày" cho Điều phối lịch. Gạt công tắc cạnh dòng đó để
+bật hoặc tắt lịch. Thẻ ghi **Chỉ chạy khi được giao** thì không có lịch, chỉ làm khi bạn giao việc.
+
+Lịch chạy mặc định **tắt**; chủ spa tự chọn bot nào chạy hằng ngày. Gợi ý bắt đầu với **Báo cáo sáng**, **Điều phối lịch** và
+**Soát dữ liệu**: chỉ đọc và chỉ báo nội bộ, không đụng tới khách.
+
+## Giao việc cho một bot
+
+<Shot id="spa-bot-giao-viec" />
+
+1. Bấm **Giao việc** trên thẻ bot.
+2. Ghi việc cần làm vào ô **Bot cần làm gì?**, ví dụ "Soạn tin nhắc 5 khách nợ lâu nhất". Để trống thì bot làm việc mặc định của
+   vai (ghi ngay dưới tiêu đề hộp).
+3. Bấm **Giao việc**. Hệ thống báo "Đã giao việc. Bản nháp sẽ nằm trong chat của bot."
+4. Bấm **Mở chat** trên thẻ để đọc kết quả. Dòng **Việc gần nhất** trên thẻ cho biết việc vừa giao và trạng thái.
+5. Duyệt bản nháp, sửa nếu cần, rồi tự gửi cho khách hoặc tự thao tác trên màn tương ứng (lên đơn, đặt lịch, lập phiếu…).
+
+:::warning Dữ liệu nhạy cảm
+Hồ sơ y tế và ảnh da đầu chỉ đưa cho vai cần (Chăm sóc sau buổi). Ảnh trước/sau chỉ được dùng làm nội dung khi khách đã đồng ý.
+Bot nhắc công nợ không bao giờ tự gửi tin.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem màn Đội bot AI | `bot.view` | Admin, Quản lý |
+| Giao việc cho bot | `bot.assign` | Admin, Quản lý |
+| Tạo / cập nhật đội, sửa cài đặt, bật tắt lịch chạy | `bot.settings` (nhạy cảm) | chỉ Admin |

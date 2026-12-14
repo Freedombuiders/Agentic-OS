@@ -153,15 +153,15 @@ export function updateFolder(ctx: ServerContext, id: string, patch: BrainFolderP
 }
 
 /** Gỡ khỏi cấu hình và chỉ mục (và quyền bot). File trên đĩa giữ nguyên. */
-export function removeFolder(ctx: ServerContext, id: string): void {
+export async function removeFolder(ctx: ServerContext, id: string): Promise<void> {
   const list = loadFolders(ctx);
   if (!list.some((f) => f.id === id)) throw new BrainError(`Không có thư mục kiến thức "${id}".`, 404);
   save(ctx, list.filter((f) => f.id !== id));
-  ctx.db.transaction(() => {
-    ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ?').run(id);
-    ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ?').run(id);
-    ctx.db.prepare('DELETE FROM brain_bot_access WHERE folder_id = ?').run(id);
-  })();
+  await ctx.db.transaction(async () => {
+        await ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ?').run(id);
+        await ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ?').run(id);
+        await ctx.db.prepare('DELETE FROM brain_bot_access WHERE folder_id = ?').run(id);
+      })();
 }
 
 export function folderExists(f: BrainFolder): boolean {
@@ -172,9 +172,9 @@ export function folderExists(f: BrainFolder): boolean {
   }
 }
 
-export function folderView(ctx: ServerContext, f: BrainFolder, access: { readers: string[]; writers: string[] }): BrainFolderView {
+export async function folderView(ctx: ServerContext, f: BrainFolder, access: { readers: string[]; writers: string[] }): Promise<BrainFolderView> {
   const exists = folderExists(f);
-  const docs = (ctx.db.prepare('SELECT COUNT(*) AS n FROM brain_docs WHERE folder_id = ?').get(f.id) as { n: number }).n;
+  const docs = ((await ctx.db.prepare('SELECT COUNT(*) AS n FROM brain_docs WHERE folder_id = ?').get(f.id)) as { n: number }).n;
   return {
     ...f,
     exists,

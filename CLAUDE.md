@@ -40,6 +40,37 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
   Máy mới thấy ô màu thay ảnh, vẫn dùng bình thường.
 - Mọi lệnh Python của skill phải chạy với `~/.venvs/media/bin` đầu PATH. Không `pip install` vào Python hệ thống.
 
+### Postgres (bắt buộc)
+
+Toàn bộ dữ liệu AIOS nằm ở Postgres (`SPA_DATABASE_URL`, **bắt buộc**): spa, lõi (`settings`, đăng nhập `auth_*`, `ba_*`)
+và mọi module (CRM, chăm sóc, Zalo, Pancake, marketing, kế toán, Brain, Dream…). Thiếu Postgres thì server không chạy.
+Mã không còn SQLite (không có gói `better-sqlite3`). Lần đầu chạy, server tự chép mọi bảng từ `data/aios.db` (đọc bằng
+`node:sqlite`, chỉ đọc, cần Node ≥ 22.13) sang Postgres
+(đối soát từng hàng, mỗi bảng một lần, ghi dấu ở `aios_sqlite_import`). `data/aios.db` giữ làm bản đối chiếu.
+Mã lõi: `apps/server/src/pg/` (migration riêng, bảng `aios_kysely_migration`). Chi tiết spa:
+`docs/lenxy-smp/11-backend-postgres-s3.md`.
+
+```bash
+brew install postgresql@16 && brew services start postgresql@16
+createdb -h 127.0.0.1 lenxy_spa
+# rồi thêm vào .env: SPA_DATABASE_URL=postgres://$USER@127.0.0.1:5432/lenxy_spa
+# server tự chạy migration lúc khởi động; có data/aios.db cũ thì tự chép sang (xem trên)
+```
+
+- Sao lưu: `npm run spa:db -- backup [--keep=N]` (vào `data/backups/`, gitignore). Khôi phục: `createdb <db> && pg_restore -d <db> <file>`.
+- Lịch hằng ngày 02:00 (máy ngủ thì chạy bù khi thức), giữ 30 bản, log `data/backups/backup.log`: LaunchAgent
+  `~/Library/LaunchAgents/com.lenxy.spa-backup.plist` gọi `apps/server/scripts/spa-backup.sh`. Cài trên máy mới:
+  chép plist (sửa đường dẫn) rồi `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lenxy.spa-backup.plist`.
+- Quay lui = khôi phục bản sao Postgres (SQLite không còn là lựa chọn; `data/aios.db` đã cũ, giữ làm bản đối chiếu).
+- Mã cũ viết kiểu SQLite (`ctx.db.prepare(…).get/all/run`) chạy qua lớp tương thích `pg/compat/` (dịch cú pháp SQLite →
+  Postgres, mọi lệnh phải `await`). Mã mới nên dùng Kysely (`ctx.db.kysely`). Bảng mới: thêm migration trong
+  `pg/migrations/` và khai báo cột ở `pg/compat/registry.ts`. Tìm kiếm Brain dùng cột `brain_docs.fts` (tsvector bỏ dấu).
+- Test không cần Postgres: dùng PGlite trong tiến trình (`openDb(':memory:')`, khuôn CSDL dựng sẵn cache ở
+  `node_modules/.cache/aios-pg/`). Bảng `settings` đọc đồng bộ từ bộ nhớ (`pg/settings.ts`),
+  ghi xuống Postgres theo hàng đợi; dùng `settingsOf(db)`, đừng viết SQL vào `settings`.
+- Test nhiều kết nối cần Postgres thật: `SPA_TEST_PG_URL=postgres://$USER@127.0.0.1:5432/postgres npm run test`
+  (mỗi test tạo rồi xoá một database `spa_test_*`).
+
 ### Các phần khác của Video Studio
 
 - **LumReels › Edit video tự quay**: `cd vendor/lumreels && node edit/setup.mjs` (Python 3.10–3.12, ~6 GB gồm whisper large-v3).

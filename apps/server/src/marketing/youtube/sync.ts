@@ -3,6 +3,7 @@ import type { ServerContext } from '../../context.js';
 import type { ComposioClient } from '../../composio/client.js';
 import { getComposioService } from '../../composio/service.js';
 import { MILESTONE_HOURS } from '../../learn/format.js';
+import { settingsOf } from '../../pg/settings.js';
 
 const DAY = 86_400_000;
 const WINDOW_DAYS = 180;
@@ -25,10 +26,10 @@ export interface YtSummary { channels: number; videos: number; metrics: number; 
 let running = false;
 export const isRunning = () => running;
 
-const getSet = (ctx: ServerContext, k: string) => (ctx.db.prepare('SELECT value FROM settings WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+const getSet = (ctx: ServerContext, k: string) => settingsOf(ctx.db).get(k) ?? null;
 const putSet = (ctx: ServerContext, k: string, v: string | null) => {
-  if (v === null) ctx.db.prepare('DELETE FROM settings WHERE key = ?').run(k);
-  else ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);
+  if (v === null) void settingsOf(ctx.db).set(k, null);
+  else void settingsOf(ctx.db).set(k, v);
 };
 
 /** ISO 8601 (PT1H2M3S, P1DT2H) -> giây. */
@@ -97,21 +98,21 @@ async function syncAll(ctx: ServerContext, client: ComposioClient, userOf: (c: C
       sum.channels++;
       const cid = `youtube:${channelId}`;
       const title = String(ch.snippet?.title ?? channelId);
-      db.prepare(
-        `INSERT INTO mkt_channels (id, platform, name, avatar_url, external_id, url, status, last_synced_at)
+      await db.prepare(
+                `INSERT INTO mkt_channels (id, platform, name, avatar_url, external_id, url, status, last_synced_at)
          VALUES (?, 'youtube', ?, ?, ?, ?, 'active', ?)
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, avatar_url=excluded.avatar_url, url=excluded.url, status='active', status_note=NULL, last_synced_at=excluded.last_synced_at`,
-      ).run(cid, title, thumbOf(ch.snippet?.thumbnails), channelId, `https://www.youtube.com/channel/${channelId}`, nowIso);
+              ).run(cid, title, thumbOf(ch.snippet?.thumbnails), channelId, `https://www.youtube.com/channel/${channelId}`, nowIso);
       const uploads = ch.contentDetails?.relatedPlaylists?.uploads ?? null;
-      db.prepare(
-        `INSERT INTO mkt_yt_accounts (channel_id, connected_account_id, title, uploads_playlist, checked_at) VALUES (?,?,?,?,?)
+      await db.prepare(
+                `INSERT INTO mkt_yt_accounts (channel_id, connected_account_id, title, uploads_playlist, checked_at) VALUES (?,?,?,?,?)
          ON CONFLICT(channel_id) DO UPDATE SET connected_account_id=excluded.connected_account_id, title=excluded.title, uploads_playlist=excluded.uploads_playlist, checked_at=excluded.checked_at`,
-      ).run(channelId, acc.id, title, uploads, nowIso);
+              ).run(channelId, acc.id, title, uploads, nowIso);
       const subs = num(ch.statistics?.subscriberCount);
-      db.prepare(
-        `INSERT INTO mkt_channel_daily (channel_id, day, followers, views) VALUES (?,?,?,?)
+      await db.prepare(
+                `INSERT INTO mkt_channel_daily (channel_id, day, followers, views) VALUES (?,?,?,?)
          ON CONFLICT(channel_id, day) DO UPDATE SET followers=excluded.followers, views=COALESCE(excluded.views, mkt_channel_daily.views)`,
-      ).run(cid, today, subs, null);
+              ).run(cid, today, subs, null);
 
       if (uploads) {
         const n = await syncVideos(ctx, exec, cid, title, String(uploads), now);
@@ -172,23 +173,23 @@ async function syncVideos(
       const short = isShort(len, v.snippet?.title, v.snippet?.description);
       const pid = `${cid}#${vid}`;
       const publishedAt = new Date(at).toISOString();
-      ctx.db.transaction(() => {
-        upPost.run({
-          id: pid, cid, cn: chName, type: short ? 'short' : 'video', text: String(v.snippet?.description ?? ''), title: String(v.snippet?.title ?? '') || null,
-          link: short ? `https://www.youtube.com/shorts/${vid}` : `https://www.youtube.com/watch?v=${vid}`, at: publishedAt, vid, thumb: thumbOf(v.snippet?.thumbnails) ?? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
-        });
-        upMedia.run(pid, vid, short ? 1 : 0, len, nowIso);
-        videos++;
-        const age = Math.max(0, (now().getTime() - Date.parse(publishedAt)) / 3_600_000);
-        const have = (snaps.all(pid) as { milestone: string | null }[]);
-        const cur = Object.entries(MILESTONE_HOURS).filter(([, h]) => h <= age).map(([m]) => m).pop() ?? null;
-        const due = cur === null ? have.length === 0 : !have.some((s) => s.milestone === cur);
-        // Sau mốc cuối (28d) vẫn chỉ chụp một lần ở mốc 28d.
-        if (!due) return;
-        const st = v.statistics ?? {};
-        insSnap.run(pid, nowIso, age, cur, num(st.viewCount), num(st.likeCount), num(st.commentCount), JSON.stringify({ favoriteCount: st.favoriteCount ?? null }));
-        metrics++;
-      })();
+      await ctx.db.transaction(async () => {
+                await upPost.run({
+                            id: pid, cid, cn: chName, type: short ? 'short' : 'video', text: String(v.snippet?.description ?? ''), title: String(v.snippet?.title ?? '') || null,
+                            link: short ? `https://www.youtube.com/shorts/${vid}` : `https://www.youtube.com/watch?v=${vid}`, at: publishedAt, vid, thumb: thumbOf(v.snippet?.thumbnails) ?? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+                          });
+                await upMedia.run(pid, vid, short ? 1 : 0, len, nowIso);
+                videos++;
+                const age = Math.max(0, (now().getTime() - Date.parse(publishedAt)) / 3_600_000);
+                const have = ((await snaps.all(pid)) as { milestone: string | null }[]);
+                const cur = Object.entries(MILESTONE_HOURS).filter(([, h]) => h <= age).map(([m]) => m).pop() ?? null;
+                const due = cur === null ? have.length === 0 : !have.some((s) => s.milestone === cur);
+                // Sau mốc cuối (28d) vẫn chỉ chụp một lần ở mốc 28d.
+                if (!due) return;
+                const st = v.statistics ?? {};
+                await insSnap.run(pid, nowIso, age, cur, num(st.viewCount), num(st.likeCount), num(st.commentCount), JSON.stringify({ favoriteCount: st.favoriteCount ?? null }));
+                metrics++;
+              })();
     }
   }
   return { videos, metrics };
@@ -210,26 +211,26 @@ async function syncAnalytics(ctx: ServerContext, exec: (s: string, a: Record<str
       `INSERT INTO mkt_channel_daily (channel_id, day, views, follows_gained) VALUES (?,?,?,?)
        ON CONFLICT(channel_id, day) DO UPDATE SET views=excluded.views, follows_gained=excluded.follows_gained`,
     );
-    ctx.db.transaction(() => {
-      for (const r of rows) {
-        if (!Array.isArray(r)) continue;
-        up.run(channelId, String(r[0]), num(r[1]), num(r[2]), num(r[3]));
-        cd.run(`youtube:${channelId}`, String(r[0]), num(r[1]), num(r[3]));
-      }
-    })();
+    await ctx.db.transaction(async () => {
+            for (const r of rows) {
+              if (!Array.isArray(r)) continue;
+              await up.run(channelId, String(r[0]), num(r[1]), num(r[2]), num(r[3]));
+              await cd.run(`youtube:${channelId}`, String(r[0]), num(r[1]), num(r[3]));
+            }
+          })();
     return 'ok';
   } catch (e) {
     return /scope|permission|forbidden|403|insufficient|not authorized/i.test((e as Error).message) ? 'no-scope' : 'error';
   }
 }
 
-export function youtubeStatus(ctx: ServerContext): YtStatus {
-  const rows = ctx.db.prepare(
-    `SELECT a.channel_id, a.title,
+export async function youtubeStatus(ctx: ServerContext): Promise<YtStatus> {
+  const rows = (await ctx.db.prepare(
+      `SELECT a.channel_id, a.title,
        (SELECT COUNT(*) FROM mkt_posts p WHERE p.channel_id = 'youtube:' || a.channel_id) AS videos,
        (SELECT followers FROM mkt_channel_daily d WHERE d.channel_id = 'youtube:' || a.channel_id AND followers IS NOT NULL ORDER BY day DESC LIMIT 1) AS subs
      FROM mkt_yt_accounts a ORDER BY a.title`,
-  ).all() as { channel_id: string; title: string | null; videos: number; subs: number | null }[];
+    ).all()) as { channel_id: string; title: string | null; videos: number; subs: number | null }[];
   return {
     running, lastRunAt: getSet(ctx, K.run), lastOkAt: getSet(ctx, K.ok), lastError: getSet(ctx, K.err),
     channels: rows.map((r) => ({ channelId: r.channel_id, title: r.title, videos: r.videos, subscribers: r.subs })),

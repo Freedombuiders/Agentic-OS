@@ -1,10 +1,11 @@
 // npm run brain:migrate -w @aios/server               → chạy thử: in kế hoạch, không đụng gì
-// npm run brain:migrate -w @aios/server -- --apply    → sao lưu kho + DB vào data/backups/, rồi chuyển thật
+// npm run brain:migrate -w @aios/server -- --apply    → sao lưu kho vào data/backups/, rồi chuyển thật
+//   (CSDL là Postgres: sao lưu bằng `npm run spa:db -- backup` trước khi chạy)
 // Tuỳ chọn: --dir <thư mục kho> (mặc định AIOS_BRAIN_DIR hoặc data/brain), --folder <id kho> (mặc định chinh)
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_AREAS } from '@aios/shared';
-import { openDb } from '../db.js';
+import { openCliRuntime } from '../pg/open-cli.js';
 import { ROOT } from '../env.js';
 import { applyDb, applyFiles, planMigration, rewriteLinks } from './layout-migrate.js';
 
@@ -40,15 +41,15 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const backupDir = path.join(ROOT, 'data', 'backups', `brain-layout-${stamp}`);
 fs.mkdirSync(backupDir, { recursive: true });
 fs.cpSync(root, path.join(backupDir, 'brain'), { recursive: true });
-const db = openDb();
-await db.backup(path.join(backupDir, 'aios.db'));
+const rt = await openCliRuntime();
+const db = rt.db;
 console.log(`\nĐã sao lưu: ${backupDir}`);
 
 const files = applyFiles(root, plan);
 for (const a of Object.values(BRAIN_AREAS)) fs.mkdirSync(path.join(root, a), { recursive: true });
 const links = rewriteLinks(root, folderId, plan.prefixes);
-const dbChanges = applyDb(db, folderId, plan.prefixes);
-db.close();
+const dbChanges = await applyDb(db, folderId, plan.prefixes);
+await rt.close();
 console.log('File:', files, `| sửa link trong ${links} ghi chú`);
 console.log('DB:', dbChanges);
 const left = fs.readdirSync(root).filter((n) => !n.startsWith('.') && !(Object.values(BRAIN_AREAS) as string[]).includes(n.normalize('NFC')));

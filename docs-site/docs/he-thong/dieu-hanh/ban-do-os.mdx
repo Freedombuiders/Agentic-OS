@@ -1,0 +1,71 @@
+---
+title: Bản đồ OS
+description: Màn đầu tiên khi mở AIOS — sơ đồ các phòng ban AI, các bot bên trong và luồng vận hành; kèm thư viện Mẫu OS theo ngành.
+sidebar_position: 1
+---
+
+**Bản đồ OS** (menu **Không gian làm việc › Bản đồ OS**, cũng là trang mở ra đầu tiên) vẽ toàn bộ doanh nghiệp của bạn
+dưới dạng một sơ đồ: dữ liệu đi vào từ đâu, phòng ban AI nào xử lý, mỗi phòng có những bot nào và việc gì cần bạn nhúng tay.
+Đây là chỗ để nhìn tổng thể, không phải chỗ làm việc hằng ngày; khi cần số liệu thì sang [Điều hành](./dieu-hanh.mdx).
+
+## Đọc sơ đồ của bạn
+
+<Shot id="ht-dh-hub" />
+
+Tab **OS của bạn** hiện sơ đồ **Founder OS** chạy trên đội bot GenBot thật, có nhãn **Bot thật + dữ liệu mẫu**: tên bot và
+trạng thái là thật, vài con số minh hoạ là mẫu.
+
+Đọc từ trên xuống:
+
+- **Hàng biểu tượng trên cùng**: các kênh và ứng dụng đổ dữ liệu vào (Zalo, Facebook, TikTok, Shopee, Gmail…).
+- **Cột trái**: nơi lưu dữ liệu (cơ sở dữ liệu AIOS, kho ghi chú **Brain**) và ô **Cảnh báo**.
+- **Giữa**: các phòng ban AI — Kinh doanh & CSKH, Marketing & Nội dung, Quảng cáo, Kế toán & Tài chính, Vận hành & Đơn hàng,
+  Văn phòng CEO và **Lenxy Spa** (nhãn *riêng cho spa*). Mỗi khung liệt kê bot, kèm mô tả ngắn và số agent.
+- **Cột phải**: các công cụ bot gọi được (GenBot, MCP của AIOS, Google Flow, cổng Zalo).
+- **Dưới cùng**: **Dữ liệu & giám sát**, **Chuyển giao con người**, khung số liệu trực tiếp (bot đang chạy, lượt chạy 7 ngày,
+  Zalo cần trả lời…) và **Tình huống cần bạn xử lý**.
+
+Nhãn cạnh tên bot cho biết trạng thái:
+
+| Nhãn | Nghĩa |
+|---|---|
+| **Chạy** (xanh) | Bot thật, đang hoạt động trên GenBot |
+| **Chờ** | Bot thật, đang rảnh |
+| **Chưa liên kết** | Có trong sơ đồ nhưng chưa gắn với bot GenBot nào |
+| **Mẫu** | Agent minh hoạ, chưa được tạo |
+
+### Xem chi tiết một bot
+
+1. Rê chuột lên tên bot: thẻ nhỏ hiện **Nhiệm vụ**, các **Kỹ năng** đang bật, **Kết nối** và mô hình AI bot dùng.
+2. Bấm vào bot thật để mở khung chat với bot đó ngay trên màn.
+3. Bấm khung **Lenxy Spa** để sang [Đội bot AI](../../spa/doi-bot-ai.mdx) của spa.
+
+### Di chuyển trên sơ đồ
+
+- Kéo hoặc cuộn để di chuyển; chụm hai ngón hoặc giữ <kbd>⌘</kbd> + cuộn để phóng to; nhấp đúp để phóng to một chỗ.
+- Nhóm nút cạnh nhãn có **−** / **+**, **Vừa khung**, dừng/chạy hiệu ứng và **Toàn màn hình**.
+
+### Bốn ô nhanh và lối tắt
+
+Dưới sơ đồ là bốn ô: **Chờ bạn duyệt** (vàng), **Thất bại**, **Đang chạy**, **Xong hôm nay**. Bấm ô nào thì mở
+[Chờ duyệt](./cho-duyet.mdx) hoặc [Lượt chạy](./luot-chay.mdx) đã lọc sẵn.
+
+Góc phải trên có dòng **Không có gì chờ bạn duyệt** (hoặc **N bản nháp chờ bạn duyệt** — bấm để duyệt), nút
+[Thành phố Bot](./thanh-pho-bot.mdx) và **Mở thư viện** (Thư viện Kỹ năng).
+
+## Mẫu OS theo ngành
+
+<Shot id="ht-dh-templates" />
+
+Tab **Mẫu OS** là thư viện sơ đồ tổ chức AI cho nhiều ngành: shop online, spa & thẩm mỹ viện, nha khoa, môi giới bất động sản,
+trung tâm tiếng Anh… Thẻ **Đang chạy · của bạn** là hệ thống thật; các thẻ còn lại là **bản thiết kế với dữ liệu mẫu**, dùng
+để tham khảo cách chia phòng ban hoặc giới thiệu cho doanh nghiệp khác.
+
+1. Lọc **Việt Nam** / **Quốc tế**, hoặc gõ tên ngành, tên phòng ban vào ô tìm.
+2. Bấm **Mở →** trên một thẻ: sơ đồ của mẫu đó hiện ở tab **OS của bạn**, nhãn đổi thành **Mẫu · dữ liệu minh hoạ**.
+3. Bấm **Tất cả mẫu** để quay lại thư viện, hoặc chọn **Founder Agentic OS (của bạn)** ở ô chọn sơ đồ để về sơ đồ thật.
+
+:::info
+Xem một mẫu không tạo bot nào và không đổi gì trong hệ thống của bạn. Muốn có thêm bot thì nhờ GenBot dựng ở
+[Đội ngũ Bot](./doi-ngu-bot.mdx).
+:::

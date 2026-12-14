@@ -25,14 +25,15 @@ export const ADMIN_ONLY: AdminRule[] = [
   { methods: 'WRITE', pattern: /^\/api\/marketing\/connection$/, why: 'Kết nối Rocket AI: lưu/xoá token.' },
   { methods: 'WRITE', pattern: /^\/api\/marketing\/ads\/(actions(\/|$)|agent\/|accounts\/[^/]+\/agent$)/, why: 'Quảng cáo Meta: tắt/bật, đổi ngân sách (tiền thật) và cấu hình agent.' },
   { methods: 'WRITE', pattern: /^\/api\/marketing\/workspace\/vieneu-key$/, why: 'Khoá giọng VieNeu.' },
+  { methods: 'ALL', pattern: /^\/api\/pancake(\/|$)/, why: 'Pancake: token của page và URL webhook có mã bí mật.' },
   { methods: 'WRITE', pattern: /^\/api\/zalo\/accounts\/login(\/|$)/, why: 'Đăng nhập tài khoản Zalo (quét QR = giao phiên Zalo cho máy chủ).' },
   { methods: 'WRITE', pattern: /^\/api\/zalo\/accounts\/[^/]+\/logout$/, why: 'Đăng xuất tài khoản Zalo đang nối.' },
   { methods: 'WRITE', pattern: /^\/api\/studio\/(engine\/link|engine\/restart|bots|ghost\/setup)$/, why: 'Studio: liên kết/khởi động lại engine, chọn bot, cài đặt Talking Head Editor (cài phần mềm lên máy).' },
   { methods: 'WRITE', pattern: /^\/api\/flow\/(link|restart)$/, why: 'Flow: liên kết bot và khởi động lại engine.' },
-  { methods: 'WRITE', pattern: /^\/api\/bluewind\/team\/(setup|ask)$/, why: 'Phòng Bluewind: tạo/cập nhật bot GenBot, department và giao việc cho bot.' },
   { methods: 'WRITE', pattern: /^\/api\/jarvis\/(setup|live|ceo)$/, why: 'Jarvis: cài đặt bot, khoá Gemini/GPT Live và SOUL.' },
   { methods: 'WRITE', pattern: /^\/api\/dream\/(bot|schedule)$/, why: 'Dream 100: bot phụ trách và lịch quét tự động (cài đặt hệ thống).' },
   { methods: 'WRITE', pattern: /^\/api\/brain\/folders(\/|$)/, why: 'Kho kiến thức: thêm/sửa/xoá thư mục gốc trên đĩa của máy chủ.' },
+  { methods: 'WRITE', pattern: /^\/api\/branding$/, why: 'Đổi tên hiển thị của app (cài đặt chung).' },
   { methods: 'WRITE', pattern: /^\/api\/(crm\/settings|kane\/settings|learn\/config|memory\/settings)$/, why: 'Cài đặt module (CRM, Kho nội dung, Học từ bài đăng, Bộ nhớ).' },
 ];
 

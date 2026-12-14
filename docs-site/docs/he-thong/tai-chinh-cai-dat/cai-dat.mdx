@@ -1,0 +1,87 @@
+---
+title: Cài đặt
+description: Đổi tên ứng dụng và ngôn ngữ, kiểm tra GenBot, nối Composio, ghi các gói đăng ký đang trả phí và cấp mã đăng nhập cho từng người.
+sidebar_position: 4
+---
+
+Màn **Cài đặt** (menu **Hệ thống › Cài đặt**, chỉ quản trị thấy) gom thiết lập chung của cả ứng dụng. Cột trái chia ba nhóm:
+
+- **Cá nhân**: **Chung**.
+- **Không gian làm việc**: **Động cơ AI**, **Kết nối & khoá API**.
+- **Tài khoản & dữ liệu**: **Gói đăng ký**, **Mã đăng nhập**, **Dữ liệu**.
+
+## Chung
+
+<Shot id="ht-tc-settings-general" />
+
+- **Tên ứng dụng**: tên hiện ở thanh bên, tiêu đề tab trình duyệt và trang đăng nhập. Gõ tên mới, bấm **Lưu**; **Dùng tên mặc
+  định** để quay về tên gốc. Chỉ quản trị đổi được.
+- **Ngôn ngữ**: Tiếng Việt hoặc English. Chuyển nhanh được ở nút **EN / VI** trên thanh trên cùng; nút Sáng/Tối cũng ở đó.
+- **Thương hiệu, kênh và nhân vật**: bấm **Mở thiết lập Marketing** để thiết lập nguồn Marketing trong Kho kiến thức (dùng khi
+  viết nội dung và làm [video](../video-studio/chuan-bi-video.mdx)).
+
+## Động cơ AI
+
+GenBot vận hành mọi bot trên máy này. Ô **Địa chỉ** là địa chỉ Bot API của GenBot (mặc định `http://127.0.0.1:8800`). Bấm
+**Kiểm tra**: báo “GenBot đang chạy tại …” là ổn; báo **Chưa thể kết nối tới GenBot** thì mở GenBot trên máy rồi kiểm lại.
+
+## Kết nối & khoá API \{#composio}
+
+<Shot id="ht-tc-integrations" />
+
+- **Kết nối công cụ cho đội bot**: bấm **Mở trang Kết nối** để nối Notion, Linear, GitHub… (xem [Kết nối](./ket-noi.mdx)).
+- **Composio**: dùng để lấy chỉ số bài đăng Facebook, Instagram, YouTube, TikTok, Google Analytics.
+  1. Lấy khoá ở Composio dashboard › Settings › Project Settings › API Keys (khoá bắt đầu bằng `ak_`).
+  2. Dán vào ô **Dán Composio API key**, bấm **Lưu và kiểm tra**.
+  3. Bấm **Kết nối Facebook** (hoặc nền tảng khác). Cửa sổ cấp quyền mở ra; với Facebook, chọn **tất cả** Trang muốn theo dõi.
+     Trình duyệt chặn cửa sổ bật lên thì bấm **Mở trang cấp quyền**.
+  4. Tài khoản đã nối hiện ở **Tài khoản đã kết nối** với nhãn **Hoạt động**; **Ngắt kết nối** để gỡ.
+
+  Kết nối tài khoản cần mở ứng dụng ở `127.0.0.1` hoặc `localhost`. TikTok cần ứng dụng TikTok riêng của bạn, Composio chưa nối
+  thẳng được. **Ngắt kết nối Composio** xoá khoá khỏi máy, các tài khoản đã nối trên Composio vẫn giữ.
+- **Zalo**: sẽ có ở giai đoạn sau.
+
+## Gói đăng ký
+
+<Shot id="ht-tc-subscriptions" />
+
+Ghi các gói bạn đang trả tiền để duy trì đội bot (Claude, ChatGPT, Composio, hosting…), để thấy tổng chi phí tháng và lịch gia hạn.
+
+1. Bấm **Thêm gói đăng ký** (hoặc **Thêm gói đầu tiên**).
+2. Điền dịch vụ, gói, **Giá hàng tháng (USD)**, **Ngày gia hạn tiếp theo** và **Dùng bởi** (tên bot, cách nhau bằng dấu phẩy).
+   Bấm **Lưu**.
+
+Màn hiện tổng **Mỗi tháng**, số gói và khối **Gia hạn sắp tới** (sắp đến hạn nhất ở trên, nhãn **Quá hạn**, **Hôm nay**,
+**Ngày mai**, **Còn N ngày**). Sửa hoặc xoá một gói bằng biểu tượng ở cuối dòng.
+
+**Dự phòng trả theo lượt gọi**: khi hết hạn mức gói, bot có thể dùng API trả theo lượt (như treg.to, Apify). Mặc định **tắt**.
+Bật thì đặt **Hạn mức tháng (USD)** và giữ **Hỏi tôi trước khi vượt hạn mức**. Hiện ứng dụng chỉ lưu hạn mức, chưa theo dõi được
+số đã chi theo lượt.
+
+## Mã đăng nhập
+
+<Shot id="ht-tc-passcodes" />
+
+Cho nhân viên đăng nhập bằng một mã đơn giản thay cho tài khoản GenBot. Mỗi người một mã riêng.
+
+### Cấp mã cho một người
+
+1. Ở khối **Thêm mã**, nhập **Tên người dùng** (ví dụ “Quầy bán hàng”).
+2. Chọn **Vai trò**: **Thành viên** hoặc **Quản trị**. Quản trị thấy được Kế toán, Kết nối, Cài đặt.
+3. Gõ mã (6 đến 64 ký tự) hoặc bấm **Tạo mã** để tạo ngẫu nhiên.
+4. Bấm **Thêm**. Thông báo “Gửi mã này cho …” hiện kèm nút **Chép**: chép và gửi riêng cho người đó. Mã chỉ hiện lúc này.
+
+Bảng mã ghi **Tên**, **Vai trò**, công tắc **Bật**, **Dùng gần nhất** và số **Phiên** đang đăng nhập.
+
+- Tắt công tắc **Bật** để khoá tạm một người.
+- **Đổi mã**: cấp mã mới khi nghi lộ mã; mã mới chỉ hiện một lần.
+- Biểu tượng thùng rác: xoá mã, người đó bị đăng xuất ngay.
+
+:::warning
+Mã quản trị mở được khoá API, kết nối và tiền: dùng mã dài, không dùng chung. Đăng nhập từ máy khác mà nhập sai mã nhiều lần thì
+đăng nhập bằng mã tạm dừng một lúc.
+:::
+
+## Dữ liệu
+
+Dữ liệu từ bản cũ sẽ được chuyển sang ở giai đoạn sau; hiện mục này chỉ có ghi chú.

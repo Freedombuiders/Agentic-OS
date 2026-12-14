@@ -5,10 +5,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { loadEnv } from './env.js';
 loadEnv();
 const { createApp } = await import('./app.js');
-const { openDb } = await import('./db.js');
 
 const { ROOT } = await import('./env.js');
 const { zaloFeature } = await import('./zalo/feature.js');
+const { pancakeFeature } = await import('./pancake/feature.js');
 const { dreamFeature } = await import('./dream/feature.js');
 const { outreachFeature } = await import('./zalo-outreach/feature.js');
 const { marketingFeature } = await import('./marketing/feature.js');
@@ -31,10 +31,21 @@ const { agentTasksFeature } = await import('./agent-tasks/feature.js');
 type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4480;
-const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
-const app = createApp({ ctx });
+// Postgres (SPA_DATABASE_URL) là CSDL DUY NHẤT của AIOS: spa và mọi module khác dùng chung một pool. Hỏng → dừng hẳn.
+// SQLite (data/aios.db) chỉ còn được mở CHỈ ĐỌC lúc khởi động để chép dữ liệu cũ sang (pg/runtime.ts).
+const { readSpaDbConfig } = await import('./modules/spa/db/config.js');
+const spaRuntime = await (await import('./modules/spa/db/runtime.js')).openSpaRuntime(readSpaDbConfig(), (m) => console.log(m));
+if (!spaRuntime) throw new Error('Không mở được Postgres (SPA_DATABASE_URL).');
+const { AiosDb } = await import('./db.js');
+const ctx: Ctx = { db: new AiosDb(spaRuntime.pg), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
+ctx.spa = spaRuntime.stores;
+ctx.spaLogin = spaRuntime.login;
+const coreRuntime = await (await import('./pg/runtime.js')).openCoreRuntime(ctx.db, ctx.log);
+// Lỗi bất đồng bộ không ai bắt (gọi CSDL trong việc chạy nền): ghi log thay vì làm sập server.
+process.on('unhandledRejection', (e) => console.error('[aios] lỗi chưa được xử lý:', e));
+const app = await createApp({ ctx });
 // AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
-(await import('./thumbnails/service.js')).recoverThumbnails(ctx);
+await (await import('./thumbnails/service.js')).recoverThumbnails(ctx);
 
 // Bản build: server phục vụ luôn giao diện apps/web/dist, nên chỉ cần một lệnh `npm start` và một cổng.
 const webDist = path.resolve(import.meta.dirname, '../../web/dist');
@@ -55,6 +66,7 @@ features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
+features.push(pancakeFeature); // sau zaloFeature: cần wireCare để bot trả lời tin Pancake
 features.push(agentTasksFeature); // gửi lại việc bot đang xếp hàng khi GenBot giới hạn tốc độ
 for (const f of features) {
   try {
@@ -68,7 +80,8 @@ const shutdown = async () => {
   if (stopping) return;
   stopping = true;
   for (const f of features.reverse()) await Promise.resolve(f.stop()).catch(() => {});
-  ctx.db.close();
+  await coreRuntime.flush().catch(() => {}); // lệnh ghi settings còn xếp hàng
+  await spaRuntime.close().catch(() => {});
   process.exit(0);
 };
 process.on('SIGINT', () => void shutdown());

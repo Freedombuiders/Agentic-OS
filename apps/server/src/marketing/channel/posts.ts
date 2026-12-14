@@ -72,26 +72,26 @@ export function buildCurve(post: PostFact, others: PostFact[]): ChannelCurve {
 
 // ── đọc DB ────────────────────────────────────────────────────────────
 
-export function readPosts(ctx: ServerContext, channelId: string, days: number, m: MilestoneSel, now = new Date()): ChannelPosts {
+export async function readPosts(ctx: ServerContext, channelId: string, days: number, m: MilestoneSel, now = new Date()): Promise<ChannelPosts> {
   const win = windowOf(now, days);
   const from = new Date(Date.parse(`${addDays(win.prevStart, -1)}T00:00:00Z`)).toISOString();
-  const facts = loadFacts(ctx, channelId, from, new Date(now.getTime() + 86400_000).toISOString());
-  const daily = (ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3)) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
+  const facts = await loadFacts(ctx, channelId, from, new Date(now.getTime() + 86400_000).toISOString());
+  const daily = ((await ctx.db.prepare('SELECT day, followers, follows_gained, reach FROM mkt_channel_daily WHERE channel_id = ? AND day >= ? ORDER BY day').all(channelId, addDays(win.prevStart, -3))) as Array<{ day: string; followers: number | null; follows_gained: number | null; reach: number | null }>)
     .map((d) => ({ day: d.day, followers: d.followers, followsGained: d.follows_gained, reach: d.reach }));
-  const t = loadTaxonomy(ctx);
+  const t = await loadTaxonomy(ctx);
   const startMs = Date.parse(`${win.start}T00:00:00+07:00`);
   const inWin = facts.filter((p) => Date.parse(p.publishedAt) >= startMs);
-  const g = metricsFor(ctx, inWin.map((p) => p.id));
+  const g = await metricsFor(ctx, inWin.map((p) => p.id));
   return {
     rows: buildRows(inWin, m, { hooks: t.hookTypes, formulas: t.formulas }, (id) => g.get(id)?.grade ?? gradeOf(null)),
     kpis: buildKpis({ facts, daily, win }),
   };
 }
 
-export function readCurve(ctx: ServerContext, postId: string): ChannelCurve | null {
-  const row = ctx.db.prepare('SELECT channel_id, published_at FROM mkt_posts WHERE id = ?').get(postId) as { channel_id: string; published_at: string | null } | undefined;
+export async function readCurve(ctx: ServerContext, postId: string): Promise<ChannelCurve | null> {
+  const row = (await ctx.db.prepare('SELECT channel_id, published_at FROM mkt_posts WHERE id = ?').get(postId)) as { channel_id: string; published_at: string | null } | undefined;
   if (!row || !row.published_at) return null;
-  const facts = loadFacts(ctx, row.channel_id, '2000-01-01T00:00:00Z', '2100-01-01T00:00:00Z');
+  const facts = await loadFacts(ctx, row.channel_id, '2000-01-01T00:00:00Z', '2100-01-01T00:00:00Z');
   const post = facts.find((f) => f.id === postId);
   if (!post) return null;
   const idx = facts.findIndex((f) => f.id === postId);

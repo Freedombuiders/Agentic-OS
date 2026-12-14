@@ -68,20 +68,20 @@ async function paged(call: (after?: string) => Promise<any>, limit: number): Pro
 }
 
 /** Tài khoản Rocket trùng với tài khoản Composio (cùng mã Meta): chuyển mục tiêu/ngân sách sang bản Composio rồi bỏ bản Rocket. */
-export function dropRocketDuplicates(ctx: ServerContext): void {
+export async function dropRocketDuplicates(ctx: ServerContext): Promise<void> {
   const db = ctx.db;
-  const comp = db.prepare("SELECT id, external_id, target_cpa, monthly_budget FROM mkt_ad_accounts WHERE source = 'composio'").all() as { id: string; external_id: string; target_cpa: number | null; monthly_budget: number | null }[];
+  const comp = (await db.prepare("SELECT id, external_id, target_cpa, monthly_budget FROM mkt_ad_accounts WHERE source = 'composio'").all()) as { id: string; external_id: string; target_cpa: number | null; monthly_budget: number | null }[];
   if (!comp.length) return;
-  const rocket = db.prepare("SELECT id, external_id, target_cpa, monthly_budget FROM mkt_ad_accounts WHERE source = 'rocket'").all() as { id: string; external_id: string; target_cpa: number | null; monthly_budget: number | null }[];
-  db.transaction(() => {
-    for (const r of rocket) {
-      const c = comp.find((x) => digits(x.external_id) === digits(r.external_id) && digits(r.external_id) !== '');
-      if (!c) continue;
-      if (c.target_cpa === null && r.target_cpa !== null) db.prepare('UPDATE mkt_ad_accounts SET target_cpa = ? WHERE id = ?').run(r.target_cpa, c.id);
-      if (c.monthly_budget === null && r.monthly_budget !== null) db.prepare('UPDATE mkt_ad_accounts SET monthly_budget = ? WHERE id = ?').run(r.monthly_budget, c.id);
-      for (const t of ['mkt_ad_accounts WHERE id', 'mkt_ad_daily WHERE account_id', 'mkt_ad_days WHERE account_id', 'mkt_ad_recs WHERE account_id']) db.prepare(`DELETE FROM ${t} = ?`).run(r.id);
-    }
-  })();
+  const rocket = (await db.prepare("SELECT id, external_id, target_cpa, monthly_budget FROM mkt_ad_accounts WHERE source = 'rocket'").all()) as { id: string; external_id: string; target_cpa: number | null; monthly_budget: number | null }[];
+  await db.transaction(async () => {
+        for (const r of rocket) {
+          const c = comp.find((x) => digits(x.external_id) === digits(r.external_id) && digits(r.external_id) !== '');
+          if (!c) continue;
+          if (c.target_cpa === null && r.target_cpa !== null) await db.prepare('UPDATE mkt_ad_accounts SET target_cpa = ? WHERE id = ?').run(r.target_cpa, c.id);
+          if (c.monthly_budget === null && r.monthly_budget !== null) await db.prepare('UPDATE mkt_ad_accounts SET monthly_budget = ? WHERE id = ?').run(r.monthly_budget, c.id);
+          for (const t of ['mkt_ad_accounts WHERE id', 'mkt_ad_daily WHERE account_id', 'mkt_ad_days WHERE account_id', 'mkt_ad_recs WHERE account_id']) await db.prepare(`DELETE FROM ${t} = ?`).run(r.id);
+        }
+      })();
 }
 
 interface AccRow { id: string; external_id: string; currency: string; timezone: string; result_type: string | null; enabled: number }
@@ -124,30 +124,30 @@ export class ComposioAdsSync {
       for (const a of list) {
         const id = String(a?.id ?? '');
         if (!/^act_\d+$/.test(id)) continue;
-        this.upsertAccount(id, ca.id, a);
+        await this.upsertAccount(id, ca.id, a);
         res.accounts++;
-        const row = this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id) as AccRow;
+        const row = (await this.db.prepare('SELECT * FROM mkt_ad_accounts WHERE id = ?').get(id)) as AccRow;
         if (!row.enabled) continue;
         try {
           const n = await this.syncOne(client, row, ca.id, userId);
           res.campaigns += n.campaigns; res.adsets += n.adsets; res.syncedIds.push(id);
-          this.db.prepare('UPDATE mkt_ad_accounts SET last_synced_at = ?, sync_error = NULL WHERE id = ?').run(this.now().toISOString(), id);
+          await this.db.prepare('UPDATE mkt_ad_accounts SET last_synced_at = ?, sync_error = NULL WHERE id = ?').run(this.now().toISOString(), id);
         } catch (e) {
           const msg = e instanceof ComposioError ? e.message : `Đồng bộ lỗi: ${(e as Error).message}`;
           res.errors.push(msg);
-          this.db.prepare('UPDATE mkt_ad_accounts SET sync_error = ? WHERE id = ?').run(msg, id);
+          await this.db.prepare('UPDATE mkt_ad_accounts SET sync_error = ? WHERE id = ?').run(msg, id);
         }
       }
     }
-    dropRocketDuplicates(this.ctx);
+    await dropRocketDuplicates(this.ctx);
     return res;
   }
 
-  private upsertAccount(id: string, caId: string, a: any) {
-    this.db.prepare(
-      `INSERT INTO mkt_ad_accounts (id, external_id, name, currency, timezone, source, composio_account_id) VALUES (@id,@id,@name,@cur,@tz,'composio',@ca)
+  private async upsertAccount(id: string, caId: string, a: any) {
+    await this.db.prepare(
+            `INSERT INTO mkt_ad_accounts (id, external_id, name, currency, timezone, source, composio_account_id) VALUES (@id,@id,@name,@cur,@tz,'composio',@ca)
        ON CONFLICT(id) DO UPDATE SET external_id=excluded.external_id, name=excluded.name, currency=excluded.currency, timezone=excluded.timezone, source='composio', composio_account_id=excluded.composio_account_id`,
-    ).run({ id, name: String(a.name ?? id), cur: String(a.currency || 'VND').toUpperCase(), tz: String(a.timezone_name || DEFAULT_TZ), ca: caId });
+          ).run({ id, name: String(a.name ?? id), cur: String(a.currency || 'VND').toUpperCase(), tz: String(a.timezone_name || DEFAULT_TZ), ca: caId });
   }
 
   private async syncOne(client: ComposioClient, a: AccRow, caId: string, userId: string | undefined): Promise<{ campaigns: number; adsets: number }> {
@@ -164,7 +164,7 @@ export class ComposioAdsSync {
     const sets = new Map(setRaw.filter((r) => r?.id).map((r) => [String(r.id), toEnt(r, r.campaign_id ? String(r.campaign_id) : null)]));
 
     // Ngày cần tải: 3 ngày gần nhất luôn tải lại; ngày cũ hơn chỉ tải khi chưa chốt.
-    const closed = new Set((this.db.prepare('SELECT day FROM mkt_ad_days WHERE account_id = ? AND closed = 1').all(a.id) as { day: string }[]).map((r) => r.day));
+    const closed = new Set(((await this.db.prepare('SELECT day FROM mkt_ad_days WHERE account_id = ? AND closed = 1').all(a.id)) as { day: string }[]).map((r) => r.day));
     const fresh = new Set(dayRange(addDays(today, -(COMPOSIO_REFRESH_DAYS - 1)), today));
     const wanted = dayRange(addDays(today, -(COMPOSIO_HISTORY_DAYS - 1)), today).filter((d) => fresh.has(d) || !closed.has(d));
     const adsetFrom = addDays(today, -(COMPOSIO_ADSET_DAYS - 1));
@@ -220,19 +220,19 @@ export class ComposioAdsSync {
       `INSERT OR REPLACE INTO mkt_ad_daily (account_id, level, external_id, day, name, parent_external_id, parent_name, status, daily_budget, lifetime_budget, spend, impressions, clicks, results)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     );
-    this.db.transaction(() => {
-      const del = this.db.prepare('DELETE FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day = ?');
-      for (const d of wanted) {
-        del.run(a.id, 'campaign', d);
-        if (d >= adsetFrom) del.run(a.id, 'adset', d);
-      }
-      for (const r of out.values()) ins.run(a.id, r.level, r.id, r.day, r.name, r.parent, r.parentName, r.status, r.budget, r.lifetime, r.spend, r.impressions, r.clicks, r.results);
-      for (const d of wanted) {
-        this.db.prepare('INSERT INTO mkt_ad_days (account_id, day, closed) VALUES (?,?,?) ON CONFLICT(account_id, day) DO UPDATE SET closed = excluded.closed').run(a.id, d, d < today ? 1 : 0);
-      }
-      const top = [...tally.entries()].sort((x, y) => y[1] - x[1])[0];
-      if (top) this.db.prepare('UPDATE mkt_ad_accounts SET result_type = ? WHERE id = ?').run(top[0], a.id);
-    })();
+    await this.db.transaction(async () => {
+            const del = this.db.prepare('DELETE FROM mkt_ad_daily WHERE account_id = ? AND level = ? AND day = ?');
+            for (const d of wanted) {
+              await del.run(a.id, 'campaign', d);
+              if (d >= adsetFrom) await del.run(a.id, 'adset', d);
+            }
+            for (const r of out.values()) await ins.run(a.id, r.level, r.id, r.day, r.name, r.parent, r.parentName, r.status, r.budget, r.lifetime, r.spend, r.impressions, r.clicks, r.results);
+            for (const d of wanted) {
+              await this.db.prepare('INSERT INTO mkt_ad_days (account_id, day, closed) VALUES (?,?,?) ON CONFLICT(account_id, day) DO UPDATE SET closed = excluded.closed').run(a.id, d, d < today ? 1 : 0);
+            }
+            const top = [...tally.entries()].sort((x, y) => y[1] - x[1])[0];
+            if (top) await this.db.prepare('UPDATE mkt_ad_accounts SET result_type = ? WHERE id = ?').run(top[0], a.id);
+          })();
     return { campaigns: camps.size, adsets: sets.size };
   }
 }

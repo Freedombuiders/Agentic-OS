@@ -23,6 +23,7 @@ export const KIND_LABEL: Record<AgentTaskKind, string> = {
   bluewind: 'Bluewind job',
   bmc: 'Build business model',
   'ads-review': 'Review ads',
+  'spa-bot': 'Spa bot job',
 }
 
 export function kindLabel(kind: AgentTaskKind, locale: Locale = getLocale()): string {

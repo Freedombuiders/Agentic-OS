@@ -142,28 +142,28 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
 
   r.get('/jobs', async (c) => {
     await pollStudioJobs(ctx);
-    return c.json(listJobs(ctx));
+    return c.json(await listJobs(ctx));
   });
   r.post('/jobs', async (c) => c.json(await createJobs(ctx, await parse(c, studioJobCreateSchema), deps), 201));
-  r.get('/jobs/:id', (c) => c.json(getJob(ctx, c.req.param('id'))));
+  r.get('/jobs/:id', async (c) => c.json(await getJob(ctx, c.req.param('id'))));
   r.post('/jobs/:id/dispatch', async (c) => c.json(await redispatch(ctx, c.req.param('id'), deps)));
   r.post('/jobs/:id/revise', async (c) => c.json(await reviseJob(ctx, c.req.param('id'), (await parse(c, studioReviseSchema)).message, deps)));
   r.post('/jobs/:id/pick-idea', async (c) => c.json(await pickIdea(ctx, c.req.param('id'), await parse(c, studioPickIdeaSchema), deps)));
-  r.post('/jobs/:id/cancel', (c) => c.json(cancelJob(ctx, c.req.param('id'))));
-  r.delete('/jobs/:id', (c) => {
-    deleteJob(ctx, c.req.param('id'));
+  r.post('/jobs/:id/cancel', async (c) => c.json(await cancelJob(ctx, c.req.param('id'))));
+  r.delete('/jobs/:id', async (c) => {
+    await deleteJob(ctx, c.req.param('id'));
     return c.json({ ok: true });
   });
 
-  r.get('/jobs/:id/video', (c) => {
-    const j = getJob(ctx, c.req.param('id'));
+  r.get('/jobs/:id/video', async (c) => {
+    const j = await getJob(ctx, c.req.param('id'));
     const type = j.outputPath ? VIDEO_TYPES[path.extname(j.outputPath).toLowerCase()] : undefined;
     const st = regularFile(j.outputPath);
     if (!j.outputPath || !st || !type) throw new StudioError('Chưa có video.', 404);
     return serveRanged(c, j.outputPath, st.size, type);
   });
-  r.get('/jobs/:id/preview', (c) => {
-    const row = ctx.db.prepare('SELECT preview_path FROM studio_jobs WHERE id = ?').get(c.req.param('id')) as { preview_path: string | null } | undefined;
+  r.get('/jobs/:id/preview', async (c) => {
+    const row = (await ctx.db.prepare('SELECT preview_path FROM studio_jobs WHERE id = ?').get(c.req.param('id'))) as { preview_path: string | null } | undefined;
     const st = regularFile(row?.preview_path ?? null);
     if (!row?.preview_path || !st) throw new StudioError('Chưa có ảnh xem thử.', 404);
     return serveRanged(c, row.preview_path, st.size, 'image/jpeg');

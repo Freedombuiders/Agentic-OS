@@ -1,0 +1,85 @@
+---
+title: Marketing overview
+description: How content work flows through AIOS, from brand, competitor research, ideas and production to the calendar, measurement and learning from results, and what each bot does.
+sidebar_position: 1
+---
+
+The **Marketing** group in the left menu holds all content and ads work. GenBot bots do most of the heavy lifting: they find
+formats in competitor videos, suggest ideas, write scripts, score them, build videos, post and collect numbers. Your job is to
+set direction (brands, channels), pick ideas, approve posts and read the results.
+
+## The six-step workflow
+
+The Brands, Channels, Social and Ads screens show a six-step strip at the top. Click a step to jump to its screen.
+
+| Step | What happens | Screen |
+|---|---|---|
+| 1. **Brand setup** | Describe the brand, assign channels, connect social accounts | [Brands and channels](./thuong-hieu-kenh.mdx) |
+| 2. **Research & ideas** | Track competitors, find formats, collect ideas | [Dream 100](./dream-100.mdx), [Formats and ideas](./dinh-dang-y-tuong.mdx) |
+| 3. **Video prep** | Personas, video templates, footage | Video Studio (separate guide) |
+| 4. **Content** | Bots write, score and build; you approve | [Production and calendar](./san-xuat-lich-dang.mdx) |
+| 5. **Publish & measure** | Post on schedule, collect numbers at 24 hours, 72 hours and 7 days; ads | [Results and measurement](./ket-qua-do-luong.mdx), [Ads](./quang-cao.mdx) |
+| 6. **Learn** | Which posts won, which recipe to repeat | [Results and measurement](./ket-qua-do-luong.mdx) |
+
+## Content Studio: seven tabs in working order
+
+**Content Studio** has a numbered step bar at the top: **Dream 100 → Formats → Ideas → Production → Calendar →
+Growth & Learning → Audit**. A post moves through these tabs like this:
+
+1. **Dream 100**: AIOS scans competitor channels and flags videos that far outperform that channel's usual level.
+2. **Formats**: a bot groups the outliers into *formats* (repeatable video structures). You confirm which formats are worth making.
+3. **Ideas**: every morning the Strategist bot suggests ideas based on confirmed formats. You tick the ones you want and send them to GenBot.
+4. **Production**: the Writer bot writes, the Reviewer bot scores, AIOS builds the video. The post lands in **Needs review** and you approve it.
+5. **Calendar**: approved posts drop into each channel's next open slot and are posted on time.
+6. **Growth & Learning**: after 7 days each post is ranked **Gold / Silver / Bronze** against its channel's baseline.
+7. **Audit**: every week AIOS finds which topics, formats and hook types win on your channels, then feeds the recipe back to Ideas.
+
+:::tip
+The **Working on** bar (All brands, All channels, Everyone) appears on most screens. Pick one brand there and every tab only
+shows that brand's work. The page address keeps your choice, so a link you send someone opens with the same scope.
+:::
+
+## A bot for each role
+
+<Shot id="ht-mk-settings" />
+
+Click the gear next to **Content** at the top of Content Studio to open **Content settings**.
+
+| Role | Does what |
+|---|---|
+| **Strategist** | Finds formats in Dream 100, suggests ideas every day, writes ideas from the audit recipe |
+| **Writer** | Writes the script, hook and a caption for each channel |
+| **Reviewer** | Scores the post on 8 factors (out of 100). Should be a different bot from the writer |
+| **Publish & Measure** | Posts to channels and fills in the numbers at each milestone |
+
+A role left empty uses the **Content** role bot. When a role has no usable bot, Content Studio shows an orange banner
+“No usable bot for: …”: open the settings and pick a bot for that role.
+
+The **Schedule** section sets when the bot suggests ideas (06:20 by default, can be switched off), how many ideas per day, and
+the default post time. The **Quality and auto-publish** section:
+
+- **Min review score** (default 70): posts below this go back to the bot for a rewrite.
+- **Max rewrites** (default 2): after that the post still goes to Needs review, flagged **Low score**.
+- **Min score to auto-publish** (default 80) and the **Allow auto-publish** switch.
+
+:::warning
+Auto-publishing only happens when all four conditions hold: **Allow auto-publish** is on, the job was sent with **Auto-post
+without review**, the score meets the threshold, and the format is **Confirmed**. If any one is missing, the post waits in Needs
+review. Leave it at the default (off) until you trust the bots' quality.
+:::
+
+## Bots never post directly
+
+Every post takes one path: **GenBot bot → Founder OS MCP → Rocket AI / Composio → Channel**. In the middle step AIOS checks that
+the channel belongs to the brand, the post is approved and the channel has a publishing route, then posts with AIOS's own key and
+logs it. Bots have no key to post on their own. So:
+
+- A channel **without a brand** cannot be posted to by bots (the Channels screen shows “Assign a brand first”).
+- Editing the script, video, hook or caption of an approved post sends it back to **Needs review**: approving locks the exact
+  version you saw.
+
+## Other screens in the Marketing group
+
+- [AI Thumbnail Studio](./thumbnail.mdx): a bot draws YouTube thumbnails from proven templates.
+- **All content** and **Social**: not in the menu; open them from Growth & Learning or the search box
+  (<kbd>⌘</kbd> + <kbd>K</kbd>). See [Results and measurement](./ket-qua-do-luong.mdx).

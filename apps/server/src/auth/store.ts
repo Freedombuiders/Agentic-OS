@@ -1,6 +1,6 @@
-// Phiên AIOS (bảng auth_sessions) và trạng thái chờ callback (auth_pending). Chỉ lưu sha256 của token cookie.
+// Phiên AIOS (bảng auth_sessions) và trạng thái chờ callback (auth_pending) trên Postgres lõi. Chỉ lưu sha256 của token cookie.
 import crypto from 'node:crypto';
-import type Database from 'better-sqlite3';
+import type { CorePg } from '../pg/core.js';
 import type { Role } from './types.js';
 
 export const SESSION_TTL_MS = 30 * 24 * 3_600_000;
@@ -43,43 +43,60 @@ export interface NewSession {
   passcodeId?: number | null;
 }
 
-export function createSession(db: Database.Database, s: NewSession, now: number): string {
+export async function createSession(pg: CorePg, s: NewSession, now: number): Promise<string> {
   const token = randomToken();
-  db.prepare(
-    `INSERT INTO auth_sessions (token_hash, kind, email, name, role, sso_handle, created_at, last_seen_at, expires_at, checked_at, ip, user_agent, method, passcode_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    sha256(token), s.kind, s.email, s.name, s.role, s.handle, now, now, now + SESSION_TTL_MS, now, s.ip, s.userAgent?.slice(0, 300) ?? null,
-    s.method ?? 'sso', s.passcodeId ?? null,
-  );
+  await pg
+    .insertInto('auth_sessions')
+    .values({
+      token_hash: sha256(token),
+      kind: s.kind,
+      email: s.email,
+      name: s.name,
+      role: s.role,
+      sso_handle: s.handle,
+      created_at: now,
+      last_seen_at: now,
+      expires_at: now + SESSION_TTL_MS,
+      checked_at: now,
+      ip: s.ip,
+      user_agent: s.userAgent?.slice(0, 300) ?? null,
+      method: s.method ?? 'sso',
+      passcode_id: s.passcodeId ?? null,
+    })
+    .execute();
   // Dọn phiên đã hết hạn.
-  db.prepare('DELETE FROM auth_sessions WHERE expires_at < ?').run(now);
+  await pg.deleteFrom('auth_sessions').where('expires_at', '<', now).execute();
   return token;
 }
 
 /** Tìm phiên theo token cookie; hết hạn thì xoá và trả null. Gia hạn trượt 30 ngày khi còn dùng. */
-export function findSession(db: Database.Database, token: string, now: number): SessionRow | null {
+export async function findSession(pg: CorePg, token: string, now: number): Promise<SessionRow | null> {
   if (!token || token.length > 200) return null;
-  const row = db.prepare('SELECT * FROM auth_sessions WHERE token_hash = ?').get(sha256(token)) as SessionRow | undefined;
+  const row = (await pg.selectFrom('auth_sessions').selectAll().where('token_hash', '=', sha256(token)).executeTakeFirst()) as SessionRow | undefined;
   if (!row) return null;
   if (row.expires_at <= now) {
-    deleteSessionById(db, row.id);
+    await deleteSessionById(pg, row.id);
     return null;
   }
   if (now - row.last_seen_at > TOUCH_EVERY_MS) {
-    db.prepare('UPDATE auth_sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?').run(now, now + SESSION_TTL_MS, row.id);
+    await pg.updateTable('auth_sessions').set({ last_seen_at: now, expires_at: now + SESSION_TTL_MS }).where('id', '=', row.id).execute();
     row.last_seen_at = now;
     row.expires_at = now + SESSION_TTL_MS;
   }
   return row;
 }
 
-export function updateIdentity(db: Database.Database, id: number, who: { kind: 'owner' | 'person'; email: string | null; name: string | null; role: Role }, now: number): void {
-  db.prepare('UPDATE auth_sessions SET kind = ?, email = ?, name = ?, role = ?, checked_at = ? WHERE id = ?').run(who.kind, who.email, who.name, who.role, now, id);
+export async function updateIdentity(
+  pg: CorePg,
+  id: number,
+  who: { kind: 'owner' | 'person'; email: string | null; name: string | null; role: Role },
+  now: number,
+): Promise<void> {
+  await pg.updateTable('auth_sessions').set({ kind: who.kind, email: who.email, name: who.name, role: who.role, checked_at: now }).where('id', '=', id).execute();
 }
 
-export function deleteSessionById(db: Database.Database, id: number): void {
-  db.prepare('DELETE FROM auth_sessions WHERE id = ?').run(id);
+export async function deleteSessionById(pg: CorePg, id: number): Promise<void> {
+  await pg.deleteFrom('auth_sessions').where('id', '=', id).execute();
 }
 
 export interface PendingRow {
@@ -91,17 +108,14 @@ export interface PendingRow {
   created_at: number;
 }
 
-export function createPending(db: Database.Database, p: Omit<PendingRow, 'created_at'>, now: number): void {
-  db.prepare('DELETE FROM auth_pending WHERE created_at < ?').run(now - PENDING_TTL_MS);
-  db.prepare('INSERT INTO auth_pending (state, verifier, next, redirect_uri, genbot_base, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
-    p.state, p.verifier, p.next, p.redirect_uri, p.genbot_base, now,
-  );
+export async function createPending(pg: CorePg, p: Omit<PendingRow, 'created_at'>, now: number): Promise<void> {
+  await pg.deleteFrom('auth_pending').where('created_at', '<', now - PENDING_TTL_MS).execute();
+  await pg.insertInto('auth_pending').values({ ...p, created_at: now }).execute();
 }
 
-/** Đọc rồi xoá ngay (dùng một lần). Hết hạn thì coi như không có. */
-export function takePending(db: Database.Database, state: string, now: number): PendingRow | null {
-  const row = db.prepare('SELECT * FROM auth_pending WHERE state = ?').get(state) as PendingRow | undefined;
+/** Đọc rồi xoá ngay (dùng một lần, nguyên tử: DELETE … RETURNING). Hết hạn thì coi như không có. */
+export async function takePending(pg: CorePg, state: string, now: number): Promise<PendingRow | null> {
+  const row = await pg.deleteFrom('auth_pending').where('state', '=', state).returningAll().executeTakeFirst();
   if (!row) return null;
-  db.prepare('DELETE FROM auth_pending WHERE state = ?').run(state);
   return now - row.created_at > PENDING_TTL_MS ? null : row;
 }

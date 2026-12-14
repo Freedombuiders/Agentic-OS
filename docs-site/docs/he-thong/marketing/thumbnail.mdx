@@ -1,0 +1,40 @@
+---
+title: Xưởng Thumbnail AI
+description: Giao bot vẽ ảnh bìa YouTube theo khuôn Kallaway hoặc học từ thumbnail đối thủ ở Dream 100, rồi chọn phương án trong thư viện.
+sidebar_position: 8
+---
+
+**Marketing › Xưởng Thumbnail AI** giao bot GenBot vẽ ảnh bìa (thumbnail) cho video YouTube. Bạn nói video về gì và muốn người
+xem cảm thấy gì; bot viết chữ trên ảnh, dựng bố cục và trả về vài phương án để chọn.
+
+<Shot id="ht-mk-thumbs" />
+
+## Chọn điểm xuất phát
+
+Màn có ba tab:
+
+- **Khuôn Kallaway**: 6 khuôn bố cục đã chứng minh hiệu quả (vd mặt người + chữ to, trước và sau). Bấm một khuôn để dùng.
+  Danh sách trống nghĩa là máy chưa có skill `mkt-thumbnail-youtube` trong Kho kiến thức: nhờ quản trị viên cài.
+- **Cảm hứng Dream 100**: thumbnail của các kênh đối thủ bạn đang theo dõi ở [Dream 100](./dream-100.mdx), xếp theo **Xem nhiều
+  nhất**. Lọc theo kênh bằng hàng chip. Bấm một ảnh để bot học bố cục của nó.
+- **Thư viện**: mọi ảnh bot đã vẽ, kèm yêu cầu gốc. Tải về hoặc giao vẽ lại từ đây.
+
+## Tạo thumbnail
+
+1. Ở khung **Tạo thumbnail**, nhập **Tiêu đề video**.
+2. Điền **Vòng mong muốn**: **Nỗi đau người xem**, **Lời giải video hứa**, **Niềm tin sai video đập đi**. Ba ý này giúp bot chọn
+   chữ và biểu cảm khiến người xem muốn bấm.
+3. **Chữ trên ảnh**: 2–5 từ. Để trống thì bot tự đề xuất.
+4. Thêm tối đa 4 **Ảnh tham chiếu** (mỗi ảnh tới 15 MB) và **Chi tiết thêm** nếu cần.
+5. Bật **Dùng khuôn mặt của tôi** để bot dùng ảnh khuôn mặt của nhân vật thương hiệu. Cần đã tải ảnh khuôn mặt ở
+   [Thư viện nhân vật](./thuong-hieu-kenh.mdx); chưa có thì màn báo “Nhân vật thương hiệu chưa có ảnh khuôn mặt.”
+6. Chọn **Tỉ lệ** (mặc định 16:9) và **Số phương án** (mặc định 4).
+7. Chọn bot ở **Chọn bot thumbnail** (chưa có bot thì bấm **Tạo bot thumbnail**), rồi bấm **Gửi cho bot**.
+
+:::info
+Mỗi ảnh mất khoảng 2–4 phút. Mỗi lúc chỉ chạy tối đa 2 yêu cầu; yêu cầu sau xếp hàng chờ. Ảnh xong hiện trong tab **Thư viện**.
+:::
+
+:::tip
+Thumbnail và tiêu đề nên kể hai nửa của một câu chuyện: tiêu đề nói vấn đề, ảnh gợi kết quả. Đừng lặp lại nguyên tiêu đề trên ảnh.
+:::

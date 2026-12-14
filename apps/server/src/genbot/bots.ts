@@ -4,6 +4,7 @@ import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { DEFAULT_BASE_URL, newBotId, type BotRow } from '../bots/service.js';
 import { detectGenbotUi } from './ui.js';
+import { listBots, botsTable } from '../bots/store.js';
 
 export interface GenbotBotInfo {
   id: string;
@@ -93,7 +94,9 @@ export async function fetchBots(deps: GenbotDeps, ui: string) {
 }
 
 const rowByGenbotId = (ctx: ServerContext, genbotId: string) =>
-  ctx.db.prepare('SELECT * FROM bots WHERE bot_id = ? ORDER BY (key_cipher IS NULL), created_at, rowid').get(genbotId) as BotRow | undefined;
+  listBots(ctx.db)
+    .filter((b) => b.bot_id === genbotId)
+    .sort((a, b) => Number(!a.key_cipher) - Number(!b.key_cipher))[0] as BotRow | undefined;
 
 /** Danh sách bot GenBot kèm trạng thái liên kết của AIOS. Ném GenbotLinkError khi GenBot không chạy. */
 export async function listGenbotBots(ctx: ServerContext, deps: GenbotDeps = {}): Promise<GenbotBotInfo[]> {
@@ -164,13 +167,14 @@ export async function linkGenbotBot(
     /* dùng mặc định */
   }
   if (existing) {
-    ctx.db.prepare('UPDATE bots SET name = ?, base_url = ?, key_cipher = ?, key_last4 = ? WHERE id = ?').run(bot.name, baseUrl, cipher, key.slice(-4), existing.id);
+    await botsTable(ctx.db).patch(existing.id, { name: bot.name, base_url: baseUrl, key_cipher: cipher, key_last4: key.slice(-4) });
     return { id: existing.id, name: bot.name, created: false };
   }
   const id = newBotId();
-  ctx.db
-    .prepare("INSERT INTO bots (id, name, role, bot_id, base_url, key_cipher, key_last4) VALUES (?, ?, 'cskh', ?, ?, ?, ?)")
-    .run(id, bot.name, genbotId, baseUrl, cipher, key.slice(-4));
+  await botsTable(ctx.db).insert({
+    id, name: bot.name, role: 'cskh', bot_id: genbotId, base_url: baseUrl, key_cipher: cipher, key_last4: key.slice(-4),
+    max_runs_day: 50, paused: 0, created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+  });
   return { id, name: bot.name, created: true };
 }
 

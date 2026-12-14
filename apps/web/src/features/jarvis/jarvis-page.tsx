@@ -38,6 +38,7 @@ function rel(at: string, now: number, locale: Locale) {
 function eventText(e: JarvisEvent, locale: Locale) {
   if (e.type === 'tool') return e.summary ? `${e.label} · ${e.summary}` : e.label
   if (e.type === 'navigate') return jarvisI18n.t('event.opened', { label: e.label }, locale)
+  if (e.type === 'screen_request') return ''
   return jarvisI18n.t(e.call ? 'event.callStarted' : 'event.callEnded', undefined, locale)
 }
 

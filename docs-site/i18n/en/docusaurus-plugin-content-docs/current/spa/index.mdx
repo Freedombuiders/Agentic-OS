@@ -1,0 +1,48 @@
+---
+title: About Lenxy SMP
+description: What Lenxy SMP is, who uses it, and how to read the shared layout.
+sidebar_position: 1
+slug: /spa/
+---
+
+**Lenxy SMP** is the hair-clinic / spa management module inside AIOS: customers, appointments, point of sale (POS),
+treatment cards, services, products, stock, cash book, reports and staff. It keeps the business rules of the old system
+(treatment cards – POS – debt), and all existing data has been migrated.
+
+## Who uses which screen
+
+| Role | Used most |
+|---|---|
+| Receptionist | [Customers](./khach-hang.mdx), [Appointments](./lich-hen.mdx) |
+| Consultant / Cashier | [Point of sale](./ban-hang-pos.mdx), [Orders](./don-hang.mdx), [Treatment cards](./the-lieu-trinh.mdx) |
+| Technician | [Appointments](./lich-hen.mdx), session deduction in [Treatment cards](./the-lieu-trinh.mdx) |
+| Warehouse keeper | [Products](./san-pham.mdx), [Stock](./kho.mdx) |
+| Accountant | [Cash book](./thu-chi.mdx), [Revenue report](./bao-cao.mdx) |
+| Manager / Owner | [Overview](./tong-quan.mdx), [Staff](./doi-ngu.mdx), [Permissions](./phan-quyen.mdx), [AI bot team](./doi-bot-ai.mdx) |
+
+You only see the entries you have permission for. If one is missing, ask a manager to check your role in [Permissions](./phan-quyen.mdx).
+
+## Shared layout
+
+<Shot id="spa-chung-khung" />
+
+Every Lenxy SMP screen has the same layout: menu on the left, a top bar (search, language, light/dark) and the content in the middle.
+
+- **Quick search**: click the search box or press <kbd>⌘</kbd> + <kbd>K</kbd>, then type a customer's name or phone, or the screen you want.
+- **Create**: quickly create a customer, appointment or order without going through the menu.
+- **Needs handling** (on Overview): each chip is a pending issue, such as an order with debt or an item with negative stock. Click to jump to it.
+
+## Colour conventions
+
+- **Gold**: the open menu entry, the main action button, the most important number on the screen.
+- **Orange**: money on hold, such as debt or paid-for sessions not yet used.
+- **Red**: inconsistent data to fix, such as negative stock or input errors.
+
+## Formats
+
+Money is shown as `1.234.567đ`, dates as `dd/MM/yyyy`, times as `HH:mm`. The interface is available in Vietnamese and
+English; switch with the **EN / VI** button in the top bar. Data does not change with the language.
+
+:::tip
+Screenshots in this guide use fake names and phone numbers. Amounts, order codes and service names are sample data and may differ from your screen.
+:::

@@ -12,7 +12,7 @@ export const DREAM_CLONE_TOOLS: Tool[] = [
     name: 'dream_clone_rules',
     description: 'Rule lọc video để ĐỀ XUẤT clone (Dream 100 › Đề xuất clone) của chủ: kênh, nền tảng, like/comment/lượt xem tối thiểu, hệ số vượt trội, tuổi video, từ khoá; pending = số video đang chờ chủ duyệt. Rule chỉ đề xuất, không tự giao bot.',
     schema: z.object({}),
-    run: ((ctx) => ({ ok: true, rules: listCloneRules(ctx) })) as Tool['run'],
+    run: (async (ctx) => ({ ok: true, rules: await listCloneRules(ctx) })) as Tool['run'],
   },
   {
     name: 'dream_clone_rule_save',
@@ -22,22 +22,22 @@ export const DREAM_CLONE_TOOLS: Tool[] = [
       dryRun: z.boolean().default(false),
       action: z.enum(['save', 'delete']).default('save'),
     }),
-    run: ((ctx, a: z.infer<typeof ruleFields> & { id?: number; dryRun: boolean; action: 'save' | 'delete' }) => {
+    run: (async (ctx, a: z.infer<typeof ruleFields> & { id?: number; dryRun: boolean; action: 'save' | 'delete' }) => {
       const { id, dryRun, action, ...fields } = a;
       try {
         if (action === 'delete') {
           if (id === undefined) return { ok: false, error: 'Cần id rule để xoá.' };
-          deleteCloneRule(ctx, id);
+          await deleteCloneRule(ctx, id);
           return { ok: true, deleted: id };
         }
-        const base = id !== undefined ? listCloneRules(ctx).find((r) => r.id === id) : undefined;
+        const base = id !== undefined ? (await listCloneRules(ctx)).find((r) => r.id === id) : undefined;
         if (id !== undefined && !base) return { ok: false, error: `Không có rule ${id}. Gọi dream_clone_rules.` };
         const input = { ...(base ?? {}), ...fields };
         if (dryRun) {
-          const p = previewCloneRule(ctx, input, 10);
+          const p = await previewCloneRule(ctx, input, 10);
           return { ok: true, matches: p.count, sample: p.videos.map((v) => ({ id: v.id, title: v.title, url: v.url, channel: v.channelName, likes: v.likes, comments: v.comments, views: v.views, ratio: v.ratio })) };
         }
-        const r = id !== undefined ? updateCloneRule(ctx, id, input) : createCloneRule(ctx, input);
+        const r = id !== undefined ? await updateCloneRule(ctx, id, input) : await createCloneRule(ctx, input);
         return { ok: true, rule: r.rule, newSuggestions: r.added };
       } catch (e) {
         if (e instanceof DreamError) return { ok: false, error: e.message };
@@ -56,10 +56,10 @@ export const DREAM_CLONE_TOOLS: Tool[] = [
       refresh: z.boolean().default(false),
       limit: z.number().int().min(1).max(200).default(50),
     }),
-    run: ((ctx, a: { status: 'suggested' | 'cloned' | 'dismissed'; channelIds?: string[]; ruleId?: number; refresh: boolean; limit: number }) => {
-      const added = a.refresh ? runCloneRules(ctx) : 0;
-      const { picks, counts } = listClonePicks(ctx, { status: a.status, channels: a.channelIds, ruleId: a.ruleId, limit: a.limit });
-      const channels = getDreamService(ctx).listChannels().map((c) => ({ id: c.id, name: c.name, platform: c.platform }));
+    run: (async (ctx, a: { status: 'suggested' | 'cloned' | 'dismissed'; channelIds?: string[]; ruleId?: number; refresh: boolean; limit: number }) => {
+      const added = a.refresh ? await runCloneRules(ctx) : 0;
+      const { picks, counts } = await listClonePicks(ctx, { status: a.status, channels: a.channelIds, ruleId: a.ruleId, limit: a.limit });
+      const channels = (await getDreamService(ctx).listChannels()).map((c) => ({ id: c.id, name: c.name, platform: c.platform }));
       return {
         ok: true, counts, ...(a.refresh ? { newSuggestions: added } : {}),
         videos: picks.map((p) => ({

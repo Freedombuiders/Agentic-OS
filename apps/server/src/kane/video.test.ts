@@ -14,6 +14,7 @@ import { applyBotUpdate, getJob, type KaneDeps } from './jobs.js';
 import { kaneRoutes } from './routes.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
 import { CH, seedBrand } from './kane.testkit.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 const VENDOR = path.resolve(import.meta.dirname, '../../../../vendor/lumreels');
@@ -22,9 +23,9 @@ let deps: KaneDeps;
 let n = 0;
 let tmp: string;
 
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
-  seedBrand(kit.ctx);
+  await seedBrand(kit.ctx);
   resetGate();
   resetTemplateCache();
   n = 0;
@@ -38,14 +39,13 @@ beforeEach(() => {
     }) as unknown as typeof fetch,
   };
   for (const id of ['w1', 'v1']) {
-    kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, `Bot ${id}`, 'noi-dung', `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('khoa'), 'test', 500, 0);
+    addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: 'noi-dung', bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('khoa'), key_last4: 'test', max_runs_day: 500, paused: 0 });
   }
   setKaneSettings(kit.ctx, { ...getKaneSettings(kit.ctx), bots: { writer: 'w1', reviewer: null, strategist: null, publisher: null } });
   setStudioBot(kit.ctx, 'motion', 'v1');
 });
-afterEach(() => {
-  kit.cleanup();
+afterEach(async () => {
+  await kit.cleanup();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -78,12 +78,12 @@ describe('video của việc Kane', () => {
     expect(j.stage).toBe('working');
     expect(j.steps.video).toBe('doing');
     expect(j.studioJobId).toBeTruthy();
-    const sj = studioJobs(kit.ctx)[0]!;
+    const sj = (await studioJobs(kit.ctx))[0]!;
     expect(sj).toMatchObject({ id: j.studioJobId, kind: 'motion', title: j.title, content: '# Kịch bản\nCảnh 1', source: { kind: 'kane-job', ref: id } });
     expect(j.events.some((e) => e.text.includes('Đã tạo việc Video Studio'))).toBe(true);
 
     await studioUpdate(kit.ctx, sj.id, { status: 'done', outputPath: mp4() });
-    j = getJob(kit.ctx, id);
+    j = await getJob(kit.ctx, id);
     expect(j).toMatchObject({ stage: 'review', assetUrl: `/api/studio/jobs/${sj.id}/video`, steps: { write: 'done', review: 'done', video: 'done' } });
   });
 
@@ -103,7 +103,7 @@ describe('video của việc Kane', () => {
     const j = await reviewed(id, { finished: true });
     expect(j).toMatchObject({ stage: 'working', studioJobId: null, waitingFor: 'Chờ chủ tải footage tự quay' });
     expect(j.steps.video).toBe('doing');
-    expect(studioJobs(kit.ctx)).toHaveLength(0);
+    expect(await studioJobs(kit.ctx)).toHaveLength(0);
     expect((await api('POST', `/jobs/${id}/video`, {})).status).toBe(409);
   });
 
@@ -112,7 +112,7 @@ describe('video của việc Kane', () => {
     await written(id);
     const j = await reviewed(id);
     await studioUpdate(kit.ctx, j.studioJobId!, { status: 'error', error: 'hỏng' });
-    expect(getJob(kit.ctx, id).waitingFor).toContain('Video Studio');
+    expect((await getJob(kit.ctx, id)).waitingFor).toContain('Video Studio');
     const r = await api('POST', `/jobs/${id}/video`, {});
     expect(r.status).toBe(200);
     expect(r.json.studioJobId).not.toBe(j.studioJobId);

@@ -16,6 +16,7 @@ import { seedKaneSkills } from './skills.js';
 import { tickKane } from './feature.js';
 import { getKaneSettings, setKaneSettings } from './store.js';
 import { CH, DISPATCH_CHANNELS, seedBrand, setProfile } from './kane.testkit.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -32,19 +33,18 @@ function mockFetch(): typeof fetch {
 }
 
 function addBot(id: string, role = 'noi-dung', opts: { key?: boolean; paused?: number } = {}) {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', opts.key === false ? null : cipher.encrypt('khoa-test'), 'test', 500, opts.paused ?? 0);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: opts.key === false ? null : cipher.encrypt('khoa-test'), key_last4: 'test', max_runs_day: 500, paused: opts.paused ?? 0 });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
   resetGate();
   calls = [];
   n = 0;
   deps = { fetch: mockFetch(), cipher };
-  seedBrand(kit.ctx);
+  await seedBrand(kit.ctx);
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const app = () => kaneRoutes(kit.ctx, deps);
 async function api(method: string, url: string, body?: unknown) {
@@ -105,8 +105,8 @@ describe('format', () => {
     expect(bad.status).toBe(400);
     expect(bad.json.error).toContain('Gold/Silver/Bronze');
 
-    kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
-    kit.ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, views, captured_at, ratio) VALUES ('youtube:a','c1','Video A','https://y/a',9000,1,6.2)").run();
+    await kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
+    await kit.ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, views, captured_at, ratio) VALUES ('youtube:a','c1','Video A','https://y/a',9000,1,6.2)").run();
     const g = await api('POST', '/gsb/from-video', { videoId: 'youtube:a', formatId: f.id });
     expect(g.json).toMatchObject({ tier: 'gold', views: 9000, videoId: 'youtube:a' });
     expect((await api('POST', '/gsb/from-video', { videoId: 'youtube:zz', formatId: f.id })).status).toBe(404);
@@ -134,9 +134,9 @@ describe('ý tưởng', () => {
   });
 
   it('idea của video đã có thì bù thông tin thay vì trùng', async () => {
-    kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
-    kit.ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, views, captured_at) VALUES ('youtube:a','c1','Video A','https://y/a',9000,1)").run();
-    kit.ctx.db.prepare("INSERT INTO dream_ideas (video_id, title, summary, status, source, created_at, updated_at) VALUES ('youtube:a','Từ Dream','tóm tắt','inbox','auto',1,1)").run();
+    await kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
+    await kit.ctx.db.prepare("INSERT INTO dream_videos (id, channel_id, title, url, views, captured_at) VALUES ('youtube:a','c1','Video A','https://y/a',9000,1)").run();
+    await kit.ctx.db.prepare("INSERT INTO dream_ideas (video_id, title, summary, status, source, created_at, updated_at) VALUES ('youtube:a','Từ Dream','tóm tắt','inbox','auto',1,1)").run();
     const r = await api('POST', '/ideas', { title: 'Khác', videoId: 'youtube:a', eov: 'curiosity' });
     expect(r.json).toMatchObject({ title: 'Từ Dream', eov: 'curiosity', video: { id: 'youtube:a', channelName: 'Kênh A' } });
     expect((await api('GET', '/ideas')).json).toHaveLength(1);
@@ -145,14 +145,14 @@ describe('ý tưởng', () => {
   it('API Dream cũ vẫn đọc được hàng assigned / source bot', async () => {
     const f = await newFormat();
     const idea = await newIdea({ formatId: f.id });
-    kit.ctx.db.prepare("UPDATE dream_ideas SET status='assigned', source='bot' WHERE id=?").run(idea.id);
+    await kit.ctx.db.prepare("UPDATE dream_ideas SET status='assigned', source='bot' WHERE id=?").run(idea.id);
     await newIdea({ title: 'Inbox thường' });
-    const shortlist = dreamListIdeas(kit.ctx, 'shortlist', 'newest');
-    const inbox = dreamListIdeas(kit.ctx, 'inbox', 'newest');
+    const shortlist = await dreamListIdeas(kit.ctx, 'shortlist', 'newest');
+    const inbox = await dreamListIdeas(kit.ctx, 'inbox', 'newest');
     expect(inbox.ideas).toHaveLength(1);
     expect(shortlist.ideas).toHaveLength(0);
     for (const i of inbox.ideas) expect(dreamIdeaSchema.safeParse(i).success).toBe(true);
-    const got = dreamGetIdea(kit.ctx, idea.id)!;
+    const got = (await dreamGetIdea(kit.ctx, idea.id))!;
     expect(got).toMatchObject({ status: 'shortlist', source: 'auto' });
     expect(dreamIdeaSchema.safeParse(got).success).toBe(true);
     expect(Object.keys(inbox.counts).sort()).toEqual(['discarded', 'inbox', 'shortlist']);
@@ -184,7 +184,7 @@ describe('giao việc cho GenBot', () => {
     expect(msg).toContain(`${KANE_BRAIN_DIR}/mkt-kane-reels-untold-stories/SKILL.md`);
     expect(msg).toContain('kane_job_update');
     expect(msg).toContain('KHÔNG dựng video');
-    const task = kit.ctx.db.prepare('SELECT kind, subject_id FROM agent_tasks').get() as { kind: string; subject_id: string };
+    const task = (await kit.ctx.db.prepare('SELECT kind, subject_id FROM agent_tasks').get()) as { kind: string; subject_id: string };
     expect(task).toEqual({ kind: 'kane-produce', subject_id: job.id });
 
     const board = await api('GET', '/board');
@@ -209,7 +209,7 @@ describe('giao việc cho GenBot', () => {
     addBot('k1', 'noi-dung', { key: false });
     expect((await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], ...DISPATCH })).json.errors[0]).toContain('Chưa có bot');
     expect((await api('GET', '/ideas?status=assigned')).json).toHaveLength(0);
-    expect(kit.ctx.db.prepare('SELECT COUNT(*) n FROM kane_jobs').get()).toEqual({ n: 0 });
+    expect(await kit.ctx.db.prepare('SELECT COUNT(*) n FROM kane_jobs').get()).toEqual({ n: 0 });
   });
 
   it('lỗi từng ý tưởng không làm hỏng cả lô; bot theo vai ưu tiên hơn bot nội dung', async () => {
@@ -233,7 +233,7 @@ describe('giao việc cho GenBot', () => {
     const r = await api('POST', '/jobs/dispatch', { ideaIds: [idea.id], ...DISPATCH });
     expect(r.json.jobs).toEqual([]);
     expect(r.json.errors[0]).toContain('GenBot');
-    expect(kit.ctx.db.prepare('SELECT COUNT(*) n FROM kane_jobs').get()).toEqual({ n: 0 });
+    expect(await kit.ctx.db.prepare('SELECT COUNT(*) n FROM kane_jobs').get()).toEqual({ n: 0 });
   });
 });
 
@@ -266,7 +266,7 @@ describe('luật chuyển cột', () => {
     expect(calls).toHaveLength(2);
     expect(calls[1]!.url).toContain('gb-r1');
     expect(calls[1]!.body.message).toContain('mkt-kane-gold-comparison-reviewer');
-    expect(kit.ctx.db.prepare("SELECT kind FROM agent_tasks ORDER BY rowid").all().map((r: any) => r.kind)).toEqual(['kane-produce', 'kane-review']);
+    expect((await kit.ctx.db.prepare("SELECT kind FROM agent_tasks ORDER BY rowid").all()).map((r: any) => r.kind)).toEqual(['kane-produce', 'kane-review']);
 
     j = await applyBotUpdate(kit.ctx, { id: job.id, step: 'review', stepState: 'done', score: score(50, { fixes: ['Sửa hook'] }) }, deps);
     expect(j.stage).toBe('working');
@@ -298,7 +298,7 @@ describe('luật chuyển cột', () => {
     expect(ja.approval).toMatchObject({ auto: true, by: 'tự động' });
     expect(calls.at(-1)!.url).toContain('gb-p1');
     expect(calls.at(-1)!.body.message).toContain('kane_publication_set');
-    expect(kit.ctx.db.prepare("SELECT kind FROM agent_tasks WHERE kind='kane-publish'").all()).toHaveLength(1);
+    expect(await kit.ctx.db.prepare("SELECT kind FROM agent_tasks WHERE kind='kane-publish'").all()).toHaveLength(1);
 
     // điểm 75 < 80
     const b = await dispatchOne(base);
@@ -322,7 +322,7 @@ describe('luật chuyển cột', () => {
     const { job } = await dispatchOne({ steps: { write: true, review: false, video: false } });
     expect((await api('POST', `/jobs/${job.id}/approve`)).status).toBe(409);
     await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
-    expect(getJob(kit.ctx, job.id).stage).toBe('review');
+    expect((await getJob(kit.ctx, job.id)).stage).toBe('review');
 
     const redo = await api('POST', `/jobs/${job.id}/redo`, { message: 'Ngắn hơn 20 giây' });
     expect(redo.json).toMatchObject({ stage: 'working', steps: { write: 'doing' } });
@@ -344,7 +344,7 @@ describe('luật chuyển cột', () => {
     expect((await api('POST', `/jobs/${job.id}/publish`)).status).toBe(409);
     await applyBotUpdate(kit.ctx, { id: job.id, script: 'x', step: 'write', stepState: 'done' }, deps);
     await api('POST', `/jobs/${job.id}/approve`);
-    kit.ctx.db.prepare("UPDATE bots SET paused = 1").run();
+    patchAllBots(kit.ctx.db, { paused: 1 });
     const r = await api('POST', `/jobs/${job.id}/publish`);
     expect(r.status).toBe(409);
     expect(r.json.error).toContain('Chưa có bot');
@@ -366,7 +366,7 @@ describe('đăng, URL và xếp hạng', () => {
     const noBot = await api('POST', `/jobs/${id}/publish`);
     expect(noBot.status).toBe(200); // dùng bot nội dung dự phòng
     expect(calls.at(-1)!.body.message).toContain('youtube');
-    expect(kit.ctx.db.prepare("SELECT kind FROM agent_tasks WHERE kind='kane-publish'").all()).toHaveLength(1);
+    expect(await kit.ctx.db.prepare("SELECT kind FROM agent_tasks WHERE kind='kane-publish'").all()).toHaveLength(1);
 
     let r = await api('PUT', `/jobs/${id}/publications/facebook`, { status: 'failed', error: 'Token hết hạn' });
     expect(r.json.stage).toBe('approved');
@@ -385,7 +385,7 @@ describe('đăng, URL và xếp hạng', () => {
     const id = await approvedJob(['youtube', 'tiktok']);
     await api('PUT', `/jobs/${id}/publications/youtube`, { url: 'https://y/1', metrics: { d7: 100 } });
     await api('PUT', `/jobs/${id}/publications/tiktok`, { url: 'https://t/1' });
-    expect(getJob(kit.ctx, id).stage).toBe('published');
+    expect((await getJob(kit.ctx, id)).stage).toBe('published');
     // đủ d7 nhưng kênh chưa có đủ 5 bài làm mức nền → vẫn published, chưa có hạng
     const done = await api('PUT', `/jobs/${id}/publications/tiktok`, { metrics: { d7: 50 } });
     expect(done.json.stage).toBe('published');
@@ -394,12 +394,12 @@ describe('đăng, URL và xếp hạng', () => {
     expect((await api('PATCH', `/jobs/${id}`, { tier: 'silver', ratio: 1.2 })).json).toMatchObject({ stage: 'ranked', tier: 'silver' });
 
     // kênh YouTube có thêm 4 bài đã đăng (d7 200, 300, 400, 500) + bài 100 ở trên → trung vị 300; bài mới d7 1000 → ×3.33 Gold
-    const mk = (jid: string, d7: number, channel = CH.yt) => {
+    const mk = async (jid: string, d7: number, channel = CH.yt) => {
       const at = new Date().toISOString();
-      kit.ctx.db.prepare("INSERT INTO kane_jobs (id,title,media,stage,tier,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(jid, jid, 'short', 'ranked', 'silver', at, at);
-      kit.ctx.db.prepare("INSERT INTO kane_publications (job_id,channel_id,platform,status,url,d7,posted_at) VALUES (?,?,?,?,?,?,?)").run(jid, channel, channel.split(':')[0], 'posted', 'https://y', d7, at);
+      await kit.ctx.db.prepare("INSERT INTO kane_jobs (id,title,media,stage,tier,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(jid, jid, 'short', 'ranked', 'silver', at, at);
+      await kit.ctx.db.prepare("INSERT INTO kane_publications (job_id,channel_id,platform,status,url,d7,posted_at) VALUES (?,?,?,?,?,?,?)").run(jid, channel, channel.split(':')[0], 'posted', 'https://y', d7, at);
     };
-    mk('kj_a', 200); mk('kj_b', 300); mk('kj_c', 400); mk('kj_d', 500);
+    await mk('kj_a', 200); await mk('kj_b', 300); await mk('kj_c', 400); await mk('kj_d', 500);
     const gold = await approvedJobExtra();
     const r1 = await api('PUT', `/jobs/${gold}/publications/youtube`, { url: 'https://y/g', metrics: { d7: 1000 } });
     expect(r1.json).toMatchObject({ stage: 'ranked', tier: 'gold', ratio: 3.33 });
@@ -421,7 +421,7 @@ describe('đăng, URL và xếp hạng', () => {
     const out = (await tool.run(kit.ctx, { id, channelId: CH.yt, status: 'posted', url: 'https://y/bot' } as never)) as { job: { stage: string; publications: Array<{ auto: boolean }> } };
     expect(out.job.stage).toBe('published');
     expect(out.job.publications[0]!.auto).toBe(true);
-    expect(setPublication(kit.ctx, id, 'youtube', { metrics: { d7: 10 } }, false).publications[0]).toMatchObject({ auto: true, metrics: { d7: 10 } });
+    expect((await setPublication(kit.ctx, id, 'youtube', { metrics: { d7: 10 } }, false)).publications[0]).toMatchObject({ auto: true, metrics: { d7: 10 } });
     const f = (await api('GET', '/formats')).json[0];
     expect(f.results).toMatchObject({ pending: 1, gold: 0 });
   });
@@ -441,13 +441,13 @@ describe('MCP kane_*', () => {
     expect(h.code).toBe('H1');
     const idea = (await run('kane_idea_create', { title: 'Ý tưởng bot', formatId: f.id, rank: 2, eov: 'aha' })) as { id: number; source: string };
     expect(idea.source).toBe('bot');
-    expect(dreamListIdeas(kit.ctx, 'inbox', 'newest').ideas[0]!.source).toBe('auto');
+    expect((await dreamListIdeas(kit.ctx, 'inbox', 'newest')).ideas[0]!.source).toBe('auto');
 
     const guide = (await run('kane_guide', {})) as { loop: string[]; skills: { writing: string[] }; thresholds: { reviewMinScore: number } };
     expect(guide.loop).toHaveLength(6);
     expect(guide.skills.writing[0]).toMatch(new RegExp(`^${KANE_BRAIN_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/mkt-kane-`));
     expect(guide.thresholds.reviewMinScore).toBe(70);
-    expect(systemMap(kit.ctx, 'marketing')).toContain('kane_job_update');
+    expect(await systemMap(kit.ctx, 'marketing')).toContain('kane_job_update');
   });
 
   it('kane_job_update chạy luật chuyển cột như server', async () => {
@@ -459,13 +459,13 @@ describe('MCP kane_*', () => {
 });
 
 describe('skill Kane trong Brain', () => {
-  it('chép file còn thiếu, không bao giờ ghi đè bản của chủ, lần hai không làm gì', () => {
+  it('chép file còn thiếu, không bao giờ ghi đè bản của chủ, lần hai không làm gì', async () => {
     kit.write(`${KANE_BRAIN_DIR}/pipeline.md`, 'BẢN CỦA CHỦ');
-    const first = seedKaneSkills(kit.ctx);
+    const first = await seedKaneSkills(kit.ctx);
     expect(first).toBeGreaterThan(18);
     expect(fs.readFileSync(path.join(kit.dir, `${KANE_BRAIN_DIR}/pipeline.md`), 'utf8')).toBe('BẢN CỦA CHỦ');
     expect(fs.existsSync(path.join(kit.dir, `${KANE_BRAIN_DIR}/mkt-kane-reels-jenga-tension/SKILL.md`))).toBe(true);
-    expect(seedKaneSkills(kit.ctx)).toBe(0);
+    expect(await seedKaneSkills(kit.ctx)).toBe(0);
   });
 });
 
@@ -483,7 +483,7 @@ describe('lịch ý tưởng hằng ngày', () => {
     expect(calls[0]!.body.message).toContain('F1');
     expect(calls[0]!.body.message).not.toContain('F2');
     expect(calls[0]!.body.message).toContain('kane_idea_create');
-    expect(kit.ctx.db.prepare("SELECT kind, subject_id FROM agent_tasks").all()).toEqual([{ kind: 'kane-ideas', subject_id: 'all' }]);
+    expect(await kit.ctx.db.prepare("SELECT kind, subject_id FROM agent_tasks").all()).toEqual([{ kind: 'kane-ideas', subject_id: 'all' }]);
     expect(tickKane(kit.ctx, new Date(2026, 11, 4, 7, 0), deps)).toBe(true);
   });
 

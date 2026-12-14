@@ -7,6 +7,7 @@ import { TOOLS } from '../mcp/tools.js';
 import { dispatchFormats } from './discover.js';
 import { dispatchIdeas, type KaneDeps } from './jobs.js';
 import { kaneRoutes } from './routes.js';
+import { addBotRow, patchAllBots } from '../bots/testkit.js';
 
 const cipher = createCipher('test-secret');
 let kit: Kit;
@@ -22,16 +23,15 @@ function mockFetch(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 function addBot(id: string, role = 'noi-dung', opts: { paused?: number } = {}) {
-  kit.ctx.db.prepare('INSERT INTO bots (id,name,role,bot_id,base_url,key_cipher,key_last4,max_runs_day,paused) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, `Bot ${id}`, role, `gb-${id}`, 'http://127.0.0.1:8800', cipher.encrypt('khoa-test'), 'test', 500, opts.paused ?? 0);
+  addBotRow(kit.ctx.db, { id: id, name: `Bot ${id}`, role: role, bot_id: `gb-${id}`, base_url: 'http://127.0.0.1:8800', key_cipher: cipher.encrypt('khoa-test'), key_last4: 'test', max_runs_day: 500, paused: opts.paused ?? 0 });
 }
-function addVideos() {
-  kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
+async function addVideos() {
+  await kit.ctx.db.prepare("INSERT INTO dream_channels (id, platform, handle, name, url, enabled) VALUES ('c1','youtube','@a','Kênh A','u',1)").run();
   const ins = kit.ctx.db.prepare('INSERT INTO dream_videos (id, channel_id, title, url, views, captured_at, ratio, posted_at, is_video) VALUES (?,?,?,?,?,?,?,?,?)');
-  ins.run('youtube:hi', 'c1', 'Video cao', 'https://y/hi', 90000, 1, 6.2, 200, 1);
-  ins.run('youtube:mid', 'c1', 'Video vừa', 'https://y/mid', 9000, 1, 3.5, 100, null);
-  ins.run('youtube:low', 'c1', 'Video thấp', 'https://y/low', 900, 1, 1.1, 300, 1);
-  ins.run('youtube:txt', 'c1', 'Bài chữ', 'https://y/txt', 900, 1, 9, 400, 0);
+  await ins.run('youtube:hi', 'c1', 'Video cao', 'https://y/hi', 90000, 1, 6.2, 200, 1);
+  await ins.run('youtube:mid', 'c1', 'Video vừa', 'https://y/mid', 9000, 1, 3.5, 100, null);
+  await ins.run('youtube:low', 'c1', 'Video thấp', 'https://y/low', 900, 1, 1.1, 300, 1);
+  await ins.run('youtube:txt', 'c1', 'Bài chữ', 'https://y/txt', 900, 1, 9, 400, 0);
 }
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ beforeEach(() => {
   n = 0;
   deps = { fetch: mockFetch(), cipher };
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const app = () => kaneRoutes(kit.ctx, deps);
 async function api(method: string, url: string, body?: unknown) {
@@ -51,7 +51,7 @@ async function api(method: string, url: string, body?: unknown) {
 
 describe('dispatchFormats', () => {
   it('chọn video ratio ≥ 3 (bỏ bài chữ), tin nhắn tiếng Việt có skill + công cụ, bọc untrusted', async () => {
-    addVideos();
+    await addVideos();
     addBot('s1');
     const t = await dispatchFormats(kit.ctx, {}, deps);
     expect(t).toMatchObject({ kind: 'kane-formats', botName: 'Bot s1', status: 'sent' });
@@ -65,7 +65,7 @@ describe('dispatchFormats', () => {
   });
 
   it('videoIds đã chọn thắng ngưỡng; không có video hoặc bot thì 409', async () => {
-    addVideos();
+    await addVideos();
     expect((await api('POST', '/formats/discover', { videoIds: ['youtube:low'] })).json.error).toContain('Chưa có bot');
     addBot('s1');
     expect((await api('POST', '/formats/discover', { videoIds: ['youtube:low'] })).json).toMatchObject({ kind: 'kane-formats' });
@@ -75,7 +75,7 @@ describe('dispatchFormats', () => {
   });
 
   it('GET /tasks trả việc mới nhất theo loại, kind sai thì 400', async () => {
-    addVideos();
+    await addVideos();
     addBot('s1');
     expect((await api('GET', '/tasks?kind=kane-formats')).json).toEqual([]);
     await api('POST', '/formats/discover', {});
@@ -122,7 +122,7 @@ describe('/health', () => {
 
 describe('kane_gsb_add với videoId', () => {
   it('chỉ formatId + videoId: lấy thông tin và hạng từ Dream 100; thêm eov thì cập nhật; thiếu title không có videoId thì lỗi', async () => {
-    addVideos();
+    await addVideos();
     const f = (await api('POST', '/formats', { name: 'F' })).json as { id: string };
     const run = (args: unknown) => TOOLS.find((t) => t.name === 'kane_gsb_add')!.run(kit.ctx, args as never) as Promise<any>;
     const a = await run({ formatId: f.id, videoId: 'youtube:hi' });
@@ -132,19 +132,19 @@ describe('kane_gsb_add với videoId', () => {
     expect(await run({ formatId: f.id, title: 'Tay', tier: 'silver' })).toMatchObject({ videoId: null, title: 'Tay' });
     // Bot gửi kèm title cho video Dream 100: vẫn lấy lượt xem từ video.
     expect(await run({ formatId: f.id, videoId: 'youtube:hi', title: 'Bot tự đặt', eov: 'aha' })).toMatchObject({ title: 'Video cao', views: 90000, eov: 'aha' });
-    expect(() => run({ formatId: f.id, tier: "silver" })).toThrow();
+    await expect((async () => run({ formatId: f.id, tier: "silver" }))()).rejects.toThrow();
   });
 });
 
 describe('kane_task_done', () => {
   it('đánh dấu việc tìm format mới nhất đang mở là xong, kèm ghi chú; không có việc mở thì báo lỗi', async () => {
-    addVideos();
+    await addVideos();
     addBot('b1');
     const run = (args: unknown) => TOOLS.find((t) => t.name === 'kane_task_done')!.run(kit.ctx, args as never) as Promise<any>;
     expect(await run({ kind: 'kane-formats' })).toMatchObject({ ok: false });
     const task = await dispatchFormats(kit.ctx, {}, deps);
     expect(await run({ kind: 'kane-formats', note: '2 format, 6 dòng GSB' })).toEqual({ ok: true, taskId: task.id });
-    const row = kit.ctx.db.prepare('SELECT status, note FROM agent_tasks WHERE id = ?').get(task.id) as { status: string; note: string };
+    const row = (await kit.ctx.db.prepare('SELECT status, note FROM agent_tasks WHERE id = ?').get(task.id)) as { status: string; note: string };
     expect(row).toEqual({ status: 'done', note: '2 format, 6 dòng GSB' });
     expect(calls.at(-1)?.body.message).toContain('kane_task_done');
   });

@@ -29,7 +29,7 @@ function fake(over: Record<string, (a: any) => any> = {}) {
     execute: async (slug: string, args: any) => { const f = h[slug]; if (!f) throw new Error('no ' + slug); return f(args); } } as unknown as ComposioClient;
 }
 const run = (ctx: ServerContext, client: ComposioClient, now = NOW) => runYoutubeSync(ctx, { client, now: () => now, accountUserId: async () => 'u' });
-const count = (ctx: ServerContext, t: string) => (ctx.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as { n: number }).n;
+const count = async (ctx: ServerContext, t: string) => ((await ctx.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get()) as { n: number }).n;
 
 describe('youtube helpers', () => {
   it('duration và short', () => {
@@ -50,34 +50,34 @@ describe('youtube sync', () => {
     const ctx = mkCtx();
     const s = await run(ctx, fake());
     expect(s).toMatchObject({ channels: 1, videos: 2, analytics: 'ok' });
-    const p = ctx.db.prepare("SELECT * FROM mkt_posts WHERE id = 'youtube:UCa#v1'").get() as any;
+    const p = (await ctx.db.prepare("SELECT * FROM mkt_posts WHERE id = 'youtube:UCa#v1'").get()) as any;
     expect(p).toMatchObject({ post_type: 'short', permalink: 'https://www.youtube.com/shorts/v1', source: 'page', status: 'published', external_post_id: 'v1' });
-    expect((ctx.db.prepare("SELECT post_type, permalink FROM mkt_posts WHERE id = 'youtube:UCa#v2'").get() as any)).toEqual({ post_type: 'video', permalink: 'https://www.youtube.com/watch?v=v2' });
-    expect(ctx.db.prepare("SELECT is_vertical, length_s FROM mkt_post_media WHERE post_id='youtube:UCa#v1'").get()).toEqual({ is_vertical: 1, length_s: 45 });
-    expect((ctx.db.prepare("SELECT followers FROM mkt_channel_daily WHERE channel_id='youtube:UCa' AND followers IS NOT NULL").get() as any).followers).toBe(1234);
-    const before = [count(ctx, 'mkt_posts'), count(ctx, 'mkt_channels'), count(ctx, 'mkt_post_metrics')];
+    expect(((await ctx.db.prepare("SELECT post_type, permalink FROM mkt_posts WHERE id = 'youtube:UCa#v2'").get()) as any)).toEqual({ post_type: 'video', permalink: 'https://www.youtube.com/watch?v=v2' });
+    expect(await ctx.db.prepare("SELECT is_vertical, length_s FROM mkt_post_media WHERE post_id='youtube:UCa#v1'").get()).toEqual({ is_vertical: 1, length_s: 45 });
+    expect(((await ctx.db.prepare("SELECT followers FROM mkt_channel_daily WHERE channel_id='youtube:UCa' AND followers IS NOT NULL").get()) as any).followers).toBe(1234);
+    const before = [await count(ctx, 'mkt_posts'), await count(ctx, 'mkt_channels'), await count(ctx, 'mkt_post_metrics')];
     await run(ctx, fake());
-    expect([count(ctx, 'mkt_posts'), count(ctx, 'mkt_channels'), count(ctx, 'mkt_post_metrics')]).toEqual(before);
-    expect(youtubeStatus(ctx).channels).toEqual([{ channelId: 'UCa', title: 'Kênh A', videos: 2, subscribers: 1234 }]);
+    expect([await count(ctx, 'mkt_posts'), await count(ctx, 'mkt_channels'), await count(ctx, 'mkt_post_metrics')]).toEqual(before);
+    expect((await youtubeStatus(ctx)).channels).toEqual([{ channelId: 'UCa', title: 'Kênh A', videos: 2, subscribers: 1234 }]);
   });
 
   it('mốc chụp: lần đầu, rồi chỉ khi qua mốc mới', async () => {
     const ctx = mkCtx();
     await run(ctx, fake());
-    const ms = () => (ctx.db.prepare("SELECT milestone FROM mkt_post_metrics WHERE post_id='youtube:UCa#v1' ORDER BY captured_at").all() as any[]).map((r) => r.milestone);
-    expect(ms()).toEqual(['1h']); // video 2 giờ tuổi: chụp ngay ở mốc 1h
+    const ms = async () => ((await ctx.db.prepare("SELECT milestone FROM mkt_post_metrics WHERE post_id='youtube:UCa#v1' ORDER BY captured_at").all()) as any[]).map((r) => r.milestone);
+    expect(await ms()).toEqual(['1h']); // video 2 giờ tuổi: chụp ngay ở mốc 1h
     await run(ctx, fake(), new Date(NOW.getTime() + 30 * 60_000));
-    expect(ms()).toEqual(['1h']); // chưa qua mốc mới
+    expect(await ms()).toEqual(['1h']); // chưa qua mốc mới
     await run(ctx, fake(), new Date(NOW.getTime() + 5 * 3_600_000)); // 7h: mốc 6h
-    expect(ms()).toEqual(['1h', '6h']);
+    expect(await ms()).toEqual(['1h', '6h']);
   });
 
   it('Analytics lỗi thì vẫn nhập video', async () => {
     const ctx = mkCtx();
     const s = await run(ctx, fake({ YOUTUBE_QUERY_ANALYTICS: () => { throw new Error('Composio trả lỗi (403): insufficient scope'); } }));
     expect(s).toMatchObject({ videos: 2, analytics: 'no-scope' });
-    expect(count(ctx, 'mkt_yt_channel_daily')).toBe(0);
-    expect(youtubeStatus(ctx).analytics).toBe('no-scope');
+    expect(await count(ctx, 'mkt_yt_channel_daily')).toBe(0);
+    expect((await youtubeStatus(ctx)).analytics).toBe('no-scope');
   });
 
   it('Rocket sync không vô hiệu hoá kênh YouTube', async () => {
@@ -86,8 +86,8 @@ describe('youtube sync', () => {
     const svc = new MarketingService(ctx, { cipher: createCipher('k'), now: () => NOW });
     const rocket: any = { callTool: async () => ({ items: [] }) };
     await svc.syncChannels(rocket);
-    expect((ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='youtube:UCa'").get() as any).status).toBe('active');
-    expect(count(ctx, 'mkt_posts')).toBe(2);
+    expect(((await ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='youtube:UCa'").get()) as any).status).toBe('active');
+    expect(await count(ctx, 'mkt_posts')).toBe(2);
   });
 });
 
@@ -95,8 +95,8 @@ describe('dashboard YouTube', () => {
   it('số theo ngày là lượt xem từ mkt_yt_channel_daily, nói rõ là lượt xem', async () => {
     const ctx = mkCtx();
     await run(ctx, fake());
-    ctx.db.prepare("INSERT OR REPLACE INTO mkt_yt_channel_daily (channel_id, day, views) VALUES ('UCa','2026-11-29',321)").run();
-    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    await ctx.db.prepare("INSERT OR REPLACE INTO mkt_yt_channel_daily (channel_id, day, views) VALUES ('UCa','2026-11-29',321)").run();
+    const d = (await readDashboard(ctx, 'youtube:UCa', 28, NOW))!;
     expect(d.dailyMetric).toBe('views');
     expect(d.reachDaily.find((x) => x.day === '2026-11-29')?.reach).toBe(321);
     expect(d.kpis.find((k) => k.key === 'reach')).toMatchObject({ label: 'Lượt xem', value: 421 });
@@ -107,7 +107,7 @@ describe('dashboard YouTube', () => {
   it('ER = (like + bình luận) / lượt xem', async () => {
     const ctx = mkCtx();
     await run(ctx, fake());
-    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    const d = (await readDashboard(ctx, 'youtube:UCa', 28, NOW))!;
     // v1: (2+1)/10 = 30%, v2: (20+3)/500 = 4.6% -> trung vị 17,3
     expect(d.kpis.find((k) => k.key === 'er')!.value).toBeCloseTo(17.3, 1);
   });
@@ -121,7 +121,7 @@ describe('dashboard YouTube', () => {
       ...[0, 1, 2, 3].map(old),
     ] } };
     await run(ctx, fake({ YOUTUBE_LIST_PLAYLIST_ITEMS: () => pl, YOUTUBE_GET_VIDEO_DETAILS_BATCH: () => det }));
-    const d = readDashboard(ctx, 'youtube:UCa', 28, NOW)!;
+    const d = (await readDashboard(ctx, 'youtube:UCa', 28, NOW))!;
     expect(d.kpis.filter((k) => k.key !== 'followers').every((k) => k.delta === null)).toBe(true);
   });
 });

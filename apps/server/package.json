@@ -4,31 +4,36 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs src/main.ts",
-    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.cpSync('src/migrations','dist/migrations',{recursive:true});fs.cpSync('src/kane/skills','dist/kane/skills',{recursive:true});if(fs.existsSync('src/ke-toan/skills'))fs.cpSync('src/ke-toan/skills','dist/ke-toan/skills',{recursive:true});if(fs.existsSync('src/products/seed'))fs.cpSync('src/products/seed','dist/products/seed',{recursive:true});for(const d of ['souls','skill'])if(fs.existsSync('src/bluewind/'+d))fs.cpSync('src/bluewind/'+d,'dist/bluewind/'+d,{recursive:true});fs.cpSync('src/scrapers/py','dist/scrapers/py',{recursive:true,filter:(f)=>!f.includes('__pycache__')})\"",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.cpSync('src/kane/skills','dist/kane/skills',{recursive:true});if(fs.existsSync('src/ke-toan/skills'))fs.cpSync('src/ke-toan/skills','dist/ke-toan/skills',{recursive:true});if(fs.existsSync('src/products/seed'))fs.cpSync('src/products/seed','dist/products/seed',{recursive:true});fs.cpSync('src/scrapers/py','dist/scrapers/py',{recursive:true,filter:(f)=>!f.includes('__pycache__')})\"",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",
     "seed:demo": "tsx src/demo/cli.ts",
-    "brain:migrate": "tsx src/brain/layout-migrate-cli.ts"
+    "brain:migrate": "tsx src/brain/layout-migrate-cli.ts",
+    "spa:db": "tsx src/modules/spa/db/cli.ts"
   },
   "dependencies": {
     "@aios/shared": "*",
     "@hono/node-server": "^1.14.0",
-    "better-sqlite3": "^12.0.0",
+    "better-auth": "^1.7.30",
     "chokidar": "^4.0.3",
     "exceljs": "^4.4.0",
     "hono": "^4.7.0",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
     "playwright": "1.56.1",
     "yaml": "^2.9.1",
     "zca-js": "^2.4.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
+    "@electric-sql/pglite": "^0.6.2",
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "kysely-codegen": "^0.20.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"

@@ -8,11 +8,13 @@ import { router } from '@/app/router'
 import { initTheme } from '@/lib/theme'
 import { initLocale } from '@/lib/i18n'
 import { installAuthFetch } from '@/lib/auth'
+import { loadAppName } from '@/lib/app-name'
 import './index.css'
 
 initTheme()
 initLocale()
 installAuthFetch()
+void loadAppName()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },

@@ -12,6 +12,7 @@ import { erAt, inWindow, median } from './stats.js';
 import { SYSTEM } from './sync.js';
 import { readNoteFile } from './notes.js';
 import { lastCompleteWeek, postsInWeek, previousWeek, weekPoint, weekRange, type IsoWeek, type WeekRange } from './weeks.js';
+import { seqMap } from "../lib/seq.js";
 
 const PLAN_BLOCK = 'de-xuat';
 const MAX_PLAN = 6;
@@ -29,7 +30,7 @@ export interface WeekNumbers {
   above: Array<{ title: string; path: string; er: number; diffPct: number }>;
   below: Array<{ title: string; path: string; er: number; diffPct: number }>;
   channelMedian: number | null;
-  changes: ReturnType<Playbook['changes']>;
+  changes: Awaited<ReturnType<Playbook['changes']>>;
 }
 
 export interface WeeklyRow {
@@ -45,10 +46,10 @@ export interface WeeklyNote {
 export interface Weekly {
   catchUp(): Promise<{ created: boolean; path: string } | null>;
   ensure(w: IsoWeek): Promise<{ created: boolean; path: string } | null>;
-  numbers(w: IsoWeek): WeekNumbers;
-  list(): WeeklyRow[];
-  get(year: number, week: number): WeeklyNote | null;
-  approve(year: number, week: number, lines: number[], principal: { kind: string }): { approved: number[] };
+  numbers(w: IsoWeek): Promise<WeekNumbers>;
+  list(): Promise<WeeklyRow[]>;
+  get(year: number, week: number): Promise<WeeklyNote | null>;
+  approve(year: number, week: number, lines: number[], principal: { kind: string }): Promise<{ approved: number[] }>;
 }
 
 const wordsSchema = z.object({
@@ -74,14 +75,14 @@ function planBlock(plan: PlanLine[], checked: ReadonlySet<number> = new Set()): 
 export function createWeekly(env: Env, playbook: Playbook): Weekly {
   const db = env.ctx.db;
   const inflight = new Map<string, Promise<{ created: boolean; path: string } | null>>();
-  const rowOf = (w: IsoWeek) => db.prepare('SELECT year, week, folder_id, rel_path FROM learn_weekly WHERE year = ? AND week = ?').get(w.year, w.week) as { year: number; week: number; folder_id: string; rel_path: string } | undefined;
-  const remember = (w: IsoWeek, folder: string, relPath: string) =>
-    db.prepare('INSERT OR IGNORE INTO learn_weekly (year, week, folder_id, rel_path, created_at) VALUES (?,?,?,?,?)').run(w.year, w.week, folder, relPath, env.now());
+  const rowOf = async (w: IsoWeek) => (await db.prepare('SELECT year, week, folder_id, rel_path FROM learn_weekly WHERE year = ? AND week = ?').get(w.year, w.week)) as { year: number; week: number; folder_id: string; rel_path: string } | undefined;
+  const remember = async (w: IsoWeek, folder: string, relPath: string) =>
+    await db.prepare('INSERT OR IGNORE INTO learn_weekly (year, week, folder_id, rel_path, created_at) VALUES (?,?,?,?,?)').run(w.year, w.week, folder, relPath, env.now());
 
-  function numbers(w: IsoWeek): WeekNumbers {
+  async function numbers(w: IsoWeek): Promise<WeekNumbers> {
     const range = weekRange(w, env.tz());
     const moc = env.moc();
-    const all = postNotes(env);
+    const all = await postNotes(env);
     const point = weekPoint(all, range, moc);
     const prev = weekPoint(all, previousWeek(w, env.tz()), moc);
     const mine = postsInWeek(all, range);
@@ -104,14 +105,14 @@ export function createWeekly(env: Env, playbook: Playbook): Weekly {
       above: channelMedian === null ? [] : scored.filter((p) => p.er > channelMedian).sort((a, b) => b.er - a.er).slice(0, 3),
       below: channelMedian === null ? [] : scored.filter((p) => p.er < channelMedian).sort((a, b) => a.er - b.er).slice(0, 3),
       channelMedian: channelMedian === null ? null : round2(channelMedian),
-      changes: playbook.changes(range.startSec, range.endSec),
+      changes: await playbook.changes(range.startSec, range.endSec),
     };
   }
 
   /** Dòng kế hoạch code viết được: bài học đang thử còn thiếu bài. */
-  function codePlan(): PlanLine[] {
+  async function codePlan(): Promise<PlanLine[]> {
     const out: PlanLine[] = [];
-    for (const l of playbook.list()) {
+    for (const l of await playbook.list()) {
       if (l.state !== 'dang-thu' || !l.trial) continue;
       const missing = l.trial.threshold - l.trial.measured;
       if (missing <= 0) continue;
@@ -186,25 +187,25 @@ export function createWeekly(env: Env, playbook: Playbook): Weekly {
   }
 
   async function write(w: IsoWeek) {
-    const row = rowOf(w);
+    const row = await rowOf(w);
     if (row) return { created: false, path: row.rel_path };
     if (folderState(env) !== 'ok') return null;
     const folder = env.folder();
     const relPath = weeklyPath(w);
-    if (readNoteFile(env.ctx, folder, relPath)) { // ghi dở ở lượt trước: chỉ ghi dòng sổ
-      remember(w, folder, relPath);
+    if (await readNoteFile(env.ctx, folder, relPath)) { // ghi dở ở lượt trước: chỉ ghi dòng sổ
+      await remember(w, folder, relPath);
       return { created: false, path: relPath };
     }
-    const n = numbers(w);
+    const n = await numbers(w);
     const words = await writeWords(n);
-    const plan = [...codePlan(), ...words.plan].slice(0, MAX_PLAN);
+    const plan = [...await codePlan(), ...words.plan].slice(0, MAX_PLAN);
     const { data, body } = compose(n, words, plan);
     try {
-      writeNote(env.ctx, folder, relPath, buildNote(data, body), { message: `Học: tổng kết ${weekTitle(n.range)}` }, SYSTEM);
+      await writeNote(env.ctx, folder, relPath, buildNote(data, body), { message: `Học: tổng kết ${weekTitle(n.range)}` }, SYSTEM);
     } catch (e) {
       if ((e as { status?: number }).status !== 409) throw e;
     }
-    remember(w, folder, relPath);
+    await remember(w, folder, relPath);
     return { created: true, path: relPath };
   }
 
@@ -226,27 +227,27 @@ export function createWeekly(env: Env, playbook: Playbook): Weekly {
     catchUp: () => ensure(lastCompleteWeek(env.now(), env.tz())),
     ensure,
     numbers,
-    list() {
-      const rows = db.prepare('SELECT year, week, folder_id, rel_path FROM learn_weekly ORDER BY year DESC, week DESC LIMIT 52').all() as Array<{ year: number; week: number; folder_id: string; rel_path: string }>;
-      return rows.map((r) => {
-        const range = weekRange(r, env.tz());
-        const data = readNoteFile(env.ctx, r.folder_id, r.rel_path)?.data ?? {};
-        const s = (data.so_lieu && typeof data.so_lieu === 'object' ? data.so_lieu : {}) as Record<string, unknown>;
-        const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-        return { year: r.year, week: r.week, path: r.rel_path, from: range.from, to: range.to, medianEr: num(s.er_trung_vi), posts: num(s.bai_dang), newLessons: num(s.bai_hoc_moi), approved: data.da_duyet === true };
-      });
+    async list() {
+      const rows = (await db.prepare('SELECT year, week, folder_id, rel_path FROM learn_weekly ORDER BY year DESC, week DESC LIMIT 52').all()) as Array<{ year: number; week: number; folder_id: string; rel_path: string }>;
+      return await seqMap(rows, async (r) => {
+                    const range = weekRange(r, env.tz());
+                    const data = (await readNoteFile(env.ctx, r.folder_id, r.rel_path))?.data ?? {};
+                    const s = (data.so_lieu && typeof data.so_lieu === 'object' ? data.so_lieu : {}) as Record<string, unknown>;
+                    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+                    return { year: r.year, week: r.week, path: r.rel_path, from: range.from, to: range.to, medianEr: num(s.er_trung_vi), posts: num(s.bai_dang), newLessons: num(s.bai_hoc_moi), approved: data.da_duyet === true };
+                  });
     },
-    get(year, week) {
-      const row = rowOf({ year, week });
-      const note = row ? readNoteFile(env.ctx, row.folder_id, row.rel_path) : null;
+    async get(year, week) {
+      const row = await rowOf({ year, week });
+      const note = row ? await readNoteFile(env.ctx, row.folder_id, row.rel_path) : null;
       if (!row || !note) return null;
       const range = weekRange({ year, week }, env.tz());
       return { year, week, path: row.rel_path, from: range.from, to: range.to, data: note.data, body: note.body, plan: planOf(note.data), approved: note.data.da_duyet === true };
     },
-    approve(year, week, lines, principal) {
+    async approve(year, week, lines, principal) {
       if (principal.kind !== 'owner') throw new LessonError('forbidden', 'Chỉ chủ duyệt được kế hoạch tuần.');
-      const row = rowOf({ year, week });
-      const note = row ? readNoteFile(env.ctx, row.folder_id, row.rel_path) : null;
+      const row = await rowOf({ year, week });
+      const note = row ? await readNoteFile(env.ctx, row.folder_id, row.rel_path) : null;
       if (!row || !note) throw new LessonError('not_found', 'Chưa có tổng kết của tuần này.');
       if (note.data.da_duyet === true) throw new LessonError('conflict', 'Kế hoạch tuần này đã được duyệt.');
       const plan = planOf(note.data);
@@ -255,7 +256,7 @@ export function createWeekly(env: Env, playbook: Playbook): Weekly {
       // Ứng dụng chưa có trang Việc: duyệt chỉ đánh dấu các dòng được chọn trong ghi chú (da_duyet trước, rồi khối đề xuất).
       let text = setKeys(note.text, { da_duyet: true, duyet_luc: new Date(env.now() * 1000).toISOString(), dong_da_duyet: chosen });
       text = setBlock(text, PLAN_BLOCK, planBlock(plan, new Set(chosen)));
-      writeNote(env.ctx, row.folder_id, row.rel_path, text, { expectHash: note.hash, message: `Học: duyệt kế hoạch tuần ${week}` }, SYSTEM);
+      await writeNote(env.ctx, row.folder_id, row.rel_path, text, { expectHash: note.hash, message: `Học: duyệt kế hoạch tuần ${week}` }, SYSTEM);
       return { approved: chosen };
     },
   };

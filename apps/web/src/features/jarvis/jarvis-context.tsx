@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { findNavEntry } from '@/app/nav'
 import { jarvisI18n } from '@/i18n/jarvis'
 import { useMicLevel } from './orb/use-mic-level'
+import { currentScreenEntities, subscribeScreenEntities } from './screen-context'
 import { useLiveCall, type LiveCall } from './use-live-call'
 import type { OrbState } from './orb/jarvis-orb'
 
@@ -156,6 +157,11 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
         } catch {
           return
         }
+        if (ev.type === 'screen_request') {
+          // Chỉ tab đang hiện trả lời; tab ẩn sau tab khác thì im để không đè màn hình anh đang xem.
+          if (document.visibilityState === 'visible') reportRef.current(ev.reqId)
+          return
+        }
         setEvents((prev) => [ev, ...prev.filter((e) => e.id !== ev.id)].slice(0, 30))
         if (ev.type === 'tool') setLastToolAt(Date.now())
         else if (ev.type === 'call') setCallEvent({ call: ev.call })
@@ -180,18 +186,42 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Báo màn hình hiện tại cho Jarvis.
+  // Báo màn hình hiện tại cho Jarvis: khi đổi trang, khi trang khai thứ đang mở (useScreenContext),
+  // khi tab hiện lại, và khi bot gọi ui_read_screen (server gửi screen_request, tab đang hiện trả lời kèm reqId).
+  const locRef = useRef({ pathname, search })
+  locRef.current = { pathname, search }
+  const reportScreen = useCallback((reqId?: string) => {
+    const { pathname: p, search: q } = locRef.current
+    const el = document.querySelector('[data-jarvis-main]') as HTMLElement | null
+    const text = (el?.innerText ?? '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000)
+    const title = findNavEntry(p)?.item.title ?? document.title
+    const body = { path: p + q, title, text, entities: currentScreenEntities(), visible: document.visibilityState === 'visible', ...(reqId ? { reqId } : {}) }
+    void api('/jarvis/screen', { method: 'POST', body: JSON.stringify(body) }).catch(() => {})
+  }, [])
+  const reportRef = useRef(reportScreen)
+  reportRef.current = reportScreen
   useEffect(() => {
-    const report = () => {
-      const el = document.querySelector('[data-jarvis-main]') as HTMLElement | null
-      const text = (el?.innerText ?? '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 5000)
-      const title = findNavEntry(pathname)?.item.title ?? document.title
-      void api('/jarvis/screen', { method: 'POST', body: JSON.stringify({ path: pathname + search, title, text }) }).catch(() => {})
-    }
-    report()
-    const t = setTimeout(report, 1500)
+    reportScreen()
+    const t = setTimeout(() => reportScreen(), 1500)
     return () => clearTimeout(t)
-  }, [pathname, search])
+  }, [pathname, search, reportScreen])
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const later = () => {
+      if (t) clearTimeout(t)
+      t = setTimeout(() => reportScreen(), 400)
+    }
+    const unsub = subscribeScreenEntities(later)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') later()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      unsub()
+      document.removeEventListener('visibilitychange', onVis)
+      if (t) clearTimeout(t)
+    }
+  }, [reportScreen])
 
   // Bật micro cho hiệu ứng khi đang gọi hoặc khi khung nói chuyện đang mở (GenBot có thể chưa báo cuộc gọi kịp).
   const callTabOpen = dockOpen && panelTab === 'call'

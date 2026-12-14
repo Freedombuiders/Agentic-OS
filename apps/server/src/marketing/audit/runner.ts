@@ -11,27 +11,27 @@ import { DEFAULT_SCOPE, emptyData, insertAudit, isScope, latestAudit, loadAudit,
 export interface RunnerDeps { runBot?: RunBot; now?: () => Date }
 
 /** Bắt đầu một audit. `audit` là bản đã tính số (status 'writing' hoặc 'error'); `finished` xong khi phần chữ đã lưu. */
-export function startAudit(ctx: ServerContext, input: AuditRunInput, deps: RunnerDeps = {}): { audit: ContentAudit; finished: Promise<void> } {
+export async function startAudit(ctx: ServerContext, input: AuditRunInput, deps: RunnerDeps = {}): Promise<{ audit: ContentAudit; finished: Promise<void> }> {
   const now = (deps.now ?? (() => new Date()))();
-  if (runningAudit(ctx, input.scope, now)) throw new AuditError('Đang có một audit chạy cho phạm vi này.', 409);
-  if (!isScope(ctx, input.scope)) throw new AuditError('Không tìm thấy kênh.', 404);
-  const prev = latestAudit(ctx, input.scope, true);
+  if (await runningAudit(ctx, input.scope, now)) throw new AuditError('Đang có một audit chạy cho phạm vi này.', 409);
+  if (!await isScope(ctx, input.scope)) throw new AuditError('Không tìm thấy kênh.', 404);
+  const prev = await latestAudit(ctx, input.scope, true);
   const id = newAuditId();
-  insertAudit(ctx, { id, scope: input.scope, createdAt: now.toISOString(), status: 'computing', previousId: prev?.id ?? null, data: emptyData(input.limit) });
+  await insertAudit(ctx, { id, scope: input.scope, createdAt: now.toISOString(), status: 'computing', previousId: prev?.id ?? null, data: emptyData(input.limit) });
 
-  let c: ReturnType<typeof computeAudit>;
+  let c: Awaited<ReturnType<typeof computeAudit>>;
   try {
-    c = computeAudit(ctx, input.scope, input.limit, now, prev ? { buckets: prev.buckets, to: prev.basis.to } : null);
+    c = await computeAudit(ctx, input.scope, input.limit, now, prev ? { buckets: prev.buckets, to: prev.basis.to } : null);
     if (!c.basis.posts) throw new AuditError('Chưa có bài nào đủ số đo để chấm điểm.', 409);
   } catch (e) {
     const msg = e instanceof AuditError ? e.message : 'Không tính được audit, thử lại sau.';
     if (!(e instanceof AuditError)) ctx.log(`content-audit compute: ${(e as Error).message}`);
-    updateAudit(ctx, id, { status: 'error', error: msg });
-    return { audit: loadAudit(ctx, id)!, finished: Promise.resolve() };
+    await updateAudit(ctx, id, { status: 'error', error: msg });
+    return { audit: (await loadAudit(ctx, id))!, finished: Promise.resolve() };
   }
   const base = { basis: c.basis, buckets: c.buckets, videos: c.videos, recipe: c.recipe, _ridge: c.ridge, insights: [] as ContentAudit['insights'], recipeWhy: null as string | null, botName: null as string | null };
-  updateAudit(ctx, id, { status: 'writing', data: { ...base, execution: fallbackExecution(c.drafts) } });
-  const audit = loadAudit(ctx, id)!;
+  await updateAudit(ctx, id, { status: 'writing', data: { ...base, execution: fallbackExecution(c.drafts) } });
+  const audit = (await loadAudit(ctx, id))!;
 
   const finished = (async () => {
     let data = { ...base, execution: fallbackExecution(c.drafts) };
@@ -42,8 +42,8 @@ export function startAudit(ctx: ServerContext, input: AuditRunInput, deps: Runne
     } catch (e) {
       ctx.log(`content-audit narrative: ${(e as Error).message}`);
     }
-    updateAudit(ctx, id, { status: 'done', error: null, data });
-  })().catch((e: Error) => { ctx.log(`content-audit: ${e.message}`); updateAudit(ctx, id, { status: 'done', error: null }); });
+    await updateAudit(ctx, id, { status: 'done', error: null, data });
+  })().catch(async (e: Error) => { ctx.log(`content-audit: ${e.message}`); await updateAudit(ctx, id, { status: 'done', error: null }); });
   return { audit, finished };
 }
 
@@ -59,8 +59,8 @@ export function auditDue(now: Date, lastCreatedAt: string | null): boolean {
 export async function weeklyAudit(ctx: ServerContext, deps: RunnerDeps = {}): Promise<boolean> {
   const now = (deps.now ?? (() => new Date()))();
   if (!deps.runBot && !contentBotAvailable(ctx)) return false;
-  if (!auditDue(now, latestAudit(ctx, DEFAULT_SCOPE)?.createdAt ?? null) || runningAudit(ctx, DEFAULT_SCOPE, now)) return false;
-  const { audit, finished } = startAudit(ctx, { scope: DEFAULT_SCOPE, limit: 50 }, deps);
+  if (!auditDue(now, (await latestAudit(ctx, DEFAULT_SCOPE))?.createdAt ?? null) || await runningAudit(ctx, DEFAULT_SCOPE, now)) return false;
+  const { audit, finished } = await startAudit(ctx, { scope: DEFAULT_SCOPE, limit: 50 }, deps);
   await finished;
   return audit.status !== 'error';
 }

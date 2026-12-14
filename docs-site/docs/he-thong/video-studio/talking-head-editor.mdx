@@ -1,0 +1,61 @@
+---
+title: Talking Head Editor
+description: Biến clip nói trước camera quay bằng điện thoại thành reel 9:16 có phụ đề, cảnh động và âm thanh; duyệt bản xem thử trước khi bot xuất bản cuối.
+sidebar_position: 2
+---
+
+**Talking Head Editor** dựng clip bạn tự quay (nói trước camera, nói lại, ngập ngừng đều được) thành một reel 9:16 có thiết kế:
+bot chọn câu nói tốt nhất trong các lần nói lại, cắt khoảng lặng, thêm phụ đề tránh che mặt, cảnh minh hoạ theo lời nói, hiệu
+ứng âm thanh, rồi gửi **bản xem thử** để bạn duyệt. Bạn duyệt xong bot mới xuất bản cuối.
+
+Công cụ dựa trên mã nguồn mở ghost-editor (giấy phép MIT), chạy như một skill của bot Talking Head Editor trên máy này.
+
+## Kiểu và preset
+
+Ở [Thư viện mẫu](./thu-vien-mau.mdx), nhóm **Talking head & clip tự quay** mở sẵn. Lọc **Kiểu Talking Head Editor** (19 kiểu như
+Clean OS, Seoul list, POV montage…) hoặc **Preset Talking Head Editor** (7 bộ phong cách có sẵn). Mỗi thẻ ghi kiểu đó hợp với
+loại lời nói nào. Kiểu có nhãn **Không cần quay** (ví dụ Vector explainer) không cần clip: bạn đưa kịch bản, bot dựng hình
+minh hoạ và giọng đọc.
+
+:::info
+Ảnh xem trước các kiểu chỉ có trên máy gốc (tác giả không cho dùng lại clip demo). Máy khác thấy ô màu tím kèm tên kiểu thay
+cho ảnh, vẫn dùng bình thường.
+:::
+
+## Giao một clip cho bot
+
+<Shot id="ht-vs-ghost" />
+
+1. Quay clip bằng điện thoại, nói tự nhiên. Nói sai thì nói lại câu đó, không cần quay lại từ đầu.
+2. Ở thư viện mẫu, bấm thẻ kiểu muốn dùng. Form **Tạo video** mở bên phải.
+3. Đặt **Tiêu đề video**.
+4. Kéo thả clip vào ô **Clip thô (nói trước camera)**, hoặc bấm để chọn. Nhận MP4, MOV, M4V, WEBM, MKV, tối đa 4 GB. Đợi thanh
+   **Đang tải lên… %** chạy xong.
+5. Chọn **Ngôn ngữ nói trong clip**: Tiếng Việt, Tiếng Anh hoặc Tiếng Nga.
+6. Nếu bạn nói theo kịch bản, dán vào ô **Kịch bản (tuỳ chọn)** để bot chọn đúng lần nói tốt nhất của từng câu. Nói tự do thì để
+   trống. Với kiểu **Không cần quay**, ô này thành **Kịch bản** và là phần chính của video.
+7. Ghi thêm ở **Ghi chú thêm cho bot** nếu cần: giới hạn độ dài (“dưới 45 giây”), link sản phẩm, nguồn của số liệu nói trong
+   clip, clip phụ.
+8. Bấm **Giao bot Talking Head Editor**.
+
+## Duyệt bản xem thử
+
+Theo dõi ở tab [Tác vụ](./tac-vu.mdx):
+
+1. Việc chuyển từ **Bot đã nhận** sang **Đang dựng**. Bot có thể ghi chú tiến độ ngay dưới tên việc.
+2. Khi việc chuyển sang **Chờ bạn duyệt**, bấm **Xem bản thử** để xem reel.
+3. Ưng ý thì bấm **Duyệt**: bot nhận câu duyệt và xuất bản cuối. Chưa ưng thì bấm **Yêu cầu chỉnh sửa**, ghi rõ cần sửa gì
+   (“chữ to hơn, bỏ cảnh cuối”) rồi **Gửi cho bot**.
+4. Xong, việc chuyển **Hoàn thành**, bấm **Xem video** để xem và **Tải MP4**.
+
+:::tip
+Clip càng sạch tiếng càng tốt: thu gần miệng, phòng ít vang. Talking Head Editor đã được tác giả thử với tiếng Anh và tiếng Nga;
+với tiếng Việt, xem kỹ phụ đề ở bản xem thử (dấu, ngắt câu) trước khi duyệt.
+:::
+
+## Khi bot chưa làm được
+
+- Form báo **Chưa chọn bot cho loại video này**: vẫn bấm lưu được, việc nằm ở **Chưa giao**. Nhờ quản trị chọn bot ở
+  [Cài đặt](./cai-dat.mdx) rồi bấm **Giao lại** ở tab Tác vụ.
+- Bot báo thiếu công cụ (ffmpeg, Whisper, thư viện nhạc…): máy chưa cài đủ phần Talking Head Editor. Xem
+  [Cài đặt › Talking Head Editor](./cai-dat.mdx#talking-head-editor).

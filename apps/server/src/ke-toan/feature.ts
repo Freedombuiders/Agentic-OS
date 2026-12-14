@@ -4,8 +4,8 @@ import { seedKeToanSkills } from './skills.js';
 
 export const keToanFeature: Feature = {
   name: 'ke-toan',
-  start(ctx) {
-    seedKeToanSkills(ctx);
+  async start(ctx) {
+    await seedKeToanSkills(ctx);
   },
   stop() {
     /* không có tiến trình nền */

@@ -1,0 +1,81 @@
+---
+title: Điều hành
+description: Bảng số liệu một trang — doanh thu, tiền mặt, công nợ, Zalo, bán hàng, marketing, tài chính và hiệu quả đội bot AI.
+sidebar_position: 2
+---
+
+Màn **Điều hành** (menu **Không gian làm việc › Điều hành**) gom mọi chỉ số kinh doanh và đội bot AI vào một trang. Mở màn
+này mỗi sáng để biết hôm nay cần để mắt vào đâu; bấm vào số nào thì sang màn chi tiết của số đó.
+
+## Đầu trang: sáu số chính và hiệu quả agent
+
+<Shot id="ht-dh-mc" />
+
+### Chọn khoảng thời gian
+
+Nút **Hôm nay** / **7 ngày** / **30 ngày** ở góc phải đổi khoảng tính cho các số theo kỳ: lượt bot chạy, kết quả bán hàng,
+lượt xem, hiệu quả agent. Các số theo tháng (doanh thu tháng này) và số dư (tiền mặt, công nợ) không đổi theo nút này.
+Số liệu tự làm mới mỗi 30 giây.
+
+### Sáu ô số chính
+
+| Ô | Cho biết | Bấm để mở |
+|---|---|---|
+| **Doanh thu tháng này** | Doanh thu từ sổ thu chi, so với cùng kỳ tháng trước | Kế toán |
+| **Tiền mặt hiện có** | Số dư tiền, đủ chi bao nhiêu tháng. Ghi **Cài số dư đầu kỳ** nếu chưa nhập | Kế toán |
+| **Công nợ phải thu** | Tổng nợ khách còn phải trả, phần quá hạn | Kế toán |
+| **Giá trị cơ hội đang mở** | Tổng giá trị cơ hội bán hàng chưa chốt | CRM |
+| **Tin Zalo cần trả lời** | Số hội thoại Zalo đang chờ, số cần người xử lý | Chăm sóc Zalo |
+| **Lượt bot chạy** | Số lượt bot chạy trong kỳ, số lỗi | [Lượt chạy](./luot-chay.mdx) |
+
+Ô **Công nợ phải thu** và **Tin Zalo cần trả lời** chuyển **màu cam** khi có khoản quá hạn hoặc tin chờ người: đó là việc nên
+làm trước. Ô ghi “—” nghĩa là chưa có dữ liệu, không phải bằng 0.
+
+:::info
+Số doanh thu ở đây lấy từ sổ thu chi chung của AIOS (menu Kế toán). Doanh thu riêng của spa xem ở
+[Báo cáo doanh thu](../../spa/bao-cao.mdx).
+:::
+
+### Hiệu quả agent
+
+Khối **Hiệu quả agent** trả lời câu hỏi “đội bot làm được gì cho tôi trong kỳ này”:
+
+- **Doanh số agent chốt**: giá trị hợp đồng bot góp phần chốt, kèm pipeline đang mở.
+- **Giờ công tiết kiệm**: ước tính 4 phút cho mỗi lượt chạy thành công + 1 phút cho mỗi 300 ký tự bot viết, quy ra tiền
+  theo đơn giá giờ công ghi dưới bảng.
+- **Tỷ lệ thành công**, **Tác vụ hoàn thành**, **Agent đang chạy** (trên tổng số agent).
+
+**Bảng xếp hạng agent** liệt kê từng bot: lượt chạy, tỷ lệ thành công, tác vụ xong, doanh số chốt, tiết kiệm và lần hoạt động
+gần nhất. Bot có chấm xanh ở ảnh đại diện là bot có chạy trong kỳ; bot bị dừng ghi **tạm dừng**. Thanh **Thành công** xanh lá
+khi từ 95% trở lên, vàng khi dưới 90%. Dưới bảng là biểu đồ
+**Tỷ lệ thành công theo ngày**.
+
+## Các khối bên dưới
+
+Cuộn xuống để xem từng mảng, mỗi thẻ có nút **Mở ↗** sang màn tương ứng:
+
+- **Bán hàng & CRM**: quy trình theo giai đoạn, giao dịch chốt, tỷ lệ chốt, khách mới, hợp đồng đã ký, đã thu, việc CRM đến hạn.
+- **Chăm sóc khách hàng**: hội thoại Zalo theo trạng thái (cần trả lời, đang chờ khách, hoàn tất) và cách AI xử lý
+  (soạn nháp, trả lời tự động, chỉ theo dõi).
+- **Marketing & Nội dung**: kênh mạng xã hội, lượt xem theo ngày, nội dung theo giai đoạn, Dream 100.
+- **Tài chính**: doanh thu và chi phí 12 tháng, tuổi nợ phải thu.
+- **Đội ngũ AI** (ảnh dưới) và **Hệ thống**: kết nối, kho kiến thức, chi phí các gói đăng ký hằng tháng.
+
+<Shot id="ht-dh-mc-ai" />
+
+Thẻ trống hiện một dòng giải thích và nút dẫn tới chỗ nhập dữ liệu (vd **Mở CRM**, **Kết nối kênh**, **Mở Kế toán**).
+
+## Việc hay làm
+
+**Kiểm tra buổi sáng (5 phút)**
+
+1. Mở **Điều hành**, chọn **Hôm nay**.
+2. Nhìn các ô cam trước: bấm **Tin Zalo cần trả lời** để trả lời khách, bấm **Công nợ phải thu** nếu có khoản quá hạn.
+3. Xem **Lượt bot chạy**: có lỗi thì bấm vào ô để mở [Lượt chạy](./luot-chay.mdx) và xem bot nào hỏng.
+4. Sang [Chờ duyệt](./cho-duyet.mdx) để duyệt các bản nháp bot làm xong trong đêm.
+
+**Đánh giá đội bot cuối tuần**
+
+1. Chọn **7 ngày**.
+2. Đọc **Bảng xếp hạng agent**: bot nào chạy nhiều mà tỷ lệ thành công thấp thì xem lại lịch và chỉ dẫn ở
+   [Lịch chạy](./lich-chay.mdx); bot nào 0 lượt cả tuần có thể đang tắt lịch.

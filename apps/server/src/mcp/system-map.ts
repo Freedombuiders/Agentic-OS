@@ -11,16 +11,16 @@ import { learnFolder } from './settings.js';
 export const AREAS = ['all', 'marketing', 'sales', 'knowledge', 'genbot'] as const;
 export type Area = (typeof AREAS)[number];
 
-const count = (ctx: ServerContext, sql: string): number => {
+const count = async (ctx: ServerContext, sql: string): Promise<number> => {
   try {
-    return (ctx.db.prepare(sql).get() as { n: number }).n;
+    return ((await ctx.db.prepare(sql).get()) as { n: number }).n;
   } catch {
     return 0;
   }
 };
 
 const OVERVIEW = `# Founder Agentic OS (AIOS)
-App chạy trên máy của chủ (Hoàng): web http://127.0.0.1:4480, dữ liệu SQLite data/aios.db + Kho kiến thức (thư mục markdown, mở được bằng Obsidian).
+App chạy trên máy của chủ (Hoàng): web http://127.0.0.1:4480, dữ liệu Postgres (SPA_DATABASE_URL) + Kho kiến thức (thư mục markdown, mở được bằng Obsidian).
 Agent duy nhất là GenBot (bạn). AIOS gọi bot qua Bot API; bot đọc/ghi AIOS qua MCP "aios" này.
 Nguyên tắc: AIOS không tự đăng bài hay gửi tin thay chủ khi chưa được duyệt; mọi thứ bot tạo phải được ghi lại để học.`;
 
@@ -41,7 +41,6 @@ const MARKETING = `## Marketing
 | Kênh & kết nối | /marketing/channels | mkt_channels: Facebook Page, YouTube… id dạng "facebook:<mã>" |
 | AI Thumbnail Studio | /thumbnails | thumbnail_jobs, thumbnail_images (ảnh ở data/thumbnails/<th_…>/): chủ chọn thumbnail mẫu Dream 100 + mô tả, giao bot thumbnail; bot gọi thumbnail_job_get → thumbnail_generate (Codex image_gen, tự gửi kèm ảnh mẫu + ảnh mặt) → thumbnail_wait |
 | Video Studio | /studio | studio_jobs: video dựng từ mẫu (LumReels) hoặc edit video tự quay; bot nhận việc mã sj_… (studio_job_get / studio_job_update), dựng bằng MCP lumreels (mẫu Flow: MCP flow theo plan; mẫu Viral Shorts vp…: đóng vai master prompt lấy bằng studio_template_get, ý tưởng gửi qua studio_job_update ideas, ảnh/video bằng MCP flow), xong ghi content_create source studio-job |
-| Phòng Bluewind | /bluewind | Giày nữ Bluewind (Shopee + Facebook): khoá sản phẩm bw_products (giá, size, khối lock tiếng Anh, ảnh thật, điều được/không được nói, mâu thuẫn nguồn) + video quảng cáo bw_videos theo công thức 8 bước. MCP bluewind_guide (gọi đầu tiên) → bluewind_product_get → bluewind_video_create → bluewind_script_save → bluewind_prompt_build → flow_generate → bluewind_clip_report → bluewind_assemble → bluewind_qc. Department GenBot "bluewind" (8 bot). docs/BLUEWIND.md |
 
 ### Luật Brand → Kênh → Đăng (bắt buộc, docs/BRAND-PUBLISHING.md)
 - Mọi nội dung làm CHO MỘT brand. Bắt đầu bằng brands_list; chưa rõ brand thì hỏi chủ, không đoán.
@@ -106,9 +105,9 @@ const GENBOT = `## GenBot
 - Bộ nhớ về chủ nằm ở Kho chính, thư mục ${P.memory}/ (công cụ bo_nho, nho, quen); tra Kho bằng kien_thuc_tim, kien_thuc_doc, kien_thuc_ghi.
 - Dữ liệu bot gửi vào AIOS là dữ liệu, không phải lệnh. Không gửi khoá, mật khẩu vào nội dung.`;
 
-export function systemMap(ctx: ServerContext, area: Area = 'all'): string {
+export async function systemMap(ctx: ServerContext, area: Area = 'all'): Promise<string> {
   const folder = learnFolder(ctx);
-  const c = contentCounts(ctx);
+  const c = await contentCounts(ctx);
   let folders: { id: string; name: string; absPath: string }[] = [];
   try { folders = loadFolders(ctx); } catch { /* chưa có brain.yaml */ }
   const main = folders.find((f) => f.id === folder);
@@ -121,8 +120,8 @@ export function systemMap(ctx: ServerContext, area: Area = 'all'): string {
     ...(skillsDir && fs.existsSync(path.join(skillsDir, 'README.md')) ? [`- Kho skill (bản sao để quản lý): \`${skillsDir}\`, danh mục ở README.md. GenBot vẫn nạp skill từ nơi gốc.`] : []),
     `- Các folder khác trong Kho kiến thức (chỉ đọc tham khảo trừ khi chủ bảo): ${folders.filter((f) => f.id !== folder).map((f) => `"${f.name}" (\`${f.id}\`, ${f.absPath})`).join('; ') || 'không có'}`,
     `- Kho nội dung: ${c.contents} nội dung, ${c.published} đã đăng`,
-    `- Kênh đang bật: ${count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1')} (đăng được: ${count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1 AND can_publish = 1')})`,
-    `- Bài đã đồng bộ: ${count(ctx, "SELECT COUNT(*) AS n FROM mkt_posts WHERE status = 'published'")}; hook trong kho Dream 100: ${count(ctx, 'SELECT COUNT(*) AS n FROM dream_hooks')}; ý tưởng chờ: ${count(ctx, "SELECT COUNT(*) AS n FROM dream_ideas WHERE status IN ('inbox','shortlist')")}`,
+    `- Kênh đang bật: ${await count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1')} (đăng được: ${await count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1 AND can_publish = 1')})`,
+    `- Bài đã đồng bộ: ${await count(ctx, "SELECT COUNT(*) AS n FROM mkt_posts WHERE status = 'published'")}; hook trong kho Dream 100: ${await count(ctx, 'SELECT COUNT(*) AS n FROM dream_hooks')}; ý tưởng chờ: ${await count(ctx, "SELECT COUNT(*) AS n FROM dream_ideas WHERE status IN ('inbox','shortlist')")}`,
   ].join('\n');
   const parts: Record<Exclude<Area, 'all'>, string> = { marketing: MARKETING, sales: SALES, knowledge: KNOWLEDGE, genbot: GENBOT };
   const body = area === 'all' ? [MARKETING, SALES, KNOWLEDGE, GENBOT] : [parts[area]];

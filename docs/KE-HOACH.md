@@ -36,7 +36,7 @@ Bản cũ có nhiều thứ chồng nhau: hệ thống module SDK, nhiều runti
 | Lớp | Công nghệ |
 |---|---|
 | Web | Vite 8, React 19.3, TypeScript 7, Tailwind 4, shadcn/ui (nova, radix), react-router 8, TanStack Query |
-| Server | Hono, `@hono/node-server`, better-sqlite3, cổng 4480, bind `127.0.0.1` |
+| Server | Hono, `@hono/node-server`, Postgres (Kysely), cổng 4480, bind `127.0.0.1` |
 | Dùng chung | `packages/shared`: schema zod cho request, response, sự kiện |
 | Agent | Chỉ GenBot, gọi qua Bot API. Không ClaudeClaw, không Claude Code hay Codex làm runtime |
 

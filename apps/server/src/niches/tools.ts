@@ -11,7 +11,7 @@ export const NICHE_TOOLS: Tool[] = [
     name: 'niches_list',
     description: 'Ngách nghiên cứu Dream 100 (dùng chung cho nhiều brand): mã, tên, người phụ trách danh sách kênh, số kênh, số video, brand đang theo dõi, số ngày giãn cách khi hai brand lấy cùng video gốc.',
     schema: z.object({}),
-    run: ((ctx) => ({ ok: true, niches: listNiches(ctx) })) as Tool['run'],
+    run: (async (ctx) => ({ ok: true, niches: await listNiches(ctx) })) as Tool['run'],
   },
   {
     name: 'dream_outliers',
@@ -23,18 +23,18 @@ export const NICHE_TOOLS: Tool[] = [
       minRatio: z.number().min(0).default(2),
       limit: z.number().int().min(1).max(100).default(20),
     }),
-    run: ((ctx, a: { brandId?: string; nicheId?: string; days: number; minRatio: number; limit: number }) => {
+    run: (async (ctx, a: { brandId?: string; nicheId?: string; days: number; minRatio: number; limit: number }) => {
       let niches: string[] = a.nicheId ? [a.nicheId] : [];
       if (!a.nicheId && a.brandId) {
-        if (!safeCatalog(ctx).catalog.brands.some((b) => b.id === a.brandId)) return { ok: false, error: `Không có brand "${a.brandId}". Gọi brands_list.` };
-        niches = nichesOfBrand(ctx, a.brandId);
+        if (!(await safeCatalog(ctx)).catalog.brands.some((b) => b.id === a.brandId)) return { ok: false, error: `Không có brand "${a.brandId}". Gọi brands_list.` };
+        niches = await nichesOfBrand(ctx, a.brandId);
         if (!niches.length) return { ok: true, videos: [], note: 'Brand chưa theo dõi ngách nào. Nhờ chủ chọn ngách ở AIOS › Thương hiệu › Định vị (hoặc tạo ngách ở Nghiên cứu › Ngách).' };
       }
       const svc = getDreamService(ctx);
       const seen = new Map<string, DreamVideoFull>();
-      for (const v of svc.searchVideos({ ...(niches.length ? { nicheIds: niches } : {}), minRatio: a.minRatio, days: a.days, sort: 'ratio', limit: a.limit })) seen.set(v.id, v);
+      for (const v of await svc.searchVideos({ ...(niches.length ? { nicheIds: niches } : {}), minRatio: a.minRatio, days: a.days, sort: 'ratio', limit: a.limit })) seen.set(v.id, v);
       const videos = [...seen.values()].sort((x, y) => (y.ratio ?? 0) - (x.ratio ?? 0)).slice(0, a.limit);
-      const uses = ideaUses(ctx, videos.map((v) => v.id));
+      const uses = await ideaUses(ctx, videos.map((v) => v.id));
       return {
         ok: true,
         niches,

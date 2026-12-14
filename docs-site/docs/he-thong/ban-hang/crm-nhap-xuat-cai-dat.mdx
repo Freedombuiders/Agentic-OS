@@ -1,0 +1,68 @@
+---
+title: Nhập / Xuất và Cài đặt CRM
+description: Đưa danh sách khách từ Excel vào CRM, xuất dữ liệu ra CSV, chỉnh giai đoạn bán hàng, nguồn khách, nhãn và trường tuỳ chỉnh.
+sidebar_position: 3
+---
+
+## Nhập / Xuất
+
+<Shot id="ht-bh-crm-io" />
+
+Tab **CRM › Nhập / Xuất** có ba khối.
+
+### Xuất CSV
+
+Bấm một nút để tải tệp: **Khách hàng**, **Công ty**, **Cơ hội**, **Hợp đồng**, **Đợt thanh toán**, **Việc cần làm**. Tệp mã hoá
+UTF-8 có BOM nên mở thẳng bằng Excel không lỗi tiếng Việt. Hợp để gửi kế toán, lưu trữ hoặc lọc sâu trong Excel.
+
+### Nhập từ CSV
+
+Dùng khi đã có danh sách khách trong Excel hoặc Google Sheets.
+
+1. Trong Excel / Sheets, lưu bảng ra **CSV** (phân cách bằng dấu phẩy hoặc chấm phẩy đều được). Dòng đầu nên là tên cột.
+2. Ở khối **Nhập từ CSV**, chọn loại dữ liệu (**Khách hàng**, **Công ty**, **Cơ hội** hoặc **Hợp đồng**) rồi chọn tệp.
+3. Khối **Ánh xạ cột → trường dữ liệu** hiện ra. Hệ thống tự đoán theo tên cột (ví dụ cột “SĐT” vào trường số điện thoại);
+   kiểm lại từng cột, đổi trường nếu đoán sai, hoặc chọn **(bỏ qua)**. Phải ánh xạ ít nhất trường chính (ví dụ tên khách).
+4. Xem phần **Xem trước** vài dòng đầu để chắc cột khớp.
+5. Chọn cách xử lý khi gặp bản ghi trùng (cùng SĐT / email / mã / tên): **Bỏ qua dòng trùng** hoặc
+   **Cập nhật bản ghi có sẵn**.
+6. Bấm **Nhập N dòng**. Kết quả báo số **Thêm mới**, **Cập nhật**, **Bỏ qua** và **Lỗi** kèm số dòng bị lỗi.
+
+:::tip
+Lần đầu nhập danh sách lớn, chọn **Bỏ qua dòng trùng** để không ghi đè gì. Kiểm tra vài khách trong CRM, rồi mới nhập lại với
+**Cập nhật bản ghi có sẵn** nếu cần bổ sung thông tin.
+:::
+
+### Nhập từ 10X Tony Business Growth OS
+
+Dành cho ai đã dùng plugin Obsidian cũ. Ô đường dẫn trỏ tới thư mục plugin; bấm **Nhập dữ liệu** để đọc khách hàng, công ty,
+hợp đồng, cơ hội và hoạt động. Việc này **chỉ đọc**: không sửa, không xoá tệp nào trong Obsidian, và nhập lại không tạo trùng
+(mỗi bản ghi giữ ID gốc và chỉ được cập nhật).
+
+## Cài đặt
+
+<Shot id="ht-bh-crm-settings" />
+
+Tab **CRM › Cài đặt**. Sửa xong mọi khối, bấm **Lưu cài đặt** ở cuối trang; chưa bấm thì chưa có gì thay đổi.
+
+- **Người dùng**: tên của bạn. Tên này ghi lên các hoạt động bạn tạo và điền sẵn ô người bán khi tạo hợp đồng từ cơ hội thắng.
+- **Giai đoạn bán hàng**: mỗi dòng là một cột trên bảng Kanban, thứ tự từ trên xuống là từ trái sang phải.
+  - Tên giai đoạn: sửa trực tiếp.
+  - Loại: **Đang mở**, **Thắng** hoặc **Thua**. Cần ít nhất một giai đoạn Thắng và một giai đoạn Thua.
+  - Xác suất %: chỉ cho giai đoạn đang mở, dùng để tính **Giá trị dự báo**. Thắng luôn 100%, Thua luôn 0%.
+  - Mũi tên lên / xuống đổi thứ tự; thùng rác xoá. Giai đoạn ghi “đang có cơ hội” thì không xoá được, chuyển hết cơ hội đi trước.
+  - **Thêm giai đoạn** để thêm dòng mới.
+- **Nguồn khách hàng**, **Nhãn**, **Người phụ trách**: danh sách gợi ý khi điền form. Gõ rồi bấm **Thêm**; bấm dấu × để bỏ.
+- **Trường tuỳ chỉnh**: thông tin riêng cho khách hàng hoặc công ty, ví dụ “Ngân sách”, “Ngày hết hạn bảo hành”. Chọn kiểu
+  **Văn bản**, **Số**, **Ngày** hoặc **Chọn một** (nhập các lựa chọn cách nhau bằng dấu phẩy). Trường mới hiện trong khối
+  **Thông tin chi tiết** của hồ sơ.
+
+:::warning
+Đổi tên giai đoạn không ảnh hưởng cơ hội đang có. Còn đổi **xác suất** thì **Giá trị dự báo** ở Tổng quan và bảng Kanban tính
+lại ngay theo con số mới.
+:::
+
+## Liên quan
+
+- [CRM — khách hàng, công ty, việc cần làm](./crm.mdx)
+- [Quy trình bán hàng và hợp đồng](./quy-trinh-ban-hang.mdx)

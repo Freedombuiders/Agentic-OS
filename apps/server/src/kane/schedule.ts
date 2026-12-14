@@ -6,6 +6,7 @@ import type { ServerContext } from '../context.js';
 import { followUpAgentTask } from '../agent-tasks/service.js';
 import { addEvents, publishJob, setPublication, type KaneDeps } from './jobs.js';
 import { KaneError } from './store.js';
+import { seqFilter, seqMap } from "../lib/seq.js";
 
 export const PUBLISH_RETRY_MS = 30 * 60_000;
 export const PUBLISH_MAX_TRIES = 3;
@@ -33,22 +34,22 @@ function postIds(platform: string, url: string): string[] {
 }
 
 /** Bài đồng bộ (mkt_posts) khớp một bài Kane đã đăng: cùng nền tảng, khớp link hoặc mã bài, ưu tiên đúng kênh. */
-export function syncedPost(ctx: ServerContext, platform: string, url: string, channelId?: string): { id: string; externalId: string | null } | null {
+export async function syncedPost(ctx: ServerContext, platform: string, url: string, channelId?: string): Promise<{ id: string; externalId: string | null } | null> {
   if (platform !== 'facebook' && platform !== 'instagram' && platform !== 'youtube') return null;
   const idList = postIds(platform, url);
   const real = channelId && !channelId.startsWith('unassigned:') ? channelId : '';
-  const hit = ctx.db.prepare(
-    `SELECT id, external_post_id FROM mkt_posts WHERE platform = ? AND (permalink = ?${idList.map(() => " OR external_post_id = ? OR external_post_id LIKE ? ESCAPE '\\'").join('')})
+  const hit = (await ctx.db.prepare(
+      `SELECT id, external_post_id FROM mkt_posts WHERE platform = ? AND (permalink = ?${idList.map(() => " OR external_post_id = ? OR external_post_id LIKE ? ESCAPE '\\'").join('')})
       ORDER BY (channel_id = ?) DESC LIMIT 1`,
-  ).get(platform, url, ...idList.flatMap((i) => [i, `%\\_${i}`]), real) as { id: string; external_post_id: string | null } | undefined;
+    ).get(platform, url, ...idList.flatMap((i) => [i, `%\\_${i}`]), real)) as { id: string; external_post_id: string | null } | undefined;
   return hit ? { id: hit.id, externalId: hit.external_post_id } : null;
 }
 
 /** Lượt xem của bài đã đồng bộ qua Composio (Facebook, Instagram, YouTube), khớp theo link/mã bài. Lấy lần chụp đúng mốc, không có thì lần chụp đầu tiên đã qua mốc. */
-export function composioViews(ctx: ServerContext, platform: string, url: string, milestone: string, hours: number, channelId?: string): number | null {
-  const hit = syncedPost(ctx, platform, url, channelId);
+export async function composioViews(ctx: ServerContext, platform: string, url: string, milestone: string, hours: number, channelId?: string): Promise<number | null> {
+  const hit = await syncedPost(ctx, platform, url, channelId);
   if (!hit) return null;
-  const snaps = ctx.db.prepare('SELECT milestone, age_hours, views FROM mkt_post_metrics WHERE post_id = ? AND views IS NOT NULL ORDER BY captured_at ASC').all(hit.id) as { milestone: string | null; age_hours: number | null; views: number }[];
+  const snaps = (await ctx.db.prepare('SELECT milestone, age_hours, views FROM mkt_post_metrics WHERE post_id = ? AND views IS NOT NULL ORDER BY captured_at ASC').all(hit.id)) as { milestone: string | null; age_hours: number | null; views: number }[];
   return (snaps.find((s) => s.milestone === milestone) ?? snaps.find((s) => (s.age_hours ?? 0) >= hours))?.views ?? null;
 }
 
@@ -56,27 +57,27 @@ export function composioViews(ctx: ServerContext, platform: string, url: string,
 async function autoPublish(ctx: ServerContext, at: Date, deps: KaneDeps): Promise<void> {
   const now = at.toISOString();
   const retry = new Date(at.getTime() + PUBLISH_RETRY_MS).toISOString();
-  const due = ctx.db.prepare(
-    `SELECT p.job_id, p.channel_id FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id
+  const due = (await ctx.db.prepare(
+      `SELECT p.job_id, p.channel_id FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id
       WHERE j.stage IN ('approved','published') AND p.status = 'pending' AND p.slot_at IS NOT NULL AND p.slot_at <= ?
         AND p.tries < ? AND (p.next_try_at IS NULL OR p.next_try_at <= ?) ORDER BY p.job_id, p.rowid`,
-  ).all(now, PUBLISH_MAX_TRIES, now) as { job_id: string; channel_id: string }[];
+    ).all(now, PUBLISH_MAX_TRIES, now)) as { job_id: string; channel_id: string }[];
   const byJob = new Map<string, string[]>();
   for (const r of due) byJob.set(r.job_id, [...(byJob.get(r.job_id) ?? []), r.channel_id]);
   for (const [id, channels] of byJob) {
     // Giữ chỗ trước khi await: tick sau không giao trùng.
-    const claimed = channels.filter((cid) => ctx.db.prepare(
-      "UPDATE kane_publications SET next_try_at = ? WHERE job_id = ? AND channel_id = ? AND status = 'pending' AND tries < ? AND (next_try_at IS NULL OR next_try_at <= ?)",
-    ).run(retry, id, cid, PUBLISH_MAX_TRIES, now).changes === 1);
+    const claimed = await seqFilter(channels, async (cid) => (await ctx.db.prepare(
+                  "UPDATE kane_publications SET next_try_at = ? WHERE job_id = ? AND channel_id = ? AND status = 'pending' AND tries < ? AND (next_try_at IS NULL OR next_try_at <= ?)",
+                ).run(retry, id, cid, PUBLISH_MAX_TRIES, now)).changes === 1);
     if (!claimed.length) continue;
     try {
       await publishJob(ctx, id, deps, claimed);
-      addEvents(ctx, id, 'Tới giờ hẹn, tự giao bot Đăng & Đo');
+      await addEvents(ctx, id, 'Tới giờ hẹn, tự giao bot Đăng & Đo');
     } catch (e) {
       const bump = ctx.db.prepare('UPDATE kane_publications SET tries = tries + 1, next_try_at = ? WHERE job_id = ? AND channel_id = ? AND next_try_at != ?');
-      for (const cid of claimed) bump.run(retry, id, cid, HANDED);
-      const tries = Math.max(...claimed.map((cid) => (ctx.db.prepare('SELECT tries n FROM kane_publications WHERE job_id = ? AND channel_id = ?').get(id, cid) as { n: number }).n));
-      addEvents(ctx, id, `Tự đăng lỗi (lần ${tries}/${PUBLISH_MAX_TRIES}): ${msg(e)}${tries < PUBLISH_MAX_TRIES ? ' Thử lại sau 30 phút.' : ' Bấm Đăng ngay để thử lại.'}`);
+      for (const cid of claimed) await bump.run(retry, id, cid, HANDED);
+      const tries = Math.max(...await seqMap(claimed, async (cid) => ((await ctx.db.prepare('SELECT tries n FROM kane_publications WHERE job_id = ? AND channel_id = ?').get(id, cid)) as { n: number }).n));
+      await addEvents(ctx, id, `Tự đăng lỗi (lần ${tries}/${PUBLISH_MAX_TRIES}): ${msg(e)}${tries < PUBLISH_MAX_TRIES ? ' Thử lại sau 30 phút.' : ' Bấm Đăng ngay để thử lại.'}`);
     }
   }
 }
@@ -85,12 +86,12 @@ interface DueRow { job_id: string; channel_id: string; platform: KanePlatform; u
 
 async function collectMetrics(ctx: ServerContext, at: Date, deps: KaneDeps): Promise<void> {
   const iso = (h: number) => new Date(at.getTime() - h * H).toISOString();
-  const rows = ctx.db.prepare(
-    `SELECT p.job_id, p.channel_id, p.platform, p.url, p.posted_at, p.h24, p.h72, p.d7, p.h24_asked_at, p.h72_asked_at, p.d7_asked_at, j.publish_task_id
+  const rows = (await ctx.db.prepare(
+      `SELECT p.job_id, p.channel_id, p.platform, p.url, p.posted_at, p.h24, p.h72, p.d7, p.h24_asked_at, p.h72_asked_at, p.d7_asked_at, j.publish_task_id
        FROM kane_publications p JOIN kane_jobs j ON j.id = p.job_id
       WHERE p.status = 'posted' AND p.url IS NOT NULL AND p.posted_at IS NOT NULL AND j.stage IN ('published', 'ranked')
         AND ((p.h24 IS NULL AND p.posted_at <= ?) OR (p.h72 IS NULL AND p.posted_at <= ?) OR (p.d7 IS NULL AND p.posted_at <= ?))`,
-  ).all(iso(24), iso(72), iso(168)) as DueRow[];
+    ).all(iso(24), iso(72), iso(168))) as DueRow[];
 
   for (const r of rows) {
     const ageH = (at.getTime() - Date.parse(r.posted_at)) / H;
@@ -98,22 +99,22 @@ async function collectMetrics(ctx: ServerContext, at: Date, deps: KaneDeps): Pro
     const ask: typeof MILES = [];
     for (const m of MILES) {
       if (r[m.key] !== null || ageH < m.hours) continue;
-      const v = composioViews(ctx, r.platform, r.url, m.milestone, m.hours, r.channel_id);
+      const v = await composioViews(ctx, r.platform, r.url, m.milestone, m.hours, r.channel_id);
       if (v !== null) metrics[m.key] = v;
       else if (!r[`${m.key}_asked_at`]) ask.push(m);
     }
-    const synced = syncedPost(ctx, r.platform, r.url, r.channel_id);
-    if (synced?.externalId) ctx.db.prepare('UPDATE kane_publications SET external_id = COALESCE(external_id, ?) WHERE job_id = ? AND channel_id = ?').run(synced.externalId, r.job_id, r.channel_id);
+    const synced = await syncedPost(ctx, r.platform, r.url, r.channel_id);
+    if (synced?.externalId) await ctx.db.prepare('UPDATE kane_publications SET external_id = COALESCE(external_id, ?) WHERE job_id = ? AND channel_id = ?').run(synced.externalId, r.job_id, r.channel_id);
     if (Object.keys(metrics).length) {
       try {
-        setPublication(ctx, r.job_id, r.channel_id, { metrics }, true);
-        addEvents(ctx, r.job_id, `Số đo ${r.channel_id} lấy từ Composio: ${Object.entries(metrics).map(([k, v]) => `${k}=${v}`).join(', ')}`);
+        await setPublication(ctx, r.job_id, r.channel_id, { metrics }, true);
+        await addEvents(ctx, r.job_id, `Số đo ${r.channel_id} lấy từ Composio: ${Object.entries(metrics).map(([k, v]) => `${k}=${v}`).join(', ')}`);
       } catch (e) { ctx.log(`kane: ghi số đo lỗi: ${msg(e)}`); }
     }
     if (!ask.length) continue;
     // Đánh dấu đã nhắc trước khi gửi: mỗi mốc chỉ nhắc một lần dù gửi lỗi.
-    for (const m of ask) ctx.db.prepare(`UPDATE kane_publications SET ${m.key}_asked_at = ? WHERE job_id = ? AND channel_id = ?`).run(at.toISOString(), r.job_id, r.channel_id);
-    if (!r.publish_task_id) { addEvents(ctx, r.job_id, `Tới mốc ${ask.map((m) => m.label).join(', ')} của ${r.platform} nhưng việc chưa có luồng bot để nhắc. Nhập số đo tay.`); continue; }
+    for (const m of ask) await ctx.db.prepare(`UPDATE kane_publications SET ${m.key}_asked_at = ? WHERE job_id = ? AND channel_id = ?`).run(at.toISOString(), r.job_id, r.channel_id);
+    if (!r.publish_task_id) { await addEvents(ctx, r.job_id, `Tới mốc ${ask.map((m) => m.label).join(', ')} của ${r.platform} nhưng việc chưa có luồng bot để nhắc. Nhập số đo tay.`); continue; }
     const keys = ask.map((m) => m.key).join('|');
     const text = [
       `[Kho nội dung Kane] Việc ${r.job_id}: bài ${r.platform} đã tới mốc đo ${ask.map((m) => m.label).join(', ')} (đăng lúc ${r.posted_at}).`,
@@ -123,9 +124,9 @@ async function collectMetrics(ctx: ServerContext, at: Date, deps: KaneDeps): Pro
     ].join('\n');
     try {
       await followUpAgentTask(ctx, r.publish_task_id, text, deps);
-      addEvents(ctx, r.job_id, `Đã nhắc bot báo số đo ${ask.map((m) => m.label).join(', ')} của ${r.platform}`);
+      await addEvents(ctx, r.job_id, `Đã nhắc bot báo số đo ${ask.map((m) => m.label).join(', ')} của ${r.platform}`);
     } catch (e) {
-      addEvents(ctx, r.job_id, `Không nhắc được bot báo số đo ${r.platform}: ${msg(e)}. Nhập số đo tay.`);
+      await addEvents(ctx, r.job_id, `Không nhắc được bot báo số đo ${r.platform}: ${msg(e)}. Nhập số đo tay.`);
     }
   }
 }

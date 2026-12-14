@@ -4,6 +4,10 @@ import type { ServerContext } from '../context.js';
 import { settings as crmSettings, stats as crmStats } from '../crm/repo.js';
 import { overview as ktOverview } from '../ke-toan/finance.js';
 import { receivables as ktReceivables } from '../ke-toan/receivables.js';
+import { settingRow } from '../pg/settings.js';
+import { sql } from 'kysely';
+import { corePgOf } from '../pg/core.js';
+import { listBots } from '../bots/store.js';
 
 /** Ước tính thời gian người làm tương đương: mỗi lượt chạy thành công tiết kiệm 4 phút + 1 phút cho mỗi 300 ký tự bot viết. */
 const MIN_PER_RUN = 4;
@@ -18,56 +22,57 @@ const daysAgo = (n: number) => dayStr(new Date(Date.now() - n * 864e5));
 export function missionControlRoutes(ctx: ServerContext): Hono {
   const app = new Hono();
   const db = ctx.db;
-  const all = <T>(sql: string, ...a: unknown[]): T[] => {
+  const all = async <T>(sql: string, ...a: unknown[]): Promise<T[]> => {
     try {
-      return db.prepare(sql).all(...a) as T[];
+      return (await db.prepare(sql).all(...a)) as T[];
     } catch {
       return [];
     }
   };
-  const one = <T>(sql: string, ...a: unknown[]): T | null => all<T>(sql, ...a)[0] ?? null;
-  const safe = <T>(f: () => T): T | null => {
+  const one = async <T>(sql: string, ...a: unknown[]): Promise<T | null> => (await all<T>(sql, ...a))[0] ?? null;
+  const safe = async <T,>(f: () => T | Promise<T>): Promise<T | null> => {
     try {
-      return f();
+      return await f();
     } catch {
       return null;
     }
   };
 
-  app.get('/overview', (c) => {
+
+  app.get('/overview', async (c) => {
     const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 7));
     const from = daysAgo(days - 1);
     const today = dayStr(new Date());
 
     // Bot runs theo ngày (14 ngày hoặc kỳ dài hơn)
     const span = Math.max(14, days);
-    const runRows = all<{ day: string; ok: number; fail: number }>(
-      `SELECT day, SUM(ok) ok, SUM(1-ok) fail FROM bot_runs WHERE day >= ? GROUP BY day`, daysAgo(span - 1));
+    const pg = await corePgOf(db);
+    const pgAll = async <T,>(q: ReturnType<typeof sql<T>>) => (await q.execute(pg)).rows;
+    const runRows = await pgAll(sql<{ day: string; ok: number; fail: number }>`SELECT day, SUM(ok)::int ok, SUM(1-ok)::int fail FROM bot_runs WHERE day >= ${daysAgo(span - 1)} GROUP BY day`);
     const runMap = new Map(runRows.map((r) => [r.day, r]));
     const runsByDay = Array.from({ length: span }, (_, i) => {
       const d = daysAgo(span - 1 - i);
       const r = runMap.get(d);
       return { day: d, ok: r?.ok ?? 0, fail: r?.fail ?? 0 };
     });
-    const topBots = all<{ botId: string; runs: number }>(
-      `SELECT bot_id botId, COUNT(*) runs FROM bot_runs WHERE day >= ? GROUP BY bot_id ORDER BY runs DESC LIMIT 6`, from);
-    const botNames = new Map(all<{ id: string; name: string }>('SELECT id, name FROM bots').map((b) => [b.id, b.name]));
+    const topBots = await pgAll(sql<{ botId: string; runs: number }>`SELECT bot_id "botId", COUNT(*)::int runs FROM bot_runs WHERE day >= ${from} GROUP BY bot_id ORDER BY runs DESC LIMIT 6`);
+    const botNames = new Map(listBots(db).map((b) => [b.id, b.name]));
 
     // Hiệu quả từng agent: kỳ này so với kỳ trước cùng độ dài.
     const prevFrom = daysAgo(days * 2 - 1);
-    const runAgg = (a: string, b: string) => new Map(all<{ botId: string; runs: number; ok: number; chars: number; lastAt: string | null }>(
-      `SELECT bot_id botId, COUNT(*) runs, SUM(ok) ok, SUM(chars) chars, MAX(at) lastAt FROM bot_runs WHERE day BETWEEN ? AND ? GROUP BY bot_id`, a, b).map((r) => [r.botId, r]));
-    const cur = runAgg(from, today);
-    const prev = runAgg(prevFrom, daysAgo(days));
-    const lastEver = new Map(all<{ botId: string; lastAt: string }>('SELECT bot_id botId, MAX(at) lastAt FROM bot_runs GROUP BY bot_id').map((r) => [r.botId, r.lastAt]));
-    const taskAgg = new Map(all<{ botId: string; total: number; done: number; pending: number; failed: number }>(
-      `SELECT bot_id botId, COUNT(*) total, SUM(status = 'done') done, SUM(status IN ('sent','needs_approval')) pending, SUM(status = 'error') failed
-       FROM agent_tasks WHERE substr(created_at,1,10) >= ? GROUP BY bot_id`, from).map((r) => [r.botId, r]));
+    const runAgg = async (a: string, b: string) => new Map((await pgAll(sql<{ botId: string; runs: number; ok: number; chars: number; lastAt: string | null }>`
+      SELECT bot_id "botId", COUNT(*)::int runs, SUM(ok)::int ok, SUM(chars)::bigint::float8 chars, MAX(at) "lastAt" FROM bot_runs WHERE day BETWEEN ${a} AND ${b} GROUP BY bot_id`)).map((r) => [r.botId, r]));
+    const cur = await runAgg(from, today);
+    const prev = await runAgg(prevFrom, daysAgo(days));
+    const lastEver = new Map((await pgAll(sql<{ botId: string; lastAt: string }>`SELECT bot_id "botId", MAX(at) "lastAt" FROM bot_runs GROUP BY bot_id`)).map((r) => [r.botId, r.lastAt]));
+    const taskAgg = new Map((await all<{ botId: string; total: number; done: number; pending: number; failed: number }>(
+              `SELECT bot_id botId, COUNT(*) total, SUM(status = 'done') done, SUM(status IN ('sent','needs_approval')) pending, SUM(status = 'error') failed
+       FROM agent_tasks WHERE substr(created_at,1,10) >= ? GROUP BY bot_id`, from)).map((r) => [r.botId, r]));
     // Doanh số do agent đứng tên (owner của cơ hội = tên bot).
-    const kindOf = new Map((safe(() => crmSettings(db).stages) ?? []).map((s) => [s.id, s.kind]));
-    const deals = all<{ owner: string; stage: string; value: number | null; closedAt: string | null }>(
-      `SELECT lower(owner) owner, stage, value_vnd value, closed_at closedAt FROM crm_deals WHERE deleted_at IS NULL AND owner <> ''`);
-    const botList = all<{ id: string; name: string; role: string; paused: number }>('SELECT id, name, role, paused FROM bots ORDER BY name');
+    const kindOf = new Map(((await safe(async () => (await crmSettings(db)).stages)) ?? []).map((s) => [s.id, s.kind]));
+    const deals = await all<{ owner: string; stage: string; value: number | null; closedAt: string | null }>(
+          `SELECT lower(owner) owner, stage, value_vnd value, closed_at closedAt FROM crm_deals WHERE deleted_at IS NULL AND owner <> ''`);
+    const botList = listBots(db).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const agents = botList.map((b) => {
       const r = cur.get(b.id);
       const pr = prev.get(b.id);
@@ -112,26 +117,26 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
       successByDay: succByDay,
     };
 
-    const tasksByStatus = all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM agent_tasks GROUP BY status');
-    const tasksByKind = all<{ kind: string; n: number }>('SELECT kind, COUNT(*) n FROM agent_tasks GROUP BY kind ORDER BY n DESC');
+    const tasksByStatus = await all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM agent_tasks GROUP BY status');
+    const tasksByKind = await all<{ kind: string; n: number }>('SELECT kind, COUNT(*) n FROM agent_tasks GROUP BY kind ORDER BY n DESC');
 
     // Chăm sóc
-    const careByStatus = all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM care_conversations GROUP BY status');
-    const needsHuman = one<{ n: number }>('SELECT COUNT(*) n FROM care_conversations WHERE needs_human = 1')?.n ?? 0;
-    const careByMode = all<{ mode: string; n: number }>('SELECT ai_mode mode, COUNT(*) n FROM care_conversations GROUP BY ai_mode');
+    const careByStatus = await all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM care_conversations GROUP BY status');
+    const needsHuman = (await one<{ n: number }>('SELECT COUNT(*) n FROM care_conversations WHERE needs_human = 1'))?.n ?? 0;
+    const careByMode = await all<{ mode: string; n: number }>('SELECT ai_mode mode, COUNT(*) n FROM care_conversations GROUP BY ai_mode');
 
     // Nội dung
-    const contentByStage = all<{ stage: string; n: number }>('SELECT stage, COUNT(*) n FROM kane_jobs GROUP BY stage');
-    const dream = one<{ videos: number; channels: number; topRatio: number | null }>(
-      `SELECT COUNT(*) videos, COUNT(DISTINCT channel_id) channels, MAX(ratio) topRatio FROM dream_videos`);
-    const dreamTop = all<{ title: string; views: number | null; ratio: number | null; url: string }>(
-      `SELECT title, views, ratio, url FROM dream_videos WHERE ratio IS NOT NULL ORDER BY ratio DESC LIMIT 3`);
+    const contentByStage = await all<{ stage: string; n: number }>('SELECT stage, COUNT(*) n FROM kane_jobs GROUP BY stage');
+    const dream = await one<{ videos: number; channels: number; topRatio: number | null }>(
+          `SELECT COUNT(*) videos, COUNT(DISTINCT channel_id) channels, MAX(ratio) topRatio FROM dream_videos`);
+    const dreamTop = await all<{ title: string; views: number | null; ratio: number | null; url: string }>(
+          `SELECT title, views, ratio, url FROM dream_videos WHERE ratio IS NOT NULL ORDER BY ratio DESC LIMIT 3`);
 
     // Kênh xã hội
-    const chans = all<{ id: string; platform: string }>('SELECT id, platform FROM mkt_channels WHERE enabled = 1');
+    const chans = await all<{ id: string; platform: string }>('SELECT id, platform FROM mkt_channels WHERE enabled = 1');
     const plat = new Map(chans.map((c2) => [c2.id, c2.platform]));
-    const daily = all<{ channel_id: string; day: string; followers: number | null; views: number | null; reach: number | null }>(
-      `SELECT channel_id, day, followers, views, reach FROM mkt_channel_daily WHERE day >= ?`, daysAgo(Math.max(days, 14) + 30));
+    const daily = await all<{ channel_id: string; day: string; followers: number | null; views: number | null; reach: number | null }>(
+          `SELECT channel_id, day, followers, views, reach FROM mkt_channel_daily WHERE day >= ?`, daysAgo(Math.max(days, 14) + 30));
     const platforms = new Map<string, { platform: string; channels: number; followers: number; views: number; reach: number }>();
     for (const ch of chans) {
       const p = platforms.get(ch.platform) ?? { platform: ch.platform, channels: 0, followers: 0, views: 0, reach: 0 };
@@ -150,7 +155,7 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     });
 
     const subs = (() => {
-      const row = one<{ value: string }>("SELECT value FROM settings WHERE key = 'subscriptions.list'");
+      const row = settingRow(ctx.db, 'subscriptions.list');
       try {
         const list = row ? (JSON.parse(row.value) as { service: string; monthlyUsd: number }[]) : [];
         return { count: list.length, monthlyUsd: list.reduce((a, s) => a + (s.monthlyUsd || 0), 0) };
@@ -159,19 +164,19 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
       }
     })();
 
-    const kt = safe(() => ktOverview(db));
+    const kt = await safe(async () => await ktOverview(db));
     // Doanh thu cùng kỳ tháng trước (ngày 1 → cùng ngày) để so công bằng với tháng đang chạy.
-    const revenueBetween = (a: string, b: string) =>
-      (one<{ v: number }>(`SELECT COALESCE(SUM(COALESCE(p.paid_vnd, p.amount_vnd)),0) v FROM crm_payments p JOIN crm_contracts c ON c.id = p.contract_id
-        WHERE c.deleted_at IS NULL AND c.status != 'huy' AND p.paid_at IS NOT NULL AND substr(p.paid_at,1,10) BETWEEN ? AND ?`, a, b)?.v ?? 0) +
-      (one<{ v: number }>(`SELECT COALESCE(SUM(t.amount_vnd),0) v FROM kt_transactions t LEFT JOIN crm_payments p ON p.id = t.crm_payment_id
-        WHERE t.deleted_at IS NULL AND t.direction = 'thu' AND t.category IN ('doanh-thu','thu-khac') AND (t.crm_payment_id IS NULL OR p.paid_at IS NULL) AND t.date BETWEEN ? AND ?`, a, b)?.v ?? 0);
+    const revenueBetween = async (a: string, b: string) =>
+      ((await one<{ v: number }>(`SELECT COALESCE(SUM(COALESCE(p.paid_vnd, p.amount_vnd)),0) v FROM crm_payments p JOIN crm_contracts c ON c.id = p.contract_id
+        WHERE c.deleted_at IS NULL AND c.status != 'huy' AND p.paid_at IS NOT NULL AND substr(p.paid_at,1,10) BETWEEN ? AND ?`, a, b))?.v ?? 0) +
+      ((await one<{ v: number }>(`SELECT COALESCE(SUM(t.amount_vnd),0) v FROM kt_transactions t LEFT JOIN crm_payments p ON p.id = t.crm_payment_id
+        WHERE t.deleted_at IS NULL AND t.direction = 'thu' AND t.category IN ('doanh-thu','thu-khac') AND (t.crm_payment_id IS NULL OR p.paid_at IS NULL) AND t.date BETWEEN ? AND ?`, a, b))?.v ?? 0);
     const now = new Date();
     const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const pmLast = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-    const revenuePrevMtdVnd = revenueBetween(dayStr(pm), dayStr(new Date(pm.getFullYear(), pm.getMonth(), Math.min(now.getDate(), pmLast))));
-    const rc = safe(() => ktReceivables(db));
-    const crm = safe(() => crmStats(db, from, today));
+    const revenuePrevMtdVnd = await revenueBetween(dayStr(pm), dayStr(new Date(pm.getFullYear(), pm.getMonth(), Math.min(now.getDate(), pmLast))));
+    const rc = await safe(async () => await ktReceivables(db));
+    const crm = await safe(async () => await crmStats(db, from, today));
 
     return c.json({
       days,
@@ -181,7 +186,7 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
         costVnd: kt.costVnd, profitVnd: kt.profitVnd, runwayMonths: kt.runwayMonths, monthly: kt.monthly },
       receivables: rc && { totalVnd: rc.totalVnd, overdueVnd: rc.overdueVnd, buckets: rc.buckets },
       care: { byStatus: careByStatus, needsHuman, byMode: careByMode,
-        threads: one<{ n: number }>('SELECT COUNT(*) n FROM zalo_threads')?.n ?? 0 },
+        threads: (await one<{ n: number }>('SELECT COUNT(*) n FROM zalo_threads'))?.n ?? 0 },
       content: { byStage: contentByStage, dream: { ...(dream ?? { videos: 0, channels: 0, topRatio: null }), top: dreamTop } },
       social: { platforms: [...platforms.values()], viewsByDay },
       ai: {
@@ -193,7 +198,7 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
         tasksByStatus, tasksByKind,
       },
       agents: { summary: agentSummary, list: agents },
-      brain: { notes: one<{ n: number }>('SELECT COUNT(*) n FROM brain_docs')?.n ?? 0, folders: one<{ n: number }>('SELECT COUNT(DISTINCT folder_id) n FROM brain_docs')?.n ?? 0 },
+      brain: { notes: (await one<{ n: number }>('SELECT COUNT(*) n FROM brain_docs'))?.n ?? 0, folders: (await one<{ n: number }>('SELECT COUNT(DISTINCT folder_id) n FROM brain_docs'))?.n ?? 0 },
       subscriptions: subs,
     });
   });

@@ -1,0 +1,110 @@
+---
+title: CRM — khách hàng, công ty, việc cần làm
+description: Xem tổng quan bán hàng, tìm và thêm khách, đọc hồ sơ khách, quản lý công ty và lịch chăm sóc.
+sidebar_position: 1
+---
+
+**CRM** (menu **Bán hàng › CRM**) là sổ khách hàng chung cho việc bán hàng: lead, khách đang tư vấn, khách đã ký, cùng công ty
+của họ, cơ hội bán, hợp đồng và lịch gọi lại. Các mục con của CRM trên thanh bên là các tab của cùng một trang:
+**Tổng quan**, **Khách hàng**, **Công ty**, **Quy trình bán hàng**, **Việc cần làm**, **Hợp đồng & công nợ**, **Nhập / Xuất**,
+**Cài đặt**.
+
+:::info CRM khác hồ sơ khách spa
+Khách của spa (đặt lịch, mua thẻ, thanh toán ở quầy) nằm ở [Lenxy SMP › Khách hàng](../../spa/khach-hang.mdx), không ở CRM.
+CRM dùng cho việc bán theo cơ hội và hợp đồng: khách doanh nghiệp, gói tư vấn, đối tác, lead từ nhóm Zalo.
+:::
+
+## Tổng quan
+
+<Shot id="ht-bh-crm-overview" />
+
+Mở CRM là vào tab **Tổng quan**. Chọn kỳ ở hàng nút trên cùng (**Tháng này**, **Tháng trước**, **90 ngày**, **Năm nay**, hoặc
+**Tuỳ chọn** rồi nhập hai ngày); mọi số bên dưới tính theo kỳ đó.
+
+- **Tám ô số**: khách mới trong kỳ (kèm tổng số khách), giá trị cơ hội đang mở, **Giá trị dự báo** (giá trị nhân xác suất của
+  từng giai đoạn), số và tiền thắng trong kỳ, **Tỷ lệ chốt**, tiền đã thu, **Công nợ phải thu** (cam khi còn nợ) và
+  **Đợt thanh toán quá hạn** (đỏ khi có).
+- **Cơ hội theo giai đoạn**: tiền đang nằm ở mỗi giai đoạn. Bấm **Mở quy trình** để sang bảng Kanban.
+- **Khách hàng theo vòng đời** và **Khách hàng theo nguồn**: bấm một dòng vòng đời để mở danh sách khách đã lọc sẵn.
+- **Hôm nay & quá hạn**: việc cần làm tới hạn, tích ô để đánh dấu xong ngay tại đây. **Khách hàng mới** và **Cơ hội sắp chốt**
+  ở cuối trang.
+
+Khi CRM chưa có dữ liệu, khối **Bắt đầu với CRM** hiện ở đầu trang với lối tắt: thêm khách đầu tiên, nhập từ CSV, nhập từ
+10X Tony Business Growth OS, chỉnh giai đoạn và nguồn khách.
+
+## Khách hàng
+
+Tab **Khách hàng** là danh sách mọi người bạn bán hàng. Mỗi dòng có tên, SĐT, **Vòng đời**, nguồn, người phụ trách, nhãn,
+**Hoạt động cuối**, **Việc tiếp theo** (đỏ khi quá hạn) và tổng giá trị hợp đồng.
+
+### Vòng đời khách
+
+| Vòng đời | Nghĩa |
+|---|---|
+| **Lead** | Mới biết tên, chưa tư vấn |
+| **Tiềm năng** | Đã trao đổi, có nhu cầu |
+| **Khách hàng** | Đã mua hoặc đã ký |
+| **Khách cũ** | Từng mua, hiện không còn hợp đồng chạy |
+| **Ngừng theo** | Không theo nữa |
+
+### Tìm một khách
+
+1. Gõ vào ô **Tìm theo tên, SĐT, email, công ty…**. Gõ không dấu cũng tìm được.
+2. Thu hẹp bằng các ô lọc **Mọi vòng đời**, **Mọi nguồn**, **Mọi người phụ trách**, **Mọi nhãn**; đổi thứ tự ở ô cuối
+   (**Cập nhật gần nhất**, **Hoạt động gần nhất**, **Mới nhất**, **Tên A–Z**).
+3. Bấm vào dòng để mở hồ sơ bên phải; danh sách vẫn giữ ở bên trái.
+
+:::tip
+Khách đã xoá không mất hẳn: chọn **Đã xoá** trong ô lọc vòng đời, mở hồ sơ rồi bấm **Khôi phục**.
+:::
+
+### Thêm khách mới
+
+<Shot id="ht-bh-crm-contact-form" />
+
+1. Bấm **Thêm khách hàng** ở góc phải.
+2. Nhập **Họ tên**. Đây là ô duy nhất bắt buộc.
+3. Điền SĐT, email nếu có. Gõ xong, nếu số hoặc email đã thuộc một khách khác, form báo “Khách hàng này có thể đã tồn tại”
+   kèm tên khách đó. Mở khách cũ thay vì tạo trùng.
+4. Ô **Zalo** chỉ điền khi số Zalo khác SĐT; để trống thì dùng SĐT.
+5. Chọn công ty (gõ để tìm, hoặc gõ tên mới để tạo nhanh), nguồn, người phụ trách, vòng đời, nhãn (gõ rồi nhấn Enter).
+6. Bấm **Thêm khách hàng**.
+
+### Hồ sơ khách
+
+Hồ sơ mở ra gồm:
+
+- **Đầu hồ sơ**: tên, SĐT (bấm để gọi), email, liên kết **Zalo**, công ty, và ô **Vòng đời** đổi được ngay.
+- **Thông tin chi tiết**: sửa mọi trường, kể cả **Trường tuỳ chỉnh** của bạn. Sửa xong bấm **Lưu**; có dòng “Chưa lưu thay đổi”
+  nhắc khi bạn quên.
+- **Cơ hội** và **Hợp đồng** của khách. Bấm **+ Cơ hội** để tạo nhanh một cơ hội gắn sẵn khách.
+- **Việc cần làm**: thêm việc như “gọi lại trao đổi báo giá” kèm hạn.
+- **Dòng thời gian**: ghi nhanh từng lần liên hệ (**Ghi chú**, **Gọi điện**, **Tin nhắn**, **Email**, **Gặp mặt**) rồi bấm **Ghi**.
+  Các mục loại **Hệ thống** do ứng dụng tự ghi (ví dụ khi gộp hồ sơ).
+- **Có thể bị trùng**: khi có khách khác cùng SĐT hoặc email. Bấm **Gộp**, chọn hồ sơ muốn giữ, rồi **Xác nhận gộp**:
+  hoạt động, cơ hội, hợp đồng và việc của hồ sơ kia chuyển sang.
+
+:::warning
+Gộp hai khách không tách lại được. Đọc kỹ SĐT, email của hai hồ sơ trước khi bấm **Xác nhận gộp**.
+:::
+
+## Công ty
+
+Tab **Công ty** giống tab Khách hàng nhưng cho doanh nghiệp: tìm theo tên, mã số thuế, ngành nghề; cột **Liên hệ** đếm số
+người làm ở công ty đó. Bấm **Thêm công ty**, nhập **Tên công ty** (bắt buộc), MST, SĐT, ngành nghề, quy mô, người phụ trách.
+Hồ sơ công ty liệt kê **Người liên hệ**, cơ hội và hợp đồng của cả công ty. Xoá công ty là xoá mềm, khách thuộc công ty vẫn giữ.
+
+## Việc cần làm
+
+Tab **Việc cần làm** gom lịch chăm sóc của mọi khách, chia nhóm: **Quá hạn** (đỏ), **Hôm nay**, **7 ngày tới**, **Sau đó**,
+**Chưa đặt hạn** và **Đã xong (gần đây)**.
+
+1. Bấm **Thêm việc**, nhập tiêu đề, **Ngày đến hạn**, giờ (tuỳ chọn), gắn **Khách hàng liên quan** và **Cơ hội liên quan** nếu có.
+2. Làm xong thì tích ô đầu dòng. Chưa làm kịp thì bấm **+1 ngày** hoặc **+1 tuần** để dời hạn.
+3. Lọc theo người ở ô **Mọi người phụ trách** để mỗi người xem việc của mình.
+
+## Liên quan
+
+- [Quy trình bán hàng và hợp đồng](./quy-trinh-ban-hang.mdx): đưa cơ hội qua các giai đoạn, lập hợp đồng, thu tiền.
+- [Nhập / Xuất và Cài đặt CRM](./crm-nhap-xuat-cai-dat.mdx): đưa danh sách khách cũ vào, chỉnh giai đoạn và nguồn.
+- [Gửi tin hàng loạt](./gui-tin-hang-loat.mdx): thành viên nhóm Zalo quét được có thể thêm thẳng vào CRM.

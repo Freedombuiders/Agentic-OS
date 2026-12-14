@@ -1,0 +1,124 @@
+---
+title: Treatment cards
+description: Issue a card by selling a package, deduct sessions, read sessions left, void a wrong deduction, extend or revoke a card.
+sidebar_position: 7
+---
+
+When a customer buys a treatment package, the spa has been paid up front for sessions it has not delivered yet. The
+**Treatment cards** screen (menu **Lenxy SMP › Treatment cards**) tracks that debt: how many sessions each card has left, how
+much service the spa still owes, and for how long. Technicians and consultants use it to **deduct a session** each time the
+customer comes in.
+
+## Where cards come from
+
+There is no separate “create card” button. A card is **issued automatically** when an order sells a treatment package:
+
+1. In [Point of sale](./ban-hang-pos.mdx), pick the customer and add the package from the **Treatment cards** group.
+2. Close the order. As soon as it moves to awaiting payment, the system creates a card coded `THE-LT-…` for the customer.
+3. Each service in the package becomes a line on the card with its own session count. A combo of 3 services × 5 sessions
+   gives one card with 3 lines of 5 sessions each.
+4. The expiry date counts from the issue date using the package's validity. A package without a validity period gives a
+   card with **No expiry**.
+
+**Unlimited** packages have no session cap: they can be deducted any number of times.
+
+## Card list
+
+<Shot id="spa-the-list" />
+
+By default the table shows only cards that **still have sessions**, sorted **by risk**: cards owing the most money for the
+longest time come first. The first column is not the card code but the service still owed to the customer, because that is
+the main question of the screen.
+
+- **Service owed to customers** = card value × (sessions left / total sessions), summed over active cards. Card sales are
+  booked as revenue at the time of sale, so this figure is what the spa still “owes” customers in service.
+- Unlimited cards cannot be split per session, so they show **Not convertible** and are counted separately in the third
+  tile, never added to the first.
+- The **Expires** and **Status** columns hide themselves when every row has the same value.
+- The search box takes a card code, customer name or phone number. To see used-up cards, click **Used up** or **All**.
+
+**Orange** on this screen always means money pending: the customer has paid and the spa has not delivered yet. It is not an
+error, but a card that has sat for months without a session is a customer worth calling back.
+
+### Card status
+
+| Status | Meaning |
+|---|---|
+| **Active** | Has sessions left and has not expired. Sessions can be deducted. |
+| **Used up** | Every service on the card has used all its sessions. Voiding a deducted session makes the card Active again. |
+| **Expired** | Past its expiry date. Extend it to keep using it. |
+| **Revoked** | Revoked; no more sessions can be deducted. |
+
+## Card detail
+
+Click a card code to open it.
+
+<Shot id="spa-the-detail" />
+
+- **Service still owed** shows the money still pending and sessions used / total for the whole card.
+- **Session rhythm** shows how fast the customer is using the card: purchase to first session, average gap, time used so
+  far, the package rhythm and the projected time left. A gap much longer than the package rhythm is a sign the customer is
+  dropping off.
+- **Services in this card**: each service keeps its own session count. To know how many sessions of which service are left,
+  read it here.
+
+### Session history
+
+<Shot id="spa-the-history" />
+
+Each deducted session is one row: session number, service, date, days since the previous session, therapist and the matching
+order. Every session has a **0đ order** behind it, so it shows up in the order history and earns the therapist's commission.
+Voided sessions stay on the list, greyed out, with a red **Voided** label and the reason.
+
+## Deduct a session
+
+Do this every time the customer comes in for a service on the card.
+
+1. Open the customer's card (search by name or phone in the card list).
+2. Click **Use a session** (gold button at the top). It is disabled if the card is not Active.
+3. Pick the **Service**. Only services with sessions left are listed, with sessions left / total (`8/12`), or `∞` when
+   unlimited.
+4. Pick the **Therapist**. This is required: no session can be deducted without knowing who did it.
+5. Add a note if needed, then click **Deduct the session**.
+
+<Shot id="spa-the-use" />
+
+One deduction creates three things at once: a 0đ order, an order line with the therapist, and the session record. If the
+service has a [consumable norm](./dich-vu.mdx), stock is reduced by that norm automatically. Right after, the screen opens the
+**Condition report** for that session so the therapist can upload photos and scan scores; you can close it and later click
+**Add report** on that session row.
+
+:::warning
+The system refuses a deduction when the card has expired, has been revoked, or the service has used all its sessions. In
+that case check the card with the customer first; do not create another order to “make up” the session.
+:::
+
+## Void a wrong deduction
+
+If you deducted the wrong service or the wrong card, void the session — never delete it:
+
+1. In **Session history**, click **Void this session** on the row.
+2. Enter the **Reason** (required) and confirm.
+
+The record is kept and marked voided, the session goes back to the customer, and the matching 0đ order is cancelled.
+Voiding touches what the customer has paid for, so it needs the separate `card.session.void` permission, which only Admin
+has by default.
+
+## Extend or revoke a card
+
+- **Extend**: set a new expiry date, or click **No expiry** to remove the limit. An expired card that is extended can be
+  used again.
+- **Revoke card**: enter a reason and confirm. Sessions already used stay on record; remaining sessions can no longer be
+  used and the customer may be owed a refund. **There is no undo.**
+
+## Required permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| View card list and detail | `card.list`, `card.view` | Admin, Manager, Consultant, Technician, Accountant |
+| Issue cards (by selling packages) | `card.issue` | Admin, Manager, Consultant |
+| Deduct a session | `card.session.use` | Admin, Manager, Consultant, Technician |
+| Void a deducted session | `card.session.void` | Admin only (sensitive) |
+| Extend, revoke a card | `card.extend`, `card.revoke` | Admin only (sensitive) |
+
+See also [Permissions](./phan-quyen.mdx).

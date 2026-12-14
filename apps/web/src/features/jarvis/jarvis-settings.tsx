@@ -102,6 +102,15 @@ function CeoPicker({ status, onDone }: { status: JarvisStatus | undefined; onDon
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">{t('settings.ceoHint')}</p>
+      {status?.ceo?.id && !status.ceo.soulOk ? (
+        <div className="flex items-start justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-2">
+          <p className="text-xs text-muted-foreground">{t('settings.ceoScreenMissing')}</p>
+          <Button size="sm" variant="outline" disabled={pick.isPending} onClick={() => pick.mutate(status.ceo.id!)}>
+            {pick.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
+            {t('settings.ceoScreenApply')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

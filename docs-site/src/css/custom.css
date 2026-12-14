@@ -1,0 +1,20 @@
+/* Màu nhấn theo brand Lenxy (vàng kim). */
+:root {
+  --ifm-color-primary: #a86f1c;
+  --ifm-color-primary-dark: #976419;
+  --ifm-color-primary-darker: #8f5e18;
+  --ifm-color-primary-darkest: #764e13;
+  --ifm-color-primary-light: #b97a1f;
+  --ifm-color-primary-lighter: #c18020;
+  --ifm-color-primary-lightest: #d88f25;
+  --ifm-code-font-size: 95%;
+}
+[data-theme='dark'] {
+  --ifm-color-primary: #feb152;
+  --ifm-color-primary-dark: #fea42f;
+  --ifm-color-primary-darker: #fe9d1e;
+  --ifm-color-primary-darkest: #ec8701;
+  --ifm-color-primary-light: #febe75;
+  --ifm-color-primary-lighter: #fec586;
+  --ifm-color-primary-lightest: #ffd9ad;
+}

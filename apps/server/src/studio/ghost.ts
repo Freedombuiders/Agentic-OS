@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { GhostCheck, GhostStatus, StudioCategory, StudioTemplate, StudioTemplateDetail } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { ROOT } from '../env.js';
+import { settingsOf } from '../pg/settings.js';
 
 export const GHOST_SKILL = 'ghost-editor';
 
@@ -247,14 +248,14 @@ export function runGhostDoctor(ctx: ServerContext, timeoutMs = 180_000): Promise
     execFile('bash', [script], { cwd: dir, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024, env: { ...process.env, PATH: ghostPathEnv(), PYTHONUTF8: '1' } }, (err, stdout, stderr) => {
       const raw = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim() || (err ? String(err.message) : '');
       const out = { at: new Date().toISOString(), ...parseDoctor(raw), raw: raw.slice(-20_000) };
-      ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(DOCTOR_KEY, JSON.stringify(out));
+      void settingsOf(ctx.db).set(DOCTOR_KEY, JSON.stringify(out));
       resolve(out);
     });
   });
 }
 
 export function lastGhostDoctor(ctx: ServerContext): GhostStatus['doctor'] {
-  const v = (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(DOCTOR_KEY) as { value: string } | undefined)?.value;
+  const v = (settingsOf(ctx.db).get(DOCTOR_KEY) ?? undefined);
   try {
     return v ? (JSON.parse(v) as GhostStatus['doctor']) : null;
   } catch {

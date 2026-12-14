@@ -46,23 +46,23 @@ export interface StartVideoOpts { kind?: StudioKind; templateRef?: string; sourc
 
 /** Tạo việc Video Studio cho việc Kane, lưu studioJobId. Việc studio cũ còn chạy thì huỷ. Ném KaneError nếu không tạo được. */
 export async function startKaneVideo(ctx: ServerContext, jobId: string, opts: StartVideoOpts = {}, deps: KaneDeps = {}): Promise<StudioJob> {
-  const job = getJob(ctx, jobId);
+  const job = await getJob(ctx, jobId);
   const kind = opts.kind ?? VIDEO_KIND[job.videoMode];
   if (!kind) throw new KaneError('Việc này không làm video.', 409);
   if (!job.script.trim()) throw new KaneError('Chưa có kịch bản để dựng video. Chờ bot viết xong.', 409);
   if (kind === 'ghost' && !opts.sourcePath) throw new KaneError('Talking Head Editor cần footage: tải footage lên trước.', 409);
   // Mặc định của kênh đầu tiên: mẫu, tỉ lệ khung hình, nhân vật, diện mạo, giọng.
   const firstChannel = job.channelIds.find((c) => !c.startsWith('unassigned:'));
-  const profile = firstChannel ? getProfile(ctx, firstChannel).profile : null;
-  const brief = firstChannel ? channelBrief(ctx, firstChannel) : null;
+  const profile = firstChannel ? (await getProfile(ctx, firstChannel)).profile : null;
+  const brief = firstChannel ? await channelBrief(ctx, firstChannel) : null;
   const ratio = profile && (STUDIO_RATIOS as readonly string[]).includes(profile.aspect) ? profile.aspect : undefined;
   const channelRef = opts.templateRef ? undefined : profile?.templateRef ?? undefined;
   const templateRef = opts.templateRef ?? channelRef ?? await defaultTemplate(kind);
   if (job.studioJobId) {
-    const old = findJob(ctx, job.studioJobId);
+    const old = await findJob(ctx, job.studioJobId);
     if (old && old.status !== 'done' && old.status !== 'cancelled' && old.status !== 'error') {
-      save(ctx, jobId, { studioJobId: null }); // huỷ việc cũ không được ghi lỗi về việc Kane
-      cancelJob(ctx, old.id);
+      await save(ctx, jobId, { studioJobId: null }); // huỷ việc cũ không được ghi lỗi về việc Kane
+      await cancelJob(ctx, old.id);
     }
   }
   const channelNote = brief ? ` Kênh đích đầu tiên: ${brief.name} (${brief.platform}, ${brief.language}${brief.persona ? `, nhân vật ${brief.persona.name}` : ''}${brief.look ? `, diện mạo ${brief.look.name}` : ''}${brief.voice ? `, giọng ${brief.voice.name} (${brief.voice.provider} ${brief.voice.voiceId})` : ''}, kênh ${brief.id}).` : '';
@@ -85,9 +85,9 @@ export async function startKaneVideo(ctx: ServerContext, jobId: string, opts: St
     throw e;
   }
   const sj = created[0]!;
-  const steps = { ...getJob(ctx, jobId).steps, video: 'doing' as const };
-  save(ctx, jobId, { studioJobId: sj.id, steps, waitingFor: null });
-  addEvents(ctx, jobId, `Đã tạo việc Video Studio ${sj.id} (${kind} · ${sj.templateName})${sj.error ? `. Chưa giao được bot: ${sj.error}` : ''}`);
+  const steps = { ...(await getJob(ctx, jobId)).steps, video: 'doing' as const };
+  await save(ctx, jobId, { studioJobId: sj.id, steps, waitingFor: null });
+  await addEvents(ctx, jobId, `Đã tạo việc Video Studio ${sj.id} (${kind} · ${sj.templateName})${sj.error ? `. Chưa giao được bot: ${sj.error}` : ''}`);
   return sj;
 }
 
@@ -95,16 +95,16 @@ export async function startKaneVideo(ctx: ServerContext, jobId: string, opts: St
 export async function beginKaneVideo(ctx: ServerContext, job: KaneJob, deps: KaneDeps = {}): Promise<void> {
   if (job.steps.video !== 'todo' || job.videoMode === 'none') return;
   if (needsFootage(job.videoMode)) {
-    save(ctx, job.id, { steps: { ...job.steps, video: 'doing' }, waitingFor: FOOTAGE_WAIT });
-    addEvents(ctx, job.id, 'Bài đạt kiểm duyệt. Chờ chủ tải footage để dựng bằng Talking Head Editor.');
+    await save(ctx, job.id, { steps: { ...job.steps, video: 'doing' }, waitingFor: FOOTAGE_WAIT });
+    await addEvents(ctx, job.id, 'Bài đạt kiểm duyệt. Chờ chủ tải footage để dựng bằng Talking Head Editor.');
     return;
   }
   try {
     await startKaneVideo(ctx, job.id, {}, deps);
   } catch (e) {
     const msg = e instanceof KaneError ? e.message : 'lỗi không rõ';
-    save(ctx, job.id, { waitingFor: `Chưa tạo được việc Video Studio: ${msg} Bấm Dựng video để thử lại.` });
-    addEvents(ctx, job.id, `Không tạo được việc Video Studio: ${msg}`);
+    await save(ctx, job.id, { waitingFor: `Chưa tạo được việc Video Studio: ${msg} Bấm Dựng video để thử lại.` });
+    await addEvents(ctx, job.id, `Không tạo được việc Video Studio: ${msg}`);
   }
 }
 
@@ -112,16 +112,16 @@ export async function beginKaneVideo(ctx: ServerContext, job: KaneJob, deps: Kan
 export async function onStudioJobDone(ctx: ServerContext, sj: StudioJob, deps: KaneDeps = {}): Promise<void> {
   try {
     if (sj.source?.kind !== 'kane-job' || !sj.source.ref) return;
-    const job = getJob(ctx, sj.source.ref);
+    const job = await getJob(ctx, sj.source.ref);
     if (job.studioJobId !== sj.id) return; // việc studio cũ đã bị thay bằng bản dựng lại
     if (sj.status === 'done') {
       if (!sj.videoUrl) return;
-      addEvents(ctx, job.id, `Video Studio ${sj.id} đã dựng xong`);
+      await addEvents(ctx, job.id, `Video Studio ${sj.id} đã dựng xong`);
       await applyBotUpdate(ctx, { id: job.id, step: 'video', stepState: 'done', assetUrl: sj.videoUrl, waitingFor: null }, deps);
     } else if (sj.status === 'error' || sj.status === 'cancelled') {
       const why = sj.status === 'cancelled' ? 'đã bị huỷ' : `báo lỗi${sj.error ? `: ${sj.error}` : ''}`;
-      addEvents(ctx, job.id, `Việc Video Studio ${sj.id} ${why}`);
-      save(ctx, job.id, { waitingFor: `Video Studio ${why.slice(0, 200)}. Bấm Dựng lại để thử lại.` });
+      await addEvents(ctx, job.id, `Việc Video Studio ${sj.id} ${why}`);
+      await save(ctx, job.id, { waitingFor: `Video Studio ${why.slice(0, 200)}. Bấm Dựng lại để thử lại.` });
     }
   } catch (e) {
     ctx.log(`kane: ghi kết quả video lỗi: ${e instanceof Error ? e.message : e}`);

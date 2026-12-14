@@ -19,42 +19,42 @@ export function contentAuditRoutes(ctx: ServerContext, deps: AuditRouteDeps = {}
     ctx.log(`content-audit: ${e.message}`);
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
-  const need = (id: string) => {
-    const a = loadAuditFull(ctx, id);
+  const need = async (id: string) => {
+    const a = await loadAuditFull(ctx, id);
     if (!a) throw new AuditError('Không tìm thấy audit.', 404);
     return a;
   };
 
-  r.get('/', (c) => {
+  r.get('/', async (c) => {
     const scope = c.req.query('scope') || DEFAULT_SCOPE;
-    const channels = (ctx.db.prepare('SELECT id, name, platform, avatar_url FROM mkt_channels WHERE enabled = 1 ORDER BY name').all() as Array<{ id: string; name: string; platform: string; avatar_url: string | null }>)
+    const channels = ((await ctx.db.prepare('SELECT id, name, platform, avatar_url FROM mkt_channels WHERE enabled = 1 ORDER BY name').all()) as Array<{ id: string; name: string; platform: string; avatar_url: string | null }>)
       .map((x) => ({ id: x.id, name: x.name, platform: x.platform, avatarUrl: x.avatar_url }));
-    const body: ContentAuditOverview = { latest: latestAudit(ctx, scope), history: listHistory(ctx, scope), coverage: coverage(ctx, scope), channels };
+    const body: ContentAuditOverview = { latest: await latestAudit(ctx, scope), history: await listHistory(ctx, scope), coverage: await coverage(ctx, scope), channels };
     return c.json(body);
   });
 
   r.post('/run', async (c) => {
     const b = auditRunSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) throw new AuditError('Phạm vi hoặc số bài không hợp lệ (10–200 bài).');
-    return c.json(startAudit(ctx, b.data, deps).audit, 202);
+    return c.json((await startAudit(ctx, b.data, deps)).audit, 202);
   });
 
   // Gắn nhãn mọi bài chưa có nhãn mới, chỉ trong phạm vi đang xem (?scope=, mặc định kênh của chủ) để không tốn lượt bot vào kênh khác.
-  r.post('/tag-all', (c) => {
+  r.post('/tag-all', async (c) => {
     const an = getAnalyzer(ctx);
     if (an.running) throw new AuditError('Đang có một lượt phân tích chạy.', 409);
     const scope = c.req.query('scope') || DEFAULT_SCOPE;
-    const channelIds = scope === 'all' ? undefined : scopeChannels(ctx, scope).map((x) => x.id);
+    const channelIds = scope === 'all' ? undefined : (await scopeChannels(ctx, scope)).map((x) => x.id);
     if (channelIds && !channelIds.length) throw new AuditError('Không tìm thấy kênh.', 404);
     void an.run({ scope: 'all', channelIds }).catch((e: Error) => ctx.log(`content-audit tag-all: ${e.message}`));
     return c.json({ started: true }, 202);
   });
 
-  r.get('/:id', (c) => c.json(need(c.req.param('id')).audit));
+  r.get('/:id', async (c) => c.json((await need(c.req.param('id'))).audit));
 
   /** Tham số topic/storyFormat/hook là mã nhóm; có giá trị = phần bị khoá. seed có = Shuffle. */
-  r.get('/:id/recipe', (c) => {
-    const { audit, ridge } = need(c.req.param('id'));
+  r.get('/:id/recipe', async (c) => {
+    const { audit, ridge } = await need(c.req.param('id'));
     const locks: Partial<Record<RecipeDimension, string>> = {};
     for (const d of RECIPE_DIMENSIONS) { const v = c.req.query(d); if (v) locks[d] = v; }
     const seedRaw = c.req.query('seed');
@@ -66,7 +66,7 @@ export function contentAuditRoutes(ctx: ServerContext, deps: AuditRouteDeps = {}
   });
 
   r.post('/:id/ideas', async (c) => {
-    const { audit } = need(c.req.param('id'));
+    const { audit } = await need(c.req.param('id'));
     const b = auditRecipeIdeasSchema.safeParse(await c.req.json().catch(() => null));
     if (!b.success) throw new AuditError('Thiếu chủ đề, format hoặc hook của công thức.');
     const part = (dim: RecipeDimension, key: string): RecipePartInfo => {

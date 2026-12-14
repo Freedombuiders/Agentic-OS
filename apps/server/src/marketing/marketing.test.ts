@@ -91,20 +91,20 @@ describe('kênh', () => {
     const { svc } = setup({ list_social_accounts: () => social, list_pages: () => PAGES });
     await svc.saveConnection(TOKEN);
     await svc.syncChannels(svc.client()!);
-    let ch = Object.fromEntries(svc.listChannels().map((c) => [c.id, c]));
+    let ch = Object.fromEntries((await svc.listChannels()).map((c) => [c.id, c]));
     expect(ch['facebook:704']).toMatchObject({ inboxId: '900', socialAccountId: '1', canPublish: true, canMessage: true, url: 'https://www.facebook.com/704' });
     expect(ch['youtube:UC1']!.inboxId).toBe('901');
     expect(ch['instagram:55']).toMatchObject({ status: 'needs_reconnect', canPublish: false });
     expect(ch['instagram:55']!.statusNote).toContain('2026-12-05');
     expect(ch['zalo:inbox-902']).toMatchObject({ socialAccountId: null, canMessage: true });
-    expect(svc.listChannels()).toHaveLength(4);
+    expect(await svc.listChannels()).toHaveLength(4);
 
-    svc.patchChannel('facebook:704', { enabled: false, label: ' Công ty A ' });
+    await svc.patchChannel('facebook:704', { enabled: false, label: ' Công ty A ' });
     social = SOCIAL.slice(1);
     await svc.syncChannels(svc.client()!);
-    ch = Object.fromEntries(svc.listChannels().map((c) => [c.id, c]));
+    ch = Object.fromEntries((await svc.listChannels()).map((c) => [c.id, c]));
     expect(ch['facebook:704']).toMatchObject({ status: 'disconnected', enabled: false, label: 'Công ty A', canPublish: false });
-    expect(() => svc.patchChannel('nope', {})).toThrow();
+    await expect((async () => await svc.patchChannel('nope', {}))()).rejects.toThrow();
   });
 });
 
@@ -144,13 +144,13 @@ describe('bài đăng và Social', () => {
     await svc.saveConnection(TOKEN);
     await svc.syncChannels(svc.client()!);
     await svc.syncPosts(svc.client()!);
-    const all = svc.listPosts({});
+    const all = await svc.listPosts({});
     expect(all.map((p) => p.id)).toEqual(['facebook:704#t2', 'facebook:704#t1', 'facebook:704#page:704_222', 'facebook:704#t4', 'facebook:704#t3']);
     expect(all.find((p) => p.id.endsWith('page:704_222'))).toMatchObject({ source: 'page', status: 'published', permalink: 'https://www.facebook.com/704/posts/222' });
-    expect(svc.listPosts({ q: 'trực tiếp' })).toHaveLength(1);
-    expect(svc.listPosts({ status: 'failed' })[0]!.errorMessage).toBe('Hết quyền');
+    expect(await svc.listPosts({ q: 'trực tiếp' })).toHaveLength(1);
+    expect((await svc.listPosts({ status: 'failed' }))[0]!.errorMessage).toBe('Hết quyền');
 
-    const o = svc.socialOverview(7);
+    const o = await svc.socialOverview(7);
     expect(o.to).toBe('2026-12-01');
     expect(o.daily).toHaveLength(7);
     expect(o.daily.map((d) => d.day)[0]).toBe('2026-11-25');
@@ -167,26 +167,26 @@ describe('bài đăng và Social', () => {
     await svc.saveConnection(TOKEN);
     await svc.syncChannels(svc.client()!);
     await svc.syncPosts(svc.client()!);
-    const reel = svc.listPosts({}).find((p) => p.id === 'facebook:704#t4')!;
+    const reel = (await svc.listPosts({})).find((p) => p.id === 'facebook:704#t4')!;
     expect(reel).toMatchObject({ title: 'Tiêu đề reel', mediaCount: 2, thumbnailUrl: null });
-    db.prepare("UPDATE mkt_posts SET thumbnail_url = 'https://img/x.jpg' WHERE id IN ('facebook:704#t4', 'facebook:704#page:704_222')").run();
+    await db.prepare("UPDATE mkt_posts SET thumbnail_url = 'https://img/x.jpg' WHERE id IN ('facebook:704#t4', 'facebook:704#page:704_222')").run();
     await svc.syncPosts(svc.client()!);
-    const after = svc.listPosts({});
+    const after = await svc.listPosts({});
     expect(after.find((p) => p.id === 'facebook:704#t4')!.thumbnailUrl).toBe('https://img/x.jpg');
     expect(after.find((p) => p.id === 'facebook:704#page:704_222')!.thumbnailUrl).toBe('https://img/x.jpg');
-    expect(svc.listPosts({ platform: 'facebook' }).length).toBe(after.length);
-    expect(svc.listPosts({ platform: 'youtube' })).toEqual([]);
-    expect(svc.listPosts({ channelId: 'facebook:704' }).length).toBe(after.length);
-    expect(svc.listPosts({ channelId: 'youtube:UC1' })).toEqual([]);
-    expect(svc.socialOverview(7, { platform: 'tiktok' }).totals).toMatchObject({ channels: 0, published: 0 });
-    expect(svc.socialOverview(7, { channelId: 'facebook:704' }).totals).toMatchObject({ channels: 1, published: 3 });
+    expect((await svc.listPosts({ platform: 'facebook' })).length).toBe(after.length);
+    expect(await svc.listPosts({ platform: 'youtube' })).toEqual([]);
+    expect((await svc.listPosts({ channelId: 'facebook:704' })).length).toBe(after.length);
+    expect(await svc.listPosts({ channelId: 'youtube:UC1' })).toEqual([]);
+    expect((await svc.socialOverview(7, { platform: 'tiktok' })).totals).toMatchObject({ channels: 0, published: 0 });
+    expect((await svc.socialOverview(7, { channelId: 'facebook:704' })).totals).toMatchObject({ channels: 1, published: 3 });
   });
 
-  it('chưa kết nối: rỗng và số 0', () => {
+  it('chưa kết nối: rỗng và số 0', async () => {
     const { svc } = setup(tools);
-    expect(svc.listChannels()).toEqual([]);
-    expect(svc.listPosts({})).toEqual([]);
-    const o = svc.socialOverview();
+    expect(await svc.listChannels()).toEqual([]);
+    expect(await svc.listPosts({})).toEqual([]);
+    const o = await svc.socialOverview();
     expect(o.daily).toHaveLength(30);
     expect(o.totals).toMatchObject({ channels: 0, published: 0, messagesSent: null });
   });
@@ -195,7 +195,7 @@ describe('bài đăng và Social', () => {
 describe('quy tắc quảng cáo', () => {
   const day = (d: string, spend: number, results: number) => ({ day: d, spend, results });
   const ctx = (extra: Partial<RuleContext> = {}): RuleContext => ({ today: '2026-11-30', targetCpa: 1_000_000, currency: 'VND', nowSec: Date.parse('2026-11-30T05:00:00Z') / 1000, ...extra });
-  const obj = (id: string, days: ReturnType<typeof day>[], extra: Partial<RuleObject> = {}): RuleObject =>
+  const obj = (id: string, days: Awaited<ReturnType<typeof day>>[], extra: Partial<RuleObject> = {}): RuleObject =>
     ({ level: 'campaign', id, name: id, parentId: null, status: 'ACTIVE', dailyBudget: 500_000, days, ...extra });
 
   it('R1', () => {
@@ -260,15 +260,15 @@ describe('quảng cáo: đồng bộ, tổng quan, khuyến nghị', () => {
     const calls: string[] = [];
     const { svc, db } = setup(adsTools(calls), REST, NOW);
     await svc.saveConnection(TOKEN);
-    expect(svc.ads.listAccounts()).toEqual([]);
-    svc.startSync(['ads']);
+    expect(await svc.ads.listAccounts()).toEqual([]);
+    await svc.startSync(['ads']);
     await svc.idle();
-    expect(svc.syncStatus().parts.find((p) => p.part === 'ads')!.lastError).toBeNull();
+    expect((await svc.syncStatus()).parts.find((p) => p.part === 'ads')!.lastError).toBeNull();
     expect(calls.filter((c) => c.startsWith('campaign:'))).toHaveLength(30);
     expect(calls.filter((c) => c.startsWith('adset:'))).toHaveLength(7);
 
-    svc.ads.patchAccount('77', { targetCpa: 1_000_000, monthlyBudget: 20_000_000 });
-    const o = svc.ads.overview('77', 7, true);
+    await svc.ads.patchAccount('77', { targetCpa: 1_000_000, monthlyBudget: 20_000_000 });
+    const o = await svc.ads.overview('77', 7, true);
     expect(o.to).toBe('2026-11-30');
     expect(o.kpis).toMatchObject({ spend: 7 * 1_300_000, results: 28, impressions: 14000, clicks: 700 });
     expect(o.kpis.cpa).toBeCloseTo(9_100_000 / 28);
@@ -279,37 +279,37 @@ describe('quảng cáo: đồng bộ, tổng quan, khuyến nghị', () => {
     expect(o.daily).toHaveLength(7);
     expect(o.closedThrough).toBe('2026-11-29');
     // 30 ngày: kỳ trước không có dữ liệu
-    expect(svc.ads.overview('77', 30, true).previous).toBeNull();
+    expect((await svc.ads.overview('77', 30, true)).previous).toBeNull();
     // tháng 11: 30 ngày × 1,3tr = 39tr, dự phóng = 39tr/30*30
     expect(o.budget).toMatchObject({ spentMonthToDate: 39_000_000 });
     expect(o.budget!.pacePct).toBeCloseTo(195);
     expect(o.campaigns.map((c) => c.externalId)).toEqual(['c1', 'c2']);
     expect(o.campaigns[0]!.adsManagerUrl).toBe('https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=317598776&selected_campaign_ids=c1');
-    expect(svc.ads.adsets('77', 7, 'c1')[0]!.adsManagerUrl).toContain('adsets?act=317598776&selected_adset_ids=s1');
-    expect(svc.ads.adsets('77', 7, 'zz')).toEqual([]);
+    expect((await svc.ads.adsets('77', 7, 'c1'))[0]!.adsManagerUrl).toContain('adsets?act=317598776&selected_adset_ids=s1');
+    expect(await svc.ads.adsets('77', 7, 'zz')).toEqual([]);
 
     // lượt sau (qua thời gian nghỉ): chỉ 3 ngày
     calls.length = 0;
-    db.prepare('UPDATE mkt_sync SET last_run_at = ?').run('2026-11-30T04:00:00Z');
-    svc.startSync(['ads']);
+    await db.prepare('UPDATE mkt_sync SET last_run_at = ?').run('2026-11-30T04:00:00Z');
+    await svc.startSync(['ads']);
     await svc.idle();
     expect(calls.filter((c) => c.startsWith('campaign:'))).toHaveLength(3);
 
     // R2: c1 tiêu 4,9tr/7 ngày với 28 kết quả -> CPA 175k, không vi phạm; R4: 3 ngày CPA 175k < 800k, results7=28, budget 500k -> up
-    const recs = svc.ads.listRecommendations('77');
+    const recs = await svc.ads.listRecommendations('77');
     expect(recs.map((r) => [r.entityExternalId, r.rule, r.action])).toEqual([['c1', 'R4', 'up'], ['s1', 'R4', 'up']]);
     // đánh dấu đã làm: không lặp lại trong 24h, mở lại thì có
-    const done = svc.ads.actOnRecommendation(recs[0]!.id, 'done');
+    const done = await svc.ads.actOnRecommendation(recs[0]!.id, 'done');
     expect(done.status).toBe('done');
-    svc.ads.evaluateAccount('77');
-    expect(svc.ads.listRecommendations('77').filter((r) => r.entityExternalId === 'c1')).toEqual([]);
-    expect(svc.ads.listRecommendations('77', 'done')).toHaveLength(1);
-    const snoozed = svc.ads.actOnRecommendation(recs[1]!.id, 'snooze');
+    await svc.ads.evaluateAccount('77');
+    expect((await svc.ads.listRecommendations('77')).filter((r) => r.entityExternalId === 'c1')).toEqual([]);
+    expect(await svc.ads.listRecommendations('77', 'done')).toHaveLength(1);
+    const snoozed = await svc.ads.actOnRecommendation(recs[1]!.id, 'snooze');
     expect(snoozed.status).toBe('snoozed');
     expect(new Date(snoozed.snoozedUntil!).getTime() - Date.parse(NOW)).toBe(86400_000);
-    svc.ads.evaluateAccount('77');
-    expect(svc.ads.listRecommendations('77', 'snoozed')).toHaveLength(1);
-    expect(svc.ads.actOnRecommendation(recs[1]!.id, 'reopen').status).toBe('open');
+    await svc.ads.evaluateAccount('77');
+    expect(await svc.ads.listRecommendations('77', 'snoozed')).toHaveLength(1);
+    expect((await svc.ads.actOnRecommendation(recs[1]!.id, 'reopen')).status).toBe('open');
   });
 
   it('khuyến nghị hết hạn sau 48 giờ không được xác nhận lại', async () => {
@@ -320,16 +320,16 @@ describe('quảng cáo: đồng bộ, tổng quan, khuyến nghị', () => {
     const { svc, db } = setup(tools, REST, NOW);
     await svc.saveConnection(TOKEN);
     await svc.ads.syncAccounts(svc.client()!);
-    svc.ads.patchAccount('77', { targetCpa: 1_000_000 });
+    await svc.ads.patchAccount('77', { targetCpa: 1_000_000 });
     await svc.ads.sync();
-    expect(svc.ads.listRecommendations('77')[0]).toMatchObject({ rule: 'R1', action: 'off_now' });
+    expect((await svc.ads.listRecommendations('77'))[0]).toMatchObject({ rule: 'R1', action: 'off_now' });
     waste = false;
-    db.prepare("UPDATE mkt_ad_recs SET last_seen_at = '2026-11-27T00:00:00.000Z'").run();
+    await db.prepare("UPDATE mkt_ad_recs SET last_seen_at = '2026-11-27T00:00:00.000Z'").run();
     await svc.ads.sync(); // dữ liệu vẫn còn trong bảng cho các ngày đã chốt, nhưng mất xác nhận lần này
-    db.prepare("DELETE FROM mkt_ad_daily").run();
-    db.prepare("UPDATE mkt_ad_recs SET last_seen_at = '2026-11-27T00:00:00.000Z'").run();
-    svc.ads.evaluateAccount('77');
-    expect(svc.ads.listRecommendations('77')).toEqual([]);
+    await db.prepare("DELETE FROM mkt_ad_daily").run();
+    await db.prepare("UPDATE mkt_ad_recs SET last_seen_at = '2026-11-27T00:00:00.000Z'").run();
+    await svc.ads.evaluateAccount('77');
+    expect(await svc.ads.listRecommendations('77')).toEqual([]);
   });
 
   it('kpisOf chia cho 0', () => {
@@ -341,7 +341,7 @@ describe('quảng cáo: đồng bộ, tổng quan, khuyến nghị', () => {
     const { svc } = setup(tools, {}, NOW);
     await svc.saveConnection(TOKEN);
     await svc.ads.syncAccounts(svc.client()!);
-    expect(svc.ads.listAccounts()[0]).toMatchObject({ id: '88', name: '88' });
+    expect((await svc.ads.listAccounts())[0]).toMatchObject({ id: '88', name: '88' });
   });
 });
 
@@ -388,10 +388,10 @@ describe('routes', () => {
     const calls: string[] = [];
     const { svc } = setup({ ...chanTools }, {}, '2026-11-30T05:00:00Z', calls);
     await svc.saveConnection(TOKEN);
-    svc.startSync(['channels']);
+    await svc.startSync(['channels']);
     await svc.idle();
     const n = calls.length;
-    expect(svc.startSync(['channels']).running).toBe(false);
+    expect((await svc.startSync(['channels'])).running).toBe(false);
     await svc.idle();
     expect(calls.length).toBe(n);
   });

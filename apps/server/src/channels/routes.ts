@@ -16,8 +16,8 @@ export class ChannelError extends Error {
 }
 
 /** Đổi profile của kênh (hợp nhất patch) và chuyển brand nếu có brandId. Trả tổng quan mới. */
-export function updateChannelProfile(ctx: ServerContext, id: string, patchRaw: unknown, isAdmin: boolean) {
-  const exists = ctx.db.prepare('SELECT 1 FROM mkt_channels WHERE id = ?').get(id);
+export async function updateChannelProfile(ctx: ServerContext, id: string, patchRaw: unknown, isAdmin: boolean) {
+  const exists = await ctx.db.prepare('SELECT 1 FROM mkt_channels WHERE id = ?').get(id);
   if (!exists) throw new ChannelError('Không tìm thấy kênh.', 404);
   const parsed = channelProfilePatchSchema.safeParse(patchRaw);
   if (!parsed.success) throw new ChannelError(`Hồ sơ kênh không hợp lệ${parsed.error.issues[0]?.message ? ` (${parsed.error.issues[0].path.join('.')}: ${parsed.error.issues[0].message})` : ''}.`);
@@ -28,8 +28,8 @@ export function updateChannelProfile(ctx: ServerContext, id: string, patchRaw: u
   const brandSent = sent.has('brandId');
   if (brandSent && !isAdmin) throw new ChannelError('Chuyển kênh sang brand khác chỉ quản trị viên làm được.', 403);
 
-  const { catalog, folderId, hash } = safeCatalog(ctx);
-  const merged = channelProfileSchema.parse({ ...getProfile(ctx, id).profile, ...patch });
+  const { catalog, folderId, hash } = await safeCatalog(ctx);
+  const merged = channelProfileSchema.parse({ ...(await getProfile(ctx, id)).profile, ...patch });
   // Nhân vật / diện mạo / giọng phải có trong hồ sơ Brain.
   if (merged.personaId) {
     const persona = catalog.personas.find((p) => p.id === merged.personaId);
@@ -53,18 +53,18 @@ export function updateChannelProfile(ctx: ServerContext, id: string, patchRaw: u
       }),
     };
     try {
-      saveCatalog(ctx, folderId, hash, next);
+      await saveCatalog(ctx, folderId, hash, next);
     } catch (e) {
       if (e instanceof BrainError) throw new ChannelError(e.message, e.status === 404 ? 404 : 409);
       throw e;
     }
   }
-  saveProfile(ctx, id, merged);
-  return getChannelOverview(ctx, id)!;
+  await saveProfile(ctx, id, merged);
+  return (await getChannelOverview(ctx, id))!;
 }
 
 export async function topUpChannels(ctx: ServerContext, channelIds: string[] | undefined, count: number, deps: KaneDeps = {}): Promise<{ tasks: AgentTask[]; errors: string[] }> {
-  const all = channelsOverview(ctx).channels;
+  const all = (await channelsOverview(ctx)).channels;
   const picked = channelIds?.length ? all.filter((c) => channelIds.includes(c.channel.id)) : lowChannels(all);
   const byBrand = new Map<string, string[]>();
   for (const c of picked) byBrand.set(c.brandId ?? '', [...(byBrand.get(c.brandId ?? '') ?? []), c.channel.id]);
@@ -98,7 +98,7 @@ export function channelsRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Ho
     return !p || p.role === 'admin';
   };
 
-  r.get('/', (c) => c.json(channelsOverview(ctx)));
+  r.get('/', async (c) => c.json(await channelsOverview(ctx)));
 
   r.post('/top-up', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { channelIds?: unknown; count?: unknown } | null;
@@ -106,20 +106,20 @@ export function channelsRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Ho
     return c.json(await topUpChannels(ctx, ids, count(body?.count), kdeps));
   });
 
-  r.get('/:id', (c) => {
-    const o = getChannelOverview(ctx, c.req.param('id'));
+  r.get('/:id', async (c) => {
+    const o = await getChannelOverview(ctx, c.req.param('id'));
     if (!o) throw new ChannelError('Không tìm thấy kênh.', 404);
     return c.json(o);
   });
 
   r.put('/:id/profile', async (c) => {
     const body = await c.req.json().catch(() => null);
-    return c.json(updateChannelProfile(ctx, c.req.param('id'), body, isAdmin(c)));
+    return c.json(await updateChannelProfile(ctx, c.req.param('id'), body, isAdmin(c)));
   });
 
   r.post('/:id/ideas', async (c) => {
     const id = c.req.param('id');
-    if (!getChannelOverview(ctx, id)) throw new ChannelError('Không tìm thấy kênh.', 404);
+    if (!(await getChannelOverview(ctx, id))) throw new ChannelError('Không tìm thấy kênh.', 404);
     const body = (await c.req.json().catch(() => null)) as { count?: unknown } | null;
     try {
       return c.json({ task: await dispatchChannelIdeas(ctx, [id], count(body?.count), kdeps) });

@@ -16,19 +16,19 @@ export function analyzeRoutes(ctx: ServerContext): Hono {
     return c.json({ error: 'Lỗi máy chủ.' }, 500);
   });
 
-  r.post('/videos/:id/analyze', (c) => {
+  r.post('/videos/:id/analyze', async (c) => {
     const force = c.req.query('force') === '1' || c.req.query('force') === 'true';
-    return c.json({ analysis: q().enqueue(id(c), 'manual', force) });
+    return c.json({ analysis: await q().enqueue(id(c), 'manual', force) });
   });
-  r.get('/videos/:id/export-llm', (c) => c.json({ markdown: q().exportForLlm(id(c)) }));
-  r.get('/analyses', (c) => {
+  r.get('/videos/:id/export-llm', async (c) => c.json({ markdown: await q().exportForLlm(id(c)) }));
+  r.get('/analyses', async (c) => {
     const want = (c.req.query('status') ?? '').split(',').map((s) => s.trim());
     const statuses = want.filter((s): s is DreamAnalysisStatus => (DREAM_ANALYSIS_STATUSES as readonly string[]).includes(s));
-    return c.json({ analyses: q().list(statuses.length ? statuses : [...DREAM_ANALYSIS_STATUSES]) });
+    return c.json({ analyses: await q().list(statuses.length ? statuses : [...DREAM_ANALYSIS_STATUSES]) });
   });
-  r.get('/analyses/:videoId', (c) => c.json({ analysis: q().get(id(c, 'videoId')) }));
-  r.delete('/analyses/:videoId', (c) => {
-    q().remove(id(c, 'videoId'));
+  r.get('/analyses/:videoId', async (c) => c.json({ analysis: await q().get(id(c, 'videoId')) }));
+  r.delete('/analyses/:videoId', async (c) => {
+    await q().remove(id(c, 'videoId'));
     return c.json({ ok: true });
   });
   return r;

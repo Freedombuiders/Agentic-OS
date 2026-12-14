@@ -1,0 +1,82 @@
+---
+title: Receivables and ledger
+description: See receivables aging, draft payment reminders and pass them to Zalo Care; import bank statements or MISA books into the ledger, or add entries by hand.
+sidebar_position: 2
+---
+
+The **Receivables** and **Ledger** tabs of the **Accounting** screen are for daily work: knowing who owes you so you can remind
+them, and keeping the ledger complete so the [Overview](./ke-toan-tong-quan.mdx) adds up.
+
+## Receivables
+
+<Shot id="ht-tc-receivables" />
+
+Receivables come from **contract payment instalments in the CRM**: any instalment of a contract not yet paid in full is a
+receivable. With no contracts the tab is empty; press **Open CRM** to add contracts and instalments.
+
+- **Receivables aging**: total receivable and overdue amount, split into **Not due**, **1–30 days**, **31–60 days**,
+  **61–90 days** and **Over 90 days**.
+- **Customers who owe**: one row per instalment, longest overdue first. Columns **Remaining**, aging ("N days overdue" or the due
+  date) and **Reminder** (**Not reminded** or the draft status).
+- **Payable in the next 30 days**: taken from recurring items in [Settings](./ke-toan-tong-quan.mdx#cai-dat-ke-toan). If empty,
+  press **Add recurring item**.
+
+### Reminding a customer to pay
+
+1. On the customer's row, press **Bot drafts** (the Receivables bot writes a draft) or the pencil icon **Write myself**.
+2. Writing yourself: pick the **Reminder level**: **Level 1: gentle reminder**, **Level 2: reminder with due date**, **Level 3:
+   final notice**. Click the message field to fill in a template with the instalment, contract and amount, then edit it to sound
+   natural. Press **Save draft**.
+3. Open the draft (the paper icon in the actions column) to read it over. Drafts written by a bot show the bot's name.
+4. Choose one of three:
+   - **Send to Zalo Care**: the message goes into the Zalo Care approval queue; you approve it there before it is sent.
+   - **Copy**: copies the text so you can send it another way.
+   - **Skip**: discards the draft.
+
+:::warning
+If the customer is not linked to a Zalo conversation in Zalo Care, the draft cannot be passed on directly; the draft box says
+so. Copy it and send by hand, or link the customer to Zalo first.
+:::
+
+Nothing is sent automatically from this screen: bots only draft, and a person approves before anything goes out.
+
+## Ledger \{#so-thu-chi}
+
+<Shot id="ht-tc-ledger" />
+
+The ledger lists every amount coming into and going out of the business. There are two ways to fill it: import a file, or add
+entries by hand.
+
+- Filter by **From**, **To**, **Type** (income/expense), **Category**, or type in **Search** (counterparty, description, document
+  no.). **Total income**, **Total expenses** and the entry count follow the filter.
+- Each row shows the date, description, counterparty, amount, category and source (by hand or from a file). Income that matches a
+  CRM payment instalment carries a **CRM matched** tag.
+- You can change the category right on the row; the bin icon deletes an entry (it asks first).
+
+### Importing a bank statement or MISA book
+
+<Shot id="ht-tc-import" />
+
+1. Export the file: the cash book or deposit book from MISA to Excel, or download a statement from your bank. `.xlsx` and
+   `.csv` are accepted.
+2. Press **Import file** and choose the file.
+3. The app reads the file and guesses the sheet, **Header row**, **File type** and what each column is. Check each field:
+   **Date** (required), **Description**, then either **Amount (single signed column)** or the pair **Money in (income)** /
+   **Money out (expense)**, plus **Counterparty**, **Document no.** and **Account** if present. Set unused columns to **Not
+   used**.
+4. Press **Import into ledger**. The result shows entries added, **Duplicates skipped** (rows already there from an earlier
+   import), **Error rows** and **CRM matched**.
+5. Press **Done**.
+
+Importing the same file again creates no duplicates. If you imported the wrong file, delete that whole import under **Past
+imports**: deleting an import deletes all of its entries.
+
+### Adding an entry by hand
+
+Press **Add entry**, fill in the **Date**, **Type** (income/expense), **Amount (VND)**, **Category** and, if any,
+**Counterparty**, **Description**, **Document no.** and **Account** (e.g. 6422). Press **Add**.
+
+:::tip
+The app categorises entries automatically on import. Skim the new rows and fix wrong categories: the cost breakdown and the
+"unusual costs" alert depend on them.
+:::

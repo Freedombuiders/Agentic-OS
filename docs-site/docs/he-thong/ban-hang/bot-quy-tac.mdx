@@ -1,0 +1,100 @@
+---
+title: Bot, quy tắc và giả lập
+description: Chọn bot trả lời cho từng nick và từng nhóm Zalo, đặt quy tắc (giờ nghỉ, từ khoá chuyển người, giới hạn), thử bot trước khi bật và đọc nhật ký.
+sidebar_position: 5
+---
+
+Bốn tab của **Chăm sóc Zalo** quyết định bot làm gì: **Bot & phân công** (bot nào trả lời ai), **Quy tắc** (khi nào bot im),
+**Giả lập** (thử bot không gửi thật) và **Nhật ký** (bot đã làm gì, vì sao). Bot là bot GenBot; GenBot phải đang chạy trên máy.
+
+## Bot & phân công
+
+Mỗi nick Zalo (và mỗi page Pancake) có một thẻ thiết lập, chia hai phần:
+
+- **Chat 1-1**
+  - **Bot GenBot**: bot trả lời mọi khách 1-1 của nick, trừ khách được gắn bot riêng. Để **Bot CSKH mặc định** là dùng bot
+    chăm sóc chung.
+  - **Bot tự động trả lời**: **Bật** = bot tự gửi câu trả lời trên Zalo; **Tắt** = bot không trả lời (bạn vẫn có thể bấm
+    **Nhờ bot soạn** ở hộp thư).
+- **Nhóm chat**
+  - **Bot cho nhóm chưa phân công**: chọn bot, hoặc **Không dùng bot (chỉ nhóm đã phân công)**.
+  - **Bot tự động trả lời** và **Số lần bot trả lời tối đa mỗi nhóm/ngày**.
+  - Trong nhóm, bot **chỉ trả lời khi có người @nhắc nick hoặc trả lời tin của nick**, không đọc lướt mọi tin.
+
+Sửa xong bấm **Lưu** trên thẻ.
+
+### Giao nhóm cho bot
+
+Bên dưới các thẻ nick, mỗi nick có một bảng **Phân nhóm cho bot · tên nick** liệt kê các nhóm, kèm tin cuối và
+**Bot phụ trách**. Nhóm chưa phân công không có bot nào soạn trả lời (trừ khi bạn đã chọn bot cho nhóm chưa phân công ở thẻ nick).
+
+1. Lọc **Chưa phân công** hoặc gõ tên nhóm vào ô **Tìm nhóm**.
+2. Tích chọn các nhóm (ô đầu bảng chọn tất cả nhóm đang hiện).
+3. Ở thanh **Đã chọn N nhóm → giao cho**, chọn bot rồi bấm **Giao**. Bấm **Bỏ giao** để gỡ.
+
+### Khách hàng dùng bot riêng
+
+Khối này liệt kê các hội thoại 1-1 được chọn bot hoặc chế độ riêng ở hộp thư (nút **Bot cho hội thoại này**). Bấm
+**Theo nick** để đưa hội thoại về thiết lập chung. Bấm **Mở trong GenBot** để xem và sửa chính con bot đó.
+
+## Quy tắc
+
+<Shot id="ht-bh-care-rules" />
+
+Áp dụng cho mọi nick, có hiệu lực ngay khi bấm **Lưu**.
+
+| Quy tắc | Mặc định | Ý nghĩa |
+|---|---|---|
+| **Giờ nghỉ** | Tắt (22h–7h khi bật) | Trong khung giờ này bot không soạn, không trả lời |
+| **Tạm dừng khi người vào trả lời (phút)** | 30 | Bạn vừa tự nhắn thì bot im chừng ấy phút |
+| **Số lần bot trả lời tối đa mỗi hội thoại/ngày** | 30 | Quá số này bot ngưng tới hôm sau |
+| **Gom tin nhắn khách (giây)** | 3 | Chờ khách nhắn xong mấy tin liền rồi mới gọi bot, để bot trả lời một lần |
+| **Từ khoá cần người xử lý** | gặp nhân viên, gặp người thật, khiếu nại | Tin khách có từ khoá thì bot không trả lời, hội thoại được gắn **Cần bạn xử lý** |
+
+Mỗi dòng một từ khoá; thêm các từ hay gặp ở cửa hàng bạn, ví dụ “hoàn tiền”, “bảo hành”, “quản lý”.
+
+:::info
+Các luật chống khoá nick Zalo (giới hạn tin mỗi ngày, lộ trình làm ấm nick, tốc độ gửi) cố định và không sửa ở đây. Xem
+[Tài khoản Zalo](./cham-soc-zalo.mdx#tài-khoản-zalo-và-page-pancake).
+:::
+
+## Giả lập
+
+<Shot id="ht-bh-care-simulate" />
+
+Đóng vai khách để xem bot trả lời ra sao **trước khi bật bot cho khách thật**. Giả lập chạy đúng bộ lọc, hướng dẫn và kho kiến
+thức thật, nhưng **không gửi gì lên Zalo và không lưu dữ liệu**. Mỗi lượt bot trả lời vẫn tính vào lượt chạy trên GenBot.
+
+1. Chọn **Bot** cần thử và **Loại hội thoại**: **Chat 1-1** hoặc **Nhóm**. Với nhóm, đặt tên người gửi và bật
+   **@nhắc nick trong tin nhắn** (không nhắc thì bot sẽ không trả lời, đúng như thật).
+2. Muốn thử trên tình huống có thật, chọn một hội thoại ở **Chép từ hội thoại thật**: tin nhắn được chép sang để thử, hội thoại
+   thật không bị đụng tới.
+3. Gõ tin vai khách, nhấn <kbd>Enter</kbd>. Nút **Khách / Shop** cạnh ô nhập đổi vai, để dựng lại một đoạn hội thoại có cả
+   câu của cửa hàng.
+4. Đọc cột **Kết quả từng lượt**: bot **Trả lời**, **Chuyển người**, **Không trả lời** hay **Lỗi**, lý do, và thời gian phản hồi.
+   Bấm **Cho bot trả lời lại tin nhắn cuối** để thử lại sau khi sửa hướng dẫn bot trong GenBot.
+5. **Làm lại từ đầu** để xoá phiên thử.
+
+:::tip
+Trước khi bật bot cho một nick hay một page mới, thử ít nhất: hỏi giá, hỏi địa chỉ / giờ mở cửa, một câu phàn nàn, một câu có từ
+khoá chuyển người. Bot chuyển người đúng chỗ thì mới bật.
+:::
+
+## Nhật ký
+
+Tab **Nhật ký** ghi mỗi lần bot xử lý một tin: thời gian, nick, hội thoại, bot, nguồn bot (hội thoại này / thiết lập nick /
+mặc định), **Hành động** và **Lý do**. Lọc theo hành động: **Đã trả lời**, **Đã soạn nháp**, **Đã bỏ qua**,
+**Chuyển người xử lý**, **Lỗi**. Bấm **Tải thêm** để xem cũ hơn.
+
+Dùng nhật ký khi khách than “nhắn mà không ai trả lời”. Lý do bỏ qua thường gặp:
+
+- Đang trong giờ nghỉ, hoặc bot đang tắt cho hội thoại.
+- Người thật vừa trả lời (bot đang nhường).
+- Đã đủ số lần trả lời trong ngày.
+- Nhóm chưa giao cho bot, hoặc tin trong nhóm không @nhắc nick.
+- Khách chỉ gửi lời đáp ngắn (“ok”, “dạ”), không cần trả lời.
+
+## Liên quan
+
+- [Chăm sóc Zalo — hộp thư](./cham-soc-zalo.mdx)
+- [Đội bot AI của spa](../../spa/doi-bot-ai.mdx)

@@ -31,9 +31,9 @@ export interface BrainMissQuestion {
 
 export interface BrainUsage {
   recordHits(botId: string, hits: BrainUse[]): void;
-  reportMiss(folderId: string, path: string | null, botId: string, question: string): void;
-  byNote(opts: { day: string; folderId?: string; path?: string }): BrainUsageNote[];
-  questions(folderId: string, path: string | null, opts?: { sinceDay?: string; limit?: number }): BrainMissQuestion[];
+  reportMiss(folderId: string, path: string | null, botId: string, question: string): Promise<void>;
+  byNote(opts: { day: string; folderId?: string; path?: string }): Promise<BrainUsageNote[]>;
+  questions(folderId: string, path: string | null, opts?: { sinceDay?: string; limit?: number }): Promise<BrainMissQuestion[]>;
   /** ghi các hit đang chờ ngay (test, tắt máy) */
   flush(): void;
 }
@@ -61,17 +61,17 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
     ON CONFLICT(folder_id, path, bot_id, day) DO UPDATE SET misses = misses + 1`);
   const addQuestion = db.prepare('INSERT INTO brain_misses (folder_id, path, bot_id, question, day, at) VALUES (?, ?, ?, ?, ?, ?)');
 
-  function prune(today: string): void {
+  async function prune(today: string): Promise<void> {
     if (prunedDay === today) return;
     prunedDay = today;
     const d = now();
     d.setDate(d.getDate() - KEEP_DAYS);
     const cutoff = localDay(d);
-    db.prepare('DELETE FROM brain_usage WHERE day < ?').run(cutoff);
-    db.prepare('DELETE FROM brain_misses WHERE day < ?').run(cutoff);
+    await db.prepare('DELETE FROM brain_usage WHERE day < ?').run(cutoff);
+    await db.prepare('DELETE FROM brain_misses WHERE day < ?').run(cutoff);
   }
 
-  function flush(): void {
+  async function flush(): Promise<void> {
     scheduled = false;
     if (!pending.length) return;
     const batch = pending;
@@ -84,10 +84,10 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
       else sums.set(key, { row: [hit.folderId, hit.path, botId, day], n: 1 });
     }
     try {
-      db.transaction(() => {
-        for (const { row, n } of sums.values()) upsertHit.run(...row, n);
-        prune(localDay(now()));
-      })();
+      await db.transaction(async () => {
+                for (const { row, n } of sums.values()) await upsertHit.run(...row, n);
+                await prune(localDay(now()));
+              })();
     } catch (e) {
       ctx.log(`brain: không ghi được số lần dùng ghi chú (${e instanceof Error ? e.message : e})`);
     }
@@ -112,21 +112,21 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
       }
     },
 
-    reportMiss(folderId, path, botId, question) {
+    async reportMiss(folderId, path, botId, question) {
       if (!folderId || !botId) throw new Error('reportMiss cần folderId và botId.');
       const rel = path === null ? '' : normalizeRel(path);
       if (rel === null) throw new Error('Đường dẫn ghi chú không hợp lệ.');
       const at = now();
       const day = localDay(at);
       const text = question.replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION);
-      db.transaction(() => {
-        upsertMiss.run(folderId, rel, botId, day);
-        if (text) addQuestion.run(folderId, rel, botId, text, day, at.toISOString());
-        prune(day);
-      })();
+      await db.transaction(async () => {
+                await upsertMiss.run(folderId, rel, botId, day);
+                if (text) await addQuestion.run(folderId, rel, botId, text, day, at.toISOString());
+                await prune(day);
+              })();
     },
 
-    byNote({ day, folderId, path }) {
+    async byNote({ day, folderId, path }) {
       const where = ['day = ?'];
       const params: unknown[] = [day];
       if (folderId) {
@@ -137,9 +137,9 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
         where.push('path = ?');
         params.push(path);
       }
-      const rows = db
-        .prepare(`SELECT folder_id, path, bot_id, hits, misses FROM brain_usage WHERE ${where.join(' AND ')}`)
-        .all(...params) as { folder_id: string; path: string; bot_id: string; hits: number; misses: number }[];
+      const rows = (await db
+              .prepare(`SELECT folder_id, path, bot_id, hits, misses FROM brain_usage WHERE ${where.join(' AND ')}`)
+              .all(...params)) as { folder_id: string; path: string; bot_id: string; hits: number; misses: number }[];
       const byNote = new Map<string, BrainUsageNote>();
       for (const r of rows) {
         const key = `${r.folder_id}\0${r.path}`;
@@ -154,7 +154,7 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
       return out.sort((a, b) => b.hits - a.hits || b.misses - a.misses || a.path.localeCompare(b.path));
     },
 
-    questions(folderId, path, o = {}) {
+    async questions(folderId, path, o = {}) {
       const rel = path === null ? '' : (normalizeRel(path) ?? '');
       const params: unknown[] = [folderId, rel];
       let where = 'folder_id = ? AND path = ?';
@@ -164,9 +164,9 @@ export function createBrainUsage(ctx: Pick<ServerContext, 'db' | 'log'>, now: ()
       }
       params.push(Math.max(1, Math.min(50, o.limit ?? 5)));
       return (
-        db
-          .prepare(`SELECT question, COUNT(*) AS n, MAX(at) AS last_at FROM brain_misses WHERE ${where} GROUP BY question ORDER BY n DESC, last_at DESC LIMIT ?`)
-          .all(...params) as { question: string; n: number; last_at: string }[]
+        (await db
+                    .prepare(`SELECT question, COUNT(*) AS n, MAX(at) AS last_at FROM brain_misses WHERE ${where} GROUP BY question ORDER BY n DESC, last_at DESC LIMIT ?`)
+                    .all(...params)) as { question: string; n: number; last_at: string }[]
       ).map((r) => ({ question: r.question, count: r.n, lastAt: r.last_at }));
     },
 

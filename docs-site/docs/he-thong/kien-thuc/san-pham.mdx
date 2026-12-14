@@ -1,0 +1,82 @@
+---
+title: Sản phẩm
+description: Danh mục sản phẩm và dịch vụ đội bot dùng để tư vấn bán hàng — thêm sản phẩm, sửa nội dung, gắn thương hiệu, chọn trạng thái để bot đọc.
+sidebar_position: 5
+---
+
+Màn **Sản phẩm** (menu **Bán hàng › Sản phẩm**) là danh mục những gì bạn bán: khoá học, coaching, phần mềm, dịch vụ, hàng hoá.
+Bot tư vấn và bot chăm sóc khách đọc thông tin ở đây để trả lời đúng giá, đúng gói, đúng kịch bản.
+
+:::note
+Đây là danh mục sản phẩm của AIOS cho đội bot. Hàng bán tại quầy spa (tồn kho, giá vốn, POS) nằm ở
+[Lenxy SMP › Sản phẩm](../../spa/san-pham.mdx).
+:::
+
+Mỗi sản phẩm là một thư mục trong Kho kiến thức (`30 SẢN PHẨM & OFFER/31 Danh mục sản phẩm/<tên>/`), gồm tệp `index.md`
+(thông tin chính và nội dung bán hàng) và các tệp `.md` khác như FAQ, xử lý từ chối, kịch bản chốt đơn.
+
+<Shot id="ht-kt-products" />
+
+## Đọc màn hình
+
+- Bốn ô trên cùng: **Sản phẩm** (tổng số), **Đang bán**, **Bot đang dùng**, **Cần kiểm tra** (sản phẩm có cảnh báo hoặc tệp
+  đọc lỗi).
+- Hàng lọc: phân loại (**Tất cả**, Coaching, Dịch vụ, Khoá học…), **Mọi thương hiệu**, **Tất cả trạng thái** và ô
+  **Tìm theo tên, mô tả, thẻ…**.
+- Mỗi thẻ: ảnh bìa, trạng thái, phân loại, giá (kèm giá gốc và % giảm nếu có), thương hiệu, cửa hàng, mô tả ngắn, **Dành cho**,
+  các thẻ (tag). Thẻ có dòng **Bot đang dùng** nghĩa là bot đang đọc sản phẩm này. Có biểu tượng tam giác vàng là sản phẩm
+  cần kiểm tra; rê chuột để xem lý do.
+
+### Trạng thái quyết định bot có đọc hay không
+
+| Trạng thái | Bot đọc? |
+|---|---|
+| **Đang bán** | Có |
+| **Sắp mở bán** | Có |
+| **Tạm dừng** | Không |
+| **Ngừng bán** | Không |
+
+:::warning
+Sản phẩm mới tạo, hoặc đang **Tạm dừng**, thì bot chưa biết tới. Muốn bot tư vấn sản phẩm nào, chuyển nó sang **Đang bán**
+hoặc **Sắp mở bán** (sửa trường trạng thái ở tab **Chỉnh sửa**).
+:::
+
+## Thêm sản phẩm hoặc dịch vụ
+
+1. Bấm **Thêm mới**.
+2. Nhập **Tên sản phẩm** (ví dụ “Khoá học Content 30 ngày”) và chọn **Phân loại**. Mỗi phân loại có một tệp mẫu sẵn.
+3. Bấm **Tạo mới**. App tạo thư mục từ mẫu rồi mở ngay tab **Chỉnh sửa** để bạn điền nội dung.
+
+## Xem và sửa một sản phẩm
+
+<Shot id="ht-kt-product-sheet" />
+
+Bấm vào thẻ để mở chi tiết ở bên phải.
+
+- **Tổng quan**: đối tượng khách hàng, các thông tin chính, bảng **Gói / Giá / Mô tả** và nội dung bán hàng.
+- Các tab ở giữa (ví dụ **Xử lý từ chối**, FAQ) là các tệp `.md` khác trong thư mục sản phẩm.
+- **Chỉnh sửa**: toàn bộ tệp `index.md`. Khối giữa hai dòng `---` ở đầu tệp là các trường (tên, giá, trạng thái, đối tượng…);
+  phần dưới là nội dung. Sửa xong bấm **Lưu**, hoặc **Hoàn tác** để bỏ thay đổi.
+- **Mở trang đăng ký** và các nút cửa hàng mở liên kết bán hàng của sản phẩm.
+- **Mở thư mục** mở thư mục sản phẩm trên máy để sửa bằng Obsidian hay trình soạn thảo khác.
+- Ô thương hiệu (**Chưa gắn brand** khi chưa chọn): gắn sản phẩm vào một thương hiệu để bot của thương hiệu đó thấy sản phẩm.
+- **Tạo ảnh bằng Codex** / **Tạo lại ảnh**: nhờ Codex vẽ ảnh bìa, có thể ghi thêm gợi ý. Mất khoảng 30 đến 90 giây.
+
+:::tip
+Báo **Không thể đọc** ở đầu màn thường là do khối `---` ở đầu tệp bị sai (thiếu dấu, lệch thụt dòng). Mở tab **Chỉnh sửa** của
+sản phẩm đó và sửa lại.
+:::
+
+## Kiến thức cho bot
+
+Bấm **Kiến thức cho bot** để xem đúng bản tóm tắt sản phẩm bot đọc (chỉ gồm sản phẩm **Đang bán** và **Sắp mở bán**), kèm số
+sản phẩm và số ký tự.
+
+- Bot Zalo tự đọc nội dung này khi soạn câu trả lời, không cần làm gì thêm.
+- Với Facebook/Messenger: bấm **Sao chép** rồi dán vào phần kiến thức của bot bên đó.
+- Báo nội dung quá dài và bị cắt: rút gọn các tệp `.md`, nhất là phần mô tả dài.
+
+## Liên quan
+
+- [Kho kiến thức](./kho-kien-thuc.mdx): thư mục sản phẩm nằm trong kho chính, mở được ở tab Kho ghi chú.
+- [Mô hình kinh doanh](./mo-hinh-kinh-doanh.mdx): giá trị đề xuất và dòng doanh thu tổng thể.

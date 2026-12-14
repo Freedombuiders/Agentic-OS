@@ -11,6 +11,7 @@ import { executionDrafts, tagKeys, type ExecDraft, type ExecPost, type PrevBucke
 import { scorePosts } from './score.js';
 import { scopeChannels } from './store.js';
 import { bucketStats, rng, ridge, thompsonPick } from './stats.js';
+import { seqMap } from "../../lib/seq.js";
 
 export class AuditError extends Error {
   constructor(msg: string, readonly status: 400 | 404 | 409 | 500 = 400) { super(msg); }
@@ -49,15 +50,15 @@ export function shareRateOf(p: PostFact): number | null {
   return s && s.shares !== null && s.reach !== null && s.reach > 0 ? (s.shares / s.reach) * 100 : null;
 }
 
-export function computeAudit(ctx: ServerContext, scope: string, limit: number, now = new Date(), prev?: { buckets: AuditBuckets; to: string | null } | null): ComputedAudit {
-  const chans = scopeChannels(ctx, scope);
+export async function computeAudit(ctx: ServerContext, scope: string, limit: number, now = new Date(), prev?: { buckets: AuditBuckets; to: string | null } | null): Promise<ComputedAudit> {
+  const chans = await scopeChannels(ctx, scope);
   const from = new Date(now.getTime() - 365 * 86_400_000).toISOString();
   const to = new Date(now.getTime() + 86_400_000).toISOString();
   const byChannel = new Map<string, PostFact[]>();
   const factOf = new Map<string, PostFact>();
   const chanOf = new Map<string, { name: string; platform: string }>();
   for (const c of chans) {
-    const facts = loadFacts(ctx, c.id, from, to);
+    const facts = await loadFacts(ctx, c.id, from, to);
     byChannel.set(c.id, facts);
     chanOf.set(c.id, c);
     for (const f of facts) factOf.set(f.id, f);
@@ -66,23 +67,23 @@ export function computeAudit(ctx: ServerContext, scope: string, limit: number, n
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit);
 
   const anStmt = ctx.db.prepare("SELECT hook_type, pillar, topic, story_format, tactics_json, tag_v FROM mkt_post_analysis WHERE post_id = ? AND status = 'done'");
-  const videos: AuditVideo[] = scored.map((sp) => {
-    const f = factOf.get(sp.id)!;
-    const ch = chanOf.get(sp.channelId)!;
-    return {
-      postId: sp.id, channelId: sp.channelId, channelName: ch.name, platform: ch.platform, title: f.title, permalink: f.permalink, thumb: f.thumb,
-      publishedAt: sp.publishedAt, value: sp.value, valueKind: sp.metric, estimated: sp.estimated, ratio: sp.ratio, shareRate: shareRateOf(f),
-      tags: parseTags(anStmt.get(sp.id) as Parameters<typeof parseTags>[0]),
-    };
-  });
+  const videos: AuditVideo[] = await seqMap(scored, async (sp) => {
+        const f = factOf.get(sp.id)!;
+        const ch = chanOf.get(sp.channelId)!;
+        return {
+          postId: sp.id, channelId: sp.channelId, channelName: ch.name, platform: ch.platform, title: f.title, permalink: f.permalink, thumb: f.thumb,
+          publishedAt: sp.publishedAt, value: sp.value, valueKind: sp.metric, estimated: sp.estimated, ratio: sp.ratio, shareRate: shareRateOf(f),
+          tags: parseTags((await anStmt.get(sp.id)) as Parameters<typeof parseTags>[0]),
+        };
+      });
   const sOf = new Map(scored.map((sp) => [sp.id, sp.s as number]));
   const hasTag = (t: AuditTags) => !!(t.storyFormat || t.topic || t.hook || t.pillar || t.tactics.length);
   const dates = videos.map((v) => v.publishedAt).sort();
   const basis = { posts: videos.length, tagged: videos.filter((v) => hasTag(v.tags)).length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null, limit };
 
   // Nhãn hiển thị
-  const t = loadTaxonomy(ctx);
-  const topics = topicLabels(ctx);
+  const t = await loadTaxonomy(ctx);
+  const topics = await topicLabels(ctx);
   const labelOf = (dim: AuditDimension, key: string): string => {
     const m: Record<string, string> | undefined = dim === 'topic' ? topics : dim === 'hook' ? t.hookTypes : dim === 'storyFormat' ? t.storyFormats
       : dim === 'tactic' ? t.tactics : undefined;

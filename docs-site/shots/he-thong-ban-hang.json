@@ -1,0 +1,852 @@
+[
+ {
+  "id": "ht-bh-crm-overview",
+  "route": "/crm",
+  "title": {
+   "vi": "Màn Tổng quan của CRM",
+   "en": "CRM Overview screen"
+  },
+  "waitFor": {
+   "vi": "text=Khách mới trong kỳ",
+   "en": "text=New contacts in period"
+  },
+  "viewport": [
+   1440,
+   1000
+  ],
+  "steps": [
+   {
+    "wait": 800
+   }
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "div:has(> button:text-is(\"Tháng này\"))",
+     "en": "div:has(> button:text-is(\"This month\"))"
+    },
+    "label": {
+     "vi": "Chọn kỳ xem số liệu",
+     "en": "Pick the period"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Bắt đầu với CRM\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Get started with CRM\"))"
+    },
+    "label": {
+     "vi": "Chỉ hiện khi CRM còn trống: lối tắt thêm khách, nhập CSV, chỉnh giai đoạn",
+     "en": "Only while CRM is empty: shortcuts to add contacts, import CSV, edit stages"
+    }
+   },
+   {
+    "target": {
+     "vi": "div.grid:has(> div > p:text-is(\"Khách mới trong kỳ\"))",
+     "en": "div.grid:has(> div > p:text-is(\"New contacts in period\"))"
+    },
+    "label": {
+     "vi": "Tám chỉ số chính của kỳ",
+     "en": "Eight key figures for the period"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Cơ hội theo giai đoạn\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Pipeline by stage\"))"
+    },
+    "label": {
+     "vi": "Giá trị cơ hội theo giai đoạn",
+     "en": "Deal value by stage"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Khách hàng theo vòng đời\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Contacts by lifecycle\"))"
+    },
+    "label": {
+     "vi": "Số khách theo vòng đời; bấm một dòng để lọc danh sách",
+     "en": "Contacts by lifecycle; click a row to filter the list"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-crm-contact-form",
+  "route": "/crm?tab=customers",
+  "title": {
+   "vi": "Form thêm khách hàng trong CRM",
+   "en": "Add contact form in CRM"
+  },
+  "waitFor": {
+   "vi": "button:has-text(\"Thêm khách hàng\")",
+   "en": "button:has-text(\"Add contact\")"
+  },
+  "steps": [
+   {
+    "click": {
+     "vi": "main button:has-text(\"Thêm khách hàng\")",
+     "en": "main button:has-text(\"Add contact\")"
+    },
+    "wait": 600
+   }
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Họ tên *\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Name *\"))"
+    },
+    "label": {
+     "vi": "Họ tên: ô duy nhất bắt buộc",
+     "en": "Name: the only required field"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Số điện thoại\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Phone\"))"
+    },
+    "label": {
+     "vi": "SĐT và email: gõ xong hệ thống báo nếu trùng khách cũ",
+     "en": "Phone and email: you are warned if they match an existing contact"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Zalo\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Zalo\"))"
+    },
+    "label": {
+     "vi": "Số Zalo, chỉ điền khi khác SĐT",
+     "en": "Zalo number, only if different from phone"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Vòng đời\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Lifecycle\"))"
+    },
+    "label": {
+     "vi": "Vòng đời: Lead, Tiềm năng, Khách hàng…",
+     "en": "Lifecycle: Lead, Prospect, Customer…"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] button:text-is(\"Thêm khách hàng\")",
+     "en": "[role=dialog] button:text-is(\"Add contact\")"
+    },
+    "label": {
+     "vi": "Lưu khách mới",
+     "en": "Save the new contact"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-pipeline",
+  "route": "/crm?tab=pipeline",
+  "title": {
+   "vi": "Bảng Kanban quy trình bán hàng",
+   "en": "Pipeline Kanban board"
+  },
+  "waitFor": {
+   "vi": "text=Thắng tháng này",
+   "en": "text=Won this month"
+  },
+  "viewport": [
+   1920,
+   860
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "div.grid:has(> div > p:text-is(\"Thắng tháng này\"))",
+     "en": "div.grid:has(> div > p:text-is(\"Won this month\"))"
+    },
+    "label": {
+     "vi": "Tổng cơ hội đang mở, dự báo, số thắng tháng này",
+     "en": "Open value, forecast, deals won this month"
+    }
+   },
+   {
+    "target": {
+     "vi": "div.flex-wrap:has(> div > input[placeholder=\"Tìm cơ hội, khách hàng…\"])",
+     "en": "div.flex-wrap:has(> div > input[placeholder=\"Search deals, contacts…\"])"
+    },
+    "label": {
+     "vi": "Tìm và lọc theo trạng thái, người phụ trách",
+     "en": "Search and filter by status and owner"
+    }
+   },
+   {
+    "target": {
+     "vi": "button[aria-label=\"Bảng Kanban\"]",
+     "en": "button[aria-label=\"Kanban\"]"
+    },
+    "label": {
+     "vi": "Đổi giữa bảng Kanban và danh sách",
+     "en": "Switch between Kanban and list"
+    }
+   },
+   {
+    "target": {
+     "vi": "main button:has-text(\"Cơ hội\"):not([aria-label])",
+     "en": "main button:has-text(\"Deal\"):not([aria-label])"
+    },
+    "label": {
+     "vi": "Thêm cơ hội mới",
+     "en": "Add a new deal"
+    }
+   },
+   {
+    "target": {
+     "vi": "div.flex-col:has(> div > div > p:has-text(\"Mới (0)\"))",
+     "en": "div.flex-col:has(> div > div > p:has-text(\"New (0)\"))"
+    },
+    "label": {
+     "vi": "Mỗi cột là một giai đoạn: số cơ hội, tổng tiền, nút + thêm thẳng vào cột",
+     "en": "Each column is a stage: count, total, and + to add straight into it"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-deal-new",
+  "route": "/crm?tab=pipeline",
+  "title": {
+   "vi": "Form thêm cơ hội",
+   "en": "New deal form"
+  },
+  "waitFor": {
+   "vi": "text=Thắng tháng này",
+   "en": "text=Won this month"
+  },
+  "steps": [
+   {
+    "click": {
+     "vi": "main button:has-text(\"Cơ hội\"):not([aria-label])",
+     "en": "main button:has-text(\"Deal\"):not([aria-label])"
+    },
+    "wait": 600
+   }
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Tiêu đề *\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Title *\"))"
+    },
+    "label": {
+     "vi": "Tên cơ hội: sản phẩm + khách",
+     "en": "Deal name: product + customer"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Khách hàng\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Contact\"))"
+    },
+    "label": {
+     "vi": "Gắn khách và công ty (gõ để tìm hoặc tạo nhanh)",
+     "en": "Link a contact and company (type to find or quick-create)"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Giá trị\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Value\"))"
+    },
+    "label": {
+     "vi": "Giá trị, gõ kiểu 150tr cũng được",
+     "en": "Value; shorthand like 150tr works"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Giai đoạn\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Stage\"))"
+    },
+    "label": {
+     "vi": "Giai đoạn bắt đầu",
+     "en": "Starting stage"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-contracts",
+  "route": "/crm?tab=contracts",
+  "title": {
+   "vi": "Màn Hợp đồng & công nợ",
+   "en": "Contracts & payments screen"
+  },
+  "waitFor": {
+   "vi": "text=Tổng giá trị đã ký",
+   "en": "text=Total signed value"
+  },
+  "viewport": [
+   1440,
+   620
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "div.grid:has(> div > p:text-is(\"Đã thu\"))",
+     "en": "div.grid:has(> div > p:text-is(\"Collected\"))"
+    },
+    "label": {
+     "vi": "Đã ký, đã thu, còn phải thu, số đợt quá hạn",
+     "en": "Signed, collected, outstanding, overdue payments"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=tablist]:has([role=tab]:text-is(\"Công nợ\"))",
+     "en": "[role=tablist]:has([role=tab]:text-is(\"Receivables\"))"
+    },
+    "label": {
+     "vi": "Hợp đồng: danh sách. Công nợ: các đợt chưa thu",
+     "en": "Contracts: the list. Receivables: payments not yet collected"
+    }
+   },
+   {
+    "target": {
+     "vi": "input[placeholder=\"Tìm mã HĐ, tiêu đề, khách hàng…\"]",
+     "en": "input[placeholder=\"Search code, title, contact…\"]"
+    },
+    "label": {
+     "vi": "Tìm theo mã, tiêu đề, khách",
+     "en": "Search by code, title, contact"
+    }
+   },
+   {
+    "target": {
+     "vi": "main button:has-text(\"Có đợt quá hạn\")",
+     "en": "main button:has-text(\"Has overdue payments\")"
+    },
+    "label": {
+     "vi": "Chỉ hiện hợp đồng có đợt quá hạn",
+     "en": "Show only contracts with overdue payments"
+    }
+   },
+   {
+    "target": {
+     "vi": "main button:has-text(\"Hợp đồng\"):not([role=tab])",
+     "en": "main button:has-text(\"Contract\"):not([role=tab])"
+    },
+    "label": {
+     "vi": "Thêm hợp đồng",
+     "en": "Add a contract"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-contract-form",
+  "route": "/crm?tab=contracts",
+  "title": {
+   "vi": "Form thêm hợp đồng và chia đợt thanh toán",
+   "en": "New contract form with payment schedule"
+  },
+  "waitFor": {
+   "vi": "text=Tổng giá trị đã ký",
+   "en": "text=Total signed value"
+  },
+  "viewport": [
+   1440,
+   960
+  ],
+  "steps": [
+   {
+    "click": {
+     "vi": "main button:has-text(\"Hợp đồng\"):not([role=tab])",
+     "en": "main button:has-text(\"Contract\"):not([role=tab])"
+    },
+    "wait": 700
+   },
+   {
+    "fill": [
+     {
+      "vi": "[role=dialog] div:has(> label:text-is(\"Tiêu đề *\")) input",
+      "en": "[role=dialog] div:has(> label:text-is(\"Title *\")) input"
+     },
+     {
+      "vi": "Gói tư vấn 6 tháng",
+      "en": "6-month consulting package"
+     }
+    ]
+   },
+   {
+    "fill": [
+     {
+      "vi": "[role=dialog] div:has(> label:text-is(\"Giá trị\")) input",
+      "en": "[role=dialog] div:has(> label:text-is(\"Value\")) input"
+     },
+     "150000000"
+    ]
+   },
+   {
+    "press": "Tab",
+    "wait": 300
+   },
+   {
+    "click": {
+     "vi": "[role=dialog] button:has-text(\"Chia 3 đợt\")",
+     "en": "[role=dialog] button:has-text(\"Split into 3 payments\")"
+    },
+    "wait": 400
+   }
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Mã HĐ (để trống = tự tạo)\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Code (empty = auto)\"))"
+    },
+    "label": {
+     "vi": "Mã HĐ: để trống thì tự tạo",
+     "en": "Code: left empty, it is generated"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Trạng thái\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Status\"))"
+    },
+    "label": {
+     "vi": "Trạng thái: Nháp, Đã ký, Đang thực hiện…",
+     "en": "Status: Draft, Signed, In progress…"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Cơ hội\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Deal\"))"
+    },
+    "label": {
+     "vi": "Gắn khách, công ty và cơ hội đã chốt",
+     "en": "Link the contact, company and won deal"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div:has(> label:text-is(\"Giá trị\"))",
+     "en": "[role=dialog] div:has(> label:text-is(\"Value\"))"
+    },
+    "label": {
+     "vi": "Giá trị (và chiết khấu bên cạnh)",
+     "en": "Value (discount next to it)"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div.flex-wrap:has(> h4)",
+     "en": "[role=dialog] div.flex-wrap:has(> h4)"
+    },
+    "label": {
+     "vi": "Nhập số đợt rồi bấm Chia, hoặc Thêm đợt từng cái",
+     "en": "Type the number of payments and click Split, or Add payment one by one"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] div.rounded-md.border >> nth=0",
+     "en": "[role=dialog] div.rounded-md.border >> nth=0"
+    },
+    "label": {
+     "vi": "Mỗi đợt: tên, hạn thu, số tiền; sửa được",
+     "en": "Each payment: name, due date, amount; editable"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=dialog] button:text-is(\"Tạo hợp đồng\")",
+     "en": "[role=dialog] button:text-is(\"Create contract\")"
+    },
+    "label": {
+     "vi": "Lưu hợp đồng",
+     "en": "Save the contract"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-crm-io",
+  "route": "/crm?tab=import-export",
+  "title": {
+   "vi": "Màn Nhập / Xuất của CRM",
+   "en": "CRM Import / Export screen"
+  },
+  "waitFor": {
+   "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Nhập từ CSV\"))",
+   "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Import from CSV\"))"
+  },
+  "viewport": [
+   1440,
+   760
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Xuất CSV\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Export CSV\"))"
+    },
+    "label": {
+     "vi": "Xuất CSV từng loại dữ liệu, mở thẳng bằng Excel",
+     "en": "Export each data type to CSV, opens in Excel"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Nhập từ CSV\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Import from CSV\"))"
+    },
+    "label": {
+     "vi": "Nhập từ CSV: chọn loại dữ liệu, chọn tệp, ánh xạ cột",
+     "en": "Import CSV: pick the data type, choose a file, map columns"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Nhập từ 10X Tony Business Growth OS (Obsidian)\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Import from 10X Tony Business Growth OS (Obsidian)\"))"
+    },
+    "label": {
+     "vi": "Nhập từ plugin Obsidian cũ (chỉ đọc)",
+     "en": "Import from the old Obsidian plugin (read-only)"
+    }
+   }
+  ],
+  "blur": [
+   {
+    "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Nhập từ 10X Tony Business Growth OS (Obsidian)\")) input",
+    "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Import from 10X Tony Business Growth OS (Obsidian)\")) input"
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-crm-settings",
+  "route": "/crm?tab=settings",
+  "title": {
+   "vi": "Màn Cài đặt CRM",
+   "en": "CRM Settings screen"
+  },
+  "waitFor": {
+   "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Giai đoạn bán hàng\"))",
+   "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Pipeline stages\"))"
+  },
+  "viewport": [
+   1440,
+   1300
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Người dùng\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"User\"))"
+    },
+    "label": {
+     "vi": "Tên của bạn, ghi lên hoạt động bạn tạo",
+     "en": "Your name, stamped on activity you log"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Giai đoạn bán hàng\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Pipeline stages\"))"
+    },
+    "label": {
+     "vi": "Giai đoạn: tên, loại (Đang mở/Thắng/Thua), xác suất %, thứ tự",
+     "en": "Stages: name, kind (Open/Won/Lost), probability %, order"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Nguồn khách hàng\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Lead sources\"))"
+    },
+    "label": {
+     "vi": "Danh sách nguồn, nhãn, người phụ trách",
+     "en": "Sources, tags and owners lists"
+    }
+   },
+   {
+    "target": {
+     "vi": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Trường tuỳ chỉnh\"))",
+     "en": "[data-slot=card]:has([data-slot=card-title]:text-is(\"Custom fields\"))"
+    },
+    "label": {
+     "vi": "Trường riêng cho khách hàng hoặc công ty",
+     "en": "Your own fields for contacts or companies"
+    }
+   },
+   {
+    "target": {
+     "vi": "button:has-text(\"Lưu cài đặt\")",
+     "en": "button:has-text(\"Save settings\")"
+    },
+    "label": {
+     "vi": "Nhớ bấm lưu",
+     "en": "Remember to save"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-care-inbox",
+  "route": "/care",
+  "title": {
+   "vi": "Hộp thư Chăm sóc Zalo",
+   "en": "Zalo Care inbox"
+  },
+  "waitFor": {
+   "vi": "text=Chào mừng đến hộp thư Zalo",
+   "en": "text=Welcome to your Zalo inbox"
+  },
+  "annotations": [
+   {
+    "target": {
+     "vi": "main [role=tablist]:has([role=tab]:text-is(\"Hộp thư\"))",
+     "en": "main [role=tablist]:has([role=tab]:text-is(\"Inbox\"))"
+    },
+    "label": {
+     "vi": "Các tab của Chăm sóc Zalo",
+     "en": "Zalo Care tabs"
+    }
+   },
+   {
+    "target": {
+     "vi": "text=Chưa có tài khoản Zalo nào.",
+     "en": "text=No Zalo account yet."
+    },
+    "label": {
+     "vi": "Dải cảnh báo: chưa có nick, nick bị khoá gửi, chưa chọn bot",
+     "en": "Alert strip: no account, sending locked, no bot picked"
+    }
+   },
+   {
+    "target": {
+     "vi": "[role=tablist]:has(button:text-is(\"Cần trả lời\")), div:has(> button:text-is(\"Cần trả lời\"))",
+     "en": "[role=tablist]:has(button:text-is(\"Needs reply\")), div:has(> button:text-is(\"Needs reply\"))"
+    },
+    "label": {
+     "vi": "Ba ngăn: Cần trả lời, Đang chờ, Đã xong",
+     "en": "Three trays: Needs reply, Waiting, Done"
+    }
+   },
+   {
+    "target": {
+     "vi": "input[placeholder=\"Tìm kiếm\"]",
+     "en": "input[placeholder=\"Search\"]"
+    },
+    "label": {
+     "vi": "Tìm hội thoại, lọc theo nick và tin chưa đọc",
+     "en": "Search, filter by account and unread"
+    }
+   },
+   {
+    "target": {
+     "vi": "text=Chào mừng đến hộp thư Zalo",
+     "en": "text=Welcome to your Zalo inbox"
+    },
+    "label": {
+     "vi": "Chọn một hội thoại để mở khung chat",
+     "en": "Pick a conversation to open the chat"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-care-accounts",
+  "route": "/care?tab=accounts",
+  "title": {
+   "vi": "Tab Tài khoản Zalo và page Pancake",
+   "en": "Zalo accounts tab and Pancake pages"
+  },
+  "waitFor": {
+   "vi": "text=Thêm tài khoản Zalo",
+   "en": "text=Add a Zalo account"
+  },
+  "viewport": [
+   1440,
+   760
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "text=Mỗi tài khoản chỉ cần quét QR một lần",
+     "en": "text=Each account logs in with QR once"
+    },
+    "label": {
+     "vi": "Lưu ý: không mở Zalo Web/PC cho nick đang chạy ở đây",
+     "en": "Note: don't open Zalo Web/PC for an account running here"
+    }
+   },
+   {
+    "target": {
+     "vi": "button:has-text(\"Thêm tài khoản Zalo\")",
+     "en": "button:has-text(\"Add a Zalo account\")"
+    },
+    "label": {
+     "vi": "Thêm nick Zalo bằng mã QR",
+     "en": "Add a Zalo account by QR"
+    }
+   },
+   {
+    "target": {
+     "vi": "button:has-text(\"Thêm page Pancake\")",
+     "en": "button:has-text(\"Add a Pancake page\")"
+    },
+    "label": {
+     "vi": "Page Pancake: Facebook, Instagram, Zalo OA… về chung hộp thư (chỉ quản trị viên)",
+     "en": "Pancake pages: Facebook, Instagram, Zalo OA… in the same inbox (admins only)"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-care-rules",
+  "route": "/care?tab=rules",
+  "title": {
+   "vi": "Tab Quy tắc của Chăm sóc Zalo",
+   "en": "Zalo Care Rules tab"
+  },
+  "waitFor": {
+   "vi": "text=Quy tắc hoạt động của bot",
+   "en": "text=Bot rules"
+  },
+  "viewport": [
+   1440,
+   1000
+  ],
+  "annotations": [
+   {
+    "target": {
+     "vi": "text=Các quy tắc chống khoá tài khoản Zalo",
+     "en": "text=Anti-ban rules for Zalo accounts"
+    },
+    "label": {
+     "vi": "Luật chống khoá nick: cố định, không sửa được",
+     "en": "Anti-ban rules: fixed, not editable"
+    }
+   },
+   {
+    "target": {
+     "vi": "label:has-text(\"Giờ nghỉ: bot không soạn tin nháp\")",
+     "en": "label:has-text(\"Quiet hours: bot does not draft\")"
+    },
+    "label": {
+     "vi": "Giờ nghỉ của bot",
+     "en": "Bot quiet hours"
+    }
+   },
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Tạm dừng khi người vào trả lời (phút)\"))",
+     "en": "div:has(> label:text-is(\"Human takeover pause (minutes)\"))"
+    },
+    "label": {
+     "vi": "Bot im bao lâu sau khi bạn tự nhắn",
+     "en": "How long the bot stays quiet after you reply"
+    }
+   },
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Số lần bot trả lời tối đa mỗi hội thoại/ngày\"))",
+     "en": "div:has(> label:text-is(\"Max replies per conversation per day\"))"
+    },
+    "label": {
+     "vi": "Trần số lần bot trả lời mỗi hội thoại/ngày",
+     "en": "Max bot replies per conversation per day"
+    }
+   },
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Từ khoá cần người xử lý\"))",
+     "en": "div:has(> label:text-is(\"Keywords that require human review\"))"
+    },
+    "label": {
+     "vi": "Từ khoá chuyển hội thoại cho người",
+     "en": "Keywords that hand the chat to a person"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ht-bh-care-simulate",
+  "route": "/care?tab=simulate",
+  "title": {
+   "vi": "Tab Giả lập của Chăm sóc Zalo",
+   "en": "Zalo Care Simulate tab"
+  },
+  "waitFor": {
+   "vi": "text=Giả lập trò chuyện",
+   "en": "text=Chat simulator"
+  },
+  "annotations": [
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Bot\"))",
+     "en": "div:has(> label:text-is(\"Bot\"))"
+    },
+    "label": {
+     "vi": "Chọn bot cần thử",
+     "en": "Pick the bot to test"
+    }
+   },
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Loại hội thoại\"))",
+     "en": "div:has(> label:text-is(\"Chat type\"))"
+    },
+    "label": {
+     "vi": "Chat 1-1 hay nhóm",
+     "en": "Direct chat or group"
+    }
+   },
+   {
+    "target": {
+     "vi": "div:has(> label:text-is(\"Chép từ hội thoại thật\"))",
+     "en": "div:has(> label:text-is(\"Copy from a real conversation\"))"
+    },
+    "label": {
+     "vi": "Chép một hội thoại thật sang để thử (bản thật không đổi)",
+     "en": "Copy a real chat in to test (the real one is untouched)"
+    }
+   },
+   {
+    "target": {
+     "vi": "[title=\"Đổi vai người gửi\"]",
+     "en": "[title=\"Switch sender role\"]"
+    },
+    "label": {
+     "vi": "Đổi vai: Khách hoặc Shop",
+     "en": "Switch role: Customer or Shop"
+    }
+   },
+   {
+    "target": {
+     "vi": "input[placeholder=\"Tin nhắn\"], textarea[placeholder=\"Tin nhắn\"]",
+     "en": "input[placeholder=\"Message\"], textarea[placeholder=\"Message\"]"
+    },
+    "label": {
+     "vi": "Gõ tin nhắn thử rồi Enter",
+     "en": "Type a test message and press Enter"
+    }
+   },
+   {
+    "target": {
+     "vi": "text=Kết quả từng lượt",
+     "en": "text=Results per turn"
+    },
+    "label": {
+     "vi": "Bot làm gì, vì sao, mất bao lâu",
+     "en": "What the bot did, why, how long it took"
+    }
+   }
+  ]
+ }
+]

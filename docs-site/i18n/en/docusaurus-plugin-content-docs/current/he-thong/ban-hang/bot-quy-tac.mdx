@@ -1,0 +1,104 @@
+---
+title: Bots, rules and simulator
+description: Pick the bot that answers each Zalo account and group, set rules (quiet hours, hand-off keywords, limits), test a bot before switching it on, and read the activity log.
+sidebar_position: 5
+---
+
+Four tabs of **Zalo Care** decide what the bot does: **Bots & assignment** (which bot answers whom), **Rules** (when the bot
+stays quiet), **Simulate** (test the bot without sending anything) and **Activity** (what the bot did and why). Bots are GenBot
+bots; GenBot must be running on the machine.
+
+## Bots & assignment
+
+Each Zalo account (and each Pancake page) has a settings card in two parts:
+
+- **Direct chats**
+  - **GenBot bot**: the bot that answers every direct chat of the account, except customers given a bot of their own. Leave
+    **Default support bot** to use the shared care bot.
+  - **Bot auto-reply**: **On** = the bot sends its replies on Zalo by itself; **Off** = the bot doesn't reply (you can still
+    click **Ask bot to draft** in the inbox).
+- **Group chats**
+  - **Bot for unassigned groups**: pick a bot, or **No bot (assigned groups only)**.
+  - **Bot auto-reply** and **Max bot replies per group per day**.
+  - In groups the bot **only replies when someone @mentions the account or replies to its message**; it does not skim every
+    message.
+
+Click **Save** on the card when done.
+
+### Assign groups to bots
+
+Below the account cards, each account has an **Assign groups to bots · account name** table listing its groups with the last
+message and the **Assigned bot**. Unassigned groups get no bot replies (unless you picked a bot for unassigned groups on the
+account card).
+
+1. Filter **Unassigned** or type a group name into **Search groups**.
+2. Tick the groups (the box in the header selects every group shown).
+3. In the **N group(s) selected → assign to** bar, pick a bot and click **Assign**. Click **Unassign** to remove.
+
+### Customers with their own bot
+
+This block lists direct chats that were given their own bot or mode in the inbox (the **Bot for this conversation** button).
+Click **Follow account** to put a chat back on the shared settings. Click **Open in GenBot** to view and edit that bot itself.
+
+## Rules
+
+<Shot id="ht-bh-care-rules" />
+
+These apply to every account and take effect as soon as you click **Save**.
+
+| Rule | Default | Meaning |
+|---|---|---|
+| **Quiet hours** | Off (22h–7h when on) | During these hours the bot neither drafts nor replies |
+| **Human takeover pause (minutes)** | 30 | After you write yourself, the bot stays quiet this long |
+| **Max replies per conversation per day** | 30 | Past this number the bot stops until the next day |
+| **Batch customer messages (seconds)** | 3 | Wait for the customer to finish a burst of messages before calling the bot, so it answers once |
+| **Keywords that require human review** | gặp nhân viên, gặp người thật, khiếu nại | If a customer message contains a keyword, the bot doesn't reply and the chat is marked **Needs you** |
+
+One keyword per line. Add the phrases your customers use, e.g. “hoàn tiền” (refund), “bảo hành” (warranty), “quản lý” (manager).
+
+:::info
+The Zalo anti-ban rules (daily message cap, account warm-up, sending speed) are fixed and can't be changed here. See
+[Zalo accounts](./cham-soc-zalo.mdx#zalo-accounts-and-pancake-pages).
+:::
+
+## Simulate
+
+<Shot id="ht-bh-care-simulate" />
+
+Play the customer to see how the bot replies **before you switch it on for real customers**. The simulator runs the real
+filters, instructions and knowledge, but **sends nothing to Zalo and saves nothing**. Each bot reply still counts toward the
+bot's runs on GenBot.
+
+1. Pick the **Bot** to test and the **Chat type**: **Direct chat** or **Group**. For a group, set the sender name and turn on
+   **@mention the account in the message** (without a mention the bot won't reply, just like for real).
+2. To test on a real situation, pick a chat in **Copy from a real conversation**: its messages are copied here for testing and
+   the real chat is untouched.
+3. Type a message as the customer and press <kbd>Enter</kbd>. The **Customer / Shop** button next to the input switches roles,
+   so you can rebuild a conversation that includes the shop's side.
+4. Read **Results per turn**: whether the bot did **Reply**, **Handoff**, **No reply** or hit an **Error**, why, and how long it
+   took. Click **Have the bot reply to the last message again** to retry after changing the bot's instructions in GenBot.
+5. **Start over** clears the session.
+
+:::tip
+Before switching a bot on for a new account or page, at least try: a price question, an address / opening hours question, a
+complaint, and a message with a hand-off keyword. Only switch it on once it hands off in the right places.
+:::
+
+## Activity
+
+The **Activity** tab logs each time the bot handles a message: time, account, conversation, bot, bot source (this
+conversation / account setting / default), **Action** and **Reason**. Filter by action: **Replied**, **Drafted**,
+**Skipped**, **Handed off**, **Error**. Click **Load more** for older entries.
+
+Use it when a customer says “I wrote and nobody answered”. Common skip reasons:
+
+- Quiet hours, or the bot is off for that chat.
+- A person just replied (the bot is giving way).
+- The daily reply cap was reached.
+- The group isn't assigned to a bot, or the group message didn't @mention the account.
+- The customer only sent a short acknowledgement (“ok”, “dạ”) that needs no answer.
+
+## Related
+
+- [Zalo Care — inbox](./cham-soc-zalo.mdx)
+- [Spa AI team](../../spa/doi-bot-ai.mdx)

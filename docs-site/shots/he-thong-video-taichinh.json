@@ -1,0 +1,1269 @@
+[
+  {
+    "id": "ht-vs-templates",
+    "route": "/studio",
+    "title": {
+      "vi": "Video Studio, tab Mẫu video",
+      "en": "Video Studio, Templates tab"
+    },
+    "waitFor": "main div.grid > button",
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-is(\"Mẫu video\")",
+          "en": "main button:text-is(\"Templates\")"
+        },
+        "label": {
+          "vi": "Các tab của Video Studio: Mẫu video, Tác vụ, Nhân vật, Flow Studio, Cài đặt",
+          "en": "Video Studio tabs: Templates, Jobs, Characters, Flow Studio, Settings"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Talking head & clip tự quay\")",
+          "en": "main button:text-is(\"Talking head & footage\")"
+        },
+        "label": {
+          "vi": "Bốn nhóm mẫu: clip tự quay, video chuyển động, Google Flow, Viral Shorts",
+          "en": "Four template groups: your footage, motion video, Google Flow, Viral Shorts"
+        }
+      },
+      {
+        "target": {
+          "vi": "input[placeholder=\"Tìm mẫu video…\"]",
+          "en": "input[placeholder=\"Search templates…\"]"
+        },
+        "label": {
+          "vi": "Tìm mẫu theo tên",
+          "en": "Search templates by name"
+        }
+      },
+      {
+        "target": "main div:has(> #multi)",
+        "label": {
+          "vi": "Bật để chọn nhiều mẫu cùng lúc (mỗi mẫu một video)",
+          "en": "Turn on to pick several templates (one video each)"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-matches(\"^Tất cả \\\\d+\")",
+          "en": "main button:text-matches(\"^All \\\\d+\")"
+        },
+        "label": {
+          "vi": "Lọc theo kiểu trong nhóm",
+          "en": "Filter by style within the group"
+        }
+      },
+      {
+        "target": "main div.grid > button >> nth=0",
+        "label": {
+          "vi": "Bấm một mẫu để mở form tạo video",
+          "en": "Click a template to open the create form"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-motion",
+    "route": "/studio",
+    "title": {
+      "vi": "Nhóm Video chuyển động trong thư viện mẫu",
+      "en": "Motion video group in the template library"
+    },
+    "waitFor": "main div.grid > button",
+    "steps": [
+      {
+        "click": {
+          "vi": "main button:text-is(\"Video chuyển động\")",
+          "en": "main button:text-is(\"Motion video\")"
+        }
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-is(\"Video chuyển động\")",
+          "en": "main button:text-is(\"Motion video\")"
+        },
+        "label": {
+          "vi": "Nhóm Video chuyển động: 143 mẫu đồ hoạ, không cần quay",
+          "en": "Motion video: 143 animated templates, no filming needed"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-matches(\"^Không lộ mặt\")",
+          "en": "main button:text-matches(\"^Faceless\")"
+        },
+        "label": {
+          "vi": "Lọc theo loại: không lộ mặt, quảng cáo, đa phong cách, Việt Nam",
+          "en": "Filter by type: faceless, ads, multi-style, Vietnam"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Lồng tiếng\")",
+          "en": "main button:text-is(\"Voiceover\")"
+        },
+        "label": {
+          "vi": "Chỉ hiện mẫu có giọng đọc",
+          "en": "Show only templates with a voiceover"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Dễ\")",
+          "en": "main button:text-is(\"Easy\")"
+        },
+        "label": {
+          "vi": "Lọc theo độ khó",
+          "en": "Filter by difficulty"
+        }
+      },
+      {
+        "target": "main div.grid > button >> nth=0",
+        "label": {
+          "vi": "Thẻ mẫu: rê chuột để xem video demo, chấm tròn là độ khó",
+          "en": "Template card: hover to play the demo, dots show difficulty"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-create",
+    "route": "/studio",
+    "title": {
+      "vi": "Form tạo video từ mẫu chuyển động",
+      "en": "Create form for a motion template"
+    },
+    "viewport": [
+      1440,
+      1560
+    ],
+    "waitFor": "main div.grid > button",
+    "steps": [
+      {
+        "click": {
+          "vi": "main button:text-is(\"Video chuyển động\")",
+          "en": "main button:text-is(\"Motion video\")"
+        }
+      },
+      {
+        "wait": 800
+      },
+      {
+        "click": "main div.grid > button >> nth=0"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Tiêu đề video\"))",
+          "en": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Video title\"))"
+        },
+        "label": {
+          "vi": "Đặt tiêu đề để dễ tìm ở tab Tác vụ",
+          "en": "A title so you can find it in Jobs"
+        }
+      },
+      {
+        "target": "[role=dialog] textarea >> nth=0",
+        "label": {
+          "vi": "Nội dung: chỉ cần ý chính",
+          "en": "Content: rough ideas are enough"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"AI sắp xếp theo khung mẫu\")",
+          "en": "[role=dialog] button:has-text(\"AI fit into template slots\")"
+        },
+        "label": {
+          "vi": "Nhờ AI chia nội dung vào các khung của mẫu",
+          "en": "Let AI split the content into the template slots"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.grid:has(label:text-is(\"Thời lượng (giây)\"))",
+          "en": "[role=dialog] div.grid:has(label:text-is(\"Duration (seconds)\"))"
+        },
+        "label": {
+          "vi": "Thời lượng, tỉ lệ khung, nhạc nền, giọng đọc",
+          "en": "Duration, aspect ratio, music, voiceover"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.grid:has(> div > label:text-is(\"Thương hiệu\"))",
+          "en": "[role=dialog] div.grid:has(> div > label:text-is(\"Brand\"))"
+        },
+        "label": {
+          "vi": "Thương hiệu và nhân vật đại diện (tuỳ chọn)",
+          "en": "Brand and persona (optional)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"Giao bot dựng video\")",
+          "en": "[role=dialog] button:has-text(\"Hand to bot to build\")"
+        },
+        "label": {
+          "vi": "Giao bot dựng video",
+          "en": "Hand it to the bot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-ghost",
+    "route": "/studio",
+    "title": {
+      "vi": "Form giao việc cho Talking Head Editor",
+      "en": "Talking Head Editor job form"
+    },
+    "viewport": [
+      1440,
+      1350
+    ],
+    "waitFor": "main div.grid > button",
+    "steps": [
+      {
+        "wait": 800
+      },
+      {
+        "click": "main div.grid > button >> nth=1"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] div:has(> p:text-is(\"Bot dựng\"))",
+          "en": "[role=dialog] div:has(> p:text-is(\"Built by\"))"
+        },
+        "label": {
+          "vi": "Bot sẽ dựng và kiểu (recipe) đang chọn",
+          "en": "The bot that builds it and the chosen recipe"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Clip thô (nói trước camera)\"))",
+          "en": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Raw clip (talking head)\"))"
+        },
+        "label": {
+          "vi": "Kéo thả clip tự quay (tối đa 4 GB)",
+          "en": "Drop your raw clip (up to 4 GB)"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Ngôn ngữ nói trong clip\"))",
+          "en": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Spoken language\"))"
+        },
+        "label": {
+          "vi": "Ngôn ngữ bạn nói trong clip",
+          "en": "The language you speak in the clip"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Kịch bản (tuỳ chọn)\"))",
+          "en": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Script (optional)\"))"
+        },
+        "label": {
+          "vi": "Dán kịch bản để bot chọn đúng câu nói tốt nhất",
+          "en": "Paste the script so the bot picks the best take"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Ghi chú thêm cho bot\"))",
+          "en": "[role=dialog] div.space-y-1\\.5:has(> label:text-is(\"Extra notes for the bot\"))"
+        },
+        "label": {
+          "vi": "Dặn thêm: độ dài, link sản phẩm, nguồn số liệu",
+          "en": "Extra notes: length, product link, sources"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"Giao bot Talking Head Editor\")",
+          "en": "[role=dialog] button:has-text(\"Hand to Talking Head Editor bot\")"
+        },
+        "label": {
+          "vi": "Giao cho bot Talking Head Editor",
+          "en": "Hand it to the Talking Head Editor bot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-jobs",
+    "route": "/studio?tab=jobs",
+    "title": {
+      "vi": "Tab Tác vụ của Video Studio",
+      "en": "Video Studio Jobs tab"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-matches(\"^Tác vụ\")",
+          "en": "main button:text-matches(\"^Jobs\")"
+        },
+        "label": {
+          "vi": "Tab Tác vụ: số trong ngoặc là việc đang chạy",
+          "en": "Jobs tab: the number is jobs in progress"
+        }
+      },
+      {
+        "target": {
+          "vi": "main p:text-is(\"Chưa có video nào đang thực hiện.\")",
+          "en": "main p:text-is(\"No videos in progress.\")"
+        },
+        "label": {
+          "vi": "Chưa có việc nào thì danh sách trống",
+          "en": "The list is empty until you hand over a job"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Chọn mẫu video\")",
+          "en": "main button:text-is(\"Pick a template\")"
+        },
+        "label": {
+          "vi": "Về thư viện mẫu để tạo video đầu tiên",
+          "en": "Back to the library to make your first video"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-characters",
+    "route": "/studio?tab=characters",
+    "title": {
+      "vi": "Tab Nhân vật của Video Studio",
+      "en": "Video Studio Characters tab"
+    },
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-is(\"Nhân vật\")",
+          "en": "main button:text-is(\"Characters\")"
+        },
+        "label": {
+          "vi": "Tab Nhân vật",
+          "en": "Characters tab"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:has-text(\"Nhân vật mới\") >> nth=0",
+          "en": "main button:has-text(\"New character\") >> nth=0"
+        },
+        "label": {
+          "vi": "Tạo nhân vật mới",
+          "en": "Create a character"
+        }
+      },
+      {
+        "target": {
+          "vi": "main h3:text-is(\"Chưa có nhân vật nào\")",
+          "en": "main h3:text-is(\"No characters yet\")"
+        },
+        "label": {
+          "vi": "Thư viện nhân vật dùng lại cho mọi video",
+          "en": "Your character library, reused in every video"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-vs-flow",
+    "route": "/studio?tab=flow",
+    "title": {
+      "vi": "Flow Studio: kết nối Google Flow",
+      "en": "Flow Studio: connecting Google Flow"
+    },
+    "viewport": [
+      1440,
+      800
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-is(\"Kết nối\")",
+          "en": "main button:text-is(\"Connection\")"
+        },
+        "label": {
+          "vi": "Ba mục: Kết nối, Nhân vật, Giọng nhân vật",
+          "en": "Three sections: Connection, Characters, Character voices"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Kiểm tra\")",
+          "en": "main button:text-is(\"Check\")"
+        },
+        "label": {
+          "vi": "Kiểm tra đăng nhập Google và số credit còn lại",
+          "en": "Check the Google sign-in and credits left"
+        }
+      },
+      {
+        "target": {
+          "vi": "main section:has(:text-is(\"Bot GenBot\"))",
+          "en": "main section:has(:text-is(\"GenBot bot\"))"
+        },
+        "label": {
+          "vi": "Bot đã có công cụ flow chưa",
+          "en": "Whether bots have the flow tool"
+        }
+      },
+      {
+        "target": {
+          "vi": "main section:has(:text-is(\"flow-mcp trên máy tính này\"))",
+          "en": "main section:has(:text-is(\"flow-mcp on this computer\"))"
+        },
+        "label": {
+          "vi": "Chương trình điều khiển Flow chạy trên máy",
+          "en": "The program that drives Flow on this computer"
+        }
+      }
+    ],
+    "blur": [
+      "main code:has-text(\"/data/\")"
+    ]
+  },
+  {
+    "id": "ht-vs-settings",
+    "route": "/studio?tab=settings",
+    "title": {
+      "vi": "Tab Cài đặt của Video Studio",
+      "en": "Video Studio Settings tab"
+    },
+    "viewport": [
+      1440,
+      1700
+    ],
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Bot làm video\"))",
+          "en": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Video bot\"))"
+        },
+        "label": {
+          "vi": "Chọn bot GenBot cho từng loại video",
+          "en": "Pick the GenBot bot for each kind of video"
+        }
+      },
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Talking Head Editor\"))",
+          "en": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Talking Head Editor\"))"
+        },
+        "label": {
+          "vi": "Talking Head Editor: kiểm máy, giao bot cài phần thiếu",
+          "en": "Talking Head Editor: check the computer, hand setup to the bot"
+        }
+      },
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Mẫu Google Flow\"))",
+          "en": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Google Flow templates\"))"
+        },
+        "label": {
+          "vi": "Thư viện mẫu Google Flow trên máy này",
+          "en": "Google Flow templates on this computer"
+        }
+      },
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Mẫu Viral Shorts\"))",
+          "en": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Viral Shorts templates\"))"
+        },
+        "label": {
+          "vi": "Thư viện mẫu Viral Shorts trên máy này",
+          "en": "Viral Shorts templates on this computer"
+        }
+      },
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Công cụ dựng video\"))",
+          "en": "main [data-slot=card]:has([data-slot=card-title]:has-text(\"Video engine\"))"
+        },
+        "label": {
+          "vi": "Bộ dựng LumReels: trạng thái và nút khởi động lại",
+          "en": "LumReels engine: status and restart"
+        }
+      }
+    ],
+    "blur": [
+      "main .break-all"
+    ]
+  },
+  {
+    "id": "ht-vs-videoprep",
+    "route": "/marketing/video",
+    "title": {
+      "vi": "Màn Chuẩn bị video",
+      "en": "Video prep screen"
+    },
+    "viewport": [
+      1440,
+      560
+    ],
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Quy trình Marketing\"]",
+          "en": "nav[aria-label=\"Marketing workflow\"]"
+        },
+        "label": {
+          "vi": "Bước 3 trong quy trình marketing sáu bước",
+          "en": "Step 3 of the six-step marketing flow"
+        }
+      },
+      {
+        "target": "main h1",
+        "label": {
+          "vi": "Chưa có thương hiệu thì màn nhắc thiết lập trước",
+          "en": "With no brand yet, the screen asks you to set one up"
+        }
+      },
+      {
+        "target": "main h1 + p",
+        "label": {
+          "vi": "Brief video lấy nguồn từ hồ sơ thương hiệu trong Brain",
+          "en": "Video briefs draw on the brand profile in Brain"
+        }
+      },
+      {
+        "target": {
+          "vi": "main a[data-slot=button]:has-text(\"Thiết lập thương hiệu\")",
+          "en": "main a[data-slot=button]:has-text(\"Set up brand\")"
+        },
+        "label": {
+          "vi": "Mở màn Thương hiệu để tạo hồ sơ",
+          "en": "Open Brands to create a profile"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-overview",
+    "route": "/accounting/overview",
+    "title": {
+      "vi": "Kế toán, tab Tổng quan",
+      "en": "Accounting, Overview tab"
+    },
+    "viewport": [
+      1440,
+      1540
+    ],
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:text-is(\"Tổng quan\")",
+          "en": "main button:text-is(\"Overview\")"
+        },
+        "label": {
+          "vi": "Bốn tab: Tổng quan, Công nợ, Sổ thu chi, Cài đặt",
+          "en": "Four tabs: Overview, Receivables, Ledger, Settings"
+        }
+      },
+      {
+        "target": {
+          "vi": "[aria-label=\"Chọn tháng\"]",
+          "en": "[aria-label=\"Choose month\"]"
+        },
+        "label": {
+          "vi": "Chọn tháng cần xem",
+          "en": "Pick the month"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Tiền hiện có\") >> xpath=ancestor::div[contains(@class,'grid')][1]",
+          "en": "main :text-is(\"Cash on hand\") >> xpath=ancestor::div[contains(@class,'grid')][1]"
+        },
+        "label": {
+          "vi": "Năm số chính: tiền, doanh thu, chi phí, lợi nhuận, thời gian trụ tiền",
+          "en": "Five key figures: cash, revenue, costs, profit, runway"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Dòng tiền 13 tuần\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"13-week cash flow\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Dự báo dòng tiền 13 tuần, ba kịch bản",
+          "en": "13-week cash forecast, three scenarios"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Cảnh báo rủi ro\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Risk radar\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Cảnh báo rủi ro tính từ số liệu",
+          "en": "Risk alerts computed from the numbers"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Đội ngũ kế toán AI\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"AI accounting team\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Bốn bot kế toán: giao việc, mở chat",
+          "en": "Four accounting bots: assign work, open chat"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-receivables",
+    "route": "/accounting/receivables",
+    "title": {
+      "vi": "Kế toán, tab Công nợ",
+      "en": "Accounting, Receivables tab"
+    },
+    "viewport": [
+      1440,
+      1100
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "main table tbody td:first-child, [data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main :text-is(\"Tuổi nợ phải thu\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Receivables aging\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Tuổi nợ: trong hạn đến trên 90 ngày",
+          "en": "Aging: current to over 90 days"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Khách hàng còn công nợ\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Customers who owe\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Khách còn nợ, quá hạn lâu nhất ở trên",
+          "en": "Customers who owe, longest overdue first"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Phải chi trong 30 ngày tới\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Payable in the next 30 days\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Khoản phải chi sắp đến hạn",
+          "en": "Payments coming due"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-ledger",
+    "route": "/accounting/ledger",
+    "title": {
+      "vi": "Kế toán, tab Sổ thu chi",
+      "en": "Accounting, Ledger tab"
+    },
+    "viewport": [
+      1440,
+      1100
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "main table tbody td:nth-child(2), [data-sidebar=\"header\"] .text-muted-foreground",
+      "main [data-slot=card]:has(h2:text-is(\"Lịch sử nhập file\")) li, [data-sidebar=\"header\"] .text-muted-foreground",
+      "main [data-slot=card]:has(h2:text-is(\"Past imports\")) li, [data-sidebar=\"header\"] .text-muted-foreground"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:has-text(\"Nhập file\")",
+          "en": "main button:has-text(\"Import file\")"
+        },
+        "label": {
+          "vi": "Nhập sao kê ngân hàng hoặc sổ MISA",
+          "en": "Import a bank statement or MISA book"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:has-text(\"Thêm khoản\")",
+          "en": "main button:has-text(\"Add entry\")"
+        },
+        "label": {
+          "vi": "Ghi tay một khoản thu hoặc chi",
+          "en": "Add one entry by hand"
+        }
+      },
+      {
+        "target": {
+          "vi": "main div:has(> label:text-is(\"Từ ngày\")) >> xpath=..",
+          "en": "main div:has(> label:text-is(\"From\")) >> xpath=.."
+        },
+        "label": {
+          "vi": "Lọc theo ngày, loại, tìm kiếm",
+          "en": "Filter by date, type, search"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Tổng thu\") >> xpath=..",
+          "en": "main :text-is(\"Total income\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Tổng thu, tổng chi của phần đang lọc",
+          "en": "Totals for what you filtered"
+        }
+      },
+      {
+        "target": {
+          "vi": "main [data-slot=card]:has(h2:text-is(\"Lịch sử nhập file\"))",
+          "en": "main [data-slot=card]:has(h2:text-is(\"Past imports\"))"
+        },
+        "label": {
+          "vi": "Lịch sử nhập file: xoá một lượt là xoá mọi dòng của lượt đó",
+          "en": "Past imports: deleting one removes all its entries"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-import",
+    "route": "/accounting/ledger",
+    "title": {
+      "vi": "Hộp nhập sổ thu chi từ file",
+      "en": "Import ledger dialog"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1200
+      },
+      {
+        "click": {
+          "vi": "main button:has-text(\"Nhập file\")",
+          "en": "main button:has-text(\"Import file\")"
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "annotations": [
+      {
+        "target": "[role=dialog] h2",
+        "label": {
+          "vi": "Nhận file .xlsx hoặc .csv",
+          "en": "Takes .xlsx or .csv files"
+        }
+      },
+      {
+        "target": "[role=dialog] p >> nth=0",
+        "label": {
+          "vi": "Xuất sổ từ MISA ra Excel, hoặc dùng sao kê ngân hàng",
+          "en": "Export the book from MISA to Excel, or use a bank statement"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] :text-is(\"Chọn file .xlsx hoặc .csv\")",
+          "en": "[role=dialog] :text-is(\"Choose an .xlsx or .csv file\")"
+        },
+        "label": {
+          "vi": "Chọn file sao kê hoặc sổ MISA",
+          "en": "Choose the statement or MISA file"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-settings",
+    "route": "/accounting/settings",
+    "title": {
+      "vi": "Kế toán, tab Cài đặt",
+      "en": "Accounting, Settings tab"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "#st-name"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main :text-is(\"Thông tin doanh nghiệp\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Business details\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Thông tin doanh nghiệp, ngưỡng an toàn, số dư đầu kỳ",
+          "en": "Business details, safe threshold, opening balance"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Bot phụ trách từng vị trí\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Bot for each role\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Gán bot GenBot cho bốn vị trí kế toán",
+          "en": "Assign a GenBot bot to each accounting role"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Khoản thu chi định kỳ\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Recurring income and expenses\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Khoản định kỳ: lương, thuê nhà, phí công cụ",
+          "en": "Recurring items: payroll, rent, tool fees"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-connections",
+    "route": "/connections",
+    "title": {
+      "vi": "Màn Kết nối",
+      "en": "Connections screen"
+    },
+    "viewport": [
+      1440,
+      1700
+    ],
+    "steps": [
+      {
+        "wait": 2000
+      }
+    ],
+    "blur": [
+      "main div[role=button] p.text-xs.text-muted-foreground.truncate"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:has-text(\"Kiểm tra tất cả\")",
+          "en": "main button:has-text(\"Check all\")"
+        },
+        "label": {
+          "vi": "Kiểm tra lại mọi kết nối",
+          "en": "Re-check every connection"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:has-text(\"Thêm kết nối\")",
+          "en": "main button:has-text(\"Add connection\")"
+        },
+        "label": {
+          "vi": "Thêm bằng link MCP hoặc cấu hình",
+          "en": "Add by MCP link or config"
+        }
+      },
+      {
+        "target": {
+          "vi": "main section:has(h2:text-is(\"Trung tâm công cụ\"))",
+          "en": "main section:has(h2:text-is(\"Hub\"))"
+        },
+        "label": {
+          "vi": "Các kết nối đang có: trạng thái, mức quyền, số công cụ",
+          "en": "Your connections: status, permission, tool count"
+        }
+      },
+      {
+        "target": {
+          "vi": "main section:has(h2:text-is(\"Thêm kết nối\"))",
+          "en": "main section:has(h2:text-is(\"Add a connection\"))"
+        },
+        "label": {
+          "vi": "Danh mục dịch vụ: Một chạm, Dán khoá, Mở sẵn",
+          "en": "Service catalog: One tap, Paste key, Open"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Cách lưu giữ khoá API\") >> xpath=..",
+          "en": "main :text-is(\"How your keys are kept\") >> xpath=.."
+        },
+        "label": {
+          "vi": "Khoá được mã hoá, chỉ nằm trên máy này",
+          "en": "Keys are encrypted and stay on this machine"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-connection-sheet",
+    "route": "/connections",
+    "title": {
+      "vi": "Ngăn chi tiết một kết nối",
+      "en": "Connection detail panel"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "click": "main div[role=button] >> nth=0"
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "blur": [
+      "main div[role=button] p.text-xs.text-muted-foreground.truncate",
+      "[data-slot=sheet-description]"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "[role=dialog] [role=tablist]",
+          "en": "[role=dialog] [role=tablist]"
+        },
+        "label": {
+          "vi": "Ba tab: Tổng quan, Công cụ, Nhật ký",
+          "en": "Three tabs: Overview, Tools, Log"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] :text-is(\"Cho phép bot sử dụng\")",
+          "en": "[role=dialog] :text-is(\"Bots can use it\")"
+        },
+        "label": {
+          "vi": "Tắt để ẩn mọi công cụ của kết nối này khỏi bot",
+          "en": "Turn off to hide all its tools from bots"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] div:has(> button:text-is(\"Chỉ đọc\"))",
+          "en": "[role=dialog] div:has(> button:text-is(\"Read only\"))"
+        },
+        "label": {
+          "vi": "Ba mức quyền: Chỉ đọc, Ghi nháp, Toàn quyền",
+          "en": "Three levels: Read only, Drafts, Full access"
+        }
+      },
+      {
+        "target": {
+          "vi": "[role=dialog] button:has-text(\"Kiểm tra kết nối\")",
+          "en": "[role=dialog] button:has-text(\"Test connection\")"
+        },
+        "label": {
+          "vi": "Kiểm tra lại và làm mới danh sách công cụ",
+          "en": "Test again and refresh the tool list"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-settings-general",
+    "route": "/settings",
+    "title": {
+      "vi": "Cài đặt, mục Chung",
+      "en": "Settings, General"
+    },
+    "viewport": [
+      1440,
+      900
+    ],
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "nav[aria-label=\"Các mục cài đặt\"]",
+          "en": "nav[aria-label=\"Settings sections\"]"
+        },
+        "label": {
+          "vi": "Các mục cài đặt",
+          "en": "Settings sections"
+        }
+      },
+      {
+        "target": {
+          "vi": "main div:has(> div > p:text-is(\"Tên ứng dụng\"))",
+          "en": "main div:has(> div > p:text-is(\"App name\"))"
+        },
+        "label": {
+          "vi": "Đổi tên ứng dụng (chỉ quản trị)",
+          "en": "Rename the app (admins only)"
+        }
+      },
+      {
+        "target": {
+          "vi": "main div:has(> div > p:text-is(\"Ngôn ngữ\"))",
+          "en": "main div:has(> div > p:text-is(\"Language\"))"
+        },
+        "label": {
+          "vi": "Ngôn ngữ giao diện",
+          "en": "Interface language"
+        }
+      },
+      {
+        "target": {
+          "vi": "main div:has(> div > p:text-is(\"Thương hiệu, kênh và nhân vật\"))",
+          "en": "main div:has(> div > p:text-is(\"Brand, channels and characters\"))"
+        },
+        "label": {
+          "vi": "Mở thiết lập Marketing",
+          "en": "Open Marketing setup"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-passcodes",
+    "route": "/settings?tab=passcodes",
+    "title": {
+      "vi": "Cài đặt, Mã đăng nhập",
+      "en": "Settings, Login codes"
+    },
+    "viewport": [
+      1440,
+      1000
+    ],
+    "steps": [
+      {
+        "wait": 1200
+      }
+    ],
+    "blur": [
+      "main table tbody td:first-child",
+      "#pc-code",
+      "#pc-name"
+    ],
+    "annotations": [
+      {
+        "target": "main table",
+        "label": {
+          "vi": "Mỗi người một mã: bật/tắt, đổi mã, xoá",
+          "en": "One code per person: switch on/off, change, delete"
+        }
+      },
+      {
+        "target": "#pc-name",
+        "label": {
+          "vi": "Tên người dùng mã",
+          "en": "Who the code is for"
+        }
+      },
+      {
+        "target": "#pc-role",
+        "label": {
+          "vi": "Vai trò: Thành viên hoặc Quản trị",
+          "en": "Role: Member or Admin"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:text-is(\"Tạo mã\")",
+          "en": "main button:text-is(\"Generate\")"
+        },
+        "label": {
+          "vi": "Tạo mã ngẫu nhiên",
+          "en": "Generate a random code"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button[type=submit]:text-is(\"Thêm\")",
+          "en": "main button[type=submit]:text-is(\"Add\")"
+        },
+        "label": {
+          "vi": "Thêm mã",
+          "en": "Add the code"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-integrations",
+    "route": "/settings?tab=integrations",
+    "title": {
+      "vi": "Cài đặt, Kết nối & khoá API",
+      "en": "Settings, Connections and keys"
+    },
+    "viewport": [
+      1440,
+      1100
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "blur": [
+      "main input[type=password]",
+      "main input[placeholder*=\"Composio\"]"
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main a:has-text(\"Mở trang Kết nối\")",
+          "en": "main a:has-text(\"Open Connections\")"
+        },
+        "label": {
+          "vi": "Kết nối công cụ cho bot ở màn Kết nối",
+          "en": "Bot tools are connected on the Connections screen"
+        }
+      },
+      {
+        "target": {
+          "vi": "main input[placeholder=\"Dán Composio API key\"]",
+          "en": "main input[placeholder=\"Paste Composio API key\"]"
+        },
+        "label": {
+          "vi": "Dán khoá Composio (bắt đầu bằng ak_)",
+          "en": "Paste the Composio key (starts with ak_)"
+        }
+      },
+      {
+        "target": {
+          "vi": "main button:has-text(\"Lưu và kiểm tra\")",
+          "en": "main button:has-text(\"Save and check\")"
+        },
+        "label": {
+          "vi": "Lưu và kiểm tra khoá",
+          "en": "Save and check the key"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ht-tc-subscriptions",
+    "route": "/settings?tab=subscriptions",
+    "title": {
+      "vi": "Cài đặt, Gói đăng ký",
+      "en": "Settings, Subscriptions"
+    },
+    "viewport": [
+      1440,
+      1100
+    ],
+    "steps": [
+      {
+        "wait": 1500
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "vi": "main button:has-text(\"Thêm gói đăng ký\")",
+          "en": "main button:has-text(\"Add subscription\")"
+        },
+        "label": {
+          "vi": "Thêm gói đang trả phí",
+          "en": "Add a plan you pay for"
+        }
+      },
+      {
+        "target": {
+          "vi": "main :text-is(\"Dự phòng trả theo lượt gọi\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]",
+          "en": "main :text-is(\"Pay-per-call fallback\") >> xpath=ancestor::div[contains(@class,'rounded-[14px]')][1]"
+        },
+        "label": {
+          "vi": "Cho phép bot dùng API trả theo lượt khi hết hạn mức",
+          "en": "Let bots use pay-per-call APIs when a plan runs out"
+        }
+      },
+      {
+        "target": {
+          "vi": "main label:text-is(\"Hạn mức tháng (USD)\")",
+          "en": "main label:text-is(\"Monthly spend cap (USD)\")"
+        },
+        "label": {
+          "vi": "Hạn mức chi mỗi tháng",
+          "en": "Monthly spend cap"
+        }
+      }
+    ]
+  }
+]

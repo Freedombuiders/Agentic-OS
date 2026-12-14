@@ -1,0 +1,50 @@
+---
+title: Đội ngũ Bot
+description: GenBot nhúng ngay trong AIOS — trò chuyện, giao việc cho từng bot, xem hộp thư bot và kết nối ứng dụng.
+sidebar_position: 3
+---
+
+Mọi bot AI của AIOS chạy trên **GenBot**, ứng dụng bot cài trên máy chủ. Màn **Đội ngũ Bot** (menu
+**Không gian làm việc › Đội ngũ Bot**) nhúng nguyên giao diện GenBot vào AIOS, để bạn nhắn tin, giao việc và quản lý bot mà
+không phải chuyển sang ứng dụng khác.
+
+<Shot id="ht-dh-genbot" />
+
+## Các phần chính
+
+- **Hộp thư**: việc bot đang chờ bạn (xin phép, hỏi lại). Số cam là số mục đang chờ.
+- **Bot chính** (thẻ có vương miện): bot CEO điều phối cả đội — cũng là bot bạn chat qua bảng [Jarvis](./jarvis.mdx).
+- **Danh sách bot và cuộc trò chuyện**: mỗi bot một dòng kèm tin gần nhất; dưới bot là các luồng việc riêng (mỗi việc AIOS giao
+  mở một luồng). Chấm xanh là có tin chưa đọc.
+- **Khung chat** bên phải: đầu khung là bot đang trò chuyện và mô hình AI bot dùng; ô **Nhắn tin cho …** ở dưới để giao việc.
+- **Kết nối ứng dụng**: nối Notion, Gmail, GitHub… một lần cho mọi bot dùng.
+
+## Giao việc cho một bot
+
+1. Bấm tên bot ở danh sách bên trái (hoặc dùng nút kính lúp để tìm bot, tìm tin nhắn).
+2. Gõ yêu cầu vào ô nhắn tin như nhắn cho nhân viên, rồi gửi.
+3. Bot trả lời và làm ngay trong khung chat. Nếu cần bạn đồng ý (gửi tin, đăng bài…), bot dừng lại và việc hiện ở **Hộp thư**
+   cùng màn [Chờ duyệt](./cho-duyet.mdx).
+
+:::tip
+Việc giao từ các màn khác của AIOS (tạo video, soạn trả lời khách, bot spa…) cũng mở một luồng trò chuyện ở đây. Ở màn
+[Lượt chạy](./luot-chay.mdx), bấm **Mở trò chuyện trong GenBot** để nhảy thẳng tới đúng luồng đó.
+:::
+
+Muốn bot làm đều đặn theo giờ, nhắn cho bot kiểu “mỗi sáng 7 giờ…” hoặc tạo ở [Lịch chạy](./lich-chay.mdx).
+
+## Khi GenBot chưa mở
+
+Màn hiện **GenBot chưa mở** kèm nút **Mở ứng dụng GenBot**. Bấm nút (hoặc tự mở GenBot trên máy); màn tự thử lại mỗi 3 giây
+và hiện khung chat khi GenBot sẵn sàng. Thanh bên trái của AIOS, mục **Động cơ AI**, cho biết GenBot đang **Đã kết nối · N bot**
+hay chưa.
+
+:::info
+Nội dung trò chuyện với bot có thể chứa thông tin khách hàng. Ảnh minh hoạ trên trang này đã làm mờ phần danh sách và nội
+dung chat.
+:::
+
+## Liên quan
+
+- [Thành phố Bot](./thanh-pho-bot.mdx): nhìn cả đội đang làm gì.
+- [Đội bot AI](../../spa/doi-bot-ai.mdx): dựng và quản lý 14 bot riêng của spa.

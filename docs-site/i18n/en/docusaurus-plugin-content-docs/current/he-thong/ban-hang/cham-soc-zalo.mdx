@@ -1,0 +1,141 @@
+---
+title: Zalo Care — inbox
+description: Answer Zalo and Pancake customers in one inbox, review bot drafts, take a chat over from the bot and hand it back, add Zalo accounts and Pancake pages.
+sidebar_position: 4
+---
+
+**Zalo Care** (menu **Sales › Zalo Care**) brings the messages of every Zalo account and every Pancake page (Facebook,
+Instagram, Zalo OA, TikTok…) into one inbox. A GenBot bot answers customers for you; you step in when the bot flags
+**Needs you**, or whenever you want to write yourself.
+
+The page has seven tabs at the top right: **Inbox**, **Broadcasts**, **Bots & assignment**, **Simulate**, **Zalo accounts**,
+**Rules**, **Activity**. This page covers **Inbox** and **Zalo accounts**. For bots and rules see
+[Bots, rules and simulator](./bot-quy-tac.mdx); for bulk sending see [Broadcasts](./gui-tin-hang-loat.mdx).
+
+## Inbox
+
+<Shot id="ht-bh-care-inbox" />
+
+From top to bottom:
+
+- **Account strip**: one chip per account / page with its connection state and how many chats need a reply. Click a chip to see
+  only that account's chats; click again to clear. **Green** = Active; **amber** = Connecting…; **red** = Disconnected,
+  retrying or Login required.
+- **Alert strip** (when needed): no account yet, an account whose sending is locked (with the reason), or no support bot picked
+  so drafts can't be written.
+- **Left column — conversation list**, in three trays:
+
+| Tray | A conversation is here when |
+|---|---|
+| **Needs reply** | The customer wrote last and nobody has answered |
+| **Waiting** | You or the bot replied and are waiting for the customer |
+| **Done** | You clicked **Mark as done**. If the customer writes again it goes back to **Needs reply** |
+
+  Each row shows avatar, name, the receiving account, time, a preview and labels: **Needs you** (amber) when the bot handed
+  the chat to a person, **Draft** (purple) when the bot has a reply ready, and a red dot with the unread count. The **Search**
+  box and the **Unread** button filter further.
+- **Middle — the chat**, and **right column — Conversation info** (toggle it with the **Conversation info** button above the chat).
+
+### Reply to a customer
+
+1. Open **Needs reply** and click the conversation. Chats labelled **Needs you** come first.
+2. Read the messages. The chat header shows which bot is in charge and **Auto-reply: On / Off**.
+3. Type in **Message …** and press <kbd>Enter</kbd> to send (<kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line). You can add
+   images, files (up to 10 files of 25 MB each; drag and drop onto the chat works too), stickers, emoji, **Quick replies**
+   (saved templates), and mark the next message **Important** / **Urgent**.
+4. Hover over a message to **Reply** (quote), **React**, **Copy** or **Recall** your own message. Recall cannot be undone; the
+   customer only sees “Message recalled”.
+5. When you are done with the customer, click **Mark as done** (button above the chat or at the bottom of the info column).
+
+:::info
+After you write yourself, the bot stays quiet for a while (30 minutes by default) so it does not talk over you. Change this in
+the **Rules** tab.
+:::
+
+### Review a bot draft
+
+The bot can prepare a reply without sending it. A **Bot draft · sent only when you approve** box then appears above the input:
+
+- **Approve and send**: sends it as is.
+- **Edit and send**: change the wording, drop images that don't fit, then send.
+- **Discard**: deletes the draft, nothing is sent.
+
+To have the bot draft for any conversation, click **Ask bot to draft** next to the input. In groups, the bot only drafts when
+someone @mentions the account or replies to its message.
+
+### Take a chat from the bot and hand it back
+
+The bot hands a chat to a person (label **Needs you**) when the customer asks for a human, the message contains a
+**keyword that requires human review**, the customer only sent images / files the bot can't read, or the bot itself decides it
+can't answer. In a direct chat the bot stops completely until you hand it back.
+
+To hand it back:
+
+1. Answer the customer, then open the **Conversation info** column.
+2. Under **Status**, click **Hand back to bot**. The **Needs you** label goes away and the bot answers the next messages as usual.
+
+To make the bot **never** answer a customer (a VIP, a delicate case), click the bot button above the chat
+(**Bot for this conversation**) and pick **Bot: Off**. The box next to it picks another bot just for this conversation.
+Leaving **Bot: account default** uses the shared setting from the **Bots & assignment** tab.
+
+### Customers who don't want messages
+
+When a customer writes something like “stop messaging me”, the app switches on **Customer opted out** and discards any pending
+draft. While it is on, the input is locked for people and bots alike. Only switch it off in the **Conversation info** column if
+the customer agrees to hear from you again.
+
+The info column also has a **Notes** box about the customer: click outside it and it saves.
+
+## Zalo accounts and Pancake pages
+
+<Shot id="ht-bh-care-accounts" />
+
+The **Zalo accounts** tab lists each account: connection state, unread messages, chats needing a reply, messages sent today,
+and the warm-up stage. Each card has the **Allow sending from the app** switch and **Inbox**, **Bot**, **Sync** (reload group
+names, avatars and old messages) and **Log out** buttons.
+
+### Add a Zalo account
+
+1. Click the **Add a Zalo account** tile.
+2. On the phone, open Zalo for that account, choose **Scan QR**, scan the code on screen and confirm the login on the phone.
+3. The account shows up with a green light. The app keeps the session from now on.
+
+:::warning Keep Zalo from locking the account
+- **Don't open Zalo Web or Zalo PC** for an account running here: the two sessions kick each other out.
+- Try a spare account first.
+- A new account is **warmed up** for three weeks: up to 30 messages a day in week 1, 80 in week 2, 150 in week 3; then up to
+  1,000 a day. Never more than 20 messages in 30 seconds.
+- If Zalo rejects messages several times in a row, the account **locks sending** for safety; the reason shows on the account
+  card and in the inbox alert strip.
+- These limits are fixed and cannot be changed.
+:::
+
+If an account says **Login required**, click **Log in again** on its card and scan the QR once more. **Log out** removes the
+account from the app but keeps its old conversations.
+
+### Add a Pancake page (Facebook, Instagram, Zalo OA…)
+
+Admins only.
+
+1. In Pancake, open the page › **Settings › Tools › Public API access token** and copy the token (page admin rights needed).
+2. In AIOS, click **Add a Pancake page**, paste the **Page ID** (it is in the page URL on Pancake) and the **Page Access Token**,
+   give it a display name if you like, and click **Connect**. The app checks the token before saving, then syncs the last 30
+   days of conversations in the background.
+3. A new page starts with the **bot switched off**. Look through the synced chats, pick a bot, and turn it on in the
+   **Bots & assignment** tab when ready.
+4. Optional: copy the **Webhook URL** from the page card into Pancake › page Settings › Tools › Webhook so messages arrive
+   instantly. Without a webhook, new messages still arrive within 2 minutes.
+
+:::info Limits of the Pancake channel
+- Facebook and Instagram only allow replies within **24 hours** of the customer's last message. Past that, your message is kept
+  as a draft and the reason is written in the **Activity** tab.
+- Stickers, reactions and recall are not supported yet. Outgoing images are shrunk to 500 KB at most.
+- Don't connect the same personal Zalo account both directly here and through Pancake: one account in two places gets locked
+  easily.
+:::
+
+## Related
+
+- [Bots, rules and simulator](./bot-quy-tac.mdx): pick bots per account and group, quiet hours, hand-off keywords, test a bot.
+- [Broadcasts](./gui-tin-hang-loat.mdx)
+- [Spa AI team](../../spa/doi-bot-ai.mdx): the bots that draft messages for spa customers.

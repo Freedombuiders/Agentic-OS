@@ -20,6 +20,7 @@ import { GHOST_VENV, ghostPathEnv } from '../studio/ghost.js';
 import { getStoryboardBot, getStoryboardBotId, type BotDeps } from './bot.js';
 import { buildStoryboardMessage, storyboardFollowUpText } from './message.js';
 import { buildClipPrompt, buildSheetPrompt, clipOutfit, clipReferences, sheetReferenceImages } from './prompt.js';
+import { seqMap } from "../lib/seq.js";
 
 export class StoryboardError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 502 = 400) {
@@ -92,26 +93,26 @@ interface ClipRow {
   check_json: string | null; verdict: string | null; bot_note: string; fixes_json: string; updated_at: string;
 }
 
-function jobRow(ctx: ServerContext, id: string): JobRow {
-  const r = ctx.db.prepare('SELECT * FROM storyboard_jobs WHERE id = ?').get(id) as JobRow | undefined;
+async function jobRow(ctx: ServerContext, id: string): Promise<JobRow> {
+  const r = (await ctx.db.prepare('SELECT * FROM storyboard_jobs WHERE id = ?').get(id)) as JobRow | undefined;
   if (!r) throw new StoryboardError('Không thấy việc Storyboard Video này.', 404);
   return r;
 }
-const clipRows = (ctx: ServerContext, id: string) => ctx.db.prepare('SELECT * FROM storyboard_clips WHERE job_id = ? ORDER BY rowid').all(id) as ClipRow[];
-const clipRow = (ctx: ServerContext, id: string, clipId: string): ClipRow => {
-  const r = ctx.db.prepare('SELECT * FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(id, clipId) as ClipRow | undefined;
+const clipRows = async (ctx: ServerContext, id: string) => (await ctx.db.prepare('SELECT * FROM storyboard_clips WHERE job_id = ? ORDER BY rowid').all(id)) as ClipRow[];
+const clipRow = async (ctx: ServerContext, id: string, clipId: string): Promise<ClipRow> => {
+  const r = (await ctx.db.prepare('SELECT * FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(id, clipId)) as ClipRow | undefined;
   if (!r) throw new StoryboardError(`Không thấy clip ${clipId} trong việc này.`, 404);
   return r;
 };
 
-function touch(ctx: ServerContext, id: string): void {
-  ctx.db.prepare('UPDATE storyboard_jobs SET updated_at = ? WHERE id = ?').run(nowIso(), id);
+async function touch(ctx: ServerContext, id: string): Promise<void> {
+  await ctx.db.prepare('UPDATE storyboard_jobs SET updated_at = ? WHERE id = ?').run(nowIso(), id);
 }
-function setClip(ctx: ServerContext, id: string, clipId: string, patch: Record<string, string | number | null>): void {
+async function setClip(ctx: ServerContext, id: string, clipId: string, patch: Record<string, string | number | null>): Promise<void> {
   const keys = Object.keys(patch);
   if (!keys.length) return;
-  ctx.db.prepare(`UPDATE storyboard_clips SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE job_id = ? AND clip_id = ?`).run(...keys.map((k) => patch[k]!), nowIso(), id, clipId);
-  touch(ctx, id);
+  await ctx.db.prepare(`UPDATE storyboard_clips SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE job_id = ? AND clip_id = ?`).run(...keys.map((k) => patch[k]!), nowIso(), id, clipId);
+  await touch(ctx, id);
 }
 
 export function parseBrief(raw: string): StoryboardBrief {
@@ -164,13 +165,13 @@ function toClipState(id: string, r: ClipRow): StoryboardClipState {
   };
 }
 
-function toJob(ctx: ServerContext, r: JobRow): StoryboardJob {
+async function toJob(ctx: ServerContext, r: JobRow): Promise<StoryboardJob> {
   const doc = parseDoc(r.doc_json);
-  const rows = clipRows(ctx, r.id);
+  const rows = await clipRows(ctx, r.id);
   const byId = new Map(rows.map((c) => [c.clip_id, c]));
   const order = doc ? doc.clips.map((c) => c.id) : rows.map((c) => c.clip_id);
   const timings: StoryboardClipTiming[] = doc ? doc.clips.map((c) => timeClip(c)) : [];
-  const task = r.task_id ? getAgentTask(ctx, r.task_id) : null;
+  const task = r.task_id ? await getAgentTask(ctx, r.task_id) : null;
   return {
     id: r.id, title: r.title, brief: parseBrief(r.brief_json), step: r.step as StoryboardStep, doc, timings,
     clips: order.map((cid) => byId.get(cid)).filter((c): c is ClipRow => !!c).map((c) => toClipState(r.id, c)),
@@ -183,15 +184,15 @@ function toJob(ctx: ServerContext, r: JobRow): StoryboardJob {
   };
 }
 
-export const getJob = (ctx: ServerContext, id: string): StoryboardJob => toJob(ctx, jobRow(ctx, id));
+export const getJob = async (ctx: ServerContext, id: string): Promise<StoryboardJob> => await toJob(ctx, await jobRow(ctx, id));
 
-export function listJobs(ctx: ServerContext, limit = 80): StoryboardJobSummary[] {
-  const rows = ctx.db.prepare('SELECT * FROM storyboard_jobs ORDER BY is_template, updated_at DESC, rowid DESC LIMIT ?').all(limit) as JobRow[];
-  return rows.map((r) => {
-    const clips = clipRows(ctx, r.id);
-    const sheet = clips.find((c) => c.sheet_status === 'done' && exists(c.sheet_file));
-    return { id: r.id, title: r.title, step: r.step as StoryboardStep, isTemplate: !!r.is_template, clips: clips.length, thumbUrl: sheet ? fileUrl(r.id, sheet.sheet_file, sheet.updated_at) : null, updatedAt: r.updated_at };
-  });
+export async function listJobs(ctx: ServerContext, limit = 80): Promise<StoryboardJobSummary[]> {
+  const rows = (await ctx.db.prepare('SELECT * FROM storyboard_jobs ORDER BY is_template, updated_at DESC, rowid DESC LIMIT ?').all(limit)) as JobRow[];
+  return await seqMap(rows, async (r) => {
+        const clips = await clipRows(ctx, r.id);
+        const sheet = clips.find((c) => c.sheet_status === 'done' && exists(c.sheet_file));
+        return { id: r.id, title: r.title, step: r.step as StoryboardStep, isTemplate: !!r.is_template, clips: clips.length, thumbUrl: sheet ? fileUrl(r.id, sheet.sheet_file, sheet.updated_at) : null, updatedAt: r.updated_at };
+      });
 }
 
 function editable(r: JobRow): void {
@@ -222,24 +223,24 @@ function validateDoc(doc: StoryboardDoc): void {
 }
 
 /** Tạo/đồng bộ hàng clip theo doc: bỏ clip không còn, reset duyệt + tờ của clip đổi nội dung. */
-function syncClips(ctx: ServerContext, id: string, doc: StoryboardDoc, prev: StoryboardDoc | null): void {
+async function syncClips(ctx: ServerContext, id: string, doc: StoryboardDoc, prev: StoryboardDoc | null): Promise<void> {
   const ctxChanged = !prev || JSON.stringify([prev.style, prev.cast, prev.locations]) !== JSON.stringify([doc.style, doc.cast, doc.locations]);
   const prevClips = new Map((prev?.clips ?? []).map((c) => [c.id, JSON.stringify(c)]));
-  const have = new Set(clipRows(ctx, id).map((c) => c.clip_id));
+  const have = new Set((await clipRows(ctx, id)).map((c) => c.clip_id));
   const keep = new Set(doc.clips.map((c) => c.id));
-  for (const cid of have) if (!keep.has(cid)) ctx.db.prepare('DELETE FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').run(id, cid);
+  for (const cid of have) if (!keep.has(cid)) await ctx.db.prepare('DELETE FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').run(id, cid);
   for (const c of doc.clips) {
     if (!have.has(c.id)) {
-      ctx.db.prepare('INSERT INTO storyboard_clips (job_id, clip_id, updated_at) VALUES (?,?,?)').run(id, c.id, nowIso());
+      await ctx.db.prepare('INSERT INTO storyboard_clips (job_id, clip_id, updated_at) VALUES (?,?,?)').run(id, c.id, nowIso());
     } else if (prevClips.get(c.id) !== JSON.stringify(c) || (ctxChanged && prev)) {
-      setClip(ctx, id, c.id, { sheet_status: 'none', sheet_file: null, sheet_error: null, approved_at: null });
+      await setClip(ctx, id, c.id, { sheet_status: 'none', sheet_file: null, sheet_error: null, approved_at: null });
     }
   }
 }
 
 /** Lưu kịch bản + storyboard (chủ sửa hoặc bot storyboard_save). Chỉ khi chưa duyệt storyboard. */
-export function saveDoc(ctx: ServerContext, id: string, input: unknown): { job: StoryboardJob; warnings: string[] } {
-  const r = jobRow(ctx, id);
+export async function saveDoc(ctx: ServerContext, id: string, input: unknown): Promise<{ job: StoryboardJob; warnings: string[] }> {
+  const r = await jobRow(ctx, id);
   editable(r);
   if (r.storyboard_approved_at) throw new StoryboardError('Storyboard đã được duyệt, không sửa kịch bản nữa. Muốn đổi thì vẽ lại tờ của clip đó trước.', 409);
   const parsed = storyboardDocSchema.safeParse(input);
@@ -249,9 +250,9 @@ export function saveDoc(ctx: ServerContext, id: string, input: unknown): { job: 
   }
   validateDoc(parsed.data);
   const prev = parseDoc(r.doc_json);
-  ctx.db.prepare('UPDATE storyboard_jobs SET doc_json = ?, step = CASE WHEN step = \'brief\' THEN \'script\' ELSE step END, updated_at = ? WHERE id = ?').run(JSON.stringify(parsed.data), nowIso(), id);
-  syncClips(ctx, id, parsed.data, prev);
-  return { job: getJob(ctx, id), warnings: docWarnings(parsed.data) };
+  await ctx.db.prepare('UPDATE storyboard_jobs SET doc_json = ?, step = CASE WHEN step = \'brief\' THEN \'script\' ELSE step END, updated_at = ? WHERE id = ?').run(JSON.stringify(parsed.data), nowIso(), id);
+  await syncClips(ctx, id, parsed.data, prev);
+  return { job: await getJob(ctx, id), warnings: docWarnings(parsed.data) };
 }
 
 /* ---------- Vẽ tờ storyboard (Codex, tối đa 2 cùng lúc) ---------- */
@@ -283,12 +284,12 @@ async function drawSheet(t: DrawTask): Promise<void> {
   const { ctx, jobId, clipId } = t;
   let cleanup: () => void = () => {};
   try {
-    const r = ctx.db.prepare('SELECT * FROM storyboard_jobs WHERE id = ?').get(jobId) as JobRow | undefined;
-    const c = ctx.db.prepare('SELECT sheet_status FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(jobId, clipId) as { sheet_status: string } | undefined;
+    const r = (await ctx.db.prepare('SELECT * FROM storyboard_jobs WHERE id = ?').get(jobId)) as JobRow | undefined;
+    const c = (await ctx.db.prepare('SELECT sheet_status FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(jobId, clipId)) as { sheet_status: string } | undefined;
     if (!r || !c || c.sheet_status !== 'drawing') return;
     const doc = parseDoc(r.doc_json);
     const clip = doc?.clips.find((x) => x.id === clipId);
-    if (!doc || !clip) return setClip(ctx, jobId, clipId, { sheet_status: 'error', sheet_error: 'Clip không còn trong kịch bản.' });
+    if (!doc || !clip) return await setClip(ctx, jobId, clipId, { sheet_status: 'error', sheet_error: 'Clip không còn trong kịch bản.' });
     const prompt = buildSheetPrompt(doc, clip, timeClip(clip), t.note);
     const images = sheetReferenceImages(doc, clip).filter((f) => fs.existsSync(f));
     const out = await deps.image(ctx, prompt, images);
@@ -296,13 +297,13 @@ async function drawSheet(t: DrawTask): Promise<void> {
     const dest = path.join(sbDir(ctx, jobId), 'sheets', `${clipId}.png`);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(out.file, dest);
-    const still = ctx.db.prepare('SELECT sheet_status FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(jobId, clipId) as { sheet_status: string } | undefined;
-    if (still?.sheet_status === 'drawing') setClip(ctx, jobId, clipId, { sheet_status: 'done', sheet_file: dest, sheet_error: null });
+    const still = (await ctx.db.prepare('SELECT sheet_status FROM storyboard_clips WHERE job_id = ? AND clip_id = ?').get(jobId, clipId)) as { sheet_status: string } | undefined;
+    if (still?.sheet_status === 'drawing') await setClip(ctx, jobId, clipId, { sheet_status: 'done', sheet_file: dest, sheet_error: null });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const exact = /Codex|codex/.test(msg) ? msg : classifyCodexError(msg);
     try {
-      setClip(ctx, jobId, clipId, { sheet_status: 'error', sheet_error: exact.slice(0, 300) });
+      await setClip(ctx, jobId, clipId, { sheet_status: 'error', sheet_error: exact.slice(0, 300) });
     } catch {
       /* việc đã bị xoá */
     }
@@ -311,59 +312,59 @@ async function drawSheet(t: DrawTask): Promise<void> {
   }
 }
 
-function queueSheets(ctx: ServerContext, id: string, clipIds: string[], note?: string): void {
+async function queueSheets(ctx: ServerContext, id: string, clipIds: string[], note?: string): Promise<void> {
   for (const cid of clipIds) {
-    setClip(ctx, id, cid, { sheet_status: 'drawing', sheet_error: null, approved_at: null });
+    await setClip(ctx, id, cid, { sheet_status: 'drawing', sheet_error: null, approved_at: null });
     drawQueue.push({ ctx, jobId: id, clipId: cid, note });
   }
   pump();
 }
 
 /** Chủ duyệt kịch bản: khoá, chuyển sang bước storyboard và vẽ mọi tờ ở nền. */
-export function approveScript(ctx: ServerContext, id: string): StoryboardJob {
-  const r = jobRow(ctx, id);
+export async function approveScript(ctx: ServerContext, id: string): Promise<StoryboardJob> {
+  const r = await jobRow(ctx, id);
   editable(r);
   const doc = parseDoc(r.doc_json);
   if (!doc) throw new StoryboardError('Chưa có kịch bản để duyệt. Chờ bot viết xong (storyboard_save).', 409);
   const warn = docWarnings(doc);
   if (warn.length) throw new StoryboardError(`Chưa duyệt được: ${warn.join(' ')}`, 409);
   if (r.storyboard_approved_at) throw new StoryboardError('Storyboard đã được duyệt rồi.', 409);
-  ctx.db.prepare("UPDATE storyboard_jobs SET script_approved_at = COALESCE(script_approved_at, ?), step = 'storyboard', error = NULL, updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), id);
-  const todo = clipRows(ctx, id).filter((c) => c.sheet_status !== 'drawing' && !(c.sheet_status === 'done' && exists(c.sheet_file))).map((c) => c.clip_id);
-  queueSheets(ctx, id, todo);
-  return getJob(ctx, id);
+  await ctx.db.prepare("UPDATE storyboard_jobs SET script_approved_at = COALESCE(script_approved_at, ?), step = 'storyboard', error = NULL, updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), id);
+  const todo = (await clipRows(ctx, id)).filter((c) => c.sheet_status !== 'drawing' && !(c.sheet_status === 'done' && exists(c.sheet_file))).map((c) => c.clip_id);
+  await queueSheets(ctx, id, todo);
+  return await getJob(ctx, id);
 }
 
 /** Vẽ (lại) tờ của các clip: bỏ duyệt clip đó, bỏ duyệt storyboard. Chỉ sau khi kịch bản được duyệt. */
-export function drawClips(ctx: ServerContext, id: string, clipIds: string[] | undefined, note?: string): StoryboardJob {
-  const r = jobRow(ctx, id);
+export async function drawClips(ctx: ServerContext, id: string, clipIds: string[] | undefined, note?: string): Promise<StoryboardJob> {
+  const r = await jobRow(ctx, id);
   editable(r);
   if (!r.script_approved_at) throw new StoryboardError('Chủ chưa duyệt kịch bản nên chưa vẽ storyboard được.', 409);
-  const rows = clipRows(ctx, id);
+  const rows = await clipRows(ctx, id);
   const ids = clipIds?.length ? clipIds : rows.filter((c) => c.sheet_status === 'none' || c.sheet_status === 'error').map((c) => c.clip_id);
   for (const cid of ids) {
-    const c = clipRow(ctx, id, cid);
+    const c = await clipRow(ctx, id, cid);
     if (c.sheet_status === 'drawing') throw new StoryboardError(`Clip ${cid} đang được vẽ, chờ xong đã.`, 409);
     if (c.gen_status === 'queued' || c.gen_status === 'running') throw new StoryboardError(`Clip ${cid} đang tạo trên Flow, không vẽ lại tờ lúc này.`, 409);
   }
-  ctx.db.prepare("UPDATE storyboard_jobs SET storyboard_approved_at = NULL, step = CASE WHEN step IN ('generate','edit','done') THEN 'storyboard' ELSE step END, updated_at = ? WHERE id = ?").run(nowIso(), id);
-  queueSheets(ctx, id, ids, note);
-  return getJob(ctx, id);
+  await ctx.db.prepare("UPDATE storyboard_jobs SET storyboard_approved_at = NULL, step = CASE WHEN step IN ('generate','edit','done') THEN 'storyboard' ELSE step END, updated_at = ? WHERE id = ?").run(nowIso(), id);
+  await queueSheets(ctx, id, ids, note);
+  return await getJob(ctx, id);
 }
-export const redraw = (ctx: ServerContext, id: string, clipId: string, note?: string): StoryboardJob => drawClips(ctx, id, [clipId], note);
+export const redraw = async (ctx: ServerContext, id: string, clipId: string, note?: string): Promise<StoryboardJob> => await drawClips(ctx, id, [clipId], note);
 
 /** Chủ duyệt tờ của một clip; duyệt đủ mọi clip thì mở khoá bước Generate. */
-export function approveClip(ctx: ServerContext, id: string, clipId: string): StoryboardJob {
-  const r = jobRow(ctx, id);
+export async function approveClip(ctx: ServerContext, id: string, clipId: string): Promise<StoryboardJob> {
+  const r = await jobRow(ctx, id);
   editable(r);
-  const c = clipRow(ctx, id, clipId);
+  const c = await clipRow(ctx, id, clipId);
   if (c.sheet_status !== 'done' || !exists(c.sheet_file)) throw new StoryboardError(`Tờ storyboard của clip ${clipId} chưa vẽ xong, chưa duyệt được.`, 409);
-  setClip(ctx, id, clipId, { approved_at: nowIso() });
-  const all = clipRows(ctx, id);
+  await setClip(ctx, id, clipId, { approved_at: nowIso() });
+  const all = await clipRows(ctx, id);
   if (all.length && all.every((x) => x.approved_at)) {
-    ctx.db.prepare("UPDATE storyboard_jobs SET storyboard_approved_at = ?, step = 'generate', updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), id);
+    await ctx.db.prepare("UPDATE storyboard_jobs SET storyboard_approved_at = ?, step = 'generate', updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), id);
   }
-  return getJob(ctx, id);
+  return await getJob(ctx, id);
 }
 
 /* ---------- Tạo clip trên Flow ---------- */
@@ -389,10 +390,10 @@ async function flowHasTile(id: string, flowJobId: string | null): Promise<string
 
 /** Tạo một clip trên Flow. CỔNG: storyboard đã duyệt + tờ clip đã duyệt + tờ vẽ xong + chưa đang chạy. Tốn credit thật. */
 export async function generateClip(ctx: ServerContext, id: string, clipId: string, opts: { again?: boolean } = {}): Promise<StoryboardJob> {
-  const r = jobRow(ctx, id);
+  const r = await jobRow(ctx, id);
   editable(r);
   if (!r.storyboard_approved_at) throw new StoryboardError('Chủ chưa duyệt storyboard (duyệt từng tờ ở bước Storyboard) nên chưa tạo video được: mỗi clip tốn credit thật.', 409);
-  const c = clipRow(ctx, id, clipId);
+  const c = await clipRow(ctx, id, clipId);
   if (!c.approved_at) throw new StoryboardError(`Chủ chưa duyệt tờ storyboard của clip ${clipId}, chưa tạo video được.`, 409);
   if (c.sheet_status !== 'done' || !exists(c.sheet_file)) throw new StoryboardError(`Tờ storyboard của clip ${clipId} chưa có (vẽ lại tờ trước).`, 409);
   if (c.gen_status === 'queued' || c.gen_status === 'running') throw new StoryboardError(`Clip ${clipId} đang được tạo trên Flow, chờ xong đã.`, 409);
@@ -424,20 +425,20 @@ export async function generateClip(ctx: ServerContext, id: string, clipId: strin
     res = await deps.flow<{ jobs?: FlowJobView[] }>('generate', { project: `storyboard-${id}`, scenes: [scene] }, 90_000);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    setClip(ctx, id, clipId, { ...reset, gen_status: 'failed', flow_job_id: null, gen_error: `${msg} Xem lưới Flow trước khi tạo lại để không trả tiền hai lần.`.slice(0, 500) });
+    await setClip(ctx, id, clipId, { ...reset, gen_status: 'failed', flow_job_id: null, gen_error: `${msg} Xem lưới Flow trước khi tạo lại để không trả tiền hai lần.`.slice(0, 500) });
     throw new StoryboardError(msg, 502);
   }
   const fj = res.jobs?.[0];
   if (!fj?.id) {
-    setClip(ctx, id, clipId, { ...reset, gen_status: 'failed', flow_job_id: null, gen_error: 'Flow không trả mã việc. Xem lưới Flow trước khi tạo lại.' });
+    await setClip(ctx, id, clipId, { ...reset, gen_status: 'failed', flow_job_id: null, gen_error: 'Flow không trả mã việc. Xem lưới Flow trước khi tạo lại.' });
     throw new StoryboardError('Flow không trả mã việc cho clip này.', 502);
   }
   const failed = fj.status === 'failed';
-  setClip(ctx, id, clipId, {
-    ...reset, flow_job_id: fj.id, gen_status: failed ? 'failed' : fj.status === 'running' ? 'running' : 'queued', gen_error: failed ? (fj.error ?? 'Flow báo lỗi.') : null,
-  });
-  ctx.db.prepare("UPDATE storyboard_jobs SET step = 'generate', error = NULL, updated_at = ? WHERE id = ? AND step IN ('storyboard','generate')").run(nowIso(), id);
-  return getJob(ctx, id);
+  await setClip(ctx, id, clipId, {
+        ...reset, flow_job_id: fj.id, gen_status: failed ? 'failed' : fj.status === 'running' ? 'running' : 'queued', gen_error: failed ? (fj.error ?? 'Flow báo lỗi.') : null,
+      });
+  await ctx.db.prepare("UPDATE storyboard_jobs SET step = 'generate', error = NULL, updated_at = ? WHERE id = ? AND step IN ('storyboard','generate')").run(nowIso(), id);
+  return await getJob(ctx, id);
 }
 
 /* ---------- Theo dõi Flow + tự kiểm ---------- */
@@ -453,7 +454,7 @@ export async function pollOnce(ctx: ServerContext): Promise<void> {
   if (polling) return;
   polling = true;
   try {
-    const rows = ctx.db.prepare("SELECT * FROM storyboard_clips WHERE gen_status IN ('queued','running') AND flow_job_id IS NOT NULL").all() as ClipRow[];
+    const rows = (await ctx.db.prepare("SELECT * FROM storyboard_clips WHERE gen_status IN ('queued','running') AND flow_job_id IS NOT NULL").all()) as ClipRow[];
     if (!rows.length) return;
     let res: { jobs?: FlowJobView[] };
     try {
@@ -468,17 +469,17 @@ export async function pollOnce(ctx: ServerContext): Promise<void> {
       if (j.status === 'done') {
         const f = j.files?.[0] ? resolveFlowFile(r.job_id, j.files[0]) : null;
         if (!f) {
-          setClip(ctx, r.job_id, r.clip_id, { gen_status: 'failed', gen_error: 'Flow báo xong nhưng không có file video. Xem lưới Flow trước khi tạo lại.' });
+          await setClip(ctx, r.job_id, r.clip_id, { gen_status: 'failed', gen_error: 'Flow báo xong nhưng không có file video. Xem lưới Flow trước khi tạo lại.' });
           continue;
         }
-        const doc = parseDoc((ctx.db.prepare('SELECT doc_json FROM storyboard_jobs WHERE id = ?').get(r.job_id) as { doc_json: string | null } | undefined)?.doc_json ?? null);
+        const doc = parseDoc(((await ctx.db.prepare('SELECT doc_json FROM storyboard_jobs WHERE id = ?').get(r.job_id)) as { doc_json: string | null } | undefined)?.doc_json ?? null);
         const dur = doc?.clips.find((c) => c.id === r.clip_id)?.duration ?? 15;
-        setClip(ctx, r.job_id, r.clip_id, { gen_status: 'done', video_file: f, credits: omniCredits(dur), gen_error: null });
+        await setClip(ctx, r.job_id, r.clip_id, { gen_status: 'done', video_file: f, credits: omniCredits(dur), gen_error: null });
         void runCheck(ctx, r.job_id, r.clip_id).catch((e) => ctx.log(`storyboard: kiểm clip lỗi: ${(e as Error).message}`));
       } else if (j.status === 'failed' || j.status === 'cancelled') {
-        setClip(ctx, r.job_id, r.clip_id, { gen_status: 'failed', gen_error: `${j.error ?? j.note ?? 'Flow báo lỗi.'} Không tự tạo lại: xem lưới Flow rồi chọn tạo lại nếu cần.`.slice(0, 500) });
+        await setClip(ctx, r.job_id, r.clip_id, { gen_status: 'failed', gen_error: `${j.error ?? j.note ?? 'Flow báo lỗi.'} Không tự tạo lại: xem lưới Flow rồi chọn tạo lại nếu cần.`.slice(0, 500) });
       } else if (j.status !== r.gen_status && (j.status === 'running' || j.status === 'queued')) {
-        setClip(ctx, r.job_id, r.clip_id, { gen_status: j.status });
+        await setClip(ctx, r.job_id, r.clip_id, { gen_status: j.status });
       }
     }
   } finally {
@@ -487,18 +488,18 @@ export async function pollOnce(ctx: ServerContext): Promise<void> {
 }
 
 /** Khởi động lại máy chủ: tờ đang vẽ dở không còn tiến trình Codex nào. Clip Flow đang chạy thì vòng theo dõi tiếp tục. */
-export function recoverStoryboard(ctx: ServerContext): void {
+export async function recoverStoryboard(ctx: ServerContext): Promise<void> {
   try {
-    ctx.db.prepare("UPDATE storyboard_clips SET sheet_status = 'error', sheet_error = 'Máy chủ AIOS khởi động lại khi đang vẽ. Vẽ lại tờ này.', updated_at = ? WHERE sheet_status = 'drawing'").run(nowIso());
+    await ctx.db.prepare("UPDATE storyboard_clips SET sheet_status = 'error', sheet_error = 'Máy chủ AIOS khởi động lại khi đang vẽ. Vẽ lại tờ này.', updated_at = ? WHERE sheet_status = 'drawing'").run(nowIso());
   } catch {
     /* bảng chưa có */
   }
 }
 
 /** Bật vòng theo dõi ~20 s (gọi một lần, bỏ qua nếu đã bật). */
-export function startStoryboardPoller(ctx: ServerContext, everyMs = POLL_MS): void {
+export async function startStoryboardPoller(ctx: ServerContext, everyMs = POLL_MS): Promise<void> {
   if (timer) return;
-  recoverStoryboard(ctx);
+  await recoverStoryboard(ctx);
   timer = setInterval(() => void pollOnce(ctx).catch(() => {}), everyMs);
   timer.unref();
   void pollOnce(ctx).catch(() => {});
@@ -514,8 +515,8 @@ const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) 
 /** Chạy check_clip.py cho clip đã có video. Thiếu python/script thì ghi chú "Chưa kiểm được", trạng thái vẫn done. */
 export async function runCheck(ctx: ServerContext, id: string, clipId: string): Promise<StoryboardClipState> {
   const key = `${id}/${clipId}`;
-  const r = jobRow(ctx, id);
-  const c = clipRow(ctx, id, clipId);
+  const r = await jobRow(ctx, id);
+  const c = await clipRow(ctx, id, clipId);
   if (!exists(c.video_file)) throw new StoryboardError(`Clip ${clipId} chưa có video để kiểm.`, 409);
   if (checking.has(key)) return toClipState(id, c);
   checking.add(key);
@@ -526,8 +527,8 @@ export async function runCheck(ctx: ServerContext, id: string, clipId: string): 
     const timing = timeClip(clip);
     const script = sbPyScript('check_clip.py');
     if (!deps.pythonExists() || !fs.existsSync(script)) {
-      setClip(ctx, id, clipId, { gen_error: `Chưa kiểm được: ${!deps.pythonExists() ? 'chưa có Python ~/.venvs/media (xem Video Studio › Settings)' : 'thiếu check_clip.py'}.`, check_json: null });
-      return toClipState(id, clipRow(ctx, id, clipId));
+      await setClip(ctx, id, clipId, { gen_error: `Chưa kiểm được: ${!deps.pythonExists() ? 'chưa có Python ~/.venvs/media (xem Video Studio › Settings)' : 'thiếu check_clip.py'}.`, check_json: null });
+      return toClipState(id, await clipRow(ctx, id, clipId));
     }
     const outDir = path.join(sbDir(ctx, id), 'check');
     fs.mkdirSync(outDir, { recursive: true });
@@ -547,8 +548,8 @@ export async function runCheck(ctx: ServerContext, id: string, clipId: string): 
     }
     if (!j || res.code !== 0) {
       const why = (typeof j?.error === 'string' ? j.error : (res.stderr || res.stdout).replace(/\s+/g, ' ').trim().slice(-200)) || 'không có kết quả';
-      setClip(ctx, id, clipId, { gen_error: `Chưa kiểm được: ${why}`, check_json: null });
-      return toClipState(id, clipRow(ctx, id, clipId));
+      await setClip(ctx, id, clipId, { gen_error: `Chưa kiểm được: ${why}`, check_json: null });
+      return toClipState(id, await clipRow(ctx, id, clipId));
     }
     const abs = (f: unknown) => (typeof f === 'string' && f ? (path.isAbsolute(f) ? f : path.join(outDir, f)) : null);
     const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -562,8 +563,8 @@ export async function runCheck(ctx: ServerContext, id: string, clipId: string): 
       })),
       checkedAt: nowIso(),
     };
-    setClip(ctx, id, clipId, { check_json: JSON.stringify(check), gen_error: null });
-    return toClipState(id, clipRow(ctx, id, clipId));
+    await setClip(ctx, id, clipId, { check_json: JSON.stringify(check), gen_error: null });
+    return toClipState(id, await clipRow(ctx, id, clipId));
   } finally {
     checking.delete(key);
   }
@@ -571,21 +572,21 @@ export async function runCheck(ctx: ServerContext, id: string, clipId: string): 
 
 /* ---------- Sửa lúc dựng, nhận xét của bot ---------- */
 
-export function setFixes(ctx: ServerContext, id: string, clipId: string, input: unknown): StoryboardJob {
-  editable(jobRow(ctx, id));
-  clipRow(ctx, id, clipId);
+export async function setFixes(ctx: ServerContext, id: string, clipId: string, input: unknown): Promise<StoryboardJob> {
+  editable(await jobRow(ctx, id));
+  await clipRow(ctx, id, clipId);
   const p = storyboardFixesSchema.safeParse(input);
   if (!p.success) throw new StoryboardError(`Cách sửa không hợp lệ: ${p.error.issues[0]?.message ?? ''}`);
-  setClip(ctx, id, clipId, { fixes_json: JSON.stringify(p.data) });
-  return getJob(ctx, id);
+  await setClip(ctx, id, clipId, { fixes_json: JSON.stringify(p.data) });
+  return await getJob(ctx, id);
 }
 
 export interface ReportInput { clipId: string; verdict: 'ok' | 'fix' | 'redo'; note: string; issues?: StoryboardIssue[]; fixes?: Partial<StoryboardFixes> }
 
 /** Bot ghi nhận xét sau khi xem khung: kết luận, ghi chú, lỗi hình (kind 'visual') và cách sửa đề xuất. */
-export function report(ctx: ServerContext, id: string, input: ReportInput): StoryboardJob {
-  editable(jobRow(ctx, id));
-  const c = clipRow(ctx, id, input.clipId);
+export async function report(ctx: ServerContext, id: string, input: ReportInput): Promise<StoryboardJob> {
+  editable(await jobRow(ctx, id));
+  const c = await clipRow(ctx, id, input.clipId);
   const patch: Record<string, string | number | null> = { verdict: input.verdict, bot_note: input.note.slice(0, 2000) };
   if (input.issues) {
     const check: StoryboardCheck = parseCheck(c.check_json) ?? {
@@ -599,21 +600,21 @@ export function report(ctx: ServerContext, id: string, input: ReportInput): Stor
     if (!merged.success) throw new StoryboardError(`Cách sửa không hợp lệ: ${merged.error.issues[0]?.message ?? ''}`);
     patch.fixes_json = JSON.stringify(merged.data);
   }
-  setClip(ctx, id, input.clipId, patch);
-  return getJob(ctx, id);
+  await setClip(ctx, id, input.clipId, patch);
+  return await getJob(ctx, id);
 }
 
 /* ---------- Dựng + phụ đề ---------- */
 
 const rendering = new Set<string>();
 
-export function renderJob(ctx: ServerContext, id: string): StoryboardJob {
-  const r = jobRow(ctx, id);
+export async function renderJob(ctx: ServerContext, id: string): Promise<StoryboardJob> {
+  const r = await jobRow(ctx, id);
   editable(r);
   const doc = parseDoc(r.doc_json);
   if (!doc) throw new StoryboardError('Chưa có kịch bản.', 409);
   if (rendering.has(id)) throw new StoryboardError('Đang dựng phim, chờ xong đã.', 409);
-  const rows = new Map(clipRows(ctx, id).map((c) => [c.clip_id, c]));
+  const rows = new Map((await clipRows(ctx, id)).map((c) => [c.clip_id, c]));
   const missing = doc.clips.filter((c) => !exists(rows.get(c.id)?.video_file ?? null) || rows.get(c.id)?.gen_status !== 'done').map((c) => c.id);
   if (missing.length) throw new StoryboardError(`Chưa dựng được: clip ${missing.join(', ')} chưa có video.`, 409);
   const script = sbPyScript('render.py');
@@ -632,7 +633,7 @@ export function renderJob(ctx: ServerContext, id: string): StoryboardJob {
   const specFile = path.join(dir, 'spec.json');
   fs.writeFileSync(specFile, JSON.stringify(spec, null, 2));
   rendering.add(id);
-  ctx.db.prepare('UPDATE storyboard_jobs SET error = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
+  await ctx.db.prepare('UPDATE storyboard_jobs SET error = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
   void (async () => {
     try {
       const res = await deps.py([script, '--spec', specFile], RENDER_TIMEOUT_MS);
@@ -646,24 +647,24 @@ export function renderJob(ctx: ServerContext, id: string): StoryboardJob {
         let perr: string | null = null;
         try { const e = (JSON.parse(res.stdout.slice(res.stdout.indexOf('{'), res.stdout.lastIndexOf('}') + 1)) as { error?: unknown }).error; perr = typeof e === 'string' ? e : null; } catch { /* không phải JSON */ }
         const why = perr ?? ((res.stderr || res.stdout).replace(/\s+/g, ' ').trim().slice(-250) || 'không ra file');
-        ctx.db.prepare('UPDATE storyboard_jobs SET error = ?, updated_at = ? WHERE id = ?').run(`Dựng phim lỗi: ${why}`, nowIso(), id);
+        await ctx.db.prepare('UPDATE storyboard_jobs SET error = ?, updated_at = ? WHERE id = ?').run(`Dựng phim lỗi: ${why}`, nowIso(), id);
         return;
       }
-      ctx.db.prepare("UPDATE storyboard_jobs SET final_file = ?, step = 'edit', error = NULL, updated_at = ? WHERE id = ?").run(produced, nowIso(), id);
+      await ctx.db.prepare("UPDATE storyboard_jobs SET final_file = ?, step = 'edit', error = NULL, updated_at = ? WHERE id = ?").run(produced, nowIso(), id);
     } catch (e) {
-      ctx.db.prepare('UPDATE storyboard_jobs SET error = ?, updated_at = ? WHERE id = ?').run(`Dựng phim lỗi: ${(e as Error).message}`.slice(0, 400), nowIso(), id);
+      await ctx.db.prepare('UPDATE storyboard_jobs SET error = ?, updated_at = ? WHERE id = ?').run(`Dựng phim lỗi: ${(e as Error).message}`.slice(0, 400), nowIso(), id);
     } finally {
       rendering.delete(id);
     }
   })();
-  return getJob(ctx, id);
+  return await getJob(ctx, id);
 }
 
 export const isRendering = (id: string): boolean => rendering.has(id);
 
 /** Đốt phụ đề bằng flow captions với chữ đã sửa. */
 export async function captionsJob(ctx: ServerContext, id: string, input: { text: string; style: string; color?: string }): Promise<StoryboardJob> {
-  const r = jobRow(ctx, id);
+  const r = await jobRow(ctx, id);
   editable(r);
   if (!exists(r.final_file)) throw new StoryboardError('Chưa có phim đã dựng để đốt phụ đề. Dựng phim trước.', 409);
   let res: { output?: string };
@@ -674,18 +675,18 @@ export async function captionsJob(ctx: ServerContext, id: string, input: { text:
   }
   const out = res.output ? resolveFlowFile(id, res.output) : null;
   if (!out || !fs.existsSync(out)) throw new StoryboardError('Flow không trả file phim có phụ đề.', 502);
-  ctx.db.prepare("UPDATE storyboard_jobs SET captioned_file = ?, captions_text = ?, step = 'done', updated_at = ? WHERE id = ?").run(out, input.text, nowIso(), id);
-  return getJob(ctx, id);
+  await ctx.db.prepare("UPDATE storyboard_jobs SET captioned_file = ?, captions_text = ?, step = 'done', updated_at = ? WHERE id = ?").run(out, input.text, nowIso(), id);
+  return await getJob(ctx, id);
 }
 
 /* ---------- Tạo việc, nhắn bot, xoá ---------- */
 
 export type SbJobDeps = AgentTaskDeps;
 
-function castNames(ctx: ServerContext, ids: string[]): string[] {
+async function castNames(ctx: ServerContext, ids: string[]): Promise<string[]> {
   const out: string[] = [];
   for (const cid of ids) {
-    const r = ctx.db.prepare('SELECT name FROM cast_characters WHERE id = ?').get(cid) as { name: string } | undefined;
+    const r = (await ctx.db.prepare('SELECT name FROM cast_characters WHERE id = ?').get(cid)) as { name: string } | undefined;
     if (r) out.push(r.name);
   }
   return out;
@@ -697,46 +698,46 @@ export async function createJob(ctx: ServerContext, input: unknown, d: SbJobDeps
   if (!p.success) throw new StoryboardError(p.error.issues[0]?.message ?? 'Brief không hợp lệ.');
   const brief = p.data;
   if (!brief.templateJobId) {
-    const t = ctx.db.prepare('SELECT id FROM storyboard_jobs WHERE is_template = 1 ORDER BY created_at, rowid LIMIT 1').get() as { id: string } | undefined;
+    const t = (await ctx.db.prepare('SELECT id FROM storyboard_jobs WHERE is_template = 1 ORDER BY created_at, rowid LIMIT 1').get()) as { id: string } | undefined;
     brief.templateJobId = t?.id ?? null;
   }
   const id = newId();
   fs.mkdirSync(sbDir(ctx, id), { recursive: true });
   const now = nowIso();
-  ctx.db.prepare("INSERT INTO storyboard_jobs (id, title, brief_json, step, created_at, updated_at) VALUES (?,?,?,'script',?,?)").run(id, brief.title, JSON.stringify(brief), now, now);
+  await ctx.db.prepare("INSERT INTO storyboard_jobs (id, title, brief_json, step, created_at, updated_at) VALUES (?,?,?,'script',?,?)").run(id, brief.title, JSON.stringify(brief), now, now);
 
-  if (opts.dispatch === false) return getJob(ctx, id);
+  if (opts.dispatch === false) return await getJob(ctx, id);
   const botId = getStoryboardBotId(ctx);
   if (!botId) {
-    ctx.db.prepare('UPDATE storyboard_jobs SET error = ? WHERE id = ?').run('Chưa có bot. Gọi POST /api/storyboard/bot/setup rồi nhắn bot oanh-flow-video trong GenBot.', id);
-    return getJob(ctx, id);
+    await ctx.db.prepare('UPDATE storyboard_jobs SET error = ? WHERE id = ?').run('Chưa có bot. Gọi POST /api/storyboard/bot/setup rồi nhắn bot oanh-flow-video trong GenBot.', id);
+    return await getJob(ctx, id);
   }
-  const message = buildStoryboardMessage({ jobId: id, brief, castNames: castNames(ctx, brief.castIds), templateJobId: brief.templateJobId });
+  const message = buildStoryboardMessage({ jobId: id, brief, castNames: await castNames(ctx, brief.castIds), templateJobId: brief.templateJobId });
   try {
     const task = await dispatchAgentTask(ctx, { kind: 'storyboard', subjectId: id, botId, note: `${brief.title}${brief.topic ? ` · ${brief.topic}` : ''}`.slice(0, 2000), message }, d);
-    ctx.db.prepare('UPDATE storyboard_jobs SET task_id = ?, updated_at = ? WHERE id = ?').run(task.id, nowIso(), id);
+    await ctx.db.prepare('UPDATE storyboard_jobs SET task_id = ?, updated_at = ? WHERE id = ?').run(task.id, nowIso(), id);
   } catch (e) {
-    ctx.db.prepare('UPDATE storyboard_jobs SET error = ? WHERE id = ?').run(e instanceof Error ? e.message.slice(0, 300) : 'Không giao được việc cho bot.', id);
+    await ctx.db.prepare('UPDATE storyboard_jobs SET error = ? WHERE id = ?').run(e instanceof Error ? e.message.slice(0, 300) : 'Không giao được việc cho bot.', id);
   }
-  return getJob(ctx, id);
+  return await getJob(ctx, id);
 }
 
 export async function followUp(ctx: ServerContext, id: string, message: string, d: SbJobDeps = {}): Promise<StoryboardJob> {
-  const r = jobRow(ctx, id);
+  const r = await jobRow(ctx, id);
   editable(r);
   if (!r.task_id) throw new StoryboardError('Việc này chưa giao cho bot.', 409);
   await followUpAgentTask(ctx, r.task_id, storyboardFollowUpText(id, message), d);
-  touch(ctx, id);
-  return getJob(ctx, id);
+  await touch(ctx, id);
+  return await getJob(ctx, id);
 }
 
-export function deleteJob(ctx: ServerContext, id: string): void {
-  const r = jobRow(ctx, id);
+export async function deleteJob(ctx: ServerContext, id: string): Promise<void> {
+  const r = await jobRow(ctx, id);
   editable(r);
-  const busy = clipRows(ctx, id).some((c) => c.gen_status === 'queued' || c.gen_status === 'running' || c.sheet_status === 'drawing');
+  const busy = (await clipRows(ctx, id)).some((c) => c.gen_status === 'queued' || c.gen_status === 'running' || c.sheet_status === 'drawing');
   if (busy) throw new StoryboardError('Việc đang vẽ hoặc đang tạo clip trên Flow, chờ xong rồi xoá.', 409);
-  ctx.db.prepare('DELETE FROM storyboard_clips WHERE job_id = ?').run(id);
-  ctx.db.prepare('DELETE FROM storyboard_jobs WHERE id = ?').run(id);
+  await ctx.db.prepare('DELETE FROM storyboard_clips WHERE job_id = ?').run(id);
+  await ctx.db.prepare('DELETE FROM storyboard_jobs WHERE id = ?').run(id);
   fs.rmSync(sbDir(ctx, id), { recursive: true, force: true });
 }
 
@@ -760,8 +761,8 @@ const real = (f: string): string | null => {
 };
 
 /** Đường dẫn file của việc, nếu nằm trong thư mục của việc (hoặc là file việc mẫu tham chiếu). Không thì null. */
-export function jobFile(ctx: ServerContext, id: string, p: string): string | null {
-  const r = jobRow(ctx, id);
+export async function jobFile(ctx: ServerContext, id: string, p: string): Promise<string | null> {
+  const r = await jobRow(ctx, id);
   if (!p || p.includes('\0') || !path.isAbsolute(p)) return null;
   const resolved = path.resolve(p);
   const target = real(resolved);
@@ -770,9 +771,9 @@ export function jobFile(ctx: ServerContext, id: string, p: string): string | nul
   if (roots.some((root) => within(root, target))) return target;
   if (r.is_template) {
     const refs = new Set<string>();
-    for (const c of clipRows(ctx, id)) for (const f of [c.sheet_file, c.video_file]) if (f) refs.add(f);
+    for (const c of await clipRows(ctx, id)) for (const f of [c.sheet_file, c.video_file]) if (f) refs.add(f);
     for (const f of [r.final_file, r.captioned_file]) if (f) refs.add(f);
-    for (const c of clipRows(ctx, id)) for (const f of parseCheck(c.check_json)?.frames ?? []) refs.add(f);
+    for (const c of await clipRows(ctx, id)) for (const f of parseCheck(c.check_json)?.frames ?? []) refs.add(f);
     const doc = parseDoc(r.doc_json);
     for (const c of doc?.cast ?? []) if (c.image) refs.add(c.image);
     for (const f of refs) if (path.resolve(f) === resolved || real(f) === target) return target;

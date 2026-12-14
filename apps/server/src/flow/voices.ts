@@ -3,11 +3,12 @@
 import { FLOW_BASE_VOICES, FLOW_DEFAULT_VOICE_PRESETS, flowVoicePresetsSchema, type FlowVoicePreset } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { FlowError } from './engine.js';
+import { settingsOf, settingRow } from '../pg/settings.js';
 
 const KEY = 'flow.voice_presets';
 
 export function getVoicePresets(ctx: ServerContext): FlowVoicePreset[] {
-  const row = ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(KEY) as { value: string } | undefined;
+  const row = settingRow(ctx.db, KEY);
   if (!row) return FLOW_DEFAULT_VOICE_PRESETS.map((p) => ({ ...p }));
   const parsed = flowVoicePresetsSchema.safeParse({ presets: JSON.parse(row.value) });
   return parsed.success ? parsed.data.presets : FLOW_DEFAULT_VOICE_PRESETS.map((p) => ({ ...p }));
@@ -21,12 +22,12 @@ export function saveVoicePresets(ctx: ServerContext, body: unknown): FlowVoicePr
     if (ids.has(p.id)) throw new FlowError(`Trùng mã giọng "${p.id}".`);
     ids.add(p.id);
   }
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(KEY, JSON.stringify(parsed.data.presets));
+  void settingsOf(ctx.db).set(KEY, JSON.stringify(parsed.data.presets));
   return parsed.data.presets;
 }
 
 export function resetVoicePresets(ctx: ServerContext): FlowVoicePreset[] {
-  ctx.db.prepare('DELETE FROM settings WHERE key=?').run(KEY);
+  void settingsOf(ctx.db).set(KEY, null);
   return getVoicePresets(ctx);
 }
 

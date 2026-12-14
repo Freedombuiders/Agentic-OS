@@ -1,5 +1,8 @@
 import type { ServerContext } from '../context.js';
 import { CareRulesSchema, DEFAULT_CARE_RULES, type CareRules } from '@aios/shared';
+import { settingsOf, settingRow } from '../pg/settings.js';
+import { listBots, usableBot } from '../bots/store.js';
+import { seqSome } from "../lib/seq.js";
 
 export interface CareSettings extends CareRules {
   aiEnabled: boolean;
@@ -21,10 +24,10 @@ const RULE_KEYS = Object.keys(DEFAULT_CARE_RULES) as (keyof CareRules)[];
 export function getCareRules(ctx: ServerContext): CareRules {
   const out: Record<string, unknown> = { ...DEFAULT_CARE_RULES };
   try {
-    const legacy = ctx.db.prepare("SELECT value FROM settings WHERE key='care.settings'").get() as { value: string } | undefined;
+    const legacy = settingRow(ctx.db, 'care.settings');
     if (legacy) for (const [k, v] of Object.entries(JSON.parse(legacy.value) as Record<string, unknown>)) if (k in DEFAULT_CARE_RULES) out[k] = v;
   } catch { /* bỏ */ }
-  const rows = ctx.db.prepare("SELECT key, value FROM settings WHERE key LIKE 'care.rules.%'").all() as { key: string; value: string }[];
+  const rows = settingsOf(ctx.db).entries(RULE_PREFIX);
   for (const r of rows) {
     try { out[r.key.slice(RULE_PREFIX.length)] = JSON.parse(r.value); } catch { /* bỏ */ }
   }
@@ -37,8 +40,8 @@ export function getCareRules(ctx: ServerContext): CareRules {
 }
 
 export function setCareRules(ctx: ServerContext, rules: CareRules): void {
-  const st = ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
-  ctx.db.transaction(() => { for (const k of RULE_KEYS) st.run(RULE_PREFIX + k, JSON.stringify(rules[k])); })();
+  const s = settingsOf(ctx.db);
+  for (const k of RULE_KEYS) void s.set(RULE_PREFIX + k, JSON.stringify(rules[k]));
 }
 
 /** Đang trong giờ nghỉ? (giờ địa phương; khoảng có thể qua nửa đêm; bắt đầu = kết thúc là không nghỉ) */
@@ -51,34 +54,33 @@ export function inQuietHours(r: CareRules, now = new Date()): boolean {
 export function getCareSettings(ctx: ServerContext): CareSettings {
   let base: Partial<CareSettings> = {};
   try {
-    const r = ctx.db.prepare("SELECT value FROM settings WHERE key='care.settings'").get() as { value: string } | undefined;
+    const r = settingRow(ctx.db, 'care.settings');
     if (r) base = JSON.parse(r.value) as Partial<CareSettings>;
   } catch { /* dùng mặc định */ }
   return { ...DEFAULT_CARE_SETTINGS, ...base, ...getCareRules(ctx) };
 }
 
-export function logActivity(ctx: ServerContext, conversationId: number | null, kind: string, reason = ''): void {
-  ctx.db.prepare('INSERT INTO care_activity (conversation_id, kind, reason) VALUES (?, ?, ?)').run(conversationId, kind, reason.slice(0, 300));
+export async function logActivity(ctx: ServerContext, conversationId: number | null, kind: string, reason = ''): Promise<void> {
+  await ctx.db.prepare('INSERT INTO care_activity (conversation_id, kind, reason) VALUES (?, ?, ?)').run(conversationId, kind, reason.slice(0, 300));
 }
 
 /** Nhắc "Chưa có Bot CSKH" trên UI: ghi nhận lần gọi bot gần nhất có thiếu bot không. */
 export function setBotStatus(ctx: ServerContext, missing: boolean, message: string | null): void {
-  ctx.db.prepare("INSERT INTO settings (key, value) VALUES ('care.bot_status', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({ missing, message }));
+  void settingsOf(ctx.db).set('care.bot_status', JSON.stringify({ missing, message }));
 }
-export function getBotStatus(ctx: ServerContext): { missing: boolean; message: string | null } {
+export async function getBotStatus(ctx: ServerContext): Promise<{ missing: boolean; message: string | null }> {
   // Kiểm trực tiếp: có bot dùng được (chưa tạm dừng, có khoá) là vai trò CSKH hoặc được ghép cho nick/hội thoại thì không thiếu.
   // Trạng thái lưu ở care.bot_status chỉ dùng để giữ câu báo lỗi của lượt gần nhất khi thật sự chưa có bot nào.
-  const usable = ctx.db
-    .prepare(
-      `SELECT 1 FROM bots b WHERE b.paused = 0 AND b.key_cipher IS NOT NULL AND (
-         b.role = 'cskh'
-         OR b.id IN (SELECT dm_bot_id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments)
-         OR b.id IN (SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL)
-       ) LIMIT 1`,
-    )
-    .get();
+  const bots = listBots(ctx.db).filter(usableBot);
+  const assigned = async () =>
+    new Set(
+      ((await ctx.db
+                .prepare('SELECT dm_bot_id id FROM care_account_assignments UNION SELECT group_bot_id FROM care_account_assignments UNION SELECT bot_id FROM care_conversations WHERE bot_id IS NOT NULL')
+                .all()) as { id: string | null }[]).map((r) => r.id),
+    );
+  const usable = bots.some((b) => b.role === 'cskh') || (bots.length > 0 && await seqSome(bots, async (b) => (await assigned()).has(b.id)));
   if (usable) return { missing: false, message: null };
-  const r = ctx.db.prepare("SELECT value FROM settings WHERE key='care.bot_status'").get() as { value: string } | undefined;
+  const r = settingRow(ctx.db, 'care.bot_status');
   try { if (r) { const st = JSON.parse(r.value) as { missing: boolean; message: string | null }; if (st.missing) return st; } } catch { /* bỏ */ }
   return { missing: true, message: 'Chưa có bot GenBot nào cho Chăm sóc Zalo. Chọn bot ở tab Bot & phân công.' };
 }

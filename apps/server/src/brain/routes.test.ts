@@ -8,16 +8,16 @@ import { getBrainState } from './state.js';
 
 let kit: Kit;
 let app: { request: (url: string, init?: RequestInit) => Response | Promise<Response> };
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
   // Không có socket trong test: đánh dấu yêu cầu là từ máy này (loopback, Host loopback) để qua cổng đăng nhập.
-  const real = createApp({ ctx: kit.ctx, auth: { peerAddress: () => '127.0.0.1' } });
+  const real = await createApp({ ctx: kit.ctx, auth: { peerAddress: () => '127.0.0.1' } });
   app = { request: (url, init) => real.request(url, { ...init, headers: { host: '127.0.0.1:4480', ...(init?.headers as Record<string, string> | undefined) } }) };
   kit.write('a.md', '# A\n\nđại lý [[b]]');
   kit.write('b.md', '# B\n\nxin chào');
-  reindex(kit.ctx);
+  await reindex(kit.ctx);
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const j = (method: string, url: string, body?: unknown) =>
   app.request(`/api/brain${url}`, { method, ...(body !== undefined ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}) });
@@ -75,7 +75,7 @@ describe('/api/brain', () => {
     const put = await j('PUT', '/access/b1', { read: ['chinh'], write: ['chinh'] });
     expect(await put.json()).toMatchObject({ isDefault: false, read: ['chinh'], write: ['chinh'] });
     getBrainState(kit.ctx).usage.recordHits('b1', [{ folderId: 'chinh', path: 'a.md' }]);
-    getBrainState(kit.ctx).usage.reportMiss('chinh', 'a.md', 'b1', 'câu hỏi thiếu');
+    await getBrainState(kit.ctx).usage.reportMiss('chinh', 'a.md', 'b1', 'câu hỏi thiếu');
     const info = (await (await j('GET', '/note-info?folder=chinh&path=a.md')).json()) as { backlinks: string[]; history: unknown[]; bots: unknown[]; questions: unknown[] };
     expect(info.backlinks).toEqual([]);
     expect(info.history).toEqual([]);

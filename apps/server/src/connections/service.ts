@@ -13,6 +13,7 @@ import {
   type ProbeFn, type RemoteTool,
 } from './net-types.js';
 import { classOf, ConnectionStore, type Row, type Secrets } from './store.js';
+import { settingsOf } from '../pg/settings.js';
 
 export class ConnectionsError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 500 | 502 = 400) { super(message); }
@@ -146,7 +147,7 @@ export class ConnectionsService {
       cls: classOf(tpl, t), allowed: this.store.isListed(r, t) && !this.isDirectPublish(r, t), blocked: blocked.has(t.name), viaBrand: this.isDirectPublish(r, t),
     }));
   }
-  calls(id: string): ConnectionCall[] {
+  calls(id: string): Promise<ConnectionCall[]> {
     this.need(id);
     return this.store.calls(id, 100);
   }
@@ -317,7 +318,7 @@ export class ConnectionsService {
 
   /** Token Rocket AI mà Marketing đã lưu (bảng settings, mã hoá cùng khoá). null nếu chưa có. */
   private marketingRocketToken(): string | null {
-    const enc = (this.ctx.db.prepare("SELECT value FROM settings WHERE key = 'marketing.rocket.token'").get() as { value: string } | undefined)?.value;
+    const enc = (settingsOf(this.ctx.db).get('marketing.rocket.token') ?? undefined);
     if (!enc) return null;
     try { return (this.cipher ??= createCipher()).decrypt(enc); } catch { return null; }
   }

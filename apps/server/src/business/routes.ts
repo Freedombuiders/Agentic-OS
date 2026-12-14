@@ -38,7 +38,7 @@ export function businessRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     if (!botId) return c.json({ error: 'Chưa có bot dựng BMC. Bấm "Tạo bot" hoặc chọn bot ở AIOS › Mô hình kinh doanh.' }, 409);
     let record: BmcData | null = null;
     try {
-      record = readRecord(ctx, 'chinh', RECORD_PATHS.bmc).data as BmcData;
+      record = (await readRecord(ctx, 'chinh', RECORD_PATHS.bmc)).data as BmcData;
     } catch (e) {
       if (!(e instanceof BrainError)) throw e;
     }
@@ -47,7 +47,7 @@ export function businessRoutes(ctx: ServerContext, deps: BotDeps = {}): Hono {
     return c.json(task);
   });
 
-  r.get('/bmc/tasks', (c) => c.json({ items: listAgentTasks(ctx, { kind: 'bmc', limit: 10 }) }));
+  r.get('/bmc/tasks', async (c) => c.json({ items: await listAgentTasks(ctx, { kind: 'bmc', limit: 10 }) }));
 
   return r;
 }

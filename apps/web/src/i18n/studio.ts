@@ -669,8 +669,8 @@ export const studioI18n = createI18n({
   // Characters (thư viện nhân vật)
   'tab.characters': { en: 'Characters', vi: 'Nhân vật' },
   'page.descCharacters': {
-    en: 'Reusable AI-video characters, made and kept in Founder OS: reference image, look and voice. Bots use the image as a reference and paste the voice into prompts.',
-    vi: 'Nhân vật dùng lại cho video AI, tạo và lưu trong Founder OS: ảnh tham chiếu, ngoại hình và giọng. Bot dùng ảnh làm tham chiếu và chép giọng vào prompt.',
+    en: 'Reusable AI-video characters, made and kept in {app}: reference image, look and voice. Bots use the image as a reference and paste the voice into prompts.',
+    vi: 'Nhân vật dùng lại cho video AI, tạo và lưu trong {app}: ảnh tham chiếu, ngoại hình và giọng. Bot dùng ảnh làm tham chiếu và chép giọng vào prompt.',
   },
   'cast.new': { en: 'New character', vi: 'Nhân vật mới' },
   'cast.emptyTitle': { en: 'No characters yet', vi: 'Chưa có nhân vật nào' },
@@ -703,7 +703,7 @@ export const studioI18n = createI18n({
   'cast.saved': { en: 'Character saved', vi: 'Đã lưu nhân vật' },
   'cast.dialogNew': { en: 'New character', vi: 'Nhân vật mới' },
   'cast.dialogEdit': { en: 'Edit character', vi: 'Sửa nhân vật' },
-  'cast.dialogDesc': { en: 'Saved in Founder OS. No picture? Save, then press Draw portrait.', vi: 'Lưu trong Founder OS. Chưa có ảnh thì lưu rồi bấm Vẽ chân dung.' },
+  'cast.dialogDesc': { en: 'Saved in {app}. No picture? Save, then press Draw portrait.', vi: 'Lưu trong {app}. Chưa có ảnh thì lưu rồi bấm Vẽ chân dung.' },
   'cast.f.name': { en: 'Name *', vi: 'Tên *' },
   'cast.f.role': { en: 'Role', vi: 'Vai trong video' },
   'cast.f.rolePh': { en: 'e.g. daughter, business dad, customer', vi: 'vd con gái, bố doanh nhân, khách hàng' },

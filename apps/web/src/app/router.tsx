@@ -12,7 +12,6 @@ import { MissionControlPage } from '@/features/mission-control/mission-control-p
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { BrainPage } from '@/features/brain/brain-page'
-import { BluewindPage } from '@/features/bluewind/bluewind-page'
 import { StudioPage } from '@/features/studio/studio-page'
 import { DreamPage } from '@/features/dream/dream-page'
 import { ProductsPage } from '@/features/products/products-page'
@@ -47,6 +46,23 @@ import { OverviewTab as KeToanOverviewTab } from '@/features/ke-toan/overview-ta
 import { ReceivablesTab as KeToanReceivablesTab } from '@/features/ke-toan/receivables-tab'
 import { LedgerTab as KeToanLedgerTab } from '@/features/ke-toan/ledger-tab'
 import { SettingsTab as KeToanSettingsTab } from '@/features/ke-toan/settings-tab'
+import { SpaOverviewPage } from '@/features/spa/overview-page'
+import { SpaCustomersPage } from '@/features/spa/customers-page'
+import { SpaCustomerDetailPage } from '@/features/spa/customer-detail-page'
+import { SpaAppointmentsPage } from '@/features/spa/appointments-page'
+import { SpaPosPage } from '@/features/spa/pos-page'
+import { SpaOrdersPage } from '@/features/spa/orders-page'
+import { SpaOrderDetailPage } from '@/features/spa/order-detail-page'
+import { SpaCardsPage } from '@/features/spa/cards-page'
+import { SpaCardDetailPage } from '@/features/spa/card-detail-page'
+import { SpaServicesPage } from '@/features/spa/services-page'
+import { SpaProductsPage } from '@/features/spa/products-page'
+import { SpaStockPage } from '@/features/spa/stock-page'
+import { SpaCashPage } from '@/features/spa/cash-page'
+import { SpaReportsPage } from '@/features/spa/reports-page'
+import { SpaStaffPage } from '@/features/spa/staff-page'
+import { SpaRolesPage } from '@/features/spa/roles-page'
+import { SpaBotsPage } from '@/features/spa/bots-page'
 
 export const router = createBrowserRouter([
   // Trang công khai, không cần đăng nhập và không có khung ứng dụng.
@@ -82,7 +98,6 @@ export const router = createBrowserRouter([
       { path: 'growth', element: <Navigate to="/crm" replace /> },
       { path: 'dream', element: <DreamRedirect /> },
       { path: 'studio', element: <StudioPage /> },
-      { path: 'bluewind', element: <BluewindPage /> },
       { path: 'brain', element: <BrainPage /> },
       { path: 'business', element: <BusinessRedirect /> },
       { path: 'products', element: <ProductsPage /> },
@@ -114,6 +129,24 @@ export const router = createBrowserRouter([
       { path: 'ke-toan/so-thu-chi', element: <PrefixRedirect to="/accounting/ledger" /> },
       { path: 'ke-toan/cai-dat', element: <PrefixRedirect to="/accounting/settings" /> },
       { path: 'ke-toan/dong-tien', element: <PrefixRedirect to="/accounting/overview" /> },
+      // Lenxy SMP
+      { path: 'spa', element: <SpaOverviewPage /> },
+      { path: 'spa/customers', element: <SpaCustomersPage /> },
+      { path: 'spa/customers/:id', element: <SpaCustomerDetailPage /> },
+      { path: 'spa/appointments', element: <SpaAppointmentsPage /> },
+      { path: 'spa/pos', element: <SpaPosPage /> },
+      { path: 'spa/orders', element: <SpaOrdersPage /> },
+      { path: 'spa/orders/:id', element: <SpaOrderDetailPage /> },
+      { path: 'spa/cards', element: <SpaCardsPage /> },
+      { path: 'spa/cards/:id', element: <SpaCardDetailPage /> },
+      { path: 'spa/services', element: <SpaServicesPage /> },
+      { path: 'spa/products', element: <SpaProductsPage /> },
+      { path: 'spa/stock', element: <SpaStockPage /> },
+      { path: 'spa/cash', element: <SpaCashPage /> },
+      { path: 'spa/reports', element: <SpaReportsPage /> },
+      { path: 'spa/staff', element: <SpaStaffPage /> },
+      { path: 'spa/roles', element: <SpaRolesPage /> },
+      { path: 'spa/bots', element: <SpaBotsPage /> },
       { path: 'content/posts/:jobId', element: <JobDetailPage /> },
       { path: 'content/bai/:jobId', element: <PrefixRedirect to="/content/posts" keepParam="jobId" /> },
       { path: 'content/all', element: <ContentPage /> },

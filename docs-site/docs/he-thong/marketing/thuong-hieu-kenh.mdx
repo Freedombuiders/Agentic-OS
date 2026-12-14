@@ -1,0 +1,107 @@
+---
+title: Thương hiệu và kênh
+description: Khai báo thương hiệu, gán kênh mạng xã hội, đặt hồ sơ và khung giờ đăng cho từng kênh để bot biết viết gì, đăng ở đâu, lúc nào.
+sidebar_position: 2
+---
+
+Bot chỉ làm tốt khi biết đang viết cho **thương hiệu** nào, đăng lên **kênh** nào. Đây là bước 1 của quy trình và nên làm
+trước mọi thứ khác. Có ba màn: **Thương hiệu** (hồ sơ brand), **Kênh** (vận hành từng kênh mỗi ngày) và **Kênh mạng xã hội**
+(nối tài khoản, chỉ quản trị viên).
+
+## Thương hiệu
+
+<Shot id="ht-mk-brands" />
+
+Mở **Marketing › Thương hiệu**. Màn có ba tab: **Nền tảng** (danh sách brand), **Thư viện nhân vật** (người dẫn video, diện mạo,
+giọng đọc dùng chung cho nhiều brand) và **Nguồn Brain** (ghi chú trong Kho kiến thức mà bot được đọc).
+
+### Tạo một thương hiệu
+
+1. Bấm **Thêm thương hiệu** (hoặc **Tạo thương hiệu đầu tiên** khi chưa có brand nào). Đã có hồ sơ brand trong kho ghi chú thì
+   bấm **Nhập từ Tony Brain** để lấy sẵn, rồi xem lại từng bước.
+2. Đi qua bảy bước. Không cần điền hết mới lưu: lưu nháp rồi bổ sung dần.
+
+| Bước | Nội dung | Bot dùng vào việc gì |
+|---|---|---|
+| 1. **Định vị và thông điệp** | Tên, định vị, trụ nội dung, lời kêu gọi, ngách nghiên cứu theo dõi | Mọi lời giao việc; chọn video đối thủ ở Dream 100 |
+| 2. **Khán giả mục tiêu** | Viết cho ai, nỗi đau của họ | Viết kịch bản |
+| 3. **Giọng điệu và phong cách** | Xưng hô, năng lượng, tỉ lệ Cảm xúc / Dữ kiện / Thú vị | Viết kịch bản |
+| 4. **Nhân vật và giọng đọc** | Người dẫn video, giọng đọc | Dựng video |
+| 5. **Tài sản** | Sản phẩm, ảnh, clip B-roll, thư mục trên máy | Chèn ảnh, B-roll vào video |
+| 6. **Kênh & đường đăng** | Gán kênh cho brand, xem kênh đăng qua đường nào, nhật ký đăng | Đăng bài |
+| 7. **Quy tắc nội dung Kane** | Mức gắn thương hiệu trong video, lỗi cần tránh | Bot Kiểm duyệt chấm bài |
+
+:::info
+Mỗi kênh chỉ thuộc **một** thương hiệu chính. Kho footage lớn thì ở bước 5 khai báo **thư mục trên máy** thay vì tải lên: tệp
+nằm nguyên chỗ cũ, bot đọc thẳng từ đó và chỉ đọc được thư mục của đúng brand đó.
+:::
+
+Khung **Bài đăng đi tới kênh thế nào** ở cuối màn nhắc luật đăng bài: bot làm bài cho một brand, AIOS kiểm tra rồi mới đăng.
+Xem thêm ở [Tổng quan Marketing](./tong-quan.mdx).
+
+## Kênh
+
+<Shot id="ht-mk-channels" />
+
+Màn **Marketing › Kênh** là bảng điều hành hằng ngày của mọi kênh đang chạy. Bốn ô số ở trên:
+
+- **Khung đã có bài tuần này**: số khung giờ trong 7 ngày tới đã có bài, trên tổng số khung.
+- **Sắp hết bài**: kênh chỉ còn bài cho dưới 2 ngày. Bấm **Xin ý tưởng cho … kênh sắp hết bài** để bot Chiến lược nghĩ ý tưởng
+  cho tất cả các kênh này một lần.
+- **Chờ duyệt**: bài bot đã làm xong, đang chờ người duyệt.
+- **Bài thắng 7 ngày qua**: bài đạt từ 3 lần mức nền của kênh trở lên.
+
+Mỗi dòng trong bảng là một kênh, với các cột **Phụ trách**, **Chế độ**, **Còn bài (7 ngày)**, **Bài kế tiếp**, **Xem 7 ngày**,
+**Tỉ lệ thắng**, **Kết nối** và **Đường đăng**. Gom bảng theo **Thương hiệu**, **Nền tảng** hoặc **Phụ trách**; lọc nhanh
+**Sắp hết bài**, **Lỗi kết nối**, **Chưa có người phụ trách**.
+
+| Cột Kết nối | Nghĩa | Nên làm gì |
+|---|---|---|
+| **Đã kết nối** | Bình thường | Không cần làm gì |
+| **Sắp hết hạn** | Quyền truy cập sắp hết | Nối lại tài khoản ở Kênh mạng xã hội |
+| **Lỗi** | Có lần đăng lỗi trong 3 ngày qua | Mở bài lỗi ở Sản xuất, bấm **Thử lại** |
+| **Mất kết nối** | Tài khoản đã bị ngắt | Nối lại tài khoản |
+
+Cột **Đường đăng** ghi kênh đăng qua Rocket AI hay Composio. Kênh hiện **Gán brand trước** thì bot không đăng được: gán kênh
+vào thương hiệu ở bước 6 của hồ sơ brand.
+
+### Hồ sơ một kênh
+
+Bấm tên kênh để mở hồ sơ. Tab **Hồ sơ** có bốn phần:
+
+1. **Kênh này nói về gì**: thương hiệu (chỉ quản trị viên đổi được), chủ đề, khán giả, trụ nội dung, ngôn ngữ, thị trường
+   (bot viết giá và link mua theo thị trường này), mục tiêu.
+2. **Ai xuất hiện và làm thế nào**: nhân vật, diện mạo, giọng đọc (để **Theo brand** nếu không cần khác), cách làm video,
+   mẫu mặc định, tỉ lệ khung.
+3. **Đăng khi nào**: khung giờ trong tuần. Bấm **Thêm giờ** cho từng ngày. Bài đã duyệt sẽ tự vào khung trống kế tiếp.
+4. **Bao nhiêu việc chạy không cần bạn**: chọn mức tự động, người phụ trách, người duyệt, ghi chú cho bot.
+
+| Chế độ | Nghĩa |
+|---|---|
+| **Thủ công** | Bạn bấm từng bước. Bot chỉ giúp khi được nhờ |
+| **Duyệt** | Bot làm, người duyệt trước khi xếp lịch |
+| **Tự động** | Tự đăng khi điểm và format đạt ngưỡng |
+
+Bấm **Lưu hồ sơ**. Cột bên phải cho biết **Mọi bot nhận được gì** (năm lớp bối cảnh: brand, kênh, nhân vật, bài học của kênh,
+việc đang làm) và **Sức khoẻ kênh**: lượt xem mức nền, còn bài, tỉ lệ thắng 30 ngày, có đăng được qua API không. Nút
+**Xin 5 ý tưởng cho kênh này** giao bot Chiến lược nghĩ ý tưởng riêng cho kênh. Các tab **Hàng đợi**, **Lịch**, **Kết quả** dẫn
+sang màn Sản xuất, Lịch đăng, Tăng trưởng & học đã lọc sẵn kênh này.
+
+:::tip
+Mức nền của kênh là lượt xem trung vị của khoảng 30 bài gần nhất. Kênh cần ít nhất 5 bài đã đăng mới có mức nền; trước đó
+hồ sơ ghi “Chưa đủ dữ liệu” và bạn tự xếp hạng bài.
+:::
+
+## Kênh mạng xã hội
+
+<Shot id="ht-mk-social-channels" />
+
+Màn này (menu **Hệ thống › Kết nối › Kênh mạng xã hội**, chỉ quản trị viên thấy) nối nguồn dữ liệu **Rocket AI** và lấy danh
+sách kênh về AIOS.
+
+1. Bấm **Kết nối**, dán token Rocket AI.
+2. Bấm **Đồng bộ** để lấy các Page Facebook, tài khoản Instagram, kênh YouTube đã nối bên Rocket AI.
+3. Sang màn Thương hiệu, gán từng kênh vào đúng brand.
+
+Kênh YouTube chưa có trong Rocket AI thì nối kênh bên Rocket AI trước, rồi quay lại bấm **Đồng bộ**. Instagram chưa có trong
+Rocket AI vẫn đăng được qua Composio nếu quản trị viên đã nhập khoá Composio ở màn Kết nối.

@@ -1,0 +1,96 @@
+---
+title: Kết nối
+description: Nối Notion, Linear, GitHub, Canva và các dịch vụ khác một lần cho mọi bot dùng chung; đặt mức quyền, chặn từng công cụ, xem nhật ký bot đã gọi gì.
+sidebar_position: 3
+---
+
+Màn **Kết nối** (menu **Hệ thống › Kết nối › Dịch vụ**, chỉ quản trị thấy) là nơi bạn cho đội bot dùng thêm dịch vụ bên ngoài:
+Notion, Linear, GitHub, Canva, Stripe, ElevenLabs… Mỗi tài khoản chỉ nối **một lần** ở đây, mọi bot GenBot thấy ngay công cụ của
+nó; bạn đặt bot được làm đến đâu, và ứng dụng chặn bằng mã nguồn chứ không chỉ dặn bot.
+
+<Shot id="ht-tc-connections" />
+
+Đầu màn có dòng tóm tắt: **N/M đã kết nối** và **Mọi thứ đang hoạt động bình thường** hoặc **N mục cần bạn xử lý**. Mục cần xử
+lý cũng hiện ở khung **Cần bạn xử lý** bên phải, kèm nút **Xử lý**.
+
+- **Động cơ AI**: GenBot, động cơ chạy mọi bot. **Đã kết nối** là ổn; **Đang tắt** thì mở GenBot trên máy.
+- **Trung tâm công cụ**: các kết nối đang có, mỗi tài khoản một thẻ.
+- **Kênh liên lạc**: tài khoản mạng xã hội, nhắn tin (Facebook, Instagram, YouTube qua Composio; Zalo). Kênh nối ở
+  [Cài đặt › Kết nối & khoá API](./cai-dat.mdx#composio).
+- **Thêm kết nối**: danh mục dịch vụ có ô tìm và lọc theo nhóm.
+
+Nếu đầu màn báo **MCP aios chưa được đăng ký trong GenBot**, bot chưa thấy kết nối nào: bấm **Mở Cài đặt** và kiểm tra mục
+**Động cơ AI**.
+
+## Thẻ kết nối và trạng thái
+
+Mỗi thẻ ghi tên dịch vụ, tài khoản, chấm trạng thái, mức quyền và “N/M công cụ sẵn sàng cho bot”.
+
+| Trạng thái | Nghĩa | Làm gì |
+|---|---|---|
+| **Đang chạy** | Kết nối tốt, bot dùng được | Không cần làm gì |
+| **Cần đăng nhập** | Phiên đăng nhập hết hạn hoặc chưa đăng nhập | Bấm **Đăng nhập lại** trên thẻ |
+| **Lỗi** | Lần kiểm gần nhất thất bại, lý do ghi màu cam | Bấm **Kiểm tra lại**; vẫn lỗi thì mở thẻ để sửa khoá |
+| **Chưa kiểm tra** | Mới thêm, chưa kiểm | Bấm **Kiểm tra lại** |
+| **Đang tắt** | Bạn đã tắt cho bot dùng | Bật lại trong ngăn chi tiết |
+
+Ứng dụng tự kiểm mọi kết nối 30 phút một lần. Muốn kiểm ngay thì bấm **Kiểm tra tất cả** ở góc phải trên.
+
+## Thêm một kết nối
+
+Trong danh mục **Thêm kết nối**, mỗi dịch vụ có nhãn cho biết cách nối:
+
+- **Một chạm**: bấm **Kết nối**, trang đăng nhập của dịch vụ mở ra, đăng nhập và bấm **Cho phép**. Không cần tạo ứng dụng hay
+  chép khoá.
+- **Dán khoá**: dịch vụ cần API key. Form có các bước kèm nút **Mở trang** đến đúng chỗ lấy khoá; dán khoá vào ô rồi **Kết nối**.
+- **Mở sẵn**: dịch vụ không cần đăng nhập, bấm **Kết nối** là xong.
+- **Chạy cục bộ**: chương trình chạy trên máy này (ví dụ ElevenLabs).
+
+Trước khi bấm **Kết nối**, chọn **Quyền của bot** (xem bên dưới). Dịch vụ đã nối rồi thì nút thành **Thêm tài khoản** để nối thêm
+tài khoản thứ hai.
+
+### Thêm bằng liên kết MCP
+
+Dịch vụ không có trong danh mục: bấm **Thêm kết nối** ở góc phải trên (hoặc thẻ **Thêm bằng liên kết**), dán link MCP
+(`https://…`) hoặc khối cấu hình `mcpServers`. Ứng dụng tự dò và báo: máy chủ mở sẵn, cần đăng nhập, hay cần API key, rồi hiện
+đúng ô cần điền.
+
+:::warning
+Kiểu **Lệnh chạy trên máy (stdio)** chạy một chương trình trên máy này. Chỉ thêm lệnh bạn tin tưởng. Bot không tự tạo được kiểu
+kết nối này từ chat.
+:::
+
+## Ngăn chi tiết: quyền, công cụ, nhật ký
+
+<Shot id="ht-tc-connection-sheet" />
+
+Bấm vào một thẻ để mở ngăn bên phải, gồm ba tab.
+
+**Tổng quan**
+
+- **Tên**: đổi tên hiển thị (biểu tượng bút).
+- **Cho phép bot sử dụng**: tắt thì bot không thấy công cụ nào của kết nối này.
+- Mức quyền, chọn rồi bấm **Lưu quyền**:
+
+  | Mức | Bot được làm |
+  |---|---|
+  | **Chỉ đọc** | Chỉ xem dữ liệu. Mọi thao tác tạo, sửa, gửi, xoá đều bị chặn |
+  | **Ghi nháp** | Tạo và sửa dữ liệu thường. Gửi tin, đăng bài, xoá và thanh toán vẫn bị chặn |
+  | **Toàn quyền** | Hành động thật: gửi, đăng, xoá, thanh toán. Phải đánh dấu **Tôi hiểu rõ rủi ro** |
+
+- **Tài khoản mặc định** / **Đặt làm mặc định**: khi một dịch vụ có nhiều tài khoản.
+- **Kiểm tra kết nối**: kiểm lại và làm mới danh sách công cụ. **Sửa khoá / thông tin**: thay khoá (ô để trống là giữ khoá cũ).
+- **Gỡ kết nối**: bot mất mọi công cụ của dịch vụ và nhật ký bị xoá; nối lại được bất cứ lúc nào.
+
+**Công cụ**: từng công cụ của dịch vụ, nhãn **Đọc**, **Ghi** hoặc **Nguy hiểm**. Công tắc **Bot được dùng** để chặn riêng một
+công cụ. Công cụ ghi **Bị chặn bởi mức quyền** thì đổi mức ở tab Tổng quan.
+
+**Nhật ký**: 100 lần gọi gần nhất: thời gian, công cụ, nhóm, kết quả (**Thành công**, **Lỗi**, **Bị chặn**) và thời gian chạy.
+
+:::info
+Khoá được mã hoá ngay khi lưu và chỉ nằm trên máy này; giao diện không bao giờ hiện lại khoá. Công cụ không rõ là đọc hay ghi
+được xếp vào **Nguy hiểm**, nên chỉ chạy khi bạn để **Toàn quyền**.
+:::
+
+Bắt đầu với **Chỉ đọc**, chỉ nâng lên **Ghi nháp** khi bot cần tạo dữ liệu, và chỉ dùng **Toàn quyền** cho dịch vụ bạn chấp nhận
+để bot gửi, đăng hay tiêu tiền thay bạn.

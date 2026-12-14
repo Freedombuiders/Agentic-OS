@@ -33,21 +33,21 @@ export interface BrainContext {
  * thì trả text ''. Thư mục sản phẩm (BRAIN_PATHS.products) của kho mặc định bị loại (bot chăm sóc đã nhận danh mục sản phẩm riêng).
  * Không ghi lượt dùng ở đây: gọi recordContextHits sau khi đã gắn khối.
  */
-export function buildBrainContext(ctx: ServerContext, botId: string, query: string, budget: number): BrainContext {
+export async function buildBrainContext(ctx: ServerContext, botId: string, query: string, budget: number): Promise<BrainContext> {
   const none: BrainContext = { text: '', hits: [] };
   if (!ctx.dataDir || budget < MIN_BUDGET) return none;
   const q = query.slice(-QUERY_CHARS);
-  const access = botFolders(ctx, botId);
+  const access = await botFolders(ctx, botId);
   const folders = loadFolders(ctx);
   const ids = folders.map((f) => f.id).filter((id) => access.read === null || access.read.has(id));
   if (!ids.length) return none;
   const productsHome = new Set(folders.filter((f) => f.absPath === brainDir(ctx)).map((f) => f.id));
-  const hits = search(ctx, q, {
-    folders: ids,
-    limit: MAX_HITS,
-    snippetTokens: 64,
-    exclude: (folderId, p) => productsHome.has(folderId) && inBrainDir(p, BRAIN_PATHS.products),
-  });
+  const hits = await search(ctx, q, {
+      folders: ids,
+      limit: MAX_HITS,
+      snippetTokens: 64,
+      exclude: (folderId, p) => productsHome.has(folderId) && inBrainDir(p, BRAIN_PATHS.products),
+    });
   if (!hits.length) return none;
 
   const overhead = untrusted('Kho kiến thức', 'kho-kien-thuc', '').length;
@@ -73,13 +73,13 @@ export function buildBrainContext(ctx: ServerContext, botId: string, query: stri
 const MEMORY_CAP = 2500;
 
 /** Mục lục bộ nhớ về chủ (lớp luôn nạp), tối đa MEMORY_CAP ký tự và nửa ngân sách; '' nếu không có hoặc bot không đọc được Kho chính. */
-function memoryBlock(ctx: ServerContext, botId: string, budget: number): string {
+async function memoryBlock(ctx: ServerContext, botId: string, budget: number): Promise<string> {
   if (!ctx.dataDir || budget < MIN_BUDGET) return '';
   const f = memoryFolder(ctx);
   if (f.error) return '';
-  const access = botFolders(ctx, botId);
+  const access = await botFolders(ctx, botId);
   if (access.read !== null && !access.read.has(f.id)) return '';
-  const idx = indexText(ctx);
+  const idx = await indexText(ctx);
   if (!idx) return '';
   const overhead = untrusted('Bộ nhớ về chủ', 'bo-nho', '').length;
   const room = Math.min(MEMORY_CAP, Math.floor(budget / 2)) - overhead;
@@ -90,10 +90,10 @@ function memoryBlock(ctx: ServerContext, botId: string, budget: number): string 
  * Cho bot `botId` đang xử lý `query` với ngân sách `budget`: trả khối cần nối vào system prompt ('' nếu không có gì)
  * và ghi lượt dùng cho các ghi chú đã đưa vào. Không bao giờ ném lỗi.
  */
-export function brainBlockForBot(ctx: ServerContext, botId: string, query: string, budget: number): string {
+export async function brainBlockForBot(ctx: ServerContext, botId: string, query: string, budget: number): Promise<string> {
   try {
-    const mem = memoryBlock(ctx, botId, budget);
-    const r = buildBrainContext(ctx, botId, query, budget - (mem ? mem.length + 2 : 0));
+    const mem = await memoryBlock(ctx, botId, budget);
+    const r = await buildBrainContext(ctx, botId, query, budget - (mem ? mem.length + 2 : 0));
     if (r.text) getBrainState(ctx).usage.recordHits(botId, r.hits.map((h) => ({ folderId: h.folderId, path: h.path })));
     return [mem, r.text].filter(Boolean).join('\n\n');
   } catch (e) {
@@ -103,6 +103,6 @@ export function brainBlockForBot(ctx: ServerContext, botId: string, query: strin
 }
 
 /** Bot thiếu kiến thức: tại một ghi chú (`path`) hoặc ở đâu cũng không có (`null`). Ghi ngay, ném lỗi nếu tham số sai. */
-export function reportMiss(ctx: ServerContext, folderId: string, path: string | null, botId: string, question: string): void {
-  getBrainState(ctx).usage.reportMiss(folderId, path, botId, question);
+export async function reportMiss(ctx: ServerContext, folderId: string, path: string | null, botId: string, question: string): Promise<void> {
+  await getBrainState(ctx).usage.reportMiss(folderId, path, botId, question);
 }

@@ -1,0 +1,96 @@
+---
+title: Pipeline and contracts
+description: Move deals through stages on the Kanban board, close them as won or lost, write contracts, split payments and record money collected.
+sidebar_position: 2
+---
+
+Whenever you have a chance to sell a package, create a **deal**. The deal moves through stages until **Won** or **Lost**. Won
+deals get a **contract**, split into **payments**, and you record each payment as it comes in. Two tabs are used here:
+**CRM › Pipeline** and **CRM › Contracts & payments**.
+
+## Kanban board
+
+<Shot id="ht-bh-pipeline" />
+
+Each column is a stage. By default: **New** → **Contacted** → **Consult / Demo** → **Quote sent** → **Negotiation** →
+**Won** / **Lost**. The column header shows the number of deals and their total. Rename, add or remove stages in
+[CRM Settings](./crm-nhap-xuat-cai-dat.mdx#settings).
+
+The three figures at the top cover all deals: **Open** (total value not yet closed), **Forecast (× probability)** (value times
+the stage probability, so 100 million in **Quote sent** at 60% counts as 60 million) and **Won this month**.
+
+Each deal card shows the name, contact / company, value, expected close date, owner and next task. An **expected close date** or
+**task** that has passed turns red.
+
+### Add a deal
+
+<Shot id="ht-bh-deal-new" />
+
+1. Click **+ Deal** in the top-right corner, or the **+** at the top of a column to add straight into that stage.
+2. Type a **Title**; include both product and customer, e.g. “6-month consulting package — Company A”.
+3. Link a **Contact** and **Company**: type to search; if missing, pick **Quick create “…”**.
+4. Enter the **Value** (shorthand like `150tr` works), **Expected close**, product, source, owner.
+5. Click **Add deal**.
+
+### Move a deal through stages
+
+- **Drag** the card to another column, or pick a stage in the box at the bottom of the card.
+- Drop it on **Lost**: you are asked for a **Lost reason** (required). Write the real reason so you can learn from it, then
+  click **Mark as lost**.
+- Drop it on **Won**: a **Close as won** box asks for the **Close date** and **Closed value**. Tick
+  **Create a contract now** if you want a signed contract straight away with one payment equal to the closed value. Click
+  **Mark as won**.
+
+Click a card to open its details on the right: edit any field, add notes, open the contact. Click **Save changes** when done.
+**Delete** moves the deal to the trash (soft delete).
+
+:::tip
+Filter from the row above the board: search, status (**All**, **Open**, **Won**, **Lost**), owner. The buttons on the right
+switch between **Kanban** and **List**; the list is handy for scanning many deals and changing stages right on the row.
+:::
+
+## Contracts & payments
+
+<Shot id="ht-bh-contracts" />
+
+The four figures at the top: **Total signed value**, **Collected**, **Outstanding** (orange when money is owed),
+**Overdue payments** (red when there are any).
+
+- **Contracts** tab: the list with code, title, contact / company, value, collected, remaining. Filter by status (**Draft**,
+  **Signed**, **In progress**, **Completed**, **Cancelled**) or click **Has overdue payments**.
+- **Receivables** tab: every unpaid payment of signed contracts, grouped as **Overdue** (red), **Next 7 days** (amber) and
+  **Later**, each with a total. This is your weekly reminder-call list.
+
+### Write a contract and split payments
+
+<Shot id="ht-bh-contract-form" />
+
+1. Click **+ Contract** (or tick **Create a contract now** when closing a deal as won).
+2. Leave **Code** empty and a code like `HD-2026-0001` is generated. Choose the **Status**, type the **Title**.
+3. Link the **Contact**, **Company** and **Deal**; fill in seller, signed date, start / end dates.
+4. Enter the **Value** and a **Discount** if any.
+5. Under **Payment schedule**: type the number of payments and click **Split into N payments** to split what is still owed
+   evenly (the first is due on the signed date, the rest about a month apart; payments already collected are kept), or click
+   **Add payment** to enter them by hand. Edit the name, due date and amount of any payment as needed.
+6. Click **Create contract**.
+
+If the payments do not add up to *value − discount*, the form shows the difference. You can still save, but fix it so the
+outstanding figures are right.
+
+### Record a payment
+
+1. Open the contract (click its row), or go to the **Receivables** tab.
+2. On the payment the customer just made, click **Collected**. It turns green with “Collected … on …”, and **Collected** /
+   **Outstanding** update right away.
+3. Clicked by mistake? Click **Unrecord** on that payment.
+
+:::warning
+**Collected** only works once the contract is saved and has no pending edits. If you are editing the contract, save first, then
+record the payment.
+:::
+
+## Related
+
+- [CRM — customers, companies, to-dos](./crm.mdx)
+- [CRM Import / Export and Settings](./crm-nhap-xuat-cai-dat.mdx): change stages and probabilities, export contracts and
+  payments to Excel.

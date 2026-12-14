@@ -33,11 +33,11 @@ const lookup = (m: Map<string, PostMetrics>, ext: string | null): PostMetrics | 
 };
 
 /** Mọi bài đã đăng của kênh Facebook trong 90 ngày. */
-export function publishedPosts(env: Env, metrics: Map<string, PostMetrics>): Array<{ post: LearnPost; m: PostMetrics | undefined; inboxId: string | null }> {
+export async function publishedPosts(env: Env, metrics: Map<string, PostMetrics>): Promise<Array<{ post: LearnPost; m: PostMetrics | undefined; inboxId: string | null }>> {
   const from = new Date((env.now() - WINDOW_DAYS * 86400) * 1000).toISOString();
-  const rows = env.ctx.db.prepare(
-    "SELECT p.id, p.text, p.permalink, p.published_at, p.external_post_id, p.post_type, c.inbox_id FROM mkt_posts p LEFT JOIN mkt_channels c ON c.id = p.channel_id WHERE p.platform = 'facebook' AND p.status = 'published' AND p.published_at IS NOT NULL AND p.published_at >= ? ORDER BY p.published_at",
-  ).all(from) as PostRow[];
+  const rows = (await env.ctx.db.prepare(
+      "SELECT p.id, p.text, p.permalink, p.published_at, p.external_post_id, p.post_type, c.inbox_id FROM mkt_posts p LEFT JOIN mkt_channels c ON c.id = p.channel_id WHERE p.platform = 'facebook' AND p.status = 'published' AND p.published_at IS NOT NULL AND p.published_at >= ? ORDER BY p.published_at",
+    ).all(from)) as PostRow[];
   return rows.flatMap((r) => {
     const t = Date.parse(r.published_at);
     if (!Number.isFinite(t)) return [];
@@ -69,9 +69,9 @@ function formatFromPostType(t: string): string | undefined {
 }
 
 /** Ý đồ lúc tạo (Kho nội dung, MCP "aios") của bài; lỗi không được làm hỏng lượt đồng bộ. */
-function intentOf(env: Env, postId: string): Record<string, unknown> {
+async function intentOf(env: Env, postId: string): Promise<Record<string, unknown>> {
   try {
-    return intentKeysForPost(env.ctx, postId) ?? {};
+    return await intentKeysForPost(env.ctx, postId) ?? {};
   } catch {
     return {};
   }
@@ -87,47 +87,47 @@ export async function syncPostNotes(env: Env, source: MetricsSource): Promise<Sy
   let metrics = new Map<string, PostMetrics>();
   const db = env.ctx.db;
   // Chỉ hỏi Rocket những bài đang ở một mốc mà ghi chú chưa có số đo (mốc đầu tiên ghi, không ghi đè).
-  const haveMoc = new Map(listNotes(env.ctx, folder, NOTE_DIR, 'bai-dang').map((n) => [String(n.data.id ?? ''), new Set((Array.isArray(n.data.so_do) ? (n.data.so_do as SoDoEntry[]) : []).map((e) => e?.moc))]));
-  const cands: Candidate[] = publishedPosts(env, new Map()).flatMap((x) => {
+  const haveMoc = new Map((await listNotes(env.ctx, folder, NOTE_DIR, 'bai-dang')).map((n) => [String(n.data.id ?? ''), new Set((Array.isArray(n.data.so_do) ? (n.data.so_do as SoDoEntry[]) : []).map((e) => e?.moc))]));
+  const cands: Candidate[] = (await publishedPosts(env, new Map())).flatMap((x) => {
     const moc = milestoneFor((nowSec - x.post.publishedAt) / 3600);
     if (!moc || !x.post.fbPostId || !x.inboxId || haveMoc.get(x.post.id)?.has(moc)) return [];
     return [{ extId: x.post.fbPostId, inboxId: x.inboxId, publishedAt: x.post.publishedAt }];
   });
   try { if (cands.length) metrics = await source(cands); } catch (e) { res.error = `Không đọc được số đo từ Rocket AI: ${(e as Error).message}`; }
 
-  const items = publishedPosts(env, metrics);
+  const items = await publishedPosts(env, metrics);
   res.posts = items.length;
-  const index = new Map((db.prepare('SELECT post_id, rel_path FROM learn_post_index WHERE folder_id = ?').all(folder) as { post_id: string; rel_path: string }[]).map((r) => [r.post_id, r.rel_path]));
-  const byId = new Map(listNotes(env.ctx, folder, NOTE_DIR, 'bai-dang').map((n) => [String(n.data.id ?? ''), n.relPath]));
+  const index = new Map(((await db.prepare('SELECT post_id, rel_path FROM learn_post_index WHERE folder_id = ?').all(folder)) as { post_id: string; rel_path: string }[]).map((r) => [r.post_id, r.rel_path]));
+  const byId = new Map((await listNotes(env.ctx, folder, NOTE_DIR, 'bai-dang')).map((n) => [String(n.data.id ?? ''), n.relPath]));
   const remember = db.prepare('INSERT OR REPLACE INTO learn_post_index (folder_id, post_id, rel_path, created_at) VALUES (?,?,?,?)');
 
   for (const { post, m } of items) {
     try {
       const snap = snapshotFor(m, post.publishedAt, nowSec);
       let path = index.get(post.id);
-      let note = path ? readNoteFile(env.ctx, folder, path) : null;
+      let note = path ? await readNoteFile(env.ctx, folder, path) : null;
       if (!note) { // chủ đổi tên hay chuyển chỗ: tìm theo id trước khi tạo mới
         const found = byId.get(post.id);
-        if (found) { path = found; note = readNoteFile(env.ctx, folder, found); }
+        if (found) { path = found; note = await readNoteFile(env.ctx, folder, found); }
       }
       if (!note) {
-        const data = { ...initialData(post, tz, snap ? [snap] : []), ...intentOf(env, post.id) };
+        const data = { ...initialData(post, tz, snap ? [snap] : []), ...await intentOf(env, post.id) };
         const body = initialBody(post, mergeSoDo([], snap ? [snap] : [], tz));
         let target = notePath(post, tz);
         const text = buildNote(data, body);
         try {
-          writeNote(env.ctx, folder, target, text, { message: `Học: ghi chú bài ${post.id}` }, SYSTEM);
+          await writeNote(env.ctx, folder, target, text, { message: `Học: ghi chú bài ${post.id}` }, SYSTEM);
         } catch (e) {
           if (!(e instanceof BrainError) || e.status !== 409) throw e;
           target = notePath(post, tz, true); // tên đã bị bài khác dùng
-          writeNote(env.ctx, folder, target, text, { message: `Học: ghi chú bài ${post.id}` }, SYSTEM);
+          await writeNote(env.ctx, folder, target, text, { message: `Học: ghi chú bài ${post.id}` }, SYSTEM);
         }
-        remember.run(folder, post.id, target, nowSec);
+        await remember.run(folder, post.id, target, nowSec);
         res.created++;
         if (snap) res.measured++;
         continue;
       }
-      remember.run(folder, post.id, path!, nowSec);
+      await remember.run(folder, post.id, path!, nowSec);
       // Chỉ cập nhật khoá máy quản lý + điền khoá còn trống; chữ của chủ giữ nguyên.
       const patch: Record<string, unknown> = {};
       const have = Array.isArray(note.data.so_do) ? (note.data.so_do as SoDoEntry[]) : [];
@@ -141,14 +141,14 @@ export async function syncPostNotes(env: Env, source: MetricsSource): Promise<Sy
       const empty = (k: string) => note!.data[k] === undefined || note!.data[k] === null || note!.data[k] === '';
       if (empty('ma_bai') && post.fbPostId) patch.ma_bai = post.fbPostId;
       if (empty('link') && post.permalink) patch.link = post.permalink;
-      for (const [k, v] of Object.entries(intentOf(env, post.id))) if (empty(k)) patch[k] = v;
+      for (const [k, v] of Object.entries(await intentOf(env, post.id))) if (empty(k)) patch[k] = v;
       const dd = (note.data.dinh_dang as string | undefined) ?? (post.format ? FORMAT_TO_DINH_DANG[post.format] : undefined);
       if (empty('do_dai') && post.videoLengthS && dd && VIDEO_FORMATS.has(dd)) patch.do_dai = Math.round(post.videoLengthS);
       if (!Object.keys(patch).length) continue;
       let text = setKeys(note.text, patch);
       if (patch.so_do) text = setBlock(text, BLOCK_NAME, blockMarkdown(soDo));
       if (text === note.text) continue;
-      writeNote(env.ctx, folder, path!, text, { expectHash: note.hash, message: `Học: số đo bài ${post.id}` }, SYSTEM);
+      await writeNote(env.ctx, folder, path!, text, { expectHash: note.hash, message: `Học: số đo bài ${post.id}` }, SYSTEM);
       res.updated++;
     } catch (e) {
       env.ctx.log(`learn: bài ${post.id}: ${(e as Error).message}`);

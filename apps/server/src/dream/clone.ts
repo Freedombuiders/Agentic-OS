@@ -4,6 +4,8 @@ import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from '../genbot/ui.js';
 import { getAnalysisQueue } from './analyze.js';
 import { DreamError } from './service.js';
+import { settingsOf } from '../pg/settings.js';
+import { botById } from '../bots/store.js';
 
 /** Video dùng khoá cũ; bài viết có bot riêng, chưa chọn thì dùng chung bot video. */
 const KEYS: Record<DreamContentKind, string> = { video: 'dream.clone_bot_id', post: 'dream.clone_post_bot_id' };
@@ -17,7 +19,7 @@ export interface CloneDeps {
 interface BotRef { id: string; name: string; bot_id: string }
 
 const readSetting = (ctx: ServerContext, key: string): string | null =>
-  (ctx.db.prepare('SELECT value FROM settings WHERE key=?').get(key) as { value: string } | undefined)?.value || null;
+  settingsOf(ctx.db).get(key) || null;
 const settingId = (ctx: ServerContext, kind: DreamContentKind): string | null =>
   readSetting(ctx, KEYS[kind]) ?? (kind === 'post' ? readSetting(ctx, KEYS.video) : null);
 
@@ -45,7 +47,7 @@ async function readActsAsOwner(genbotId: string, deps: CloneDeps): Promise<boole
 
 export async function getCloneBot(ctx: ServerContext, deps: CloneDeps = {}, kind: DreamContentKind = 'video'): Promise<DreamCloneBot> {
   const id = settingId(ctx, kind);
-  const row = id ? (ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(id) as BotRef | undefined) : undefined;
+  const row = id ? (botById(ctx.db, id) as BotRef | undefined) : undefined;
   if (!row) return { botId: null, genbotBotId: null, botName: null, actsAsOwner: null };
   return { botId: row.id, genbotBotId: row.bot_id, botName: row.name, actsAsOwner: await readActsAsOwner(row.bot_id, deps) };
 }
@@ -54,12 +56,12 @@ export async function getCloneBot(ctx: ServerContext, deps: CloneDeps = {}, kind
 export async function setCloneBot(ctx: ServerContext, botId: string | null, deps: CloneDeps = {}, kind: DreamContentKind = 'video'): Promise<DreamCloneBot> {
   const KEY = KEYS[kind];
   if (botId === null) {
-    ctx.db.prepare('DELETE FROM settings WHERE key=?').run(KEY);
+    void settingsOf(ctx.db).set(KEY, null);
     return { botId: null, genbotBotId: null, botName: null, actsAsOwner: null };
   }
-  const row = ctx.db.prepare('SELECT id, name, bot_id FROM bots WHERE id=?').get(botId) as BotRef | undefined;
+  const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new DreamError('Không thấy bot này. Chọn lại bot GenBot.', 404);
-  ctx.db.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(KEY, row.id);
+  void settingsOf(ctx.db).set(KEY, row.id);
 
   let acts: boolean | null = null;
   try {
@@ -83,9 +85,9 @@ export async function setCloneBot(ctx: ServerContext, botId: string | null, deps
 const PLATFORM: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', douyin: 'Douyin', linkedin: 'LinkedIn' };
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-function analysisSummary(ctx: ServerContext, videoId: string): string {
+async function analysisSummary(ctx: ServerContext, videoId: string): Promise<string> {
   try {
-    const a = getAnalysisQueue(ctx).get(videoId);
+    const a = await getAnalysisQueue(ctx).get(videoId);
     const r = a?.status === 'done' ? a.result : null;
     if (!a || !r) return '';
     const lines = [
@@ -104,11 +106,11 @@ function analysisSummary(ctx: ServerContext, videoId: string): string {
 }
 
 /** Lời giao việc: bài viết → viết lại bài; video → làm lại video. */
-export function buildCloneMessage(ctx: ServerContext, video: DreamVideoFull, note: string): string {
-  return video.kind === 'post' ? buildPostCloneMessage(ctx, video, note) : buildVideoCloneMessage(ctx, video, note);
+export async function buildCloneMessage(ctx: ServerContext, video: DreamVideoFull, note: string): Promise<string> {
+  return video.kind === 'post' ? await buildPostCloneMessage(ctx, video, note) : buildVideoCloneMessage(ctx, video, note);
 }
 
-function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: string): string {
+async function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: string): Promise<string> {
   const facts = [
     `- Link: ${post.url}`,
     `- Dòng đầu: ${post.title}`,
@@ -119,7 +121,7 @@ function buildPostCloneMessage(ctx: ServerContext, post: DreamVideoFull, note: s
     `- Có ảnh đính kèm: ${post.thumbnail ? `có (${post.thumbnail})` : 'không'}`,
     `- Mã nội dung trong AIOS: ${post.id}`,
   ];
-  const analysis = analysisSummary(ctx, post.id);
+  const analysis = await analysisSummary(ctx, post.id);
   const out = [
     'Việc anh Hoàng (chủ kênh) giao từ AIOS, mục Dream 100: clone BÀI VIẾT này (bài chữ/ảnh, không phải video).',
     '',

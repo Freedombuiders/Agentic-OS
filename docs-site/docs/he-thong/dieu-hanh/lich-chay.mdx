@@ -1,0 +1,82 @@
+---
+title: Lịch chạy
+description: Mọi việc hẹn giờ của bot ở một chỗ — xem việc gì chạy lúc nào, kết quả ra sao; bật/tắt, chạy ngay, sửa, tạo lịch mới.
+sidebar_position: 7
+---
+
+Nhiều việc bot làm theo giờ: báo cáo sáng, nhắc công nợ, bám lead, soát dữ liệu cuối ngày… Màn **Lịch chạy** (menu
+**Công việc › Lịch chạy**) gom mọi lịch hẹn giờ của các agent GenBot vào một bảng: việc gì chạy lúc nào, lần gần nhất ra sao,
+và sửa ngay tại đây mà không phải mở GenBot.
+
+## Đọc màn Lịch chạy
+
+<Shot id="ht-dh-routines" />
+
+Bốn ô đầu trang:
+
+- **Lịch đang bật**: số lịch đang bật trên tổng số lịch.
+- **Lượt chạy · 30 ngày**: số lượt chạy và số lỗi trong 30 ngày.
+- **Tỷ lệ thành công**: phần trăm lượt chạy xong không lỗi.
+- **Lần chạy tới**: còn bao lâu đến lượt kế tiếp, của lịch nào.
+
+Bảng **Lịch** có các cột: **Bật** (công tắc), **Lịch** (tên và đầu lời dặn), **Agent**, **Lặp lại** (vd *Hằng ngày lúc 07:30*,
+*T2, T3, T4 lúc 10:00*, *Mỗi 30 phút*), **Lần tới**, **Lần gần nhất**, và ba nút **Chạy ngay**, **Sửa**, **Xoá**.
+
+Trạng thái ở cột **Lần gần nhất**:
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Xong** | Chạy xong, có kết quả |
+| **Đang chờ** / **Đang chạy** / **Đang đợi** | Lượt chạy đang trong hàng hoặc đang làm |
+| **Cần bạn** | Bot dừng lại hỏi bạn; mở hội thoại để trả lời |
+| **Lỗi** | Lượt chạy hỏng; bấm để đọc lỗi |
+| **Bị lỡ** | Đến giờ mà không chạy được (thường do máy ngủ hoặc GenBot tắt) |
+| **Bỏ qua** / **Đã dừng** | Lượt bị bỏ qua hoặc bị bạn dừng |
+| **Chưa chạy** | Lịch mới, chưa đến giờ lần nào |
+
+## Việc hay làm
+
+### Xem kết quả một lần chạy
+
+1. Bấm vào trạng thái ở cột **Lần gần nhất** (hoặc mở tab **Lịch sử chạy** và bấm một dòng).
+2. Khung bên phải hiện **Kết quả** bot trả về (hoặc **Lỗi**), cùng **Yêu cầu** đã gửi.
+3. Bấm **Mở toàn bộ hội thoại** để xem trong GenBot.
+
+Tab **Lịch sử chạy** liệt kê từng lượt: trạng thái, bắt đầu lúc nào, chạy bao lâu, kết quả. Lượt đang chạy có nút **Dừng**.
+
+### Tạm tắt hoặc chạy thử một lịch
+
+- Gạt công tắc ở cột **Bật** để tắt; lịch giữ nguyên, chỉ không chạy nữa. Gạt lại để bật.
+- Bấm **Chạy ngay** (nút ▶) để chạy một lượt ngoài giờ, tiện để thử sau khi sửa lời dặn.
+
+### Tạo lịch mới
+
+<Shot id="ht-dh-routine-new" />
+
+1. Bấm **Tạo lịch** ở góc phải trên.
+2. Điền **Tên lịch**, chọn **Agent thực hiện**.
+3. Ở ô **Agent cần làm gì?**, viết yêu cầu như nhắn cho nhân viên, vd “Tóm tắt hội thoại Zalo và cơ hội CRM hôm qua, gửi tôi 5 ý chính.”
+4. Chọn **Khi nào chạy**:
+   - **Theo ngày**: bấm chọn các thứ (T2…CN) và giờ.
+   - **Mỗi N phút**: số phút giữa hai lần, có thể giới hạn **Chỉ từ … đến …** trong ngày.
+   - **Một lần**: chọn ngày giờ.
+   - **Cron**: biểu thức cron và múi giờ (cho người quen kỹ thuật).
+5. Đặt **Tối đa phút mỗi lượt** nếu cần, để **Bật ngay** nếu muốn chạy từ hôm nay, rồi bấm **Tạo lịch**.
+
+Sửa một lịch: bấm tên lịch hoặc nút **Sửa**; form giống hệt, bấm **Lưu**.
+
+:::tip
+Cũng có thể nhắn thẳng cho agent trong [Đội ngũ Bot](./doi-ngu-bot.mdx): “mỗi sáng 7 giờ nhắc tôi…”. Lịch bot tự tạo cũng hiện ở đây.
+:::
+
+:::warning
+**Xoá** không khôi phục được. Muốn ngừng tạm thời thì gạt công tắc **Bật** thay vì xoá.
+:::
+
+## Lịch của đội bot spa
+
+Các lịch tên **Lenxy Spa · …** (Bám lead, Báo cáo sáng, Soát dữ liệu…) được tạo khi bạn dựng đội bot ở
+[Đội bot AI](../../spa/doi-bot-ai.mdx). Có thể bật/tắt và chạy thử ngay ở đây; muốn đổi giờ thì sửa như mọi lịch khác.
+
+Không thấy bảng mà thấy “Không kết nối được GenBot” thì mở ứng dụng GenBot trên máy rồi tải lại trang. Nút **Mở trong GenBot**
+mở phần quản lý lịch gốc của GenBot.

@@ -1,0 +1,90 @@
+---
+title: Đội ngũ
+description: Danh sách nhân viên, thêm nhân viên mới, gán chức vụ và cho đăng nhập bằng tài khoản Google.
+sidebar_position: 13
+---
+
+Màn **Đội ngũ** (menu **Lenxy SMP › Đội ngũ**) là danh sách những người đăng nhập hệ thống và những người khách đặt lịch
+được. Người dùng chính là quản lý và chủ spa.
+
+Mỗi người nên có **một tài khoản riêng**. Khi cả phòng khám dùng chung vài tài khoản, nhật ký không biết ai đã thu tiền, trừ
+buổi hay hoàn tiền.
+
+## Đọc danh sách
+
+<Shot id="spa-nv-danh-sach" />
+
+Khung **Vai trò nào đã có người** đếm nhân viên thật theo từng chức vụ:
+
+- ● viền xám, "*n* người": chức vụ đã có người.
+- ○ viền **cam**, "Chưa có ai": chức vụ còn trống. Dòng cam bên dưới nhắc rằng việc của chức vụ đó đang do người khác làm thay và
+  nhật ký không truy được ai. Khi mọi chức vụ đã có người, dòng này chuyển xanh.
+
+Bảng có sáu cột: **Nhân viên** (tên, mã `NV-…`, tên gọi), **Liên hệ**, **Chức vụ**, **Chi nhánh / vào làm**, **Trạng thái**
+và nút **Hồ sơ**. Cột **Trạng thái** gom nhiều thông tin, mỗi dòng có chữ và biểu tượng chứ không chỉ màu:
+
+| Hiển thị | Ý nghĩa |
+|---|---|
+| ✓ **Đang làm** (xanh) / ✕ **Đã khoá** (đỏ) | Trạng thái tài khoản. Người bị khoá không đăng nhập được nữa |
+| Bật/Tắt **đăng nhập được** | Có được vào hệ thống hay không |
+| Bật/Tắt **khách đặt được** | Có hiện trong danh sách chọn người khi đặt lịch hay không |
+| **G ✓ Đã liên kết Google: …** | Người này đã đăng nhập bằng Google ít nhất một lần. Kèm nút **Huỷ liên kết** |
+| **G – Chưa liên kết Google** | Được đăng nhập nhưng chưa từng đăng nhập Google |
+| ⚠ **chưa đặt mật khẩu** (cam) | Được đăng nhập nhưng chưa có mật khẩu, cũng chưa liên kết Google |
+
+Lọc bằng ô **Tìm…**, các chip chức vụ (bấm lại chip đang chọn để bỏ) và ô trạng thái **Đang làm / Đã khoá**. Không ai khớp thì
+màn ghi rõ bộ lọc đang bật, kèm nút **Xoá bộ lọc**.
+
+## Thêm nhân viên mới
+
+<Shot id="spa-nv-form" />
+
+1. Bấm **Thêm nhân viên**. Panel **Đăng ký nhân viên** mở bên phải.
+2. Điền năm ô bắt buộc (dấu `*`): **Họ và tên**, **Số điện thoại**, **Email**, **Chức vụ**, **Mật khẩu**. Các ô khác (ngày sinh,
+   CCCD, địa chỉ, lương giờ, lương ca…) điền sau cũng được.
+3. Ở **Email**, ghi đúng địa chỉ Gmail / Google mà người này sẽ dùng để đăng nhập.
+4. Phần **Công việc**: chọn **Trạng thái tài khoản** (mặc định **Đang làm**), giữ hoặc bỏ tích **Khách đặt lịch chọn được**
+   (bỏ tích với kế toán, marketing…) và **Được đăng nhập**.
+5. **Chức vụ**: bấm chọn ít nhất một chip. Chức vụ chính là nhóm quyền, quyết định người này làm được gì. Một người có thể giữ
+   nhiều chức vụ, ví dụ vừa Tư vấn viên vừa KTV.
+6. **Mật khẩu**: ít nhất 6 ký tự. Mật khẩu lưu dạng băm, không bao giờ hiện lại.
+7. Bấm **Tạo nhân viên**. Nếu có ô sai (ví dụ trùng số điện thoại hay email), lỗi hiện đỏ ngay dưới ô đó.
+
+**Sửa hồ sơ**: bấm **Hồ sơ** ở cuối dòng, sửa rồi bấm **Lưu thay đổi**. Để trống ô mật khẩu nếu giữ nguyên mật khẩu cũ.
+
+**Nghỉ việc**: đổi **Trạng thái tài khoản** sang **Đã khoá** thay vì xoá, để lịch sử đơn, buổi và hoa hồng vẫn gắn đúng người.
+Người bị khoá hoặc bị tắt **Được đăng nhập** bị đẩy ra ngay ở thao tác kế tiếp.
+
+## Cho nhân viên đăng nhập bằng Google
+
+Nhân viên đăng nhập bằng tài khoản Google của chính mình, không cần nhớ mật khẩu riêng.
+
+1. Trong hồ sơ: **Email** trùng email Google của nhân viên (không phân biệt hoa thường), trạng thái **Đang làm**, bật **Được đăng
+   nhập**, đã có chức vụ.
+2. Nhân viên mở trang đăng nhập AIOS, bấm **Đăng nhập bằng Google** và chọn đúng tài khoản đó.
+3. Lần đầu thành công, hệ thống ghi liên kết nhân viên ↔ tài khoản Google; màn Đội ngũ hiện **Đã liên kết Google**.
+
+Luật cần biết:
+
+- Email Google phải được Google xác minh và có trong danh sách nhân viên. Người lạ không tự tạo được tài khoản; trang đăng nhập báo
+  không có trong danh sách nhân viên.
+- Sau lần đầu, hệ thống tra theo liên kết chứ không theo email. Sửa email trong hồ sơ **không** chuyển phiên sang người khác.
+- Nhân viên đăng nhập Google chỉ dùng được Lenxy SMP; các phần khác của AIOS tự chuyển về `/spa`.
+- Đổi tài khoản Google (mất máy, đổi Gmail): quản lý bấm **Huỷ liên kết** ở dòng của người đó và xác nhận. Người đó bị đăng xuất
+  ngay, rồi đăng nhập lại bằng tài khoản mới để liên kết lại.
+
+:::info Cài đặt một lần
+Nút **Đăng nhập bằng Google** chỉ hiện khi chủ phòng khám đã tạo OAuth client trên Google Cloud và khai báo trong file `.env` của
+máy chạy AIOS. Hướng dẫn kỹ thuật nằm ở `docs/lenxy-smp/09-google-login.md` trong mã nguồn.
+:::
+
+## Quyền cần có
+
+| Việc | Quyền | Mặc định có |
+|---|---|---|
+| Xem danh sách, mở hồ sơ | `staff.list` / `staff.view` | mọi nhóm nhân viên |
+| Thêm nhân viên | `staff.create` | Admin, Quản lý |
+| Sửa hồ sơ, khoá, huỷ liên kết Google | `staff.edit` | Admin, Quản lý |
+| Gán quyền cho nhóm | `role.grant` | chỉ Admin |
+
+Chức vụ quyết định quyền; muốn đổi một nhóm được làm gì, xem [Phân quyền](./phan-quyen.mdx).

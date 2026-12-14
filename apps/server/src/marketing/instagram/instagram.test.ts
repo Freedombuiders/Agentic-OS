@@ -13,7 +13,7 @@ import { allowedIgHost, instagramStatus, postTypeOf, runInstagramSync } from './
 const NOW = new Date('2026-12-01T12:00:00Z');
 const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 const mkCtx = (): ServerContext => ({ db: openDb(':memory:'), dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ig-')), log: () => {} });
-const count = (ctx: ServerContext, t: string) => (ctx.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as { n: number }).n;
+const count = async (ctx: ServerContext, t: string) => ((await ctx.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get()) as { n: number }).n;
 
 function fake(over: Record<string, (a: any) => any> = {}, calls: Array<[string, any]> = []) {
   const h: Record<string, (a: any) => any> = {
@@ -54,27 +54,27 @@ describe('instagram sync', () => {
     const ctx = mkCtx(); const hosts: string[] = [];
     const s = await run(ctx, fake(), hosts);
     expect(s).toMatchObject({ accounts: 1, media: 2 });
-    expect(count(ctx, 'mkt_ig_accounts')).toBe(1);
-    expect(ctx.db.prepare("SELECT platform, name, url, enabled, status FROM mkt_channels WHERE id='instagram:IG1'").get())
+    expect(await count(ctx, 'mkt_ig_accounts')).toBe(1);
+    expect(await ctx.db.prepare("SELECT platform, name, url, enabled, status FROM mkt_channels WHERE id='instagram:IG1'").get())
       .toEqual({ platform: 'instagram', name: 'Tony IG', url: 'https://www.instagram.com/tony/', enabled: 1, status: 'active' });
-    const p = ctx.db.prepare("SELECT * FROM mkt_posts WHERE id = 'instagram:IG1#m1'").get() as any;
+    const p = (await ctx.db.prepare("SELECT * FROM mkt_posts WHERE id = 'instagram:IG1#m1'").get()) as any;
     expect(p).toMatchObject({ post_type: 'reel', title: 'Reel đầu', source: 'page', status: 'published', permalink: 'https://www.instagram.com/reel/m1/' });
     expect(p.thumbnail_url).toMatch(/^\/api\/marketing\/insights\/thumbs\/[0-9a-f]{40}\.jpg$/);
-    expect(ctx.db.prepare("SELECT is_vertical FROM mkt_post_media WHERE post_id='instagram:IG1#m1'").get()).toEqual({ is_vertical: 1 });
-    expect(ctx.db.prepare("SELECT is_vertical FROM mkt_post_media WHERE post_id='instagram:IG1#m2'").get()).toEqual({ is_vertical: 0 });
+    expect(await ctx.db.prepare("SELECT is_vertical FROM mkt_post_media WHERE post_id='instagram:IG1#m1'").get()).toEqual({ is_vertical: 1 });
+    expect(await ctx.db.prepare("SELECT is_vertical FROM mkt_post_media WHERE post_id='instagram:IG1#m2'").get()).toEqual({ is_vertical: 0 });
     // host lạ không được tải, bài vẫn nhập và không giữ URL ngoài
     expect(hosts.some((u) => u.includes('evil.example.com'))).toBe(false);
-    expect((ctx.db.prepare("SELECT thumbnail_url FROM mkt_posts WHERE id='instagram:IG1#m2'").get() as any).thumbnail_url).toBeNull();
+    expect(((await ctx.db.prepare("SELECT thumbnail_url FROM mkt_posts WHERE id='instagram:IG1#m2'").get()) as any).thumbnail_url).toBeNull();
     expect(fs.existsSync(path.join(ctx.dataDir, 'media', 'thumbs', p.thumbnail_url.split('/').pop()))).toBe(true);
-    const snap = ctx.db.prepare("SELECT views, reach, reactions, comments, shares, raw_json FROM mkt_post_metrics WHERE post_id='instagram:IG1#m1'").get() as any;
+    const snap = (await ctx.db.prepare("SELECT views, reach, reactions, comments, shares, raw_json FROM mkt_post_metrics WHERE post_id='instagram:IG1#m1'").get()) as any;
     expect(snap).toMatchObject({ views: 30, reach: 12, reactions: 5, comments: 2, shares: 12 });
     expect(JSON.parse(snap.raw_json)).toMatchObject({ saved: 12 });
-    expect((ctx.db.prepare("SELECT followers FROM mkt_channel_daily WHERE channel_id='instagram:IG1' AND followers IS NOT NULL").get() as any).followers).toBe(777);
-    expect((ctx.db.prepare("SELECT reach FROM mkt_channel_daily WHERE channel_id='instagram:IG1' AND day='2026-11-29'").get() as any).reach).toBe(100);
-    expect(instagramStatus(ctx).accounts).toEqual([{ igUserId: 'IG1', username: 'tony', media: 2, followers: 777 }]);
-    const before = [count(ctx, 'mkt_posts'), count(ctx, 'mkt_channels'), count(ctx, 'mkt_post_metrics')];
+    expect(((await ctx.db.prepare("SELECT followers FROM mkt_channel_daily WHERE channel_id='instagram:IG1' AND followers IS NOT NULL").get()) as any).followers).toBe(777);
+    expect(((await ctx.db.prepare("SELECT reach FROM mkt_channel_daily WHERE channel_id='instagram:IG1' AND day='2026-11-29'").get()) as any).reach).toBe(100);
+    expect((await instagramStatus(ctx)).accounts).toEqual([{ igUserId: 'IG1', username: 'tony', media: 2, followers: 777 }]);
+    const before = [await count(ctx, 'mkt_posts'), await count(ctx, 'mkt_channels'), await count(ctx, 'mkt_post_metrics')];
     await run(ctx, fake());
-    expect([count(ctx, 'mkt_posts'), count(ctx, 'mkt_channels'), count(ctx, 'mkt_post_metrics')]).toEqual(before);
+    expect([await count(ctx, 'mkt_posts'), await count(ctx, 'mkt_channels'), await count(ctx, 'mkt_post_metrics')]).toEqual(before);
   });
 
   it('metric lỗi thì để null, không phải 0, các metric còn lại vẫn lưu', async () => {
@@ -86,27 +86,27 @@ describe('instagram sync', () => {
       },
       INSTAGRAM_GET_USER_INSIGHTS: () => { throw new Error('boom'); },
     }, calls));
-    const snap = ctx.db.prepare("SELECT views, reach, shares FROM mkt_post_metrics WHERE post_id='instagram:IG1#m1'").get() as any;
+    const snap = (await ctx.db.prepare("SELECT views, reach, shares FROM mkt_post_metrics WHERE post_id='instagram:IG1#m1'").get()) as any;
     expect(snap).toEqual({ views: 7, reach: 7, shares: null });
     // 'shares' đã biết hỏng thì bài sau không hỏi lại
     expect(calls.filter(([s, a]) => s === 'INSTAGRAM_GET_IG_MEDIA_INSIGHTS' && a.metric.length === 1 && a.metric[0] === 'shares')).toHaveLength(1);
-    expect(count(ctx, 'mkt_channel_daily')).toBe(1); // chỉ dòng followers hôm nay
+    expect(await count(ctx, 'mkt_channel_daily')).toBe(1); // chỉ dòng followers hôm nay
   });
 
   it('Rocket sync không vô hiệu kênh IG do Composio tạo, nhưng vẫn xử lý kênh IG lạ', async () => {
     const ctx = mkCtx();
     await run(ctx, fake());
-    ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, status) VALUES ('instagram:other','instagram','Lạ','other','active')").run();
+    await ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, status) VALUES ('instagram:other','instagram','Lạ','other','active')").run();
     const svc = new MarketingService(ctx, { cipher: createCipher('k'), now: () => NOW });
     await svc.syncChannels({ callTool: async () => ({ items: [] }) } as any);
-    expect((ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='instagram:IG1'").get() as any).status).toBe('active');
-    expect((ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='instagram:other'").get() as any).status).toBe('disconnected');
+    expect(((await ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='instagram:IG1'").get()) as any).status).toBe('active');
+    expect(((await ctx.db.prepare("SELECT status FROM mkt_channels WHERE id='instagram:other'").get()) as any).status).toBe('disconnected');
   });
 
   it('dashboard Instagram: tiếp cận theo ngày từ user insights', async () => {
     const ctx = mkCtx();
     await run(ctx, fake());
-    const d = readDashboard(ctx, 'instagram:IG1', 28, NOW)!;
+    const d = (await readDashboard(ctx, 'instagram:IG1', 28, NOW))!;
     expect(d.dailyMetric).toBe('reach');
     expect(d.reachDaily.find((x) => x.day === '2026-11-29')?.reach).toBe(100);
     expect(d.kpis.find((k) => k.key === 'reach')!.label).toBe('Tiếp cận');

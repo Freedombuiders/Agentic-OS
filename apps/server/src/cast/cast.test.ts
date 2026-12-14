@@ -63,7 +63,7 @@ describe('cast routes', () => {
     const badVoice = await app.request(`/${character.id}`, { method: 'PATCH', body: JSON.stringify({ voiceBase: 'Leda' }) });
     expect(badVoice.status).toBe(400);
 
-    const file = getCast(ctx, character.id).imagePath!;
+    const file = (await getCast(ctx, character.id)).imagePath!;
     expect((await app.request(`/${character.id}`, { method: 'DELETE' })).status).toBe(200);
     expect(fs.existsSync(file)).toBe(false);
     expect((await app.request(`/${character.id}`)).status).toBe(404);
@@ -72,7 +72,7 @@ describe('cast routes', () => {
 
 describe('drawCastPortrait', () => {
   it('draws from the look, then redraws keeping the current face as reference', async () => {
-    const c = createCast(ctx, girl);
+    const c = await createCast(ctx, girl);
     const first = await drawCastPortrait(ctx, c.id, undefined, { image: fakeCodex });
     expect(first.hasImage).toBe(true);
     expect(drawn[0]!.images).toEqual([]);
@@ -90,9 +90,9 @@ describe('drawCastPortrait', () => {
   });
 
   it('needs a look and reports Codex failures', async () => {
-    const empty = createCast(ctx, { name: 'Trống' });
+    const empty = await createCast(ctx, { name: 'Trống' });
     await expect(drawCastPortrait(ctx, empty.id, undefined, { image: fakeCodex })).rejects.toThrow(/mô tả ngoại hình/);
-    const c = createCast(ctx, { name: 'Ai đó', look: 'someone' });
+    const c = await createCast(ctx, { name: 'Ai đó', look: 'someone' });
     const broken = async () => { throw new Error('Chưa đăng nhập Codex.'); };
     await expect(drawCastPortrait(ctx, c.id, undefined, { image: broken })).rejects.toThrow('Codex không vẽ được: Chưa đăng nhập Codex.');
     expect(portraitPrompt({ look: 'a man', hasImage: false })).toMatch(/^Photorealistic reference portrait photo of exactly one person: a man\./);
@@ -100,12 +100,12 @@ describe('drawCastPortrait', () => {
 });
 
 describe('bot view', () => {
-  it('finds by name and gives the prompt voice block', () => {
-    createCast(ctx, girl);
-    const c = findCast(ctx, 'ngọc anh');
+  it('finds by name and gives the prompt voice block', async () => {
+    await createCast(ctx, girl);
+    const c = await findCast(ctx, 'ngọc anh');
     const b = castForBot(c);
     expect(b.voiceBlock).toBe(`VOICE: ${girl.voiceStyle}`);
     expect(b.voice).toEqual({ base: 'Achernar', style: girl.voiceStyle, sample: 'Bố ơi!' });
-    expect(() => findCast(ctx, 'Không có')).toThrow(/Không thấy/);
+    await expect((async () => await findCast(ctx, 'Không có'))()).rejects.toThrow(/Không thấy/);
   });
 });

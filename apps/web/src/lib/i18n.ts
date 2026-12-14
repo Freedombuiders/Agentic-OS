@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import { getAppName, useAppName } from '@/lib/app-name'
 
 /** Ngôn ngữ giao diện hỗ trợ: Tiếng Anh (en) và Tiếng Việt (vi). */
 export type Locale = 'en' | 'vi'
@@ -77,10 +78,10 @@ export function intlLocale(locale: Locale = currentLocale): string {
   return locale === 'vi' ? 'vi-VN' : 'en-US'
 }
 
-/** Chèn tham số {key} vào chuỗi dịch. */
+/** Chèn tham số {key} vào chuỗi dịch. `{app}` luôn được thay bằng tên app hiện tại (Settings › Chung). */
 export function interpolate(template: string, params?: MessageParams): string {
-  if (!params) return template
-  let out = template
+  let out = template.includes('{app}') && params?.app === undefined ? template.replaceAll('{app}', getAppName()) : template
+  if (!params) return out
   for (const [k, v] of Object.entries(params)) {
     out = out.replaceAll(`{${k}}`, String(v))
   }
@@ -95,9 +96,11 @@ export function tx(en: string, vi: string, params?: MessageParams, locale: Local
 /** Hook reactive để chọn nhanh chuỗi song ngữ EN/VI kèm tham số. */
 export function useTx() {
   const locale = useLocale()
+  const appName = useAppName() // đổi tên app thì hàm mới → component vẽ lại với {app} mới
   return useCallback(
     (en: string, vi: string, params?: MessageParams) => interpolate(locale === 'vi' ? vi : en, params),
-    [locale],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, appName],
   )
 }
 
@@ -117,7 +120,9 @@ export function createI18n<const M extends Messages>(messages: M) {
 
   function useT() {
     const locale = useLocale()
-    return useCallback((key: Key, params?: MessageParams) => t(key, params, locale), [locale])
+    const appName = useAppName() // đổi tên app thì hàm mới → component vẽ lại với {app} mới
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return useCallback((key: Key, params?: MessageParams) => t(key, params, locale), [locale, appName])
   }
 
   return { messages, t, useT }

@@ -11,17 +11,17 @@ import { checkCaption, getPost, idOf, listPosts, pickAccount, startPublish, type
 
 let kit: Kit;
 let video: string;
-beforeEach(() => {
+beforeEach(async () => {
   kit = makeKit();
   setSetting(kit.ctx, 'learn.folder', 'chinh');
   for (const [ig, ca, user] of [['IG1', 'ca_1', 'tonyhoang'], ['IG2', 'ca_2', 'shop']]) {
-    kit.ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled, status) VALUES (?, 'instagram', ?, ?, 1, 'active')").run(`instagram:${ig}`, `@${user}`, ig);
-    kit.ctx.db.prepare('INSERT INTO mkt_ig_accounts (ig_user_id, connected_account_id, username, checked_at) VALUES (?,?,?,?)').run(ig, ca, user, '2026-12-01');
+    await kit.ctx.db.prepare("INSERT INTO mkt_channels (id, platform, name, external_id, enabled, status) VALUES (?, 'instagram', ?, ?, 1, 'active')").run(`instagram:${ig}`, `@${user}`, ig);
+    await kit.ctx.db.prepare('INSERT INTO mkt_ig_accounts (ig_user_id, connected_account_id, username, checked_at) VALUES (?,?,?,?)').run(ig, ca, user, '2026-12-01');
   }
   video = path.join(kit.dataDir, 'reel.mp4');
   fs.writeFileSync(video, Buffer.from('fake mp4 bytes'));
 });
-afterEach(() => kit.cleanup());
+afterEach(async () => await kit.cleanup());
 
 const CAPTION = 'Claude làm web như pro.\n\n#Claude #AIDesign';
 
@@ -78,7 +78,7 @@ describe('Instagram: kiểm đầu vào', () => {
     expect(await startPublish(kit.ctx, { url: 'http://127.0.0.1:4480/a.mp4', caption: 'x', account: 'IG1' }, 'bot', deps)).toMatchObject({ ok: false, error: expect.stringMatching(/https/) });
     expect(await startPublish(kit.ctx, { file: video, caption: 'x' }, 'bot', deps)).toMatchObject({ ok: false, error: expect.stringMatching(/2 tài khoản/) });
     expect(calls).toEqual([]);
-    expect(listPosts(kit.ctx)).toEqual([]);
+    expect(await listPosts(kit.ctx)).toEqual([]);
   });
 
   it('tool cần ownerApproved', () => {
@@ -92,7 +92,7 @@ describe('Instagram: kiểm đầu vào', () => {
 describe('Instagram: đăng', () => {
   it('Reel từ file: đưa lên Composio, tạo container, đăng, ghi Social + Kho nội dung', async () => {
     const { deps, calls, uploads } = fake();
-    const { item } = createContent(kit.ctx, { title: 'Reel Claude', body: CAPTION, intent: {}, channels: [], status: 'ready', assets: [], tags: [] }, 'bot:test');
+    const { item } = await createContent(kit.ctx, { title: 'Reel Claude', body: CAPTION, intent: {}, channels: [], status: 'ready', assets: [], tags: [] }, 'bot:test');
     const r = await startPublish(kit.ctx, { file: video, caption: CAPTION, account: '@tonyhoang', contentId: item.id }, 'bot', deps);
     expect(r).toMatchObject({ ok: true, post: { status: 'posted', mediaId: 'M200', permalink: 'https://www.instagram.com/reel/abc/', kind: 'reel', warnings: [] } });
 
@@ -105,9 +105,9 @@ describe('Instagram: đăng', () => {
     });
     expect(calls.find((c) => c.slug === 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH')!.args).toMatchObject({ ig_user_id: 'me', creation_id: 'C100', max_wait_seconds: 240 });
 
-    const post = kit.ctx.db.prepare("SELECT channel_id, platform, post_type, permalink, external_post_id FROM mkt_posts WHERE id = 'instagram:IG1#M200'").get();
+    const post = await kit.ctx.db.prepare("SELECT channel_id, platform, post_type, permalink, external_post_id FROM mkt_posts WHERE id = 'instagram:IG1#M200'").get();
     expect(post).toEqual({ channel_id: 'instagram:IG1', platform: 'instagram', post_type: 'reel', permalink: 'https://www.instagram.com/reel/abc/', external_post_id: 'M200' });
-    const c = getContent(kit.ctx, item.id);
+    const c = await getContent(kit.ctx, item.id);
     expect(c).toMatchObject({ status: 'published', externalPostId: 'M200', permalink: 'https://www.instagram.com/reel/abc/', channelId: 'instagram:IG1' });
   });
 
@@ -172,10 +172,11 @@ describe('Instagram: đăng', () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
     const f = fake({ publish: (async () => { await gate; return { id: 'M400' }; }) as never });
-    const r = await startPublish(kit.ctx, { file: video, caption: CAPTION, account: 'IG1' }, 'bot', { ...f.deps, waitMs: 20 });
+    // waitMs đủ để các bước trước (ghi CSDL) xong cả khi máy bận; bước publish bị chặn ở gate nên vẫn quá hạn.
+    const r = await startPublish(kit.ctx, { file: video, caption: CAPTION, account: 'IG1' }, 'bot', { ...f.deps, waitMs: 1000 });
     expect(r).toMatchObject({ ok: true, post: { status: 'running', step: 'publish' } });
     release();
-    await new Promise((x) => setTimeout(x, 20));
-    if (r.ok) expect(getPost(kit.ctx, r.post.id)).toMatchObject({ status: 'posted', mediaId: 'M400' });
+    for (let i = 0; i < 200 && r.ok && (await getPost(kit.ctx, r.post.id))?.status !== 'posted'; i++) await new Promise((x) => setTimeout(x, 10));
+    if (r.ok) expect(await getPost(kit.ctx, r.post.id)).toMatchObject({ status: 'posted', mediaId: 'M400' });
   });
 });

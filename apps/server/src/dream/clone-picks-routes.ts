@@ -25,20 +25,20 @@ export function clonePicksRoutes(ctx: ServerContext, deps: { agent?: AgentTaskDe
     return n;
   };
 
-  r.get('/clone-rules', (c) => c.json({ rules: listCloneRules(ctx) }));
-  r.post('/clone-rules', async (c) => c.json(createCloneRule(ctx, await json(c), now), 201));
-  r.post('/clone-rules/preview', async (c) => c.json(previewCloneRule(ctx, await json(c), 12, now)));
-  r.post('/clone-rules/run', (c) => c.json({ added: runCloneRules(ctx, now) }));
-  r.put('/clone-rules/:id', async (c) => c.json(updateCloneRule(ctx, idOf(c.req.param('id')), await json(c), now)));
-  r.delete('/clone-rules/:id', (c) => {
-    deleteCloneRule(ctx, idOf(c.req.param('id')));
+  r.get('/clone-rules', async (c) => c.json({ rules: await listCloneRules(ctx) }));
+  r.post('/clone-rules', async (c) => c.json(await createCloneRule(ctx, await json(c), now), 201));
+  r.post('/clone-rules/preview', async (c) => c.json(await previewCloneRule(ctx, await json(c), 12, now)));
+  r.post('/clone-rules/run', async (c) => c.json({ added: await runCloneRules(ctx, now) }));
+  r.put('/clone-rules/:id', async (c) => c.json(await updateCloneRule(ctx, idOf(c.req.param('id')), await json(c), now)));
+  r.delete('/clone-rules/:id', async (c) => {
+    await deleteCloneRule(ctx, idOf(c.req.param('id')));
     return c.json({ ok: true });
   });
 
   r.post('/clone-picks/search', async (c) => {
     const q = clonePicksQuerySchema.safeParse(await json(c));
     if (!q.success) throw new DreamError('Bộ lọc danh sách clone không hợp lệ.');
-    return c.json(listClonePicks(ctx, q.data));
+    return c.json(await listClonePicks(ctx, q.data));
   });
   r.post('/clone-picks/action', async (c) => {
     const a = clonePicksActionSchema.safeParse(await json(c));

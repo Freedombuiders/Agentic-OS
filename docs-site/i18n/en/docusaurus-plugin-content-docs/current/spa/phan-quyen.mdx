@@ -1,0 +1,102 @@
+---
+title: Permissions
+description: Default permission groups, picking a level per area, the sensitive permission matrix, and saving changes safely.
+sidebar_position: 14
+---
+
+The **Roles & permissions** screen decides what each job title may do. It is not in the menu yet; open it at `/spa/roles` (for
+example `http://localhost:5273/spa/roles`). It is used mainly by the owner (Admin).
+
+The old system had about 412 checkboxes nobody could review. The same detail is kept here, grouped into three layers: **levels**
+for the main areas, a **sensitive permission matrix**, and **the remaining areas**, collapsed.
+
+## Default groups
+
+| Group | Kind | For |
+|---|---|---|
+| Admin | Admin group | The clinic owner, full access |
+| Quản lý (Manager) | Admin group | Branch manager, everything except system settings |
+| Tư vấn viên (Consultant) | Staff group | Reception, package consulting, creating orders |
+| KTV (Technician) | Staff group | Technicians |
+| Marketing | Staff group | Campaigns, lead sources |
+| Kế toán (Accountant) | Staff group | Cash, debt, commissions |
+| KH tiềm năng, Khách trở lại, Khách VIP | Customer tier | Only sort customers, no system access |
+
+Group names are data and stay in Vietnamese in the English interface. The job titles assigned on [Team](./doi-ngu.mdx) are these
+groups. Someone with several job titles gets the permissions of all of them.
+
+## Picking a group and levels
+
+<Shot id="spa-pq-muc" />
+
+1. In **Group being edited**, click a group. The number next to each name is how many permissions are on; the line below sums up
+   "*x* of *y* permissions on · *n* people in this group".
+2. **1. Level per area** covers the main areas (customers, sales, treatment cards, reports). Each has a few levels from low to
+   high, for example view only → reception → consulting → full access. Each level includes everything in the one before.
+3. Each level card shows the cumulative count (for example `5/10`), a short description and an **Opens:** line naming exactly the
+   permissions that level adds.
+4. Click a card to choose that level. The current level has a **gold border and filled dot ●**; the others show an empty dot ○.
+5. When the set matches no level, an orange **⚠ Custom** line appears under the area. Pick a level to tidy it, or leave it if that is
+   intended.
+
+**3. The remaining areas** (catalog, stock, staff, cash, exports, system…) are collapsed into chips. Click a chip to see every
+checkbox in it, or use **Turn all on / Turn all off** for the whole area.
+
+Customer tiers have nothing to turn on; selecting one only shows an explanation.
+
+## The sensitive permission matrix
+
+<Shot id="spa-pq-nhay-cam" />
+
+**2. Sensitive permissions × groups** is the part worth reading row by row. These permissions touch money or sessions already
+recorded: deleting customers, cancelling orders, refunds, deleting payments, changing payment times, voiding deducted sessions,
+editing a card's session count, extending or revoking cards, voiding posted stock documents, paying salary, deleting cash vouchers,
+bot team settings…
+
+- Each row is one permission (name and key); each column is a group.
+- A cell is **✓ On** (green border) or **✕ Off** (grey). Click to switch it; the matrix edits every group at once, no need to pick a
+  group first.
+- **Every use of a sensitive permission is written to the audit log**, even a read.
+
+:::danger Recommended
+By default every sensitive permission is on for Admin only. Nobody but the owner should be in Admin. Keep `order.refund`,
+`order.payment.delete` and `card.session.void` **off** for every group except Admin. Turn on `audit.view` for Manager and Accountant so
+someone cross-checks.
+:::
+
+## Saving changes safely
+
+<Shot id="spa-pq-luu" />
+
+Everything above only edits a **draft**; nothing changes until you apply it.
+
+1. A changed group shows an orange **• đã sửa** (edited) mark on its chip, and the bar at the bottom says "*n* group(s) changed".
+2. To undo everything, click **Discard changes**.
+3. Click **Save**. The **Apply permission changes?** box lists each group: permissions added, removed, and how many people are
+   affected. Read it carefully, especially the number of people.
+4. Click **Apply** to save, or **Cancel** to keep editing.
+
+People in those groups get the new permissions the **next time they sign in**. The change is written to the audit log with the list
+of permissions added and removed. Without `role.grant`, applying fails with "You do not have the role.grant permission".
+
+:::tip
+Hiding buttons in the interface is only for tidiness; the server checks permissions again on every action, so turning a permission
+off really blocks it.
+:::
+
+## Scope limits and hidden fields
+
+Besides permissions to do things, two special kinds live among the remaining areas:
+
+- **Scope limits**: `scope.order.today_only`, `scope.report.today_only`, `scope.cash.today_only` (today's data only),
+  `scope.report.year.blocked` (no yearly report), `scope.branch.own_only` (own branch only), `scope.appointment.own_only`
+  (technicians see only their own appointments).
+- **Hidden fields**: the `hide.*` keys, for example `hide.customer.phone`, `hide.product.cost`. The screen still opens but the value
+  is masked.
+
+## Permissions
+
+| Task | Permission | On by default for |
+|---|---|---|
+| Open Roles & permissions | `role.view` | Admin, Manager |
+| Apply permission changes | `role.grant` | Admin only |

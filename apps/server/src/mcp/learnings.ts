@@ -29,21 +29,21 @@ function groups(notes: NoteInput[], key: (d: Record<string, unknown>) => string,
   return out.sort((a, b) => (b.medianEr ?? -1) - (a.medianEr ?? -1) || b.n - a.n);
 }
 
-export function contentLearnings(ctx: ServerContext, q: { days?: number; moc?: string } = {}): ContentLearnings & { topContents: TopContent[]; note: string | null } {
+export async function contentLearnings(ctx: ServerContext, q: { days?: number; moc?: string } = {}): Promise<ContentLearnings & { topContents: TopContent[]; note: string | null }> {
   const svc = getLearnService(ctx);
   const moc = q.moc && isMilestone(q.moc) ? q.moc : svc.env.moc();
   const days = q.days ?? 90;
-  const counts = contentCounts(ctx);
-  const t = contentTaxonomy(ctx);
-  const status = svc.status().state;
+  const counts = await contentCounts(ctx);
+  const t = await contentTaxonomy(ctx);
+  const status = (await svc.status()).state;
   const empty = { moc, days, totals: { ...counts, measured: 0 }, byScriptType: [], byHookType: [], byPillar: [], byFormat4a: [], verifiedLessons: [], topContents: [] };
   if (status !== 'ok') return { ...empty, note: 'Chưa chọn thư mục Kho kiến thức cho Học từ bài đăng, nên chưa có số đo để học.' };
 
-  const notes = inWindow(postNotes(svc.env), { days, moc, now: svc.env.now() });
+  const notes = inWindow(await postNotes(svc.env), { days, moc, now: svc.env.now() });
   const hookKey = (d: Record<string, unknown>) => str(d.kieu_hook) || str(d.mo_dau);
   const pillarLabels = Object.fromEntries(Object.values(t.pillars).map((l) => [l, l]));
   const measured = notes.filter((n) => num(entryAt(n.data, moc)?.er) !== null);
-  const verifiedLessons = svc.playbook.list().filter((l) => l.state === 'da-kiem-chung').map((l) => ({ path: l.path, title: l.title, summary: l.summary }));
+  const verifiedLessons = (await svc.playbook.list()).filter((l) => l.state === 'da-kiem-chung').map((l) => ({ path: l.path, title: l.title, summary: l.summary }));
   const topContents: TopContent[] = [...measured]
     .sort((a, b) => (num(entryAt(b.data, moc)?.er) ?? 0) - (num(entryAt(a.data, moc)?.er) ?? 0))
     .slice(0, 5)

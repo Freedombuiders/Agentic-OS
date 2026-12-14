@@ -13,9 +13,9 @@ import { BRAIN_PATHS } from '@aios/shared';
 export const BRIEFS_DIR: string = BRAIN_PATHS.videoBriefs;
 const safe = (s: string) => s.replace(/<!--\s*aios:(begin|end)/g, '<!-- aios-$1');
 
-export function videoContext(ctx: ServerContext, raw: VideoSelection): VideoContext {
+export async function videoContext(ctx: ServerContext, raw: VideoSelection): Promise<VideoContext> {
   const selection = videoSelectionSchema.parse(raw);
-  const w = workspace(ctx, selection.folderId);
+  const w = await workspace(ctx, selection.folderId);
   const brand = w.catalog.brands.find((b) => b.id === selection.brandId);
   if (!brand) throw new BrainError('Không tìm thấy thương hiệu trong Brain.', 404);
   if (brand.status === 'paused') throw new BrainError('Thương hiệu đang tạm ngưng. Bật lại trước khi chuẩn bị video.');
@@ -33,7 +33,7 @@ export function videoContext(ctx: ServerContext, raw: VideoSelection): VideoCont
   let channel: VideoContext['channel'] = null;
   if (selection.channelId) {
     if (!brand.channelIds.includes(selection.channelId)) throw new BrainError('Kênh đăng không thuộc thương hiệu đã chọn.');
-    channel = ctx.db.prepare('SELECT id,name,platform FROM mkt_channels WHERE id = ?').get(selection.channelId) as VideoContext['channel'];
+    channel = (await ctx.db.prepare('SELECT id,name,platform FROM mkt_channels WHERE id = ?').get(selection.channelId)) as VideoContext['channel'];
     if (!channel) throw new BrainError('Kênh đăng không còn trong app. Đồng bộ lại kênh trước.');
   }
   const warnings: string[] = [];
@@ -49,7 +49,7 @@ export function videoContext(ctx: ServerContext, raw: VideoSelection): VideoCont
   let remaining = 48000;
   for (const ref of brand.sources) {
     try {
-      const f = readNote(ctx, ref.folderId, ref.path, { kind: 'system', id: 'marketing-video' });
+      const f = await readNote(ctx, ref.folderId, ref.path, { kind: 'system', id: 'marketing-video' });
       const content = f.content.slice(0, Math.min(10000, remaining));
       remaining -= content.length;
       sources.push({ ...ref, hash: f.hash, content });
@@ -96,23 +96,23 @@ export function videoContext(ctx: ServerContext, raw: VideoSelection): VideoCont
   return { selection: { ...selection, ...(personaId ? { personaId } : {}) }, brand, persona, look, voice, channel, sources, catalogHash: w.hash!, warnings, markdown };
 }
 
-export function createVideoBrief(ctx: ServerContext, raw: VideoBriefInput): VideoBrief {
+export async function createVideoBrief(ctx: ServerContext, raw: VideoBriefInput): Promise<VideoBrief> {
   const input = videoBriefInputSchema.parse(raw);
-  const context = videoContext(ctx, input);
+  const context = await videoContext(ctx, input);
   const id = `v-${crypto.randomUUID()}`;
   const createdAt = new Date().toISOString();
   const rel = `${BRIEFS_DIR}/${id}.md`;
   const { script: _script, ...requirements } = input;
   const data = { type: 'video-brief', review: 'pending', id, title: input.title, brandId: input.brandId, brandName: context.brand.name, createdAt, input: requirements, context };
   const body = [`# ${safe(input.title)}`, '', `Mục tiêu: ${safe(input.goal)}`, `Thời lượng dự kiến: ${input.durationS} giây`, '', '## Kịch bản', '<!-- aios:begin video-script -->', safe(input.script), '<!-- aios:end video-script -->', '', context.markdown, '', '## Ghi chú sản xuất', '', ''].join('\n');
-  const f = writeNote(ctx, input.folderId, rel, buildNote(data, body), { message: `Marketing: chuẩn bị video ${input.title}` }, { kind: 'system', id: 'marketing-video' });
+  const f = await writeNote(ctx, input.folderId, rel, buildNote(data, body), { message: `Marketing: chuẩn bị video ${input.title}` }, { kind: 'system', id: 'marketing-video' });
   return { id, title: input.title, brandId: input.brandId, brandName: context.brand.name, createdAt, folderId: input.folderId, path: rel, hash: f.hash, script: input.script, input, context };
 }
 
-export function getVideoBrief(ctx: ServerContext, folderId: string, id: string): VideoBrief {
+export async function getVideoBrief(ctx: ServerContext, folderId: string, id: string): Promise<VideoBrief> {
   if (!/^v-[0-9a-f-]{36}$/.test(id)) throw new BrainError('Mã video không hợp lệ.');
   const rel = `${BRIEFS_DIR}/${id}.md`;
-  const f = readNote(ctx, folderId, rel);
+  const f = await readNote(ctx, folderId, rel);
   const parsed = parseNote(f.content);
   const d = parsed.data;
   const block = /<!-- aios:begin video-script -->\r?\n([\s\S]*?)\r?\n<!-- aios:end video-script -->/.exec(parsed.body);
@@ -125,7 +125,7 @@ export function getVideoBrief(ctx: ServerContext, folderId: string, id: string):
   return { id, title: input.data.title, brandId: input.data.brandId, brandName: String(d.brandName ?? ''), createdAt: String(d.createdAt ?? ''), folderId, path: rel, hash: f.hash, script: input.data.script, input: input.data, context };
 }
 
-export function listVideoBriefs(ctx: ServerContext, folderId: string, brandId?: string) {
+export async function listVideoBriefs(ctx: ServerContext, folderId: string, brandId?: string) {
   const root = getFolder(ctx, folderId).absPath;
   const dir = path.join(root, BRIEFS_DIR);
   let files: string[];
@@ -133,7 +133,7 @@ export function listVideoBriefs(ctx: ServerContext, folderId: string, brandId?: 
   const items = [];
   for (const name of files) {
     if (!/^v-[0-9a-f-]{36}\.md$/.test(name)) continue;
-    const item = getVideoBrief(ctx, folderId, name.slice(0, -3));
+    const item = await getVideoBrief(ctx, folderId, name.slice(0, -3));
     if (!brandId || item.brandId === brandId) {
       const { input: _i, context: _c, script: _s, ...summary } = item;
       items.push(summary);

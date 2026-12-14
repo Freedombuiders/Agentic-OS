@@ -33,9 +33,9 @@ export function folderState(env: Env): FolderState {
 }
 
 /** Các ghi chú bai-dang dưới dạng đầu vào của stats; rỗng khi chưa có thư mục. */
-export function postNotes(env: Env): NoteInput[] {
+export async function postNotes(env: Env): Promise<NoteInput[]> {
   if (folderState(env) !== 'ok') return [];
-  return listNotes(env.ctx, env.folder(), NOTE_DIR, 'bai-dang').map((n: NoteFile) => ({ relPath: n.relPath, data: n.data }));
+  return (await listNotes(env.ctx, env.folder(), NOTE_DIR, 'bai-dang')).map((n: NoteFile) => ({ relPath: n.relPath, data: n.data }));
 }
 
 export { DEFAULT_TZ, readNoteFile };

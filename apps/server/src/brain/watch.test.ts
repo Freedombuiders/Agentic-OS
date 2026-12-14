@@ -15,7 +15,7 @@ let events: BrainChanged[];
 beforeEach(async () => {
   kit = makeKit();
   kit.write('a.md', '# A\n\nban dau');
-  reindex(kit.ctx);
+  await reindex(kit.ctx);
   events = [];
   getBrainState(kit.ctx).events.on('changed', (e: BrainChanged) => events.push(e));
   w = createBrainWatch(kit.ctx, { usePolling: true, debounceMs: 100, maxWaitMs: 500 });
@@ -23,25 +23,25 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await w.stop();
-  kit.cleanup();
+  await kit.cleanup();
 });
 
 describe('watch', () => {
   it('sửa file ngoài app thì chỉ mục có nội dung mới và phát sự kiện external', async () => {
     fs.writeFileSync(path.join(kit.dir, 'a.md'), '# A\n\nnoi dung tu obsidian zebra');
     fs.writeFileSync(path.join(kit.dir, 'moi.md'), '# Mới\n\nllama');
-    expect(await until(() => search(kit.ctx, 'zebra').length > 0 && search(kit.ctx, 'llama').length > 0)).toBe(true);
+    expect(await until(async () => (await search(kit.ctx, 'zebra')).length > 0 && (await search(kit.ctx, 'llama')).length > 0)).toBe(true);
     expect(events.some((e) => e.by === 'external' && e.folderId === 'chinh' && e.paths.includes('a.md'))).toBe(true);
     fs.rmSync(path.join(kit.dir, 'moi.md'));
-    expect(await until(() => search(kit.ctx, 'llama').length === 0)).toBe(true);
+    expect(await until(async () => (await search(kit.ctx, 'llama')).length === 0)).toBe(true);
   });
 
   it('bỏ qua file app vừa ghi (không phát sự kiện external) và file ẩn', async () => {
-    writeNote(kit.ctx, 'chinh', 'b.md', '# B\n\nown write', {});
+    await writeNote(kit.ctx, 'chinh', 'b.md', '# B\n\nown write', {});
     fs.mkdirSync(path.join(kit.dir, '.obsidian'));
     fs.writeFileSync(path.join(kit.dir, '.obsidian', 'x.md'), 'an');
     fs.writeFileSync(path.join(kit.dir, 'sentinel.md'), '# S\n\nsentinel');
-    expect(await until(() => search(kit.ctx, 'sentinel').length > 0)).toBe(true);
+    expect(await until(async () => (await search(kit.ctx, 'sentinel')).length > 0)).toBe(true);
     expect(events.filter((e) => e.by === 'external').flatMap((e) => e.paths)).toEqual(['sentinel.md']);
     expect(events.filter((e) => e.by === 'owner')).toHaveLength(1);
   });
@@ -53,9 +53,9 @@ describe('watch', () => {
     createFolder(kit.ctx, { name: 'Vault2', path: other });
     await w.refresh();
     expect(w.watching()).toContain('vault2');
-    expect(search(kit.ctx, 'kangaroo')).toHaveLength(1);
+    expect(await search(kit.ctx, 'kangaroo')).toHaveLength(1);
     fs.writeFileSync(path.join(other, 'v.md'), '# V\n\nwombat');
-    expect(await until(() => search(kit.ctx, 'wombat').length > 0)).toBe(true);
+    expect(await until(async () => (await search(kit.ctx, 'wombat')).length > 0)).toBe(true);
   });
 });
 
@@ -68,10 +68,10 @@ describe('watch (fs.watch đệ quy, không dò định kỳ)', () => {
     await new Promise((r) => setTimeout(r, 300)); // FSEvents cần một nhịp để bắt đầu nhận sự kiện
     try {
       fs.writeFileSync(path.join(kit.dir, 'a.md'), '# A\n\nnative platypus');
-      expect(await until(() => search(kit.ctx, 'platypus').length > 0)).toBe(true);
+      expect(await until(async () => (await search(kit.ctx, 'platypus')).length > 0)).toBe(true);
       fs.mkdirSync(path.join(kit.dir, 'con'));
       fs.writeFileSync(path.join(kit.dir, 'con', 'c.md'), '# C\n\nnative axolotl');
-      expect(await until(() => search(kit.ctx, 'axolotl').length > 0)).toBe(true);
+      expect(await until(async () => (await search(kit.ctx, 'axolotl')).length > 0)).toBe(true);
       if (process.platform === 'darwin') {
         const open = fs.readdirSync('/dev/fd').length;
         expect(open).toBeLessThan(150); // chokidar mở ≥ 200 fd cho 200 ảnh

@@ -39,9 +39,9 @@ beforeEach(() => {
     }) as typeof fetch,
   });
 });
-afterEach(() => {
+afterEach(async () => {
   stopFlow();
-  ctx.db.close();
+  await ctx.db.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
