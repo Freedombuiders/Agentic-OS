@@ -206,29 +206,27 @@ export function SpaRange({ from, to, onChange }: { from: string; to: string; onC
 
 /**
  * Màu cho recharts (SVG không đọc được biến CSS qua thuộc tính fill/stroke nên chọn
- * bảng màu theo chế độ Sáng/Tối của AIOS). Bảng tối đã chạy qua bộ kiểm palette trên
- * nền #17151A: đạt dải sáng, sàn chroma, tách màu cho người mù màu (ΔE 8.2 deutan /
- * 15.2 thị lực thường) và tương phản ≥ 3:1. Bảng sáng giữ cùng sắc độ, tối lại để
- * đạt ≥ 3:1 trên nền trắng và kem (#B07F22 3.6:1, #2E8A5E 4.3:1). Đổi màu thì phải kiểm lại.
+ * bảng màu theo chế độ Sáng/Tối của AIOS — đồng bộ bảng màu Retion AI).
+ * Đã kiểm tương phản ≥ 5:1 trên nền thẻ Sáng (#FFFFFF) và Tối (#17191D / #22262C).
  */
 export const SPA_CHART_PALETTE = {
   dark: {
-    gross: '#BF953F',
-    paid: '#46B583',
-    grid: '#241F1D',
-    axis: '#968C81',
-    tooltipBg: '#17151A',
-    tooltipFg: '#FAEFE0',
-    cursor: 'rgba(255,255,255,0.04)',
+    gross: '#FC9C4E',
+    paid: '#4ADE80',
+    grid: '#2E343C',
+    axis: '#949DAB',
+    tooltipBg: '#22262C',
+    tooltipFg: '#E0E2E6',
+    cursor: 'rgba(255,255,255,0.05)',
   },
   light: {
-    gross: '#B07F22',
-    paid: '#2E8A5E',
-    grid: '#E7DED1',
-    axis: '#685E52',
+    gross: '#C2410C',
+    paid: '#15803D',
+    grid: '#E4E4E7',
+    axis: '#52525B',
     tooltipBg: '#FFFFFF',
-    tooltipFg: '#1F1A14',
-    cursor: 'rgba(31,26,20,0.05)',
+    tooltipFg: '#18181B',
+    cursor: 'rgba(24,24,27,0.05)',
   },
 } as const
 

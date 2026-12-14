@@ -117,7 +117,7 @@ export function LoginPage() {
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
-      <div className="flex size-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-violet-500 to-violet-700 text-lg font-extrabold text-white">{appInitials(appName)}</div>
+      <div className="flex size-12 items-center justify-center rounded-[13px] bg-brand-tile text-lg font-extrabold text-brand-tile-foreground">{appInitials(appName)}</div>
       <div className="text-center">
         <p className="mb-1 text-sm font-semibold text-muted-foreground" data-testid="login-app-name">{appName}</p>
         <h1 className="text-xl font-semibold">{t('login.title')}</h1>
