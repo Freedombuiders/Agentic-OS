@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { pendingCustomer, runTurn, toModelMessages, type ChatLine } from './agent.js';
+import { buildSystem, traceOf, pendingCustomer, runTurn, toModelMessages, type ChatLine } from './agent.js';
 import { Knowledge, type Product } from './knowledge.js';
 import { Policy } from './policy.js';
 
@@ -132,5 +132,53 @@ describe('gửi nguyên mẫu (gui_mau)', () => {
     const generate = scripted([{ tool: 'gui_mau', input: { phimTat: 'dhanordic', lyDo: 'x' } }]);
     const r = await runTurn(k, MODELS, { shopName: 'X', messages: say('shop còn hàng không') }, { generate: generate as never, createModel: fakeModel, policy });
     expect(r).toMatchObject({ action: 'handoff', text: null, blocked: { via: 'cau-tra-loi' } });
+  });
+});
+
+describe('hồ sơ sửa trên AIOS', () => {
+  const kk = k.with({ docs: [{ key: '7', title: 'Chính sách đổi trả', body: '### Đổi size\nĐổi trong 3 ngày, còn tem.\n### Hoàn tiền\nChỉ hoàn khi hàng lỗi.' }] });
+  it('lời dặn của shop thay bộ mặc định; phần cố định và danh sách mục kiến thức vẫn còn', () => {
+    const sys = buildSystem(kk, 'Shop X', undefined, 'Xưng em, gọi khách là mom.');
+    expect(sys).toContain('Xưng em, gọi khách là mom.');
+    expect(sys).not.toContain('GIỌNG SHOP');
+    expect(sys).toContain('CÁCH LÀM MỖI LƯỢT (cố định)');
+    expect(sys).toContain('- 7: Chính sách đổi trả');
+  });
+  it('doc_kien_thuc đọc đúng mục theo mã, có từ khoá thì lấy đúng đoạn', async () => {
+    let out: unknown = null;
+    const generate = vi.fn(async (opts: any) => {
+      out = await opts.tools.doc_kien_thuc.execute({ muc: '7', tuKhoa: 'hoàn tiền' }, { toolCallId: 'x', messages: [] });
+      return { steps: [{ toolCalls: [{ toolName: 'doc_kien_thuc', input: {} }] }, { toolCalls: [{ toolName: 'bo_qua', input: { lyDo: 'x' } }] }], text: '' };
+    });
+    await runTurn(kk, MODELS, { shopName: 'X', messages: say('cho em hỏi') }, { generate: generate as never, createModel: fakeModel, policy });
+    expect((out as { noiDung: string }).noiDung).toContain('Chỉ hoàn khi hàng lỗi');
+    expect((out as { noiDung: string }).noiDung).not.toContain('Đổi trong 3 ngày');
+    expect(kk.doc('99')).toContain('Không có mục kiến thức');
+  });
+});
+
+describe('lịch sử chạy', () => {
+  it('ghép công cụ với kết quả theo toolCallId, lấy tổng token', () => {
+    const tr = traceOf({
+      text: '',
+      steps: [
+        { toolCalls: [{ toolName: 'tim_san_pham', input: { q: 'áo' }, toolCallId: 'a' }, { toolName: 'tim_mau_tra_loi', input: { q: 'cty' }, toolCallId: 'b' }],
+          toolResults: [{ toolName: 'tim_mau_tra_loi', output: { mau: [] }, toolCallId: 'b' }, { toolName: 'tim_san_pham', output: { ketQua: [1] }, toolCallId: 'a' }] },
+        { toolCalls: [{ toolName: 'tra_loi', input: { text: 'Dạ', lyDo: 'x' } }] },
+      ],
+      totalUsage: { inputTokens: 1200, outputTokens: 80 },
+    });
+    expect(tr.steps).toEqual([
+      { tool: 'tim_san_pham', input: { q: 'áo' }, output: { ketQua: [1] } },
+      { tool: 'tim_mau_tra_loi', input: { q: 'cty' }, output: { mau: [] } },
+      { tool: 'tra_loi', input: { text: 'Dạ', lyDo: 'x' } },
+    ]);
+    expect(tr.usage).toEqual({ inputTokens: 1200, outputTokens: 80 });
+  });
+  it('mô hình đầu lỗi: lượt vẫn chạy bằng mô hình sau và ghi lại lần thử lỗi', async () => {
+    let n = 0;
+    const generate = vi.fn(async () => { if (n++ === 0) throw new Error('529 overloaded'); return { steps: [{ toolCalls: [{ toolName: 'bo_qua', input: { lyDo: 'x' } }] }], text: '' }; });
+    const r = await runTurn(k, [...MODELS, { provider: 'openrouter' as const, model: 'm2' }], { shopName: 'X', messages: say('ok') }, { generate: generate as never, createModel: fakeModel, policy });
+    expect(r.trace?.attempts).toEqual([{ model: 'anthropic:m', error: '529 overloaded' }]);
   });
 });

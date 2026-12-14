@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
 import type { ToolSet } from '../mcp/protocol.js';
-import { posCustomer, posOrder, posOrders, posProducts } from '../pos/service.js';
+import { posCustomer, posOrder, posOrders, posPaymentCheck, posProducts } from '../pos/service.js';
 import { agentCanAccess, type AgentTarget } from './agents.js';
 import { agentThread } from './agent-thread.js';
 
@@ -39,6 +39,10 @@ export function careTools(agent: AgentTarget | null): Tool[] {
       'Pancake POS: chi tiết một đơn (id lấy từ pos_orders). Chỉ trả đơn thuộc khách của hội thoại.',
       z.object({ conversationId: Conv, orderId: z.string().trim().min(1).max(40) }),
       async (ctx, a) => { await guard(ctx, a.conversationId); return posOrder(ctx, a.conversationId, a.orderId); }),
+    tool('pos_payment',
+      'Pancake POS: khách báo đã chuyển khoản/cọc thì tra xem tiền đã được ghi vào đơn chưa (verdict: recorded/partial/not_recorded/no_order/bank_received, summary, các đơn gần nhất với tiền trả trước). amount = số tiền trên bill (đồng). Chỉ recorded hoặc bank_received mới được nói với khách là đã nhận tiền.',
+      z.object({ conversationId: Conv, amount: z.number().int().positive().max(1_000_000_000).optional() }),
+      async (ctx, a) => { await guard(ctx, a.conversationId); return posPaymentCheck(ctx, a.conversationId, a.amount ?? null); }),
     tool('pos_products',
       'Pancake POS: tìm sản phẩm của shop theo tên/mã (giá bán, thuộc tính biến thể, tồn kho, ảnh). Gọi trước khi báo giá hay báo còn hàng; không đoán giá.',
       z.object({ conversationId: Conv, q: z.string().trim().min(1).max(100), limit: z.number().int().min(1).max(30).default(10) }),
@@ -48,7 +52,7 @@ export function careTools(agent: AgentTarget | null): Tool[] {
 
 export const CARE_INSTRUCTIONS = [
   'MCP "aios-care": công cụ chăm sóc khách của AIOS cho một agent trả lời tin nhắn.',
-  'Mọi công cụ nhận conversationId (mã hội thoại AIOS). Tra đơn: pos_orders; giá và tồn: pos_products; hồ sơ khách: pos_customer.',
+  'Mọi công cụ nhận conversationId (mã hội thoại AIOS). Tra đơn: pos_orders; khách báo đã chuyển khoản: pos_payment; giá và tồn: pos_products; hồ sơ khách: pos_customer.',
   'Không bịa giá, tồn kho hay trạng thái đơn: không tra được thì nói sẽ kiểm tra lại, hoặc chuyển người thật.',
   'Trả lời khách, gắn thẻ, chuyển ca qua REST /api/hooks/agent/* (xem docs/CARE-AGENT-API.md).',
 ].join('\n');

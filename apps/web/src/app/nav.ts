@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Target,
+  Users,
 } from 'lucide-react'
 
 /** Khoá số đếm hiện cạnh mục menu (lấy từ useSystemSummary). */
@@ -123,6 +124,7 @@ export const NAV: NavGroup[] = [
           { title: 'Brain sources', titleKey: 'nav.brandSetup.brain', to: '/brands?tab=brain' },
         ],
       },
+      { title: 'KOL AI', titleKey: 'nav.kol', to: '/kol', icon: Users },
       { title: 'Channels', titleKey: 'nav.channels', to: '/channels', icon: RadioTower },
       // to = /content (chuyển sang /content/production) để mọi tab /content/* đều sáng mục này.
       {
@@ -147,7 +149,6 @@ export const NAV: NavGroup[] = [
         children: [
           { title: 'Templates', titleKey: 'nav.videoStudio.templates', to: '/studio' },
           { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=jobs' },
-          { title: 'Characters', titleKey: 'nav.videoStudio.characters', to: '/studio?tab=characters' },
           { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
           { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },
           { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=settings' },

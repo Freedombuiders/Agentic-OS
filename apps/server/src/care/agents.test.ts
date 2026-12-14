@@ -18,7 +18,7 @@ const { ingestMessage } = await import('./ingest.js');
 const { createAgent, setRoute, getRoute, setAgentCipherForTest } = await import('./agents.js');
 const { agentGatewayRoutes, signBody } = await import('./agent-gateway.js');
 const { PosClient } = await import('../pos/client.js');
-const { setPosClientForTest, phonesIn } = await import('../pos/service.js');
+const { setPosClientForTest, phonesIn, amountIn } = await import('../pos/service.js');
 const { PancakeService } = await import('../pancake/service.js');
 
 const REPLY = { ok: true, text: '{"action":"reply","text":"dạ ok"}', botName: 'B', botDbId: 'gb' };
@@ -163,10 +163,14 @@ describe('cổng agent với khoá riêng', () => {
     const id = (await conv()).id;
     const rpc = async (method: string, params?: unknown) => (await (await app().request('/api/hooks/agent/mcp', { method: 'POST', headers: h(a.key), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json() as any).result;
     const names = (await rpc('tools/list')).tools.map((t: any) => t.name);
-    expect(names).toEqual(['care_thread', 'pos_customer', 'pos_orders', 'pos_order', 'pos_products']);
+    expect(names).toEqual(['care_thread', 'pos_customer', 'pos_orders', 'pos_order', 'pos_payment', 'pos_products']);
     const orders = (await rpc('tools/call', { name: 'pos_orders', arguments: { conversationId: id } })).structuredContent;
     expect(orders).toMatchObject({ found: true, phones: ['0912345678'], orders: [{ code: '1', status: 'Đã gửi hàng', trackingCode: 'GHN123', items: [{ name: 'Sữa', quantity: 1 }] }] });
     expect(posCalls.every((u) => u.searchParams.get('access_token') === 'user-token-abcdef123456')).toBe(true);
+    // Khách gửi bill: đơn chưa ghi cọc thì not_recorded, nói rõ shop chưa nối sao kê.
+    const pay = (await rpc('tools/call', { name: 'pos_payment', arguments: { conversationId: id, amount: 300000 } })).structuredContent;
+    expect(pay).toMatchObject({ verdict: 'not_recorded', bankFeed: 'none', orders: [{ code: '1', prepaid: 0, remaining: 300000 }] });
+    expect(pay.caveat).toContain('chưa nối sao kê');
     const foreign = (await rpc('tools/call', { name: 'pos_order', arguments: { conversationId: id, orderId: '2' } })).structuredContent;
     expect(foreign).toMatchObject({ found: false, reason: expect.stringContaining('không thuộc') });
     // Agent khác không gọi được công cụ trên hội thoại này.
@@ -193,5 +197,14 @@ describe('POS và token', () => {
     expect(settingsOf(ctx.db).get('pancake.userToken')).not.toContain('saved-token');
     await svc.saveUserToken(null);
     expect(svc.userTokenStatus().source).toBe('env');
+  });
+});
+
+describe('đọc số tiền trên bill', () => {
+  it('amountIn', () => {
+    expect(amountIn('Bill VCB thành công 300.000 VND lúc 19:20')).toBe(300000);
+    expect(amountIn('số tiền 1,160,000đ')).toBe(1160000);
+    expect(amountIn('cọc 300k nha')).toBe(300000);
+    expect(amountIn('không có số')).toBeNull();
   });
 });

@@ -1,7 +1,18 @@
 import { createI18n } from '@/lib/i18n'
 
 export const kolI18n = createI18n({
-  'kol.back': { en: 'Character library', vi: 'Thư viện nhân vật' },
+  'kol.page.title': { en: 'KOL AI', vi: 'KOL AI' },
+  'kol.page.desc': {
+    en: 'Reusable AI KOLs: identity packs, voices, Flow projects and growth across brands & videos. Click a portrait to open its identity pack.',
+    vi: 'Quản lý KOL AI: bộ ảnh nhân vật, giọng nói, dự án Flow và tăng trưởng xuyên suốt thương hiệu & video. Bấm vào ảnh để mở bộ ảnh.',
+  },
+  'kol.new': { en: 'New KOL AI', vi: 'Thêm KOL AI' },
+  'kol.emptyTitle': { en: 'No AI KOLs yet', vi: 'Chưa có KOL AI nào' },
+  'kol.emptyDesc': {
+    en: 'Save an AI KOL once (identity pack, English look description, voice) and reuse them across brands and videos. No picture yet? Write the look and let Codex draw the portrait.',
+    vi: 'Lưu KOL AI một lần (bộ ảnh tham chiếu, mô tả ngoại hình bằng tiếng Anh, giọng nói) rồi dùng lại ở mọi thương hiệu và video. Chưa có ảnh thì viết ngoại hình rồi để Codex vẽ chân dung.',
+  },
+  'kol.back': { en: 'KOL AI', vi: 'KOL AI' },
   'kol.tab.growth': { en: 'Growth', vi: 'Tăng trưởng' },
   'kol.brands': { en: 'Brands', vi: 'Thương hiệu' },
   'kol.mainKol': { en: 'main KOL', vi: 'KOL chính' },

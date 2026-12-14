@@ -70,7 +70,7 @@ export async function simulateAgent(ctx: ServerContext, target: AgentTarget, v: 
     messages: v.messages.map((m) => ({ from: m.sender === 'customer' ? 'customer' : 'staff', text: m.text, name: m.name ?? null })),
   });
   try {
-    const res = await fetchFn(new URL('/simulate', target.webhookUrl), {
+    const res = await fetchFn(new URL('simulate', target.webhookUrl), {
       method: 'POST', body, signal: AbortSignal.timeout(SIM_TIMEOUT_MS),
       headers: { 'content-type': 'application/json', 'x-aios-event': 'simulate', 'x-aios-signature': signBody(body, target.key) },
     });

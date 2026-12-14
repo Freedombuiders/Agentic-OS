@@ -20,6 +20,9 @@ import * as m0011 from './migrations/0011_ugc.js';
 import * as m0012 from './migrations/0012_video_templates.js';
 import * as m0013 from './migrations/0013_video_library.js';
 import * as m0014 from './migrations/0014_video_publish.js';
+import * as m0015 from './migrations/0015_care_agent_profiles.js';
+import * as m0016 from './migrations/0016_care_agent_runs.js';
+import * as m0017 from './migrations/0017_care_image_notes.js';
 import type { CoreDatabase } from './schema.js';
 import type { AiosDb } from './compat/db.js';
 
@@ -41,6 +44,9 @@ export const CORE_PG_MIGRATIONS: Record<string, Migration> = {
   '0012_video_templates': m0012,
   '0013_video_library': m0013,
   '0014_video_publish': m0014,
+  '0015_care_agent_profiles': m0015,
+  '0016_care_agent_runs': m0016,
+  '0017_care_image_notes': m0017,
 };
 
 /** Chạy migration lõi còn thiếu. Bảng migration riêng (aios_kysely_migration), không đụng migration của spa. */

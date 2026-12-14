@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Page, PageTitle } from '@/components/page-header'
 import { studioI18n } from '@/i18n/studio'
@@ -8,7 +9,6 @@ import { JobsTab } from './jobs-tab'
 import { SettingsTab } from './settings-tab'
 import { useStudioTab, type StudioTab } from './studio-nav'
 import { CreateSheet } from './create-sheet'
-import { CastTab } from './cast/cast-tab'
 import { LocationsTab } from './cast/locations-tab'
 import { FlowStudio } from './flow/flow-studio'
 import { useJobs } from './studio-api'
@@ -23,6 +23,7 @@ import type { StudioKind } from '@aios/shared'
 export interface Picked { kind: StudioKind; refs: string[] }
 
 export function StudioPage() {
+  const [params] = useSearchParams()
   const t = studioI18n.useT()
   const { tab, goTab } = useStudioTab()
   const qc = useQueryClient()
@@ -32,13 +33,14 @@ export function StudioPage() {
   const tu = ugcI18n.useT()
   const tv = vlI18n.useT()
   const ugcReview = (useUgcJobs().data ?? []).filter((j) => j.status === 'review').length
+  // Link cũ /studio?tab=characters → chuyển sang module KOL AI (/kol).
+  if (params.get('tab') === 'characters') return <Navigate to="/kol" replace />
   const TABS: { id: StudioTab; label: string }[] = [
     { id: 'templates', label: t('tab.templates') },
     { id: 'library', label: t('tab.library') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
     { id: 'ugc', label: ugcReview ? tu('tabCount', { count: ugcReview }) : tu('tab') },
     { id: 'videos', label: tv('tab') },
-    { id: 'characters', label: t('tab.characters') },
     { id: 'locations', label: t('tab.locations') },
     { id: 'flow', label: t('tab.flow') },
     { id: 'settings', label: t('tab.settings') },
@@ -48,7 +50,7 @@ export function StudioPage() {
       <Page>
         <PageTitle
           title={t('page.title')}
-          description={tab === 'flow' ? t('page.descFlow') : tab === 'characters' ? t('page.descCharacters') : t('page.desc')}
+          description={tab === 'flow' ? t('page.descFlow') : t('page.desc')}
           actions={
             <div className="flex w-fit gap-0.5 rounded-[9px] border bg-muted p-[2px]">
               {TABS.map((item) => (
@@ -65,7 +67,6 @@ export function StudioPage() {
         {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
         {tab === 'ugc' ? <UgcTab /> : null}
         {tab === 'videos' ? <VideosTab /> : null}
-        {tab === 'characters' ? <CastTab /> : null}
         {tab === 'locations' ? <LocationsTab /> : null}
         {tab === 'flow' ? <FlowStudio /> : null}
         {tab === 'settings' ? <SettingsTab /> : null}

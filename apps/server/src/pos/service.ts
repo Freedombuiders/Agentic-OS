@@ -71,14 +71,14 @@ export function phonesIn(text: string): string[] {
   return [...out];
 }
 
-export interface PosContext { conversationId: number; accountId: string; shopId: string; auth: PosAuth; phones: string[] }
+export interface PosContext { conversationId: number; accountId: string; shopId: string; auth: PosAuth; phones: string[]; peerId: string; name: string | null }
 
 /** Tìm shop và số điện thoại khách của một hội thoại. Lỗi rõ ràng để agent biết vì sao không tra được. */
 export async function posContext(ctx: ServerContext, conversationId: number): Promise<PosContext> {
   const r = (await ctx.db.prepare(
-    `SELECT t.id AS thread_id, t.account_id, t.phone, a.pos_shop_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
+    `SELECT t.id AS thread_id, t.account_id, t.phone, t.peer_id, t.name, a.pos_shop_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
      LEFT JOIN care_account_assignments a ON a.account_id=t.account_id WHERE c.id=?`,
-  ).get(conversationId)) as { thread_id: number; account_id: string; phone: string | null; pos_shop_id: string | null } | undefined;
+  ).get(conversationId)) as { thread_id: number; account_id: string; phone: string | null; peer_id: string; name: string | null; pos_shop_id: string | null } | undefined;
   if (!r) throw new PosError('Không tìm thấy hội thoại.', 404);
   if (!r.pos_shop_id) throw new PosError('Page này chưa nối cửa hàng POS (Chăm sóc › Tài khoản › Định tuyến).', 400);
   const shop = (await ctx.db.prepare('SELECT * FROM pos_shops WHERE shop_id=?').get(r.pos_shop_id)) as ShopRow | undefined;
@@ -88,7 +88,7 @@ export async function posContext(ctx: ServerContext, conversationId: number): Pr
     const msgs = (await ctx.db.prepare("SELECT text FROM zalo_messages WHERE thread_id=? AND sender='customer' AND text<>'' ORDER BY sent_at DESC, id DESC LIMIT 60").all(r.thread_id)) as { text: string }[];
     for (const m of msgs) for (const p of phonesIn(m.text)) phones.add(p);
   }
-  return { conversationId, accountId: r.account_id, shopId: shop.shop_id, auth: authOf(ctx, shop), phones: [...phones].slice(0, 3) };
+  return { conversationId, accountId: r.account_id, shopId: shop.shop_id, auth: authOf(ctx, shop), phones: [...phones].slice(0, 3), peerId: r.peer_id, name: r.name };
 }
 
 async function noteShop(ctx: ServerContext, shopId: string, error: string | null): Promise<void> {
@@ -152,5 +152,79 @@ export async function posProducts(ctx: ServerContext, conversationId: number, q:
   return guarded(ctx, c.shopId, async () => {
     const items = await client().variations(c.shopId, c.auth, q, limit);
     return { query: q, count: items.length, items };
+  });
+}
+
+/** Tìm sản phẩm theo page (cửa hàng POS gắn với page), không cần hội thoại: agent dùng cả khi giả lập. */
+export async function posProductsForAccount(ctx: ServerContext, accountId: string, q: string, limit = 10) {
+  const a = (await ctx.db.prepare('SELECT pos_shop_id FROM care_account_assignments WHERE account_id=?').get(accountId)) as { pos_shop_id: string | null } | undefined;
+  if (!a?.pos_shop_id) throw new PosError('Page này chưa nối cửa hàng POS (Chăm sóc › Bot & phân công › Cửa hàng POS).', 400);
+  const shop = (await ctx.db.prepare('SELECT * FROM pos_shops WHERE shop_id=?').get(a.pos_shop_id)) as ShopRow | undefined;
+  if (!shop) throw new PosError('Cửa hàng POS của page đã bị gỡ.', 400);
+  return guarded(ctx, shop.shop_id, async () => {
+    const items = await client().variations(shop.shop_id, authOf(ctx, shop), q, limit);
+    return { query: q, count: items.length, shopId: shop.shop_id, items };
+  });
+}
+
+/** Số tiền đầu tiên trong một đoạn chữ ("300.000đ", "300,000 VND", "1.160.000", "300k"). */
+export function amountIn(text: string): number | null {
+  const m = text.match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,9})\s*(?:đ|₫|vnđ|vnd|dong|đồng)?/i) ?? null;
+  const k = text.match(/(\d{1,4})\s*k\b/i);
+  if (m) { const v = Number(m[1]!.replace(/[.,]/g, '')); if (v >= 1000) return v; }
+  if (k) return Number(k[1]) * 1000;
+  return null;
+}
+
+const DAY = 86_400_000;
+const fmt = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
+
+/**
+ * Khách báo đã chuyển khoản: tra trên Pancake POS xem tiền đã được ghi vào đơn chưa.
+ * - Đơn của khách: tìm theo SĐT và theo tên, giữ đơn có conversation_id đúng hội thoại này (hoặc đúng SĐT), bỏ đơn huỷ/xoá.
+ * - "Đã nhận": tiền trả trước (prepaid / bank_payments) đã ghi trên đơn. Pancake chỉ biết khi nhân viên ghi cọc
+ *   hoặc khi shop nối sao kê ngân hàng (payment_accounts/get_payment_histories); shop chưa nối thì nói rõ.
+ */
+export async function posPaymentCheck(ctx: ServerContext, conversationId: number, amount?: number | null) {
+  const c = await posContext(ctx, conversationId);
+  return guarded(ctx, c.shopId, async () => {
+    const cl = client();
+    const seen = new Map<string, Awaited<ReturnType<PosClient['ordersSearch']>>[number]>();
+    for (const p of c.phones) for (const o of await cl.ordersSearch(c.shopId, c.auth, p, 10)) seen.set(o.id, o);
+    if (c.name?.trim()) for (const o of await cl.ordersSearch(c.shopId, c.auth, c.name.trim(), 20)) if (o.conversationId === c.peerId) seen.set(o.id, o);
+    const since = Date.now() - 45 * DAY;
+    const orders = [...seen.values()]
+      .filter((o) => ![6, 7].includes(o.statusCode) && (!o.createdAt || Date.parse(o.createdAt) >= since))
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+      .slice(0, 5)
+      .map((o) => ({
+        id: o.id, code: o.code, status: o.status, createdAt: o.createdAt, total: o.total,
+        prepaid: o.paid.prepaid, bank: o.paid.bank, remaining: Math.max(0, o.total - o.paid.prepaid - o.paid.transfer),
+        items: o.items.map((i) => `${i.name} x${i.quantity}`).join(', '),
+      }));
+    const history = await cl.paymentHistories(c.shopId, c.auth).catch(() => null);
+    const near = (h: { at: string | null }) => !h.at || Date.now() - Date.parse(h.at) < 3 * DAY;
+    const bankMatches = history && amount ? history.filter((h) => h.income && h.amount === amount && near(h)) : [];
+    const recorded = orders.reduce((s, o) => s + o.prepaid, 0);
+    let verdict: 'bank_received' | 'recorded' | 'partial' | 'not_recorded' | 'no_order';
+    let summary: string;
+    if (bankMatches.length) {
+      verdict = 'bank_received';
+      summary = `Sao kê ngân hàng trên Pancake có giao dịch vào ${fmt(amount!)}${bankMatches[0]!.content ? ` (nội dung "${bankMatches[0]!.content}")` : ''}.`;
+    } else if (!orders.length) {
+      verdict = 'no_order';
+      summary = 'Chưa tìm thấy đơn POS nào của khách này (theo SĐT và hội thoại), nên chưa đối chiếu được tiền cọc.';
+    } else {
+      const o = orders[0]!;
+      const where = o.bank.length ? ` vào ${o.bank.map((b) => `${b.account} ${fmt(b.amount)}`).join(', ')}` : '';
+      if (amount && recorded >= amount) { verdict = 'recorded'; summary = `Đơn #${o.code} đã ghi nhận trả trước ${fmt(o.prepaid)}${where}.`; }
+      else if (recorded > 0) { verdict = 'partial'; summary = `Đơn #${o.code} mới ghi nhận trả trước ${fmt(recorded)}${where}${amount ? `, chưa đủ ${fmt(amount)} như bill khách gửi` : ''}.`; }
+      else { verdict = 'not_recorded'; summary = `Đơn #${o.code} (${o.status}, tổng ${fmt(o.total)}) chưa ghi nhận khoản trả trước nào trên Pancake.`; }
+    }
+    const bankFeed = history ? 'ok' : 'none';
+    const caveat = bankFeed === 'none'
+      ? 'Shop chưa nối sao kê ngân hàng vào Pancake: tiền chỉ được tính là đã nhận khi nhân viên ghi cọc vào đơn.'
+      : null;
+    return { verdict, summary, caveat, amount: amount ?? null, bankFeed, bankMatches, orders };
   });
 }

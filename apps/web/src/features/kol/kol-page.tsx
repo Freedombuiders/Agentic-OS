@@ -25,7 +25,7 @@ export function KolPage() {
 
   return (
     <Page>
-      <div><Button variant="ghost" size="sm" asChild><Link to="/studio?tab=characters"><ArrowLeft aria-hidden />{t('kol.back')}</Link></Button></div>
+      <div><Button variant="ghost" size="sm" asChild><Link to="/kol"><ArrowLeft aria-hidden />{t('kol.back')}</Link></Button></div>
       {cast.isPending ? <Skeleton className="h-20" /> : !kol ? (
         <p className="text-sm text-muted-foreground">{t('kol.notFound')}</p>
       ) : (

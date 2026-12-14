@@ -19,6 +19,7 @@ import { SocialPage } from '@/features/marketing/social-page'
 import { AdsPage } from '@/features/marketing/ads-page'
 import { ChannelsPage } from '@/features/channels/channels-page'
 import { ChannelProfilePage } from '@/features/channels/channel-profile-page'
+import { KolsPage } from '@/features/kol/kols-page'
 import { KolPage } from '@/features/kol/kol-page'
 import { MarketingChannelsPage } from '@/features/marketing/channels-page'
 import { MarketingSetupPage } from '@/features/marketing/workspace/setup-page'
@@ -84,7 +85,9 @@ export const router = createBrowserRouter([
       { path: 'bot-city', element: <BotCityPage /> },
       { path: 'channels', element: <ChannelsPage /> },
       { path: 'channels/:id', element: <ChannelProfilePage /> },
+      { path: 'kol', element: <KolsPage /> },
       { path: 'kol/:id', element: <KolPage /> },
+      { path: 'kols', element: <PrefixRedirect to="/kol" /> },
       { path: 'approvals', element: <ApprovalsPage /> },
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:id', element: <RunDetailPage /> },

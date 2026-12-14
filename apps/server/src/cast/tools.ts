@@ -13,7 +13,7 @@ const tool = <S extends z.ZodType>(name: string, description: string, schema: S,
 
 export const CAST_TOOLS: Tool[] = [
   tool('cast_list',
-    'Thư viện nhân vật (Video Studio › Characters): nhân vật dùng lại giữa các video AI do chủ tạo và duyệt trong Founder OS. Mỗi nhân vật có ảnh tham chiếu (image = đường dẫn trên máy), ngoại hình tiếng Anh (look), giọng Flow (voice.base + voice.style) và voiceBlock chép thẳng vào prompt. Gọi TRƯỚC khi viết cảnh có người, rồi làm theo howTo (không tạo nhân vật trên Google Flow). query lọc theo tên/vai/ghi chú.',
+    'Thư viện nhân vật / KOL AI (module KOL AI): nhân vật dùng lại giữa các video AI do chủ tạo và duyệt trong Founder OS. Mỗi nhân vật có ảnh tham chiếu (image = đường dẫn trên máy), ngoại hình tiếng Anh (look), giọng Flow (voice.base + voice.style) và voiceBlock chép thẳng vào prompt. Gọi TRƯỚC khi viết cảnh có người, rồi làm theo howTo (không tạo nhân vật trên Google Flow). query lọc theo tên/vai/ghi chú.',
     z.object({ query: z.string().max(60).optional().describe('Vd "con gái", "bố", "Ngọc Anh"') }),
     async (ctx, a) => {
       const q = a.query?.trim().toLowerCase();
@@ -27,7 +27,7 @@ export const CAST_TOOLS: Tool[] = [
       name: z.string().trim().min(1).max(60),
       image: z.string().optional().describe('Đường dẫn tuyệt đối tới ảnh JPG/PNG/WEBP (ảnh chuẩn, front)'),
       images: z.array(z.object({ role: z.enum(CAST_IMAGE_ROLES), path: z.string(), outfit: z.string().max(200).optional() })).max(12).optional()
-        .describe('Thêm ảnh vào bộ ảnh theo vai (chờ chủ duyệt ở tab Characters).'),
+        .describe('Thêm ảnh vào bộ ảnh theo vai (chờ chủ duyệt ở mục KOL AI).'),
     }),
     async (ctx, a) => {
       const { image, images, ...fields } = a;
@@ -72,13 +72,13 @@ export const CAST_TOOLS: Tool[] = [
     }),
 
   tool('cast_pack_generate',
-    'Sinh thêm ảnh cho bộ ảnh nhân vật (chạy nền, máy tự chấm, chủ duyệt ở Video Studio › Characters). roles: front, three_quarter, profile, full_body, smile, neutral, outfit. Vai khác front cần ảnh front đã duyệt. engine: chatgpt (mặc định theo cài đặt) hoặc nano-banana-3. Chỉ gọi khi chủ yêu cầu hoặc nhân vật thiếu góc cần cho cảnh.',
+    'Sinh thêm ảnh cho bộ ảnh nhân vật (chạy nền, máy tự chấm, chủ duyệt ở mục KOL AI). roles: front, three_quarter, profile, full_body, smile, neutral, outfit. Vai khác front cần ảnh front đã duyệt. engine: chatgpt (mặc định theo cài đặt) hoặc nano-banana-3. Chỉ gọi khi chủ yêu cầu hoặc nhân vật thiếu góc cần cho cảnh.',
     z.object({ character: z.string().max(60), roles: z.array(z.enum(CAST_IMAGE_ROLES)).min(1).max(7), engine: z.enum(CAST_IMAGE_ENGINES).optional(), outfit: z.string().max(200).optional(), note: z.string().max(500).optional() }),
     async (ctx, a) => {
       const c = await findCast(ctx, a.character);
       const { images, done } = await generatePack(ctx, c, { roles: a.roles, engine: a.engine, outfit: a.outfit, note: a.note });
       done.catch((e) => ctx.log(`cast pack: ${e instanceof Error ? e.message : String(e)}`));
-      return { queued: images.map((i) => ({ id: i.id, role: i.role })), howTo: 'Ảnh tạo lần lượt (ChatGPT 1–3 phút/ảnh, Flow có nghỉ giữa các lần). Xem lại bằng cast_list; chủ duyệt ở tab Characters.' };
+      return { queued: images.map((i) => ({ id: i.id, role: i.role })), howTo: 'Ảnh tạo lần lượt (ChatGPT 1–3 phút/ảnh, Flow có nghỉ giữa các lần). Xem lại bằng cast_list; chủ duyệt ở mục KOL AI.' };
     }),
 
   tool('cast_flow_sync',

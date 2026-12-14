@@ -15,6 +15,7 @@ import { careRoutes } from './care/routes.js';
 import { careAgentAdminRoutes } from './care/agent-admin-routes.js';
 import { pancakeHookRoutes, pancakeRoutes } from './pancake/routes.js';
 import { agentGatewayRoutes } from './care/agent-gateway.js';
+import { agentRunnerRoutes } from './care/agent-runner.js';
 import { dreamRoutes } from './dream/routes.js';
 import { scrapersRoutes } from './scrapers/routes.js';
 import { studioRoutes } from './studio/routes.js';
@@ -97,6 +98,7 @@ export async function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }):
     app.route('/api/care', careRoutes(deps.ctx));
     app.route('/api/pancake', pancakeRoutes(deps.ctx));
     app.route('/api/hooks/agent', agentGatewayRoutes(deps.ctx));
+    app.route('/api/hooks/runner', agentRunnerRoutes(deps.ctx));
     app.route('/api/hooks', pancakeHookRoutes(deps.ctx));
     app.route('/api/dream', dreamRoutes(deps.ctx));
     app.route('/api/scrapers', scrapersRoutes(deps.ctx));

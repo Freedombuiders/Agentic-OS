@@ -33,6 +33,10 @@ export function envAgent(env: NodeJS.ProcessEnv = process.env): AgentTarget | nu
   return { id: ENV_AGENT_ID, name: 'Agent mặc định (.env)', webhookUrl: /^https?:\/\//.test(url) ? url : null, key };
 }
 
+/** Tiến trình agent có sẵn (apps/care-agent) chạy mọi agent "có sẵn": webhook của chúng là <runner>/a/<id>/aios. */
+export const runnerUrl = (env: NodeJS.ProcessEnv = process.env) => (env.CARE_AGENT_RUNNER_URL ?? 'http://127.0.0.1:8788').trim().replace(/\/+$/, '');
+export const runnerWebhook = (id: string, env: NodeJS.ProcessEnv = process.env) => `${runnerUrl(env)}/a/${id}/aios`;
+
 const newKey = () => `aios_ag_${crypto.randomBytes(24).toString('base64url')}`;
 
 async function accountsOf(ctx: ServerContext): Promise<Map<string, string[]>> {
@@ -45,6 +49,7 @@ async function accountsOf(ctx: ServerContext): Promise<Map<string, string[]>> {
 const toAgent = (r: AgentRow, accountIds: string[]): CareAgent => ({
   id: r.id, name: r.name, webhookUrl: r.webhook_url, keyLast4: r.key_last4, enabled: !!r.enabled,
   lastCalledAt: r.last_called_at, lastError: r.last_error, createdAt: r.created_at, accountIds,
+  builtin: r.webhook_url === runnerWebhook(r.id),
 });
 
 export async function listAgents(ctx: ServerContext): Promise<CareAgent[]> {
@@ -61,10 +66,11 @@ export async function getAgent(ctx: ServerContext, id: string): Promise<CareAgen
   return r ? toAgent(r, (await accountsOf(ctx)).get(r.id) ?? []) : null;
 }
 
-export async function createAgent(ctx: ServerContext, v: { name: string; webhookUrl?: string | null }): Promise<{ agent: CareAgent; key: string }> {
+export async function createAgent(ctx: ServerContext, v: { name: string; webhookUrl?: string | null; builtin?: boolean }): Promise<{ agent: CareAgent; key: string }> {
   const id = `ag_${crypto.randomBytes(6).toString('hex')}`;
   const key = newKey();
-  await ctx.db.prepare('INSERT INTO care_agents (id, name, webhook_url, key_enc, key_last4) VALUES (?,?,?,?,?)').run(id, v.name, v.webhookUrl ?? null, cipher().encrypt(key), key.slice(-4));
+  const url = v.builtin ? runnerWebhook(id) : v.webhookUrl ?? null;
+  await ctx.db.prepare('INSERT INTO care_agents (id, name, webhook_url, key_enc, key_last4) VALUES (?,?,?,?,?)').run(id, v.name, url, cipher().encrypt(key), key.slice(-4));
   return { agent: (await getAgent(ctx, id))!, key };
 }
 
@@ -107,6 +113,17 @@ export async function agentByKey(ctx: ServerContext, key: string, env: NodeJS.Pr
     if (sameKey(key, k)) return { id: r.id, name: r.name, webhookUrl: r.webhook_url, key: k };
   }
   return null;
+}
+
+/** Agent có sẵn đang bật, kèm khoá (chỉ trả cho tiến trình agent có sẵn, xác thực bằng mã bí mật runner). */
+export async function runnerAgents(ctx: ServerContext): Promise<{ id: string; name: string; key: string }[]> {
+  const rows = (await ctx.db.prepare('SELECT * FROM care_agents WHERE enabled=1 ORDER BY created_at').all()) as AgentRow[];
+  const out: { id: string; name: string; key: string }[] = [];
+  for (const r of rows) {
+    if (r.webhook_url !== runnerWebhook(r.id)) continue;
+    try { out.push({ id: r.id, name: r.name, key: cipher().decrypt(r.key_enc) }); } catch { /* khoá hỏng: bỏ qua */ }
+  }
+  return out;
 }
 
 export async function hasAnyAgent(ctx: ServerContext, env: NodeJS.ProcessEnv = process.env): Promise<boolean> {

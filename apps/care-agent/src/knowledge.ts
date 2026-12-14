@@ -21,6 +21,13 @@ export const SECTIONS = {
   Q: { file: 'QUY-TRINH-HIEN-TAI.md', title: 'Quy trình chăm khách và lên đơn hiện tại của nhân viên' },
 } as const;
 export type SectionKey = keyof typeof SECTIONS;
+/** Một mục kiến thức agent đọc bằng công cụ. key: mã ngắn (A–E, Q ở bộ mặc định; id mục khi lấy từ AIOS). */
+export interface Doc { key: string; title: string; body: string }
+
+/** Sổ tay đóng gói kèm bộ dữ liệu (bộ mặc định khi AIOS chưa có hồ sơ). */
+export function fileDocs(dir: string): Doc[] {
+  return (Object.keys(SECTIONS) as SectionKey[]).map((key) => ({ key, title: SECTIONS[key].title, body: readText(path.join(dir, 'so-tay', SECTIONS[key].file)) })).filter((d) => d.body);
+}
 
 /** Bỏ dấu tiếng Việt, chữ thường, gộp khoảng trắng: dùng để so khớp từ khoá. */
 export function fold(s: string): string {
@@ -45,10 +52,12 @@ export function parseQuickReplies(md: string): QuickReply[] {
 export class Knowledge {
   readonly products: Product[];
   readonly quickReplies: QuickReply[];
+  readonly docs: Doc[];
   private readonly productIndex: string[];
   private readonly qrIndex: string[];
 
-  constructor(readonly dir: string, data?: { products?: Product[]; quickReplies?: QuickReply[] }) {
+  constructor(readonly dir: string, data?: { products?: Product[]; quickReplies?: QuickReply[]; docs?: Doc[] }) {
+    this.docs = data?.docs ?? fileDocs(dir);
     this.products = data?.products ?? readJson<Product[]>(path.join(dir, 'catalog_clean.json'), []);
     this.quickReplies = data?.quickReplies ?? parseQuickReplies(readText(path.join(dir, 'quick_replies.md')));
     this.productIndex = this.products.map((p) => fold([p.code ?? '', p.name, ...p.categories, ...p.attributes.flatMap((a) => a.values)].join(' ')));
@@ -58,6 +67,11 @@ export class Knowledge {
   static load(dir: string): Knowledge {
     if (!fs.existsSync(dir)) throw new Error(`Không thấy thư mục dữ liệu shop: ${dir} (đặt CARE_AGENT_DATA_DIR).`);
     return new Knowledge(dir);
+  }
+
+  /** Bản sao đổi một phần dữ liệu (mẫu của page, mục kiến thức từ AIOS), giữ phần còn lại. */
+  with(data: { products?: Product[]; quickReplies?: QuickReply[]; docs?: Doc[] }): Knowledge {
+    return new Knowledge(this.dir, { products: this.products, quickReplies: this.quickReplies, docs: this.docs, ...data });
   }
 
   /** Luật chính của shop (mục 2 sổ tay) để đặt vào lời dặn. */
@@ -74,9 +88,12 @@ export class Knowledge {
     return (m?.[1] ?? '').trim();
   }
 
-  section(key: SectionKey, query?: string, maxChars = 12_000): string {
-    const md = readText(path.join(this.dir, 'so-tay', SECTIONS[key].file));
-    if (!md) return 'Không có phần sổ tay này.';
+  /** Đọc một mục kiến thức theo mã (hoặc tên mục). Có từ khoá: chỉ trả các đoạn ### khớp nhiều nhất. */
+  doc(key: string, query?: string, maxChars = 12_000): string {
+    const want = fold(key);
+    const d = this.docs.find((x) => fold(x.key) === want) ?? this.docs.find((x) => fold(x.title).includes(want));
+    const md = d?.body ?? '';
+    if (!md) return `Không có mục kiến thức "${key}". Các mục: ${this.docs.map((x) => x.key).join(', ')}.`;
     if (!query?.trim()) return md.length > maxChars ? `${md.slice(0, maxChars)}\n…(còn tiếp, hỏi kèm từ khoá để đọc đúng đoạn)` : md;
     // Có từ khoá: trả các mục (### …) khớp nhiều từ nhất.
     const ws = words(query);

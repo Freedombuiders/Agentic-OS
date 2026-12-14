@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CareAiMode, CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, CareTag, CareQuickReply, CareAgent, CareRoute, PosShop, PancakePage, PancakeUserPage, PancakeUserTokenStatus, ZaloAccount, ZaloLoginSession } from '@aios/shared'
+import type { CareAgentDoc, CareAgentRun, CareAgentProfile, CareAgentProfileUpdate, CareAiMode, CareMember, CareMessage, CareReactionEmoji, CareSendBody, CareStickerItem, CareActivity, CareAction, CareAssignment, CareOverview, CareRules, CareThread, CareThreadDetail, CareThreadPatch, CareTag, CareQuickReply, CareAgent, CareRoute, PosShop, PancakePage, PancakeUserPage, PancakeUserTokenStatus, ZaloAccount, ZaloLoginSession } from '@aios/shared'
 import { api, ApiError } from '@/lib/api'
 import { intlLocale, type Locale } from '@/lib/i18n'
 import { careI18n } from '@/i18n/care'
@@ -341,19 +341,66 @@ export function usePancakeUserToken() {
 }
 
 // ---------- Agent chăm sóc, định tuyến theo page, Pancake POS (/api/care-agents) ----------
-export interface CareAgentInfo { restBase: string; mcpUrl: string; publicUrl: boolean; envAgent: { hasWebhook: boolean } | null }
-export const useCareAgentInfo = () => useQuery({ queryKey: ['care-agents', 'info'], queryFn: () => api<CareAgentInfo>('/care-agents/info'), staleTime: 300_000 })
+export interface CareAgentInfo { restBase: string; mcpUrl: string; publicUrl: boolean; envAgent: { hasWebhook: boolean } | null; runner: { url: string; up: boolean; models: string[] } }
+export const useCareAgentInfo = () => useQuery({ queryKey: ['care-agents', 'info'], queryFn: () => api<CareAgentInfo>('/care-agents/info'), staleTime: 30_000, refetchInterval: 60_000 })
 export const useCareAgents = () => useQuery({ queryKey: ['care-agents', 'list'], queryFn: async () => (await api<{ agents: CareAgent[] }>('/care-agents/agents')).agents })
 export const useCareRoutes = () => useQuery({ queryKey: ['care-agents', 'routes'], queryFn: async () => (await api<{ routes: Record<string, CareRoute> }>('/care-agents/routes')).routes })
 export const usePosShops = () => useQuery({ queryKey: ['care-agents', 'pos', 'shops'], queryFn: async () => (await api<{ shops: PosShop[] }>('/care-agents/pos/shops')).shops })
 export const usePosAvailable = (enabled: boolean) =>
   useQuery({ queryKey: ['care-agents', 'pos', 'available'], queryFn: async () => (await api<{ shops: { id: string; name: string; added: boolean }[] }>('/care-agents/pos/available')).shops, enabled, retry: false })
 
+/** Hồ sơ agent ngoài (lời dặn, nhóm chặn) và mục kiến thức. */
+export function useAgentProfile(agentId: string | null) {
+  return useQuery({
+    queryKey: ['care-agents', 'profile', agentId],
+    queryFn: () => api<{ profile: CareAgentProfile; docs: CareAgentDoc[] }>(`/care-agents/agents/${agentId}/profile`),
+    enabled: !!agentId,
+  })
+}
+/** Lịch sử chạy AI của agent (mới nhất trước). */
+export function useAgentRuns(agentId: string | null, f: { action?: string; kind?: string }) {
+  return useInfiniteQuery({
+    queryKey: ['care-agents', 'runs', agentId, f],
+    queryFn: ({ pageParam }) => {
+      const q = new URLSearchParams({ limit: '40' })
+      if (pageParam) q.set('before', String(pageParam))
+      if (f.action) q.set('action', f.action)
+      if (f.kind) q.set('kind', f.kind)
+      return api<{ runs: CareAgentRun[] }>(`/care-agents/agents/${agentId}/runs?${q}`)
+    },
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.runs.length === 40 ? last.runs.at(-1)!.id : undefined),
+    enabled: !!agentId,
+    refetchInterval: 15_000,
+  })
+}
+export function useAgentRun(agentId: string, runId: number | null) {
+  return useQuery({
+    queryKey: ['care-agents', 'run', agentId, runId],
+    queryFn: () => api<{ run: CareAgentRun }>(`/care-agents/agents/${agentId}/runs/${runId}`),
+    enabled: runId !== null,
+  })
+}
+
+export function useAgentProfileMutations(agentId: string) {
+  const qc = useQueryClient()
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['care-agents', 'profile', agentId] })
+  const base = `/care-agents/agents/${agentId}`
+  return {
+    save: useMutation({ mutationFn: (v: CareAgentProfileUpdate) => api<{ profile: CareAgentProfile }>(`${base}/profile`, { method: 'PUT', body: JSON.stringify(v) }), onSettled: refresh }),
+    reset: useMutation({ mutationFn: () => api(`${base}/profile`, { method: 'DELETE' }), onSettled: refresh }),
+    importDefaults: useMutation({ mutationFn: () => api<{ docs: number }>(`${base}/profile/import`, { method: 'POST' }), onSettled: refresh }),
+    addDoc: useMutation({ mutationFn: (v: { title: string; body: string }) => api<{ doc: CareAgentDoc }>(`${base}/docs`, { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
+    saveDoc: useMutation({ mutationFn: (v: { id: number; title?: string; body?: string }) => api<{ doc: CareAgentDoc }>(`${base}/docs/${v.id}`, { method: 'PATCH', body: JSON.stringify({ title: v.title, body: v.body }) }), onSettled: refresh }),
+    removeDoc: useMutation({ mutationFn: (id: number) => api(`${base}/docs/${id}`, { method: 'DELETE' }), onSettled: refresh }),
+  }
+}
+
 export function useCareAgentMutations() {
   const qc = useQueryClient()
   const refresh = () => void qc.invalidateQueries({ queryKey: ['care-agents'] })
   return {
-    create: useMutation({ mutationFn: (v: { name: string; webhookUrl: string | null }) => api<{ agent: CareAgent; key: string }>('/care-agents/agents', { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
+    create: useMutation({ mutationFn: (v: { name: string; webhookUrl: string | null; builtin?: boolean }) => api<{ agent: CareAgent; key: string }>('/care-agents/agents', { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
     update: useMutation({ mutationFn: (v: { id: string; patch: { name?: string; webhookUrl?: string | null; enabled?: boolean } }) => api<{ agent: CareAgent }>(`/care-agents/agents/${v.id}`, { method: 'PATCH', body: JSON.stringify(v.patch) }), onSettled: refresh }),
     rotate: useMutation({ mutationFn: (id: string) => api<{ agent: CareAgent; key: string }>(`/care-agents/agents/${id}/rotate`, { method: 'POST' }), onSettled: refresh }),
     remove: useMutation({ mutationFn: (id: string) => api(`/care-agents/agents/${id}`, { method: 'DELETE' }), onSettled: refresh }),

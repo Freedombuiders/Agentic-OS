@@ -33,7 +33,14 @@ export interface PosOrderBrief {
   /** Trạng thái bên vận chuyển (partner_status). */
   shippingStatus: string | null;
   note: string | null;
+  /** Tiền khách đã trả trước trên đơn: prepaid = tổng đã trả (gồm các khoản chuyển khoản), bank = từng tài khoản nhận. */
+  paid: { prepaid: number; transfer: number; bank: { account: string; amount: number }[] };
+  /** Hội thoại Facebook của đơn ("<page>_<psid>"), trùng peer_id của hội thoại Pancake trong AIOS. */
+  conversationId: string | null;
 }
+
+/** Một giao dịch trong lịch sử tài khoản thanh toán (chỉ có khi shop nối sao kê ngân hàng vào Pancake). */
+export interface PosPaymentHistory { amount: number; content: string | null; account: string | null; at: string | null; income: boolean }
 
 export interface PosVariationBrief {
   id: string;
@@ -80,6 +87,14 @@ export function briefOrder(o: any): PosOrderBrief {
     trackingCode: str(partner.extend_code),
     shippingStatus: str(partner.partner_status),
     note: str(o.note),
+    paid: {
+      prepaid: num(o.prepaid),
+      transfer: num(o.transfer_money),
+      bank: o.bank_payments && typeof o.bank_payments === 'object' && !Array.isArray(o.bank_payments)
+        ? Object.entries(o.bank_payments).map(([account, amount]) => ({ account, amount: num(amount) })).filter((b) => b.amount)
+        : [],
+    },
+    conversationId: str(o.conversation_id),
   };
 }
 
@@ -151,6 +166,30 @@ export class PosClient {
   async ordersByPhone(shopId: string, auth: PosAuth, phone: string, limit = 5): Promise<PosOrderBrief[]> {
     const b = await this.get(shopId, auth, '/orders', { search: phone, page_size: limit, page_number: 1 });
     return (Array.isArray(b.data) ? b.data : []).map(briefOrder);
+  }
+
+  /** Tìm đơn theo chữ (SĐT, tên khách, ghi chú…), mới nhất trước. */
+  async ordersSearch(shopId: string, auth: PosAuth, search: string, limit = 10): Promise<PosOrderBrief[]> {
+    const b = await this.get(shopId, auth, '/orders', { search, page_size: limit, page_number: 1, option_sort: 'inserted_at_desc' });
+    return (Array.isArray(b.data) ? b.data : []).map(briefOrder);
+  }
+
+  /**
+   * Lịch sử giao dịch các tài khoản thanh toán của shop. Đã thử thật: shop chưa nối sao kê thì trả { success:false, data:[] }
+   * (coi là chưa có, trả null). Sổ thu chi (/transactions) cần quyền "QL thu chi" nên không dùng.
+   */
+  async paymentHistories(shopId: string, auth: PosAuth): Promise<PosPaymentHistory[] | null> {
+    let b: any;
+    try { b = await this.get(shopId, auth, '/payment_accounts/get_payment_histories'); } catch (e) { if (e instanceof PosError && e.status < 500) return null; throw e; }
+    const rows = Array.isArray(b?.data) ? b.data : [];
+    if (!rows.length) return null;
+    return rows.map((h: any) => ({
+      amount: num(h.amount ?? h.money ?? h.transfer_amount),
+      content: str(h.content) ?? str(h.description) ?? str(h.note),
+      account: str(h.account_number) ?? str(h.bank_account) ?? str(h.payment_account_id),
+      at: str(h.transaction_date) ?? str(h.inserted_at) ?? str(h.created_at),
+      income: h.is_income !== false && num(h.amount ?? h.money ?? 0) >= 0,
+    }));
   }
 
   async order(shopId: string, auth: PosAuth, orderId: string): Promise<any> {

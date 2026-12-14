@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { studioI18n } from '@/i18n/studio'
 import { Field, PanelHead, Seg } from '../flow/ui'
-import { copyMention } from './cast-tab'
+import { copyMention } from './copy-mention'
 import { errText } from '../flow/flow-api'
 import {
   locationImageUrl, useApproveLocationImage, useDeleteLocation, useGenerateLocation, useLocations, useSaveLocation, useUploadLocationImage,

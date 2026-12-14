@@ -20,6 +20,11 @@ import { careDeliver } from './wire.js';
 import { logActivity } from './settings.js';
 import { handleBody } from '../mcp/protocol.js';
 import { careToolSet } from './care-tools.js';
+import { profileForAgent } from './agent-profile.js';
+import { logRun } from './agent-runs.js';
+import { posProductsForAccount } from '../pos/service.js';
+import { PosError } from '../pos/client.js';
+import { CareAgentRunLogSchema } from '@aios/shared';
 import { quickReplyById, quickReplyDraftImages, quickReplyFits, sendQuickReply } from './quick-reply-media.js';
 
 export { agentThread } from './agent-thread.js';
@@ -194,6 +199,30 @@ export function agentGatewayRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv = 
     return account && allowed.includes(account) ? { ok: true as const, account } : { ok: false as const };
   };
   r.get('/tags', async (c) => { const a = await accountQ(c); return c.json({ tags: a.ok ? await listTags(ctx, a.account) : [] }); });
+  // Sản phẩm của cửa hàng POS gắn với page (giá, tồn hiện tại). Không cần hội thoại nên dùng được khi giả lập.
+  r.get('/products', async (c) => {
+    const a = await accountQ(c);
+    const q = (c.req.query('q') ?? '').trim().slice(0, 100);
+    if (!a.ok || !a.account) return c.json({ error: 'Cần account là page agent được giao.' }, 403);
+    if (!q) return c.json({ error: 'Thiếu q.' }, 400);
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 10, 1), 30);
+    try { return c.json(await posProductsForAccount(ctx, a.account, q, limit)); } catch (e) {
+      const st = e instanceof PosError ? e.status : 502;
+      return c.json({ error: (e as Error).message }, (st >= 400 && st < 600 ? st : 502) as 400);
+    }
+  });
+  // Hồ sơ agent sửa trên AIOS (lời dặn, nhóm chặn, mục kiến thức). { profile: null } = chưa có, agent dùng bộ mặc định.
+  // Agent ghi lịch sử một lượt chạy AI (xem ở Hồ sơ agent › Lịch sử chạy).
+  r.post('/runs', async (c) => {
+    const p = CareAgentRunLogSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: p.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' }, 400);
+    const agent = c.get('agent');
+    // Lượt thật phải thuộc hội thoại agent được đụng vào.
+    if (p.data.conversationId && !(await own(agent, p.data.conversationId))) return c.json(NF, 404);
+    if (agent.id === 'env' || !(await ctx.db.prepare('SELECT 1 FROM care_agents WHERE id=?').get(agent.id))) return c.json({ ok: false, skipped: 'agent .env không lưu lịch sử' });
+    return c.json({ ok: true, id: await logRun(ctx, agent.id, p.data) });
+  });
+  r.get('/profile', async (c) => c.json({ profile: await profileForAgent(ctx, c.get('agent').id) }));
   r.get('/quick-replies', async (c) => { const a = await accountQ(c); return c.json({ quickReplies: a.ok ? await listQuickReplies(ctx, a.account) : [] }); });
   return r;
 }

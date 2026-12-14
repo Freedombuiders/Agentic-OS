@@ -37,9 +37,10 @@ export class Policy {
   constructor(groups: RestrictedGroup[]) {
     this.groups = groups.map((g) => ({ g, msg: new Matcher([...g.messageKeywords, ...g.productKeywords]), prod: new Matcher(g.productKeywords), cats: new Set(g.categories.map((c) => fold(c))) }));
   }
-  static load(file: string): Policy {
+  static load(file: string): Policy { return new Policy(Policy.readGroups(file)); }
+  static readGroups(file: string): RestrictedGroup[] {
     const j = JSON.parse(fs.readFileSync(file, 'utf8')) as { restricted?: RestrictedGroup[] };
-    return new Policy(j.restricted ?? []);
+    return j.restricted ?? [];
   }
   static empty(): Policy { return new Policy([]); }
 

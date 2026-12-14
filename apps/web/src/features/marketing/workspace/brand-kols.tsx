@@ -22,7 +22,7 @@ export function BrandKols({ value, main, onChange }: { value: string[]; main: st
           <h3 className="text-sm font-semibold">{t('wizard.kols.title')}</h3>
           <p className="text-xs text-muted-foreground">{t('wizard.kols.desc')}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" asChild><Link to="/studio?tab=characters">{t('wizard.kols.open')}<ArrowRight aria-hidden /></Link></Button>
+        <Button type="button" variant="outline" size="sm" asChild><Link to="/kol">{t('wizard.kols.open')}<ArrowRight aria-hidden /></Link></Button>
       </div>
       {list.length ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">

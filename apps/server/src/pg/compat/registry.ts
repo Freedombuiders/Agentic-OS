@@ -23,6 +23,13 @@ export const TABLES: Record<string, TableInfo> = {
   // ---- 0009_cast_pack_locations (thêm tay) ----
   "cast_images": { "cols": ["id", "cast_id", "role", "outfit", "source", "status", "score", "note", "file", "created_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
   "studio_locations": { "cols": ["id", "name", "description", "lighting", "palette", "notes", "images_json", "error", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [["name"]], "intpk": false },
+  // ---- 0017_care_image_notes (thêm tay) ----
+  "care_image_notes": { "cols": ["message_id", "text", "model", "error", "created_at"], "pk": ["message_id"], "identity": "rowid", "uniques": [], "intpk": false },
+  // ---- 0016_care_agent_runs (thêm tay) ----
+  "care_agent_runs": { "cols": ["id", "agent_id", "kind", "conversation_id", "account_id", "action", "outcome", "model", "reason", "reply_text", "blocked_json", "template_json", "input_json", "steps_json", "usage_json", "duration_ms", "error", "created_at"], "pk": ["id"], "identity": "id", "uniques": [], "intpk": true },
+  // ---- 0015_care_agent_profiles (thêm tay) ----
+  "care_agent_profiles": { "cols": ["agent_id", "instructions", "restricted_json", "updated_at"], "pk": ["agent_id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "care_agent_docs": { "cols": ["id", "agent_id", "title", "body", "position", "updated_at"], "pk": ["id"], "identity": "id", "uniques": [], "intpk": true },
   // ---- 0008_care_agents_pos (thêm tay) ----
   "care_agents": { "cols": ["id", "name", "webhook_url", "key_enc", "key_last4", "enabled", "last_called_at", "last_error", "created_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
   "pos_shops": { "cols": ["shop_id", "name", "auth_mode", "key_enc", "key_last4", "last_error", "checked_at", "created_at"], "pk": ["shop_id"], "identity": "rowid", "uniques": [], "intpk": false },

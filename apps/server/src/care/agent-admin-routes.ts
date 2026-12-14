@@ -1,9 +1,12 @@
 // Quản trị agent chăm sóc: agent ngoài (khoá, webhook), định tuyến theo page, cửa hàng Pancake POS.
 // Mount tại /api/care-agents (chỉ quản trị: có khoá và token, xem auth/policy.ts).
 import { Hono } from 'hono';
-import { CareAgentCreateSchema, CareAgentUpdateSchema, CareRouteSchema, PosShopCreateSchema } from '@aios/shared';
+import { CareAgentCreateSchema, CareAgentDocCreateSchema, CareAgentDocUpdateSchema, CareAgentProfileUpdateSchema, CareAgentUpdateSchema, CareRouteSchema, PosShopCreateSchema } from '@aios/shared';
+import { getRun, listRuns } from './agent-runs.js';
+import { runnerSecret, runnerStatus } from './agent-runner.js';
+import { agentExists, createDoc, deleteDoc, getProfile, importAgentDefaults, listDocs, resetProfile, saveProfile, updateDoc } from './agent-profile.js';
 import type { ServerContext } from '../context.js';
-import { createAgent, deleteAgent, envAgent, listAgents, listRoutes, rotateAgentKey, RouteError, setRoute, updateAgent } from './agents.js';
+import { agentTarget, createAgent, deleteAgent, envAgent, listAgents, listRoutes, rotateAgentKey, RouteError, setRoute, updateAgent } from './agents.js';
 import { addShop, availableShops, listShops, posProducts, removeShop } from '../pos/service.js';
 import { PosError } from '../pos/client.js';
 
@@ -13,10 +16,11 @@ export function careAgentAdminRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv 
   const r = new Hono();
 
   // Địa chỉ agent cần (để hiện trên giao diện): AIOS_PUBLIC_URL nếu mở ra ngoài, không thì localhost.
-  r.get('/info', (c) => {
+  r.get('/info', async (c) => {
     const base = (env.AIOS_PUBLIC_URL || '').trim().replace(/\/+$/, '') || `http://127.0.0.1:${env.PORT || 4480}`;
     const e = envAgent(env);
-    return c.json({ restBase: `${base}/api/hooks/agent`, mcpUrl: `${base}/api/hooks/agent/mcp`, publicUrl: !!env.AIOS_PUBLIC_URL, envAgent: e ? { hasWebhook: !!e.webhookUrl } : null });
+    runnerSecret(ctx.dataDir); // tạo sẵn để tiến trình agent có sẵn đọc được
+    return c.json({ restBase: `${base}/api/hooks/agent`, mcpUrl: `${base}/api/hooks/agent/mcp`, publicUrl: !!env.AIOS_PUBLIC_URL, envAgent: e ? { hasWebhook: !!e.webhookUrl } : null, runner: await runnerStatus(env) });
   });
 
   r.get('/agents', async (c) => c.json({ agents: await listAgents(ctx) }));
@@ -36,6 +40,56 @@ export function careAgentAdminRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv 
     return res ? c.json(res) : c.json({ error: 'Không có agent này.' }, 404);
   });
   r.delete('/agents/:id', async (c) => (await deleteAgent(ctx, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ error: 'Không có agent này.' }, 404));
+
+  // Hồ sơ agent: lời dặn, nhóm hàng không tự chăm, mục kiến thức (agent đọc qua cổng, sửa xong có hiệu lực sau ≤ 1 phút).
+  const NA = { error: 'Không có agent này.' };
+  r.get('/agents/:id/profile', async (c) => {
+    const id = c.req.param('id');
+    if (!await agentExists(ctx, id)) return c.json(NA, 404);
+    return c.json({ profile: await getProfile(ctx, id), docs: await listDocs(ctx, id) });
+  });
+  r.put('/agents/:id/profile', async (c) => {
+    const id = c.req.param('id');
+    if (!await agentExists(ctx, id)) return c.json(NA, 404);
+    const p = CareAgentProfileUpdateSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: bad(p.error) }, 400);
+    return c.json({ profile: await saveProfile(ctx, id, p.data) });
+  });
+  r.delete('/agents/:id/profile', async (c) => {
+    const id = c.req.param('id');
+    if (!await agentExists(ctx, id)) return c.json(NA, 404);
+    await resetProfile(ctx, id);
+    return c.json({ ok: true });
+  });
+  r.post('/agents/:id/profile/import', async (c) => {
+    const target = await agentTarget(ctx, c.req.param('id'), env);
+    if (!target) return c.json({ error: 'Agent đang tắt hoặc chưa có webhook.' }, 400);
+    try { return c.json(await importAgentDefaults(ctx, target)); } catch (e) { return c.json({ error: e instanceof Error ? e.message : String(e) }, 502); }
+  });
+  r.post('/agents/:id/docs', async (c) => {
+    const id = c.req.param('id');
+    if (!await agentExists(ctx, id)) return c.json(NA, 404);
+    const p = CareAgentDocCreateSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: bad(p.error) }, 400);
+    return c.json({ doc: await createDoc(ctx, id, p.data) }, 201);
+  });
+  r.patch('/agents/:id/docs/:docId', async (c) => {
+    const p = CareAgentDocUpdateSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: bad(p.error) }, 400);
+    const d = await updateDoc(ctx, c.req.param('id'), Number(c.req.param('docId')), p.data);
+    return d ? c.json({ doc: d }) : c.json({ error: 'Không có mục này.' }, 404);
+  });
+  r.delete('/agents/:id/docs/:docId', async (c) => (await deleteDoc(ctx, c.req.param('id'), Number(c.req.param('docId')))) ? c.json({ ok: true }) : c.json({ error: 'Không có mục này.' }, 404));
+
+  // Lịch sử chạy AI: ?before=<id>&limit=&conversationId=&action=&kind=live|simulate
+  r.get('/agents/:id/runs', async (c) => {
+    const n = (k: string) => { const v = Number(c.req.query(k)); return Number.isFinite(v) && v > 0 ? v : undefined; };
+    return c.json({ runs: await listRuns(ctx, c.req.param('id'), { before: n('before'), limit: n('limit'), conversationId: n('conversationId'), action: c.req.query('action') || undefined, kind: c.req.query('kind') || undefined }) });
+  });
+  r.get('/agents/:id/runs/:runId', async (c) => {
+    const run = await getRun(ctx, c.req.param('id'), Number(c.req.param('runId')));
+    return run ? c.json({ run }) : c.json({ error: 'Không có lượt này.' }, 404);
+  });
 
   r.get('/routes', async (c) => c.json({ routes: await listRoutes(ctx) }));
   r.put('/routes/:accountId', async (c) => {

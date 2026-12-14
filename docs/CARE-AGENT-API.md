@@ -106,6 +106,8 @@ Mọi lệnh cần header `Authorization: Bearer <khoá agent>`.
 | `POST /mcp` | MCP chăm sóc (xem trên) |
 | `GET /tags?account=` | Thẻ của page/nick (id dùng cho `tagIds`); agent giới hạn page phải nêu `account` |
 | `GET /quick-replies?account=` | Mẫu trả lời nhanh (Pancake + AIOS): `shortcut`, `topic`, `text`, `parts` (chữ + ảnh) |
+| `GET /profile` | Hồ sơ agent sửa trên AIOS: `{ profile: null }` (chưa có, agent dùng bộ mặc định của mình) hoặc `{ instructions, restricted, docs: [{ id, title, body }], updatedAt }` |
+| `POST /runs` | Ghi lịch sử một lượt chạy AI: `kind` (`live`/`simulate`), `conversationId?`, `action`, `outcome`, `model`, `reason`, `replyText?`, `blocked?`, `template?`, `input` (tin đã đọc), `steps` (`{ tool, input, output }`), `usage?`, `durationMs`, `error?`. Kết quả công cụ dài bị cắt còn ~4.000 ký tự. Giữ 20.000 lượt gần nhất mỗi agent |
 
 Hội thoại trả về:
 
@@ -196,11 +198,23 @@ Transbot hay công cụ khác: dùng cùng hai phía, nhận webhook `message.cr
 
 ## Giả lập bằng agent ngoài
 
-Tab Chăm sóc › Giả lập › "Ai trả lời" → chọn agent. AIOS gọi `POST <gốc webhook>/simulate` (ký như webhook) với
+Tab Chăm sóc › Giả lập › "Ai trả lời" → chọn agent. AIOS gọi `POST simulate` cạnh webhook, ví dụ webhook `https://x/aios` → `https://x/simulate` (ký như webhook) với
 `{ event: "simulate", accountId, accountLabel, kind, messages: [{ from, text, name }] }`. Agent trả
 `{ action: "reply"|"handoff"|"skip", text?, reason? }`, không đụng hội thoại thật. Mã: `care/agent-notify.ts` (`simulateAgent`).
 
 ## Agent có sẵn: `apps/care-agent` (Vercel AI SDK)
+
+**Nhiều fanpage, mỗi page một agent.** Một tiến trình `care-agent` chạy mọi agent "có sẵn":
+1. Chăm sóc › Bot & phân công › **Thêm agent** › chọn "Dùng agent có sẵn của AIOS". Không cần code, không cần chép khoá.
+2. Bấm **Hồ sơ**: viết lời dặn (shop bán gì, giọng, luật), thêm mục kiến thức, nhóm hàng không tự chăm.
+3. Ở thẻ của page: "Ai trả lời chat cá nhân" = Agent ngoài, chọn agent đó, chọn **Cửa hàng POS** của page, chế độ trả lời.
+
+Webhook của agent có sẵn là `http://127.0.0.1:8788/a/<id>/aios` (đổi gốc bằng `CARE_AGENT_RUNNER_URL`). Tiến trình agent đọc danh
+sách agent và khoá từ AIOS (`GET /api/hooks/runner/agents`, xác thực bằng mã bí mật AIOS tự tạo ở `data/.care-runner-secret`,
+quyền 600, đã gitignore), đọc lại mỗi 30 giây và ngay khi gặp agent mới. Agent tắt hoặc xoá thì thôi chạy.
+Sản phẩm: agent không có bộ dữ liệu đã cào thì `tim_san_pham` tra thẳng kho Pancake POS của page (`GET /api/hooks/agent/products?account=&q=`,
+chỉ page được giao cho agent). Bộ dữ liệu đã cào (`CARE_AGENT_DATA_DIR`) chỉ gắn cho agent có khoá `CARE_AGENT_KEY`.
+Giả lập và nạp mặc định gọi `simulate`, `defaults` cạnh webhook (tương đối theo URL webhook: `…/a/<id>/simulate`).
 
 Chạy cùng `npm run dev` (cổng 8788) hoặc `npm run dev:agent`. Biến trong `.env` gốc:
 
@@ -214,7 +228,19 @@ Chạy cùng `npm run dev` (cổng 8788) hoặc `npm run dev:agent`. Biến tron
 
 Dữ liệu: ưu tiên local. Hội thoại và mẫu trả lời nhanh đọc từ AIOS (đã đồng bộ từ Pancake), page chưa có mẫu thì dùng
 `quick_replies.md` đã cào. Sản phẩm tra `catalog_clean.json` (`tim_san_pham`); chỉ khi không thấy hoặc cần tồn hiện tại mới
-gọi Pancake POS trực tiếp (`tra_kho_pancake`, qua MCP `pos_products`). Sổ tay `so-tay/*.md` đọc theo phần (`doc_so_tay`).
+gọi Pancake POS trực tiếp (`tra_kho_pancake`, qua MCP `pos_products`). Mục kiến thức đọc theo đoạn `###` khớp từ khoá (`doc_kien_thuc`).
+
+**Hồ sơ sửa trên AIOS** (Chăm sóc › Bot & phân công › agent › **Hồ sơ**), giống Rocket chat:
+- *Lời dặn*: phần của shop trong system prompt (giọng, luật, khi nào chuyển người). Phần cách dùng công cụ và cách kết thúc lượt
+  nằm cố định trong `buildSystem` (`src/agent.ts`), không sửa trên giao diện để sửa lời dặn không làm hỏng vòng lặp.
+- *Kiến thức*: các mục (sổ tay, chính sách…). Agent thấy danh sách mục trong lời dặn, đọc mục cần bằng `doc_kien_thuc`.
+- *Nhóm chặn*: danh mục POS và từ khoá (xem dưới). Agent cũng được dặn không nhắc tới các nhóm này.
+- *Lịch sử chạy*: mọi lượt (thật và giả lập): tin đã đọc, từng công cụ với đầu vào/kết quả, câu trả lời, lý do, việc đã làm
+  (gửi, lưu nháp, chuyển người), mô hình, token, thời gian, lỗi (kể cả lần thử mô hình lỗi trước khi sang mô hình dự phòng).
+
+Agent đọc hồ sơ qua `GET /profile` (lưu đệm 1 phút: sửa xong có hiệu lực ≤ 1 phút, không khởi động lại). Chưa có hồ sơ thì dùng
+bộ mặc định đóng gói (`defaultInstructions`, sổ tay `so-tay/*.md`, `policies/*.json`). Nút "Nạp bộ mặc định của agent" gọi
+`POST <gốc webhook>/defaults` (có chữ ký) để chép bộ đó vào AIOS rồi sửa tiếp; "Về bộ mặc định" xoá hồ sơ.
 
 Mỗi lượt kết thúc bằng một công cụ: `gui_mau` (gửi nguyên mẫu của shop kèm ảnh, sửa chữ nếu phải đổi giá), `tra_loi`, `chuyen_nguoi`, `bo_qua`.
 Shop dùng mẫu là chính nên agent ưu tiên `gui_mau` khi có mẫu khớp. Mẫu chỉ có ở bộ đã cào (chưa đồng bộ về AIOS) thì chỉ gửi được chữ.
@@ -230,7 +256,7 @@ ba chốt, không dựa vào mô hình:
 3. Sau mô hình: câu sắp gửi nhắc từ khoá nhóm cấm → bỏ câu.
 
 Từ khoá so theo nguyên từ, có dấu; bản không dấu chỉ dùng cho từ khoá dài hoặc nhiều chữ (tránh "kẽm"/"kem", "ho"/"hở").
-Sửa `policies/cherribe.json` rồi khởi động lại agent. Đo trên 27.766 tin khách thật của Cherribe: 5,9% tin bị chặn.
+Sửa ở Hồ sơ › Nhóm chặn (hoặc `policies/cherribe.json` khi chưa nạp hồ sơ, rồi khởi động lại agent). Đo trên 27.766 tin khách thật của Cherribe: 5,9% tin bị chặn.
 
 ## Bảo mật
 

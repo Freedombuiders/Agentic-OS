@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aios/shared": "*",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@hono/node-server": "^1.14.0",
     "better-auth": "^1.7.30",
     "chokidar": "^4.0.3",

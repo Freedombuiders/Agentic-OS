@@ -1,24 +1,27 @@
-// Tab Characters: lưới nhân vật + tạo/sửa/xoá + Codex vẽ chân dung + "Chép cho prompt". Không tạo nhân vật trên Google Flow.
+// /kol: module KOL AI — quản lý danh sách nhân vật KOL AI, bộ ảnh nhận diện, giọng nói, dự án Flow và tăng trưởng.
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { AtSign, Check, Clapperboard, Copy, Film, Images, Loader2, Mic, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, TrendingUp, User, Users } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { refHandle, type CastCharacter } from '@aios/shared'
+import { Page, PageTitle } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
-import { useNavigate } from 'react-router'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { kolI18n } from '@/i18n/kol'
 import { studioI18n } from '@/i18n/studio'
-import { errText } from '../flow/flow-api'
-import { PanelHead } from '../flow/ui'
-import { castImageUrl, useCastLive, useDeleteCast, useDrawPortrait, useSyncCastFlow } from './cast-api'
-import { CastDialog } from './cast-dialog'
-import { PackDialog } from './pack-dialog'
+import { errText } from '@/features/studio/flow/flow-api'
+import { castImageUrl, useCastLive, useDeleteCast, useDrawPortrait, useSyncCastFlow } from '@/features/studio/cast/cast-api'
+import { CastDialog } from '@/features/studio/cast/cast-dialog'
+import { PackDialog } from '@/features/studio/cast/pack-dialog'
+import { copyMention } from '@/features/studio/cast/copy-mention'
 
-export function CastTab() {
+export function KolsPage() {
+  const tk = kolI18n.useT()
   const t = studioI18n.useT()
   const list = useCastLive()
   const [packId, setPackId] = useState<string | null>(null)
@@ -28,22 +31,25 @@ export function CastTab() {
   const characters = list.data ?? []
 
   return (
-    <div className="space-y-4">
-      <PanelHead icon={<Users />} title={t('tab.characters')} desc={t('cast.descShort')}
-        right={<Button onClick={() => setEditing('new')}><Plus />{t('cast.new')}</Button>} />
+    <Page>
+      <PageTitle
+        title={tk('kol.page.title')}
+        description={tk('kol.page.desc')}
+        actions={<Button onClick={() => setEditing('new')}><Plus />{tk('kol.new')}</Button>}
+      />
       {list.isError ? <p className="text-sm text-destructive">{t('cast.loadFailed')} {errText(list.error)}</p> : null}
       {list.isLoading ? <p className="text-sm text-muted-foreground">{t('common.loading')}</p> : null}
       {list.data && characters.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed bg-card px-6 py-14 text-center">
           <div className="flex size-11 items-center justify-center rounded-[12px] bg-tint text-tint-foreground"><Users className="size-5" /></div>
-          <h3 className="text-base font-semibold">{t('cast.emptyTitle')}</h3>
-          <p className="max-w-lg text-sm text-muted-foreground">{t('cast.emptyDesc')}</p>
-          <Button onClick={() => setEditing('new')}><Plus />{t('cast.new')}</Button>
+          <h3 className="text-base font-semibold">{tk('kol.emptyTitle')}</h3>
+          <p className="max-w-lg text-sm text-muted-foreground">{tk('kol.emptyDesc')}</p>
+          <Button onClick={() => setEditing('new')}><Plus />{tk('kol.new')}</Button>
         </div>
       ) : null}
       {characters.length > 0 ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
-          {characters.map((c) => <CastCard key={c.id} c={c} onEdit={() => setEditing(c)} onDelete={() => setDeleting(c)} onPack={() => setPackId(c.id)} />)}
+          {characters.map((c) => <KolCard key={c.id} c={c} onEdit={() => setEditing(c)} onDelete={() => setDeleting(c)} onPack={() => setPackId(c.id)} />)}
         </div>
       ) : null}
 
@@ -66,11 +72,11 @@ export function CastTab() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Page>
   )
 }
 
-function CastCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: () => void; onDelete: () => void; onPack: () => void }) {
+function KolCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: () => void; onDelete: () => void; onPack: () => void }) {
   const t = studioI18n.useT()
   const navigate = useNavigate()
   const draw = useDrawPortrait()
@@ -160,9 +166,4 @@ function CastCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: (
       </div>
     </article>
   )
-}
-
-/** Chép mã @ để dán vào chat bot GenBot (bot gọi ref_resolve để lấy đúng thứ đã lưu). */
-export async function copyMention(mention: string, t: ReturnType<typeof studioI18n.useT>) {
-  try { await navigator.clipboard.writeText(mention); toast.success(t('refs.copied', { m: mention })) } catch { toast.error(t('cast.copyFailed')) }
 }
