@@ -44,7 +44,7 @@ export const shellI18n = createI18n({
   'nav.runs': { en: 'Runs', vi: 'Lượt chạy' },
   'nav.routines': { en: 'Routines', vi: 'Lịch chạy' },
   'nav.skills': { en: 'Skills Library', vi: 'Thư viện Kỹ năng' },
-  'nav.zaloCare': { en: 'Zalo Care', vi: 'Chăm sóc Zalo' },
+  'nav.zaloCare': { en: 'Conversations', vi: 'Hội thoại' },
   'nav.broadcasts': { en: 'Broadcasts', vi: 'Gửi tin hàng loạt' },
   'nav.broadcasts.groups': { en: 'Groups', vi: 'Nhóm' },
   'nav.broadcasts.members': { en: 'Scan members', vi: 'Quét thành viên' },
@@ -76,7 +76,6 @@ export const shellI18n = createI18n({
   'nav.videoStudio.flow': { en: 'Flow Studio', vi: 'Flow Studio' },
   'nav.videoStudio.videoPrep': { en: 'Video prep', vi: 'Chuẩn bị video' },
   'nav.videoStudio.settings': { en: 'Settings', vi: 'Cài đặt' },
-  'nav.thumbnails': { en: 'AI Thumbnail Studio', vi: 'Xưởng Thumbnail AI' },
   'nav.ads': { en: 'Facebook Ads', vi: 'Facebook Ads' },
   'nav.brandSetup': { en: 'Brands', vi: 'Thương hiệu' },
   'nav.brandSetup.brand': { en: 'Brands', vi: 'Danh sách thương hiệu' },
@@ -98,6 +97,7 @@ export const shellI18n = createI18n({
   'nav.extra.social': { en: 'Social', vi: 'Mạng xã hội' },
   'nav.detail.runDetail': { en: 'Run detail', vi: 'Chi tiết lượt chạy' },
   'nav.detail.runSkill': { en: 'Run a skill', vi: 'Chạy kỹ năng' },
+  'nav.detail.kol': { en: 'KOL profile', vi: 'Hồ sơ KOL' },
   'nav.notFound': { en: 'Not found', vi: 'Không tìm thấy' },
 
   // Sidebar

@@ -124,7 +124,9 @@ export async function scrapeYoutubeWith(d: YtdlpDeps, opts: Parameters<ScrapeFn>
       merged.set(v.nativeId, r ? { ...r, views: v.views ?? r.views, comments: v.comments ?? r.comments, durationS: v.durationS ?? r.durationS, postedAt: r.postedAt ?? v.postedAt } : v);
     }
   };
-  if (limit > 15 && d.ytdlp()) {
+  // Nếu RSS đã trả bài nhưng toàn bộ đều cũ hơn newerThan thì kênh không có video mới trong khoảng thời gian cần quét: bỏ qua yt-dlp.
+  const rssAllOlder = opts.newerThan != null && feed.videos.length > 0 && feed.videos.every((v) => v.postedAt !== null && v.postedAt < opts.newerThan!);
+  if (limit > 15 && d.ytdlp() && !rssAllOlder) {
     // Video dài: tab /videos, ngày đăng gần đúng ("2 tuần trước") để chấm hệ số được.
     try { add(await ytdlpList(d, `${pageUrl}/videos`, limit, 'youtube', { extra: ['--extractor-args', 'youtubetab:approximate_date'] })); } catch { /* yt-dlp chỉ là phần thêm; RSS đã đủ */ }
     // Shorts: tab /shorts không có ngày, phải mở từng video (~3 giây/video) nên lấy ít hơn.

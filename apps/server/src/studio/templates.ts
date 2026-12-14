@@ -1,4 +1,4 @@
-// Thư viện mẫu: motion (143 mẫu + gói), edit (14 kiểu LumReels), ghost (Talking Head Editor, danh mục ở ghost.ts), flow (mẫu Google Flow, flow-templates.ts) và viral (master prompt Viral Shorts, viral.ts). Lấy từ bộ dựng đang chạy, rơi về đọc file khi bộ dựng tắt.
+// Thư viện mẫu: motion (143 mẫu + gói), edit (14 kiểu LumReels), ghost (Talking Head Editor, danh mục ở ghost.ts), flow (mẫu Google Flow, flow-templates.ts), viral (master prompt Viral Shorts, viral.ts), higgsfield & topview (mẫu OAuth MCP ở external-mcp.ts). Lấy từ bộ dựng đang chạy, rơi về đọc file khi bộ dựng tắt.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { StudioCategory, StudioKind, StudioSlot, StudioTemplate, StudioTemplateDetail } from '@aios/shared';
@@ -6,6 +6,7 @@ import { engineFetch, engineJson, lumreelsDir } from './engine.js';
 import { ghostTemplateDetail, ghostTemplates, ghostThumb } from './ghost.js';
 import { flowStudioTemplates, flowTemplateDetail, flowThumb } from './flow-templates.js';
 import { viralStudioTemplates, viralTemplateDetail, viralThumb } from './viral.js';
+import { externalMcpTemplateDetail, externalMcpTemplates, externalMcpThumb, findExternalMcpTemplate, isExternalMcpKind } from './external-mcp.js';
 
 const CATS = ['faceless', 'ads', 'multi-style', 'viet-nam'] as const;
 const BUILTIN_REF = /^\d{3}$/;
@@ -97,7 +98,7 @@ export async function listTemplates(): Promise<StudioTemplate[]> {
   const [motionRaw, editRaw] = await Promise.all([engineJson<Raw[]>('/api/templates', 6000), engineJson<{ ready?: boolean; styles?: Raw[] }>('/api/edit-options', 6000)]);
   const motion = Array.isArray(motionRaw) && motionRaw.length ? motionRaw.map(motionOf) : diskMotion();
   const edit = Array.isArray(editRaw?.styles) && editRaw!.styles!.length ? editRaw!.styles!.map((s) => editOf(s, !!editRaw!.ready)) : diskEdit();
-  const list = [...motion, ...edit, ...ghostTemplates(), ...flowStudioTemplates(), ...viralStudioTemplates()];
+  const list = [...motion, ...edit, ...ghostTemplates(), ...flowStudioTemplates(), ...viralStudioTemplates(), ...externalMcpTemplates()];
   // chỉ nhớ lâu khi lấy được từ bộ dựng; dữ liệu đọc từ file thì hỏi lại sớm để bắt kịp khi bộ dựng bật
   cache = { at: motionRaw ? Date.now() : Date.now() - 50_000, list, live: !!motionRaw };
   return list;
@@ -106,6 +107,7 @@ export async function listTemplates(): Promise<StudioTemplate[]> {
 export async function findTemplate(kind: StudioKind, ref: string): Promise<StudioTemplate | null> {
   if (kind === 'flow') return flowStudioTemplates().find((t) => t.ref === ref) ?? null; // đọc file, không cần bộ dựng
   if (kind === 'viral') return viralStudioTemplates().find((t) => t.ref === ref) ?? null;
+  if (isExternalMcpKind(kind)) return findExternalMcpTemplate(kind, ref);
   return (await listTemplates()).find((t) => t.kind === kind && t.ref === ref) ?? null;
 }
 
@@ -140,6 +142,7 @@ export async function templateDetail(kind: StudioKind, ref: string): Promise<Stu
   if (kind === 'ghost') return ghostTemplateDetail(ref);
   if (kind === 'flow') return flowTemplateDetail(ref);
   if (kind === 'viral') return viralTemplateDetail(ref);
+  if (isExternalMcpKind(kind)) return externalMcpTemplateDetail(kind, ref);
   if (kind === 'motion') {
     if (!BUILTIN_REF.test(ref)) return { template, guidance: '', summary: template.blurb, fits: [], slots: [], durationS: null };
     let md = '';
@@ -163,6 +166,7 @@ export async function thumbFile(kind: StudioKind, ref: string): Promise<{ file: 
   }
   if (kind === 'flow') return flowThumb(ref);
   if (kind === 'viral') return viralThumb(ref);
+  if (isExternalMcpKind(kind)) return externalMcpThumb(kind, ref);
   const builtin = kind === 'motion' ? BUILTIN_REF.test(ref) : EDIT_BUILTIN_REF.test(ref);
   if (builtin) {
     const f = kind === 'motion' ? path.join(lumreelsDir(), 'templates', 'thumbs', `${ref}.webp`) : path.join(lumreelsDir(), 'edit-styles', 'thumbs', `${ref}.webp`);

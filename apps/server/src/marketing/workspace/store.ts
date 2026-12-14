@@ -53,6 +53,8 @@ export function validateCatalog(_ctx: ServerContext, catalog: MarketingCatalog):
     unique(b.channelIds, `Kênh của ${b.name}`);
     unique(b.nicheIds, `Ngách của ${b.name}`);
     unique(b.personaIds, `Nhân vật của ${b.name}`);
+    unique(b.kolIds, `KOL AI của ${b.name}`);
+    if (b.defaultKolId && !b.kolIds.includes(b.defaultKolId)) throw new BrainError('KOL chính phải thuộc danh sách KOL AI của brand.');
     for (const id of b.personaIds) if (!personas.has(id)) throw new BrainError(`${b.name}: nhân vật ${id} không còn trong thư viện.`);
     if (b.defaultPersonaId && !b.personaIds.includes(b.defaultPersonaId)) throw new BrainError('Nhân vật mặc định phải thuộc danh sách nhân vật của brand.');
     for (const id of b.channelIds) {
@@ -80,7 +82,7 @@ export async function saveCatalog(ctx: ServerContext, folderId: string, expectHa
   const body = [
     '# Hồ sơ Marketing', '',
     'Nguồn dữ liệu cho thương hiệu, kênh đăng và nhân vật khi tạo video. Sửa trong app hoặc sửa các thuộc tính `ho_so` ở đầu ghi chú.', '',
-    ...catalog.brands.map((b) => `- **${b.name}** (${b.id}): ${b.channelIds.length} kênh, ${b.personaIds.length} nhân vật.`), '',
+    ...catalog.brands.map((b) => `- **${b.name}** (${b.id}): ${b.channelIds.length} kênh, ${b.personaIds.length} nhân vật, ${b.kolIds.length} KOL AI.`), '',
     `Thư viện nhân vật: ${catalog.personas.map((p) => p.name).join(', ') || 'chưa có'}.`,
   ].join('\n').replace(/<!--\s*aios:(begin|end)/g, '<!-- aios-$1');
   const keys = { type: 'marketing-workspace', ho_so: catalog };

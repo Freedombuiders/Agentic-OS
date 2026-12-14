@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { Check, Clock, Play, Search, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { VIRAL_TEMPLATE_CATEGORIES, type StudioCategory, type StudioKind, type StudioTemplate } from '@aios/shared'
@@ -35,17 +36,20 @@ const CATEGORY_KEYS = {
   'viral-history': 'gallery.cat.viral-history',
   'viral-food': 'gallery.cat.viral-food',
   'viral-mixed': 'gallery.cat.viral-mixed',
+  higgsfield: 'gallery.cat.higgsfield',
+  topview: 'gallery.cat.topview',
 } as const satisfies Record<StudioCategory, string>
 /**
  * Tab của thư viện. "footage" gộp mọi kiểu edit clip tự quay (Talking Head Editor + edit đơn giản của LumReels): dùng nhiều
  * nhất nên đứng đầu và mở mặc định; video chuyển động (motion) sau đó; mẫu quy trình Google Flow (flow) cuối. Mỗi kind vẫn giao cho bot riêng.
  */
-type Tab = 'footage' | 'motion' | 'flow' | 'viral'
+type Tab = 'footage' | 'motion' | 'flow' | 'viral' | 'ai-cloud'
 const TABS = [
   { id: 'footage', key: 'gallery.kind.footage', kinds: ['ghost', 'edit'] },
   { id: 'motion', key: 'gallery.kind.motion', kinds: ['motion'] },
   { id: 'flow', key: 'gallery.kind.flow', kinds: ['flow'] },
   { id: 'viral', key: 'gallery.kind.viral', kinds: ['viral'] },
+  { id: 'ai-cloud', key: 'gallery.kind.aiCloud', kinds: ['higgsfield', 'topview'] },
 ] as const satisfies readonly { id: Tab; key: string; kinds: readonly StudioKind[] }[]
 /** Nhóm lọc trong từng tab, theo thứ tự hiện. */
 const CATS_OF: Record<Tab, StudioCategory[]> = {
@@ -53,8 +57,9 @@ const CATS_OF: Record<Tab, StudioCategory[]> = {
   motion: ['faceless', 'ads', 'multi-style', 'viet-nam'],
   flow: ['flow-viral', 'flow-kol', 'flow-fashion', 'flow-motion', 'flow-review', 'flow-story', 'flow-lifestyle', 'flow-explainer', 'flow-tech'],
   viral: VIRAL_TEMPLATE_CATEGORIES.map((c) => `viral-${c}` as const),
+  'ai-cloud': ['higgsfield', 'topview'],
 }
-const KIND_ORDER: Record<StudioKind, number> = { ghost: 0, edit: 1, motion: 2, flow: 3, viral: 4 }
+const KIND_ORDER: Record<StudioKind, number> = { ghost: 0, edit: 1, motion: 2, flow: 3, viral: 4, higgsfield: 5, topview: 6 }
 const CAT_ORDER = (c: StudioCategory) => (c === 'ghost' ? 0 : c === 'ghost-preset' ? 1 : 2)
 const keyOf = (t: StudioTemplate) => `${t.kind}:${t.ref}`
 type Level = 'all' | 'easy' | 'mid' | 'hard'
@@ -244,6 +249,12 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
       {tab === 'footage' ? <p className="text-sm text-muted-foreground">{tr('gallery.ghostHint')}</p> : null}
       {tab === 'flow' ? <p className="text-sm text-muted-foreground">{tr('gallery.flowHint')}</p> : null}
       {tab === 'viral' ? <p className="text-sm text-muted-foreground">{tr('gallery.viralHint')}</p> : null}
+      {tab === 'ai-cloud' ? (
+        <p className="text-sm text-muted-foreground">
+          {tr('gallery.aiCloudHint')}{' '}
+          <Link to="/connections" className="font-medium text-primary underline underline-offset-2">{tr('gallery.openConnections')}</Link>
+        </p>
+      ) : null}
 
       <div className="pb-4">
         {all.isLoading ? (

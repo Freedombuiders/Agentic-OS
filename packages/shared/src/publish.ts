@@ -74,6 +74,8 @@ export const brandPublishSchema = z.object({
   kaneJobId: z.string().max(100).optional(),
   /** Nội dung trong Kho nội dung (content_create trả về): AIOS tự ghi permalink sau khi đăng. */
   contentId: z.string().max(100).optional(),
+  /** Video trong Kho video (vd_…): đăng xong AIOS tự ghi link bài vào Kho video. */
+  videoId: z.string().max(100).optional(),
   /** Nội dung bài (caption / mô tả YouTube). Có kaneJobId mà để trống thì lấy caption từng kênh của việc. */
   text: z.string().max(10000).default(''),
   /** Chữ riêng từng kênh: {"facebook:123": "…"}. */

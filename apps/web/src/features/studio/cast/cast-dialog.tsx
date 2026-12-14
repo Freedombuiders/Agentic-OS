@@ -14,7 +14,10 @@ import { Field } from '../flow/ui'
 import { errText } from '../flow/flow-api'
 import { castImageUrl, useSaveCast } from './cast-api'
 
-const EMPTY: CastInput = { name: '', role: '', look: '', personality: '', voiceBase: '', voiceStyle: '', voiceSample: '', notes: '' }
+const EMPTY: CastInput = {
+  name: '', role: '', look: '', personality: '', voiceBase: '', voiceStyle: '', voiceSample: '', notes: '',
+  flowProjectId: '', flowProjectUrl: '', flowProjectTitle: '', flowCharacterName: '',
+}
 const NO_VOICE = '__none'
 const MAX_IMAGE = 15 * 1024 * 1024
 
@@ -30,7 +33,11 @@ export function CastDialog({ open, character, onClose }: { open: boolean; charac
   // Mở lại thì nạp lại dữ liệu của nhân vật đang sửa (hoặc form trống).
   useEffect(() => {
     if (!open) return
-    setForm(character ? { name: character.name, role: character.role, look: character.look, personality: character.personality, voiceBase: character.voiceBase, voiceStyle: character.voiceStyle, voiceSample: character.voiceSample, notes: character.notes } : EMPTY)
+    setForm(character ? {
+      name: character.name, role: character.role, look: character.look, personality: character.personality,
+      voiceBase: character.voiceBase, voiceStyle: character.voiceStyle, voiceSample: character.voiceSample, notes: character.notes,
+      flowProjectId: character.flowProjectId, flowProjectUrl: character.flowProjectUrl, flowProjectTitle: character.flowProjectTitle, flowCharacterName: character.flowCharacterName,
+    } : EMPTY)
     setFile(null)
     setPreview(character?.hasImage ? castImageUrl(character) : null)
   }, [open, character])
@@ -112,6 +119,23 @@ export function CastDialog({ open, character, onClose }: { open: boolean; charac
           <Field label={t('cast.f.notes')} htmlFor="cast-notes">
             <Textarea id="cast-notes" rows={2} value={form.notes} maxLength={1000} onChange={(e) => set('notes', e.target.value)} />
           </Field>
+          <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+            <Field label={t('cast.f.flowProjectTitle')} htmlFor="cast-fp-title">
+              <Input id="cast-fp-title" value={form.flowProjectTitle} maxLength={120} placeholder="Cast · Chloe" onChange={(e) => set('flowProjectTitle', e.target.value)} />
+            </Field>
+            <Field label={t('cast.f.flowCharacterName')} htmlFor="cast-fp-char">
+              <Input id="cast-fp-char" value={form.flowCharacterName} maxLength={80} placeholder="Chloe" onChange={(e) => set('flowCharacterName', e.target.value)} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label={t('cast.f.flowProjectUrl')} htmlFor="cast-fp-url" hint={t('cast.f.flowProjectHint')}>
+                <Input id="cast-fp-url" value={form.flowProjectUrl} maxLength={400} placeholder="https://flow.google.com/project/..." onChange={(e) => {
+                  const url = e.target.value
+                  const m = /\/project\/([a-zA-Z0-9_-]+)/.exec(url)
+                  setForm((f) => ({ ...f, flowProjectUrl: url, ...(m ? { flowProjectId: m[1]! } : {}) }))
+                }} />
+              </Field>
+            </div>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('common.cancel')}</Button>

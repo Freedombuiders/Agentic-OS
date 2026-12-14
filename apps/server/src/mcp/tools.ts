@@ -27,13 +27,16 @@ import { AUDIT_TOOLS } from '../marketing/audit/tools.js';
 import { ADS_TOOLS } from '../marketing/ads-tools.js';
 import { FLOW_TOOLS } from '../flow/tools.js';
 import { CAST_TOOLS } from '../cast/tools.js';
+import { REF_TOOLS } from '../refs/tools.js';
+import { VIDEO_LIBRARY_TOOLS } from '../video-library/tools.js';
+import { UGC_TOOLS } from '../ugc/tools.js';
+import { VIDEO_TEMPLATE_TOOLS } from '../video-templates/tools.js';
 import { JARVIS_TOOLS } from '../jarvis/tools.js';
 import { KE_TOAN_TOOLS } from '../ke-toan/tools.js';
 import { SPA_AGENT_TOOLS } from '../modules/spa/agent-tools.js';
 import { SPA_OPS_TOOLS } from '../modules/spa/agent-tools-ops.js';
 import { SPA_BOT_TOOLS } from '../modules/spa/bots/tools.js';
 import { STORYBOARD_TOOLS } from '../storyboard/tools.js';
-import { THUMBNAIL_TOOLS } from '../thumbnails/tools.js';
 import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
 import { LINKEDIN_TOOLS } from '../linkedin/tools.js';
@@ -44,6 +47,7 @@ import { DREAM_CLONE_TOOLS } from '../dream/clone-tools.js';
 import { ideaUses, nichesOfBrand } from '../niches/service.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
+import { careTools } from '../care/care-tools.js';
 
 
 /** Trục bắt buộc cho vòng học và lịch Tổng kết; thiếu thì nhắc bot bổ sung bằng content_update. */
@@ -206,7 +210,11 @@ export const TOOLS: Tool[] = [
     async (ctx, a) => {
       const job = await getStudioJob(ctx, a.id);
       const d = await studioTemplateDetail(job.kind, job.templateRef);
-      const next = job.kind === 'viral'
+      const next = job.kind === 'higgsfield'
+        ? `ket_noi_danh_sach kiểm kết nối "higgsfield" đang chạy → studio_job_update {status:"working"} → lưu kế hoạch vào ${job.projectDir}/plan.md → tạo keyframe/nháp bằng higgsfield__* → studio_job_update {status:"review"} hỏi duyệt → tạo video bằng higgsfield__* → tải MP4 về ${job.projectDir}/out.mp4 → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
+        : job.kind === 'topview'
+        ? `ket_noi_danh_sach kiểm kết nối "topview" đang chạy → studio_job_update {status:"working"} → lưu kế hoạch vào ${job.projectDir}/plan.md → chốt kịch bản/avatar với chủ (status:"review" nếu cần) → gọi topview__* tạo video → tải MP4 về ${job.projectDir}/out.mp4 → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
+        : job.kind === 'viral'
         ? `studio_template_get {kind:"viral", ref:"${job.templateRef}"} lấy nguyên văn master prompt → studio_job_update {status:"working"} → bước ý tưởng: studio_job_update {ideas:[…], status: ideaPick "ask" ? "review" (chờ anh chọn) : "working" (tự chọn)} → gói sản xuất vào projectDir/package.md → ảnh Flow → studio_job_update {status:"review"} hỏi duyệt ảnh → video Flow → flow_assemble → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.`
         : job.kind === 'flow'
         ? 'mcp__flow__flow_status → studio_job_update {status:"working"} → chạy từng node theo template.plan (ảnh trước, flow_generate + flow_wait) → studio_job_update {status:"review", note: các ảnh} và hỏi anh duyệt trước khi tạo video → tạo video → flow_assemble → studio_job_update {status:"done", outputPath} → content_create với source {kind:"studio-job", ref:id} → studio_job_update {contentId}.'
@@ -239,7 +247,7 @@ export const TOOLS: Tool[] = [
       .map((j) => ({ id: j.id, batchId: j.batchId, kind: j.kind, title: j.title, templateRef: j.templateRef, templateName: j.templateName, status: j.status, error: j.error, outputPath: j.outputPath, contentId: j.contentId, updatedAt: j.updatedAt }))),
 
   tool('studio_templates',
-    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel; flow: 77 mẫu quy trình Google Flow — ảnh tư liệu → ảnh AI → video, chạy bằng MCP flow; viral: 389 master prompt video viral ngắn theo ngách — động vật, giả tưởng, hài, ASMR…, ref vp002 hoặc mã VP2). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
+    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel; flow: 77 mẫu quy trình Google Flow — ảnh tư liệu → ảnh AI → video, chạy bằng MCP flow; viral: 389 master prompt video viral ngắn theo ngách — động vật, giả tưởng, hài, ASMR…, ref vp002 hoặc mã VP2; higgsfield: 3 mẫu video/ảnh điện ảnh qua OAuth MCP higgsfield__*; topview: 3 mẫu Avatar AI UGC & video ads qua OAuth MCP topview__*). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
     z.object({ kind: studioKindSchema.optional(), category: z.string().max(30).optional(), q: z.string().max(100).optional(), limit: z.number().int().min(1).max(60).default(20) }),
     async (_ctx, a) => {
       const q = (a.q ?? '').toLowerCase();
@@ -278,6 +286,8 @@ export const TOOLS: Tool[] = [
   ...ADS_TOOLS,
   ...FLOW_TOOLS,
   ...CAST_TOOLS,
+  ...REF_TOOLS, ...UGC_TOOLS,
+  ...VIDEO_LIBRARY_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,
   // Lenxy SMP: 4 tool CHỈ ĐỌC. Agent không có tool ghi tiền (không tạo đơn,
@@ -285,12 +295,14 @@ export const TOOLS: Tool[] = [
   ...SPA_AGENT_TOOLS,
   ...SPA_OPS_TOOLS,
   ...SPA_BOT_TOOLS,
-  ...THUMBNAIL_TOOLS,
   ...STORYBOARD_TOOLS,
+  ...VIDEO_TEMPLATE_TOOLS,
   ...BRAIN_TOOLS,
   ...BMC_TOOLS,
   ...LINKEDIN_TOOLS,
   ...INSTAGRAM_TOOLS,
+  // Chăm sóc khách: đọc hội thoại, tra khách/đơn/sản phẩm Pancake POS theo mã hội thoại.
+  ...careTools(null),
 
   tool('ket_noi_danh_sach',
     'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',
@@ -322,8 +334,8 @@ export const TOOLS: Tool[] = [
 ];
 
 /** Định nghĩa cho tools/list: JSON Schema của đầu vào. */
-export function toolList(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
-  return TOOLS.map((t) => {
+export function toolList(tools: Tool[] = TOOLS): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
+  return tools.map((t) => {
     const js = z.toJSONSchema(t.schema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
     delete js.$schema;
     return { name: t.name, description: t.description, inputSchema: { type: 'object', ...js } };

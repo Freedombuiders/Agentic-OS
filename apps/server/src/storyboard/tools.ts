@@ -64,7 +64,8 @@ async function castEntries(ctx: ServerContext, ids: string[]) {
   for (const id of ids) {
     try {
       const c = await findCast(ctx, id);
-      out.push({ id: c.id, name: c.name, imagePath: c.imagePath, look: c.look, voiceBase: c.voiceBase, voiceStyle: c.voiceStyle || null });
+      out.push({ id: c.id, name: c.name, imagePath: c.imagePath, look: c.look, voiceBase: c.voiceBase, voiceStyle: c.voiceStyle || null,
+        angles: c.images.filter((i) => i.status === 'approved' && i.path && i.role !== 'front').map((i) => ({ role: i.role, outfit: i.outfit || undefined, path: i.path })) });
     } catch { /* nhân vật đã xoá */ }
   }
   return out;

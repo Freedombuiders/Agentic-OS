@@ -16,6 +16,7 @@ import { NickAvatar, SendMeter } from './nick'
 import { CONNECTION, connectionLabel, nickName } from './nick-utils'
 import { ZaloLoginDialog } from './zalo-login-dialog'
 import { PancakeSection } from './pancake-pages'
+import { PancakeTokenCard, PosShopsCard } from './agents-panel'
 
 /** Tab "Zalo accounts": mỗi nick một thẻ (ảnh, tên thật, trạng thái, hạn mức gửi, bật/tắt gửi, đồng bộ, đăng xuất). */
 export function AccountsTab() {
@@ -127,8 +128,10 @@ export function AccountsTab() {
         </AlertDialogContent>
       </AlertDialog>
       <ZaloLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
-      <div className="border-t pt-4">
+      <div className="space-y-4 border-t pt-4">
+        <PancakeTokenCard />
         <PancakeSection />
+        <PosShopsCard />
       </div>
     </div>
   )

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { marketingI18n } from '@/i18n/marketing'
 import { assetUrl } from './workspace-api'
+import { castImageUrl, useCast } from '@/features/studio/cast/cast-api'
 
 const STATUS_KEY = { draft: 'wizard.status.draft', active: 'wizard.status.active', paused: 'wizard.status.paused' } as const
 const KIND_KEY = { personal: 'wizard.kind.personal', company: 'wizard.kind.company', product: 'wizard.kind.product' } as const
@@ -18,6 +19,8 @@ export function BrandCard({ brand, personas, onDelete, deleting }: { brand: Mark
   const src = image && /\.(png|jpe?g|webp)$/i.test(image.path) ? assetUrl(image) : null
   const [failedImage, setFailedImage] = useState<string | null>(null)
   const href = `/brands?tab=brands&brand=${encodeURIComponent(brand.id)}`
+  const cast = useCast().data ?? []
+  const kols = brand.kolIds.map((id) => cast.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c)
 
   return (
     <article className="group flex min-w-0 flex-col overflow-hidden rounded-[14px] border bg-card text-card-foreground shadow-xs transition-colors duration-200 hover:border-primary/50">
@@ -41,13 +44,19 @@ export function BrandCard({ brand, personas, onDelete, deleting }: { brand: Mark
             <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{brand.positioning || t('setup.brandCard.noPositioning')}</p>
           </div>
           <div className="mt-auto space-y-3">
+            {kols.length > 0 && <div className="flex items-center gap-2">
+              <div className="flex -space-x-2">{kols.slice(0, 5).map((k) => k.hasImage
+                ? <img key={k.id} src={castImageUrl(k)} alt={k.name} title={k.name} className={`size-7 rounded-full border-2 border-card object-cover ${k.id === brand.defaultKolId ? 'ring-2 ring-primary' : ''}`} />
+                : <span key={k.id} title={k.name} className="grid size-7 place-items-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold">{k.name.slice(0, 2)}</span>)}</div>
+              <span className="truncate text-xs text-muted-foreground">{kols.map((k) => k.name).join(', ')}</span>
+            </div>}
             {brand.colors.length > 0 && <div className="flex flex-wrap gap-1.5" aria-label={t('wizard.brandColors')}>
               {brand.colors.map((color, index) => <span key={`${color}-${index}`} className="size-4 rounded-full border border-foreground/15" style={{ backgroundColor: color }} title={color} />)}
             </div>}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><Radio aria-hidden className="size-3.5" />{t(brand.channelIds.length === 1 ? 'setup.brandCard.channel' : 'setup.brandCard.channels', { n: brand.channelIds.length })}</span>
               <span className="inline-flex items-center gap-1.5"><Images aria-hidden className="size-3.5" />{t('setup.brandCard.assets', { n: brand.library.photos.length + brand.library.broll.length + brand.library.folders.length })}</span>
-              <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{t(brand.personaIds.length === 1 ? 'setup.brandCard.persona' : 'setup.brandCard.personas', { n: brand.personaIds.length })}</span>
+              <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{t('setup.brandCard.kols', { n: brand.kolIds.length })}</span>
             </div>
           </div>
         </div>

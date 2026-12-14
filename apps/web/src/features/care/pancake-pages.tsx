@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Copy, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import type { PancakePage } from '@aios/shared'
+import { Copy, KeyRound, Plus, RefreshCw, Tags, Trash2, UserRound } from 'lucide-react'
+import type { PancakePage, PancakeUserPage } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +14,8 @@ import { ApiError } from '@/lib/api'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { careI18n } from '@/i18n/care'
-import { usePancakeMutations, usePancakePages } from './care-api'
+import { Checkbox } from '@/components/ui/checkbox'
+import { usePancakeMutations, usePancakePages, usePancakeUserStatus } from './care-api'
 
 /** Tên kênh gốc của page Pancake (theo tiền tố page_id). */
 export const PLATFORM_NAME: Record<string, string> = {
@@ -46,6 +47,7 @@ export function PancakeSection() {
   const pages = usePancakePages()
   const m = usePancakeMutations()
   const [addOpen, setAddOpen] = useState(false)
+  const [userOpen, setUserOpen] = useState(false)
   const [tokenFor, setTokenFor] = useState<PancakePage | null>(null)
   const [removeFor, setRemoveFor] = useState<PancakePage | null>(null)
   const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(intlLocale(locale), { dateStyle: 'short', timeStyle: 'short' }) : '')
@@ -60,6 +62,7 @@ export function PancakeSection() {
       <div>
         <h3 className="text-base font-semibold">{t('pancake.title')}</h3>
         <p className="text-sm text-muted-foreground">{t('pancake.intro')}</p>
+        <Button size="sm" variant="outline" className="mt-2" onClick={() => setUserOpen(true)}><UserRound />{t('pancake.userConnect')}</Button>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {list.map((p) => (
@@ -69,7 +72,13 @@ export function PancakeSection() {
                 <div className="truncate font-semibold">{p.label}</div>
                 <div className="truncate font-mono text-[11px] text-muted-foreground">{p.pageId}</div>
               </div>
-              <PlatformTag platform={p.platform} />
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <PlatformTag platform={p.platform} />
+                <span className={cn('rounded-[5px] px-1.5 py-px text-[10.5px] font-medium', p.authMode === 'user' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400')}>
+                  {p.authMode === 'user' ? t('pancake.authUser') : t('pancake.authPage')}
+                </span>
+                {p.readOnly ? <span className="rounded-[5px] bg-sky-500/10 px-1.5 py-px text-[10.5px] font-medium text-sky-700 dark:text-sky-400" title={t('pancake.readOnlyHint')}>{t('pancake.readOnly')}</span> : null}
+              </span>
             </div>
             <div className="space-y-0.5 text-xs">
               <div className={cn('font-medium', p.backfillState === 'error' ? 'text-destructive' : p.backfillState === 'done' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>
@@ -78,6 +87,8 @@ export function PancakeSection() {
               <div className="text-muted-foreground">{p.lastWebhookAt ? t('pancake.lastWebhook', { time: fmt(p.lastWebhookAt) }) : t('pancake.noWebhook')}</div>
               {p.lastSweepAt ? <div className="text-muted-foreground">{t('pancake.lastSweep', { time: fmt(p.lastSweepAt) })}</div> : null}
               {p.lastError ? <div className="text-destructive">{t('accounts.lastError', { error: p.lastError })}</div> : null}
+              <div className="text-muted-foreground">{t('pancake.metaCounts', { tags: p.tagCount, qr: p.quickReplyCount })}</div>
+              {p.metaError ? <div className="text-destructive">{p.metaError}</div> : null}
             </div>
             <WebhookBox page={p} />
             <div className="mt-auto flex flex-wrap gap-1.5 border-t pt-3">
@@ -89,6 +100,15 @@ export function PancakeSection() {
               >
                 <RefreshCw className={cn(m.sync.isPending && 'animate-spin')} />
                 {t('pancake.syncNow')}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={m.syncMeta.isPending}
+                onClick={() => m.syncMeta.mutate(p.accountId, { onSuccess: () => toast.success(t('pancake.metaSynced')), onError: (e) => toast.error(e.message) })}
+              >
+                <Tags />
+                {t('pancake.syncMeta')}
               </Button>
               <Button size="sm" variant="outline" onClick={() => setTokenFor(p)}><KeyRound />{t('pancake.changeToken')}</Button>
               <Button size="icon-sm" variant="ghost" className="ml-auto text-muted-foreground" title={t('pancake.remove')} aria-label={t('pancake.remove')} onClick={() => setRemoveFor(p)}><Trash2 /></Button>
@@ -107,6 +127,7 @@ export function PancakeSection() {
       </div>
 
       <AddPageDialog open={addOpen} onOpenChange={setAddOpen} />
+      <UserConnectDialog open={userOpen} onOpenChange={setUserOpen} />
       <TokenDialog page={tokenFor} onClose={() => setTokenFor(null)} />
       <AlertDialog open={removeFor != null} onOpenChange={(o) => !o && setRemoveFor(null)}>
         <AlertDialogContent>
@@ -213,6 +234,82 @@ function TokenDialog({ page, onClose }: { page: PancakePage | null; onClose: () 
             <Button type="submit" disabled={updateToken.isPending || token.trim().length < 10}>{t('common.save')}</Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Nối page bằng token tài khoản Pancake: tải danh sách page tài khoản có quyền, chọn rồi nối một lần. */
+function UserConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = careI18n.useT()
+  const status = usePancakeUserStatus()
+  const { userPages, userConnect } = usePancakeMutations()
+  const [token, setToken] = useState('')
+  const [pages, setPages] = useState<PancakeUserPage[] | null>(null)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [readOnly, setReadOnly] = useState(true)
+  const close = (o: boolean) => { if (!o) { setToken(''); setPages(null); setPicked(new Set()) } onOpenChange(o) }
+  const load = () => userPages.mutate(token.trim() || undefined, {
+    onSuccess: (r) => { setPages(r.pages); setPicked(new Set(r.pages.filter((p) => p.activated && !p.added).map((p) => p.id))) },
+    onError: (e) => toast.error(e.message),
+  })
+  const connect = () => userConnect.mutate({ token: token.trim() || undefined, pageIds: [...picked], readOnly }, {
+    onSuccess: (r) => {
+      for (const e of r.errors) toast.error(`${e.pageId}: ${e.error}`)
+      if (r.added.length) toast.success(t('pancake.connectedN', { count: r.added.length }))
+      close(false)
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t('pancake.userConnect')}</DialogTitle>
+          <DialogDescription>{t('pancake.userConnectDesc')}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="pk-user-token">{t('pancake.userToken')}</Label>
+          <div className="flex gap-2">
+            <Input id="pk-user-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
+            <Button type="button" variant="outline" disabled={userPages.isPending || (!token.trim() && !status.data?.envToken)} onClick={load}>
+              <RefreshCw className={cn(userPages.isPending && 'animate-spin')} />{t('pancake.loadPages')}
+            </Button>
+          </div>
+          <p className={cn('text-xs', status.data?.envToken ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
+            {status.data?.envToken ? t('pancake.envReady') : t('pancake.envMissing')}
+          </p>
+        </div>
+        {pages ? (
+          <ul className="max-h-72 divide-y overflow-y-auto rounded-lg border">
+            {pages.map((p) => (
+              <li key={p.id}>
+                <label className={cn('flex items-center gap-3 px-3 py-2 text-sm', p.added ? 'opacity-60' : 'cursor-pointer hover:bg-muted/60')}>
+                  <Checkbox checked={p.added || picked.has(p.id)} disabled={p.added} onCheckedChange={() => toggle(p.id)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{p.name}</span>
+                    <span className="block truncate font-mono text-[11px] text-muted-foreground">{p.id}{p.role ? ` · ${p.role}` : ''}</span>
+                  </span>
+                  <PlatformTag platform={p.platform === 'instagram_official' ? 'instagram' : p.platform} />
+                  {p.added ? <span className="text-[11px] text-emerald-700 dark:text-emerald-400">{t('pancake.alreadyAdded')}</span> : !p.activated ? <span className="text-[11px] text-amber-700 dark:text-amber-400">{t('pancake.inactive')}</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {pages ? (
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox className="mt-0.5" checked={readOnly} onCheckedChange={(v) => setReadOnly(v === true)} />
+            <span><span className="font-medium">{t('pancake.readOnly')}</span><span className="block text-xs text-muted-foreground">{t('pancake.readOnlyHint')}</span></span>
+          </label>
+        ) : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => close(false)}>{t('common.cancel')}</Button>
+          <Button type="button" disabled={!picked.size || userConnect.isPending} onClick={connect}>
+            {userConnect.isPending ? t('pancake.connecting') : t('pancake.connectSelected', { count: picked.size })}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

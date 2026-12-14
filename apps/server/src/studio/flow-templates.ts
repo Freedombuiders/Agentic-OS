@@ -138,7 +138,8 @@ export function flowPreview(id: string): string | null {
 const FAL_MOTION = /^fal-ai\/.*motion-control/;
 /** Model của Freedom OS → tham số `model` của flow_generate (nhãn như trong Flow). null = để Flow chọn mặc định. */
 export function flowModelOf(n: FlowNode): string | null {
-  if (n.kind === 'image') return n.model === 'gemini-3.1-flash-image' ? null : 'Nano Banana Pro'; // gemini-3-pro-image, chatgpt-image
+  // Ảnh: luôn để trống → flow-mcp chọn Nano Banana mới nhất (Nano Banana 3 từ 08/12; Nano Banana Pro rời Flow 22/12).
+  if (n.kind === 'image') return null;
   if (n.kind === 'video') return FAL_MOTION.test(n.model) ? null : 'Omni 1.2 Flash'; // Omni 1.1 Flash rời Flow ngày 05/12
   return null;
 }

@@ -12,8 +12,10 @@ import { z } from 'zod';
 //   viral:  389 "ULTRA MASTER PROMPT" video viral ngắn (mục Prompt Video Shot của bộ mã Kho Chatbot; dữ liệu ở data/viral-prompts,
 //           không có trong git, nhập bằng `npm run viral:prompts`). Bot đóng vai master prompt: 10 ý tưởng → chủ chọn → prompt ảnh/video
 //           + tiêu đề/caption → ảnh, video bằng MCP "flow" → ghép MP4.
+//   higgsfield: Mẫu sản xuất video/ảnh điện ảnh qua kết nối OAuth MCP "higgsfield" (higgsfield__* trên MCP Hub của AIOS).
+//   topview:    Mẫu sản xuất video Avatar UGC / quảng cáo sản phẩm qua kết nối OAuth MCP "topview" (topview__* trên MCP Hub của AIOS).
 
-export const STUDIO_KINDS = ['motion', 'edit', 'ghost', 'flow', 'viral'] as const;
+export const STUDIO_KINDS = ['motion', 'edit', 'ghost', 'flow', 'viral', 'higgsfield', 'topview'] as const;
 export const studioKindSchema = z.enum(STUDIO_KINDS);
 export type StudioKind = z.infer<typeof studioKindSchema>;
 
@@ -28,6 +30,7 @@ export const STUDIO_CATEGORIES = [
   'flow-viral', 'flow-kol', 'flow-fashion', 'flow-motion', 'flow-review', 'flow-story', 'flow-lifestyle', 'flow-explainer', 'flow-tech',
   'viral-animals', 'viral-fantasy', 'viral-comedy', 'viral-sports', 'viral-art', 'viral-asmr', 'viral-nature', 'viral-family', 'viral-diy',
   'viral-emotion', 'viral-history', 'viral-food', 'viral-mixed',
+  'higgsfield', 'topview',
 ] as const;
 export type StudioCategory = (typeof STUDIO_CATEGORIES)[number];
 export const STUDIO_CATEGORY_LABELS: Record<StudioCategory, string> = {
@@ -60,6 +63,8 @@ export const STUDIO_CATEGORY_LABELS: Record<StudioCategory, string> = {
   'viral-history': 'Viral · Lịch sử & hoài niệm',
   'viral-food': 'Viral · Ẩm thực & nấu ăn',
   'viral-mixed': 'Viral · Tổng hợp',
+  higgsfield: 'Higgsfield AI',
+  topview: 'TopView AI',
 };
 
 /** Ngôn ngữ lời nói trong clip (Talking Head Editor chép lời bằng Whisper theo ngôn ngữ này). */

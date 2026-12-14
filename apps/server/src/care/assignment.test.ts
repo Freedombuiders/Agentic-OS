@@ -280,6 +280,36 @@ describe('bot bật: tự trả lời lên Zalo', () => {
   });
 });
 
+describe('chế độ soạn nháp chờ duyệt', () => {
+  it('lưu/đọc DB: draft <-> suggest, không lẫn với bật', async () => {
+    await setAssignment(ctx, 'me', { ...(await getAssignment(ctx, 'me')), dm: { botId: null, mode: 'draft' } });
+    expect(await ctx.db.prepare("SELECT dm_mode FROM care_account_assignments WHERE account_id='me'").get()).toEqual({ dm_mode: 'suggest' });
+    expect((await getAssignment(ctx, 'me')).dm.mode).toBe('draft');
+    expect(await resolveEffective(ctx, { bot_id: null, ai_mode_override: 'suggest' }, 'me', 'dm')).toMatchObject({ mode: 'draft', modeSource: 'conversation' });
+  });
+  it('tin khách tự gọi bot, chỉ lưu nháp: không gửi, không hiện đang soạn', async () => {
+    bot('n1');
+    await setAssignment(ctx, 'me', { ...(await getAssignment(ctx, 'me')), dm: { botId: 'n1', mode: 'draft' } });
+    await ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue(REPLY);
+    const deliver = { typing: vi.fn(async () => true), send: vi.fn(), sendImages: vi.fn() };
+    const id = (await convOf('dm1')).id;
+    expect(await runBotTurn(ctx, id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'reply' });
+    expect(deliver.send).not.toHaveBeenCalled();
+    expect(deliver.typing).not.toHaveBeenCalled();
+    expect(await ctx.db.prepare("SELECT text FROM care_drafts WHERE conversation_id=? AND status='open'").get(id)).toEqual({ text: 'dạ ok' });
+  });
+  it('bot nhờ người thật: không nhắn câu báo tạm', async () => {
+    bot('n1');
+    await setAssignment(ctx, 'me', { ...(await getAssignment(ctx, 'me')), dm: { botId: 'n1', mode: 'draft' } });
+    await ingestMessage(ctx, msg());
+    m.byId.mockResolvedValue({ ok: true, text: '{"action":"handoff","text":"dạ em hỏi lại ạ","reason":"khó"}', botName: 'B' });
+    const deliver = { typing: vi.fn(async () => true), send: vi.fn(), sendImages: vi.fn() };
+    expect(await runBotTurn(ctx, (await convOf('dm1')).id, { manual: false, deliver })).toMatchObject({ ok: true, action: 'handoff' });
+    expect(deliver.send).not.toHaveBeenCalled();
+  });
+});
+
 describe('bot bật: nhờ người thật', () => {
   const HANDOFF = { ok: true, text: '{"action":"handoff","text":"Dạ để em hỏi lại rồi báo mình nhé","reason":"thiếu thông tin"}', botName: 'B' };
   const okImgs = () => vi.fn(async () => ({ status: 200 as const, body: { ok: true as const, messageId: 1, duplicate: false } }));

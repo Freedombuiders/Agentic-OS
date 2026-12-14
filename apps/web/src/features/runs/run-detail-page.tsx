@@ -12,16 +12,17 @@ import { intlLocale, useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { STATUS_META, StatusDot, card, chatUrl, kindLabel, runTitle, statusLabel, timeAgo, type RunTask } from './run-utils'
 
-const SUBJECT_ROUTES: Partial<Record<RunTask['kind'], { to: string; labelKey: 'runs.subject.dream-clone' | 'runs.subject.studio-video' | 'runs.subject.content' | 'runs.subject.jarvis' | 'runs.subject.ke-toan' | 'runs.subject.thumbnail' }>> = {
+const SUBJECT_ROUTES: Partial<Record<RunTask['kind'], { to: string; labelKey: 'runs.subject.dream-clone' | 'runs.subject.studio-video' | 'runs.subject.content' | 'runs.subject.jarvis' | 'runs.subject.ke-toan' }>> = {
   'dream-clone': { to: '/content/dream100', labelKey: 'runs.subject.dream-clone' },
   'studio-video': { to: '/studio', labelKey: 'runs.subject.studio-video' },
   'studio-setup': { to: '/studio', labelKey: 'runs.subject.studio-video' },
+  'ugc-video': { to: '/studio?tab=ugc', labelKey: 'runs.subject.studio-video' },
+  'ugc-hunt': { to: '/studio?tab=ugc', labelKey: 'runs.subject.studio-video' },
   'kane-produce': { to: '/content', labelKey: 'runs.subject.content' },
   'kane-review': { to: '/content', labelKey: 'runs.subject.content' },
   'kane-publish': { to: '/content', labelKey: 'runs.subject.content' },
   'kane-formats': { to: '/content/format', labelKey: 'runs.subject.content' },
   'kane-ideas': { to: '/content', labelKey: 'runs.subject.content' },
-  thumbnail: { to: '/thumbnails', labelKey: 'runs.subject.thumbnail' },
   jarvis: { to: '/jarvis', labelKey: 'runs.subject.jarvis' },
   'ke-toan': { to: '/accounting', labelKey: 'runs.subject.ke-toan' },
 }

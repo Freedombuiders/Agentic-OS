@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
-import { CareAssignBulkSchema, CareSimulateBodySchema, CareReactBodySchema, CareStickerSendBodySchema, type CareMember, type CareStickerItem, CareAssignmentSchema, CareRulesSchema, type CareActivity, type CareAction, CareDraftApproveBodySchema, CareSendBodySchema, CareThreadPatchSchema, type CareBotImage, type CareDraft, type CareMessage, type CareThread } from '@aios/shared';
+import { CareQuickReplyCreateSchema, CareTagCreateSchema, CareThreadTagsBodySchema, CareAssignBulkSchema, CareSimulateBodySchema, CareReactBodySchema, CareStickerSendBodySchema, type CareMember, type CareStickerItem, CareAssignmentSchema, CareRulesSchema, type CareActivity, type CareAction, CareDraftApproveBodySchema, CareSendBodySchema, CareThreadPatchSchema, type CareBotImage, type CareDraft, type CareMessage, type CareThread } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { getZaloManager } from '../zalo/registry.js';
-import { botImageFile, loadBotImages, runBotTurn, simulateBotTurn } from './bot.js';
+import { botImageFile, runBotTurn, simulateBotTurn } from './bot.js';
+import { fetchQuickReplyImage, loadDraftImages } from './quick-reply-media.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { botExists, getAssignment, modeFromDb, modeToDb, resolveEffective, setAssignment } from './assignment.js';
@@ -10,14 +11,21 @@ import { sendImagesInConversation, sendInConversation, sendStickerInConversation
 import { RECALL_WINDOW_MS, resolveMessageContent } from '../zalo/chat-util.js';
 import { getBotStatus, getCareRules, setCareRules, logActivity } from './settings.js';
 import { wireCare } from './wire.js';
+import { agentTarget } from './agents.js';
+import { simulateAgent } from './agent-notify.js';
 import { seqMap } from "../lib/seq.js";
+import { getPancake } from '../pancake/service.js';
+import { matchesThreadFilter, parseThreadFilter } from './thread-filters.js';
+import { createLocalQuickReply, createLocalTag, deleteLocalQuickReply, listQuickReplies, listTags, threadExtras, type ThreadExtras } from './tags.js';
 
 const THREAD_SQL = `
   SELECT c.id, t.account_id, t.kind, t.name, t.avatar, t.phone, t.member_count, t.last_message_at, c.unread, c.status, c.bot_id, c.ai_mode_override, c.needs_human, c.note, t.id AS thread_id,
     EXISTS(SELECT 1 FROM zalo_optouts o WHERE o.account_id=t.account_id AND o.thread_id=t.id) AS opted_out,
     EXISTS(SELECT 1 FROM care_drafts d WHERE d.conversation_id=c.id AND d.status='open') AS has_draft,
     (SELECT text FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS preview,
-    (SELECT kind FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS preview_kind
+    (SELECT kind FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS preview_kind,
+    (SELECT sender FROM zalo_messages m WHERE m.thread_id=t.id ORDER BY m.sent_at DESC, m.id DESC LIMIT 1) AS last_sender,
+    (SELECT platform FROM pancake_pages pp WHERE pp.account_id=t.account_id) AS pk_platform
   FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id`;
 
 // Ảnh thành viên để ghép ảnh nhóm: tối đa 4, ưu tiên người mới nhắn trong nhóm. Chỉ tra cho tối đa MAX_COLLAGE nhóm mỗi lần.
@@ -32,7 +40,8 @@ async function memberAvatars(ctx: ServerContext, accountId: string, threadId: nu
   return rows.map((x) => x.avatar);
 }
 
-async function toThread(ctx: ServerContext, r: any, withAvatars = true): Promise<CareThread> {
+async function toThread(ctx: ServerContext, r: any, withAvatars = true, extras?: ThreadExtras): Promise<CareThread> {
+  const ex = extras ?? (await threadExtras(ctx, [r.thread_id])).get(Number(r.thread_id)) ?? { tags: [], pancake: null };
   const { droppedBotId: _d, ...effective } = await resolveEffective(ctx, r, r.account_id, r.kind);
   const preview = r.preview || (r.preview_kind && r.preview_kind !== 'text' ? `[${r.preview_kind === 'image' ? 'Ảnh' : r.preview_kind === 'file' ? 'Tệp' : r.preview_kind === 'sticker' ? 'Sticker' : r.preview_kind === 'video' ? 'Video' : r.preview_kind === 'link' ? 'Liên kết' : 'Tin đính kèm'}]` : '');
   return {
@@ -40,6 +49,7 @@ async function toThread(ctx: ServerContext, r: any, withAvatars = true): Promise
     preview, lastMessageAt: r.last_message_at, unread: r.unread, status: r.status, aiMode: effective.mode, botId: r.bot_id, aiModeOverride: modeFromDb(r.ai_mode_override), effective,
     needsHuman: !!r.needs_human, optedOut: !!r.opted_out, hasDraft: !!r.has_draft, note: r.note,
     memberAvatars: r.kind === 'group' && withAvatars ? await memberAvatars(ctx, r.account_id, r.thread_id) : [],
+    tags: ex.tags, pancake: ex.pancake,
   };
 }
 function parseImages(j: string | null | undefined): CareBotImage[] {
@@ -51,7 +61,7 @@ function parseImages(j: string | null | undefined): CareBotImage[] {
     return [];
   }
 }
-const toDraft = (d: any): CareDraft => ({ id: d.id, conversationId: d.conversation_id, text: d.text, revision: d.revision, source: d.source === 'bot' ? 'bot' : 'manual-request', createdAt: d.created_at, images: parseImages(d.images_json) });
+const toDraft = (d: any): CareDraft => ({ id: d.id, conversationId: d.conversation_id, text: d.text, revision: d.revision, source: d.source === 'manual-request' ? 'manual-request' : 'bot', createdAt: d.created_at, images: parseImages(d.images_json) });
 
 const ACTION_OF: Record<string, CareAction> = {
   'reply-sent': 'sent', 'reply-draft': 'draft', skip: 'skip', handoff: 'handoff', 'bot-error': 'error', 'no-bot': 'error', 'bad-json': 'error', 'send-error': 'error',
@@ -133,20 +143,47 @@ export function careRoutes(ctx: ServerContext): Hono {
     const account = c.req.query('account');
     const overrideOnly = c.req.query('override') === '1';
     const kind = c.req.query('kind');
-    const rows = (await db.prepare(`${THREAD_SQL} ORDER BY t.last_message_at DESC, c.id DESC LIMIT 500`).all()) as any[];
-    const list = await seqMap(rows
+    const f = parseThreadFilter((k) => c.req.query(k));
+    // Có lọc/tìm thì quét rộng hơn (page Pancake dễ quá 500 hội thoại), trả tối đa 500 dòng.
+    const narrowing = !!(q || unreadOnly || account || Object.keys(f).some((k) => k !== 'tagMode'));
+    const rows = (await db.prepare(`${THREAD_SQL} ORDER BY t.last_message_at DESC, c.id DESC LIMIT ${narrowing ? 5000 : 500}`).all()) as any[];
+    const base = rows
               .filter((x) => !account || x.account_id === account)
               .filter((x) => (kind === 'group' || kind === 'dm' ? x.kind === kind : true))
               .filter((x) => (tab === 'all' ? true : x.status === tab) && (!unreadOnly || x.unread > 0))
               .filter((x) => !overrideOnly || x.bot_id != null || x.ai_mode_override != null)
-              .filter((x) => q === '' || `${x.name} ${x.phone ?? ''} ${x.preview ?? ''}`.toLowerCase().includes(q)), async (x, i) => await toThread(ctx, x, i < MAX_COLLAGE));
+              .filter((x) => q === '' || `${x.name} ${x.phone ?? ''} ${x.preview ?? ''}`.toLowerCase().includes(q));
+    const extras = await threadExtras(ctx, base.map((x) => Number(x.thread_id)));
+    const picked = base.filter((x) => matchesThreadFilter(x, extras.get(Number(x.thread_id)), f)).slice(0, 500);
+    const list = await seqMap(picked, async (x, i) => await toThread(ctx, x, i < MAX_COLLAGE, extras.get(Number(x.thread_id))));
     return c.json({ threads: list });
+  });
+
+  // Nhân viên Pancake của page (để lọc theo người phụ trách).
+  r.get('/staff', async (c) => {
+    const account = c.req.query('account');
+    const args = account ? [account] : [];
+    const where = account ? 'WHERE account_id=?' : '';
+    const rows = (await db.prepare(`SELECT account_id, user_id, name FROM pancake_staff ${where} ORDER BY name`).all(...args)) as { account_id: string; user_id: string; name: string }[];
+    // Pancake không trả người phụ trách/mã quảng cáo cho mọi page: giao diện chỉ hiện mục lọc khi có dữ liệu.
+    const has = (await db.prepare(
+      `SELECT COUNT(*) FILTER (WHERE assignee_ids NOT IN ('[]','')) AS a, COUNT(*) FILTER (WHERE ad_ids NOT IN ('[]','')) AS ad, COUNT(*) FILTER (WHERE post_id IS NOT NULL) AS p FROM pancake_threads ${where}`,
+    ).get(...args)) as { a: number; ad: number; p: number };
+    return c.json({
+      staff: rows.map((x) => ({ accountId: x.account_id, id: x.user_id, name: x.name })),
+      hasAssignments: Number(has.a) > 0, hasAds: Number(has.ad) > 0, hasPosts: Number(has.p) > 0,
+    });
   });
 
   // Giả lập: không đọc/ghi hội thoại thật, không gửi Zalo.
   r.post('/simulate', async (c) => {
     const p = CareSimulateBodySchema.safeParse(await c.req.json().catch(() => ({})));
     if (!p.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    if (p.data.agentId) {
+      const target = await agentTarget(ctx, p.data.agentId);
+      if (!target) return c.json({ error: 'Agent này đang tắt hoặc không còn.' }, 400);
+      return c.json(await simulateAgent(ctx, target, p.data));
+    }
     if (p.data.botId && !botExists(ctx, p.data.botId)) return c.json({ error: 'Bot này không còn tồn tại.' }, 400);
     return c.json(await simulateBotTurn(ctx, p.data));
   });
@@ -198,9 +235,50 @@ export function careRoutes(ctx: ServerContext): Hono {
   });
 
   r.post('/threads/:id/read', async (c) => {
-    await db.prepare('UPDATE care_conversations SET unread=0 WHERE id=?').run(Number(c.req.param('id')));
+    const id = Number(c.req.param('id'));
+    await db.prepare('UPDATE care_conversations SET unread=0 WHERE id=?').run(id);
+    // Page Pancake: đánh dấu đọc trên Pancake luôn (chạy nền, lỗi chỉ ghi log).
+    const row = (await db.prepare('SELECT thread_id FROM care_conversations WHERE id=?').get(id)) as { thread_id: number } | undefined;
+    if (row) void getPancake(ctx).markReadRemote(row.thread_id);
     return c.json({ ok: true });
   });
+
+  // ---------- thẻ ----------
+  r.get('/tags', async (c) => c.json({ tags: await listTags(ctx, c.req.query('account') || null) }));
+  r.post('/tags', async (c) => {
+    const p = CareTagCreateSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Tên thẻ không hợp lệ.' }, 400);
+    if (!await db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(p.data.accountId)) return c.json({ error: 'Không tìm thấy nick/page.' }, 404);
+    return c.json({ tag: await createLocalTag(ctx, p.data) }, 201);
+  });
+  // Đổi toàn bộ thẻ của hội thoại. Thẻ Pancake được gắn/gỡ trên Pancake trước.
+  r.put('/threads/:id/tags', async (c) => {
+    const p = CareThreadTagsBodySchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+    const row = await loadThread(Number(c.req.param('id')));
+    if (!row) return c.json({ error: 'Không tìm thấy hội thoại.' }, 404);
+    const res = await getPancake(ctx).setThreadTags(Number(row.thread_id), [...new Set(p.data.tagIds)]);
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json({ thread: await toThread(ctx, row) });
+  });
+
+  // ---------- mẫu trả lời nhanh ----------
+  r.get('/quick-replies', async (c) => c.json({ quickReplies: await listQuickReplies(ctx, c.req.query('account') || null) }));
+  r.post('/quick-replies', async (c) => {
+    const p = CareQuickReplyCreateSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Mẫu trống hoặc quá dài.' }, 400);
+    return c.json({ quickReply: await createLocalQuickReply(ctx, p.data) }, 201);
+  });
+  // Ảnh của mẫu (mẫu Pancake chỉ lưu URL): tải qua AIOS để hộp thư xem và ô soạn gửi kèm.
+  r.get('/quick-replies/:id/images/:n', async (c) => {
+    try {
+      const f = await fetchQuickReplyImage(ctx, Number(c.req.param('id')), Number(c.req.param('n')));
+      return c.body(new Uint8Array(f.data), 200, { 'content-type': f.type, 'cache-control': 'private, max-age=3600', 'content-disposition': `inline; filename="${f.filename}"` });
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : 'Không tải được ảnh mẫu.' }, 404);
+    }
+  });
+  r.delete('/quick-replies/:id', async (c) => (await deleteLocalQuickReply(ctx, Number(c.req.param('id'))) ? c.json({ ok: true }) : c.json({ error: 'Chỉ xoá được mẫu tạo trong AIOS (mẫu Pancake sửa trên Pancake).' }, 404)));
 
   r.patch('/threads/:id', async (c) => {
     const id = Number(c.req.param('id'));
@@ -342,7 +420,7 @@ export function careRoutes(ctx: ServerContext): Hono {
       const keep = p.data.images;
       const imgs = parseImages(d.images_json).filter((im) => !keep || keep.includes(im.slug));
       // Tất cả ảnh đi trong MỘT tin Zalo (một khối ảnh), một requestId nên thử lại không gửi trùng.
-      const { files, errors: imageErrors } = loadBotImages(ctx, imgs);
+      const { files, errors: imageErrors } = await loadDraftImages(ctx, imgs);
       if (files.length) {
         try {
           const ir = await sendImagesInConversation(ctx, getZaloManager(ctx), d.conversation_id, files, 'approved', `${p.data.requestId}:imgs`);

@@ -93,9 +93,11 @@ function newestPng(dir: string): string | null {
   return files[0] ?? null;
 }
 
-export async function runCodexImage(ctx: ServerContext, prompt: string, opts: CodexImageOptions = {}): Promise<{ file: string; cleanup: () => void }> {
+interface CodexRun { home: string; threadId: string | null; fatal: string | null; completed: boolean; timedOut: boolean; lastMessage: string }
+
+/** Chạy một lượt `codex exec --json` trong CODEX_HOME riêng. imageGen bật tool image_gen. */
+async function execCodex(ctx: ServerContext, prompt: string, opts: CodexImageOptions & { imageGen: boolean }): Promise<CodexRun> {
   const timeoutMs = opts.timeoutMs ?? CODEX_IMAGE_TIMEOUT_MS;
-  const mins = Math.round(timeoutMs / 60_000);
   const { home, work, hasAuth } = prepareHome(ctx);
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!hasAuth && !apiKey) throw new Error(LOGIN_HINT);
@@ -108,10 +110,10 @@ export async function runCodexImage(ctx: ServerContext, prompt: string, opts: Co
   if (apiKey) env.OPENAI_API_KEY = apiKey;
 
   const bin = process.env.AIOS_CODEX_BIN?.trim() || 'codex';
-  const model = process.env.AIOS_CODEX_IMAGE_MODEL?.trim() || 'gpt-6.1-terra';
+  const model = process.env.AIOS_CODEX_IMAGE_MODEL?.trim() || 'gpt-6.1-sol';
   const args = [
     'exec', '--skip-git-repo-check', '-s', 'read-only', '-m', model,
-    '-c', 'features.image_generation=true',
+    '-c', `features.image_generation=${opts.imageGen ? 'true' : 'false'}`,
     '-c', 'features.shell_tool=false',
     '-c', 'features.apps=false',
     '-c', 'web_search=disabled',
@@ -121,26 +123,25 @@ export async function runCodexImage(ctx: ServerContext, prompt: string, opts: Co
     '--json', '--', prompt,
   ];
 
-  let threadId: string | null = null;
-  let fatal: string | null = null;
-  let completed = false;
-  let timedOut = false;
-
+  const run: CodexRun = { home, threadId: null, fatal: null, completed: false, timedOut: false, lastMessage: '' };
   await new Promise<void>((resolve) => {
     const child = spawn(bin, args, { cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const timer = setTimeout(() => {
-      timedOut = true;
+      run.timedOut = true;
       child.kill('SIGKILL');
     }, timeoutMs);
     let buf = '';
     const onLine = (line: string): void => {
       if (!line.trim()) return;
       try {
-        const ev = JSON.parse(line) as { type?: string; thread_id?: string; message?: string; error?: { message?: string } };
-        if (ev.type === 'thread.started' && typeof ev.thread_id === 'string') threadId = ev.thread_id;
-        else if (ev.type === 'turn.failed') fatal = ev.error?.message ?? 'turn failed';
-        else if (ev.type === 'error') fatal = ev.message ?? 'error';
-        else if (ev.type === 'turn.completed') completed = true;
+        const ev = JSON.parse(line) as {
+          type?: string; thread_id?: string; message?: string; error?: { message?: string }; item?: { type?: string; text?: string };
+        };
+        if (ev.type === 'thread.started' && typeof ev.thread_id === 'string') run.threadId = ev.thread_id;
+        else if (ev.type === 'turn.failed') run.fatal = ev.error?.message ?? 'turn failed';
+        else if (ev.type === 'error') run.fatal = ev.message ?? 'error';
+        else if (ev.type === 'turn.completed') run.completed = true;
+        else if (ev.type === 'item.completed' && ev.item?.type === 'agent_message' && typeof ev.item.text === 'string') run.lastMessage = ev.item.text;
       } catch {
         /* dòng không phải JSON */
       }
@@ -156,7 +157,7 @@ export async function runCodexImage(ctx: ServerContext, prompt: string, opts: Co
     child.stderr.on('data', () => {});
     child.on('error', (e) => {
       clearTimeout(timer);
-      fatal = e.message;
+      run.fatal = e.message;
       resolve();
     });
     child.on('close', () => {
@@ -165,17 +166,31 @@ export async function runCodexImage(ctx: ServerContext, prompt: string, opts: Co
       resolve();
     });
   });
+  return run;
+}
 
-  const tid: string | null = threadId;
-  const png = tid ? newestPng(path.join(home, 'generated_images', tid)) : null;
-  const cleanup = (): void => cleanupThread(home, tid);
+export async function runCodexImage(ctx: ServerContext, prompt: string, opts: CodexImageOptions = {}): Promise<{ file: string; cleanup: () => void }> {
+  const mins = Math.round((opts.timeoutMs ?? CODEX_IMAGE_TIMEOUT_MS) / 60_000);
+  const r = await execCodex(ctx, prompt, { ...opts, imageGen: true });
+  const png = r.threadId ? newestPng(path.join(r.home, 'generated_images', r.threadId)) : null;
+  const cleanup = (): void => cleanupThread(r.home, r.threadId);
   if (!png) {
     cleanup();
-    if (timedOut) throw new Error(`Codex quá thời gian (${mins} phút), thử lại sau.`);
-    if (fatal) throw new Error(classifyCodexError(fatal));
-    throw new Error(completed ? 'Codex không tạo ra ảnh, thử lại hoặc sửa mô tả.' : 'Codex kết thúc sớm, thử lại sau.');
+    if (r.timedOut) throw new Error(`Codex quá thời gian (${mins} phút), thử lại sau.`);
+    if (r.fatal) throw new Error(classifyCodexError(r.fatal));
+    throw new Error(r.completed ? 'Codex không tạo ra ảnh, thử lại hoặc sửa mô tả.' : 'Codex kết thúc sớm, thử lại sau.');
   }
   return { file: png, cleanup };
+}
+
+/** Một lượt Codex chỉ trả chữ (vd ChatGPT đọc ảnh rồi chấm điểm). Trả câu trả lời cuối cùng. */
+export async function runCodexText(ctx: ServerContext, prompt: string, opts: CodexImageOptions = {}): Promise<string> {
+  const r = await execCodex(ctx, prompt, { timeoutMs: 3 * 60_000, ...opts, imageGen: false });
+  cleanupThread(r.home, r.threadId);
+  if (r.lastMessage.trim()) return r.lastMessage;
+  if (r.timedOut) throw new Error('Codex quá thời gian, thử lại sau.');
+  if (r.fatal) throw new Error(classifyCodexError(r.fatal));
+  throw new Error('Codex không trả lời.');
 }
 
 /** Codex dùng được: có auth.json (codex login) hoặc OPENAI_API_KEY. Không chạy codex. */

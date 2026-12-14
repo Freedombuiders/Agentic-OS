@@ -17,7 +17,7 @@ export function useAliasedParam(key: string, aliases: Record<string, string>): s
   return next
 }
 
-export const STUDIO_TAB_ALIASES = { mau: 'templates', viec: 'jobs', 'cai-dat': 'settings' }
+export const STUDIO_TAB_ALIASES = { mau: 'templates', viec: 'jobs', 'cai-dat': 'settings', 'xuong-ugc': 'ugc', 'kho-video': 'videos' }
 export const CRM_TAB_ALIASES = {
   'tong-quan': 'overview', 'khach-hang': 'customers', 'cong-ty': 'companies', 'viec-can-lam': 'tasks',
   'hop-dong': 'contracts', 'nhap-xuat': 'import-export', 'cai-dat': 'settings',

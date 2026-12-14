@@ -89,6 +89,19 @@ export interface ChannelStats {
   /** Tỉ lệ bài ≥ 3× mức nền trong 30 ngày (0–1). */
   winRate: number | null;
   posts30d: number;
+  /** Người theo dõi mới nhất (mkt_channel_daily, đồng bộ insights); null khi chưa đồng bộ. */
+  followers: number | null;
+  /** Người theo dõi tăng thêm trong 7 ngày qua. */
+  followersGained7d: number | null;
+  /** Tiếp cận 7 ngày của cả kênh (YouTube không có reach: dùng lượt xem kênh). */
+  reach7d: number | null;
+  /** Lượt tương tác 7 ngày của cả kênh. */
+  engagement7d: number | null;
+  /** Số video (video, reel, short + video Kane đã đăng) từ trước tới nay và trong 30 ngày. */
+  videosTotal: number;
+  videos30d: number;
+  /** Lần đăng gần nhất (ISO). */
+  lastPostAt: string | null;
 }
 
 export interface ChannelOverview {

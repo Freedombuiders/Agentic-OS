@@ -333,13 +333,19 @@ export class DreamService {
 
   /** Quét một kênh: lưu video, ghi số đo theo nhóm tuổi, chấm lại điểm. Trả số video đọc được. */
   async scanChannel(ch: ScanChannel): Promise<number> {
+    const chState = (await this.db.prepare('SELECT last_scan_at, last_error FROM dream_channels WHERE id=?').get(ch.id)) as { last_scan_at: string | null; last_error: string | null } | undefined;
     const counts = (await this.db.prepare('SELECT COUNT(*) c, COUNT(duration_s) d FROM dream_videos WHERE channel_id=?').get(ch.id)) as { c: number; d: number };
-    // Quét sâu: kênh mới, hoặc kênh YouTube quét từ trước khi có lượt đọc tab /videos + /shorts (chưa video nào có thời lượng).
-    const first = counts.c === 0 || (ch.id.startsWith('youtube:') && counts.d === 0);
+    // Quét sâu: kênh chưa từng quét thành công (chưa có last_scan_at, hoặc lần trước lỗi mà vẫn chưa có video),
+    // hoặc kênh YouTube đã có video từ bản cũ trước khi đọc tab /videos + /shorts (chưa video nào có thời lượng).
+    // Kênh đã quét thành công nhưng có 0 video (không đăng bài trong 90 ngày) KHÔNG quét sâu lại mỗi lượt.
+    const neverScannedOk = !chState?.last_scan_at || (counts.c === 0 && chState.last_error !== null);
+    const legacyYoutube = counts.c > 0 && ch.id.startsWith('youtube:') && counts.d === 0;
+    const first = neverScannedOk || legacyYoutube;
     const now = this.deps.now();
-    // Kênh mới: chỉ giữ video đăng trong DREAM_FIRST_SCAN_DAYS ngày gần nhất (video không rõ ngày cũng bỏ).
+    // Kênh mới hoặc chưa có video nào: chỉ giữ video đăng trong DREAM_FIRST_SCAN_DAYS ngày gần nhất (video không rõ ngày cũng bỏ).
+    const filterRecent = first || counts.c === 0;
     const since = now - DREAM_FIRST_SCAN_DAYS * 86_400_000;
-    const videos = (await this.deps.listVideos(ch, first)).filter((v) => !first || (v.postedAt !== null && v.postedAt >= since));
+    const videos = (await this.deps.listVideos(ch, first)).filter((v) => !filterRecent || (v.postedAt !== null && v.postedAt >= since));
     const platform = ch.id.split(':')[0];
     const upsert = this.db.prepare(`INSERT INTO dream_videos (id, channel_id, title, url, thumbnail, posted_at, views, likes, comments, captured_at, platform, shares, description, duration_s, is_video)
       VALUES (@id,@channel,@title,@url,@thumb,@posted,@views,@likes,@comments,@now,@platform,@shares,@description,@duration,@isVideo)

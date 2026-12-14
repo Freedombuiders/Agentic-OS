@@ -19,7 +19,8 @@ import { flowCall, flowOutputDir } from '../flow/engine.js';
 import { GHOST_VENV, ghostPathEnv } from '../studio/ghost.js';
 import { getStoryboardBot, getStoryboardBotId, type BotDeps } from './bot.js';
 import { buildStoryboardMessage, storyboardFollowUpText } from './message.js';
-import { buildClipPrompt, buildSheetPrompt, clipOutfit, clipReferences, sheetReferenceImages } from './prompt.js';
+import { buildClipPrompt, buildSheetPrompt, castInClip, clipOutfit, clipReferences, sheetAngleNote, sheetReferenceImages } from './prompt.js';
+import { findCast } from '../cast/service.js';
 import { seqMap } from "../lib/seq.js";
 
 export class StoryboardError extends Error {
@@ -290,8 +291,21 @@ async function drawSheet(t: DrawTask): Promise<void> {
     const doc = parseDoc(r.doc_json);
     const clip = doc?.clips.find((x) => x.id === clipId);
     if (!doc || !clip) return await setClip(ctx, jobId, clipId, { sheet_status: 'error', sheet_error: 'Clip không còn trong kịch bản.' });
-    const prompt = buildSheetPrompt(doc, clip, timeClip(clip), t.note);
+    let prompt = buildSheetPrompt(doc, clip, timeClip(clip), t.note);
     const images = sheetReferenceImages(doc, clip).filter((f) => fs.existsSync(f));
+    // Tờ storyboard vẽ bằng ChatGPT (nhận nhiều ảnh): thêm ảnh góc 3/4 đã duyệt của nhân vật trong Thư viện để mặt giữ khi quay đầu.
+    const angles: Array<{ name: string; index: number; role: string }> = [];
+    for (const c of castInClip(doc, clip)) {
+      if (!c.castId || !c.image || !images.includes(c.image)) continue;
+      try {
+        const hit = (await findCast(ctx, c.castId)).images.find((i) => i.role === 'three_quarter' && i.status === 'approved' && i.path);
+        if (hit?.path && !images.includes(hit.path)) {
+          images.push(hit.path);
+          angles.push({ name: c.name, index: images.length, role: hit.role });
+        }
+      } catch { /* nhân vật đã xoá */ }
+    }
+    prompt += sheetAngleNote(angles);
     const out = await deps.image(ctx, prompt, images);
     cleanup = out.cleanup;
     const dest = path.join(sbDir(ctx, jobId), 'sheets', `${clipId}.png`);

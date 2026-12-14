@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { PancakePageCreateSchema } from '@aios/shared';
+import { PancakePageCreateSchema, PancakeUserConnectSchema, PancakeUserTokenSaveSchema } from '@aios/shared';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { getPancake } from './service.js';
@@ -16,6 +16,35 @@ export function pancakeRoutes(ctx: ServerContext): Hono {
     if (!p.success) return c.json({ error: p.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' }, 400);
     const res = await svc().addPage(p.data);
     return res.ok ? c.json({ page: res.page }, 201) : c.json({ error: res.error }, res.status);
+  });
+
+  // Token tài khoản (PANCAKE_USER_ACCESS_TOKEN hoặc dán vào): xem các page có quyền, rồi nối nhiều page một lần.
+  r.get('/user/status', (c) => { const st = svc().userTokenStatus(); return c.json({ envToken: !!st.source, ...st }); });
+  r.put('/user/token', async (c) => {
+    const p = PancakeUserTokenSaveSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Token tài khoản Pancake không hợp lệ.' }, 400);
+    const res = await svc().saveUserToken(p.data.token);
+    return res.ok ? c.json(svc().userTokenStatus()) : c.json({ error: res.error }, res.status);
+  });
+  r.delete('/user/token', async (c) => { await svc().saveUserToken(null); return c.json(svc().userTokenStatus()); });
+  r.post('/user/pages', async (c) => {
+    const b = z.object({ token: z.string().trim().max(2000).optional() }).safeParse(await c.req.json().catch(() => ({})));
+    const res = await svc().userPages(b.success ? b.data.token : undefined);
+    return res.ok ? c.json({ pages: res.pages }) : c.json({ error: res.error }, res.status);
+  });
+  r.post('/user/connect', async (c) => {
+    const p = PancakeUserConnectSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!p.success) return c.json({ error: 'Chọn ít nhất một page.' }, 400);
+    const res = await svc().addUserPages(p.data.pageIds, p.data.token, { readOnly: p.data.readOnly });
+    return res.ok ? c.json(res) : c.json({ error: res.error }, res.status);
+  });
+
+  // Đọc lại thẻ, mẫu trả lời nhanh, nhân viên của page ngay.
+  r.post('/pages/:id/meta', async (c) => {
+    const ok = await svc().syncMeta(c.req.param('id'));
+    const page = (await svc().list()).find((p) => p.accountId === c.req.param('id'));
+    if (!page) return c.json({ error: 'Không tìm thấy page.' }, 404);
+    return ok ? c.json({ ok: true, page }) : c.json({ error: page.metaError ?? 'Không đồng bộ được.', page }, 502);
   });
 
   r.patch('/pages/:id/token', async (c) => {

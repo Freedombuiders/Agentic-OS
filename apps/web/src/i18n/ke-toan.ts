@@ -49,7 +49,7 @@ export const keToanI18n = createI18n({
   'label.aging.tren-90': { en: 'Over 90 days', vi: 'Trên 90 ngày' },
 
   'label.reminder.nhap': { en: 'Draft', vi: 'Bản nháp' },
-  'label.reminder.da-chuyen': { en: 'Sent to Zalo Care', vi: 'Đã chuyển sang Zalo Care' },
+  'label.reminder.da-chuyen': { en: 'Sent to Conversations', vi: 'Đã chuyển sang Hội thoại' },
   'label.reminder.bo-qua': { en: 'Skipped', vi: 'Đã bỏ qua' },
 
   // API toasts & errors
@@ -61,7 +61,7 @@ export const keToanI18n = createI18n({
   'api.toast.recurringDeleted': { en: 'Recurring item deleted', vi: 'Đã xoá khoản định kỳ' },
   'api.toast.importDeleted': { en: 'Import deleted', vi: 'Đã xoá lượt nhập file' },
   'api.toast.reminderDraftSaved': { en: 'Reminder draft saved', vi: 'Đã lưu bản nháp nhắc nợ' },
-  'api.toast.sentToCare': { en: 'Sent to Zalo Care', vi: 'Đã chuyển sang Zalo Care' },
+  'api.toast.sentToCare': { en: 'Sent to Conversations', vi: 'Đã chuyển sang Hội thoại' },
   'api.toast.draftSkipped': { en: 'Draft skipped', vi: 'Đã bỏ qua bản nháp' },
   'api.toast.taskAssigned': { en: 'Task given to the bot', vi: 'Đã giao việc cho bot' },
 
@@ -207,11 +207,11 @@ export const keToanI18n = createI18n({
   'rem.metaBot': { en: 'Level {level} · bot {bot}', vi: 'Mức {level} · bot {bot}' },
   'rem.noZaloWarning': {
     en: "This customer isn't linked to a Zalo conversation in Care, so the draft can't be sent yet. Copy the message and send it by hand, or link the customer to Zalo first.",
-    vi: 'Khách hàng này chưa được liên kết với hội thoại Zalo trong Zalo Care nên chưa gửi trực tiếp được. Hãy sao chép nội dung để gửi thủ công, hoặc liên kết khách hàng với Zalo trước.',
+    vi: 'Khách hàng này chưa được liên kết với hội thoại Zalo trong Hội thoại nên chưa gửi trực tiếp được. Hãy sao chép nội dung để gửi thủ công, hoặc liên kết khách hàng với Zalo trước.',
   },
   'rem.skip': { en: 'Skip', vi: 'Bỏ qua' },
   'rem.copy': { en: 'Copy', vi: 'Sao chép' },
-  'rem.sendToCare': { en: 'Send to Zalo Care', vi: 'Chuyển sang Zalo Care' },
+  'rem.sendToCare': { en: 'Send to Conversations', vi: 'Chuyển sang Hội thoại' },
 
   // Ledger tab
   'ledger.title': { en: 'Ledger', vi: 'Sổ thu chi' },

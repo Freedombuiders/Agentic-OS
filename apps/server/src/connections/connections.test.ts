@@ -233,8 +233,8 @@ describe('connections', () => {
     const app = new Hono();
     app.route('/api/connections', connectionsRoutes(ctx));
     const cat = await (await app.request('/api/connections/catalog')).json() as any;
-    expect(cat.connectors.length).toBe(28);
-    expect(cat.connectors.map((x: any) => x.id)).toEqual(expect.arrayContaining(['shopify', 'amazon-sp', 'amazon-ads', 'woocommerce', 'square', 'klaviyo', 'wix', 'etsy']));
+    expect(cat.connectors.length).toBe(29);
+    expect(cat.connectors.map((x: any) => x.id)).toEqual(expect.arrayContaining(['shopify', 'amazon-sp', 'amazon-ads', 'woocommerce', 'square', 'klaviyo', 'wix', 'etsy', 'kalodata']));
     const bad = await app.request('/api/connections', { method: 'POST', headers: J, body: JSON.stringify({ connectorId: 'nope' }) });
     expect(bad.status).toBe(400);
     const c = await (await app.request('/api/connections', { method: 'POST', headers: J, body: JSON.stringify({ connectorId: 'context7' }) })).json() as any;

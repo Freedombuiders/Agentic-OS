@@ -8,14 +8,15 @@ export const DEFAULT_GROUP_DAILY_CAP = 20;
 
 interface AssignRow { dm_bot_id: string | null; dm_mode: string; group_bot_id: string | null; group_mode: string; group_daily_cap: number }
 
-// Cột chế độ trong DB có ràng buộc CHECK cũ ('observe' | 'draft'), nên giữ giá trị lưu cũ:
-// 'draft' = bot bật (tự trả lời), 'observe' = bot tắt. Chỉ đổi ở đây, ngoài DB dùng 'on' | 'off'.
+// Giá trị lưu trong DB giữ kiểu cũ: 'draft' = bot bật (tự trả lời), 'observe' = bot tắt,
+// 'suggest' = bot soạn nháp chờ duyệt. Chỉ đổi ở đây, ngoài DB dùng 'on' | 'draft' | 'off'.
 export function modeFromDb(v: string | null | undefined): CareAiMode | null {
   if (v === 'draft' || v === 'auto' || v === 'on') return 'on';
+  if (v === 'suggest') return 'draft';
   if (v === 'observe' || v === 'off') return 'off';
   return null;
 }
-export const modeToDb = (m: CareAiMode): 'draft' | 'observe' => (m === 'on' ? 'draft' : 'observe');
+export const modeToDb = (m: CareAiMode): 'draft' | 'suggest' | 'observe' => (m === 'on' ? 'draft' : m === 'draft' ? 'suggest' : 'observe');
 
 export async function getAssignment(ctx: ServerContext, accountId: string): Promise<CareAssignment> {
   const r = (await ctx.db.prepare('SELECT * FROM care_account_assignments WHERE account_id=?').get(accountId)) as AssignRow | undefined;

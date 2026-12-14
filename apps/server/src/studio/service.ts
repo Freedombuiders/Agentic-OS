@@ -13,6 +13,7 @@ import { viralPickMessage, viralProjectDir } from './viral.js';
 import { findTemplate } from './templates.js';
 import { ghostNeedsClip, ghostProjectDir } from './ghost.js';
 import { findFlowTemplate } from './flow-templates.js';
+import { externalMcpProjectDir, isExternalMcpKind } from './external-mcp.js';
 import { seqEach } from '../lib/seq.js';
 
 export type StudioDeps = AgentTaskDeps;
@@ -149,7 +150,7 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
   const found: { ref: string; name: string }[] = [];
   for (const ref of refs) {
     const t = await findTemplate(input.kind, ref);
-    if (!t) throw new StudioError(`Không thấy mẫu "${ref}" (${input.kind === 'motion' ? 'video chữ/đồ hoạ' : input.kind === 'ghost' ? 'Talking Head Editor' : input.kind === 'flow' ? 'Google Flow' : input.kind === 'viral' ? 'Viral Shorts' : 'edit video'}).`, 400);
+    if (!t) throw new StudioError(`Không thấy mẫu "${ref}" (${input.kind === 'motion' ? 'video chữ/đồ hoạ' : input.kind === 'ghost' ? 'Talking Head Editor' : input.kind === 'flow' ? 'Google Flow' : input.kind === 'viral' ? 'Viral Shorts' : input.kind === 'higgsfield' ? 'Higgsfield AI' : input.kind === 'topview' ? 'TopView AI' : 'edit video'}).`, 400);
     if (input.kind === 'ghost' && !input.sourcePath && ghostNeedsClip(ref)) throw new StudioError(`Kiểu "${t.name}" cần clip: tải clip lên trước.`, 400);
     if (input.kind === 'flow') checkFlowInputs(ref, input.inputs);
     found.push({ ref, name: t.name });
@@ -160,7 +161,7 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
   const options: Options = {
     durationS: input.durationS, ratio: input.ratio, audio: input.audio, writer: input.writer,
     folderId: input.folderId ?? null, brandId: input.brandId ?? null, personaId: input.personaId ?? null,
-    ...(input.kind === 'ghost' || input.kind === 'viral' ? { lang: input.lang } : {}),
+    ...(input.kind === 'ghost' || input.kind === 'viral' || isExternalMcpKind(input.kind) ? { lang: input.lang } : {}),
     ...(input.kind === 'viral' ? { ideaPick: input.ideaPick } : {}),
     ...(input.kind === 'flow' ? { inputs: input.inputs } : {}),
   };
@@ -175,7 +176,9 @@ export async function createJobs(ctx: ServerContext, input: StudioJobCreate, dep
           const stamp = new Date(Date.parse(at) + i).toISOString();
           const id = `sj_${hex(6)}`;
           const opts: Options = input.kind === 'ghost' ? { ...options, projectDir: ghostProjectDir(ctx.dataDir, id) }
-            : input.kind === 'viral' ? { ...options, projectDir: viralProjectDir(ctx.dataDir, id) } : options;
+            : input.kind === 'viral' ? { ...options, projectDir: viralProjectDir(ctx.dataDir, id) }
+            : isExternalMcpKind(input.kind) ? { ...options, projectDir: externalMcpProjectDir(ctx.dataDir, input.kind, id) }
+            : options;
           await ins.run(id, batchId, input.kind, t.ref, t.name, title.slice(0, 200), input.content, JSON.stringify(opts), input.sourcePath ?? null,
                     input.source ? JSON.stringify(input.source) : null, input.note, stamp, stamp);
         }));
@@ -239,7 +242,7 @@ export async function deleteJob(ctx: ServerContext, id: string): Promise<void> {
 
 /** Tìm file MP4 của job bên bộ dựng (motion: out.mp4 trong thư mục job; edit: files.out). */
 async function engineView(kind: StudioKind, engineJobId: string) {
-  if (kind === 'ghost' || kind === 'flow' || kind === 'viral') return null; // không có bộ dựng chạy nền: bot tự báo outputPath
+  if (kind === 'ghost' || kind === 'flow' || kind === 'viral' || isExternalMcpKind(kind)) return null; // không có bộ dựng chạy nền: bot tự báo outputPath
   const v = await engineJson<Record<string, unknown>>(`/api/${kind === 'motion' ? 'jobs' : 'edits'}/${encodeURIComponent(engineJobId)}`, 6000);
   if (!v) return null;
   const status = String(v.status ?? '');
@@ -290,7 +293,7 @@ export async function applyBotUpdate(ctx: ServerContext, id: string, u: StudioJo
 /** Theo dõi bộ dựng cho các việc có engine_job_id + ghép với nội dung trong Kho nội dung. Không ném. */
 export async function pollStudioJobs(ctx: ServerContext): Promise<void> {
   try {
-    const open = (await ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL AND kind NOT IN ('ghost','flow','viral')").all()) as
+    const open = (await ctx.db.prepare("SELECT id, kind, engine_job_id, engine_status, status, updated_at FROM studio_jobs WHERE status IN ('sent','working','review') AND engine_job_id IS NOT NULL AND kind NOT IN ('ghost','flow','viral','higgsfield','topview')").all()) as
       Array<{ id: string; kind: StudioKind; engine_job_id: string; engine_status: string | null; status: string; updated_at: string }>;
     const finished: string[] = [];
     for (const r of open) {

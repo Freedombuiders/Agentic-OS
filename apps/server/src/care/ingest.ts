@@ -99,6 +99,7 @@ export async function ingestMessage(ctx: ServerContext, m: NormalizedMessage, ho
     if (m.kind === 'group' && !m.isSelf && m.senderUid) hooks.resolvePerson?.(m.accountId, m.senderUid);
     // Nhóm: chỉ gom khi bị @nhắc hoặc có người trả lời tin của mình.
     if (!m.isSelf && (m.kind === 'dm' || m.mentionsMe || m.quoteOfMine)) hooks.onCustomerMessage?.(result.conversationId);
+    // Agent ngoài (AIOS_AGENT_WEBHOOK_URL): báo tin khách 1-1 mới. Không cấu hình thì không làm gì.
     if (needProfile && hooks.lookupProfile && mayLookup(ctx, `${m.accountId}:${m.peerId}`)) {
       void hooks.lookupProfile(m.accountId, m.peerId, m.kind).then(async (p) => {
         if (!p) return;

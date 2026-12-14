@@ -1,6 +1,7 @@
 // Talking Head Editor (mã gốc: ghost-editor của kurbaitaev, MIT, github.com/kurbaitaev/ghost-editor, ở vendor/ghost-editor): skill Claude Code edit clip nói chuyện thành
 // reel 9:16 theo 19 kiểu + 7 preset. Không có bộ dựng chạy nền: bot GenBot đọc skill "ghost-editor" và tự chạy script.
 // AIOS lo: danh mục kiểu cho màn Mẫu, liên kết ~/.claude/skills/ghost-editor → vendor, bật skill trên bot, chạy doctor.sh.
+import { genbotAuthHeaders } from '../genbot/device.js';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -274,7 +275,7 @@ export async function ghostBotSkill(ui: string | null, genbotId: string | null, 
   const f = deps.fetch ?? fetch;
   const base = `${ui.replace(/\/+$/, '')}/api/bots/${encodeURIComponent(genbotId)}/skills`;
   try {
-    const res = await f(base, { redirect: 'manual', signal: AbortSignal.timeout(4000) });
+    const res = await f(base, { redirect: 'manual', headers: genbotAuthHeaders(), signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const body = (await res.json()) as { skills?: Array<{ name?: string; enabled?: boolean }> };
     const cur = body.skills?.find((s) => s.name === GHOST_SKILL);
@@ -284,14 +285,14 @@ export async function ghostBotSkill(ui: string | null, genbotId: string | null, 
       const text = readText(path.join(dir, 'SKILL.md'), 250_000);
       const desc = /^description:\s*"?(.*?)"?\s*$/m.exec(text)?.[1] ?? 'Talking Head Editor';
       const add = await f(`${ui.replace(/\/+$/, '')}/api/bots/${encodeURIComponent(genbotId)}/skill-template`, {
-        method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(6000),
+        method: 'POST', redirect: 'manual', headers: genbotAuthHeaders({ 'content-type': 'application/json' }), signal: AbortSignal.timeout(6000),
         body: JSON.stringify({ name: GHOST_SKILL, description: desc.slice(0, 1024), source: ghostSkillPath(), text, enabled: true }),
       });
       return add.ok ? true : null;
     }
     if (cur.enabled || !enable) return !!cur.enabled;
     const on = await f(`${base}/${GHOST_SKILL}`, {
-      method: 'PATCH', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
+      method: 'PATCH', redirect: 'manual', headers: genbotAuthHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
     });
     return on.ok ? true : null;
   } catch {

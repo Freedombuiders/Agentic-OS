@@ -20,9 +20,14 @@ import { careDeliver } from '../care/wire.js';
 import type { ExternalChannel, SendAttachment, SendOpts, SendResult } from '../zalo/manager.js';
 import type { SendActor } from '../zalo/limits.js';
 import type { NormalizedMessage } from '../zalo/types.js';
-import { avatarUrl, maxContentIds, PancakeClient, PancakeError, parsePancakeTime, platformOf, type PancakeConversation } from './client.js';
+import { avatarUrl, maxContentIds, PancakeClient, PancakeError, parsePancakeTime, platformOf, type PancakeAuth, type PancakeAuthMode, type PancakeConversation, type PancakeUserPage } from './client.js';
+import { applyPancakeTags, saveConversationMeta, savePageMeta, saveStaff, storedCustomerId } from './meta.js';
 import { accountIdOf, normalizePancakeMessage } from './normalize.js';
 import { seqMap } from '../lib/seq.js';
+import { settingsOf } from '../pg/settings.js';
+
+/** Khoá settings của token tài khoản Pancake (mã hoá). */
+export const USER_TOKEN_KEY = 'pancake.userToken';
 
 export const SWEEP_EVERY_MS = 2 * 60_000;
 /** Tin khách mới hơn mốc này mới chạy bot; cũ hơn ghi như lịch sử. */
@@ -31,6 +36,8 @@ export const BACKFILL_DAYS = 30;
 /** Trần số hội thoại đồng bộ lần đầu (mỗi hội thoại tốn 1 lần gọi; 600 lần ≈ 2,5 phút ở 4 lần/giây). */
 export const BACKFILL_MAX_CONVERSATIONS = 600;
 const SWEEP_MAX_PAGES = 10;
+/** Thẻ, mẫu trả lời nhanh, nhân viên: đọc lại mỗi 30 phút (và ngay khi thêm page). */
+export const META_EVERY_MS = 30 * 60_000;
 const WEBHOOK_DEBOUNCE_MS = 1500;
 /** Pancake chỉ nhận ảnh tối đa 500 KB. */
 const IMAGE_LIMIT = 500 * 1024;
@@ -46,6 +53,11 @@ interface PageRow {
   last_webhook_at: string | null;
   connect_status: string | null;
   last_error: string | null;
+  auth_mode: PancakeAuthMode;
+  page_name: string | null;
+  role_in_page: string | null;
+  meta_synced_at: string | null;
+  meta_error: string | null;
 }
 
 export interface PancakeServiceOpts { client?: PancakeClient; cipher?: Cipher; now?: () => number; env?: NodeJS.ProcessEnv; shrinkImage?: (data: Buffer, filename: string) => Promise<Buffer | null>; debounceMs?: number }
@@ -105,6 +117,7 @@ export class PancakeService implements ExternalChannel {
       // 'running' mà không có vòng nào đang chạy = server tắt giữa chừng; 'error' = thử lại (thường là token, mỗi lần 1 lệnh gọi).
       if (p.backfill_state === 'done') void this.sweep(p.account_id);
       else void this.backfill(p.account_id);
+      if (!p.meta_synced_at || this.now() - Date.parse(p.meta_synced_at) >= META_EVERY_MS) void this.syncMeta(p.account_id);
     }
   }
 
@@ -116,7 +129,38 @@ export class PancakeService implements ExternalChannel {
   private async row(accountId: string): Promise<PageRow | undefined> {
     return (await this.ctx.db.prepare('SELECT * FROM pancake_pages WHERE account_id=?').get(accountId)) as PageRow | undefined;
   }
-  private token(p: PageRow): string { return this.cipher.decrypt(p.token_enc); }
+  private auth(p: PageRow): PancakeAuth { return { mode: p.auth_mode === 'user' ? 'user' : 'page', token: this.cipher.decrypt(p.token_enc) }; }
+
+  /** Token tài khoản đã lưu trong AIOS (settings, mã hoá). */
+  private savedUserToken(): string | null {
+    const v = settingsOf(this.ctx.db).get(USER_TOKEN_KEY);
+    if (!v) return null;
+    try { return this.cipher.decrypt(v); } catch { return null; }
+  }
+  private envToken(): string | null {
+    const t = (this.env.PANCAKE_USER_ACCESS_TOKEN ?? '').trim();
+    return t.length >= 10 ? t : null;
+  }
+  /** Token tài khoản mặc định: bản lưu trong AIOS (nhập ở tab Tài khoản), không có thì PANCAKE_USER_ACCESS_TOKEN trong .env. */
+  userToken(): string | null { return this.savedUserToken() ?? this.envToken(); }
+  userTokenStatus(): { source: 'saved' | 'env' | null; last4: string | null } {
+    const saved = this.savedUserToken();
+    if (saved) return { source: 'saved', last4: saved.slice(-4) };
+    const env = this.envToken();
+    return env ? { source: 'env', last4: env.slice(-4) } : { source: null, last4: null };
+  }
+  /** Lưu token tài khoản (kiểm bằng cách tải danh sách page trước). null = xoá bản lưu, quay về .env. */
+  async saveUserToken(token: string | null): Promise<{ ok: true } | { ok: false; status: 400 | 502; error: string }> {
+    if (token === null) { await settingsOf(this.ctx.db).set(USER_TOKEN_KEY, null); return { ok: true }; }
+    try {
+      await this.client.userPages(token);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { ok: false, status: e instanceof PancakeError && (e.status === 401 || e.status === 403) ? 400 : 502, error: `Pancake không nhận token này: ${msg}` };
+    }
+    await settingsOf(this.ctx.db).set(USER_TOKEN_KEY, this.cipher.encrypt(token));
+    return { ok: true };
+  }
 
   owns(accountId: string): boolean { return accountId.startsWith('pk:'); }
 
@@ -129,7 +173,8 @@ export class PancakeService implements ExternalChannel {
   async list(): Promise<PancakePage[]> {
     const base = this.publicBase();
     return (await seqMap((await this.rows()), async (p) => {
-      const label = ((await this.ctx.db.prepare('SELECT label FROM zalo_accounts WHERE id=?').get(p.account_id)) as { label: string } | undefined)?.label ?? p.page_id;
+      const acc = (await this.ctx.db.prepare('SELECT label, send_enabled FROM zalo_accounts WHERE id=?').get(p.account_id)) as { label: string; send_enabled: number } | undefined;
+      const label = acc?.label ?? p.page_id;
       const webhookPath = `/api/hooks/pancake/${p.webhook_secret}`;
       return {
         accountId: p.account_id, pageId: p.page_id, platform: p.platform, label,
@@ -137,6 +182,11 @@ export class PancakeService implements ExternalChannel {
         backfillState: p.backfill_state, lastWebhookAt: p.last_webhook_at,
         lastSweepAt: p.sweep_since_s ? new Date(p.sweep_since_s * 1000).toISOString() : null,
         connectStatus: p.connect_status, lastError: p.last_error,
+        authMode: p.auth_mode === 'user' ? 'user' : 'page', pageName: p.page_name, roleInPage: p.role_in_page,
+        metaSyncedAt: p.meta_synced_at, metaError: p.meta_error,
+        tagCount: ((await this.ctx.db.prepare('SELECT COUNT(*) AS n FROM care_tags WHERE account_id=?').get(p.account_id)) as { n: number }).n,
+        quickReplyCount: ((await this.ctx.db.prepare('SELECT COUNT(*) AS n FROM care_quick_replies WHERE account_id=?').get(p.account_id)) as { n: number }).n,
+        readOnly: !acc?.send_enabled,
       };
     }));
   }
@@ -163,26 +213,28 @@ export class PancakeService implements ExternalChannel {
   // ---------- thêm / gỡ page ----------
 
   /** Thêm page: thử token bằng một lần đọc hội thoại, rồi lưu và kéo lịch sử nền. */
-  async addPage(v: { pageId: string; token: string; label?: string }): Promise<{ ok: true; page: PancakePage } | { ok: false; status: 400 | 409 | 502; error: string }> {
+  async addPage(v: { pageId: string; token: string; label?: string; authMode?: PancakeAuthMode; pageName?: string | null; role?: string | null; readOnly?: boolean }): Promise<{ ok: true; page: PancakePage } | { ok: false; status: 400 | 409 | 502; error: string }> {
     const db = this.ctx.db;
     const accountId = accountIdOf(v.pageId);
+    const mode: PancakeAuthMode = v.authMode === 'user' ? 'user' : 'page';
     if (await db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) return { ok: false, status: 409, error: 'Page này đã được thêm.' };
     try {
-      await this.client.conversations(v.pageId, v.token);
+      await this.client.conversationsPage(v.pageId, { mode, token: v.token });
     } catch (e) {
       return { ok: false, status: e instanceof PancakeError && e.status < 500 ? 400 : 502, error: `Không đọc được page bằng token này: ${errText(e)}` };
     }
     const platform = platformOf(v.pageId);
-    const label = v.label?.trim() || `${PLATFORM_LABEL[platform] ?? platform} ${v.pageId.replace(/^[a-z]+_/, '').slice(-6)}`;
+    const label = v.label?.trim() || v.pageName?.trim() || `${PLATFORM_LABEL[platform] ?? platform} ${v.pageId.replace(/^[a-z]+_/, '').slice(-6)}`;
     await db.transaction(async () => {
-            await db.prepare("INSERT INTO zalo_accounts (id, label, channel, send_enabled, warmup_enabled) VALUES (?, ?, 'pancake', 1, 0)").run(accountId, label);
-            await db.prepare('INSERT INTO pancake_pages (account_id, page_id, platform, token_enc, webhook_secret) VALUES (?, ?, ?, ?, ?)')
-                      .run(accountId, v.pageId, platform, this.cipher.encrypt(v.token), crypto.randomBytes(24).toString('base64url'));
+            // Chỉ đọc (send_enabled=0): không gửi tin, không gắn/gỡ thẻ, không đánh dấu đã đọc trên Pancake.
+            await db.prepare("INSERT INTO zalo_accounts (id, label, channel, send_enabled, warmup_enabled) VALUES (?, ?, 'pancake', ?, 0)").run(accountId, label, v.readOnly ? 0 : 1);
+            await db.prepare('INSERT INTO pancake_pages (account_id, page_id, platform, token_enc, webhook_secret, auth_mode, page_name, role_in_page) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                      .run(accountId, v.pageId, platform, this.cipher.encrypt(v.token), crypto.randomBytes(24).toString('base64url'), mode, v.pageName ?? null, v.role ?? null);
             // Bot tắt lúc đầu: chủ xem hội thoại đồng bộ về, ghép bot rồi mới bật ở tab Bot (tránh bot trả lời cả fanpage ngay khi nối).
             await db.prepare("INSERT OR IGNORE INTO care_account_assignments (account_id, dm_mode, group_mode) VALUES (?, 'observe', 'observe')").run(accountId);
           })();
-    this.ctx.log(`[pancake] thêm page ${v.pageId} (${platform})`);
-    if (this.timer) void this.backfill(accountId);
+    this.ctx.log(`[pancake] thêm page ${v.pageId} (${platform}, token ${mode === 'user' ? 'tài khoản' : 'page'})`);
+    if (this.timer) { void this.syncMeta(accountId); void this.backfill(accountId); }
     return { ok: true, page: (await this.list()).find((p) => p.accountId === accountId)! };
   }
 
@@ -190,11 +242,132 @@ export class PancakeService implements ExternalChannel {
   async updateToken(accountId: string, token: string): Promise<{ ok: true } | { ok: false; status: 400 | 404 | 502; error: string }> {
     const p = await this.row(accountId);
     if (!p) return { ok: false, status: 404, error: 'Không tìm thấy page.' };
-    try { await this.client.conversations(p.page_id, token); } catch (e) {
+    try { await this.client.conversationsPage(p.page_id, { mode: 'page', token }); } catch (e) {
       return { ok: false, status: e instanceof PancakeError && e.status < 500 ? 400 : 502, error: `Không đọc được page bằng token này: ${errText(e)}` };
     }
-    await this.ctx.db.prepare('UPDATE pancake_pages SET token_enc=?, last_error=NULL WHERE account_id=?').run(this.cipher.encrypt(token), accountId);
+    // Token page thay token tài khoản (nếu đang dùng): đủ quyền gửi tin, gắn thẻ qua Public API.
+    await this.ctx.db.prepare("UPDATE pancake_pages SET token_enc=?, auth_mode='page', last_error=NULL WHERE account_id=?").run(this.cipher.encrypt(token), accountId);
     return { ok: true };
+  }
+
+  // ---------- token tài khoản ----------
+
+  /** Các page token tài khoản thấy được (token rỗng = dùng PANCAKE_USER_ACCESS_TOKEN), đánh dấu page đã nối. */
+  async userPages(token?: string | null): Promise<{ ok: true; pages: (PancakeUserPage & { added: boolean })[] } | { ok: false; status: 400 | 502; error: string }> {
+    const t = token?.trim() || this.userToken();
+    if (!t) return { ok: false, status: 400, error: 'Chưa có token tài khoản: dán token hoặc đặt PANCAKE_USER_ACCESS_TOKEN trong .env.' };
+    try {
+      const pages = await this.client.userPages(t);
+      const added = new Set((await this.rows()).map((r) => r.page_id));
+      return { ok: true, pages: pages.map((p) => ({ ...p, added: added.has(p.id) })) };
+    } catch (e) {
+      return { ok: false, status: e instanceof PancakeError && e.status < 500 ? 400 : 502, error: `Không đọc được danh sách page: ${errText(e)}` };
+    }
+  }
+
+  /** Nối nhiều page bằng token tài khoản. Page đã nối thì bỏ qua. */
+  async addUserPages(pageIds: string[], token?: string | null, opts: { readOnly?: boolean } = {}): Promise<{ ok: true; added: string[]; errors: { pageId: string; error: string }[] } | { ok: false; status: 400 | 502; error: string }> {
+    const t = token?.trim() || this.userToken();
+    if (!t) return { ok: false, status: 400, error: 'Chưa có token tài khoản.' };
+    const listed = await this.userPages(t);
+    if (!listed.ok) return listed;
+    const byId = new Map(listed.pages.map((p) => [p.id, p]));
+    const added: string[] = [];
+    const errors: { pageId: string; error: string }[] = [];
+    for (const id of pageIds) {
+      const p = byId.get(id);
+      if (!p) { errors.push({ pageId: id, error: 'Token này không có quyền với page.' }); continue; }
+      if (p.added) continue;
+      const r = await this.addPage({ pageId: id, token: t, authMode: 'user', pageName: p.name, role: p.role, readOnly: opts.readOnly });
+      if (r.ok) added.push(id); else errors.push({ pageId: id, error: r.error });
+    }
+    return { ok: true, added, errors };
+  }
+
+  // ---------- thẻ, mẫu trả lời nhanh, nhân viên ----------
+
+  /** Đọc lại thẻ, mẫu trả lời nhanh và nhân viên của page. Không ném lỗi (ghi meta_error). */
+  async syncMeta(accountId: string): Promise<boolean> {
+    const p = await this.row(accountId);
+    if (!p) return false;
+    const db = this.ctx.db;
+    try {
+      const auth = this.auth(p);
+      const meta = await this.client.pageMeta(p.page_id, auth);
+      await savePageMeta(this.ctx, accountId, meta);
+      try { await saveStaff(this.ctx, accountId, await this.client.users(p.page_id, auth)); } catch (e) { this.ctx.log(`[pancake] ${accountId}: không đọc được nhân viên: ${errText(e)}`); }
+      // Thẻ mới về: gắn lại theo id thô đã lưu (hội thoại có thẻ trước khi biết tên thẻ).
+      const rows = (await db.prepare("SELECT thread_id, raw_tag_ids FROM pancake_threads WHERE account_id=? AND raw_tag_ids<>'[]'").all(accountId)) as { thread_id: number; raw_tag_ids: string }[];
+      for (const r of rows) await applyPancakeTags(this.ctx, accountId, r.thread_id, JSON.parse(r.raw_tag_ids) as string[]);
+      await db.prepare('UPDATE pancake_pages SET meta_synced_at=?, meta_error=NULL WHERE account_id=?').run(new Date(this.now()).toISOString(), accountId);
+      return true;
+    } catch (e) {
+      // Ghi mốc để không gọi lại mỗi 2 phút khi lỗi (vd token page thiếu quyền đọc mẫu).
+      await db.prepare('UPDATE pancake_pages SET meta_synced_at=?, meta_error=? WHERE account_id=?').run(new Date(this.now()).toISOString(), errText(e), accountId);
+      this.ctx.log(`[pancake] ${accountId}: không đồng bộ được thẻ/mẫu: ${errText(e)}`);
+      return false;
+    }
+  }
+
+  /**
+   * Đổi thẻ của một hội thoại thành tagIds (id care_tags). Thẻ nguồn Pancake được gắn/gỡ trên Pancake trước;
+   * Pancake từ chối thì không đổi gì và trả lỗi. Thẻ AIOS (local) chỉ đổi trong app.
+   */
+  async setThreadTags(threadId: number, tagIds: number[]): Promise<{ ok: true } | { ok: false; status: 404 | 400 | 403 | 502; error: string }> {
+    const db = this.ctx.db;
+    const th = (await db.prepare('SELECT id, account_id, peer_id FROM zalo_threads WHERE id=?').get(threadId)) as { id: number; account_id: string; peer_id: string } | undefined;
+    if (!th) return { ok: false, status: 404, error: 'Không tìm thấy hội thoại.' };
+    const tags = (await db.prepare('SELECT id, source, ext_id FROM care_tags WHERE account_id=?').all(th.account_id)) as { id: number; source: string; ext_id: string | null }[];
+    const byId = new Map(tags.map((t) => [Number(t.id), t]));
+    for (const id of tagIds) if (!byId.has(id)) return { ok: false, status: 400, error: 'Thẻ không thuộc page/nick của hội thoại này.' };
+    const cur = new Set(((await db.prepare('SELECT tag_id FROM care_thread_tags WHERE thread_id=?').all(threadId)) as { tag_id: number }[]).map((r) => Number(r.tag_id)));
+    const want = new Set(tagIds);
+    const add = [...want].filter((x) => !cur.has(x));
+    const del = [...cur].filter((x) => !want.has(x));
+    const p = this.owns(th.account_id) ? await this.row(th.account_id) : undefined;
+    if (p && [...add, ...del].some((id) => byId.get(id)?.source === 'pancake') && !(await this.writable(th.account_id))) {
+      return { ok: false, status: 403, error: 'Page đang chỉ đọc: không đổi thẻ Pancake. Bật gửi tin của page để cho phép.' };
+    }
+    if (p) {
+      const auth = this.auth(p);
+      try {
+        for (const [ids, action] of [[add, 'add'], [del, 'remove']] as const) {
+          for (const id of ids) {
+            const t = byId.get(id);
+            if (t?.source === 'pancake' && t.ext_id) await this.client.setTag(p.page_id, auth, th.peer_id, t.ext_id, action);
+          }
+        }
+      } catch (e) {
+        return { ok: false, status: 502, error: `Pancake không nhận thay đổi thẻ: ${errText(e)}${p.auth_mode === 'user' ? ' (page đang nối bằng token tài khoản; đổi sang token page để gắn thẻ ổn định)' : ''}` };
+      }
+    }
+    await db.transaction(async () => {
+      for (const id of del) await db.prepare('DELETE FROM care_thread_tags WHERE thread_id=? AND tag_id=?').run(threadId, id);
+      for (const id of add) await db.prepare('INSERT INTO care_thread_tags (thread_id, tag_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(threadId, id);
+      if (p) {
+        const raw = tagIds.map((id) => byId.get(id)).filter((t) => t?.source === 'pancake' && t.ext_id).map((t) => t!.ext_id!);
+        await db.prepare('UPDATE pancake_threads SET raw_tag_ids=? WHERE thread_id=?').run(JSON.stringify(raw), threadId);
+      }
+    })();
+    return { ok: true };
+  }
+
+  /** Page có được ghi lên Pancake không (gửi tin, gắn thẻ, đánh dấu đã đọc). Tắt gửi = chỉ đọc. */
+  async writable(accountId: string): Promise<boolean> {
+    const r = (await this.ctx.db.prepare('SELECT send_enabled FROM zalo_accounts WHERE id=?').get(accountId)) as { send_enabled: number } | undefined;
+    return !!r?.send_enabled;
+  }
+
+  /** Đánh dấu đã đọc trên Pancake (không chặn, lỗi chỉ ghi log). Page chỉ đọc thì bỏ qua. */
+  async markReadRemote(threadId: number): Promise<void> {
+    const th = (await this.ctx.db.prepare('SELECT account_id, peer_id FROM zalo_threads WHERE id=?').get(threadId)) as { account_id: string; peer_id: string } | undefined;
+    if (!th || !this.owns(th.account_id)) return;
+    const p = await this.row(th.account_id);
+    if (!p || !(await this.writable(th.account_id))) return;
+    try {
+      await this.client.markRead(p.page_id, this.auth(p), th.peer_id);
+      await this.ctx.db.prepare('UPDATE pancake_threads SET unread_count=0, seen=1 WHERE thread_id=?').run(threadId);
+    } catch (e) { this.ctx.log(`[pancake] đánh dấu đọc lỗi: ${errText(e)}`); }
   }
 
   /** Gỡ page: xoá nick cùng hội thoại/tin đã đồng bộ (dữ liệu gốc vẫn còn trên Pancake). */
@@ -235,7 +408,8 @@ export class PancakeService implements ExternalChannel {
     const convId = String(body.data?.message?.conversation_id ?? conv?.id ?? '');
     const type = String(conv?.type ?? body.data?.message?.type ?? 'INBOX');
     if (!convId || type !== 'INBOX') return true; // bình luận/livestream: chưa xử lý
-    // Sự kiện 'conversation' (gắn thẻ, đánh dấu đọc…) chỉ đáng đọc lại khi hội thoại chưa có trong app.
+    // Sự kiện 'conversation' (gắn thẻ, gán người, đánh dấu đọc…): hội thoại đã có thì chỉ ghi meta, khỏi đọc lại tin.
+    if (ev === 'conversation' && conv && await saveConversationMeta(this.ctx, p.account_id, { ...conv, id: convId, version: conv.version ?? null })) return true;
     if (ev === 'conversation' && await db.prepare('SELECT 1 FROM zalo_threads WHERE account_id=? AND peer_id=?').get(p.account_id, convId)) return true;
     this.queueConversation(p.account_id, convId);
     return true;
@@ -281,7 +455,11 @@ export class PancakeService implements ExternalChannel {
   private async doSyncConversation(accountId: string, convId: string, mode: 'live' | 'history', meta?: PancakeConversation): Promise<string[]> {
     const p = await this.row(accountId);
     if (!p) return [];
-    const res = await this.client.messages(p.page_id, this.token(p), convId);
+    const auth = this.auth(p);
+    // Token tài khoản: Pancake cần id khách (uuid) để trả tin.
+    const pkCustomer = auth.mode === 'user' ? (meta?.customers?.[0]?.id ?? await storedCustomerId(this.ctx, accountId, convId)) : null;
+    if (auth.mode === 'user' && !pkCustomer) throw new Error(`Chưa biết id khách của hội thoại ${convId}; chờ vòng quét sau.`);
+    const res = await this.client.messages(p.page_id, auth, convId, undefined, pkCustomer);
     const customerId = res.conv_from?.id ?? meta?.from?.id ?? null;
     const msgs = res.messages
       .flatMap((m) => normalizePancakeMessage(accountId, p.page_id, convId, customerId, m))
@@ -301,6 +479,7 @@ export class PancakeService implements ExternalChannel {
     }
     if (created.length) await finalizeHistoryConversations(this.ctx, accountId, created, nowMs);
     await this.fillProfile(p, convId, customerId, res.conv_from?.name ?? meta?.from?.name ?? null, meta);
+    if (meta) await saveConversationMeta(this.ctx, accountId, meta);
     await this.ctx.db.prepare('UPDATE pancake_pages SET last_error=NULL WHERE account_id=? AND last_error IS NOT NULL AND connect_status IS NOT \'disconnected\'').run(accountId);
     return msgs.map((m) => m.extId);
   }
@@ -351,21 +530,22 @@ export class PancakeService implements ExternalChannel {
     const startS = Math.floor(this.now() / 1000);
     try {
       const since = (p.sweep_since_s ?? startS - 3600) - 300; // chồng 5 phút cho lệch đồng hồ
-      const token = this.token(p);
-      let last: string | undefined;
+      const auth = this.auth(p);
+      let cursor: string | null = null;
       let changed = 0;
       for (let page = 0; page < SWEEP_MAX_PAGES; page++) {
-        const convs = await this.client.conversations(p.page_id, token, { since, lastConversationId: last });
+        const { conversations: convs, next } = await this.client.conversationsPage(p.page_id, auth, cursor, { since });
         for (const c of convs) {
           if (this.halted) return;
-          if (!await this.hasNewer(accountId, c)) continue;
+          if ((parsePancakeTime(c.updated_at) ?? Infinity) / 1000 < since) continue;
+          // Không có tin mới vẫn ghi meta (thẻ, người được gán, chưa đọc có thể đã đổi trên Pancake).
+          if (!await this.hasNewer(accountId, c)) { await saveConversationMeta(this.ctx, accountId, c); continue; }
           await this.syncConversation(accountId, c.id, 'live', c);
           changed++;
         }
-        if (convs.length < 60) break;
-        const oldest = convs[convs.length - 1]!;
-        if ((parsePancakeTime(oldest.updated_at) ?? 0) / 1000 < since) break;
-        last = oldest.id;
+        const oldest = convs[convs.length - 1];
+        if (!next || !oldest || (parsePancakeTime(oldest.updated_at) ?? 0) / 1000 < since) break;
+        cursor = next;
       }
       await this.ctx.db.prepare('UPDATE pancake_pages SET sweep_since_s=? WHERE account_id=?').run(startS, accountId);
       if (changed) {
@@ -397,20 +577,22 @@ export class PancakeService implements ExternalChannel {
     const startS = Math.floor(this.now() / 1000);
     await db.prepare("UPDATE pancake_pages SET backfill_state='running' WHERE account_id=?").run(accountId);
     try {
-      const token = this.token(p);
+      const auth = this.auth(p);
       const since = startS - BACKFILL_DAYS * 86400;
-      let last: string | undefined;
+      let cursor: string | null = null;
       let done = 0;
       outer: for (;;) {
-        const convs = await this.client.conversations(p.page_id, token, { since, lastConversationId: last });
+        const { conversations: convs, next } = await this.client.conversationsPage(p.page_id, auth, cursor, { since });
         for (const c of convs) {
           if (this.halted) return;
           if (done >= BACKFILL_MAX_CONVERSATIONS) break outer;
+          // API của web (token tài khoản) không lọc theo since: dừng khi tới hội thoại cũ hơn mốc.
+          if ((parsePancakeTime(c.updated_at) ?? Infinity) / 1000 < since) break outer;
           try { await this.syncConversation(accountId, c.id, 'history', c); } catch (e) { this.ctx.log(`[pancake] bỏ qua hội thoại ${c.id}: ${errText(e)}`); }
           done++;
         }
-        if (convs.length < 60) break;
-        last = convs[convs.length - 1]!.id;
+        if (!next) break;
+        cursor = next;
       }
       await db.prepare("UPDATE pancake_pages SET backfill_state='done', sweep_since_s=?, last_error=NULL WHERE account_id=?").run(startS, accountId);
       this.ctx.log(`[pancake] đồng bộ xong ${done} hội thoại của ${p.page_id}`);
@@ -439,7 +621,7 @@ export class PancakeService implements ExternalChannel {
     const replyId = opts.quote?.msgId && !opts.quote.msgId.includes('#') ? opts.quote.msgId : undefined;
     const sentAt = new Date(this.now()).toISOString();
     try {
-      const token = this.token(p);
+      const token = this.auth(p);
       let first: string | null = null;
       // Chữ và tệp không đi chung một lần gọi: gửi chữ trước.
       if (text.trim()) first = (await this.client.send(p.page_id, token, th.peer_id, { message: text }, replyId)).id;

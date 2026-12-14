@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '../db.js';
 import type { ServerContext } from '../context.js';
 import { castRoutes } from './routes.js';
-import { castForBot, createCast, drawCastPortrait, findCast, getCast, importCastImage, portraitPrompt } from './service.js';
+import { castForBot, createCast, drawCastPortrait, findCast, getCast, importCastImage, portraitPrompt, syncCastFlow } from './service.js';
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fe0dc7d9b60000000049454e44ae426082', 'hex');
 let tmp: string;
@@ -85,7 +85,11 @@ describe('drawCastPortrait', () => {
     expect(drawn[1]!.images).toEqual([first.imagePath]);
     expect(drawn[1]!.prompt).toContain('smiling, pink spa uniform.');
     expect(drawn[1]!.prompt).toContain('attached reference image');
-    expect(fs.existsSync(first.imagePath!)).toBe(false); // ảnh cũ được thay
+    // Ảnh chuẩn cũ không bị xoá mà chuyển sang "rejected" trong bộ ảnh (vẫn khôi phục được).
+    const after = await getCast(ctx, c.id);
+    expect(after.imagePath).not.toBe(first.imagePath);
+    expect(after.images.filter((i) => i.role === 'front').map((i) => i.status)).toEqual(['approved', 'rejected']);
+    expect(after.images.find((i) => i.status === 'rejected')!.path).toBe(first.imagePath);
     expect(cleaned).toBe(2);
   });
 
@@ -104,8 +108,35 @@ describe('bot view', () => {
     await createCast(ctx, girl);
     const c = await findCast(ctx, 'ngọc anh');
     const b = castForBot(c);
-    expect(b.voiceBlock).toBe(`VOICE: ${girl.voiceStyle}`);
+    expect(b.voiceBlock).toMatch(/^VOICE LOCK: .+ VOICE \(/);
+    expect(b.voiceBlock).toContain(girl.voiceStyle.replace(/[.\s]+$/, ''));
+    expect(b.voiceBlock).toMatch(/same voice across all clips\)\.$/);
     expect(b.voice).toEqual({ base: 'Achernar', style: girl.voiceStyle, sample: 'Bố ơi!' });
     await expect((async () => await findCast(ctx, 'Không có'))()).rejects.toThrow(/Không thấy/);
+  });
+
+  it('gắn 1 project Google Flow riêng và đăng ký nhân vật + giọng cố định', async () => {
+    const c = await createCast(ctx, girl);
+    const calls: Array<{ method: string; args: unknown }> = [];
+    const flow = async <T = unknown>(method: string, args?: unknown): Promise<T> => {
+      calls.push({ method, args });
+      if (method === 'new_project') return { id: 'proj-123', url: 'https://flow.google.com/project/proj-123', title: 'Cast · Ngọc Anh' } as T;
+      return { name: 'Ngọc Anh', use_as: 'asset:Ngọc Anh' } as T;
+    };
+    const synced = await syncCastFlow(ctx, c.id, { registerCharacter: true }, { flow });
+    expect(synced).toMatchObject({
+      flowProjectId: 'proj-123',
+      flowProjectUrl: 'https://flow.google.com/project/proj-123',
+      flowProjectTitle: 'Cast · Ngọc Anh',
+      flowCharacterName: 'Ngọc Anh',
+    });
+    expect(calls.map((x) => x.method)).toEqual(['new_project', 'character']);
+    expect(calls[1]?.args).toMatchObject({ name: 'Ngọc Anh', voice: 'Achernar', voice_style: girl.voiceStyle, voice_name: 'Ngọc Anh Voice' });
+    expect(castForBot(synced).flowProject).toEqual({
+      id: 'proj-123',
+      url: 'https://flow.google.com/project/proj-123',
+      title: 'Cast · Ngọc Anh',
+      characterAsset: 'asset:Ngọc Anh',
+    });
   });
 });

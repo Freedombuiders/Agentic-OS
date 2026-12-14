@@ -90,7 +90,7 @@ const STEPS = (t: ViralTemplate) => [
   t.ideas ? 'Bot đóng vai master prompt, đề xuất 10 ý tưởng' : 'Bot đóng vai master prompt, đề xuất ý tưởng theo ngách',
   'Anh chọn ý tưởng (hoặc bot tự chọn)',
   'Bot viết gói sản xuất: prompt ảnh, prompt video từng cảnh, lời thoại, tiêu đề, caption, hashtag',
-  'Ảnh bằng Google Flow (Nano Banana Pro, 0 credit), anh duyệt',
+  'Ảnh bằng Google Flow (Nano Banana 3, 0 credit), anh duyệt',
   'Video bằng Google Flow (tốn credit), ghép MP4, ghi vào Kho nội dung',
 ];
 
@@ -118,7 +118,7 @@ export function viralPlanMarkdown(t: ViralTemplate): string {
     '- Chỉ thay những gì việc yêu cầu: chủ đề/hướng = job.content; ngôn ngữ = job.lang ("en": giữ tiếng Anh và khán giả Mỹ như prompt; "vi": lời thoại, chữ trên hình, tiêu đề, caption bằng tiếng Việt, bối cảnh và nhân vật hợp khán giả Việt nếu ý tưởng không cần bối cảnh Mỹ); khung = job.ratio; thời lượng = job.durationS; brand = mcp__aios__video_context nếu việc có brandId.',
     '- Prompt bảo "hỏi tôi" / "chờ tôi chọn" ở bước ý tưởng: làm theo job.ideaPick (ask = gửi danh sách vào AIOS rồi chờ anh chọn; auto = tự chọn ý mạnh nhất). Các câu hỏi khác của prompt: tự quyết theo nội dung việc, không hỏi lại.',
     `- Prompt ${t.engine === 'other' ? 'có thể viết cho model khác' : `viết cho ${eng}`}: khi gọi Flow, giữ mô tả cảnh, chuyển động máy, ánh sáng, âm thanh, lời thoại; bỏ cú pháp riêng của model khác (tham số dạng --x, tên model, @tham chiếu, khối JSON cấu hình). Mỗi clip Flow tối đa 15 giây: cảnh dài hơn thì chia thành nhiều clip nối nhau (clip sau dùng khung cuối clip trước làm first_frame).`,
-    '- Ảnh: mcp__flow__flow_generate type "image", model "Nano Banana Pro" (0 credit). Video: type "video", model "Omni 1.2 Flash", first_frame = ảnh đã duyệt (~3 credit/giây). Gom các cảnh cùng loại vào MỘT lần flow_generate; chờ bằng flow_wait.',
+    '- Ảnh: mcp__flow__flow_generate type "image", bỏ trống model (Flow tự dùng Nano Banana mới nhất, hiện là Nano Banana 3; 0 credit). Video: type "video", model "Omni 1.2 Flash", first_frame = ảnh đã duyệt (~3 credit/giây). Gom các cảnh cùng loại vào MỘT lần flow_generate; chờ bằng flow_wait.',
     '- Ghi gói sản xuất (ý tưởng đã chọn, prompt ảnh, prompt video từng cảnh, lời thoại, tiêu đề, caption, hashtag) vào <projectDir>/package.md trước khi tạo ảnh.',
   ].join('\n');
 }

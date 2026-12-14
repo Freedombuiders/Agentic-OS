@@ -10,6 +10,138 @@ export interface TableInfo {
 }
 
 export const TABLES: Record<string, TableInfo> = {
+  // ---- 0012_video_templates (thêm tay) ----
+  "video_templates": { "cols": ["id", "slug", "title", "category", "tags_json", "source_url", "source_platform", "source_video_path", "contact_sheet_path", "duration_sec", "aspect_ratio", "language", "analysis_status", "analyzer", "formula_summary", "visual_description", "audio_description", "narrative_json", "shots_json", "remake_recipe_json", "video_md", "report_md", "samples_json", "template_dir", "error", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [["slug"]], "intpk": false },
+  // ---- 0013_video_library (thêm tay) ----
+  "vl_channels": { "cols": ["id", "platform", "name", "handle", "url", "owner_kind", "owner_id", "created_at", "mkt_channel_id"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "vl_videos": { "cols": ["id", "title", "file_path", "brand_id", "source", "source_id", "note", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "vl_video_kols": { "cols": ["video_id", "kol_id", "role", "position"], "pk": ["video_id", "kol_id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "vl_posts": { "cols": ["id", "video_id", "channel_id", "url", "posted_at", "views", "likes", "comments", "created_at"], "pk": ["id"], "identity": "rowid", "uniques": [["url"]], "intpk": false },
+  // ---- 0011_ugc (thêm tay) ----
+  "ugc_jobs": { "cols": ["id", "style", "title", "status", "brief", "source_url", "product_url", "lang", "render", "refs_json", "keyframes_json", "bot_note", "output_path", "error", "task_id", "hunt_id", "project_dir", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "ugc_hunt": { "cols": ["id", "source", "title", "url", "image_url", "price", "commission", "revenue_7d", "creators", "has_ads", "note", "status", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  // ---- 0009_cast_pack_locations (thêm tay) ----
+  "cast_images": { "cols": ["id", "cast_id", "role", "outfit", "source", "status", "score", "note", "file", "created_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "studio_locations": { "cols": ["id", "name", "description", "lighting", "palette", "notes", "images_json", "error", "created_at", "updated_at"], "pk": ["id"], "identity": "rowid", "uniques": [["name"]], "intpk": false },
+  // ---- 0008_care_agents_pos (thêm tay) ----
+  "care_agents": { "cols": ["id", "name", "webhook_url", "key_enc", "key_last4", "enabled", "last_called_at", "last_error", "created_at"], "pk": ["id"], "identity": "rowid", "uniques": [], "intpk": false },
+  "pos_shops": { "cols": ["shop_id", "name", "auth_mode", "key_enc", "key_last4", "last_error", "checked_at", "created_at"], "pk": ["shop_id"], "identity": "rowid", "uniques": [], "intpk": false },
+  // ---- 0007_care_tags_pancake (thêm tay) ----
+  "care_tags": {
+    "cols": [
+      "id",
+      "account_id",
+      "source",
+      "ext_id",
+      "name",
+      "color",
+      "description",
+      "archived",
+      "position",
+      "updated_at"
+    ],
+    "pk": [
+      "id"
+    ],
+    "identity": "id",
+    "uniques": [
+      [
+        "account_id",
+        "ext_id"
+      ]
+    ],
+    "intpk": true
+  },
+  "care_thread_tags": {
+    "cols": [
+      "thread_id",
+      "tag_id",
+      "tagged_at"
+    ],
+    "pk": [
+      "thread_id",
+      "tag_id"
+    ],
+    "identity": "rowid",
+    "uniques": [],
+    "intpk": false
+  },
+  "care_quick_replies": {
+    "cols": [
+      "id",
+      "account_id",
+      "source",
+      "ext_id",
+      "shortcut",
+      "topic",
+      "topic_color",
+      "text",
+      "parts_json",
+      "position",
+      "updated_at"
+    ],
+    "pk": [
+      "id"
+    ],
+    "identity": "id",
+    "uniques": [
+      [
+        "account_id",
+        "ext_id"
+      ]
+    ],
+    "intpk": true
+  },
+  "pancake_threads": {
+    "cols": [
+      "thread_id",
+      "account_id",
+      "conversation_id",
+      "customer_id",
+      "psid",
+      "assignee_ids",
+      "unread_count",
+      "seen",
+      "last_sent_by",
+      "has_phone",
+      "post_id",
+      "ad_ids",
+      "raw_tag_ids",
+      "pk_updated_at",
+      "last_customer_at",
+      "version",
+      "synced_at"
+    ],
+    "pk": [
+      "thread_id"
+    ],
+    "identity": "rowid",
+    "uniques": [
+      [
+        "account_id",
+        "conversation_id"
+      ]
+    ],
+    "intpk": false
+  },
+  "pancake_staff": {
+    "cols": [
+      "account_id",
+      "user_id",
+      "name",
+      "fb_id",
+      "role",
+      "status",
+      "updated_at"
+    ],
+    "pk": [
+      "account_id",
+      "user_id"
+    ],
+    "identity": "rowid",
+    "uniques": [],
+    "intpk": false
+  },
   "agent_tasks": {
     "cols": [
       "id",
@@ -181,7 +313,12 @@ export const TABLES: Record<string, TableInfo> = {
       "dm_mode",
       "group_bot_id",
       "group_mode",
-      "group_daily_cap"
+      "group_daily_cap",
+      "dm_engine",
+      "sdk_agent_id",
+      "escalate_bot_id",
+      "escalate_keywords",
+      "pos_shop_id"
     ],
     "pk": [
       "account_id"
@@ -237,7 +374,9 @@ export const TABLES: Record<string, TableInfo> = {
       "last_customer_msg_id",
       "created_at",
       "bot_id",
-      "ai_mode_override"
+      "ai_mode_override",
+      "escalated_at",
+      "escalated_reason"
     ],
     "pk": [
       "id"
@@ -303,6 +442,10 @@ export const TABLES: Record<string, TableInfo> = {
       "voice_sample",
       "notes",
       "image_file",
+      "flow_project_id",
+      "flow_project_url",
+      "flow_project_title",
+      "flow_character_name",
       "created_at",
       "updated_at"
     ],
@@ -1775,7 +1918,12 @@ export const TABLES: Record<string, TableInfo> = {
       "last_webhook_at",
       "connect_status",
       "last_error",
-      "created_at"
+      "created_at",
+      "auth_mode",
+      "page_name",
+      "role_in_page",
+      "meta_synced_at",
+      "meta_error"
     ],
     "pk": [
       "account_id"
@@ -1806,7 +1954,8 @@ export const TABLES: Record<string, TableInfo> = {
       "text",
       "by_who",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "video_id"
     ],
     "pk": [
       "id"

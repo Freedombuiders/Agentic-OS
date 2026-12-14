@@ -14,6 +14,7 @@ import { useLocale } from '@/lib/i18n'
 import { careI18n } from '@/i18n/care'
 import { BotSelect, ModeSelect } from './bot-select'
 import { GroupAssign } from './group-assign'
+import { CareAgentsCard, RouteSection } from './agents-panel'
 import { modeLabel, useAccounts, useAssignment, useCareMutations, useOverrideThreads } from './care-api'
 
 /** Nút dẫn tới bot trong GenBot (khung nhúng đọc ?bot=). Chỉ hiện khi biết id GenBot của bot đang dùng. */
@@ -91,6 +92,7 @@ function AccountCard({ account }: { account: ZaloAccount }) {
             </section>
           </div>
         )}
+        <div className="mt-6"><RouteSection account={account} /></div>
       </CardContent>
       <CardFooter>
         <Button disabled={!v || saveAssignment.isPending} onClick={save}>{saveAssignment.isPending ? t('common.saving') : t('common.save')}</Button>
@@ -150,6 +152,7 @@ export function BotsTab() {
   const list = accounts.data?.accounts ?? []
   return (
     <div className="space-y-4">
+      <CareAgentsCard />
       {list.length === 0 ? <p className="text-sm text-muted-foreground">{accounts.isLoading ? t('common.loading') : t('bots.noAccounts')}</p> : null}
       {list.map((a) => <AccountCard key={a.id} account={a} />)}
       {list.map((a) => <GroupAssign key={`g-${a.id}`} account={a} />)}

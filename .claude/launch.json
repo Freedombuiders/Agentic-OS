@@ -24,6 +24,16 @@
         "--no-open"
       ],
       "port": 3010
+    },
+    {
+      "name": "care-agent",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:agent"
+      ],
+      "port": 8788,
+      "url": "http://127.0.0.1:8788"
     }
   ]
 }

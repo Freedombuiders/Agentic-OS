@@ -45,6 +45,8 @@ export const KANE_VIDEO_MODE_LABELS: Record<KaneVideoMode, string> = {
   flow: 'Google Flow via "Acts as me" bot',
   ghost: 'Talking Head Editor · you upload footage',
   viral: 'Viral Shorts (master prompt)',
+  higgsfield: 'Higgsfield AI (OAuth MCP · cinematic video)',
+  topview: 'TopView AI (OAuth MCP · UGC avatar & ads)',
   none: 'No video (text post)',
 }
 

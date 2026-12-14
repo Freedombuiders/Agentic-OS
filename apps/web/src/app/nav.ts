@@ -15,7 +15,6 @@ import {
   Gauge,
   Film,
   Network,
-  Image,
   LayoutGrid,
   List,
   Megaphone,
@@ -154,7 +153,6 @@ export const NAV: NavGroup[] = [
           { title: 'Settings', titleKey: 'nav.videoStudio.settings', to: '/studio?tab=settings' },
         ],
       },
-      { title: 'AI Thumbnail Studio', titleKey: 'nav.thumbnails', to: '/thumbnails', icon: Image },
       { title: 'Ads', titleKey: 'nav.ads', to: '/marketing/ads', icon: BadgeDollarSign },
     ],
   },
@@ -162,7 +160,7 @@ export const NAV: NavGroup[] = [
     label: 'Sales',
     labelKey: 'nav.group.sales',
     items: [
-      { title: 'Zalo Care', titleKey: 'nav.zaloCare', to: '/care', icon: MessageCircle, badge: 'zalo' },
+      { title: 'Conversations', titleKey: 'nav.zaloCare', to: '/care', icon: MessageCircle, badge: 'zalo' },
       {
         title: 'CRM',
         titleKey: 'nav.crm',
@@ -225,7 +223,7 @@ export const NAV: NavGroup[] = [
 /** Trang không có trong menu nhưng cần tên cho breadcrumb / ⌘K. */
 export const EXTRA_PAGES: { title: string; titleKey: ShellKey; to: string; parent?: string; parentKey?: ShellKey; icon: LucideIcon }[] = [
   { title: 'Jarvis', titleKey: 'nav.extra.jarvis', to: '/jarvis', parent: 'Workspace', parentKey: 'nav.group.workspace', icon: AudioLines },
-  { title: 'Broadcasts', titleKey: 'nav.broadcasts', to: '/care?tab=broadcasts', parent: 'Zalo Care', parentKey: 'nav.zaloCare', icon: Send },
+  { title: 'Broadcasts', titleKey: 'nav.broadcasts', to: '/care?tab=broadcasts', parent: 'Conversations', parentKey: 'nav.zaloCare', icon: Send },
   { title: 'Video Studio', titleKey: 'nav.videoStudio', to: '/content/posts', parent: 'Content', parentKey: 'nav.content', icon: Clapperboard },
   { title: 'All content', titleKey: 'nav.extra.allContent', to: '/content/all', parent: 'Content', parentKey: 'nav.content', icon: Megaphone },
   { title: 'Learn from posts', titleKey: 'nav.extra.learnFromPosts', to: '/marketing/learn', parent: 'Marketing', parentKey: 'nav.group.marketing', icon: Megaphone },

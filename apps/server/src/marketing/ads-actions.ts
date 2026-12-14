@@ -5,7 +5,7 @@ import type { ServerContext } from '../context.js';
 import { ComposioError } from '../composio/client.js';
 import type { ComposioService } from '../composio/service.js';
 import { AgentTaskError, dispatchAgentTask, type AgentTaskDeps } from '../agent-tasks/service.js';
-import { enableActsAsOwner, type BotDeps } from '../thumbnails/bot.js';
+import { enableActsAsOwner, type BotDeps } from '../genbot/bots.js';
 import { adsManagerUrl, type AdsSync } from './ads.js';
 import { currencyOffset, toMinor } from './ads-composio.js';
 import { MarketingError, dayIn, fmtMoney } from './util.js';

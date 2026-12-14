@@ -88,8 +88,8 @@ export * from './connections.js';
 export * from './ke-toan.js';
 export * from './memory.js';
 export * from './brain-layout.js';
-export * from './thumbnails.js';
 export * from './cast.js';
+export * from './kol-growth.js';
 export * from './brain-records.js';
 export * from './storyboard.js';
 export * from './publish.js';
@@ -100,3 +100,8 @@ export * from './spa/index.js';
 
 // Tên hiển thị của app
 export * from './branding.js';
+export * from './cast-refs.js';
+export * from './refs.js';
+export * from './ugc.js';
+export * from './video-templates.js';
+export * from './video-library.js';

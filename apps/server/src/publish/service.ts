@@ -20,6 +20,7 @@ import { getMarketingService } from '../marketing/service.js';
 import { arr } from '../marketing/util.js';
 import { expandHome, mediaOf } from './assets.js';
 import { seqMap } from "../lib/seq.js";
+import { getVideo, recordPublished } from "../video-library/service.js";
 
 export class PublishError extends Error {
   constructor(message: string, readonly status: 400 | 403 | 404 | 409 | 502 = 400) { super(message); }
@@ -221,8 +222,11 @@ function rocketProblems(r: any): string[] {
 
 // ── Ghi kết quả về Kane / Kho nội dung ──────────────────────────────────────
 
-async function afterPosted(ctx: ServerContext, req: { kane_job_id: string | null; content_id: string | null; channel_id: string; provider_post_id?: string | null }, ch: ChannelRow, permalink: string, externalId: string | null): Promise<string | null> {
+async function afterPosted(ctx: ServerContext, req: { kane_job_id: string | null; content_id: string | null; channel_id: string; provider_post_id?: string | null; video_id?: string | null; brand_id?: string }, ch: ChannelRow, permalink: string, externalId: string | null): Promise<string | null> {
   const notes: string[] = [];
+  if (req.video_id && req.brand_id) {
+    try { await recordPublished(ctx, { videoId: req.video_id, brandId: req.brand_id, mktChannel: ch, permalink }); } catch (e) { notes.push(`Không ghi được vào Kho video: ${(e as Error).message}`); }
+  }
   if (req.kane_job_id) {
     try { await setPublication(ctx, req.kane_job_id, ch.id, { status: 'posted', url: permalink, account: ch.name }, true); } catch (e) { notes.push(`Không ghi được vào việc Kane: ${(e as Error).message}`); }
   }
@@ -241,6 +245,7 @@ async function afterFailed(ctx: ServerContext, req: { kane_job_id: string | null
 
 export async function brandPublish(ctx: ServerContext, input: BrandPublishInput, by: 'bot' | 'owner', deps: PublishDeps = {}): Promise<BrandPublishResult> {
   const brand = await needBrand(ctx, input.brandId);
+  if (input.videoId) await getVideo(ctx, input.videoId).catch(() => { throw new PublishError(`Không có video ${input.videoId} trong Kho video (video_library_list để xem).`, 404); });
   const channelIds = [...new Set(input.channelIds)];
   const outside = channelIds.filter((id) => !brand.channelIds.includes(id));
   if (outside.length) {
@@ -322,10 +327,10 @@ export async function brandPublish(ctx: ServerContext, input: BrandPublishInput,
     const id = `pr_${crypto.randomUUID()}`;
     const at = nowIso(deps);
     await ctx.db.prepare(
-            `INSERT INTO publish_requests (id, brand_id, channel_id, platform, route, kane_job_id, content_id, request_key, status, scheduled_at, text, by_who, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,'sending',?,?,?,?,?)`,
-          ).run(id, brand.id, p.ch.id, p.ch.platform, p.route, input.kaneJobId ?? null, input.contentId ?? null, requestKey, input.scheduledAt ?? null, p.text.slice(0, 10000), by, at, at);
-    const req = { kane_job_id: input.kaneJobId ?? null, content_id: input.contentId ?? null, channel_id: p.ch.id };
+            `INSERT INTO publish_requests (id, brand_id, channel_id, platform, route, kane_job_id, content_id, request_key, status, scheduled_at, text, by_who, created_at, updated_at, video_id)
+       VALUES (?,?,?,?,?,?,?,?,'sending',?,?,?,?,?,?)`,
+          ).run(id, brand.id, p.ch.id, p.ch.platform, p.route, input.kaneJobId ?? null, input.contentId ?? null, requestKey, input.scheduledAt ?? null, p.text.slice(0, 10000), by, at, at, input.videoId ?? null);
+    const req = { kane_job_id: input.kaneJobId ?? null, content_id: input.contentId ?? null, channel_id: p.ch.id, video_id: input.videoId ?? null, brand_id: brand.id };
 
     try {
       if (p.route === 'rocket') {

@@ -125,4 +125,25 @@ describe('video của việc Kane', () => {
     expect(j.studioJobId).toBeTruthy();
     expect(j.stage).toBe('working');
   });
+
+  it('chế độ higgsfield và topview tự tạo việc Video Studio tương ứng sau khi đạt kiểm duyệt', async () => {
+    await setStudioBot(kit.ctx, 'higgsfield', 'v1');
+    await setStudioBot(kit.ctx, 'topview', 'v1');
+
+    const idHf = await newJob({ videoMode: 'higgsfield' });
+    await written(idHf);
+    const jHf = await reviewed(idHf);
+    expect(jHf.steps.video).toBe('doing');
+    expect(jHf.studioJobId).toBeTruthy();
+    const sjHf = (await studioJobs(kit.ctx)).find((x) => x.id === jHf.studioJobId);
+    expect(sjHf).toMatchObject({ kind: 'higgsfield', templateRef: 'hf-cinematic-reel', status: 'sent' });
+
+    const idTv = await newJob({ videoMode: 'topview' });
+    await written(idTv);
+    const jTv = await reviewed(idTv);
+    expect(jTv.steps.video).toBe('doing');
+    expect(jTv.studioJobId).toBeTruthy();
+    const sjTv = (await studioJobs(kit.ctx)).find((x) => x.id === jTv.studioJobId);
+    expect(sjTv).toMatchObject({ kind: 'topview', templateRef: 'tv-avatar-ugc', status: 'sent' });
+  });
 });

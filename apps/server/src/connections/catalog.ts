@@ -395,6 +395,41 @@ export const CATALOG: ConnectorTemplate[] = [
     risk: 'Mỗi lần chạy Actor tốn credit Apify của bạn.',
   },
   {
+    // Máy chủ MCP chính thức từ kalowave-hz/kalodata-skill (Python, chạy bằng uvx), kiểm 14/12/2026: 21 tool.
+    id: 'kalodata', name: 'Kalodata', domain: 'kalodata.com', color: '#4F46E5', category: 'du-lieu',
+    tagline: 'Bot tra cứu dữ liệu TikTok Shop: bảng xếp hạng sản phẩm, shop, creator, video, livestream và doanh thu.',
+    description: 'Kalodata MCP dùng Kalodata Open API key (chạy cục bộ qua uvx từ kalowave-hz/kalodata-skill). Gồm 21 công cụ tra cứu sản phẩm bán chạy, tìm sản phẩm bằng ảnh, phân tích review, shop, creator, video viral, livestream và ngành hàng trên TikTok Shop.',
+    status: 'ready', transport: 'stdio', command: 'uvx',
+    args: ['--python', '>=3.11', '--from', 'git+https://github.com/kalowave-hz/kalodata-skill', 'kalodata-mcp'],
+    auth: {
+      type: 'apikey',
+      fields: [
+        { key: 'api_key', label: 'API key Kalodata', placeholder: 'Dán Open API key từ Kalodata Open Center', secret: true, env: 'KALODATA_API_KEY' },
+        { key: 'region', label: 'Thị trường mặc định', placeholder: 'VN (hoặc US, TH, ID, MY, SG…)', secret: false, optional: true, env: 'KALODATA_REGION' },
+        { key: 'currency', label: 'Tiền tệ mặc định', placeholder: 'VND (hoặc USD…)', secret: false, optional: true, env: 'KALODATA_CURRENCY' },
+      ],
+    },
+    requires: 'uv (lệnh uvx)',
+    steps: [
+      { text: 'Mở Kalodata Open Center › Account rồi bấm Generate key để lấy Open API key.', link: 'https://www.kalodata.com/open-center/account', linkLabel: 'Mở Kalodata Open Center' },
+      { text: 'Dán API key vào ô bên dưới rồi bấm Kết nối. AIOS gọi thử credit_balance để chắc key hoạt động.' },
+    ],
+    docsUrl: 'https://github.com/kalowave-hz/kalodata-skill', defaultPerm: 'readonly',
+    checkTool: 'credit_balance',
+    toolMeta: {
+      read: [
+        'video_rank', 'video_detail', 'video_url',
+        'product_rank', 'product_picsearch', 'product_detail', 'product_comments', 'product_specs', 'product_images',
+        'shop_rank', 'shop_detail',
+        'creator_rank', 'creator_detail', 'creator_images',
+        'live_rank', 'live_detail',
+        'category_rank', 'category_detail', 'category_search',
+        'credit_balance', 'credit_logs',
+      ],
+    },
+    risk: 'Mỗi lượt truy vấn dữ liệu trên Kalodata Open API trừ credit API trong tài khoản Kalodata của bạn.',
+  },
+  {
     id: '79ai', name: '79AI', domain: '79ai.net', color: '#7C3AED', category: 'sang-tao',
     tagline: 'Bot tạo ảnh, video, nhạc bằng AI trên 79AI (Gommo), xem credit và theo dõi tiến độ.',
     description: '79AI (Gommo) gom nhiều model tạo ảnh, video, nhạc. Bot xem danh sách model, số credit, lịch sử; được phép thì tạo ảnh, video, nhạc (tốn credit).',

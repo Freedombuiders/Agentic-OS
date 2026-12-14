@@ -230,7 +230,7 @@ describe('route', () => {
     expect(bot).toMatchObject({ kind: 'edit', botId: 'b1', genbotBotId: 'gb-1', actsAsOwner: true });
     expect(calls[0]).toContain('/api/bots/gb-1/bot-api/acts-as-owner');
     const list = (await (await studioRoutes(ctx, { ui: null }).request('/bots')).json()) as Array<{ kind: string; botId: string | null }>;
-    expect(list).toHaveLength(5); // motion, edit, ghost, flow, viral
+    expect(list).toHaveLength(7); // motion, edit, ghost, flow, viral, higgsfield, topview
     expect(list.find((b) => b.kind === 'edit')?.botId).toBe('b1');
   });
 });
@@ -417,7 +417,8 @@ describe('mẫu Google Flow', () => {
     expect(at('n1')).toBeLessThan(at('n2'));
     expect(at('n2')).toBeLessThan(at('n3'));
     expect(at('n4')).toBeLessThan(at('n3'));
-    expect(md).toContain('model:"Nano Banana Pro"');
+    expect(md).not.toContain('Nano Banana Pro');
+    expect(md).toContain('{type:"image", aspect_ratio:');
     expect(md).toContain('model:"Omni 1.2 Flash"');
     expect(md).toContain('job.inputs.trang-phuc');
     expect(md).toContain('Extract only the garment');
@@ -492,7 +493,7 @@ describe('mẫu Viral Shorts', () => {
       viral: { code: 'VP2', engine: 'seedance', aspect: '9:16', ideas: true } });
     expect(list[1]).toMatchObject({ category: 'viral-mixed', viral: { engine: 'other' } }); // giá trị lạ rơi về mặc định
     const d = await templateDetail('viral', 'vp002');
-    expect(d?.guidance).toContain('Nano Banana Pro');
+    expect(d?.guidance).toContain('Nano Banana 3');
     expect(d?.guidance).toContain('Seedance');
     expect(d?.durationS).toBe(15);
   });
@@ -551,5 +552,67 @@ describe('mẫu Viral Shorts', () => {
     const [m] = await createJobs(ctx, input({ templateRefs: ['009'] }));
     const r = await app.request(`/jobs/${m!.id}/pick-idea`, { method: 'POST', body: JSON.stringify({ index: 1 }), headers: { 'content-type': 'application/json' } });
     expect(r.status).toBe(400);
+  });
+});
+
+describe('mẫu Higgsfield AI & TopView AI (OAuth MCP)', () => {
+  it('liệt kê đủ 6 mẫu, ảnh bìa SVG và chi tiết hướng dẫn', async () => {
+    const list = await listTemplates();
+    const hf = list.filter((t) => t.kind === 'higgsfield');
+    const tv = list.filter((t) => t.kind === 'topview');
+    expect(hf.map((t) => t.ref)).toEqual(['hf-cinematic-reel', 'hf-product-showcase', 'hf-visual-story']);
+    expect(tv.map((t) => t.ref)).toEqual(['tv-avatar-ugc', 'tv-product-url', 'tv-ad-variants']);
+
+    const dHf = await templateDetail('higgsfield', 'hf-cinematic-reel');
+    expect(dHf?.guidance).toContain('higgsfield__*');
+    expect(dHf?.slots.length).toBeGreaterThan(0);
+
+    const app = studioRoutes(ctx);
+    const thHf = await app.request('/thumb?kind=higgsfield&ref=hf-cinematic-reel');
+    expect(thHf.status).toBe(200);
+    expect(thHf.headers.get('content-type')).toContain('image/svg+xml');
+    expect(await thHf.text()).toContain('HIGGSFIELD AI');
+
+    const thTv = await app.request('/thumb?kind=topview&ref=tv-avatar-ugc');
+    expect(thTv.status).toBe(200);
+    expect(await thTv.text()).toContain('TOPVIEW AI');
+  });
+
+  it('tạo việc, lời giao việc, lời sửa và MCP studio_job_get cho higgsfield & topview', async () => {
+    await setStudioBot(ctx, 'higgsfield', 'b1', { ui: null });
+    await setStudioBot(ctx, 'topview', 'b1', { ui: null });
+
+    const [hfJob] = await createJobs(
+      ctx,
+      studioJobCreateSchema.parse({ kind: 'higgsfield', templateRefs: ['hf-product-showcase'], title: 'Video sản phẩm A', content: 'Cận cảnh sản phẩm dưới ánh sáng studio', lang: 'vi' }),
+      send(() => j({ thread: 'th-hf', status: 'working' }, 202)),
+    );
+    expect(hfJob).toMatchObject({ kind: 'higgsfield', status: 'sent', lang: 'vi' });
+    expect(hfJob!.projectDir).toBe(path.join(tmp, 'studio', 'higgsfield', hfJob!.id));
+    const hfMsg = buildStudioMessage('higgsfield', [hfJob!], '');
+    expect(hfMsg).toContain('ket_noi_danh_sach');
+    expect(hfMsg).toContain('higgsfield__*');
+    expect(hfMsg).not.toContain('mcp__lumreels');
+
+    const [tvJob] = await createJobs(
+      ctx,
+      studioJobCreateSchema.parse({ kind: 'topview', templateRefs: ['tv-avatar-ugc'], title: 'UGC bán hàng', content: 'Hook 3 giây + giới thiệu sản phẩm', lang: 'vi' }),
+      send(() => j({ thread: 'th-tv', status: 'working' }, 202)),
+    );
+    expect(tvJob).toMatchObject({ kind: 'topview', status: 'sent' });
+    expect(tvJob!.projectDir).toBe(path.join(tmp, 'studio', 'topview', tvJob!.id));
+    const tvMsg = buildStudioMessage('topview', [tvJob!], '');
+    expect(tvMsg).toContain('ket_noi_danh_sach');
+    expect(tvMsg).toContain('topview__*');
+
+    const call = async (name: string, args: unknown) => {
+      const r = (await handleMessage(ctx, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as { result: { isError: boolean; content: Array<{ text: string }> } };
+      expect(r.result.isError).toBe(false);
+      return JSON.parse(r.result.content[0]!.text) as Record<string, unknown>;
+    };
+    const gotHf = await call('studio_job_get', { id: hfJob!.id });
+    expect(gotHf.next).toContain('higgsfield__*');
+    const gotTv = await call('studio_job_get', { id: tvJob!.id });
+    expect(gotTv.next).toContain('topview__*');
   });
 });

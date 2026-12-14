@@ -9,8 +9,15 @@ import { SettingsTab } from './settings-tab'
 import { useStudioTab, type StudioTab } from './studio-nav'
 import { CreateSheet } from './create-sheet'
 import { CastTab } from './cast/cast-tab'
+import { LocationsTab } from './cast/locations-tab'
 import { FlowStudio } from './flow/flow-studio'
 import { useJobs } from './studio-api'
+import { UgcTab } from './ugc/ugc-tab'
+import { VideosTab } from './videos/videos-tab'
+import { vlI18n } from '@/i18n/video-library'
+import { useUgcJobs } from './ugc/ugc-api'
+import { LibraryTab } from './library/library-tab'
+import { ugcI18n } from '@/i18n/ugc'
 import type { StudioKind } from '@aios/shared'
 
 export interface Picked { kind: StudioKind; refs: string[] }
@@ -22,10 +29,17 @@ export function StudioPage() {
   const [picked, setPicked] = useState<Picked | null>(null)
   const jobs = useJobs()
   const active = (jobs.data ?? []).filter((j) => ['sent', 'working', 'review'].includes(j.status)).length
+  const tu = ugcI18n.useT()
+  const tv = vlI18n.useT()
+  const ugcReview = (useUgcJobs().data ?? []).filter((j) => j.status === 'review').length
   const TABS: { id: StudioTab; label: string }[] = [
     { id: 'templates', label: t('tab.templates') },
+    { id: 'library', label: t('tab.library') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
+    { id: 'ugc', label: ugcReview ? tu('tabCount', { count: ugcReview }) : tu('tab') },
+    { id: 'videos', label: tv('tab') },
     { id: 'characters', label: t('tab.characters') },
+    { id: 'locations', label: t('tab.locations') },
     { id: 'flow', label: t('tab.flow') },
     { id: 'settings', label: t('tab.settings') },
   ]
@@ -47,8 +61,12 @@ export function StudioPage() {
           }
         />
         {tab === 'templates' ? <Gallery onPick={setPicked} /> : null}
+        {tab === 'library' ? <LibraryTab /> : null}
         {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
+        {tab === 'ugc' ? <UgcTab /> : null}
+        {tab === 'videos' ? <VideosTab /> : null}
         {tab === 'characters' ? <CastTab /> : null}
+        {tab === 'locations' ? <LocationsTab /> : null}
         {tab === 'flow' ? <FlowStudio /> : null}
         {tab === 'settings' ? <SettingsTab /> : null}
       </Page>

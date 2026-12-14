@@ -12,6 +12,14 @@ import * as m0003 from './migrations/0003_sqlite_compat.js';
 import * as m0004 from './migrations/0004_aios_all.js';
 import * as m0005 from './migrations/0005_brain_fts.js';
 import * as m0006 from './migrations/0006_seed_rows.js';
+import * as m0007 from './migrations/0007_care_tags_pancake.js';
+import * as m0008 from './migrations/0008_care_agents_pos.js';
+import * as m0009 from './migrations/0009_cast_pack_locations.js';
+import * as m0010 from './migrations/0010_cast_flow_project.js';
+import * as m0011 from './migrations/0011_ugc.js';
+import * as m0012 from './migrations/0012_video_templates.js';
+import * as m0013 from './migrations/0013_video_library.js';
+import * as m0014 from './migrations/0014_video_publish.js';
 import type { CoreDatabase } from './schema.js';
 import type { AiosDb } from './compat/db.js';
 
@@ -25,6 +33,14 @@ export const CORE_PG_MIGRATIONS: Record<string, Migration> = {
   '0004_aios_all': m0004,
   '0005_brain_fts': m0005,
   '0006_seed_rows': m0006,
+  '0007_care_tags_pancake': m0007,
+  '0008_care_agents_pos': m0008,
+  '0009_cast_pack_locations': m0009,
+  '0010_cast_flow_project': m0010,
+  '0011_ugc': m0011,
+  '0012_video_templates': m0012,
+  '0013_video_library': m0013,
+  '0014_video_publish': m0014,
 };
 
 /** Chạy migration lõi còn thiếu. Bảng migration riêng (aios_kysely_migration), không đụng migration của spa. */

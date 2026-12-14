@@ -8,7 +8,7 @@ import { z } from 'zod';
 /** Các hàm của flow-mcp mà /api/flow/call/<hàm> cho phép gọi (trùng tên với core.ts của flow-mcp). */
 export const FLOW_METHODS = [
   'status', 'generate', 'wait', 'cancel', 'retry', 'assets', 'download', 'assemble', 'techniques', 'voices', 'narrate',
-  'new_project', 'character', 'characters', 'character_edit', 'edit', 'trash', 'discard', 'set_key', 'continue_shot',
+  'new_project', 'character', 'characters', 'character_edit', 'edit', 'extend', 'trash', 'discard', 'set_key', 'continue_shot',
   'agent', 'outputs', 'transcribe', 'caption_preview', 'captions', 'caption_setup', 'presenter',
 ] as const;
 export type FlowMethod = (typeof FLOW_METHODS)[number];

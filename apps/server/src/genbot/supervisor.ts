@@ -38,13 +38,14 @@ export function findLauncher(env: NodeJS.ProcessEnv = process.env, platform: Nod
   const appBin = path.join(MAC_APP, 'Contents/MacOS/GenBot');
   const appScript = path.join(MAC_APP, 'Contents/Resources/server/openmausbot.js');
   if (platform === 'darwin' && fs.existsSync(appBin) && fs.existsSync(appScript)) {
-    return { exec: appBin, script: appScript, env: { ELECTRON_RUN_AS_NODE: '1' } };
+    // OMB_RESOURCES_PATH: server tìm bộ trình duyệt có sẵn trong app (browser-engine), như khi app desktop tự chạy server.
+    return { exec: appBin, script: appScript, env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: path.join(MAC_APP, 'Contents/Resources') } };
   }
   const win = platform === 'win32' ? winAppDir(env) : null;
   if (win) {
     const exe = path.join(win, 'GenBot.exe');
     const js = path.join(win, 'resources', 'server', 'openmausbot.js');
-    if (fs.existsSync(exe) && fs.existsSync(js)) return { exec: exe, script: js, env: { ELECTRON_RUN_AS_NODE: '1' } };
+    if (fs.existsSync(exe) && fs.existsSync(js)) return { exec: exe, script: js, env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: path.join(win, 'resources') } };
   }
   return null;
 }

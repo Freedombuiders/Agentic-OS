@@ -11,23 +11,28 @@ import { findFlowTemplate, flowStudioTemplates } from '../studio/flow-templates.
 import { ghostTemplates } from '../studio/ghost.js';
 import { listTemplates } from '../studio/templates.js';
 import { viralStudioTemplates } from '../studio/viral.js';
+import { externalMcpTemplates } from '../studio/external-mcp.js';
 import { addEvents, applyBotUpdate, getJob, save, type KaneDeps } from './jobs.js';
 import { KaneError } from './store.js';
 import { channelBrief, getProfile } from '../channels/profiles.js';
 import { STUDIO_RATIOS } from '@aios/shared';
 
 /** Chế độ video của Kane → loại việc Video Studio. */
-export const VIDEO_KIND: Partial<Record<KaneVideoMode, StudioKind>> = { studio: 'motion', flow: 'flow', viral: 'viral', ghost: 'ghost', 'self-shot': 'ghost' };
+export const VIDEO_KIND: Partial<Record<KaneVideoMode, StudioKind>> = {
+  studio: 'motion', flow: 'flow', viral: 'viral', ghost: 'ghost', 'self-shot': 'ghost', higgsfield: 'higgsfield', topview: 'topview',
+};
 /** Chế độ chờ chủ tải footage trước khi dựng. */
 export const needsFootage = (mode: KaneVideoMode): boolean => mode === 'self-shot' || mode === 'ghost';
 export const FOOTAGE_WAIT = 'Chờ chủ tải footage tự quay';
 /** Chế độ AIOS tự dựng ngay khi bài đạt kiểm duyệt. */
-export const autoVideo = (mode: KaneVideoMode): boolean => mode === 'studio' || mode === 'flow' || mode === 'viral';
+export const autoVideo = (mode: KaneVideoMode): boolean =>
+  mode === 'studio' || mode === 'flow' || mode === 'viral' || mode === 'higgsfield' || mode === 'topview';
 
 async function defaultTemplate(kind: StudioKind): Promise<string> {
   let ref: string | undefined;
   if (kind === 'flow') ref = flowStudioTemplates().find((t) => !findFlowTemplate(t.ref)?.inputs.some((i) => i.required))?.ref ?? flowStudioTemplates()[0]?.ref;
   else if (kind === 'viral') ref = viralStudioTemplates()[0]?.ref;
+  else if (kind === 'higgsfield' || kind === 'topview') ref = externalMcpTemplates(kind)[0]?.ref;
   else if (kind === 'ghost') ref = ghostTemplates().find((t) => t.ref === 'clean-os')?.ref ?? ghostTemplates()[0]?.ref;
   else ref = (await listTemplates()).find((t) => t.kind === kind)?.ref;
   if (!ref) throw new KaneError(`Chưa có mẫu nào cho loại video "${kind}" trong Video Studio.`, 409);

@@ -51,6 +51,12 @@ describe('youtube / tiktok', () => {
     expect(big.find((p) => p.postId === 'vid00000001')!.timestamp).toBe(Date.parse('2026-11-01T00:00:00Z'));
     expect(big.find((p) => p.postId === 'vid00000001')!.viewsCount).toBe(900);
     expect(big.find((p) => p.postId === 'vid00000002')!.durationS).toBe(61);
+
+    // Toàn bộ RSS cũ hơn newerThan: bỏ qua yt-dlp (không mất thời gian quét sâu kênh đã ngừng đăng)
+    calls.length = 0;
+    const stale = await scrapeYoutubeWith(deps(exec), { url: `https://www.youtube.com/channel/${UC}`, resultsLimit: 60, newerThan: Date.parse('2026-12-01T00:00:00Z') });
+    expect(calls).toHaveLength(0);
+    expect(stale).toEqual([]);
   });
   it('TikTok: cần yt-dlp, đọc @tên', async () => {
     expect(tiktokHandle('https://www.tiktok.com/@garyvee')).toBe('@garyvee');

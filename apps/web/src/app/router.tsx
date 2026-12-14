@@ -7,7 +7,6 @@ import { RunsPage } from '@/features/runs/runs-page'
 import { RunDetailPage } from '@/features/runs/run-detail-page'
 import { SkillsPage } from '@/features/skills/skills-page'
 import { RunSkillPage } from '@/features/skills/run-skill-page'
-import { ThumbnailsPage } from '@/features/thumbnails/thumbnails-page'
 import { MissionControlPage } from '@/features/mission-control/mission-control-page'
 import { RoutinesPage } from '@/features/routines/routines-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
@@ -20,6 +19,7 @@ import { SocialPage } from '@/features/marketing/social-page'
 import { AdsPage } from '@/features/marketing/ads-page'
 import { ChannelsPage } from '@/features/channels/channels-page'
 import { ChannelProfilePage } from '@/features/channels/channel-profile-page'
+import { KolPage } from '@/features/kol/kol-page'
 import { MarketingChannelsPage } from '@/features/marketing/channels-page'
 import { MarketingSetupPage } from '@/features/marketing/workspace/setup-page'
 import { VideoPreparationPage } from '@/features/marketing/workspace/video-page'
@@ -84,12 +84,12 @@ export const router = createBrowserRouter([
       { path: 'bot-city', element: <BotCityPage /> },
       { path: 'channels', element: <ChannelsPage /> },
       { path: 'channels/:id', element: <ChannelProfilePage /> },
+      { path: 'kol/:id', element: <KolPage /> },
       { path: 'approvals', element: <ApprovalsPage /> },
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:id', element: <RunDetailPage /> },
       { path: 'skills', element: <SkillsPage /> },
       { path: 'skills/:id', element: <RunSkillPage /> },
-      { path: 'thumbnails', element: <ThumbnailsPage /> },
       { path: 'jarvis', element: <JarvisPage /> },
       { path: 'care', element: <CareInboxPage /> },
       { path: 'crm', element: <CrmPage /> },

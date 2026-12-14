@@ -1,5 +1,5 @@
 // Bot CSKH trả lời Zalo. Server lọc, gọi bot, kiểm JSON rồi tự gửi lên Zalo (bot bật).
-// Gửi bị chặn (tắt gửi, giờ nghỉ, hết hạn mức…) hoặc chủ bấm "Nhờ bot soạn" thì lưu nháp để duyệt.
+// Gửi bị chặn (tắt gửi, giờ nghỉ, hết hạn mức…), chế độ "Soạn nháp" hoặc chủ bấm "Nhờ bot soạn" thì lưu nháp để duyệt.
 import { BRAIN_PATHS } from '@aios/shared';
 import { z } from 'zod';
 import { PRODUCT_BOT_STATUSES, type CareBotImage, type CareSimulateBody, type CareSimulateResult } from '@aios/shared';
@@ -14,6 +14,8 @@ import path from 'node:path';
 import { brainDir, buildKnowledge, listProductsFull, productPath } from '../products/brain.js';
 import { getCareSettings, inQuietHours, logActivity, setBotStatus } from './settings.js';
 import { seqFilter } from '../lib/seq.js';
+import { agentTarget, getRoute, isEscalated, markEscalated, matchesEscalate } from './agents.js';
+import { notifyTarget } from './agent-notify.js';
 
 export const GROUP_SYSTEM = `Bạn là nhân viên chăm sóc khách hàng của shop, đang ở trong một NHÓM Zalo có nhiều người.
 Quy tắc:
@@ -243,11 +245,11 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
   const settings = getCareSettings(ctx);
   const conv = (await db
       .prepare(
-        `SELECT c.id, c.thread_id, c.bot_id, c.ai_mode_override, c.needs_human, c.last_human_at_ms, c.last_customer_msg_id, t.account_id, t.kind
+        `SELECT c.id, c.thread_id, c.bot_id, c.ai_mode_override, c.needs_human, c.last_human_at_ms, c.last_customer_msg_id, c.escalated_at, t.account_id, t.kind
        FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?`,
       )
       .get(conversationId)) as
-    | { id: number; thread_id: number; bot_id: string | null; ai_mode_override: string | null; needs_human: number; last_human_at_ms: number | null; last_customer_msg_id: number; account_id: string; kind: string }
+    | { id: number; thread_id: number; bot_id: string | null; ai_mode_override: string | null; needs_human: number; last_human_at_ms: number | null; last_customer_msg_id: number; escalated_at: string | null; account_id: string; kind: string }
     | undefined;
   if (!conv) return { ok: false, reason: 'Không tìm thấy hội thoại.' };
   if (running.has(conversationId)) return { ok: false, reason: 'Bot đang soạn cho hội thoại này.' };
@@ -260,13 +262,14 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
 
   const eff = await resolveEffective(ctx, conv, conv.account_id, conv.kind);
   const isGroup = conv.kind === 'group';
+  let useBotId = eff.botId; // ca chuyển từ agent SDK: bot nhận ca khó của page
   if (isGroup && !eff.botId) return await skip('Nhóm này chưa giao cho bot nào. Giao nhóm ở tab Bot & phân công.', 'group-no-bot');
   const last = (await db.prepare("SELECT id, sender FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT 1").get(conv.thread_id)) as { id: number; sender: string } | undefined;
   if (!last) return await skip('Chưa có tin nhắn.', 'empty');
   if (!opts.manual) {
     if (!settings.aiEnabled) return await skip('Bot CSKH đang tắt.', 'ai-off');
     if (inQuietHours(settings)) return await skip(`Đang trong giờ nghỉ (${settings.quietStartHour}h–${settings.quietEndHour}h).`, 'quiet-hours');
-    if (eff.mode !== 'on') return await skip('Bot đang tắt cho hội thoại này.', 'bot-off');
+    if (eff.mode === 'off') return await skip('Bot đang tắt cho hội thoại này.', 'bot-off');
     if (conv.needs_human) return await skip('Đang chờ người thật tiếp nhận.', 'needs-human');
     if (await db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(conv.account_id, conv.thread_id)) return await skip('Khách đã từ chối nhận tin.', 'optout');
     if (conv.last_human_at_ms && Date.now() - conv.last_human_at_ms < settings.humanPauseMinutes * 60_000) return await skip(`Người thật vừa trả lời (nhường ${settings.humanPauseMinutes} phút).`, 'human-recent');
@@ -298,6 +301,24 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
     const today = (await db.prepare("SELECT COUNT(*) AS n FROM care_activity WHERE conversation_id=? AND kind IN ('reply-draft','reply-sent') AND date(at,'localtime')=date('now','localtime')").get(conversationId)) as { n: number };
     const cap = isGroup ? (await getAssignment(ctx, conv.account_id)).group.dailyCap : settings.maxRepliesPerConversationDay;
     if (today.n >= cap) return await skip(`Đã đủ ${cap} lượt trả lời hôm nay cho ${isGroup ? 'nhóm' : 'hội thoại'} này.`, 'cap');
+    // Định tuyến theo page: page giao agent SDK thì báo agent (GenBot đứng yên), trừ khi ca đã/vừa chuyển GenBot.
+    if (!isGroup) {
+      const route = await getRoute(ctx, conv.account_id);
+      if (route.engine === 'sdk') {
+        const escalated = isEscalated(conv.escalated_at);
+        const hit = !escalated && matchesEscalate(pending.map((p) => p.text), route.escalateKeywords);
+        if (hit) await markEscalated(ctx, conversationId, 'Tin khách có từ khoá chuyển GenBot');
+        if (escalated || hit) useBotId = route.escalateBotId ?? eff.botId;
+        else {
+          const target = await agentTarget(ctx, route.agentId);
+          if (!target) return await skip('Page giao cho agent SDK nhưng agent đang tắt, không còn hoặc chưa có webhook.', 'agent-missing');
+          await db.prepare('UPDATE care_conversations SET last_customer_msg_id=? WHERE id=?').run(last.id, conversationId);
+          notifyTarget(ctx, conversationId, target);
+          await logActivity(ctx, conversationId, 'agent-notify', `Giao agent ${target.name}`);
+          return { ok: true, action: 'skip', reason: `Đã giao agent ${target.name}.` };
+        }
+      }
+    }
   }
 
   const rows = ((await db
@@ -305,7 +326,8 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
       .all(conv.thread_id, settings.historyMessages)) as Row[]).reverse();
 
   running.add(conversationId);
-  const deliver = opts.manual ? undefined : opts.deliver;
+  // Chế độ "Soạn nháp": chạy như lượt tự động nhưng không gửi gì (kể cả câu báo khi chuyển người), chỉ lưu nháp chờ duyệt.
+  const deliver = opts.manual || eff.mode === 'draft' ? undefined : opts.deliver;
   let stopTyping = deliver ? keepTyping(deliver, conv.account_id, conv.thread_id) : () => undefined;
   const startedMs = Date.now();
   await db.prepare('UPDATE care_conversations SET last_customer_msg_id=?, last_bot_run_ms=? WHERE id=?').run(last.id, startedMs, conversationId);
@@ -317,14 +339,18 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
     const freshInput = () => ({ system, prompt: buildPrompt(rows, kind) });
     // Cùng hội thoại thì dùng tiếp luồng GenBot cũ: chỉ gửi tin mới (bỏ tin bot tự gửi, luồng đã có).
     const saved = (await db.prepare('SELECT * FROM care_bot_threads WHERE conversation_id=?').get(conversationId)) as ThreadRow | undefined;
-    const keep = usableThread(saved, eff.botId, Date.now(), catalogHash);
+    const keep = usableThread(saved, useBotId, Date.now(), catalogHash);
     let input: { system: string; prompt: string; thread?: string; brainMax?: number } = freshInput();
     if (keep) {
       const newer = rows.filter((r) => r.id > keep.last_msg_id && r.sender !== 'agent');
       input = { system: '', prompt: continuePrompt(newer.length ? newer : rows.slice(-3), kind), thread: keep.thread, brainMax: CONTINUE_BRAIN_CHARS };
     }
+    // Page có cửa hàng POS: cho bot biết mã hội thoại để gọi công cụ pos_* của MCP aios.
+    if (!isGroup && (await getRoute(ctx, conv.account_id)).posShopId) {
+      input = { ...input, prompt: `${input.prompt}\n\n(Mã hội thoại AIOS: ${conversationId}. Khách hỏi đơn, giá, còn hàng thì gọi pos_orders / pos_products / pos_customer của MCP aios với conversationId=${conversationId}; không đoán.)` };
+    }
     if (eff.droppedBotId) await logActivity(ctx, conversationId, 'bot-fallback', `Bot đã ghép không còn, dùng bot CSKH mặc định`);
-    const res = eff.botId ? await runBotById(ctx, eff.botId, input, {}, freshInput) : await runBotForRole(ctx, 'cskh', input, {}, freshInput);
+    const res = useBotId ? await runBotById(ctx, useBotId, input, {}, freshInput) : await runBotForRole(ctx, 'cskh', input, {}, freshInput);
     stopTyping();
     if (res.ok && res.thread && res.botDbId) {
       const fresh = !keep || !!res.threadReset || res.thread !== keep.thread;

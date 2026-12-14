@@ -1,4 +1,5 @@
 // Bot GenBot nhận việc Video Studio: một bot cho mỗi loại mẫu (motion, edit). Lưu ở bảng settings, khoá studio.bot.<kind>.
+import { genbotAuthHeaders } from '../genbot/device.js';
 import { STUDIO_KINDS, type StudioBot, type StudioKind } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { detectGenbotUi } from '../genbot/ui.js';
@@ -29,7 +30,7 @@ async function readActs(genbotId: string, deps: BotDeps): Promise<boolean | null
   try {
     const ui = await resolveUi(deps);
     if (!ui) return null;
-    const res = await (deps.fetch ?? fetch)(`${ui}/api/bots/${encodeURIComponent(genbotId)}/bot-api`, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
+    const res = await (deps.fetch ?? fetch)(`${ui}/api/bots/${encodeURIComponent(genbotId)}/bot-api`, { redirect: 'manual', headers: genbotAuthHeaders(), signal: AbortSignal.timeout(3000) });
     if (!res.ok) return null;
     const body = (await res.json()) as { actsAsOwner?: unknown };
     return typeof body.actsAsOwner === 'boolean' ? body.actsAsOwner : null;
@@ -58,6 +59,20 @@ export async function getStudioBots(ctx: ServerContext, deps: BotDeps = {}): Pro
   return Promise.all(STUDIO_KINDS.map((k) => one(ctx, k, deps)));
 }
 
+/** Bật "Acts as me" cho bot bên GenBot (không có thì bot không dùng được công cụ MCP khi nhận việc qua Bot API). true = bật được, null = không rõ. */
+export async function enableActsAsOwner(genbotId: string, deps: BotDeps = {}): Promise<boolean | null> {
+  try {
+    const ui = await resolveUi(deps);
+    if (!ui) return null;
+    const res = await (deps.fetch ?? fetch)(`${ui}/api/bots/${encodeURIComponent(genbotId)}/bot-api/acts-as-owner`, {
+      method: 'POST', redirect: 'manual', headers: genbotAuthHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
+    });
+    return res.ok ? true : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Lưu bot cho một loại mẫu và bật "Acts as me" bên GenBot (không có thì bot không dùng được công cụ MCP khi nhận việc qua Bot API). */
 export async function setStudioBot(ctx: ServerContext, kind: StudioKind, botId: string | null, deps: BotDeps = {}): Promise<StudioBot> {
   if (botId === null) {
@@ -67,18 +82,7 @@ export async function setStudioBot(ctx: ServerContext, kind: StudioKind, botId: 
   const row = botById(ctx.db, botId) as BotRef | undefined;
   if (!row) throw new StudioError('Không thấy bot này. Chọn lại bot GenBot.', 404);
   void settingsOf(ctx.db).set(keyOf(kind), row.id);
-  let acts: boolean | null = null;
-  try {
-    const ui = await resolveUi(deps);
-    if (ui) {
-      const res = await (deps.fetch ?? fetch)(`${ui}/api/bots/${encodeURIComponent(row.bot_id)}/bot-api/acts-as-owner`, {
-        method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
-      });
-      acts = res.ok ? true : null;
-    }
-  } catch {
-    acts = null;
-  }
+  const acts = await enableActsAsOwner(row.bot_id, deps);
   if (kind === 'ghost') {
     // bot Talking Head Editor cần skill "ghost-editor": liên kết skill về vendor rồi bật nó trên bot (lỗi thì Settings báo, không chặn)
     ensureGhostSkillLink();

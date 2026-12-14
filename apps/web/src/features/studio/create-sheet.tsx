@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useMarketingWorkspace } from '@/features/marketing/workspace/workspace-api'
+import { useConnections } from '@/features/connections/api'
 import { studioI18n } from '@/i18n/studio'
 import { ClipUpload, Pick } from './create-fields'
 import { ratioLabel, chatLink, studioApi, useAudioOptions, useStudioBots, useTemplateDetail, useTemplates } from './studio-api'
@@ -37,6 +38,9 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
   const audio = useAudioOptions()
   const bots = useStudioBots()
   const ws = useMarketingWorkspace()
+  const conns = useConnections()
+  const isAiCloud = kind === 'higgsfield' || kind === 'topview'
+  const aiConn = isAiCloud ? (conns.data?.connections ?? []).find((c) => c.connectorId === kind && c.enabled) : undefined
   const brands = useMemo(() => (ws.data?.workspace.catalog.brands ?? []).filter((b) => b.status === 'active'), [ws.data])
   const personas = ws.data?.workspace.catalog.personas ?? []
 
@@ -228,6 +232,30 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
               </div>
               <p className="text-xs text-muted-foreground">{t('create.viralCredits')}</p>
             </>
+          ) : isAiCloud ? (
+            <>
+              {conns.data && aiConn?.status !== 'ok' ? (
+                <Alert>
+                  <AlertTriangle className="size-4" />
+                  <AlertDescription>
+                    {t('create.aiCloudNotConnected', { name: kind === 'higgsfield' ? 'Higgsfield AI' : 'TopView AI' })}{' '}
+                    <Link to="/connections" className="font-medium underline">{t('gallery.openConnections')}</Link>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              <F label={t('create.aiCloudContent')} hint={t('create.aiCloudContentHint')}>
+                <Textarea rows={6} value={content} onChange={(e) => setContent(e.target.value)} maxLength={20000} placeholder={t('create.contentPlaceholder')} />
+              </F>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <F label={t('create.duration')}>
+                  <Input type="number" min={3} max={600} value={dur} onChange={(e) => setDur(Math.round(Number(e.target.value)) || 0)} />
+                  <div className="flex gap-1.5">{VIRAL_DURATIONS.map((d) => <Button key={d} type="button" size="sm" variant={dur === d ? 'secondary' : 'outline'} onClick={() => setDur(d)}>{d}</Button>)}</div>
+                </F>
+                <F label={t('create.aspectRatio')}><Pick value={ratio} onChange={(v) => setRatio(v as StudioRatio)} options={STUDIO_RATIOS.map((r) => ({ id: r, name: ratioLabel(r) }))} /></F>
+                <F label={t('create.viralLang')}><Pick value={lang} onChange={(v) => setLang(v as StudioLang)} options={(['vi', 'en'] as const).map((l) => ({ id: l, name: t(`lang.${l}`) }))} /></F>
+              </div>
+              <p className="text-xs text-muted-foreground">{t(kind === 'higgsfield' ? 'create.higgsfieldHint' : 'create.topviewHint')}</p>
+            </>
           ) : kind === 'ghost' ? (
             <>
               <F label={t(noCamera ? 'create.ghostClipOptional' : 'create.ghostClip')}><ClipUpload value={clip} onChange={setClip} /></F>
@@ -256,7 +284,7 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
           ) : bot?.botName ? <p className="text-xs text-muted-foreground">{t('create.assignedBot')} <span className="font-medium text-foreground">{bot.botName}</span></p> : null}
         </div>
         <SheetFooter className="border-t">
-          <Button onClick={submit} disabled={create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : null} {t(kind === 'ghost' ? 'create.ghostSubmit' : kind === 'flow' ? 'create.flowSubmit' : kind === 'viral' ? 'create.viralSubmit' : 'create.submit')}</Button>
+          <Button onClick={submit} disabled={create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : null} {t(kind === 'ghost' ? 'create.ghostSubmit' : kind === 'flow' ? 'create.flowSubmit' : kind === 'viral' ? 'create.viralSubmit' : kind === 'higgsfield' ? 'create.higgsfieldSubmit' : kind === 'topview' ? 'create.topviewSubmit' : 'create.submit')}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

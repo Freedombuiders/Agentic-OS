@@ -13,6 +13,7 @@ import { MessageList } from './message-list'
 import type { ReplyTarget } from './reply-bar'
 import { ZaloAvatar } from './zalo-avatar'
 import { nickName, useNickMap } from './nick-utils'
+import { ThreadTagBar } from './thread-tag-bar'
 
 function HeaderButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick?: () => void; children: React.ReactNode }) {
   return (
@@ -96,7 +97,7 @@ export function ChatPanel({
         composerRef.current?.addFiles([...ev.dataTransfer.files])
       }}
     >
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-3">
+      <header className="flex min-h-16 shrink-0 items-center gap-3 border-b bg-card px-3 py-1.5">
         <button type="button" className="rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={onBack} aria-label={tr('chat.backToList')}>
           <ArrowLeft className="size-5" />
         </button>
@@ -111,6 +112,13 @@ export function ChatPanel({
               <Bot className="size-3" />
               {tr('chat.autoReplyStatus', { bot: e.botName ?? tr('chat.noBot'), mode: modeLabel(e.mode, locale) })}
             </span>
+            {t.pancake && (t.pancake.assignees.length || t.pancake.lastSentBy || t.pancake.adIds.length) ? (
+              <span className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
+                {t.pancake.assignees.length ? <span>{tr('pk.assigned', { names: t.pancake.assignees.map((a) => a.name).join(', ') })}</span> : null}
+                {t.pancake.lastSentBy ? <><span>·</span><span>{tr('pk.lastBy', { name: t.pancake.lastSentBy })}</span></> : null}
+                {t.pancake.adIds.length ? <><span>·</span><span className="rounded bg-amber-500/15 px-1 text-amber-700 dark:text-amber-400">{tr('pk.fromAd')}</span></> : null}
+              </span>
+            ) : null}
           </span>
         </button>
         {t.needsHuman ? <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">{tr('list.needsYou')}</span> : null}
@@ -150,6 +158,7 @@ export function ChatPanel({
         <div ref={endRef} />
       </div>
 
+      {t.kind === 'dm' ? <ThreadTagBar thread={t} /> : null}
       <ChatComposer key={t.id} ref={composerRef} thread={t} replyTo={replyTo} onClearReply={() => setReplyTo(null)} />
 
       {dragging ? (

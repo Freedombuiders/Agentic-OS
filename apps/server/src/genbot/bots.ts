@@ -3,6 +3,7 @@
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { DEFAULT_BASE_URL, newBotId, type BotRow } from '../bots/service.js';
+import { genbotAuthHeaders } from './device.js';
 import { detectGenbotUi } from './ui.js';
 import { listBots, botsTable } from '../bots/store.js';
 
@@ -63,7 +64,7 @@ export async function call(deps: GenbotDeps, url: string, init?: RequestInit): P
   const f = deps.fetch ?? fetch;
   let res: Response;
   try {
-    res = await f(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(8000), headers: init?.body ? { 'Content-Type': 'application/json' } : undefined });
+    res = await f(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(8000), headers: genbotAuthHeaders(init?.body ? { 'Content-Type': 'application/json' } : {}) });
   } catch {
     throw new GenbotLinkError('GENBOT_DOWN', 'Không kết nối được GenBot. Mở app GenBot rồi thử lại.', 503);
   }
@@ -122,7 +123,8 @@ export async function listGenbotBots(ctx: ServerContext, deps: GenbotDeps = {}):
 export async function linkGenbotBot(
   ctx: ServerContext,
   genbotId: string,
-  opts: { replaceKey?: boolean } = {},
+  /** key: khoá Bot API chủ chép từ app GenBot (GenBot chặn AIOS tự bật Bot API khi chưa ghép đôi). */
+  opts: { replaceKey?: boolean; key?: string } = {},
   deps: GenbotDeps = {},
 ): Promise<{ id: string; name: string; created: boolean }> {
   const existing = rowByGenbotId(ctx, genbotId);
@@ -138,8 +140,9 @@ export async function linkGenbotBot(
   const enabled = st.data.enabled === true;
   const apiUrl = str(st.data.url);
 
-  let key: string | null = null;
-  if (!enabled) {
+  let key: string | null = opts.key?.trim() || null;
+  if (key && !enabled) throw new GenbotLinkError('GENBOT_ERROR', 'Bot này chưa bật Bot API: bật trong app GenBot (bot › Bot API) rồi chép khoá.', 409);
+  if (!key && !enabled) {
     const r = await call(deps, base, { method: 'POST', body: JSON.stringify({ enabled: true }) });
     if (r.status < 200 || r.status >= 300) throw new GenbotLinkError('GENBOT_ERROR', `GenBot không bật được Bot API (lỗi ${r.status}).`, 502);
     key = isObj(r.data) ? str(r.data.key) : null;
@@ -221,4 +224,21 @@ export async function getGenbotBotProfile(id: string, deps: GenbotDeps = {}): Pr
     },
     mcp: servers.filter((s) => s.enabled !== false).map((s) => ({ name: str(s.name) ?? '?', type: str(s.type) ?? 'stdio' })),
   };
+}
+
+export interface BotDeps { fetch?: typeof fetch; ui?: string | null }
+
+/** Bật "Acts as me" cho bot GenBot để luồng Bot API gọi được MCP aios. true = đã bật, null = không bật được (GenBot tắt hoặc lỗi). */
+export async function enableActsAsOwner(genbotId: string, deps: BotDeps = {}): Promise<boolean | null> {
+  try {
+    const raw = deps.ui !== undefined ? deps.ui : await detectGenbotUi();
+    const u = raw ? raw.replace(/\/+$/, '') : null;
+    if (!u) return null;
+    const res = await (deps.fetch ?? fetch)(`${u}/api/bots/${encodeURIComponent(genbotId)}/bot-api/acts-as-owner`, {
+      method: 'POST', redirect: 'manual', headers: genbotAuthHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ enabled: true }), signal: AbortSignal.timeout(4000),
+    });
+    return res.ok ? true : null;
+  } catch {
+    return null;
+  }
 }

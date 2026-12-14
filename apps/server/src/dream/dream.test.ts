@@ -379,4 +379,44 @@ describe('Dream mở rộng: kênh, lọc, CSV, video dán tay', () => {
     const run = await svc.scanAndWait();
     expect(done).toEqual([run.id]);
   });
+
+  it('kênh quét thành công với 0 video không bị quét sâu lặp lại; kênh lỗi lần đầu vẫn quét sâu lại', async () => {
+    const calls: [string, boolean][] = [];
+    let failOnce = true;
+    let returnFresh = false;
+    const oldVid: VideoIn = { nativeId: 'old1', url: 'https://www.youtube.com/watch?v=old1', title: 'Cũ', thumbnail: null, postedAt: NOW - 200 * DAY, views: 500, likes: 10, comments: 0 };
+    const freshVid: VideoIn = { nativeId: 'new1', url: 'https://www.youtube.com/watch?v=new1', title: 'Mới', thumbnail: null, postedAt: NOW - 2 * DAY, views: 1500, likes: 30, comments: 2, durationS: 45 };
+    const db = openDb(':memory:');
+    const svc = new DreamService({ db, dataDir: '/tmp', log: () => {} }, {
+      source: { fetch: (async () => new Response(RSS)) as typeof fetch, ytdlp: () => '/bin/yt-dlp', exec: async () => '{}', scrape: async () => [] },
+      listVideos: async (ch, first) => {
+        calls.push([ch.id, first]);
+        if (ch.id === 'tiktok:@flaky' && failOnce) { failOnce = false; throw new Error('mạng lỗi'); }
+        return returnFresh ? [oldVid, freshVid] : [oldVid];
+      },
+      now: () => NOW, pauseMs: 0,
+    });
+    await svc.addChannel(`https://youtube.com/channel/${UC}`);
+    await svc.addChannel('https://tiktok.com/@flaky');
+
+    // Lượt 1: cả hai kênh đều mới → first = true; YouTube ra 0 video (bài cũ >90 ngày bị lọc), TikTok lỗi.
+    await svc.scanAndWait();
+    expect(calls).toEqual([[`youtube:${UC}`, true], ['tiktok:@flaky', true]]);
+    expect((await svc.getChannel(`youtube:${UC}`))!.videoCount).toBe(0);
+    expect((await svc.getChannel('tiktok:@flaky'))!.lastError).toBe('mạng lỗi');
+
+    // Lượt 2: YouTube đã quét xong không lỗi → first = false (nhanh) và vẫn không nhập bài cũ >90 ngày;
+    // TikTok lần trước lỗi + chưa có video → vẫn retry với first = true.
+    calls.length = 0;
+    await svc.scanAndWait();
+    expect(calls).toEqual([[`youtube:${UC}`, false], ['tiktok:@flaky', true]]);
+    expect((await svc.getChannel(`youtube:${UC}`))!.videoCount).toBe(0);
+
+    // Lượt 3: kênh YouTube đăng video mới → lượt quét nhanh (first = false) vẫn bắt được ngay.
+    calls.length = 0;
+    returnFresh = true;
+    await svc.scanAndWait();
+    expect(calls).toEqual([[`youtube:${UC}`, false], ['tiktok:@flaky', false]]);
+    expect((await svc.listVideos({ channel: `youtube:${UC}` })).map((v) => v.id)).toEqual(['youtube:new1']);
+  });
 });

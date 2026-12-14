@@ -1,6 +1,8 @@
 // Máy khách MCP: HTTP (Streamable HTTP, JSON hoặc SSE) và stdio (tiến trình con). Pool giữ phiên theo khoá kết nối.
 import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
 import {
   McpError,
   McpHttpError,
@@ -221,7 +223,14 @@ class StdioConn implements Conn {
     const t = this.t;
     let p: ChildProcess;
     try {
-      p = this.spawnFn(t.command!, t.args ?? [], { env: { ...process.env, ...t.env }, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+      const mergedEnv = { ...process.env, ...t.env };
+      if (process.platform !== 'win32') {
+        const extra = [path.join(os.homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'];
+        const cur = (mergedEnv.PATH ?? '').split(path.delimiter).filter(Boolean);
+        for (const d of extra) if (!cur.includes(d)) cur.push(d);
+        mergedEnv.PATH = cur.join(path.delimiter);
+      }
+      p = this.spawnFn(t.command!, t.args ?? [], { env: mergedEnv, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       throw new McpError(`Không chạy được lệnh "${t.command}": ${(e as Error).message}`);
     }

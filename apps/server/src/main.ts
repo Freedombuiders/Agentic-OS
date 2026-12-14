@@ -44,8 +44,6 @@ const coreRuntime = await (await import('./pg/runtime.js')).openCoreRuntime(ctx.
 // Lỗi bất đồng bộ không ai bắt (gọi CSDL trong việc chạy nền): ghi log thay vì làm sập server.
 process.on('unhandledRejection', (e) => console.error('[aios] lỗi chưa được xử lý:', e));
 const app = await createApp({ ctx });
-// AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
-await (await import('./thumbnails/service.js')).recoverThumbnails(ctx);
 
 // Bản build: server phục vụ luôn giao diện apps/web/dist, nên chỉ cần một lệnh `npm start` và một cổng.
 const webDist = path.resolve(import.meta.dirname, '../../web/dist');

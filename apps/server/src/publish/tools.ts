@@ -30,6 +30,7 @@ export const PUBLISH_TOOLS: Tool[] = [
         ok: true,
         brands: await seqMap(catalog.brands, async (b) => ({
                           brandId: b.id, name: b.name, status: b.status, kind: b.kind, channels: b.channelIds.length,
+                          kolIds: b.kolIds, mainKolId: b.defaultKolId,
                           products: products.filter((p) => p.brandId === b.id).length,
                           niches: await seqMap(b.nicheIds, async (id) => ({ id, name: (await getNiche(ctx, id))?.name ?? id })),
                           photos: b.library?.photos.length ?? 0, broll: b.library?.broll.length ?? 0, assetFolders: b.library?.folders.length ?? 0,

@@ -9,8 +9,8 @@ export const zaloOutreachI18n = createI18n({
   },
   'page.noAccountsTitle': { en: 'No Zalo accounts yet', vi: 'Chưa có tài khoản Zalo nào' },
   'page.noAccountsHint': {
-    en: 'Add an account in Care, Zalo accounts tab, then come back here.',
-    vi: 'Hãy thêm tài khoản trong mục Chăm sóc Zalo (tab Tài khoản Zalo), rồi quay lại đây.',
+    en: 'Add an account in Conversations, Accounts tab, then come back here.',
+    vi: 'Hãy thêm tài khoản trong mục Hội thoại (tab Tài khoản), rồi quay lại đây.',
   },
   'tab.groups': { en: 'Groups', vi: 'Nhóm' },
   'tab.members': { en: 'Scan members', vi: 'Quét thành viên' },
@@ -36,8 +36,8 @@ export const zaloOutreachI18n = createI18n({
   'common.admin': { en: 'Admin', vi: 'Quản trị viên' },
   'common.notConnectedTitle': { en: 'Account not connected', vi: 'Tài khoản chưa kết nối' },
   'common.notConnectedHint': {
-    en: 'This Zalo account is disconnected or needs to sign in again. Reconnect it in Care, Zalo accounts tab, then come back here.',
-    vi: 'Tài khoản Zalo này đang mất kết nối hoặc cần đăng nhập lại. Hãy kết nối lại ở mục Chăm sóc Zalo (tab Tài khoản Zalo), rồi quay lại đây.',
+    en: 'This Zalo account is disconnected or needs to sign in again. Reconnect it in Conversations, Accounts tab, then come back here.',
+    vi: 'Tài khoản Zalo này đang mất kết nối hoặc cần đăng nhập lại. Hãy kết nối lại ở mục Hội thoại (tab Tài khoản), rồi quay lại đây.',
   },
 
   // Days of week (0 = Sun .. 6 = Sat)

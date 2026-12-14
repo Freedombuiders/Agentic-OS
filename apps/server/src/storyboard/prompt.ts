@@ -65,6 +65,12 @@ export function buildSheetPrompt(doc: StoryboardDoc, clip: StoryboardClip, _timi
   );
 }
 
+/** Câu thêm vào tờ storyboard khi gửi kèm ảnh góc khác của nhân vật (sau các ảnh front). */
+export function sheetAngleNote(angles: Array<{ name: string; index: number; role: string }>): string {
+  if (!angles.length) return '';
+  return `\n${angles.map((a) => `Reference image ${a.index} shows ${a.name} again from a ${a.role.replace('_', ' ')} angle (same person).`).join(' ')} Use these angles so faces stay identical when people turn their heads.`;
+}
+
 /** Ngoại hình/trang phục các nhân vật trong clip: "<tên> wears …; <tên> wears …". Rỗng nếu không ai có outfit. */
 export function clipOutfit(doc: StoryboardDoc, clip: StoryboardClip): string {
   return castInClip(doc, clip).filter((c) => c.outfit.trim()).map((c) => `${c.name} wears ${noDot(c.outfit)}`).join('; ');

@@ -147,6 +147,8 @@ export const marketingBrandSchema = z.object({
   /** Ngách nghiên cứu brand theo dõi (bảng niches). Nhiều brand dùng chung một ngách. */
   nicheIds: z.array(text(60).min(1)).max(10).default([]),
   personaIds: z.array(workspaceIdSchema).max(30).default([]), defaultPersonaId: workspaceIdSchema.nullable().default(null),
+  /** KOL AI (nhân vật thư viện Video Studio, mã ch_…) thương hiệu dùng; defaultKolId là KOL chính. */
+  kolIds: z.array(text(120).min(1)).max(30).default([]), defaultKolId: text(120).nullable().default(null),
   library: brandLibrarySchema.default({ photos: [], broll: [], folders: [] }),
 });
 export type MarketingBrand = z.infer<typeof marketingBrandSchema>;

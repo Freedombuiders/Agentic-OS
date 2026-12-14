@@ -110,7 +110,7 @@ describe('GenBot supervisor', () => {
     expect(findLauncher({ LOCALAPPDATA: local }, 'win32')).toEqual({
       exec: path.join(app, 'GenBot.exe'),
       script: path.join(app, 'resources', 'server', 'openmausbot.js'),
-      env: { ELECTRON_RUN_AS_NODE: '1' },
+      env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: path.join(app, 'resources') },
     });
     expect(findLauncher({ LOCALAPPDATA: local }, 'linux')).toBeNull();
     fs.rmSync(local, { recursive: true, force: true });

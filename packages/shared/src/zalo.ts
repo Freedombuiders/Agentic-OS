@@ -63,8 +63,39 @@ export const PancakePageSchema = z.object({
   lastSweepAt: z.string().nullable(),
   connectStatus: z.string().nullable(),
   lastError: z.string().nullable(),
+  /** 'page' = token page (Public API, gửi + gắn thẻ đầy đủ); 'user' = token tài khoản (đọc mọi page có quyền). */
+  authMode: z.enum(['page', 'user']),
+  pageName: z.string().nullable(),
+  roleInPage: z.string().nullable(),
+  /** Lần cuối đọc thẻ / mẫu trả lời nhanh / nhân viên. */
+  metaSyncedAt: z.string().nullable(),
+  metaError: z.string().nullable(),
+  tagCount: z.number().int(),
+  quickReplyCount: z.number().int(),
+  /** Chỉ đọc (tắt gửi): không gửi tin, không gắn thẻ, không đánh dấu đã đọc trên Pancake. */
+  readOnly: z.boolean(),
 });
 export type PancakePage = z.infer<typeof PancakePageSchema>;
+
+/** Một page mà token tài khoản Pancake thấy được. */
+export const PancakeUserPageSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  platform: z.string(),
+  role: z.string().nullable(),
+  activated: z.boolean(),
+  added: z.boolean(),
+});
+export type PancakeUserPage = z.infer<typeof PancakeUserPageSchema>;
+
+export const PancakeUserConnectSchema = z.object({
+  /** Bỏ trống = dùng PANCAKE_USER_ACCESS_TOKEN trong .env của máy chủ. */
+  token: z.string().trim().max(2000).optional(),
+  pageIds: z.array(z.string().trim().min(3).max(120)).min(1).max(100),
+  /** Chỉ đọc: kéo dữ liệu về, không gửi tin, không gắn thẻ, không đánh dấu đã đọc trên Pancake. */
+  readOnly: z.boolean().optional(),
+});
+export type PancakeUserConnect = z.infer<typeof PancakeUserConnectSchema>;
 
 export const PancakePageCreateSchema = z.object({
   pageId: z.string().trim().min(3).max(120).regex(/^[A-Za-z0-9_:.-]+$/, 'Mã page không hợp lệ.'),
@@ -72,3 +103,8 @@ export const PancakePageCreateSchema = z.object({
   label: z.string().trim().max(60).optional(),
 });
 export type PancakePageCreate = z.infer<typeof PancakePageCreateSchema>;
+
+/** Token tài khoản Pancake: lưu trong AIOS (mã hoá) hoặc đọc từ .env. Không bao giờ trả token. */
+export const PancakeUserTokenStatusSchema = z.object({ source: z.enum(['saved', 'env']).nullable(), last4: z.string().nullable() });
+export type PancakeUserTokenStatus = z.infer<typeof PancakeUserTokenStatusSchema>;
+export const PancakeUserTokenSaveSchema = z.object({ token: z.string().trim().min(20).max(2000) });

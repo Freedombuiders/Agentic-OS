@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 function detailCrumb(pathname: string): { parentKey?: ShellKey; titleKey: ShellKey } | null {
   if (/^\/runs\/[^/]+/.test(pathname)) return { parentKey: 'nav.runs', titleKey: 'nav.detail.runDetail' }
   if (/^\/skills\/[^/]+/.test(pathname)) return { parentKey: 'nav.skills', titleKey: 'nav.detail.runSkill' }
+  if (/^\/kol\/[^/]+/.test(pathname)) return { parentKey: 'nav.videoStudio.characters', titleKey: 'nav.detail.kol' }
   const extra = EXTRA_PAGES.find((p) => pathname.startsWith(p.to))
   if (extra) return { parentKey: extra.parentKey, titleKey: extra.titleKey }
   return null

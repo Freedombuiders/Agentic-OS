@@ -22,9 +22,9 @@ import { viralStatus } from './viral.js';
 
 export interface StudioRouteDeps extends StudioDeps, BotDeps, McpDeps {}
 
-const VIDEO_TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm' };
+export const VIDEO_TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm' };
 
-function regularFile(p: string | null): fs.Stats | null {
+export function regularFile(p: string | null): fs.Stats | null {
   if (!p) return null;
   try {
     const st = fs.statSync(p);
@@ -35,7 +35,7 @@ function regularFile(p: string | null): fs.Stats | null {
 }
 
 /** Phát file có hỗ trợ Range (xem trước/tua trong trình duyệt). */
-function serveRanged(c: Context, file: string, size: number, type: string): Response {
+export function serveRanged(c: Context, file: string, size: number, type: string): Response {
   const range = c.req.header('range');
   const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=60' };
   if (range) {
@@ -68,7 +68,7 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
   const parse = async <T>(c: Context, schema: { parse(x: unknown): T }): Promise<T> => schema.parse(await c.req.json().catch(() => ({})));
   const kindOf = (c: Context) => {
     const k = studioKindSchema.safeParse(c.req.query('kind'));
-    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion, edit, ghost, flow hoặc viral).');
+    if (!k.success) throw new StudioError('Loại mẫu không hợp lệ (motion, edit, ghost, flow, viral, higgsfield hoặc topview).');
     return k.data;
   };
 

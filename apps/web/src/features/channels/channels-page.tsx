@@ -1,6 +1,7 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { LayoutGrid, List, User } from 'lucide-react'
 import { toast } from 'sonner'
 import { CHANNEL_LOW_DAYS, type ChannelOverview } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
@@ -12,10 +13,11 @@ import { channelsI18n } from '@/i18n/channels'
 import { cn } from '@/lib/utils'
 import { CHANNELS_KEY, channelsApi, useChannels } from './channels-api'
 import { HealthBadge, PlatformChip, fmtNum } from './channel-ui'
-import { PublishFlow, RouteBadge } from '@/features/marketing/workspace/publish-flow'
+import { RouteBadge } from '@/features/marketing/workspace/publish-flow'
 import { useChannelRoutes } from '@/features/marketing/workspace/brands-api'
 
 type GroupBy = 'brand' | 'platform' | 'owner' | 'none'
+type ViewMode = 'grid' | 'table'
 const isLow = (c: ChannelOverview) => c.runway.slots > 0 && (c.runway.daysLeft ?? 0) < CHANNEL_LOW_DAYS
 const isProblem = (c: ChannelOverview) => c.health !== 'ok'
 
@@ -27,6 +29,22 @@ function Kpi({ label, value, to, warn }: { label: string; value: number; to?: st
     </Card>
   )
   return to ? <Link to={to} className="block transition-opacity hover:opacity-80">{inner}</Link> : inner
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: ReactNode }) {
+  return (
+    <div className="rounded-lg bg-muted/40 px-2 py-1.5">
+      <div className="truncate text-[10px] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-xs font-semibold tabular-nums text-foreground">{value}</div>
+      {sub && <div className="truncate text-[10px] tabular-nums">{sub}</div>}
+    </div>
+  )
+}
+
+/** "3 ngày trước" / "5 giờ trước". */
+function ago(iso: string, t: ReturnType<typeof channelsI18n.useT>): string {
+  const h = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 3_600_000))
+  return h < 24 ? t('ch.stat.hoursAgo', { n: h }) : t('ch.stat.daysAgo', { n: Math.floor(h / 24) })
 }
 
 function Runway({ c }: { c: ChannelOverview }) {
@@ -56,6 +74,7 @@ export function ChannelsPage() {
   const [fProblem, setFProblem] = useState(false)
   const [fNoOwner, setFNoOwner] = useState(false)
   const [groupBy, setGroupBy] = useState<GroupBy>('brand')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
 
   const all = data?.channels ?? []
   const lowIds = all.filter(isLow).map((c) => c.channel.id)
@@ -99,7 +118,6 @@ export function ChannelsPage() {
         </>}
       />
       <ScopeBar />
-      <PublishFlow compact />
       {isLoading && <Skeleton className="h-64 w-full" />}
       {isError && <p className="text-sm text-destructive">{t('ch.loadError')}</p>}
       {data && (
@@ -126,20 +144,141 @@ export function ChannelsPage() {
                 {(['brand', 'platform', 'owner', 'none'] as const).map((g) => (
                   <Button key={g} size="sm" variant={groupBy === g ? 'secondary' : 'ghost'} className="h-7 text-xs" onClick={() => setGroupBy(g)}>{t(`ch.group.${g}`)}</Button>
                 ))}
+                <div className="flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    className={cn('inline-flex h-6 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors', viewMode === 'grid' && 'bg-card text-foreground shadow-xs')}
+                    title="Dạng lưới (Grid)"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    className={cn('inline-flex h-6 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors', viewMode === 'table' && 'bg-card text-foreground shadow-xs')}
+                    title="Dạng bảng (Table)"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-              <Card className="gap-0 overflow-x-auto p-0">
-                {rows.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('ch.emptyFilter')}</p> : (
-                  <table className="w-full min-w-[1000px] text-sm">
+              {rows.length === 0 ? (
+                <Card className="p-6 text-sm text-muted-foreground">{t('ch.emptyFilter')}</Card>
+              ) : viewMode === 'grid' ? (
+                <div className="space-y-5">
+                  {groups.map(([name, list]) => (
+                    <section key={name || 'all'} className="space-y-2.5">
+                      {groupBy !== 'none' && (
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-xs font-semibold text-tint-foreground">
+                            {groupBy === 'platform' ? name.toUpperCase() : name}
+                          </h3>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            {list.length}
+                          </span>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {list.map((c) => {
+                          const routeTarget = routes.data?.[c.channel.id]
+                          const nextStr = c.runway.nextAt
+                            ? new Date(c.runway.nextAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+                            : '-'
+                          return (
+                            <Link
+                              key={c.channel.id}
+                              to={`/channels/${encodeURIComponent(c.channel.id)}`}
+                              className="group block focus:outline-none"
+                            >
+                              <Card className="flex h-full flex-col justify-between gap-3 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
+                                <div className="space-y-2.5">
+                                  {/* Hàng đầu: Nền tảng + Trạng thái kết nối */}
+                                  <div className="flex items-center justify-between gap-2">
+                                    <PlatformChip platform={c.channel.platform} />
+                                    <HealthBadge health={c.health} />
+                                  </div>
+
+                                  {/* Tên kênh + chủ đề */}
+                                  <div className="min-w-0">
+                                    <div className="truncate text-[14px] font-semibold text-foreground group-hover:text-primary">
+                                      {c.channel.name}
+                                    </div>
+                                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                                      {c.profile.topic || (groupBy !== 'brand' && c.brandName ? c.brandName : t('ch.noBrand'))}
+                                    </div>
+                                  </div>
+
+                                  {/* Đường đăng + Chế độ + Phụ trách */}
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span title={!c.brandId ? t('ch.publish.noBrandTitle') : routeTarget?.reason ?? undefined}>
+                                      {!c.brandId ? (
+                                        <span className="inline-flex rounded-full border border-warn-border bg-warn px-2 py-0.5 text-[11px] font-medium text-warn-foreground">
+                                          {t('ch.publish.noBrand')}
+                                        </span>
+                                      ) : (
+                                        <RouteBadge target={routeTarget} />
+                                      )}
+                                    </span>
+                                    <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-medium text-tint-foreground">
+                                      {t(`ch.mode.${c.profile.mode}`)}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-[11px] text-muted-foreground">
+                                      <User className="h-3 w-3" />
+                                      {c.ownerName ?? t('ch.noOwnerName')}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Traffic + Nội dung (2 hàng × 3 ô) + thanh Runway */}
+                                <div className="space-y-2.5 border-t pt-3">
+                                  <div className="space-y-1.5">
+                                    <div className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t('ch.card.traffic')}</div>
+                                    <div className="grid grid-cols-3 gap-2 text-center">
+                                      <Stat label={t('ch.stat.followers')} value={fmtNum(c.stats.followers)}
+                                        sub={c.stats.followersGained7d != null ? <span className={c.stats.followersGained7d >= 0 ? 'text-ok-foreground' : 'text-warn-foreground'}>{c.stats.followersGained7d >= 0 ? '+' : ''}{fmtNum(c.stats.followersGained7d)}</span> : undefined} />
+                                      <Stat label={t('ch.stat.reach7d')} value={fmtNum(c.stats.reach7d)} />
+                                      <Stat label={t('ch.stat.engagement7d')} value={fmtNum(c.stats.engagement7d)} />
+                                    </div>
+                                  </div>
+                                  <div className="space-y-1.5">
+                                    <div className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t('ch.card.content')}</div>
+                                    <div className="grid grid-cols-3 gap-2 text-center">
+                                      <Stat label={t('ch.stat.videos')} value={fmtNum(c.stats.videosTotal)}
+                                        sub={c.stats.videos30d ? <span className="text-muted-foreground">{t('ch.stat.in30d', { n: c.stats.videos30d })}</span> : undefined} />
+                                      <Stat label={t('ch.stat.posts30d')} value={fmtNum(c.stats.posts30d)} />
+                                      <Stat label={t('ch.col.views')} value={fmtNum(c.stats.views7d)}
+                                        sub={c.stats.lift != null ? <span className={c.stats.lift >= 1 ? 'text-ok-foreground' : 'text-warn-foreground'}>{t('ch.vsBaseline', { x: c.stats.lift.toFixed(1) })}</span> : undefined} />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                    <span className="truncate">{t('ch.stat.lastPost')}: <span className="text-foreground">{c.stats.lastPostAt ? ago(c.stats.lastPostAt, t) : '-'}</span></span>
+                                    <span className="shrink-0">{t('ch.col.win')}: <span className="tabular-nums text-foreground">{c.stats.winRate != null ? `${Math.round(c.stats.winRate * 100)}%` : '-'}</span></span>
+                                  </div>
+                                  {c.runway.nextAt && <div className="truncate text-[11px] text-muted-foreground">{t('ch.col.next')}: <span className="text-foreground">{nextStr}</span></div>}
+                                  <Runway c={c} />
+                                </div>
+                              </Card>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <Card className="gap-0 overflow-x-auto p-0">
+                  <table className="w-full min-w-[1240px] text-sm">
                     <thead>
                       <tr className="border-b text-left text-xs text-muted-foreground">
-                        {(['channel', 'publish', 'owner', 'mode', 'runway', 'next', 'views', 'win', 'health'] as const).map((k) => <th key={k} className="px-3 py-2 font-medium">{t(`ch.col.${k}`)}</th>)}
+                        {(['channel', 'publish', 'owner', 'mode', 'runway', 'next', 'followers', 'reach', 'videos', 'views', 'win', 'health'] as const).map((k) => <th key={k} className="px-3 py-2 font-medium">{t(`ch.col.${k}`)}</th>)}
                       </tr>
                     </thead>
                     <tbody>
                       {groups.map(([name, list]) => (
                         <Fragment key={name || 'all'}>
                           {groupBy !== 'none' && (
-                            <tr className="bg-tint/50"><td colSpan={9} className="px-3 py-1.5 text-xs font-semibold text-tint-foreground">{groupBy === 'platform' ? name.toUpperCase() : name} <span className="font-normal text-muted-foreground">({list.length})</span></td></tr>
+                            <tr className="bg-tint/50"><td colSpan={12} className="px-3 py-1.5 text-xs font-semibold text-tint-foreground">{groupBy === 'platform' ? name.toUpperCase() : name} <span className="font-normal text-muted-foreground">({list.length})</span></td></tr>
                           )}
                           {list.map((c) => (
                             <tr key={c.channel.id} className="border-b last:border-0 hover:bg-muted/40">
@@ -157,6 +296,9 @@ export function ChannelsPage() {
                               <td className="px-3 py-2.5"><span className="rounded-full bg-tint px-2 py-0.5 text-xs font-medium text-tint-foreground">{t(`ch.mode.${c.profile.mode}`)}</span></td>
                               <td className="px-3 py-2.5"><Runway c={c} /></td>
                               <td className="px-3 py-2.5 text-xs whitespace-nowrap">{c.runway.nextAt ? new Date(c.runway.nextAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                              <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">{fmtNum(c.stats.followers)}{c.stats.followersGained7d != null && <span className="ml-1.5 text-xs text-ok-foreground">{c.stats.followersGained7d >= 0 ? '+' : ''}{fmtNum(c.stats.followersGained7d)}</span>}</td>
+                              <td className="px-3 py-2.5 tabular-nums">{fmtNum(c.stats.reach7d)}</td>
+                              <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">{c.stats.videosTotal}{c.stats.videos30d > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{t('ch.stat.in30d', { n: c.stats.videos30d })}</span>}</td>
                               <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
                                 {fmtNum(c.stats.views7d)}
                                 {c.stats.lift != null && <span className={cn('ml-1.5 text-xs', c.stats.lift >= 1 ? 'text-ok-foreground' : 'text-warn-foreground')}>{t('ch.vsBaseline', { x: c.stats.lift.toFixed(1) })}</span>}
@@ -169,8 +311,8 @@ export function ChannelsPage() {
                       ))}
                     </tbody>
                   </table>
-                )}
-              </Card>
+                </Card>
+              )}
             </>
           )}
         </>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
-import { Check, Loader2, Minus, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { Check, ExternalLink, Loader2, Minus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { GhostStatus, StudioKind } from '@aios/shared'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -10,16 +10,19 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { BotSelect } from '@/features/care/bot-select'
+import { useConnections } from '@/features/connections/api'
 import { studioI18n } from '@/i18n/studio'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { chatLink, studioApi, useEngine, useFlowTemplates, useGhost, useStudioBots, useViralPrompts } from './studio-api'
 
-const ROWS: { kind: StudioKind; key: 'settings.row.motion' | 'settings.row.edit' | 'settings.row.ghost' | 'settings.row.flow' | 'settings.row.viral' }[] = [
+const ROWS: { kind: StudioKind; key: 'settings.row.motion' | 'settings.row.edit' | 'settings.row.ghost' | 'settings.row.flow' | 'settings.row.viral' | 'settings.row.higgsfield' | 'settings.row.topview' }[] = [
   { kind: 'motion', key: 'settings.row.motion' },
   { kind: 'edit', key: 'settings.row.edit' },
   { kind: 'ghost', key: 'settings.row.ghost' },
   { kind: 'flow', key: 'settings.row.flow' },
   { kind: 'viral', key: 'settings.row.viral' },
+  { kind: 'higgsfield', key: 'settings.row.higgsfield' },
+  { kind: 'topview', key: 'settings.row.topview' },
 ]
 const onErr = (e: unknown) => toast.error(e instanceof Error ? e.message : studioI18n.t('common.error'))
 
@@ -216,6 +219,57 @@ function ViralPromptsCard() {
   )
 }
 
+/** Nền tảng AI Video nối qua OAuth MCP (Higgsfield AI & TopView AI). */
+function CloudAiEnginesCard() {
+  const t = studioI18n.useT()
+  const q = useConnections()
+  const items = [
+    { id: 'higgsfield', name: 'Higgsfield AI', prefix: 'higgsfield__*', desc: t('settings.cloudHiggsfieldDesc') },
+    { id: 'topview', name: 'TopView AI', prefix: 'topview__*', desc: t('settings.cloudTopviewDesc') },
+  ] as const
+  const list = q.data?.connections ?? []
+  return (
+    <Card className="rounded-[14px] shadow-xs">
+      <CardHeader>
+        <CardTitle>{t('settings.cloudTitle')}</CardTitle>
+        <CardDescription>{t('settings.cloudDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {items.map((item) => {
+            const conn = list.find((c) => c.connectorId === item.id)
+            const ready = conn?.status === 'ok' && conn.enabled
+            const pending = conn?.status === 'needs_signin'
+            return (
+              <div key={item.id} className="flex flex-col justify-between gap-2 rounded-lg border p-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{item.name}</span>
+                    <Badge variant={ready ? 'default' : pending ? 'secondary' : 'outline'}>
+                      {ready ? t('settings.cloudConnected') : pending ? t('settings.cloudPending') : t('settings.cloudDisconnected')}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    {item.prefix}
+                    {conn ? ` · ${t('settings.cloudTools', { n: conn.toolCount })}` : ''}
+                  </p>
+                  {conn?.lastError ? <p className="text-xs text-destructive">{conn.lastError}</p> : null}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/connections">
+            <ExternalLink className="size-3.5" /> {t('settings.cloudManageBtn')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function SettingsTab() {
-  return <div className="grid w-full gap-4"><BotCard /><GhostCard /><FlowTemplatesCard /><ViralPromptsCard /><EngineCard /></div>
+  return <div className="grid w-full gap-4"><BotCard /><CloudAiEnginesCard /><GhostCard /><FlowTemplatesCard /><ViralPromptsCard /><EngineCard /></div>
 }

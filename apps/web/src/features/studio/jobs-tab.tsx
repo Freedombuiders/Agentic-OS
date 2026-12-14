@@ -100,7 +100,7 @@ function JobRow({ j, onVideo, onApprove, onRevise, onDelete, run }: {
         {j.error ? <p className="text-xs text-destructive">{j.error}</p> : null}
         <div className="flex flex-wrap gap-1.5 pt-1">
           {j.videoUrl ? <Button size="sm" onClick={onVideo}><Play /> {t(j.status === 'review' ? 'job.watchPreview' : 'job.watchVideo')}</Button> : null}
-          {(j.kind === 'ghost' || j.kind === 'flow' || j.kind === 'viral') && j.status === 'review' && !choosing ? <Button size="sm" onClick={onApprove}><Check /> {t('job.approve')}</Button> : null}
+          {(j.kind === 'ghost' || j.kind === 'flow' || j.kind === 'viral' || j.kind === 'higgsfield' || j.kind === 'topview') && j.status === 'review' && !choosing ? <Button size="sm" onClick={onApprove}><Check /> {t('job.approve')}</Button> : null}
           {chat ? <Button size="sm" variant="outline" asChild><Link to={chat}><MessageSquare /> {t('job.openChat')}</Link></Button> : null}
           {j.status !== 'queued' && j.status !== 'cancelled' ? <Button size="sm" variant="outline" onClick={onRevise}><Wand2 /> {t('job.requestChanges')}</Button> : null}
           {j.status === 'queued' || j.status === 'error' ? <Button size="sm" variant="outline" onClick={() => run('dispatch')}><RotateCw /> {t('job.reassign')}</Button> : null}

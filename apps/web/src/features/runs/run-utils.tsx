@@ -10,6 +10,8 @@ export type RunTask = AgentTask & { message?: string }
 export const KIND_LABEL: Record<AgentTaskKind, string> = {
   'dream-clone': 'Clone a Dream 100 video',
   'studio-video': 'Make a video',
+  'ugc-video': 'Make a UGC video',
+  'ugc-hunt': 'Hunt products',
   'studio-setup': 'Set up Video Studio',
   'kane-produce': 'Produce content',
   'kane-review': 'Review content',
