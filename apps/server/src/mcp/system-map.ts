@@ -61,13 +61,15 @@ Không bỏ bước 5 và 7: thiếu thì vòng học không biết vì sao bài
 6. Bot Đăng & Đo (kane-publish): đăng từng nền tảng rồi kane_publication_set {id, platform, status:"posted", url} (hoặc failed + error); số đo sau đó {metrics:{h24,h72,d7}}.
 Chiến lược ý tưởng: kane_formats_list / kane_format_get → kane_idea_create (formatId, eov, angle, lastDab, rank, hypothesis); format và giả thuyết mới: kane_format_upsert, kane_gsb_add, kane_hypothesis_add.`;
 
-const SALES = `## Sales
-| Màn hình | Đường dẫn | Dữ liệu |
+const SALES = `## Sales, Vận hành & Sản phẩm
+| Màn hình | Đường dẫn | Dữ liệu & Công cụ MCP |
 |---|---|---|
-| Chăm sóc Zalo | /care | zalo_* (tin nhắn), care_* (hội thoại, nháp trả lời, hàng gửi). Bot soạn nháp, chủ duyệt rồi server gửi |
-| CRM | /crm | crm_companies, crm_contacts, crm_deals, crm_tasks, crm_activities, crm_contracts, crm_payments |
-| Sản phẩm & dịch vụ | /products | Kho kiến thức: ${P.products}/<slug>/index.md (frontmatter + nội dung bán hàng) |
-MCP "aios" chưa có công cụ Sales; sẽ thêm sau Marketing.`;
+| Chăm sóc khách hàng | /care | zalo_*, care_*, Pancake POS. MCP: care_conversations_list, care_thread, care_agents_list, pos_customer, pos_orders, pos_order, pos_payment, pos_products |
+| CRM | /crm | crm_companies, crm_contacts, crm_deals, crm_tasks, crm_activities, crm_contracts, crm_payments. MCP: crm_overview, crm_contacts_list, crm_contact_get, crm_companies_list, crm_company_get, crm_deals_list, crm_contracts_list, crm_tasks_list |
+| Bán hàng đa kênh | /commerce | com_orders, com_skus (Shopee, TikTok Shop, Lazada…). MCP: commerce_summary, commerce_orders_list, commerce_order_get, commerce_inventory |
+| Sản phẩm & dịch vụ | /products | Kho kiến thức: ${P.products}/<slug>/index.md. MCP: products_list, product_get |
+| Gói phần mềm | /subscriptions | settings subscriptions.list. MCP: subscriptions_list |
+| Mission Control & Điều hành | /mission-control, /daily-ops, /accounting | MCP: mission_control_overview, agent_tasks_list, agent_task_get, daily_ops_*, ke_toan_* |`;
 
 const KNOWLEDGE = `## Kho kiến thức (/brain)
 Nhiều thư mục markdown (brain_docs là chỉ mục). Thư mục mà Học từ bài đăng và Kho nội dung dùng = cài đặt learn.folder.

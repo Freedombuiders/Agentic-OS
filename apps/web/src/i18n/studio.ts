@@ -564,6 +564,8 @@ export const studioI18n = createI18n({
   'gallery.flowSeconds': { en: '{n}s', vi: '{n} giây' },
   'gallery.flowNeedsFal': { en: 'Needs fal.ai', vi: 'Cần fal.ai' },
   'gallery.flowSkill': { en: 'Freedom OS skill', vi: 'Skill Freedom OS' },
+  'gallery.flowSkillReady': { en: 'Skill workflow', vi: 'Quy trình skill' },
+  'tpl.flowSkill': { en: 'Skill', vi: 'Skill' },
   'gallery.flowHint': {
     en: 'Google Flow workflows copied from Freedom OS. Pick one, add the photos it asks for, and the bot runs every step with the Flow MCP on your Flow plan credits (images are free, it asks before making videos).',
     vi: 'Mẫu quy trình Google Flow chép từ Freedom OS. Chọn mẫu, thêm ảnh mẫu cần, bot chạy từng bước bằng MCP Flow trên credit gói Flow của bạn (ảnh miễn phí, bot hỏi trước khi tạo video).',

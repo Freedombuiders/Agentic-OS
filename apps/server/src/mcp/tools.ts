@@ -31,6 +31,7 @@ import { BRAIN_TOOLS } from '../brain/mcp-tools.js';
 import { BMC_TOOLS } from '../business/tools.js';
 import { LINKEDIN_TOOLS } from '../linkedin/tools.js';
 import { BW_TOOLS } from '../bluewind/tools.js'; // [BW]
+import { SYSTEM_TOOLS } from './system-tools.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 
@@ -206,17 +207,17 @@ export const TOOLS: Tool[] = [
       .map((j) => ({ id: j.id, batchId: j.batchId, kind: j.kind, title: j.title, templateRef: j.templateRef, templateName: j.templateName, status: j.status, error: j.error, outputPath: j.outputPath, contentId: j.contentId, updatedAt: j.updatedAt }))),
 
   tool('studio_templates',
-    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel; flow: 77 mẫu quy trình Google Flow — ảnh tư liệu → ảnh AI → video, chạy bằng MCP flow; viral: 389 master prompt video viral ngắn theo ngách — động vật, giả tưởng, hài, ASMR…, ref vp002 hoặc mã VP2). Trả hàng gọn: ref, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
+    'Video Studio: thư viện mẫu video (motion: video chữ/đồ hoạ; edit: kiểu edit video tự quay; ghost: 26 kiểu Talking Head Editor edit clip nói chuyện thành reel; flow: 88 mẫu quy trình Google Flow — AI FLOW PRO QT1–57, kho mẫu VN + Bluewind BW01–BW10, Genie, 6 mẫu skill — chạy bằng MCP flow; viral: 389 master prompt video viral ngắn theo ngách — động vật, giả tưởng, hài, ASMR…, ref vp002 hoặc mã VP2). Trả hàng gọn: ref, mã code, tên, nhóm, ngành hợp, kỹ thuật, độ khó. Dùng khi chủ nhờ chọn mẫu hợp nội dung; xem chi tiết một mẫu bằng studio_template_get.',
     z.object({ kind: studioKindSchema.optional(), category: z.string().max(30).optional(), q: z.string().max(100).optional(), limit: z.number().int().min(1).max(60).default(20) }),
     async (_ctx, a) => {
       const q = (a.q ?? '').toLowerCase();
       return (await listStudioTemplates())
-        .filter((t) => (!a.kind || t.kind === a.kind) && (!a.category || t.category === a.category) && (!q || `${t.ref} ${t.name} ${t.blurb} ${t.genre} ${t.technique.join(' ')}`.toLowerCase().includes(q)))
-        .slice(0, a.limit).map((t) => ({ kind: t.kind, ref: t.ref, name: t.name, category: t.category, genre: t.genre, blurb: t.blurb, difficulty: t.difficulty, narration: t.narration }));
+        .filter((t) => (!a.kind || t.kind === a.kind) && (!a.category || t.category === a.category) && (!q || `${t.ref} ${t.flow?.code ?? ''} ${t.viral?.code ?? ''} ${t.name} ${t.blurb} ${t.genre} ${t.technique.join(' ')}`.toLowerCase().includes(q)))
+        .slice(0, a.limit).map((t) => ({ kind: t.kind, ref: t.ref, code: t.flow?.code ?? t.viral?.code ?? null, name: t.name, category: t.category, genre: t.genre, blurb: t.blurb, difficulty: t.difficulty, narration: t.narration }));
     }),
 
   tool('studio_template_get',
-    'Video Studio: chi tiết một mẫu: mô tả, hợp nội dung nào, các ô nội dung (tên, bắt buộc, giới hạn) và thời lượng gốc. Gọi trước khi chia kịch bản theo ô của mẫu. Mẫu flow (ref qt01…qt77 hoặc mã QT1, GENIE1): guidance là kế hoạch chạy từng node bằng MCP flow (flow_generate) kèm prompt gốc — dùng được cả khi chủ nhờ làm video theo mẫu ngay trong chat. Mẫu viral (ref vp002… hoặc mã VP2): trả kế hoạch (plan) + NGUYÊN VĂN master prompt (prompt) để bot đóng vai.',
+    'Video Studio: chi tiết một mẫu: mô tả, hợp nội dung nào, các ô nội dung (tên, bắt buộc, giới hạn) và thời lượng gốc. Gọi trước khi chia kịch bản theo ô của mẫu. Mẫu flow (ref qt01…qt88 hoặc mã QT1, BW01, GENIE1, SYS1): guidance là kế hoạch chạy từng node bằng MCP flow (flow_generate) kèm prompt gốc (hoặc SKILL.md với mẫu skill) — dùng được cả khi chủ nhờ làm video theo mẫu ngay trong chat. Mẫu viral (ref vp002… hoặc mã VP2): trả kế hoạch (plan) + NGUYÊN VĂN master prompt (prompt) để bot đóng vai.',
     z.object({ kind: studioKindSchema, ref: z.string().min(1).max(120) }),
     async (_ctx, a) => {
       const flow = a.kind === 'flow' ? flowTemplateForBot(a.ref) : a.kind === 'viral' ? viralTemplateForBot(a.ref, true) : null;
@@ -238,6 +239,7 @@ export const TOOLS: Tool[] = [
   ...BMC_TOOLS,
   ...LINKEDIN_TOOLS,
   ...BW_TOOLS, // [BW]
+  ...SYSTEM_TOOLS,
 
   tool('ket_noi_danh_sach',
     'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',

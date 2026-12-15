@@ -447,8 +447,11 @@ describe('mẫu Google Flow', () => {
     expect(got.next).toContain('flow_status');
   });
 
-  it('route: ảnh bìa, video xem trước (Range), trạng thái thư viện, tải ảnh lên', async () => {
+  it('route: ảnh bìa, video xem trước (Range), full demo, trạng thái thư viện, tải ảnh lên, tìm theo mã', async () => {
     write([tpl()]);
+    const d = path.join(tmp, 'flow-templates');
+    fs.writeFileSync(path.join(d, 'media', 'qt01', 'demo.mp4'), 'FULLDEMO');
+    fs.writeFileSync(path.join(d, 'media', 'manifest.json'), JSON.stringify({ qt01: { cover: 'cover.webp', preview: 'preview.mp4', demo: 'demo.mp4' } }));
     const app = studioRoutes(ctx);
     const th = await app.request('/thumb?kind=flow&ref=qt01');
     expect(th.status).toBe(200);
@@ -457,12 +460,38 @@ describe('mẫu Google Flow', () => {
     const pv = await app.request('/preview?kind=flow&ref=qt01', { headers: { range: 'bytes=0-2' } });
     expect(pv.status).toBe(206);
     expect(await pv.text()).toBe('mp4');
+    const full = await app.request('/preview?kind=flow&ref=qt01&full=1');
+    expect(full.status).toBe(200);
+    expect(await full.text()).toBe('FULLDEMO');
+    const byCode = (await (await app.request('/templates?kind=flow&q=QT1')).json()) as Array<{ ref: string }>;
+    expect(byCode.map((x) => x.ref)).toEqual(['qt01']);
     const st = (await (await app.request('/flow-templates')).json()) as { templates: number; withMedia: number; files: string[] };
     expect(st).toMatchObject({ templates: 1, withMedia: 1 });
     expect(st.files).toContain('catalog.json');
     const up = await app.request('/uploads?name=ao.png&type=image', { method: 'POST', body: 'png' });
     expect(up.status).toBe(200);
     expect((await app.request('/uploads?name=ao.png', { method: 'POST', body: 'png' })).status).toBe(400);
+  });
+
+  it('mẫu skill đã chép SKILL.md: không bị chặn và nhúng hướng dẫn vào plan', async () => {
+    const skillTpl = tpl({
+      id: 'qt78', code: 'SYS1', order: -5, category: 'explainer', aspect: '16:9', outputSeconds: 180,
+      nodes: [], inputs: [{ key: 'topic', nodeKey: '', label: 'Chủ đề', kind: 'text', hint: '', required: true }],
+      skill: { id: 'video-quy-trinh-he-thong', kol: 'trong-docon', job: 'video-quy-trinh-he-thong', minutes: 90 },
+    });
+    write([skillTpl]);
+    const d = path.join(tmp, 'flow-templates');
+    // Chưa có SKILL.md -> có blocker
+    expect((await listTemplates()).find((t) => t.kind === 'flow' && t.ref === 'qt78')?.ready).toBe(false);
+    // Có SKILL.md -> sẵn sàng và plan chứa nội dung skill
+    fs.mkdirSync(path.join(d, 'skills', 'video-quy-trinh-he-thong'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'skills', 'video-quy-trinh-he-thong', 'SKILL.md'), '# Hướng dẫn SYS1\nDựng HyperFrames 16:9.');
+    resetTemplateCache();
+    const item = (await listTemplates()).find((t) => t.kind === 'flow' && t.ref === 'qt78');
+    expect(item).toMatchObject({ ready: true, skill: 'Skill video-quy-trinh-he-thong', flow: { code: 'SYS1', aspect: '16:9', blocker: null } });
+    const md = flowPlanMarkdown(flowTemplates()[0]!);
+    expect(md).toContain('Cách chạy bằng skill đã chép sẵn');
+    expect(md).toContain('Dựng HyperFrames 16:9.');
   });
 });
 

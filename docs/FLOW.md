@@ -45,7 +45,7 @@ Tab Flow Studio ──/api/flow/*──► AIOS ───┤
 
 ## Mẫu quy trình
 
-77 mẫu Google Flow chép từ Freedom OS (Video Studio › Thư viện mẫu › Google Flow): bot chạy từng node bằng các công cụ ở
+88 mẫu Google Flow chép từ Freedom OS (Video Studio › Thư viện mẫu › Google Flow): bot chạy từng node bằng các công cụ ở
 trên theo kế hoạch của `studio_template_get {kind:"flow"}`. Chi tiết: docs/VIDEO-STUDIO.md mục "Mẫu Google Flow".
 
 ## Cài một lần
@@ -59,7 +59,7 @@ Cài FFmpeg nếu dùng ghép phim hoặc giọng đọc, và whisper.cpp nếu 
    Nếu AIOS đã chạy lúc build, dùng **Khởi động lại** và **Đăng ký lại** trong **Video Studio › Flow Studio › Kết nối**.
 2. Kiểm tra `GET /api/flow/status` trên AIOS. Tìm `installed: true`, `running: true` và `genbotMcp.registered: true`.
 3. Chọn **Kiểm tra** ở tab **Kết nối**. Đăng nhập Google trong cửa sổ Chrome riêng của Flow, rồi mở hoặc tạo một dự án.
-   Hồ sơ Chrome, khóa và dữ liệu kết quả được tạo trên máy cài. Thư viện 77 mẫu Flow có bước nhập riêng trong
+   Hồ sơ Chrome, khóa và dữ liệu kết quả được tạo trên máy cài. Thư viện 88 mẫu Flow có bước nhập riêng trong
    [hướng dẫn Video Studio](VIDEO-STUDIO.md).
 
 ## Lưu ý

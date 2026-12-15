@@ -15,8 +15,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const dayStr = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const daysAgo = (n: number) => dayStr(new Date(Date.now() - n * 864e5));
 
-export function missionControlRoutes(ctx: ServerContext): Hono {
-  const app = new Hono();
+export function missionControlOverview(ctx: ServerContext, daysParam = 7) {
   const db = ctx.db;
   const all = <T>(sql: string, ...a: unknown[]): T[] => {
     try {
@@ -34,10 +33,9 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     }
   };
 
-  app.get('/overview', (c) => {
-    const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 7));
-    const from = daysAgo(days - 1);
-    const today = dayStr(new Date());
+  const days = Math.min(90, Math.max(1, Math.round(Number(daysParam) || 7)));
+  const from = daysAgo(days - 1);
+  const today = dayStr(new Date());
 
     // Bot runs theo ngày (14 ngày hoặc kỳ dài hơn)
     const span = Math.max(14, days);
@@ -173,29 +171,33 @@ export function missionControlRoutes(ctx: ServerContext): Hono {
     const rc = safe(() => ktReceivables(db));
     const crm = safe(() => crmStats(db, from, today));
 
-    return c.json({
-      days,
-      generatedAt: new Date().toISOString(),
-      crm,
-      finance: kt && { cashVnd: kt.cashVnd, cashChangePct: kt.cashChangePct, revenueVnd: kt.revenueVnd, revenuePrevVnd: kt.revenuePrevVnd, revenuePrevMtdVnd,
-        costVnd: kt.costVnd, profitVnd: kt.profitVnd, runwayMonths: kt.runwayMonths, monthly: kt.monthly },
-      receivables: rc && { totalVnd: rc.totalVnd, overdueVnd: rc.overdueVnd, buckets: rc.buckets },
-      care: { byStatus: careByStatus, needsHuman, byMode: careByMode,
-        threads: one<{ n: number }>('SELECT COUNT(*) n FROM zalo_threads')?.n ?? 0 },
-      content: { byStage: contentByStage, dream: { ...(dream ?? { videos: 0, channels: 0, topRatio: null }), top: dreamTop } },
-      social: { platforms: [...platforms.values()], viewsByDay },
-      ai: {
-        runsByDay,
-        runsInPeriod: runsByDay.filter((r) => r.day >= from).reduce((a, r) => a + r.ok + r.fail, 0),
-        runsToday: runsByDay.find((r) => r.day === today)?.ok ?? 0,
-        failedInPeriod: runsByDay.filter((r) => r.day >= from).reduce((a, r) => a + r.fail, 0),
-        topBots: topBots.map((b) => ({ name: botNames.get(b.botId) ?? b.botId, runs: b.runs })),
-        tasksByStatus, tasksByKind,
-      },
-      agents: { summary: agentSummary, list: agents },
-      brain: { notes: one<{ n: number }>('SELECT COUNT(*) n FROM brain_docs')?.n ?? 0, folders: one<{ n: number }>('SELECT COUNT(DISTINCT folder_id) n FROM brain_docs')?.n ?? 0 },
-      subscriptions: subs,
-    });
-  });
+  return {
+    days,
+    generatedAt: new Date().toISOString(),
+    crm,
+    finance: kt && { cashVnd: kt.cashVnd, cashChangePct: kt.cashChangePct, revenueVnd: kt.revenueVnd, revenuePrevVnd: kt.revenuePrevVnd, revenuePrevMtdVnd,
+      costVnd: kt.costVnd, profitVnd: kt.profitVnd, runwayMonths: kt.runwayMonths, monthly: kt.monthly },
+    receivables: rc && { totalVnd: rc.totalVnd, overdueVnd: rc.overdueVnd, buckets: rc.buckets },
+    care: { byStatus: careByStatus, needsHuman, byMode: careByMode,
+      threads: one<{ n: number }>('SELECT COUNT(*) n FROM zalo_threads')?.n ?? 0 },
+    content: { byStage: contentByStage, dream: { ...(dream ?? { videos: 0, channels: 0, topRatio: null }), top: dreamTop } },
+    social: { platforms: [...platforms.values()], viewsByDay },
+    ai: {
+      runsByDay,
+      runsInPeriod: runsByDay.filter((r) => r.day >= from).reduce((a, r) => a + r.ok + r.fail, 0),
+      runsToday: runsByDay.find((r) => r.day === today)?.ok ?? 0,
+      failedInPeriod: runsByDay.filter((r) => r.day >= from).reduce((a, r) => a + r.fail, 0),
+      topBots: topBots.map((b) => ({ name: botNames.get(b.botId) ?? b.botId, runs: b.runs })),
+      tasksByStatus, tasksByKind,
+    },
+    agents: { summary: agentSummary, list: agents },
+    brain: { notes: one<{ n: number }>('SELECT COUNT(*) n FROM brain_docs')?.n ?? 0, folders: one<{ n: number }>('SELECT COUNT(DISTINCT folder_id) n FROM brain_docs')?.n ?? 0 },
+    subscriptions: subs,
+  };
+}
+
+export function missionControlRoutes(ctx: ServerContext): Hono {
+  const app = new Hono();
+  app.get('/overview', (c) => c.json(missionControlOverview(ctx, Number(c.req.query('days')) || 7)));
   return app;
 }

@@ -15,7 +15,7 @@ Năm loại mẫu:
 | Video đồ hoạ (`motion`) | 143 (không người dẫn 38, quảng cáo 64, đa phong cách 24, Việt Nam 17) | `video-studio` | AI viết cảnh HTML/SVG/WebGL theo bản mô tả mẫu → HyperFrames render MP4 → nhạc, tiếng động, giọng VieNeu |
 | Edit video tự quay (`edit`) | 14 kiểu (review sản phẩm, chốt đơn livestream, kể chuyện…) | `video-studio-edit` | Whisper chép lời, cắt ngập ngừng, phụ đề từng chữ, zoom, đồ hoạ, nhạc tự hạ |
 | Talking Head Editor (`ghost`) | 19 kiểu + 7 preset (Clean OS, Whiteboard, Caption News, Step Deck…) | `video-studio-ghost` | Skill `ghost-editor` (vendor/ghost-editor, MIT): chọn take tốt nhất, cắt khoảng lặng, phụ đề tránh mặt, cảnh động theo lời, SFX, QA; bot chờ chủ duyệt bản xem thử |
-| Mẫu Google Flow (`flow`) | 77 (AI FLOW PRO QT1–57, kho mẫu 14, Genie, 5 mẫu skill) | chọn ở Settings | Đồ thị node (ảnh tư liệu → ảnh AI → video) chạy bằng MCP `flow` (docs/FLOW.md); bot duyệt ảnh với chủ trước khi tạo video |
+| Mẫu Google Flow (`flow`) | 88 (AI FLOW PRO QT1–57, kho mẫu 14 VN + 10 Bluewind BW01–10, Genie, 6 mẫu skill) | chọn ở Settings | Đồ thị node (ảnh tư liệu → ảnh AI → video) hoặc quy trình skill đã chép sẵn; chạy bằng MCP `flow` (docs/FLOW.md); bot duyệt ảnh với chủ trước khi tạo video |
 | Viral Shorts (`viral`) | 389 master prompt (13 chủ đề: động vật 55, giả tưởng 31, hài 28…) | chọn ở Settings | Bot đóng vai master prompt: 10 ý tưởng → chủ chọn ở tab Jobs → gói sản xuất → ảnh/video bằng MCP `flow` → ghép MP4 |
 
 ## Thành phần

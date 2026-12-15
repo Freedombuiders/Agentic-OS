@@ -89,6 +89,8 @@ function FlowOverlay({ t }: { t: StudioTemplate }) {
       </div>
       {f.blocker ? (
         <span className={cn(chip, 'absolute left-2 top-9 bg-amber-500/85')}>{f.skill ? tr('gallery.flowSkill') : tr('gallery.flowNeedsFal')}</span>
+      ) : f.skill ? (
+        <span className={cn(chip, 'absolute left-2 top-9 bg-indigo-600/80')}>{tr('gallery.flowSkillReady')}</span>
       ) : null}
       <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap gap-1">
         {f.steps ? <span className={chip}><Sparkles className="size-3" />{tr('gallery.flowSteps', { n: f.steps })}</span> : null}
@@ -186,7 +188,7 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
     ofKind.filter((t) =>
       (cat === 'all' || t.category === cat) &&
       (!narr || t.narration) && (level === 'all' || levelOf(t.difficulty) === level) && (!readyOnly || t.ready) &&
-      (!search || norm(`${t.name} ${t.blurb} ${t.genre} ${t.viral?.headline ?? ''} ${t.viral?.code ?? ''}`).includes(search))),
+      (!search || norm(`${t.ref} ${t.flow?.code ?? ''} ${t.name} ${t.blurb} ${t.genre} ${t.viral?.headline ?? ''} ${t.viral?.code ?? ''}`).includes(search))),
     [ofKind, cat, search, narr, level, readyOnly])
 
   const cats = CATS_OF[tab].filter((c) => counts[c])

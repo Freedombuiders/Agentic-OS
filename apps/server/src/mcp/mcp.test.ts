@@ -245,3 +245,48 @@ describe('tự đăng ký vào GenBot', () => {
     expect(off.error).toContain('GenBot');
   });
 });
+
+describe('công cụ đọc toàn hệ thống (SYSTEM_TOOLS)', () => {
+  it('tools/list có đủ nhóm công cụ hệ thống và gọi không lỗi', async () => {
+    const listRes = (await (await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).json()) as { result: { tools: Array<{ name: string }> } };
+    const names = new Set(listRes.result.tools.map((t) => t.name));
+    const required = [
+      'mission_control_overview', 'agent_tasks_list', 'agent_task_get',
+      'crm_overview', 'crm_contacts_list', 'crm_contact_get', 'crm_companies_list', 'crm_company_get', 'crm_deals_list', 'crm_contracts_list', 'crm_tasks_list',
+      'products_list', 'product_get', 'subscriptions_list',
+      'commerce_summary', 'commerce_orders_list', 'commerce_order_get', 'commerce_inventory',
+      'care_conversations_list', 'care_agents_list',
+      'marketing_posts_list', 'dream_channels_list', 'dream_videos_list', 'dream_scripts_list', 'thumbnail_jobs_list',
+      'kien_thuc_muc_luc',
+    ];
+    for (const n of required) expect(names.has(n), `thiếu tool ${n}`).toBe(true);
+
+    // Gọi thử một loạt tool chỉ đọc trên DB sạch: không được trả isError
+    for (const [name, args] of [
+      ['mission_control_overview', { days: 7 }],
+      ['agent_tasks_list', {}],
+      ['crm_overview', {}],
+      ['crm_contacts_list', {}],
+      ['crm_companies_list', {}],
+      ['crm_deals_list', {}],
+      ['crm_contracts_list', {}],
+      ['crm_tasks_list', {}],
+      ['products_list', {}],
+      ['subscriptions_list', {}],
+      ['commerce_summary', {}],
+      ['commerce_orders_list', {}],
+      ['commerce_inventory', {}],
+      ['care_conversations_list', {}],
+      ['care_agents_list', {}],
+      ['marketing_posts_list', {}],
+      ['dream_channels_list', {}],
+      ['dream_videos_list', {}],
+      ['dream_scripts_list', {}],
+      ['thumbnail_jobs_list', {}],
+      ['kien_thuc_muc_luc', {}],
+    ] as const) {
+      const r = await callTool(name, args);
+      expect(r.isError, `tool ${name} trả lỗi: ${r.content[0]?.text ?? ''}`).toBe(false);
+    }
+  });
+});

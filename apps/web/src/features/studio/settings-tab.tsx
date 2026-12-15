@@ -186,6 +186,7 @@ function FlowTemplatesCard() {
         <CardContent className="space-y-1 text-sm">
           <p>{t('settings.flowCount', { n: d.templates, m: d.withMedia })}</p>
           <p className="break-all font-mono text-xs text-muted-foreground">{d.dir}{d.files.length ? ` · ${d.files.join(', ')}` : ''}</p>
+          {!d.templates ? <code className="inline-block rounded bg-muted px-1.5 py-0.5 text-xs">npm run flow:templates</code> : null}
         </CardContent>
       ) : null}
     </Card>

@@ -22,18 +22,31 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 export function TemplateInfo({ t, detail, loading, count }: { t: StudioTemplate; detail?: StudioTemplateDetail; loading: boolean; count: number }) {
   const tr = studioI18n.useT()
   const botName = useBotNames()[t.kind]
+  const wide = !!t.viral || t.flow?.aspect === '16:9'
+  const demoSrc = t.previewUrl && t.kind === 'flow' ? `${t.previewUrl}&full=1` : t.previewUrl
   return (
     <div className="space-y-3">
       <div className="flex gap-3">
-        {t.previewUrl && count === 1 ? (
-          // video demo: bấm để có tiếng/tua; poster là ảnh mẫu
-          <video key={t.previewUrl} src={t.previewUrl} poster={t.thumbUrl} autoPlay muted loop playsInline controls preload="metadata" className="aspect-[9/16] w-36 shrink-0 rounded-md border bg-black object-cover" />
+        {demoSrc && count === 1 ? (
+          // video demo: bấm để có tiếng/tua; poster là ảnh mẫu (mẫu Flow dùng ?full=1 để phát demo.mp4 đầy đủ)
+          <video key={demoSrc} src={demoSrc} poster={t.thumbUrl} autoPlay muted loop playsInline controls preload="metadata" className={wide ? 'aspect-video w-48 shrink-0 self-start rounded-md border bg-black object-cover' : 'aspect-[9/16] w-36 shrink-0 rounded-md border bg-black object-cover'} />
         ) : (
-          <Thumb src={t.thumbUrl} name={t.name} compact className={t.viral ? 'aspect-video w-44 shrink-0 self-start rounded-md border' : 'h-28 w-16 shrink-0 rounded-md border'} />
+          <Thumb src={t.thumbUrl} name={t.name} compact className={wide ? 'aspect-video w-44 shrink-0 self-start rounded-md border' : 'h-28 w-16 shrink-0 rounded-md border'} />
         )}
         <div className="min-w-0 space-y-2">
           <p className="font-medium">{count > 1 ? tr('tpl.selectedCount', { count }) : t.name}</p>
           <p className="text-sm text-muted-foreground">{count > 1 ? tr('tpl.multiHint', { name: t.name }) : t.blurb}</p>
+          {t.flow && count === 1 ? (
+            <div className="space-y-0.5 text-xs text-muted-foreground">
+              <p>
+                <span className="font-mono font-semibold text-foreground">{t.flow.code}</span>
+                {t.flow.steps ? ` · ${tr('gallery.flowSteps', { n: t.flow.steps })}` : ''}
+                {t.flow.outputS ? ` · ${tr('gallery.flowSeconds', { n: t.flow.outputS })}` : ''}
+                {` · ${t.flow.aspect}`}
+              </p>
+              {t.flow.skill ? <p>{tr('tpl.flowSkill')}: <span className="font-mono text-foreground">{t.flow.skill}</span></p> : null}
+            </div>
+          ) : null}
           {t.viral && count === 1 ? (
             <div className="space-y-0.5 text-xs text-muted-foreground">
               <p><span className="font-mono font-semibold text-foreground">{t.viral.code}</span> · {tr('tpl.viralEngine')}: <span className="capitalize">{t.viral.engine}</span> · {t.viral.aspect}</p>

@@ -69,12 +69,16 @@ export function CreateSheet({ picked, onClose, onCreated }: { picked: Picked | n
     // Viral Shorts nhắm khán giả Mỹ: lời/chữ mặc định tiếng Anh, chủ chọn ý tưởng
     setLang(picked.kind === 'viral' ? 'en' : 'vi'); setIdeaPick('ask')
   }, [picked])
-  // Viral: một mẫu thì lấy khung hình theo mẫu (chỉ 9:16 hoặc 16:9)
+  // Viral & Flow: một mẫu thì lấy khung hình theo mẫu (9:16 hoặc 16:9)
   useEffect(() => {
-    if (picked?.kind !== 'viral') return
-    const a = picked.refs.length === 1 ? tpl?.viral?.aspect : undefined
-    setRatio(a === '16:9' ? '16:9' : '9:16')
-  }, [picked, tpl?.viral?.aspect])
+    if (picked?.kind === 'viral') {
+      const a = picked.refs.length === 1 ? tpl?.viral?.aspect : undefined
+      setRatio(a === '16:9' ? '16:9' : '9:16')
+    } else if (picked?.kind === 'flow') {
+      const a = picked.refs.length === 1 ? tpl?.flow?.aspect : undefined
+      setRatio(a === '16:9' ? '16:9' : '9:16')
+    }
+  }, [picked, tpl?.viral?.aspect, tpl?.flow?.aspect])
   useEffect(() => {
     const d = detail.data?.durationS
     setDur(kind === 'viral' ? (d && d >= 8 ? Math.round(d) : 15) : d && d >= 8 ? Math.round(d) : 30)

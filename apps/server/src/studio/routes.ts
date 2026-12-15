@@ -17,7 +17,7 @@ import { ensureLumreelsMcp, type McpDeps } from './genbot-mcp.js';
 import { cancelJob, createJobs, deleteJob, getJob, listJobs, pickIdea, pollStudioJobs, redispatch, reviseJob, type StudioDeps } from './service.js';
 import { demoFile, listTemplates, templateDetail, thumbFile } from './templates.js';
 import { IMAGE_EXTS, MAX_IMAGE_BYTES, saveUpload } from './uploads.js';
-import { flowPreview, flowTemplatesStatus } from './flow-templates.js';
+import { flowDemo, flowPreview, flowTemplatesStatus } from './flow-templates.js';
 import { viralStatus } from './viral.js';
 
 export interface StudioRouteDeps extends StudioDeps, BotDeps, McpDeps {}
@@ -79,7 +79,7 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
     let list = await listTemplates();
     if (kind) list = list.filter((t) => t.kind === kind);
     if (category) list = list.filter((t) => t.category === category);
-    if (q) list = list.filter((t) => `${t.ref} ${t.name} ${t.blurb} ${t.genre} ${t.technique.join(' ')}`.toLowerCase().includes(q));
+    if (q) list = list.filter((t) => `${t.ref} ${t.flow?.code ?? ''} ${t.viral?.code ?? ''} ${t.name} ${t.blurb} ${t.genre} ${t.technique.join(' ')}`.toLowerCase().includes(q));
     return c.json(list);
   });
 
@@ -97,11 +97,12 @@ export function studioRoutes(ctx: ServerContext, deps: StudioRouteDeps = {}): Ho
     return new Response(t.res.body, { headers: { ...headers, 'Content-Type': t.res.headers.get('content-type') ?? 'image/webp' } });
   });
 
-  // video demo của mẫu motion gốc (đã tải về bằng npm run studio:demos; demoFile chỉ nhận mã 3 chữ số) và mẫu Flow (data/flow-templates/media)
+  // video demo của mẫu motion gốc (đã tải về bằng npm run studio:demos; demoFile chỉ nhận mã 3 chữ số) và mẫu Flow (data/flow-templates/media; ?full=1 lấy demo.mp4 có tiếng)
   r.get('/preview', (c) => {
     const kind = kindOf(c);
     const ref = c.req.query('ref') ?? '';
-    const f = kind === 'motion' ? demoFile(ref) : kind === 'flow' ? flowPreview(ref) : null;
+    const full = c.req.query('full') === '1';
+    const f = kind === 'motion' ? demoFile(ref) : kind === 'flow' ? (full ? flowDemo(ref) : flowPreview(ref)) : null;
     const st = regularFile(f);
     if (!f || !st) throw new StudioError('Không có video demo của mẫu này.', 404);
     return serveRanged(c, f, st.size, 'video/mp4');

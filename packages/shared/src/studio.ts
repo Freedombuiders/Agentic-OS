@@ -7,8 +7,8 @@ import { z } from 'zod';
 //   edit:   14 kiểu edit video tự quay (cắt ngập ngừng, phụ đề, zoom, đồ hoạ), mã "sach-gon", "review-san-pham"…
 //   ghost:  Talking Head Editor (mã gốc ghost-editor, MIT, ở vendor/ghost-editor): 19 kiểu + 7 preset edit clip nói chuyện thành reel 9:16. Bot GenBot
 //           làm theo skill "ghost-editor" (~/.claude/skills/ghost-editor trỏ về vendor), không có bộ dựng chạy nền.
-//   flow:   77 mẫu quy trình Google Flow (chép từ Freedom OS: AI FLOW PRO, kho mẫu, mẫu Freedom; dữ liệu ở data/flow-templates,
-//           không có trong git). Mỗi mẫu là một đồ thị node (ảnh tư liệu → ảnh AI → video). Bot GenBot chạy từng node bằng MCP "flow".
+//   flow:   88 mẫu quy trình Google Flow (chép từ Freedom OS: AI FLOW PRO QT1–57, kho mẫu VN + Bluewind BW01–10, mẫu Freedom GENIE1, 6 mẫu skill;
+//           dữ liệu ở data/flow-templates, không có trong git). Mỗi mẫu là một đồ thị node hoặc quy trình skill. Bot GenBot chạy bằng MCP "flow".
 //   viral:  389 "ULTRA MASTER PROMPT" video viral ngắn (mục Prompt Video Shot của bộ mã Kho Chatbot; dữ liệu ở data/viral-prompts,
 //           không có trong git, nhập bằng `npm run viral:prompts`). Bot đóng vai master prompt: 10 ý tưởng → chủ chọn → prompt ảnh/video
 //           + tiêu đề/caption → ảnh, video bằng MCP "flow" → ghép MP4.

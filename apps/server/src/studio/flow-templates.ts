@@ -1,6 +1,7 @@
-// Mẫu quy trình Google Flow (kind "flow"): 77 đồ thị node chép từ Freedom OS (máy freedom-mac-mini, assets/workflow-templates
-// + kho-mau/ai-studio-catalog.json + store/workflow-templates/media). Dữ liệu nằm ở data/flow-templates (không có trong git: AI FLOW PRO
-// và kho mẫu là nội dung mua, chỉ dùng nội bộ); chép lại bằng `npm run flow:templates`. Bot GenBot chạy từng node bằng MCP "flow".
+// Mẫu quy trình Google Flow (kind "flow"): 88 mẫu chép từ Freedom OS (máy freedom-mac-mini: assets/workflow-templates
+// + kho-mau/ai-studio-catalog.json + store/workflow-templates/media + hướng dẫn 6 skill). Dữ liệu nằm ở data/flow-templates
+// (không có trong git: AI FLOW PRO và kho mẫu là nội dung mua, chỉ dùng nội bộ); chép lại bằng `npm run flow:templates`.
+// Bot GenBot chạy từng node bằng MCP "flow" (hoặc theo SKILL.md đã chép sẵn với 6 mẫu skill).
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -114,22 +115,51 @@ function mediaFile(id: string, name: string | undefined): string | null {
   }
 }
 
-/** Ảnh bìa (webp/jpg) của mẫu. */
+/** Ảnh bìa (webp/jpg/png) của mẫu. */
 export function flowThumb(id: string): { file: string; type: string } | null {
   const m = manifest()[id] ?? {};
-  for (const n of [m.cover, m.poster, 'cover.webp', 'poster.jpg']) {
+  for (const n of [m.cover, m.poster, 'cover.webp', 'poster.webp', 'poster.jpg']) {
     const f = mediaFile(id, n);
-    if (f) return { file: f, type: f.endsWith('.webp') ? 'image/webp' : 'image/jpeg' };
+    if (f) {
+      const type = f.endsWith('.webp') ? 'image/webp' : f.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      return { file: f, type };
+    }
   }
   return null;
 }
 
-/** Video xem trước (bản nhẹ trước, rồi bản demo đủ). */
+/** Video xem trước nhẹ trên thẻ (preview.mp4 trước, rơi về demo.mp4). */
 export function flowPreview(id: string): string | null {
   const m = manifest()[id] ?? {};
   for (const n of [m.preview, m.demo, 'preview.mp4', 'demo.mp4']) {
     const f = mediaFile(id, n);
     if (f) return f;
+  }
+  return null;
+}
+
+/** Video demo đầy đủ (demo.mp4 có tiếng trước, rơi về preview.mp4) để xem trong khung chi tiết mẫu. */
+export function flowDemo(id: string): string | null {
+  const m = manifest()[id] ?? {};
+  for (const n of [m.demo, m.preview, 'demo.mp4', 'preview.mp4']) {
+    const f = mediaFile(id, n);
+    if (f) return f;
+  }
+  return null;
+}
+
+const SAFE_SKILL = /^[a-z0-9][a-z0-9-]{1,60}$/;
+/** Hướng dẫn skill đã chép từ Freedom OS vào data/flow-templates/skills/<id>/{SKILL.md,demo-canvas.md}. */
+export function flowSkillDoc(skillId: string): { dir: string; file: string; content: string } | null {
+  if (!SAFE_SKILL.test(skillId)) return null;
+  const skillDir = path.join(dir, 'skills', skillId);
+  for (const name of ['SKILL.md', 'demo-canvas.md']) {
+    const file = path.join(skillDir, name);
+    try {
+      if (fs.statSync(file).isFile()) return { dir: skillDir, file, content: fs.readFileSync(file, 'utf8').trim() };
+    } catch {
+      /* tiếp tục thử file kế */
+    }
   }
   return null;
 }
@@ -144,7 +174,10 @@ export function flowModelOf(n: FlowNode): string | null {
 }
 
 export function flowBlocker(t: FlowTemplate): string | null {
-  if (t.skill) return `Mẫu chạy bằng skill "${t.skill.id}" của Freedom OS (chưa có trong AIOS): bot làm theo mô tả, có thể thiếu bước.`;
+  if (t.skill) {
+    if (flowSkillDoc(t.skill.id)) return null;
+    return `Mẫu chạy bằng skill "${t.skill.id}" của Freedom OS (chưa chép hướng dẫn skill vào data/flow-templates/skills): chạy \`npm run flow:templates\` để chép đủ, hoặc bot tự làm theo mô tả.`;
+  }
   const fal = t.nodes.filter((n) => n.kind === 'video' && FAL_MOTION.test(n.model)).length;
   if (fal) return `${fal} node Motion Control (Kling qua fal.ai) chép chuyển động từ video mẫu: Flow không làm được, bot sẽ hỏi trước khi thay bằng clip Flow thường.`;
   return null;
@@ -157,11 +190,12 @@ const categoryOf = (t: FlowTemplate) => `flow-${t.category}` as StudioCategory;
 export function flowStudioTemplates(): StudioTemplate[] {
   return flowTemplates().map((t) => {
     const blocker = flowBlocker(t);
+    const hasSkillDoc = t.skill ? !!flowSkillDoc(t.skill.id) : false;
     return {
       kind: 'flow', ref: t.id, name: t.title, blurb: t.tagline || t.description, category: categoryOf(t), genre: t.titleEn, technique: [],
       difficulty: null, narration: t.nodes.some((n) => n.kind === 'video' && n.audio), thumbUrl: `/api/studio/thumb?kind=flow&ref=${t.id}`,
       previewUrl: flowPreview(t.id) ? `/api/studio/preview?kind=flow&ref=${t.id}` : null,
-      skill: t.skill ? `skill ${t.skill.id} (Freedom OS)` : 'MCP flow › flow_generate',
+      skill: t.skill ? (hasSkillDoc ? `Skill ${t.skill.id}` : `skill ${t.skill.id} (Freedom OS)`) : 'MCP flow › flow_generate',
       ready: !blocker,
       flow: {
         code: t.code, steps: t.skill ? t.steps.length : stepCount(t), outputS: Math.round(t.outputSeconds), aspect: t.aspect,
@@ -235,7 +269,20 @@ export function flowPlanMarkdown(t: FlowTemplate): string {
     `Khung ${t.aspect} · khoảng ${Math.round(t.outputSeconds)} giây.`, '',
   ];
   if (t.skill) {
-    return [...head, '## Cách chạy', `Mẫu này ở Freedom OS chạy bằng skill "${t.skill.id}" (không có đồ thị node). AIOS chưa có skill đó: làm theo mô tả và các bước trên bằng MCP "flow" (ảnh: flow_generate type image; video: flow_generate type video; ghép: flow_assemble), chỗ nào thiếu thì hỏi chủ.`].join('\n');
+    const doc = flowSkillDoc(t.skill.id);
+    if (doc) {
+      return [
+        ...head,
+        '## Cách chạy bằng skill đã chép sẵn',
+        `- Thư mục skill (gồm SKILL.md, scripts và mẫu dự án): \`${doc.dir}\``,
+        `- Hướng dẫn chính: \`${doc.file}\``,
+        '- Thay phần đặc thù của Freedom OS (nếu có) bằng thương hiệu, nhân vật, giọng đọc và MCP `flow` / `aios` của máy này; hỏi chủ trước các bước tốn credit.',
+        '',
+        '## Nội dung hướng dẫn skill',
+        doc.content,
+      ].join('\n');
+    }
+    return [...head, '## Cách chạy', `Mẫu này ở Freedom OS chạy bằng skill "${t.skill.id}" (không có đồ thị node). Chạy \`npm run flow:templates\` để chép SKILL.md vào data/flow-templates/skills/${t.skill.id}, hoặc làm theo mô tả và các bước trên bằng MCP "flow" (ảnh: flow_generate type image; video: flow_generate type video; ghép: flow_assemble), chỗ nào thiếu thì hỏi chủ.`].join('\n');
   }
   const nodes = runOrder(t).map((n) => {
     const lines = [`### ${n.key} · ${KIND_VI[n.kind]} · ${n.title || '(không tên)'}`];
