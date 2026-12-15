@@ -1,7 +1,7 @@
 // /kol: module KOL AI — quản lý danh sách nhân vật KOL AI, bộ ảnh nhận diện, giọng nói, dự án Flow và tăng trưởng.
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AtSign, Check, Clapperboard, Copy, Film, Images, Loader2, Mic, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, TrendingUp, User, UserRound, Users } from 'lucide-react'
+import { AtSign, Camera, Check, Clapperboard, Copy, Film, Images, Loader2, Mic, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, TrendingUp, User, UserRound, Users } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { refHandle, type CastCharacter } from '@aios/shared'
@@ -143,6 +143,7 @@ function KolCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: ()
         </div>
         <div className="flex gap-1">
           <Button size="sm" className="flex-1" onClick={() => navigate(`/kol/${c.id}`)}><UserRound />{tk('kol.open')}</Button>
+          <Button size="icon-sm" variant="outline" title="Studio" aria-label="Studio" onClick={() => navigate(`/kol/${c.id}?tab=studio`)}><Camera /></Button>
           <Button size="icon-sm" variant="outline" title={t('pack.open')} aria-label={t('pack.open')} onClick={onPack}><Images /></Button>
           <Button size="icon-sm" variant="outline" title={t('cast.edit')} aria-label={t('cast.edit')} onClick={onEdit}><Pencil /></Button>
           <DropdownMenu>

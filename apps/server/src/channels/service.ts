@@ -7,6 +7,7 @@ import type { ServerContext } from '../context.js';
 import { brandOfChannels, getProfile, listProfiles, safeCatalog } from './profiles.js';
 import { channelBaseline } from '../kane/ranking.js';
 import { corePgOf } from '../pg/core.js';
+import { addDays, dayIn } from '../marketing/util.js';
 import { seqMap } from '../lib/seq.js';
 
 const DAY = 86_400_000;
@@ -50,23 +51,47 @@ async function syncedPosts(ctx: ServerContext, channelId: string, since: string)
 /** Loại bài đồng bộ được tính là video. */
 const VIDEO_TYPES = ['video', 'reel', 'short', 'shorts'];
 
+type Daily = { day: string; follows_gained: number | string | null; views: number | string | null; reach: number | string | null; engagements: number | string | null };
+const localDay = (d: Date | string) => dayIn(d, 'Asia/Ho_Chi_Minh');
+
+function channelTrend(now: Date, days: Daily[], posts: string[]): ChannelStats['trend'] {
+  const metric = (['reach', 'views'] as const).find(key => days.filter(d => d[key] != null).length >= 2) ?? 'posts';
+  const values = new Map<string, number>();
+  if (metric === 'posts') {
+    for (const date of posts) {
+      const day = localDay(date);
+      values.set(day, (values.get(day) ?? 0) + 1);
+    }
+  } else {
+    for (const row of days) if (row[metric] != null) values.set(row.day, Number(row[metric]));
+  }
+  const today = localDay(now);
+  const points = Array.from({ length: 30 }, (_, i) => {
+    const day = addDays(today, i - 29);
+    return { day, value: values.get(day) ?? (metric === 'posts' ? 0 : null) };
+  });
+  return { metric, points };
+}
+
 interface ChannelTraffic {
+  daily: Daily[];
   followers: number | null; followersGained7d: number | null; reach7d: number | null; engagement7d: number | null;
   videosTotal: number; videos30d: number; lastPostAt: string | null;
 }
 
 /** Traffic cả kênh 7 ngày (mkt_channel_daily) + số video đồng bộ (mkt_posts, bỏ bài trùng link với bài Kane). Bảng thiếu thì trả rỗng. */
 async function channelTraffic(ctx: ServerContext, channelId: string, now: Date, kaneUrls: Set<string>): Promise<ChannelTraffic> {
-  const out: ChannelTraffic = { followers: null, followersGained7d: null, reach7d: null, engagement7d: null, videosTotal: 0, videos30d: 0, lastPostAt: null };
+  const out: ChannelTraffic = { daily: [], followers: null, followersGained7d: null, reach7d: null, engagement7d: null, videosTotal: 0, videos30d: 0, lastPostAt: null };
   const since7 = new Date(now.getTime() - 7 * DAY).toISOString().slice(0, 10);
   try {
     const latest = (await ctx.db.prepare(
       'SELECT followers FROM mkt_channel_daily WHERE channel_id = ? AND followers IS NOT NULL ORDER BY day DESC LIMIT 1',
     ).get(channelId)) as { followers: number | string } | undefined;
     if (latest) out.followers = Number(latest.followers);
-    const days = (await ctx.db.prepare(
-      'SELECT follows_gained, views, reach, engagements FROM mkt_channel_daily WHERE channel_id = ? AND day > ?',
-    ).all(channelId, since7)) as Array<{ follows_gained: number | string | null; views: number | string | null; reach: number | string | null; engagements: number | string | null }>;
+    out.daily = (await ctx.db.prepare(
+      'SELECT day, follows_gained, views, reach, engagements FROM mkt_channel_daily WHERE channel_id = ? AND day BETWEEN ? AND ?',
+    ).all(channelId, localDay(new Date(now.getTime() - 29 * DAY)), localDay(now))) as Daily[];
+    const days = out.daily.filter(d => d.day > since7);
     const total = (pick: (d: (typeof days)[number]) => number | string | null): number | null => {
       const v = days.map(pick).filter((x) => x != null).map(Number);
       return v.length ? v.reduce((a, b) => a + b, 0) : null;
@@ -142,6 +167,7 @@ export async function channelOverview(ctx: ServerContext, row: ChannelRow, now: 
   const traffic = await channelTraffic(ctx, row.id, now, kaneUrls);
   const lastKane = posted[0]?.posted_at ?? null;
   const stats: ChannelStats = {
+    trend: channelTrend(now, traffic.daily, [...k30.map(p => p.posted_at!), ...s30.map(s => s.published_at)]),
     views7d, baseline, lift,
     winRate: ratios.length ? Math.round((ratios.filter((r) => r >= CHANNEL_GOLD_RATIO).length / ratios.length) * 100) / 100 : null,
     posts30d: k30.length + s30.length,

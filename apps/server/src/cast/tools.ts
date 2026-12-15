@@ -1,6 +1,6 @@
 // Công cụ MCP "aios" cho thư viện nhân vật: bot đọc nhân vật chủ đã duyệt (ảnh + giọng) và lưu nhân vật mới. Không tạo trên Flow.
 import { z } from 'zod';
-import { CAST_IMAGE_ENGINES, CAST_IMAGE_ROLES, castFlowSyncSchema, castInputSchema, pickRefs, refsPromptLine, studioLocationInputSchema } from '@aios/shared';
+import { CAST_IMAGE_ENGINES, CAST_IMAGE_ROLES, CAST_STUDIO_RATIOS, castFlowSyncSchema, castInputSchema, pickRefs, refsPromptLine, studioLocationInputSchema } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
 import { CAST_HOW_TO, castForBot, createCast, findCast, importCastImage, listCast, syncCastFlow, updateCast } from './service.js';
@@ -69,6 +69,47 @@ export const CAST_TOOLS: Tool[] = [
       const threshold = judgeThreshold(ctx);
       const v = /\.(mp4|mov|webm)$/i.test(a.file) ? await judgeClip(ctx, refs, a.file, c.name) : await judgeFace(ctx, refs, a.file, c.name);
       return { ...v, threshold, pass: v.samePerson && v.score >= threshold };
+    }),
+
+  tool('cast_studio_generate',
+    'Tạo ảnh KOL ngay trong chat khi chủ yêu cầu. Dùng tên chính xác hoặc id từ cast_list/ref_resolve. Tự dùng ảnh nhận diện đã duyệt và lưu kết quả riêng. Gọi một lần rồi theo dõi bằng cast_studio_status.',
+    z.object({
+      character: z.string().trim().min(1).max(60),
+      prompt: z.string().trim().min(1).max(2500).describe('Mô tả tự nhiên Việt/Anh, có thể phối trang phục, biểu cảm, kiểu tóc, bối cảnh, dáng, look điện ảnh, hiệu ứng và máy ảnh.'),
+      engine: z.enum(CAST_IMAGE_ENGINES).optional(),
+      aspect: z.enum(CAST_STUDIO_RATIOS).default('3:4'),
+      count: z.number().int().min(1).max(4).default(1),
+      composition: z.string().min(1).max(1024).optional().describe('Đường dẫn ảnh mẫu đã tải lên qua /api/studio/uploads?type=image, chỉ lấy bố cục, dáng và ánh sáng.'),
+    }),
+    async (ctx, { character, ...options }) => {
+      const c = await findCast(ctx, character);
+      const { images, done } = await generatePack(ctx, c, { ...options, roles: ['studio'] });
+      done.catch(e => ctx.log('cast studio: ' + String(e)));
+      return { character: c.id, ids: images.map(i => i.id), howTo: 'Gọi cast_studio_status với character và ids vừa trả về đến khi done. Gửi file kết quả vào chat.' };
+    }),
+
+  tool('cast_studio_status',
+    'Đợi tối đa 15 giây cho lượt tạo ảnh KOL. Nếu done=false, gọi lại với cùng ids. Khi xong, trả ảnh bằng file trong chat và báo lỗi từng ảnh nếu có.',
+    z.object({
+      character: z.string().trim().min(1).max(60),
+      ids: z.array(z.string().min(1).max(60)).min(1).max(4),
+      waitSeconds: z.number().int().min(0).max(15).default(15),
+    }),
+    async (ctx, { character, ids, waitSeconds }) => {
+      const deadline = Date.now() + waitSeconds * 1000;
+      for (;;) {
+        const c = await findCast(ctx, character);
+        const images = ids.map(id => {
+          const i = c.images.find(row => row.id === id && row.role === 'studio');
+          if (!i) throw new Error('Không tìm thấy ảnh Studio ' + id + ' của ' + c.name);
+          if (i.status === 'generating') return { id, status: 'generating' };
+          if (i.status === 'failed' || !i.path) return { id, status: 'failed', error: i.note || 'Không tìm thấy tệp ảnh.' };
+          return { id, status: 'ready', file: i.path, url: `/api/cast/${c.id}/images/${id}/file` };
+        });
+        const done = images.every(i => i.status !== 'generating');
+        if (done || Date.now() >= deadline) return { character: c.id, done, images };
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
     }),
 
   tool('cast_pack_generate',

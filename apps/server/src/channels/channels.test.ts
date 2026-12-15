@@ -1,4 +1,5 @@
 // Vận hành nhiều kênh: tổng quan kênh (runway, mức nền), hồ sơ + chuyển brand, hàng đợi giao việc bot, phạm vi "kênh của mình", chặn đăng việc Kane chưa duyệt.
+import { createCast } from '../cast/service.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { marketingBrandSchema, marketingPersonaSchema, type ChannelOverview } from '@aios/shared';
@@ -40,6 +41,22 @@ const pub = async (jobId: string, ch: string, status: string, o: { slot?: string
   await kit.ctx.db.prepare('INSERT INTO kane_publications (job_id,channel_id,platform,status,slot_at,posted_at,d7,ratio) VALUES (?,?,?,?,?,?,?,?)').run(jobId, ch, ch.split(':')[0], status, o.slot ?? null, o.posted ?? null, o.d7 ?? null, o.ratio ?? null);
 
 describe('GET /api/channels', () => {
+  it('biểu đồ giữ số 0, ngày thiếu dữ liệu, và đếm bài khi kênh chưa có insights', async () => {
+    await kit.ctx.db.prepare(`INSERT INTO mkt_channel_daily (channel_id, day, reach, views) VALUES
+      ('instagram:1','2026-12-02',0,30),('instagram:1','2026-12-04',12,45),('instagram:1','2026-11-10',99,100)`).run();
+    await job('kj_trend', 'published');
+    await pub('kj_trend', 'facebook:2', 'posted', { posted: '2026-12-03T18:15:00.000Z' });
+    const { channels } = await channelsOverview(kit.ctx, NOW);
+    const ig = channels.find(c => c.channel.id === 'instagram:1')!.stats;
+    expect(ig.reach7d).toBe(12);
+    expect(ig.trend.metric).toBe('reach');
+    expect(ig.trend.points).toHaveLength(30);
+    expect(ig.trend.points.slice(-3).map(p => p.value)).toEqual([0, null, 12]);
+    const fb = channels.find(c => c.channel.id === 'facebook:2')!.stats;
+    expect(fb.trend.metric).toBe('posts');
+    expect(fb.trend.points.at(-1)).toEqual({ day: '2026-12-04', value: 1 });
+  });
+
   it('runway theo khung giờ và mức nền từ 5 bài đã đăng', async () => {
     await seedCatalog();
     await saveProfile(kit.ctx, 'instagram:1', channelProfileSchema.parse({ slots: ALL_DAYS, topic: 'Phối đồ' }));
@@ -211,5 +228,50 @@ describe('đăng việc Kane chưa duyệt', () => {
       expect((await run(tool, { ...args, kaneJobId: 'kj_done' })).error).toContain('đã đăng');
       expect((await run(tool, { ...args, kaneJobId: 'kj_none' })).error).toContain('Không có việc Kane');
     }
+  });
+});
+
+describe('channel content and KOLs', () => {
+  it('keeps portrait metadata without post_type and recognizes Shorts and Reels without media', async () => {
+    const db = kit.ctx.db;
+    for (const [id, type] of [['vertical', null], ['landscape', 'video'], ['reel', 'reel'], ['short', 'short'], ['photo', 'photo']] as const) {
+      await db.prepare(`INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,text,post_type,sort_at)
+        VALUES (?,'facebook:2','Test','facebook','page','published','test',?,'2026-12-10')`).run(id, type);
+    }
+    await db.prepare("INSERT INTO mkt_post_media (post_id,is_vertical) VALUES ('vertical',1),('landscape',0)").run();
+    const response = await channelsRoutes(kit.ctx).request('/facebook%3A2/feed');
+    const feed = await response.json() as import('@aios/shared').ChannelFeed;
+    expect(feed.entries.filter(e => e.isVertical).map(e => [e.id, e.kind])).toEqual([
+      ['post:reel', 'video'], ['post:short', 'video'], ['post:vertical', 'video'],
+    ]);
+  });
+
+
+  it('keeps old posts, merges library links and separates channel tags from post tags', async () => {
+    const db = kit.ctx.db;
+    const kol = await createCast(kit.ctx, { name: 'Test KOL' });
+    await db.prepare(`INSERT INTO mkt_posts (id,channel_id,channel_name,platform,source,status,text,permalink,sort_at)
+      VALUES ('a','instagram:1','Test','instagram','page','published','A','https://instagram.com/reel/ABC123/','2020-01-02'),
+      ('b','instagram:1','Test','instagram','page','failed','B',null,'2020-01-01'),
+      ('c','facebook:2','Other','facebook','page','published','C',null,'2020-01-01')`).run();
+    await db.prepare("INSERT INTO vl_channels (id,platform,name,owner_kind,owner_id,created_at,mkt_channel_id) VALUES ('c1','instagram','Test','brand','brand','2020','instagram:1')").run();
+    await db.prepare("INSERT INTO vl_videos (id,title,created_at,updated_at) VALUES ('v1','Test','2020','2020')").run();
+    await db.prepare("INSERT INTO vl_posts (id,video_id,channel_id,url,posted_at,created_at) VALUES ('vpost','v1','c1','https://www.instagram.com/p/ABC123/?tracking=1','2020','2020')").run();
+    await db.prepare("INSERT INTO vl_video_kols (video_id,kol_id,role,position) VALUES ('v1',?,'main',0)").run(kol.id);
+    const app = channelsRoutes(kit.ctx);
+    const url = '/instagram%3A1/feed';
+    const tag = (entry: string, ids: string[]) => app.request(url + '/kols', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entry, ids }) });
+    const read = async () => await (await app.request(url)).json() as import('@aios/shared').ChannelFeed;
+    expect((await tag('post:c', [kol.id])).status).toBe(404);
+    expect((await tag('post:b', ['unknown'])).status).toBe(400);
+    expect((await tag('channel', [kol.id])).status).toBe(200);
+    const feed = await read();
+    expect(feed.channelKols).toEqual([kol.id]);
+    expect(feed.entries).toMatchObject([{ id: 'post:a', libraryKols: [kol.id] }, { id: 'post:b', taggedKols: [] }]);
+    expect((await tag('post:b', [kol.id])).status).toBe(200);
+    expect((await read()).entries[1]?.taggedKols).toEqual([kol.id]);
+    expect((await tag('post:b', [])).status).toBe(200);
+    expect((await read()).entries[1]?.taggedKols).toEqual([]);
+    expect(await (await app.request('/by-kol/' + kol.id)).json()).toMatchObject([{ id: 'instagram:1' }]);
   });
 });

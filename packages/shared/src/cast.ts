@@ -81,7 +81,7 @@ export type CastImageStatus = (typeof CAST_IMAGE_STATUSES)[number];
 export interface CastImage {
   id: string;
   castId: string;
-  role: CastImageRole;
+  role: CastImageRole | 'studio';
   /** Tên bộ đồ khi role = outfit. */
   outfit: string;
   source: CastImageSource;
@@ -95,13 +95,23 @@ export interface CastImage {
   createdAt: string;
 }
 
+export const CAST_STUDIO_RATIOS = ['3:4', '9:16', '1:1', '16:9'] as const;
+const studioPhotoSchema = z.object({
+  roles: z.tuple([z.literal('studio')]),
+  engine: z.enum(CAST_IMAGE_ENGINES).optional(),
+  prompt: z.string().trim().max(2500),
+  aspect: z.enum(CAST_STUDIO_RATIOS),
+  count: z.number().int().min(1).max(4),
+  composition: z.string().max(1024).optional(),
+});
+
 export const castGenerateSchema = z.object({
   roles: z.array(z.enum(CAST_IMAGE_ROLES)).min(1).max(7),
   engine: z.enum(CAST_IMAGE_ENGINES).optional(),
   /** Bắt buộc khi có role outfit: tả bộ đồ bằng tiếng Anh. */
   outfit: z.string().trim().max(200).optional(),
   note: z.string().trim().max(500).optional(),
-});
+}).or(studioPhotoSchema);
 export type CastGenerateInput = z.infer<typeof castGenerateSchema>;
 
 export const castImageStatusSchema = z.object({ status: z.enum(['approved', 'rejected', 'draft']) });

@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as engines from './engines.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickRefs, refsPromptLine, shotKindOf, type CastImageEngine } from '@aios/shared';
 import { openDb } from '../db.js';
 import type { ServerContext } from '../context.js';
@@ -44,6 +45,54 @@ afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const girl = { name: 'Ngọc Anh', look: 'Vietnamese young woman aged 22, long black hair.' };
 const tool = (name: string) => CAST_TOOLS.find((t) => t.name === name)!;
+
+describe('KOL Studio', () => {
+  const request = { roles: ['studio'], count: 2, aspect: '16:9', prompt: 'Pose: seated. Setting: beach.' };
+
+  it('uses identity then composition and saves separate photos without replacing the front', async () => {
+    const c = await saveCastImage(ctx, (await createCast(ctx, girl)).id, PNG);
+    const composition = path.join(tmp, 'studio', 'uploads', 'scene.png');
+    fs.mkdirSync(path.dirname(composition), { recursive: true });
+    fs.writeFileSync(composition, PNG);
+    const { done } = await generatePack(ctx, c, { ...request, composition }, deps);
+    await done;
+    expect(made).toHaveLength(2);
+    expect(made[0]).toMatchObject({ refs: [c.imagePath, composition], aspect: '16:9', prompt: expect.stringContaining(request.prompt) });
+    expect(judged).toHaveLength(0);
+    const after = await getCast(ctx, c.id);
+    expect(after.imagePath).toBe(c.imagePath);
+    expect(after.images.filter(i => i.role === 'studio' && i.status === 'draft' && i.path)).toHaveLength(2);
+  });
+
+  it('lets a chat agent generate once and retrieve only this KOL’s finished files', async () => {
+    const c = await saveCastImage(ctx, (await createCast(ctx, girl)).id, PNG);
+    const generate = tool('cast_studio_generate');
+    const status = tool('cast_studio_status');
+    const runner = vi.spyOn(engines, 'defaultImageRunner').mockImplementation(fakeImage);
+    try {
+      const args = generate.schema.parse({ character: c.name, prompt: 'Cười nhẹ bên cửa sổ' });
+      const job = await generate.run(ctx, args as never) as { character: string; ids: string[] };
+      expect(job.character).toBe(c.id);
+      expect(job.ids).toHaveLength(1);
+      const result = await status.run(ctx, status.schema.parse(job) as never);
+      expect(result).toMatchObject({ done: true, images: [{ id: job.ids[0], status: 'ready', file: expect.stringContaining(c.id) }] });
+      expect(runner).toHaveBeenCalledTimes(1);
+      expect(made[0]).toMatchObject({ aspect: '3:4', prompt: expect.stringContaining('Cười nhẹ bên cửa sổ') });
+      await expect(status.run(ctx, { character: c.id, ids: [c.images[0]!.id], waitSeconds: 0 } as never)).rejects.toThrow(/Studio/);
+    } finally {
+      runner.mockRestore();
+    }
+  });
+
+  it('requires a front and rejects invalid counts and non-upload references', async () => {
+    const initial = await createCast(ctx, girl);
+    await expect(generatePack(ctx, initial, request, deps)).rejects.toThrow(/front/);
+    const c = await saveCastImage(ctx, initial.id, PNG);
+    await expect(generatePack(ctx, c, { ...request, count: 5 }, deps)).rejects.toThrow();
+    await expect(generatePack(ctx, c, { ...request, composition: c.imagePath }, deps)).rejects.toThrow(/bố cục/);
+    expect(made).toHaveLength(0);
+  });
+});
 
 describe('identity pack', () => {
   it('needs an approved front before other angles', async () => {

@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   CAST_IMAGE_ROLES, CAST_REQUIRED_ROLES, castGenerateSchema,
-  type CastCharacter, type CastImage, type CastImageEngine, type CastImageRole, type CastImageSource, type CastImageStatus,
+  type CastGenerateInput, type CastCharacter, type CastImage, type CastImageEngine, type CastImageRole, type CastImageSource, type CastImageStatus,
 } from '@aios/shared';
+import { IMAGE_EXTS } from '../studio/uploads.js';
 import type { ServerContext } from '../context.js';
 import { defaultEngine, defaultImageRunner, type ImageEngineRunner } from './engines.js';
 import { defaultTextRunner, judgeFace, judgeThreshold, type TextRunner } from './judge.js';
@@ -32,7 +33,7 @@ const MAX_ATTEMPTS = 3; // 1 lần + tối đa 2 lần sinh lại khi điểm d�
 export function imageView(ctx: ServerContext, r: ImgRow): CastImage {
   const p = r.file ? path.join(castDirOf(ctx), r.file) : null;
   return {
-    id: r.id, castId: r.cast_id, role: r.role as CastImageRole, outfit: r.outfit, source: r.source as CastImageSource,
+    id: r.id, castId: r.cast_id, role: r.role as CastImage['role'], outfit: r.outfit, source: r.source as CastImageSource,
     status: r.status as CastImageStatus, score: r.score === null || r.score === undefined ? null : Number(r.score), note: r.note,
     path: p && fs.existsSync(p) ? p : null, createdAt: r.created_at,
   };
@@ -175,22 +176,38 @@ export async function generatePack(
   const parsed = castGenerateSchema.safeParse(body);
   if (!parsed.success) throw new PackError(parsed.error.issues[0]?.message ?? 'Yêu cầu không hợp lệ.');
   const input = parsed.data;
-  const roles = [...new Set(input.roles)];
-  if (roles.includes('outfit') && !input.outfit?.trim()) throw new PackError('Tả bộ đồ (tiếng Anh) để sinh ảnh bộ đồ.');
+  const studio = 'prompt' in input ? input : null;
+  const outfit = 'outfit' in input ? input.outfit : undefined;
+  const roles: CastImage['role'][] = studio ? Array.from({ length: studio.count }, () => 'studio' as const) : [...new Set(input.roles)];
+  if (studio?.composition) {
+    const file = path.resolve(studio.composition);
+    if (path.dirname(file) !== path.resolve(ctx.dataDir, 'studio', 'uploads') ||
+        !IMAGE_EXTS.includes(path.extname(file)) || !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+      throw new PackError('Ảnh bố cục không hợp lệ.');
+    }
+    studio.composition = file;
+  }
+  if (roles.includes('outfit') && !outfit?.trim()) throw new PackError('Tả bộ đồ (tiếng Anh) để sinh ảnh bộ đồ.');
   const front = approvedFile(cast.images, 'front');
   if (!front && roles.some((r) => r !== 'front')) throw new PackError('Duyệt ảnh chuẩn (front) trước, các góc khác sinh từ ảnh đó.');
   if (!front && !cast.look.trim()) throw new PackError('Viết mô tả ngoại hình (look) hoặc tải ảnh front lên trước.');
   if (busy.has(cast.id)) throw new PackError('Đang sinh ảnh cho nhân vật này, chờ xong rồi thử lại.', 409);
   const engine: CastImageEngine = input.engine ?? defaultEngine(ctx);
 
-  const ids: Array<{ id: string; role: CastImageRole }> = [];
-  for (const role of roles) {
-    const id = newId();
-    await ctx.db.prepare(`INSERT INTO cast_images (id, cast_id, role, outfit, source, status, note, created_at) VALUES (?,?,?,?,?,?,?,?)`)
-      .run(id, cast.id, role, role === 'outfit' ? input.outfit!.trim() : '', engine, 'generating', '', now());
-    ids.push({ id, role });
-  }
+  const ids: Array<{ id: string; role: CastImage['role'] }> = [];
   busy.add(cast.id);
+  try {
+    for (const role of roles) {
+      const id = newId();
+      await ctx.db.prepare(`INSERT INTO cast_images (id, cast_id, role, outfit, source, status, note, created_at) VALUES (?,?,?,?,?,?,?,?)`)
+        .run(id, cast.id, role, role === 'outfit' ? outfit!.trim() : '', engine, 'generating', '', now());
+      ids.push({ id, role });
+    }
+  } catch (error) {
+    busy.delete(cast.id);
+    for (const { id } of ids) await ctx.db.prepare('DELETE FROM cast_images WHERE id = ?').run(id);
+    throw error;
+  }
   const done = (async () => {
     try {
       for (const { id, role } of ids) await generateOne(ctx, cast, id, role, engine, input, front, deps);
@@ -203,20 +220,33 @@ export async function generatePack(
 }
 
 async function generateOne(
-  ctx: ServerContext, cast: CastCharacter, id: string, role: CastImageRole, engine: CastImageEngine,
-  input: { outfit?: string; note?: string }, front: string | null, deps: PackDeps,
+  ctx: ServerContext, cast: CastCharacter, id: string, role: CastImage['role'], engine: CastImageEngine,
+  input: CastGenerateInput, front: string | null, deps: PackDeps,
 ): Promise<void> {
   const runImage = deps.packImage ?? defaultImageRunner;
   const runJudge = deps.judge ?? defaultTextRunner;
   // Tham chiếu: ảnh front chuẩn; ảnh toàn thân/bộ đồ thêm ảnh full_body đã duyệt nếu có (giữ dáng người).
   const fullBody = approvedFile(cast.images, 'full_body');
-  const refs = [front, role === 'outfit' ? fullBody : null].filter((f): f is string => !!f);
+  const studio = 'prompt' in input ? input : null;
+  const refs = [front, role === 'outfit' || studio ? fullBody : null, studio?.composition].filter((f): f is string => !!f);
   const judgeRefs = [front, approvedFile(cast.images, 'three_quarter')].filter((f): f is string => !!f);
   const threshold = judgeThreshold(ctx);
   let issues: string[] = [];
   try {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const out = await runImage(ctx, engine, packPrompt(role, cast, { hasRefs: refs.length > 0, outfit: input.outfit, note: input.note, issues }), refs, ROLE_ASPECT[role]);
+      let out;
+      if (studio) {
+        const prompt = [
+          'Create a new photograph. Preserve the exact facial identity, age and features of the person in image 1.',
+          fullBody && 'Use image 2 for body proportions.',
+          studio.composition && 'Use the last image only for composition, pose and lighting. Ignore its identity and face.',
+          studio.prompt || 'Natural editorial portrait, soft daylight.',
+        ].filter(Boolean).join(' ');
+        out = await runImage(ctx, engine, prompt, refs, studio.aspect);
+      } else {
+        if (role === 'studio' || 'prompt' in input) throw new PackError('Vai ảnh không hợp lệ.');
+        out = await runImage(ctx, engine, packPrompt(role, cast, { hasRefs: refs.length > 0, outfit: input.outfit, note: input.note, issues }), refs, ROLE_ASPECT[role]);
+      }
       let file: string;
       try {
         file = writeFile(ctx, cast.id, id, out.file, path.extname(out.file).slice(1) || 'png');
@@ -226,6 +256,10 @@ async function generateOne(
       const prev = (await ctx.db.prepare('SELECT file FROM cast_images WHERE id = ?').get(id)) as { file: string | null } | undefined;
       await ctx.db.prepare('UPDATE cast_images SET file = ? WHERE id = ?').run(file, id);
       if (prev?.file && prev.file !== file && !(await fileUsed(ctx, prev.file))) fs.rmSync(path.join(castDirOf(ctx), prev.file), { force: true });
+      if (studio) {
+        await ctx.db.prepare(`UPDATE cast_images SET status = 'draft', note = ? WHERE id = ?`).run(studio.prompt, id);
+        return;
+      }
       if (!judgeRefs.length) {
         await ctx.db.prepare(`UPDATE cast_images SET status = 'draft', note = ? WHERE id = ?`).run('Ảnh chuẩn đầu tiên: anh duyệt bằng mắt.', id);
         return;

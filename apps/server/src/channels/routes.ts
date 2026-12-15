@@ -1,4 +1,7 @@
 // /api/channels: tổng quan kênh, hồ sơ kênh, chuyển brand, giao bot đề xuất ý tưởng cho kênh sắp hết bài.
+import { z } from 'zod';
+import { channelFeed, channelsForKol, tagKey } from './feed.js';
+import { settingsOf } from '../pg/settings.js';
 import { Hono } from 'hono';
 import { channelProfilePatchSchema, channelProfileSchema, type AgentTask } from '@aios/shared';
 import type { ServerContext } from '../context.js';
@@ -104,6 +107,25 @@ export function channelsRoutes(ctx: ServerContext, deps: AgentTaskDeps = {}): Ho
     const body = (await c.req.json().catch(() => null)) as { channelIds?: unknown; count?: unknown } | null;
     const ids = Array.isArray(body?.channelIds) ? body.channelIds.filter((x): x is string => typeof x === 'string') : undefined;
     return c.json(await topUpChannels(ctx, ids, count(body?.count), kdeps));
+  });
+
+  const feed = async (id: string) => {
+    if (!await ctx.db.prepare('SELECT 1 FROM mkt_channels WHERE id=?').get(id)) throw new ChannelError('Không tìm thấy kênh.', 404);
+    return channelFeed(ctx, id);
+  };
+  r.get('/by-kol/:kol', async c => c.json(await channelsForKol(ctx, c.req.param('kol'))));
+  r.get('/:id/feed', async c => c.json(await feed(c.req.param('id'))));
+  r.put('/:id/feed/kols', async c => {
+    if (!isAdmin(c)) throw new ChannelError('Chỉ quản trị viên được gắn KOL.', 403);
+    const input = z.object({ entry: z.string().min(1).max(1024), ids: z.array(z.string().min(1).max(120)).max(30) }).safeParse(await c.req.json().catch(() => null));
+    if (!input.success) throw new ChannelError('Danh sách KOL không hợp lệ.');
+    const channel = c.req.param('id');
+    const data = await feed(channel);
+    const { entry, ids } = input.data;
+    if (entry !== 'channel' && !data.entries.some(e => e.id === entry)) throw new ChannelError('Bài không thuộc kênh.', 404);
+    if (ids.some(id => !data.kols.some(k => k.id === id))) throw new ChannelError('Không tìm thấy KOL.');
+    await settingsOf(ctx.db).set(tagKey(channel, entry), JSON.stringify([...new Set(ids)]));
+    return c.json({ ok: true });
   });
 
   r.get('/:id', async (c) => {

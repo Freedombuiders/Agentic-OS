@@ -79,7 +79,14 @@ export interface ChannelRunway {
   inProduction: number;
 }
 
+export interface ChannelTrend {
+  metric: 'reach' | 'views' | 'posts';
+  /** 30 ngày lịch theo giờ Việt Nam, từ cũ đến mới. null là thiếu dữ liệu. */
+  points: Array<{ day: string; value: number | null }>;
+}
+
 export interface ChannelStats {
+  trend: ChannelTrend;
   /** Tổng lượt xem 7 ngày của các bài đăng trong 7 ngày qua (Kane + đồng bộ). */
   views7d: number | null;
   /** Mức nền = trung vị lượt xem d7 của 30 bài gần nhất của kênh (cần ≥ 5). */
@@ -179,4 +186,32 @@ export interface ChannelBrief {
   voice: { id: string; name: string; provider: string; voiceId: string } | null;
   mode: ChannelMode;
   baseline: number | null;
+}
+
+export interface ChannelEntry {
+  id: string;
+  title: string | null;
+  body: string;
+  status: string;
+  kind: 'video' | 'photo' | 'post';
+  isVertical: boolean;
+  date: string | null;
+  url: string | null;
+  thumb: string | null;
+  views: number | null;
+  reach: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  videoId: string | null;
+  libraryKols: string[];
+  taggedKols: string[];
+}
+
+export interface ChannelFeed {
+  entries: ChannelEntry[];
+  kols: import('./video-library.js').VlKol[];
+  brandKols: string[];
+  ownerKols: string[];
+  channelKols: string[];
 }

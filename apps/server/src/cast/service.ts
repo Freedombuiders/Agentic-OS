@@ -274,6 +274,7 @@ export function castForBot(c: CastCharacter) {
 }
 
 export const CAST_HOW_TO = [
+  'Khi chủ yêu cầu tạo ảnh KOL trong chat, dùng cast_studio_generate một lần với nhân vật và mô tả cảnh, tự phối các chi tiết còn thiếu. Chờ cast_studio_status theo đúng ids đến khi done rồi gửi file ảnh vào chat. Không yêu cầu chủ vào Studio bấm tạo.',
   'Ưu tiên nhân vật trong thư viện này thay vì tự nghĩ ra nhân vật mới; chủ đã duyệt mặt và giọng.',
   'Dự án Google Flow riêng: nếu nhân vật có flowProject.url, làm việc trong đúng project đó để giữ gọn tài sản và giọng riêng. Có thể dùng flowProject.characterAsset (vd "asset:Chloe") để khoá giọng & nhân vật native trên Flow, hoặc kết hợp ảnh keyframe (first_frame) cho cảnh bán sản phẩm cần chuẩn từng chi tiết.',
   'Ảnh tham chiếu: gọi cast_refs {characters, shot} để lấy đúng ảnh cho từng cảnh (Flow tối đa 3 ảnh: front + góc hợp khung + bối cảnh), rồi đưa vào reference_images và chép refsLine vào prompt. pack = bộ ảnh đã duyệt theo góc.',

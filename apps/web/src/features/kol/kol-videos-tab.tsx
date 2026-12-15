@@ -1,3 +1,4 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
 // /kol/:id?tab=videos: mọi video có KOL này (Kho video) và bài đã đăng của từng video, cộng các video Xưởng UGC đang làm.
 // Dữ liệu: /api/videos/graph (video × KOL × kênh × bài đăng) và /api/ugc/jobs (việc chưa xong có @ KOL này).
 import { useMemo, useState } from 'react'
@@ -14,6 +15,7 @@ import { PlatformChip } from '@/features/channels/channel-ui'
 import { fmtAgo, fmtCompact } from '@/features/marketing/marketing-api'
 import { useVideoGraph, videoFileUrl } from '@/features/studio/videos/videos-api'
 import { useUgcJobs } from '@/features/studio/ugc/ugc-api'
+import { KolPostCalendar } from './kol-post-calendar'
 
 type T = ReturnType<typeof kolI18n.useT>
 type KvKey = Parameters<T>[0]
@@ -22,11 +24,12 @@ const ACTIVE_UGC: UgcJob['status'][] = ['queued', 'sent', 'working', 'review', '
 
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, b) => a + (b ?? 0), 0)
 
-export function KolVideosTab({ kolId }: { kolId: string }) {
+export function KolVideosTab({ kolId, overview = false }: { kolId: string; overview?: boolean }) {
   const t = kolI18n.useT()
   const graph = useVideoGraph()
   const ugc = useUgcJobs()
-  const [filter, setFilter] = useState<Filter>('all')
+  const dates = useDateFilter()
+  const [selectedFilter, setFilter] = useState<Filter>()
 
   const data = useMemo(() => {
     const g = graph.data
@@ -42,22 +45,25 @@ export function KolVideosTab({ kolId }: { kolId: string }) {
 
   const pending = (ugc.data ?? []).filter((j) => ACTIVE_UGC.includes(j.status) && j.refs.some((r) => r.kind === 'nhan-vat' && r.id === kolId))
 
-  if (graph.isPending) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+  if (graph.isPending) return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
   if (graph.isError || !data) return <p className="text-sm text-destructive">{t('kv.loadFailed')}</p>
 
   const { g, videos, posts, postsOf } = data
   const postedCount = videos.filter((v) => postsOf.has(v.id)).length
-  const shown = videos.filter((v) => filter === 'all' || (filter === 'posted') === postsOf.has(v.id))
+  const filter = selectedFilter ?? (overview && postedCount ? 'posted' : 'all')
+  const shown = videos.filter((v) => dates.matches(v.createdAt) && (filter === 'all' || (filter === 'posted') === postsOf.has(v.id)))
   const channels = new Set(posts.map((p) => p.channelId)).size
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={<Film />} label={t('kv.s.videos')} value={String(videos.length)} foot={pending.length ? t('kv.s.inProgress', { n: pending.length }) : t('kv.s.made')} />
         <Stat icon={<Send />} label={t('kv.s.posted')} value={`${postedCount}/${videos.length}`} foot={t('kv.s.postsOn', { n: posts.length, c: channels })} />
         <Stat icon={<Eye />} label={t('kv.s.views')} value={fmtCompact(sum(posts.map((p) => p.views)))} foot={t('kv.s.fromPosts', { n: posts.filter((p) => p.syncedAt).length, total: posts.length })} />
         <Stat icon={<Heart />} label={t('kv.s.likes')} value={fmtCompact(sum(posts.map((p) => p.likes)))} foot={t('kv.s.comments', { n: fmtCompact(sum(posts.map((p) => p.comments))) })} />
       </div>
+
+      {!overview && <KolPostCalendar key={kolId} graph={g} videos={videos} />}
 
       {pending.length ? (
         <Card className="gap-2 p-4">
@@ -75,11 +81,16 @@ export function KolVideosTab({ kolId }: { kolId: string }) {
         </Card>
       ) : null}
 
+      {overview && <div className="space-y-1">
+        <h2 className="text-lg font-semibold">{filter === 'posted' ? t('kv.s.posted') : t('kol.tab.videos')}</h2>
+        {!postedCount && <p className="text-sm text-muted-foreground">{t('kv.noPosts')}</p>}
+      </div>}
+      <DateFilter range={dates.range} onChange={dates.setRange} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex gap-0.5 rounded-[10px] border bg-muted p-[3px]">
+        <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[10px] border bg-muted p-[3px]">
           {([['all', t('kv.f.all', { n: videos.length })], ['posted', t('kv.f.posted', { n: postedCount })], ['unposted', t('kv.f.unposted', { n: videos.length - postedCount })]] as [Filter, string][]).map(([v, l]) => (
             <button key={v} type="button" aria-pressed={filter === v} onClick={() => setFilter(v)}
-              className={cn('h-[26px] rounded-[7px] px-2.5 text-[12px] font-medium text-muted-foreground', filter === v && 'bg-card text-foreground shadow-xs')}>{l}</button>
+              className={cn('h-8 rounded-[7px] px-2.5 text-[12px] font-medium text-muted-foreground', filter === v && 'bg-card text-foreground shadow-xs')}>{l}</button>
           ))}
         </div>
         <Button variant="outline" size="sm" asChild><Link to={`/studio?tab=videos&kol=${encodeURIComponent(kolId)}`}><Clapperboard />{t('kv.manage')}</Link></Button>
@@ -90,7 +101,7 @@ export function KolVideosTab({ kolId }: { kolId: string }) {
           <Film className="size-6 text-muted-foreground" />
           <h3 className="text-base font-semibold">{t('kv.empty.title')}</h3>
           <p className="max-w-lg text-sm text-muted-foreground">{t('kv.empty.body')}</p>
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex flex-wrap justify-center gap-2">
             <Button size="sm" asChild><Link to="/studio?tab=ugc">{t('kv.empty.ugc')}</Link></Button>
             <Button size="sm" variant="outline" asChild><Link to={`/studio?tab=videos&kol=${encodeURIComponent(kolId)}`}>{t('kv.empty.add')}</Link></Button>
           </div>
@@ -102,6 +113,7 @@ export function KolVideosTab({ kolId }: { kolId: string }) {
           {shown.map((v) => <VideoCard key={v.id} t={t} g={g} v={v} kolId={kolId} posts={postsOf.get(v.id) ?? []} />)}
         </div>
       )}
+      {overview && <KolPostCalendar key={kolId} graph={g} videos={videos} />}
     </div>
   )
 }
