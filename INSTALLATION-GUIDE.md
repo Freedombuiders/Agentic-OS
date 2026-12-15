@@ -95,7 +95,8 @@ Dừng ứng dụng và sao lưu `data/` cùng `.env`. Từ thư mục gốc c�
 
 ## Cấu hình thêm
 
-- Các kết nối Zalo, Pancake, email, quảng cáo và công cụ tạo video được cấu hình theo nhu cầu. Cài bot không tự bật gửi tin hoặc lịch mẫu.
+- **Kết nối mạng xã hội & quảng cáo qua Composio:** Lấy API Key tại `https://app.composio.dev` → mở [Cài đặt › Composio](http://127.0.0.1:4580/settings) để dán key (tự mã hoá, không dán key vào chat) → bấm nối **Facebook, Instagram, YouTube, LinkedIn, Meta Ads, Google Analytics**, rồi đồng bộ kênh tại [Kênh mạng xã hội](http://127.0.0.1:4580/marketing/channels).
+- Các kết nối Zalo, Pancake, email và công cụ tạo video được cấu hình theo nhu cầu tại [Kết nối](http://127.0.0.1:4580/connections). Cài bot không tự bật gửi tin hoặc lịch mẫu.
 - Nếu chỉ cần vault, chạy `npm ci` rồi `npm run brain:vault`. Khi có GenBot, chạy `npm run build`, `npm run brain:sync` và `npm start`.
 - Nếu cần dùng video skill trực tiếp trong Claude Code, đọc [hướng dẫn riêng](template/brain-os/README.md) trước khi chạy `npm run brain:skills`. Lệnh này ghi thêm thư mục vào tài khoản hệ điều hành của bạn.
 - Khi nhiều dự án chạy cùng máy, sửa `.env` trước khi đồng bộ. Đổi `AIOS_GENBOT_UI_URL` cùng `AIOS_GENBOT_SERVER_PORT`, `GENBOT_BASE_URL` cùng `AIOS_GENBOT_WEBHOOK_PORT`. Giữ host `127.0.0.1` và `AIOS_GENBOT_DATA_DIR=data/genbot`. Chọn `AIOS_PORT` và `CARE_AGENT_PORT` còn trống. Khi đổi cổng API ở chế độ dev, đặt thêm `AIOS_API_URL` cho Vite trong môi trường terminal.

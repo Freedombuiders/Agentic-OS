@@ -380,7 +380,7 @@ node vendor/higgsfield-skills/scripts/hf_local_media.mjs status
 
 ## 8. Bước 7 — Bàn giao cho người dùng `[USER]`
 
-Khi toàn bộ Checkpoint đã PASS, Agent báo cáo ngắn gọn cho người dùng theo đúng 4 gạch đầu dòng sau (chỉ những gì người dùng cần tự bấm):
+Khi toàn bộ Checkpoint và `npm run setup:verify` đã **PASS TOÀN BỘ**, Agent báo cáo ngắn gọn cho người dùng theo đúng 5 mục sau (chỉ những gì người dùng cần tự bấm/trả lời):
 
 1. **Đăng nhập Claude Code & Codex CLI và kết nối tài khoản AI trong GenBot (bắt buộc để bot & tạo ảnh hoạt động):**
    - Trong Terminal (nếu chưa đăng nhập CLI trước đó):
@@ -388,16 +388,23 @@ Khi toàn bộ Checkpoint đã PASS, Agent báo cáo ngắn gọn cho người d
      - **Codex CLI:** chạy `codex login` (đăng nhập tài khoản ChatGPT Plus/Pro/Team hoặc `OPENAI_API_KEY` — dùng cho bot Codex, AI Thumbnail Studio và tạo ảnh Codex Image $0).
    - Mở `http://127.0.0.1:9799` → vào mục kết nối tài khoản AI (Claude / ChatGPT Codex / Gemini / OpenAI) và đăng nhập bằng tài khoản của anh/chị.
    - *(Lưu ý: đăng nhập ở GenBot Desktop không tự chia sẻ sang GenBot riêng ở cổng `9799`, nên cần đăng nhập một lần ở cổng `9799`.)*
-2. **Bắt đầu dùng Founder Agentic OS:**
+2. **Hỏi người dùng kết nối Composio để nối các kênh mạng xã hội & quảng cáo (nên làm ngay):**
+   - Agent **chủ động hỏi người dùng**: *"Anh/chị có muốn kết nối luôn các kênh mạng xã hội (**Facebook, Instagram, YouTube, LinkedIn, Meta Ads, Google Analytics**) qua **Composio** không?"*
+   - Nếu người dùng đồng ý, hướng dẫn thực hiện trực tiếp trên giao diện (tuyệt đối **không** yêu cầu người dùng dán API key vào khung chat):
+     1. Tạo tài khoản / lấy **Composio API Key** tại `https://app.composio.dev` (Settings → API Keys).
+     2. Mở `http://127.0.0.1:4580/settings` → mục **Composio**, dán API Key rồi bấm **Lưu** (AIOS tự mã hoá bằng `AIOS_ENCRYPTION_KEY`).
+     3. Bấm **Kết nối** từng nền tảng cần dùng (**Facebook**, **Instagram**, **YouTube**, **LinkedIn**, **Google Analytics**) để cấp quyền OAuth qua cửa sổ bật lên.
+     4. Sau khi nối xong, vào `http://127.0.0.1:4580/marketing/channels` để đồng bộ danh sách Page / Kênh về AIOS.
+3. **Bắt đầu dùng Founder Agentic OS:**
    - Mở `http://127.0.0.1:4580`
    - Xem đội bot 3D: `http://127.0.0.1:4580/bot-city`
    - Xem sơ đồ phòng ban: `http://127.0.0.1:4580/structure`
-   - Xem & sửa Kho kiến thức (Brain OS): `http://127.0.0.1:4580/brain`
+   - Xem & sửa Kho kiến thức (Brain OS) & Tự học: `http://127.0.0.1:4580/brain`
    - Xưởng Video AI: `http://127.0.0.1:4580/studio`
-3. **Mở kho ghi chú trong Obsidian *(tùy chọn)*:**
+4. **Mở kho ghi chú trong Obsidian *(tùy chọn)*:**
    - Mở Obsidian Desktop → **Open folder as vault** → chọn thư mục `<REPO>/data/brain-os`.
-4. **Kết nối kênh bán hàng / quảng cáo khi cần *(tùy chọn)*:**
-   - Mở `http://127.0.0.1:4580/connections` để nối Zalo, Pancake, Meta Ads, Email hoặc Google Flow.
+5. **Kết nối thêm kênh bán hàng / CSKH khi cần *(tùy chọn)*:**
+   - Mở `http://127.0.0.1:4580/connections` để nối Zalo, Pancake, Email, Notion/Linear/GitHub hoặc Google Flow.
    - Lần sau mở lại máy chỉ cần chạy `npm start` trong thư mục repo (hoặc bật tự chạy khi đăng nhập máy nếu đã cấu hình).
 
 ---
