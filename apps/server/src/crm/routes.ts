@@ -2,10 +2,12 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { ServerContext } from '../context.js';
+import { principalRef, type Principal } from '../auth/types.js';
 import * as repo from './repo.js';
 import { CrmError } from './repo.js';
 import { EXPORT_KINDS, exportCsv, importRows } from './io.js';
 import { import10x } from './import-10x.js';
+import { linkPancake, pancakeStatus, searchPancake, withPancake } from './pancake.js';
 
 export function crmRoutes(ctx: ServerContext): Hono {
   const app = new Hono();
@@ -34,11 +36,20 @@ export function crmRoutes(ctx: ServerContext): Hono {
     return n;
   };
   const query = (c: Context): Record<string, unknown> => c.req.query();
+  const actor = (c: Context): string => {
+    const p = c.get('principal') as Principal | undefined;
+    return p?.name || p?.email || principalRef(p);
+  };
 
   // cài đặt + thống kê
   app.get('/settings', (c) => c.json(repo.getSettings(db)));
   app.put('/settings', async (c) => c.json(repo.saveSettings(db, await body(c))));
   app.get('/stats', (c) => c.json(repo.stats(db, c.req.query('from'), c.req.query('to'))));
+
+  // Chỉ dùng id hội thoại nội bộ, máy chủ tự tra page và mã ngoài.
+  app.get('/pancake/conversations', async (c) => c.json(await searchPancake(ctx, c.req.query('q') ?? '')));
+  app.get('/pancake/conversations/:id', (c) => c.json(pancakeStatus(db, id(c))));
+  app.post('/pancake/conversations/:id/link', async (c) => c.json(linkPancake(db, id(c), await body(c), actor(c))));
 
   // khách
   app.get('/contacts', (c) => c.json(repo.listContacts(db, query(c))));
@@ -51,7 +62,7 @@ export function crmRoutes(ctx: ServerContext): Hono {
     return c.json(repo.mergeContacts(db, Number(b.keepId), Number(b.mergeId)));
   });
   app.post('/contacts', async (c) => c.json(repo.createContact(db, await body(c)), 201));
-  app.get('/contacts/:id', (c) => c.json(repo.contactDetail(db, id(c))));
+  app.get('/contacts/:id', async (c) => c.json(await withPancake(ctx, repo.contactDetail(db, id(c)))));
   app.patch('/contacts/:id', async (c) => c.json(repo.updateContact(db, id(c), await body(c))));
   app.delete('/contacts/:id', (c) => {
     repo.setDeleted(db, 'crm_contacts', id(c), true);
@@ -62,11 +73,14 @@ export function crmRoutes(ctx: ServerContext): Hono {
     return c.json(repo.getContact(db, id(c)));
   });
   app.post('/contacts/:id/links', async (c) => {
-    repo.addLink(db, id(c), await body(c));
+    const b = await body(c);
+    if (repo.str(b.channel) === 'pancake') {
+      linkPancake(db, { accountId: repo.str(b.accountId), peerId: repo.str(b.peerId) }, { contactId: id(c) }, actor(c));
+    } else repo.addLink(db, id(c), b);
     return c.json({ ok: true });
   });
   app.delete('/contacts/:id/links', async (c) => {
-    repo.removeLink(db, id(c), await body(c));
+    repo.removeLink(db, id(c), await body(c), actor(c));
     return c.json({ ok: true });
   });
 

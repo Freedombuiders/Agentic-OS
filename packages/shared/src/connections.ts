@@ -105,10 +105,11 @@ export function permAllows(perm: ConnectionPerm, cls: ToolClass): boolean {
 
 // ---------- Catalog (mẫu) ----------
 
-export const CONNECTOR_CATEGORIES = ['ung-dung', 'cong-viec', 'van-phong', 'marketing', 'sang-tao', 'ban-hang', 'du-lieu', 'lap-trinh'] as const;
+export const CONNECTOR_CATEGORIES = ['ung-dung', 'email', 'cong-viec', 'van-phong', 'marketing', 'sang-tao', 'ban-hang', 'du-lieu', 'lap-trinh'] as const;
 export type ConnectorCategory = (typeof CONNECTOR_CATEGORIES)[number];
 export const CONNECTOR_CATEGORY_LABELS: Record<ConnectorCategory, string> = {
   'ung-dung': 'Kho ứng dụng',
+  email: 'Email',
   'cong-viec': 'Công việc',
   'van-phong': 'Văn phòng',
   marketing: 'Marketing',
@@ -153,7 +154,7 @@ export interface ConnectorTemplate {
   tagline: string;
   description: string;
   status: 'ready' | 'beta';
-  transport: 'http' | 'stdio';
+  transport: 'http' | 'stdio' | 'email';
   url?: string;
   command?: string;
   args?: string[];
@@ -219,7 +220,7 @@ export interface Connection {
   accountLabel: string | null;
   /** Tiền tố tool trong hub, duy nhất, [a-z0-9_]{1,24}. */
   slug: string;
-  transport: 'http' | 'stdio';
+  transport: ConnectorTemplate['transport'];
   url: string | null;
   command: string | null;
   args: string[];
@@ -276,6 +277,15 @@ export const probeInputSchema = z.object({
 });
 
 // ---------- API ----------
+
+/** Chỉ một người nhận. Địa chỉ gửi luôn lấy từ kết nối do quản trị cấu hình. */
+export const emailAddressSchema = z.email().max(254);
+export const emailMessageSchema = z.strictObject({
+  to: emailAddressSchema,
+  subject: z.string().trim().min(1).max(200).regex(/^[^\r\n\0]+$/),
+  text: z.string().trim().min(1).max(20_000).regex(/^[^\0]+$/),
+});
+export type EmailMessage = z.infer<typeof emailMessageSchema>;
 
 const headerMapSchema = z.record(z.string().trim().min(1).max(100), z.string().max(8000));
 

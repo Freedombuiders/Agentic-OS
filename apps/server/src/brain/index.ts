@@ -2,6 +2,7 @@
 // File .md trên đĩa là nguồn thật; bảng brain_docs chỉ là chỉ mục dựng lại được.
 import fs from 'node:fs';
 import path from 'node:path';
+import { BUSINESS_BRAIN } from '@aios/shared';
 import type { BrainFolder, BrainGraph, BrainHit, BrainTreeNode } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { folderExists, getFolder, loadFolders } from './folders.js';
@@ -123,6 +124,7 @@ export function indexPaths(ctx: ServerContext, folder: BrainFolder, relPaths: st
 }
 
 export interface SearchOpts {
+  companyOnly?: string;
   folders?: string[];
   limit?: number;
   /** số từ trong đoạn trích (tối đa 64) */
@@ -144,6 +146,11 @@ export function search(ctx: ServerContext, query: string, o: SearchOpts = {}): B
     if (o.folders) {
       where += ` AND d.folder_id IN (${o.folders.map(() => '?').join(',')})`;
       params.push(...o.folders);
+    }
+    if (o.companyOnly) {
+      // Restrict before ranking so private results cannot displace the company's hits.
+      where += ' AND (d.folder_id <> ? OR d.path LIKE ? OR d.path LIKE ?)';
+      params.push(o.companyOnly, BUSINESS_BRAIN + '/%', BUSINESS_BRAIN.normalize('NFD') + '/%');
     }
     params.push(fetchN);
     const rows = ctx.db

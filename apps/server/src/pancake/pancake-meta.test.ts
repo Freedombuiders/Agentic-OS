@@ -191,6 +191,10 @@ describe('cổng agent', () => {
     const th = await (await app().request(`/api/hooks/agent/threads/${id}`, { headers: auth })).json() as any;
     expect(th.messages.map((m: any) => [m.from, m.text])).toEqual([['customer', 'còn size 3 không']]);
     const send = () => app().request(`/api/hooks/agent/threads/${id}/messages`, { method: 'POST', headers: auth, body: JSON.stringify({ text: 'Dạ còn ạ', requestId: 'req-00000001' }) });
+    expect((await send()).status).toBe(403);
+    ctx.db.prepare("UPDATE care_account_assignments SET dm_mode='suggest' WHERE account_id=?").run(ACC);
+    expect((await send()).status).toBe(403);
+    ctx.db.prepare("UPDATE care_account_assignments SET dm_mode='draft' WHERE account_id=?").run(ACC);
     expect((await send()).status).toBe(200);
     const again = await (await send()).json() as any;
     expect(again).toMatchObject({ ok: true, duplicate: true });

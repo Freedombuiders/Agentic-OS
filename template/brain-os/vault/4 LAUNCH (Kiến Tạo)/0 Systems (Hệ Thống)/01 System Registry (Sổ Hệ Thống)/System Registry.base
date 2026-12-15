@@ -1,0 +1,85 @@
+filters:
+  and:
+    - 'type == "system"'
+    - 'file.ext == "md"'
+    - '!file.inFolder("5 EQUIP (Hộp Công Cụ)/Templates (Mẫu)")'
+
+formulas:
+  priority: 'number(impact) + number(bottleneck) + number(unlock) + number(urgency) + number(readiness)'
+
+properties:
+  system_id:
+    displayName: "System ID"
+  system_name:
+    displayName: "System Name"
+  parent_system:
+    displayName: "Parent System"
+  purpose:
+    displayName: "Purpose"
+  problem_solved:
+    displayName: "Problem Solved"
+  owner:
+    displayName: "Owner"
+  status:
+    displayName: "Status"
+  formula.priority:
+    displayName: "Priority (/25)"
+  dependencies:
+    displayName: "Dependencies"
+  blocks:
+    displayName: "Blocks"
+  current_bottleneck:
+    displayName: "Current Bottleneck"
+  architecture_link:
+    displayName: "Architecture Link"
+  system_spec_link:
+    displayName: "System Spec Link"
+
+views:
+  - type: table
+    name: "Theo trạng thái"
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - system_id
+      - file.name
+      - status
+      - formula.priority
+      - cấp
+      - owner
+      - vấn_đề
+      - parent_system
+      - current_bottleneck
+      - dependencies
+      - blocks
+      - system_spec_link
+    summaries:
+      formula.priority: Average
+  - type: table
+    name: "Ưu tiên cao nhất"
+    filters:
+      and:
+        - 'status != "Archived"'
+    order:
+      - system_id
+      - file.name
+      - formula.priority
+      - impact
+      - bottleneck
+      - unlock
+      - urgency
+      - readiness
+      - status
+  - type: table
+    name: "Đang xây (tối đa 1–2)"
+    filters:
+      or:
+        - 'status == "Building"'
+        - 'status == "Testing"'
+    order:
+      - system_id
+      - file.name
+      - status
+      - owner
+      - current_bottleneck

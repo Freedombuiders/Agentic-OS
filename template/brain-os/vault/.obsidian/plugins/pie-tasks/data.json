@@ -1,0 +1,38 @@
+{
+  "profiles": [
+    {
+      "id": "pmxmzmtp9as6h",
+      "name": "Bảng chính",
+      "iconType": "letter",
+      "icon": "",
+      "color": "#2F6DB0",
+      "taskPath": "4 LAUNCH (Kiến Tạo)/Bảng Việc (Pie Tasks).md",
+      "peoplePath": "",
+      "viewState": {},
+      "laneStyles": {},
+      "sourceType": "file",
+      "folderPath": "",
+      "folderRecursive": false,
+      "groupBy": "status",
+      "fileGroup": "lane",
+      "columnPrefs": {},
+      "laneStatus": {},
+      "webhookUrl": "",
+      "webhookChannel": ""
+    }
+  ],
+  "activeId": "pmxmzmtp9as6h",
+  "defaultPeoplePath": "",
+  "taskDashboardScope": "all",
+  "taskDashboardPath": "",
+  "projectsFolder": "4 LAUNCH (Kiến Tạo)/1 Projects (Dự Án)",
+  "stepsOnCard": false,
+  "lang": "vi",
+  "webhookUrl": "",
+  "webhookChannel": "",
+  "approverName": "",
+  "laneReview": "Chờ duyệt",
+  "laneApproved": "Hoàn thành",
+  "laneRevise": "Đang làm",
+  "webhookQueue": []
+}

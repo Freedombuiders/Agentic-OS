@@ -1,6 +1,6 @@
 // npm run brain:migrate -w @aios/server               → chạy thử: in kế hoạch, không đụng gì
 // npm run brain:migrate -w @aios/server -- --apply    → sao lưu kho + DB vào data/backups/, rồi chuyển thật
-// Tuỳ chọn: --dir <thư mục kho> (mặc định AIOS_BRAIN_DIR hoặc data/brain), --folder <id kho> (mặc định chinh)
+// Tuỳ chọn: --dir <thư mục kho> (mặc định AIOS_BRAIN_DIR hoặc data/brain-os), --folder <id kho> (mặc định chinh)
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_AREAS } from '@aios/shared';
@@ -12,7 +12,7 @@ const arg = (name: string): string | undefined => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : undefined;
 };
-const root = path.resolve(ROOT, arg('--dir') ?? process.env.AIOS_BRAIN_DIR ?? 'data/brain');
+const root = path.resolve(ROOT, arg('--dir') ?? process.env.AIOS_BRAIN_DIR ?? 'data/brain-os');
 const folderId = arg('--folder') ?? 'chinh';
 const apply = process.argv.includes('--apply');
 

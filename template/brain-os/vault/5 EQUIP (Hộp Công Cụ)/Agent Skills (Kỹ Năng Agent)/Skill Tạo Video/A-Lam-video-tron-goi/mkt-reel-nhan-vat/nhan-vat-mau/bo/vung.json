@@ -1,0 +1,453 @@
+{
+ "_neo": {
+  "gioi-thieu": [
+   619.5,
+   636.0
+  ],
+  "chi-len": [
+   556.5,
+   592.5
+  ],
+  "like": [
+   518.0,
+   573.5
+  ],
+  "vay-chao": [
+   585.5,
+   588.5
+  ],
+  "buon": [
+   537.0,
+   588.5
+  ],
+  "soc": [
+   487.0,
+   661.0
+  ],
+  "an-mung": [
+   510.0,
+   677.0
+  ],
+  "nhun-vai": [
+   429.5,
+   630.5
+  ],
+  "cam-dien-thoai": [
+   606.0,
+   614.5
+  ],
+  "dien-thoai-wow": [
+   510.5,
+   529.5
+  ],
+  "dien-thoai-like": [
+   468.0,
+   576.5
+  ],
+  "gio-ngon": [
+   505.0,
+   582.0
+  ],
+  "dieu-khien-tv": [678.5, 604.0],
+  "chi-xuong": [553.5, 574.0],
+  "ba-ngon": [527.5, 589.0]
+ },
+ "gioi-thieu-mieng-dong": [
+  530,
+  552,
+  709,
+  720
+ ],
+ "gioi-thieu-mieng-he": [
+  529,
+  551,
+  712,
+  665
+ ],
+ "gioi-thieu-mieng-mo": [
+  528,
+  551,
+  712,
+  719
+ ],
+ "gioi-thieu-mieng-tron": [
+  525,
+  548,
+  711,
+  645
+ ],
+ "gioi-thieu-mieng-rang": [
+  552,
+  563,
+  689,
+  664
+ ],
+ "gioi-thieu-mieng-chu": [
+  526,
+  549,
+  713,
+  662
+ ],
+ "gioi-thieu-mieng-rang-moi": [
+  528,
+  551,
+  712,
+  664
+ ],
+ "gioi-thieu-mieng-luoi": [
+  528,
+  551,
+  711,
+  627
+ ],
+ "gioi-thieu-mat-nham": [
+  511,
+  403,
+  775,
+  492
+ ],
+ "chi-len-mieng-dong": [
+  479,
+  552,
+  634,
+  633
+ ],
+ "chi-len-mieng-he": [
+  478,
+  552,
+  589,
+  632
+ ],
+ "chi-len-mieng-mo": [
+  415,
+  534,
+  623,
+  711
+ ],
+ "chi-len-mieng-tron": [
+  439,
+  532,
+  636,
+  707
+ ],
+ "chi-len-mieng-rang": [
+  449,
+  534,
+  607,
+  643
+ ],
+ "chi-len-mieng-chu": [
+  439,
+  532,
+  636,
+  707
+ ],
+ "chi-len-mieng-rang-moi": [
+  441,
+  533,
+  636,
+  639
+ ],
+ "chi-len-mieng-luoi": [
+  444,
+  534,
+  635,
+  706
+ ],
+ "chi-len-mat-nham": [
+  424,
+  377,
+  707,
+  468
+ ],
+ "like-mieng-dong": [
+  473,
+  550,
+  563,
+  597
+ ],
+ "like-mieng-he": [
+  431,
+  530,
+  617,
+  622
+ ],
+ "like-mieng-mo": [
+  428,
+  534,
+  616,
+  704
+ ],
+ "like-mieng-tron": [
+  421,
+  523,
+  623,
+  703
+ ],
+ "like-mieng-rang": [
+  439,
+  539,
+  601,
+  631
+ ],
+ "like-mieng-chu": [
+  421,
+  523,
+  623,
+  703
+ ],
+ "like-mieng-rang-moi": [
+  425,
+  547,
+  570,
+  631
+ ],
+ "like-mieng-luoi": [
+  425,
+  524,
+  622,
+  641
+ ],
+ "like-mat-nham": [
+  358,
+  366,
+  653,
+  458
+ ],
+ "vay-chao-mieng-he": [
+  511,
+  541,
+  660,
+  636
+ ],
+ "vay-chao-mieng-mo": [
+  471,
+  541,
+  691,
+  713
+ ],
+ "vay-chao-mieng-tron": [
+  504,
+  536,
+  693,
+  710
+ ],
+ "vay-chao-mat-nham": [
+  491,
+  390,
+  759,
+  480
+ ],
+ "buon-mieng-he": [
+  470,
+  557,
+  604,
+  620
+ ],
+ "buon-mieng-mo": [
+  452,
+  551,
+  627,
+  708
+ ],
+ "buon-mieng-tron": [
+  438,
+  553,
+  638,
+  711
+ ],
+ "buon-mat-nham": [
+  448,
+  395,
+  717,
+  487
+ ],
+ "soc-mieng-dong": [
+  337,
+  574,
+  637,
+  748
+ ],
+ "soc-mieng-he": [
+  391,
+  576,
+  589,
+  735
+ ],
+ "soc-mieng-mo": [
+  432,
+  574,
+  565,
+  653
+ ],
+ "soc-mieng-tron": [
+  436,
+  574,
+  563,
+  680
+ ],
+ "soc-mat-nham": [
+  348,
+  402,
+  622,
+  490
+ ],
+ "an-mung-mieng-dong": [
+  369,
+  596,
+  651,
+  758
+ ],
+ "an-mung-mieng-he": [
+  404,
+  592,
+  601,
+  758
+ ],
+ "an-mung-mieng-mo": [
+  412,
+  590,
+  598,
+  731
+ ],
+ "an-mung-mieng-tron": [
+  415,
+  589,
+  599,
+  689
+ ],
+ "nhun-vai-mieng-he": [
+  364,
+  592,
+  495,
+  669
+ ],
+ "nhun-vai-mieng-mo": [
+  365,
+  592,
+  538,
+  729
+ ],
+ "nhun-vai-mieng-tron": [
+  362,
+  592,
+  539,
+  729
+ ],
+ "nhun-vai-mat-nham": [
+  299,
+  437,
+  555,
+  534
+ ],
+ "cam-dien-thoai-mieng-he": [
+  515,
+  533,
+  697,
+  696
+ ],
+ "cam-dien-thoai-mieng-mo": [
+  520,
+  534,
+  698,
+  640
+ ],
+ "cam-dien-thoai-mieng-tron": [
+  511,
+  529,
+  698,
+  698
+ ],
+ "cam-dien-thoai-mat-nham": [
+  500,
+  386,
+  764,
+  476
+ ],
+ "dien-thoai-wow-mieng-he": [
+  409,
+  481,
+  612,
+  578
+ ],
+ "dien-thoai-wow-mieng-mo": [
+  409,
+  481,
+  612,
+  593
+ ],
+ "dien-thoai-wow-mieng-tron": [
+  406,
+  480,
+  614,
+  654
+ ],
+ "dien-thoai-wow-mat-nham": [
+  384,
+  310,
+  682,
+  408
+ ],
+ "dien-thoai-like-mieng-he": [
+  394,
+  537,
+  542,
+  616
+ ],
+ "dien-thoai-like-mieng-mo": [
+  383,
+  529,
+  570,
+  634
+ ],
+ "dien-thoai-like-mieng-tron": [
+  379,
+  527,
+  572,
+  689
+ ],
+ "dien-thoai-like-mat-nham": [
+  347,
+  377,
+  629,
+  452
+ ],
+ "gio-ngon-mieng-he": [
+  408,
+  536,
+  602,
+  628
+ ],
+ "gio-ngon-mieng-mo": [
+  409,
+  537,
+  600,
+  702
+ ],
+ "gio-ngon-mieng-tron": [
+  405,
+  533,
+  603,
+  704
+ ],
+ "gio-ngon-mat-nham": [
+  378,
+  378,
+  662,
+  462
+ ],
+ "dieu-khien-tv-mieng-dong": [650, 581, 707, 627],
+ "dieu-khien-tv-mieng-he": [531, 558, 710, 628],
+ "dieu-khien-tv-mieng-mo": [492, 557, 711, 725],
+ "dieu-khien-tv-mieng-tron": [528, 555, 710, 720],
+ "dieu-khien-tv-mat-nham": [518, 410, 784, 509],
+ "chi-xuong-mieng-dong": [464, 525, 643, 623],
+ "chi-xuong-mieng-he": [449, 536, 603, 687],
+ "chi-xuong-mieng-mo": [458, 523, 643, 691],
+ "chi-xuong-mieng-tron": [455, 521, 643, 691],
+ "chi-xuong-mat-nham": [447, 375, 727, 480],
+ "ba-ngon-mieng-he": [435, 540, 620, 638],
+ "ba-ngon-mieng-mo": [422, 540, 618, 709],
+ "ba-ngon-mieng-tron": [423, 538, 621, 708],
+ "ba-ngon-mat-nham": [406, 384, 690, 468]
+}

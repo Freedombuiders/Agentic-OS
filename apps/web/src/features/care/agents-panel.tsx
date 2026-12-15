@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { Bot, Copy, FileText, KeyRound, Plus, RefreshCw, Store, Trash2, Workflow } from 'lucide-react'
-import type { CareRoute } from '@aios/shared'
+import { Bot, FileText, FlaskConical, KeyRound, Settings2, Plus, Search, ShieldCheck, Store, Trash2 } from 'lucide-react'
+import type { CareAgent, CareRoute } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -13,28 +13,13 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { careAgentsI18n } from '@/i18n/care-agents'
-import { useLocale, intlLocale } from '@/lib/i18n'
 import { BotSelect } from './bot-select'
 import { cn } from '@/lib/utils'
-import { AgentProfileSheet } from './agent-profile-sheet'
 import {
-  useCareAgentInfo, useCareAgentMutations, useCareAgents, useCareRoutes, usePancakeUserStatus, usePancakeUserToken, usePosAvailable, usePosShops,
+  useAccounts, useCareAgentInfo, useCareAgentMutations, useCareAgents, useCareRoutes, usePancakeUserStatus, usePancakeUserToken, usePosAvailable, usePosShops,
 } from './care-api'
 
 const NONE = '__none__'
-const ENV = 'env'
-
-function CopyLine({ label, value }: { label: string; value: string }) {
-  const t = careAgentsI18n.useT()
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-36 shrink-0 text-muted-foreground">{label}</span>
-      <code className="min-w-0 max-w-md truncate rounded bg-muted px-2 py-1">{value}</code>
-      <Button size="sm" variant="ghost" className="h-7" onClick={() => { void navigator.clipboard.writeText(value); toast.success(t('agents.copied')) }}><Copy /></Button>
-    </div>
-  )
-}
-
 /** Token tài khoản Pancake: lưu mã hoá trong AIOS thay cho .env. */
 export function PancakeTokenCard() {
   const t = careAgentsI18n.useT()
@@ -71,163 +56,102 @@ export function PancakeTokenCard() {
   )
 }
 
-function KeyDialog({ shown, onClose }: { shown: { name: string; key: string } | null; onClose: () => void }) {
-  const t = careAgentsI18n.useT()
-  return (
-    <Dialog open={!!shown} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('agents.keyTitle')}: {shown?.name}</DialogTitle>
-          <DialogDescription>{t('agents.keyDesc')}</DialogDescription>
-        </DialogHeader>
-        {shown ? <CopyLine label="AIOS_AGENT_KEY" value={shown.key} /> : null}
-        <DialogFooter><Button onClick={onClose}>OK</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function AddAgentDialog({ open, onOpenChange, onCreated, onBuilt }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (v: { name: string; key: string }) => void; onBuilt?: (id: string) => void }) {
+export function AddAgentForm() {
+  const navigate = useNavigate()
   const t = careAgentsI18n.useT()
   const { create } = useCareAgentMutations()
   const [name, setName] = useState('')
-  const [url, setUrl] = useState('')
-  const [builtin, setBuiltin] = useState(true)
+  const [instructions, setInstructions] = useState('')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            create.mutate({ name: name.trim(), webhookUrl: builtin ? null : url.trim() || null, builtin }, {
-              onSuccess: (r) => {
-                onOpenChange(false); setName(''); setUrl('')
-                // Agent có sẵn: khoá do AIOS giữ, không cần chép. Agent tự code: hiện khoá một lần.
-                if (builtin) { toast.success(t('agents.builtinCreated', { name: r.agent.name })); onBuilt?.(r.agent.id) } else onCreated({ name: r.agent.name, key: r.key })
-              },
-              onError: (err) => toast.error(err.message),
-            })
-          }}
-        >
-          <DialogHeader><DialogTitle>{t('agents.add')}</DialogTitle><DialogDescription>{t('agents.desc')}</DialogDescription></DialogHeader>
-          <div className="space-y-1.5"><Label htmlFor="ag-name">{t('agents.name')}</Label><Input id="ag-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('agents.namePlaceholder')} required /></div>
-          <div className="space-y-2">
-            {([true, false] as const).map((b) => (
-              <label key={String(b)} className={cn('flex cursor-pointer gap-3 rounded-md border p-3', builtin === b && 'border-primary bg-primary/5')}>
-                <input type="radio" name="ag-kind" className="mt-1" checked={builtin === b} onChange={() => setBuiltin(b)} />
-                <span className="space-y-0.5">
-                  <span className="block text-sm font-medium">{t(b ? 'agents.kindBuiltin' : 'agents.kindCustom')}</span>
-                  <span className="block text-xs text-muted-foreground">{t(b ? 'agents.kindBuiltinDesc' : 'agents.kindCustomDesc')}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {!builtin ? <div className="space-y-1.5"><Label htmlFor="ag-url">{t('agents.webhook')}</Label><Input id="ag-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:3000/api/aios-webhook" /></div> : null}
-          <DialogFooter><Button type="submit" disabled={create.isPending || !name.trim()}>{t('agents.add')}</Button></DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form className="space-y-5 rounded-xl border bg-card p-6" onSubmit={(e) => {
+      e.preventDefault()
+      if (!name.trim() || create.isPending) return
+      create.mutate({ name: name.trim(), instructions: instructions.trim() }, {
+        onSuccess: ({ agent }) => {
+          setName('')
+          setInstructions('')
+          toast.success(t('agents.builtinCreated', { name: agent.name }))
+          navigate('/care/agents/' + agent.id, { replace: true })
+        },
+        onError: (err) => toast.error(err.message),
+      })
+    }}>
+      <header>
+        <h1 className="text-xl font-semibold">{t('agents.createSdk')}</h1>
+        <p className="text-sm text-muted-foreground">{t('agents.setupHint')}</p>
+      </header>
+      <div className="space-y-2">
+        <Label htmlFor="ag-name">{t('agents.name')}</Label>
+        <Input id="ag-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('agents.namePlaceholder')} required />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="ag-prompt">System prompt</Label>
+        <Textarea id="ag-prompt" value={instructions} maxLength={30000} rows={7} className="min-h-36" onChange={(e) => setInstructions(e.target.value)} placeholder={t('profile.example')} />
+        <p className="text-xs text-muted-foreground">{t('profile.promptDefault')}</p>
+      </div>
+      <Button type="submit" disabled={create.isPending || !name.trim()}>{t('agents.add')}</Button>
+    </form>
   )
 }
 
-/** Danh sách agent ngoài + địa chỉ REST/MCP cho agent. */
+/** Agent Vercel AI SDK. */
 export function CareAgentsCard() {
   const t = careAgentsI18n.useT()
-  const locale = useLocale()
   const info = useCareAgentInfo()
   const agents = useCareAgents()
-  const { update, rotate, remove } = useCareAgentMutations()
-  const [adding, setAdding] = useState(false)
-  const [shown, setShown] = useState<{ name: string; key: string } | null>(null)
-  const [edit, setEdit] = useState<Record<string, { name: string; url: string }>>({})
-  const [profileOf, setProfileOf] = useState<string | null>(null)
-  const fmt = (iso: string) => new Date(iso).toLocaleString(intlLocale(locale), { dateStyle: 'short', timeStyle: 'short' })
+  const { update } = useCareAgentMutations()
+  const [query, setQuery] = useState('')
+  const accounts = useAccounts()
+  const labels = new Map(accounts.data?.accounts.map(a => [a.id, a.label]))
+  const runner = info.data?.runner
+  const ready = runner?.up && !!runner.models.length
+  const items = (agents.data ?? []).filter(a => [a.name, ...a.accountIds.map(id => labels.get(id))].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <CardTitle className="flex items-center gap-2"><Workflow className="size-4" />{t('agents.title')}</CardTitle>
-            <CardDescription>{t('agents.desc')}</CardDescription>
-          </div>
-          <Button size="sm" className="shrink-0" onClick={() => setAdding(true)}><Plus />{t('agents.add')}</Button>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">{t('agents.title')} <Badge variant="secondary">{agents.data?.length ?? 0}</Badge></h2>
+          {runner && <div className={cn('flex items-center gap-2 text-xs', ready ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-400')}>
+            <span className={cn('size-2 shrink-0 rounded-full', ready ? 'bg-emerald-500' : 'bg-amber-500')} />
+            {!runner.up ? t('agents.runnerDown', { url: runner.url }) : ready ? runner.models.join(' · ') : t('agents.noModel')}
+          </div>}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {info.data ? (
-          <p className={cn('flex items-center gap-2 text-sm', info.data.runner.up ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400')}>
-            <span className={cn('size-2 rounded-full', info.data.runner.up ? 'bg-emerald-500' : 'bg-amber-500')} />
-            {info.data.runner.up ? t('agents.runnerUp', { models: info.data.runner.models.join(', ') || '-' }) : t('agents.runnerDown', { url: info.data.runner.url })}
-          </p>
-        ) : null}
-        {info.data ? (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">{t('agents.forDevs')}</summary>
-            <div className="mt-2 space-y-1.5">
-            <CopyLine label={t('agents.rest')} value={info.data.restBase} />
-            <CopyLine label={t('agents.mcp')} value={info.data.mcpUrl} />
-            {!info.data.publicUrl ? <p className="text-xs text-muted-foreground">{t('agents.localOnly')}</p> : null}
-            </div>
-          </details>
-        ) : null}
-        <p className="text-sm font-medium">{t('agents.list', { n: agents.data?.length ?? 0 })}</p>
-        {agents.data?.length === 0 ? <p className="text-sm text-muted-foreground">{t('agents.empty')}</p> : null}
-        <div className="divide-y rounded-md border">
-          {(agents.data ?? []).map((a) => (
-            <div key={a.id} className="space-y-2 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Bot className="size-4 text-muted-foreground" />
-                <span className="font-medium">{a.name}</span>
-                {a.builtin ? <Badge variant="secondary">{t('agents.kindBuiltinBadge')}</Badge> : <Badge variant="outline">…{a.keyLast4}</Badge>}
-                <Badge variant="secondary">{t('agents.pages', { n: a.accountIds.length })}</Badge>
-                {a.lastCalledAt ? <span className="text-xs text-muted-foreground">{t('agents.lastCall', { at: fmt(a.lastCalledAt) })}</span> : null}
-                <div className="ml-auto flex items-center gap-2">
-                  <Button size="sm" onClick={() => setProfileOf(a.id)}><FileText />{t('profile.open')}</Button>
-                  <Label className="text-xs" htmlFor={`ag-on-${a.id}`}>{t('agents.enabled')}</Label>
-                  <Switch id={`ag-on-${a.id}`} checked={a.enabled} onCheckedChange={(v) => update.mutate({ id: a.id, patch: { enabled: v } })} />
-                  {a.builtin ? null : <Button size="sm" variant="outline" onClick={() => { if (confirm(t('agents.rotateConfirm'))) rotate.mutate(a.id, { onSuccess: (r) => setShown({ name: r.agent.name, key: r.key }), onError: (e) => toast.error(e.message) }) }}><RefreshCw />{t('agents.rotate')}</Button>}
-                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { if (confirm(t('agents.removeConfirm', { name: a.name }))) remove.mutate(a.id, { onError: (e) => toast.error(e.message) }) }}><Trash2 />{t('agents.remove')}</Button>
-                </div>
+        <label className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <Input type="search" className="bg-card pl-9" aria-label={t('grid.search')} placeholder={t('grid.search')} value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+      </div>
+      {agents.isError && <p role="alert" className="text-sm text-destructive">{agents.error.message}</p>}
+      {query && !items.length && <p className="text-sm text-muted-foreground">{t('grid.empty')}</p>}
+      <div className="grid max-h-[29rem] overflow-y-auto p-1 grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3">
+        {items.map(a => (
+          <article key={a.id} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Bot className="size-5" /></span>
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-semibold" title={a.name}><Link className="hover:underline" to={'/care/agents/' + a.id}>{a.name}</Link></h3>
+                <p className="truncate text-xs text-muted-foreground" title={a.accountIds.map(id => labels.get(id) ?? id).join(', ')}>
+                  {a.accountIds.length ? t('agents.pages', { n: a.accountIds.length }) : t('grid.unassigned')}
+                </p>
               </div>
-              {(() => {
-                const cur = edit[a.id] ?? { name: a.name, url: a.webhookUrl ?? '' }
-                const dirty = cur.name.trim() !== a.name || cur.url.trim() !== (a.webhookUrl ?? '')
-                return (
-                  <form
-                    className="grid max-w-3xl gap-2 sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:items-end"
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      if (!cur.name.trim()) return
-                      update.mutate({ id: a.id, patch: a.builtin ? { name: cur.name.trim() } : { name: cur.name.trim(), webhookUrl: cur.url.trim() || null } }, {
-                        onSuccess: () => { toast.success(t('agents.saved')); setEdit(({ [a.id]: _, ...rest }) => rest) },
-                        onError: (err) => toast.error(err.message),
-                      })
-                    }}
-                  >
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground" htmlFor={`ag-name-${a.id}`}>{t('agents.name')}</Label>
-                      <Input id={`ag-name-${a.id}`} className="h-8" maxLength={80} value={cur.name} onChange={(e) => setEdit({ ...edit, [a.id]: { ...cur, name: e.target.value } })} />
-                    </div>
-                    {a.builtin ? <p className="self-center text-xs text-muted-foreground">{t('agents.builtinHint')}</p> : (
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground" htmlFor={`ag-url-${a.id}`}>{t('agents.webhook')}</Label>
-                        <Input id={`ag-url-${a.id}`} className="h-8 text-xs" value={cur.url} placeholder={t('agents.webhookNone')} onChange={(e) => setEdit({ ...edit, [a.id]: { ...cur, url: e.target.value } })} />
-                      </div>
-                    )}
-                    <Button size="sm" variant="outline" type="submit" disabled={!dirty || !cur.name.trim() || update.isPending}>{t('agents.saveUrl')}</Button>
-                  </form>
-                )
-              })()}
-              {a.lastError ? <p className="text-xs text-destructive">{a.lastError}</p> : null}
+              <Switch aria-label={t('grid.toggle', { name: a.name })} checked={a.enabled} disabled={update.isPending} onCheckedChange={enabled => update.mutate({ id: a.id, patch: { enabled } }, { onError: e => toast.error(e.message) })} />
             </div>
-          ))}
-        </div>
-      </CardContent>
-      <AddAgentDialog open={adding} onOpenChange={setAdding} onCreated={setShown} onBuilt={setProfileOf} />
-      <KeyDialog shown={shown} onClose={() => setShown(null)} />
-      <AgentProfileSheet agent={(agents.data ?? []).find((a) => a.id === profileOf) ?? null} onClose={() => setProfileOf(null)} />
-    </Card>
+            {a.lastError && <p className="line-clamp-2 break-words text-xs text-destructive" title={a.lastError}>{a.lastError}</p>}
+            <div className="mt-auto grid grid-cols-2 gap-2">
+              <Button size="sm" variant="outline" asChild><Link to={'/care/agents/' + a.id}>System prompt</Link></Button>
+              <Button size="sm" variant="outline" asChild><Link to={'/care/agents/' + a.id + '?tab=docs'}><FileText />{t('profile.tabDocs')}</Link></Button>
+            </div>
+            <div className="flex items-center justify-between gap-1 border-t pt-2">
+              {a.enabled ? <Button asChild size="sm" variant="ghost" className="text-primary"><Link to={'/care?tab=simulate&agent=' + encodeURIComponent(a.id)}><FlaskConical />{t('grid.test')}</Link></Button> : <span className="text-xs text-muted-foreground">{t('grid.off')}</span>}
+              <Button size="sm" variant="ghost" asChild><Link to={'/care/agents/' + a.id + '?tab=settings'}><Settings2 />{t('detail.settings')}</Link></Button>
+            </div>
+          </article>
+        ))}
+        <Link to="/care/agents/new" className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/50 bg-primary/5 p-5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50">
+          <span className="grid size-10 place-items-center rounded-full border bg-card shadow-xs"><Plus className="size-5" /></span>{t('agents.add')}
+        </Link>
+      </div>
+    </section>
   )
 }
 
@@ -289,18 +213,17 @@ export function PosShopsCard() {
 /** Bản nháp định tuyến chat 1-1 của một page (GenBot hay agent ngoài, ca khó, từ khoá, POS). Lưu chung với nút Lưu của thẻ page. */
 export function useRouteDraft(accountId: string) {
   const routes = useCareRoutes()
-  const info = useCareAgentInfo()
   const [v, setV] = useState<CareRoute | null>(null)
   const [kw, setKw] = useState('')
   useEffect(() => {
     if (!routes.data) return
-    const r = routes.data[accountId] ?? { engine: 'genbot', agentId: null, escalateBotId: null, escalateKeywords: [], posShopId: null }
+    const r = routes.data.routes[accountId] ?? { engine: 'genbot', agentId: null, escalateBotId: null, escalateKeywords: [], posShopId: null }
     setV(r); setKw(r.escalateKeywords.join('\n'))
   }, [routes.data, accountId])
-  const agentValue = v ? v.agentId ?? (info.data?.envAgent ? ENV : NONE) : NONE
+  const agentValue = v ? v.agentId ?? NONE : NONE
   const noAgent = !!v && v.engine === 'sdk' && agentValue === NONE
-  const build = (): CareRoute | null => v && { ...v, agentId: agentValue === NONE || agentValue === ENV ? null : agentValue, escalateKeywords: kw.split('\n').map((x) => x.trim()).filter(Boolean) }
-  return { v, setV, kw, setKw, agentValue, noAgent, build, envAgent: !!info.data?.envAgent }
+  const build = (): CareRoute | null => v && { ...v, agentId: agentValue === NONE ? null : agentValue, escalateKeywords: kw.split('\n').map((x) => x.trim()).filter(Boolean) }
+  return { v, setV, kw, setKw, agentValue, noAgent, build }
 }
 export type RouteDraft = ReturnType<typeof useRouteDraft>
 
@@ -341,11 +264,11 @@ export function AgentFields({ d, accountId }: { d: RouteDraft; accountId: string
   return (
     <>
       <FieldRow label={t('route.agent')} hint={d.noAgent && !agents.data?.length ? t('route.noAgents') : undefined}>
-        <Select value={d.agentValue} onValueChange={(a) => d.setV({ ...v, agentId: a === NONE || a === ENV ? null : a })}>
+        <Select value={d.agentValue} onValueChange={(a) => d.setV({ ...v, agentId: a === NONE ? null : a })}>
           <SelectTrigger className="w-full"><SelectValue placeholder={t('route.pickAgent')} /></SelectTrigger>
           <SelectContent>
-            {!d.envAgent ? <SelectItem value={NONE}>{t('route.pickAgent')}</SelectItem> : <SelectItem value={ENV}>{t('agents.envAgent')}</SelectItem>}
-            {(agents.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.name}{a.enabled ? '' : ' (off)'}</SelectItem>)}
+            <SelectItem value={NONE}>{t('route.pickAgent')}</SelectItem>
+            {(agents.data ?? []).map((a) => <SelectItem key={a.id} value={a.id} disabled={!a.enabled}>{a.name}{a.enabled ? '' : ' (off)'}</SelectItem>)}
           </SelectContent>
         </Select>
       </FieldRow>
@@ -361,19 +284,94 @@ export function AgentFields({ d, accountId }: { d: RouteDraft; accountId: string
 
 /** Cửa hàng Pancake POS agent dùng để tra đơn, sản phẩm. */
 export function PosField({ d }: { d: RouteDraft }) {
+  const v = d.v
+  const t = careAgentsI18n.useT()
+  return v && <div className="space-y-3 border-t pt-4">
+    <PosControls value={v} change={patch => d.setV({ ...v, ...patch })} />
+    <Link to="/care?tab=accounts" className="text-sm text-primary hover:underline">{t('pos.manage')}</Link>
+    {v.posShopId && <p className="text-sm text-muted-foreground">{t('pos.scope')}</p>}
+  </div>
+}
+
+type PosGrant = Pick<CareRoute, 'posShopId' | 'posAccess'>
+
+function PosControls({ value: v, change }: { value: PosGrant; change: (next: PosGrant) => void }) {
   const t = careAgentsI18n.useT()
   const shops = usePosShops()
-  if (!d.v) return null
-  const v = d.v
   return (
-    <FieldRow label={t('route.pos')}>
-      <Select value={v.posShopId ?? NONE} onValueChange={(s) => d.setV({ ...v, posShopId: s === NONE ? null : s })}>
-        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>{t('route.posNone')}</SelectItem>
-          {(shops.data ?? []).map((s) => <SelectItem key={s.shopId} value={s.shopId}>{s.name} ({s.shopId})</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </FieldRow>
+    <section className="grid min-w-0 items-start gap-4 @min-[40rem]:grid-cols-2">
+      <div className="min-w-0 space-y-2">
+        <Label>{t('route.pos')}</Label>
+        <Select value={v.posShopId ?? NONE} onValueChange={(s) => change({ posShopId: s === NONE ? null : s, posAccess: 'products' })}>
+          <SelectTrigger className="min-h-11 w-full bg-card text-sm shadow-xs" aria-label={t('route.pos')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE}>{t('route.posNone')}</SelectItem>
+            {(shops.data ?? []).map((s) => <SelectItem key={s.shopId} value={s.shopId}>{s.name} ({s.shopId})</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      {v.posShopId && (
+        <div className="min-w-0 space-y-2">
+          <Label>{t('pos.access')}</Label>
+          <Select value={v.posAccess ?? 'products'} onValueChange={access => change({ posShopId: v.posShopId, posAccess: access === 'extended' ? 'extended' : 'products' })}>
+            <SelectTrigger className="min-h-11 w-full bg-card text-sm shadow-xs" aria-label={t('pos.access')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="products">{t('pos.products')}</SelectItem>
+              <SelectItem value="extended">{t('pos.extended')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function AgentPosSettings({ agent }: { agent: CareAgent }) {
+  const accounts = useAccounts()
+  const labels = new Map(accounts.data?.accounts.map(a => [a.id, a.label]))
+  const t = careAgentsI18n.useT()
+  const routes = useCareRoutes()
+  const shops = usePosShops()
+  const { saveAgentPos } = useCareAgentMutations()
+  const [edits, setEdits] = useState<Record<string, PosGrant>>({})
+  const grants = Object.entries(edits).map(([accountId, grant]) => ({ accountId, ...grant }))
+  const error = routes.error ?? shops.error
+  const save = () => saveAgentPos.mutate({ agentId: agent.id, grants }, {
+    onSuccess: () => { toast.success(t('pos.saved')); setEdits({}) },
+    onError: e => toast.error(e.message),
+  })
+  return (
+    <section className="@container min-w-0 rounded-2xl border bg-card shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-5 sm:px-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Store className="size-5 text-primary" />{t('pos.settings')}</h2>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300"><ShieldCheck className="size-4" />{t('pos.readOnly')}</span>
+      </div>
+      <p className="mt-2 px-4 text-sm leading-6 text-foreground/75 sm:px-6">{t('pos.agentHint')}</p>
+      <div className="space-y-4 p-4 sm:px-6 sm:py-5">
+        {error ? <p role="alert" className="text-sm text-destructive">{error.message}</p>
+          : !agent.accountIds.length ? <p className="text-sm">{t('pos.noPage')}</p>
+          : !routes.data || !shops.data ? <div className="h-24 animate-pulse rounded-lg bg-muted" />
+          : agent.accountIds.map(id => {
+            const route = routes.data.routes[id]
+            if (route?.engine !== 'sdk' || route.agentId !== agent.id) return null
+            return (
+              <fieldset key={id} disabled={saveAgentPos.isPending} className="min-w-0 space-y-4 rounded-xl border bg-muted/40 p-4 sm:p-5">
+                <legend className="sr-only">{labels.get(id) ?? id}</legend>
+                <div className="flex min-w-0 items-center gap-3 font-semibold">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm text-primary">{(labels.get(id) ?? id).split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
+                  <span className="break-words">{labels.get(id) ?? id}</span>
+                </div>
+                <PosControls value={edits[id] ?? route} change={next => setEdits(prev => ({ ...prev, [id]: next }))} />
+              </fieldset>
+            )
+          })}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t px-4 py-4 sm:px-6">
+        <Link to="/care?tab=accounts" className="text-sm font-medium text-primary hover:underline">{t('pos.manage')}</Link>
+        <Link to="/care?tab=bots" className="mr-auto text-sm font-medium text-primary hover:underline">{t('grid.assign')}</Link>
+        {!!grants.length && <Button variant="outline" onClick={() => setEdits({})} disabled={saveAgentPos.isPending}>{t('agents.cancel')}</Button>}
+        <Button className="h-11 w-full px-5 sm:w-auto" onClick={save} disabled={!grants.length || !!error || saveAgentPos.isPending}>{t('detail.savePos')}</Button>
+      </div>
+    </section>
   )
 }

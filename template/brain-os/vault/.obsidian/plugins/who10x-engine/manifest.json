@@ -1,0 +1,9 @@
+{
+  "id": "kisato-who10x-engine",
+  "name": "Fine Who 10X",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.10",
+  "description": "Discover and validate WHO 10X customers in 4 steps: survey current customers, rank the top 20%, find 3-5 shared traits, redesign marketing and sales.",
+  "author": "Fine Who 10X",
+  "isDesktopOnly": true
+}

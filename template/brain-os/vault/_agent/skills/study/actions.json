@@ -1,0 +1,14 @@
+{
+  "actions": [
+    {
+      "id": "study.kiem-nhai",
+      "name": "Kiểm câu trích có nhại lời agent",
+      "params": {
+        "chat": { "type": "vaultFile", "ext": ["json"] },
+        "token": { "type": "text", "pattern": "[a-z][a-z0-9-]*", "maxLen": 40 },
+        "quote": { "type": "text", "pattern": "[^\\u0000-\\u001f]+", "maxLen": 1000 }
+      },
+      "steps": [{ "program": "node", "argv": ["{skillFile,kiem-nhai.mjs}", "{chat}", "{token}", "{quote}"] }]
+    }
+  ]
+}

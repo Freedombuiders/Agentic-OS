@@ -7,6 +7,15 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 export function loadEnv(file: string = path.join(ROOT, '.env'), log: (m: string) => void = console.log): void {
+  const example = path.join(path.dirname(file), '.env.example');
+  if (!fs.existsSync(file) && fs.existsSync(example)) {
+    try {
+      fs.writeFileSync(file, fs.readFileSync(example), { flag: 'wx', mode: 0o600 });
+      log(`Đã khởi tạo ${file} từ .env.example (cấu hình GenBot server riêng).`);
+    } catch {
+      /* ignore */
+    }
+  }
   try {
     process.loadEnvFile(file);
   } catch {

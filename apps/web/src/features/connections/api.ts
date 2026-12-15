@@ -18,6 +18,7 @@ export const connApi = {
     api<{ connection: Connection }>(`/connections/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
   remove: (id: string) => api<unknown>(`/connections/${id}`, { method: 'DELETE' }),
   test: (id: string) => api<{ connection: Connection; message: string }>(`/connections/${id}/test`, { method: 'POST', body: '{}' }),
+  testEmail: (id: string, to: string) => api<{ ok: true }>(`/connections/${id}/test-email`, J({ to, requestId: crypto.randomUUID() })),
   signin: (id: string) => api<{ url: string }>(`/connections/${id}/signin`, J({ redirectBase: window.location.origin })),
 }
 

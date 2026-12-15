@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Link2, Loader2, Pencil, Plug, Plus, Search, TriangleAlert, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { CONNECTOR_CATEGORIES, type Connection, type ConnectorCategory, type ConnectorTemplate } from '@aios/shared'
@@ -15,7 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Page, PageTitle } from '@/components/page-header'
 import { useSystemSummary, type ServiceRow } from '@/lib/system-summary'
 import { cn } from '@/lib/utils'
-import { connectionsI18n } from '@/i18n/connections'
+import { connectionsI18n, localizeEmailTemplate } from '@/i18n/connections'
+import { useLocale } from '@/lib/i18n'
 import { connApi, useCatalog, useConnections, useRemoveConnection, useSignin, useTestConnection } from './api'
 import { AddByLinkDialog } from './add-by-link-dialog'
 import { AuthBadge, PermBadge, StatusDot } from './bits'
@@ -40,7 +41,8 @@ export function ConnectionsPage() {
   const [disconnecting, setDisconnecting] = useState<Connection | null>(null)
   const [checking, setChecking] = useState(false)
   const remove = useRemoveConnection()
-  const templates = useMemo(() => catalog.data?.connectors ?? [], [catalog.data])
+  const locale = useLocale()
+  const templates = useMemo(() => (catalog.data?.connectors ?? []).map(t => localizeEmailTemplate(t, locale)), [catalog.data, locale])
   const list = conns.data?.connections ?? []
   const channels = summary.services.filter((s) => !s.id.startsWith('conn:'))
 
@@ -330,7 +332,8 @@ function Catalog({
 }: { templates: ConnectorTemplate[]; loading: boolean; error: Error | null; list: Connection[]; onConnect: (t: ConnectorTemplate) => void; onLink: () => void }) {
   const tr = connectionsI18n.useT()
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState<ConnectorCategory | 'all'>('all')
+  const [params] = useSearchParams()
+  const [cat, setCat] = useState<ConnectorCategory | 'all'>(params.get('category') === 'email' ? 'email' : 'all')
   const cats = CONNECTOR_CATEGORIES.filter((k) => templates.some((t) => t.category === k))
   const needle = q.trim().toLowerCase()
   const shown = templates.filter((t) => (cat === 'all' || t.category === cat) && (!needle || `${t.name} ${t.tagline}`.toLowerCase().includes(needle)))

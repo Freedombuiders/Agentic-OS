@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xây đội ngũ Bot doanh nghiệp"
+  short_description: "Thiết kế và triển khai tổ chức bot từ đầu"
+  default_prompt: "Use $xay-doi-ngu-bot-doanh-nghiep to build a complete multi-agent organization and assign the right tools, permissions, QC gates, and fallbacks to every role."

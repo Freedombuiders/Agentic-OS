@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, Ban, BatteryFull, ChevronLeft, FlaskConical, Hand, Menu, Phone, RotateCcw, SendHorizontal, Signal, Sparkles, Store, UserRound, Video, Wifi } from 'lucide-react'
@@ -13,12 +14,14 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { careI18n } from '@/i18n/care'
 import { BotSelect } from './bot-select'
-import { useCareAgents, useThreads } from './care-api'
+import { useGenbotBots } from '@/features/genbot/bots-api'
+import { useCareAgentInfo, useCareAgents, useThreads } from './care-api'
 import { EmojiPicker } from './emoji-picker'
 import { ZaloAvatar } from './zalo-avatar'
 
-type Msg = { kind: 'msg'; id: number; sender: 'customer' | 'shop'; text: string; name?: string; mentionsMe?: boolean; fromBot?: boolean; images?: CareBotImage[] }
-type LogRow = { id: number; input: string; ms: number; result: CareSimulateResult }
+type Engine = 'sdk' | 'genbot'
+type Msg = { kind: 'msg'; id: number; sender: 'customer' | 'shop'; text: string; name?: string; mentionsMe?: boolean; fromBot?: string; images?: CareBotImage[] }
+type LogRow = { source: string; id: number; input: string; ms: number; result: CareSimulateResult }
 
 const ACTION_KEY = {
   reply: 'sim.action.reply',
@@ -32,7 +35,7 @@ const LOG_BADGE: Record<CareSimulateResult['action'], string> = {
   skip: 'bg-muted text-muted-foreground',
   error: 'bg-red-500/15 text-red-700 dark:text-red-300',
 }
-type Note = { kind: 'note'; id: number; result: CareSimulateResult }
+type Note = { source: string; kind: 'note'; id: number; result: CareSimulateResult }
 type Item = Msg | Note
 
 let seq = 0
@@ -45,13 +48,26 @@ const NOTE_STYLE: Record<CareSimulateResult['action'], { icon: typeof Hand; cls:
   error: { icon: AlertTriangle, cls: 'border-red-500/40 bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200', titleKey: 'sim.note.error' },
 }
 
-/** Tab "Giả lập": đóng vai khách nhắn tin để xem bot chăm thế nào. Không gửi Zalo, không lưu gì. */
+/** Tab "Giả lập": đóng vai khách nhắn tin để xem bot chăm thế nào. Không gửi ra kênh thật. Agent SDK ghi nhật ký giả lập. */
 export function SimulateTab() {
   const tr = careI18n.useT()
   const [botId, setBotId] = useState<string | null>(null)
-  const [agentId, setAgentId] = useState<string | null>(null) // null = GenBot; có = agent ngoài (Vercel AI SDK…)
+  const [engine, setEngine] = useState<Engine>('sdk')
+  const [params] = useSearchParams()
+  const [selected, setSelected] = useState<Partial<Record<Engine, string>>>({ sdk: params.get('agent') || undefined })
   const agents = useCareAgents()
-  const agent = agents.data?.find((a) => a.id === agentId) ?? null
+  const info = useCareAgentInfo()
+  const genbots = useGenbotBots()
+  const runner = info.data?.runner
+  const choices = agents.data ?? []
+  const platforms: Engine[] = ['sdk', 'genbot']
+  const platformName = (e: Engine) => e === 'sdk' ? 'Vercel AI SDK' : 'GenBot'
+  const agent = engine === 'genbot' ? undefined : selected[engine]
+    ? choices.find(a => a.id === selected[engine]) : choices.find(a => a.enabled && a.webhookUrl)
+  const ready = engine === 'genbot' || (!!agent?.enabled && !!agent.webhookUrl &&
+    !!(runner?.up && runner.models.length))
+  const sdkHint = info.isError ? tr('sim.noAccess') : !runner ? tr('sim.checking')
+    : !runner.up ? tr('sim.runnerDown') : !runner.models.length ? tr('sim.noModel') : runner.models.join(' → ')
   const [kind, setKind] = useState<'dm' | 'group'>('dm')
   const [role, setRole] = useState<'customer' | 'shop'>('customer')
   const [customName, setCustomName] = useState<string | null>(null)
@@ -69,8 +85,9 @@ export function SimulateTab() {
   const msgs = (list: Item[]) => list.filter((x): x is Msg => x.kind === 'msg')
 
   const ask = (list: Item[]) => {
+    if (!ready || sim.isPending) return
     const body: CareSimulateBody = {
-      botId,
+      botId: engine === 'genbot' ? botId : null,
       ...(agent ? { agentId: agent.id, accountId: agent.accountIds[0] } : {}),
       kind,
       messages: msgs(list).slice(-60).map((m) => ({ sender: m.sender, text: m.text, name: m.name, mentionsMe: m.mentionsMe })),
@@ -79,11 +96,14 @@ export function SimulateTab() {
     const input = msgs(list).at(-1)?.text ?? ''
     sim.mutate(body, {
       onSuccess: (r) => {
-        setLog((cur) => [...cur, { id: nextId(), input, ms: performance.now() - started, result: r }])
+        const configured = engine === 'genbot' && r.botName
+          ? genbots.data?.find(b => botId ? b.linkedId === botId : b.linked && b.name === r.botName)?.model : null
+        const source = [platformName(engine), r.botName ?? agent?.name, r.model || (configured ? tr('sim.configured', { model: configured }) : null)].filter(Boolean).join(' · ')
+        setLog((cur) => [...cur, { source, id: nextId(), input, ms: performance.now() - started, result: r }])
         setItems((cur) => {
           const next: Item[] = [...cur]
-          if (r.action === 'reply' && r.text) next.push({ kind: 'msg', id: nextId(), sender: 'shop', text: r.text, fromBot: true, images: r.images })
-          next.push({ kind: 'note', id: nextId(), result: r })
+          if (r.action === 'reply' && r.text) next.push({ kind: 'msg', id: nextId(), sender: 'shop', text: r.text, fromBot: source, images: r.images })
+          next.push({ kind: 'note', source, id: nextId(), result: r })
           return next
         })
       },
@@ -93,7 +113,7 @@ export function SimulateTab() {
 
   const send = () => {
     const t = text.trim()
-    if (!t || sim.isPending) return
+    if (!t || sim.isPending || (role === 'customer' && !ready)) return
     const m: Msg = { kind: 'msg', id: nextId(), sender: role, text: t, name: role === 'customer' && kind === 'group' ? name.trim() || tr('sim.defaultMember') : undefined, mentionsMe: role === 'customer' && kind === 'group' ? mention : undefined }
     const list = [...items, m]
     setItems(list)
@@ -105,6 +125,7 @@ export function SimulateTab() {
   const loadSample = async (id: string) => {
     try {
       const d = await api<CareThreadDetail>(`/care/threads/${id}`)
+      if (engine === 'sdk' && d.thread.kind === 'group') return toast.error(tr('sim.dmOnly'))
       setKind(d.thread.kind)
       const list: Item[] = d.messages
         .filter((m) => !m.recalled && m.text.trim())
@@ -125,29 +146,57 @@ export function SimulateTab() {
           <CardDescription>{tr('sim.desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {agents.data?.length ? (
-            <div className="space-y-1.5">
-              <Label>{tr('sim.engine')}</Label>
-              <Select value={agentId ?? 'genbot'} onValueChange={(v) => setAgentId(v === 'genbot' ? null : v)}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="genbot">GenBot</SelectItem>
-                  {agents.data.map((a) => <SelectItem key={a.id} value={a.id} disabled={!a.enabled || !a.webhookUrl}>{tr('sim.engineAgent', { name: a.name })}</SelectItem>)}
-                </SelectContent>
-              </Select>
+          <div className="space-y-2">
+            <Label>{tr('sim.engine')}</Label>
+            <div role="group" aria-label={tr('sim.engine')} className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+              {platforms.map(e => (
+                <button key={e} type="button" aria-pressed={e === engine} disabled={sim.isPending}
+                  onClick={() => { setEngine(e); if (e === 'sdk') setKind('dm') }}
+                  className={cn('grow rounded-md px-2 py-2 text-sm font-medium disabled:opacity-60', e === engine ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  {platformName(e)}
+                </button>
+              ))}
             </div>
-          ) : null}
-          {agent ? null : (
+          </div>
+          {engine === 'genbot' ? (
             <div className="space-y-1.5">
-              <Label>{tr('common.bot')}</Label>
+              <Label>GenBot</Label>
               <BotSelect value={botId} onChange={setBotId} noneLabel={tr('bots.defaultSupportBot')} />
+              <p className="text-xs text-muted-foreground">{tr('sim.genbotCost')}</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {choices.length > 0 && (
+                <>
+                  <Label>{tr('sim.agent')}</Label>
+                  <Select value={agent?.id ?? ''} disabled={sim.isPending} onValueChange={id => setSelected(prev => ({ ...prev, [engine]: id }))}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder={tr('sim.pickAgent')} /></SelectTrigger>
+                    <SelectContent>
+                      {choices.map(a => <SelectItem key={a.id} value={a.id} disabled={!a.enabled || !a.webhookUrl}>{a.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </>
+              )}
+              {engine === 'sdk' && (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {agent && <Button variant="outline" size="sm" asChild><Link to={'/care/agents/' + agent.id}>{tr('sim.profile')}</Link></Button>}
+                    <Button variant={agent ? 'outline' : 'default'} size="sm" asChild><Link to="/care/agents/new">{tr('sim.addSdk')}</Link></Button>
+                  </div>
+                  <div role="status" className={cn('rounded-lg border p-2.5 text-xs leading-relaxed break-words', runner?.up && runner.models.length ? 'bg-muted/40' : 'border-amber-500/40 bg-amber-500/5')}>
+                    {sdkHint}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{tr('sim.dmOnly')}</p>
+                  <Link className="inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline" to="/care?tab=bots">{tr('sim.manage')}</Link>
+                </>
+              )}
             </div>
           )}
           <div className="space-y-1.5">
             <Label>{tr('sim.chatType')}</Label>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
               {(['dm', 'group'] as const).map((k) => (
-                <button key={k} type="button" onClick={() => setKind(k)} className={cn('rounded-md py-1.5 text-sm transition-colors', kind === k ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>
+                <button key={k} type="button" disabled={sim.isPending || (engine === 'sdk' && k === 'group')} onClick={() => setKind(k)} className={cn('rounded-md py-1.5 text-sm transition-colors disabled:opacity-40', kind === k ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>
                   {k === 'dm' ? tr('sim.directChat') : tr('common.group')}
                 </button>
               ))}
@@ -168,10 +217,10 @@ export function SimulateTab() {
           ) : null}
           <div className="space-y-1.5">
             <Label>{tr('sim.copyFromReal')}</Label>
-            <Select onValueChange={(v) => void loadSample(v)}>
+            <Select disabled={sim.isPending} onValueChange={(v) => void loadSample(v)}>
               <SelectTrigger className="w-full"><SelectValue placeholder={tr('sim.chooseConversation')} /></SelectTrigger>
               <SelectContent>
-                {(threads.data?.threads ?? []).slice(0, 40).map((t) => (
+                {(threads.data?.threads ?? []).filter(t => engine !== 'sdk' || t.kind === 'dm').slice(0, 40).map((t) => (
                   <SelectItem key={t.id} value={String(t.id)}>
                     <ZaloAvatar src={t.avatar} name={t.name} isGroup={t.kind === 'group'} collage={t.memberAvatars} memberCount={t.memberCount} size={18} />
                     <span className="truncate">{t.name}</span>
@@ -181,13 +230,13 @@ export function SimulateTab() {
             </Select>
             <p className="text-xs text-muted-foreground">{tr('sim.copyHint')}</p>
           </div>
-          <Button variant="outline" className="w-full" onClick={() => { setItems([]); setLog([]) }} disabled={items.length === 0}><RotateCcw />{tr('sim.startOver')}</Button>
+          <Button variant="outline" className="w-full" onClick={() => { setItems([]); setLog([]) }} disabled={sim.isPending || items.length === 0}><RotateCcw />{tr('sim.startOver')}</Button>
         </CardContent>
       </Card>
 
-      <div className="flex justify-center">
+      <div className="flex min-w-0 justify-center xl:w-[380px] xl:max-w-full">
         {/* Khung điện thoại: xem bot chăm khách giống trên Zalo điện thoại */}
-        <div className="relative h-[min(780px,calc(100svh-13rem))] min-h-[560px] w-[380px] shrink-0 rounded-[3rem] border-[10px] border-neutral-900 bg-neutral-900 shadow-2xl ring-1 ring-black/10 dark:border-neutral-700">
+        <div className="relative h-[min(780px,calc(100svh-13rem))] min-h-[560px] w-full max-w-[380px] min-w-0 rounded-[3rem] border-[10px] border-neutral-900 bg-neutral-900 shadow-2xl ring-1 ring-black/10 dark:border-neutral-700">
           <div className="absolute top-2 left-1/2 z-20 h-6 w-28 -translate-x-1/2 rounded-full bg-neutral-900 dark:bg-neutral-700" />
           <div className="flex h-full flex-col overflow-hidden rounded-[2.3rem] bg-background">
             <div className="flex h-9 shrink-0 items-end justify-between bg-zalo px-6 pb-1 text-[12px] font-semibold text-white">
@@ -208,7 +257,7 @@ export function SimulateTab() {
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[13px] text-muted-foreground">
                   <FlaskConical className="size-8 text-zalo" />
-                  <p>{tr('sim.emptyPrompt')}</p>
+                  <p>{ready ? tr('sim.emptyPrompt') : tr('sim.setup')}</p>
                   <p className="text-xs">{tr('sim.emptySub')}</p>
                 </div>
               ) : null}
@@ -222,7 +271,7 @@ export function SimulateTab() {
                     return (
                       <div key={it.id} className={cn('mx-auto my-1 flex max-w-[92%] items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px]', st.cls)}>
                         <Icon className="mt-0.5 size-3 shrink-0" />
-                        <span><span className="font-medium">{st.titleKey ? tr(st.titleKey) : ''}</span>: {r.reason || '—'}</span>
+                        <span><span className="block font-medium">{it.source}</span><span className="font-medium">{st.titleKey ? tr(st.titleKey) : ''}</span>: {r.reason || '—'}</span>
                       </div>
                     )
                   }
@@ -238,7 +287,7 @@ export function SimulateTab() {
                           )}
                         >
                           {!mine && kind === 'group' && it.name ? <div className="mb-0.5 text-[11px] font-medium text-muted-foreground">{it.name}{it.mentionsMe ? tr('sim.mentionTag') : ''}</div> : null}
-                          {it.fromBot ? <div className="mb-0.5 flex items-center gap-1 text-[11px] font-medium text-zalo"><Sparkles className="size-3" />{tr('sim.botDraftTag')}</div> : null}
+                          {it.fromBot ? <div className="mb-0.5 flex items-center gap-1 text-[11px] font-medium text-zalo"><Sparkles className="size-3" />{it.fromBot}</div> : null}
                           {it.text}
                         </div>
                         {it.images?.map((im) => (
@@ -272,7 +321,7 @@ export function SimulateTab() {
                 className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[14px] leading-5 outline-none field-sizing-content placeholder:text-muted-foreground"
               />
               <EmojiPicker onPick={(e) => setText((v) => v + e)} />
-              <button type="button" aria-label={tr('common.send')} disabled={!text.trim() || sim.isPending} onClick={send} className="flex size-8 shrink-0 items-center justify-center rounded-full text-zalo disabled:opacity-40">
+              <button type="button" aria-label={tr('common.send')} disabled={!text.trim() || sim.isPending || (role === 'customer' && !ready)} onClick={send} className="flex size-8 shrink-0 items-center justify-center rounded-full text-zalo disabled:opacity-40">
                 <SendHorizontal className="size-5" />
               </button>
             </div>
@@ -288,15 +337,16 @@ export function SimulateTab() {
         </CardHeader>
         <CardContent className="space-y-2">
           {role === 'customer' && msgs(items).at(-1)?.sender === 'customer' && !sim.isPending ? (
-            <Button size="sm" variant="outline" className="w-full" onClick={() => ask(items)}><Sparkles />{tr('sim.replayLast')}</Button>
+            <Button size="sm" variant="outline" className="w-full" disabled={!ready} onClick={() => ask(items)}><Sparkles />{tr('sim.replayLast')}</Button>
           ) : null}
           {log.length === 0 ? <p className="text-sm text-muted-foreground">{tr('sim.noTurns')}</p> : null}
           <ol className="max-h-[30rem] space-y-2 overflow-y-auto">
             {[...log].reverse().map((l) => (
               <li key={l.id} className="rounded-lg border p-2.5 text-xs">
+                <div className="mb-1 break-words font-medium text-primary">{l.source}</div>
                 <div className="mb-1 flex items-center gap-1.5">
                   <span className={cn('rounded-full px-1.5 py-px font-medium', LOG_BADGE[l.result.action])}>{tr(ACTION_KEY[l.result.action])}</span>
-                  <span className="text-muted-foreground">{l.result.stage === 'filter' ? tr('sim.stageFilter') : l.result.stage === 'bot' ? (l.result.botName ?? tr('sim.stageBot')) : tr('sim.stageError')}</span>
+                  <span className="text-muted-foreground">{l.result.stage === 'filter' ? tr('sim.stageFilter') : l.result.stage === 'bot' ? tr('sim.stageBot') : tr('sim.stageError')}</span>
                   <span className="ml-auto tabular-nums text-muted-foreground">{(l.ms / 1000).toFixed(1)}s</span>
                 </div>
                 <p className="line-clamp-2 text-muted-foreground">{tr('sim.customerQuote', { input: l.input })}</p>

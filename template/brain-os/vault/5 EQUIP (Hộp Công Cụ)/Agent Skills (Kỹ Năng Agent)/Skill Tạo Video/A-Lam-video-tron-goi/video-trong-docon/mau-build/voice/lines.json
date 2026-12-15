@@ -1,0 +1,94 @@
+[
+ {
+  "id": "N01",
+  "v": "Hải Đăng",
+  "hien": "Phòng lab AI của Stanford vừa biến Jarvis của Tony Stark thành sự thật. Claude cài nó cho bạn chỉ trong ba phút. Và việc nó làm vào sáng hôm sau thì quá đỉnh.",
+  "doc": "Phòng lab AI của Stanford vừa biến Jarvis của Tony Stark thành sự thật. Claude cài nó cho bạn chỉ trong ba phút. Và việc nó làm vào sáng hôm sau thì quá đỉnh."
+ },
+ {
+  "id": "N02",
+  "v": "Hải Đăng",
+  "hien": "Nó tên là OpenJarvis. Có sẵn trên GitHub, mã nguồn mở hoàn toàn.",
+  "doc": "Nó tên là OpenJarvis. Có sẵn trên GitHub, mã nguồn mở hoàn toàn."
+ },
+ {
+  "id": "N03",
+  "v": "Hải Đăng",
+  "hien": "Không biết code? Không sao. Dán link vào Claude Code, gõ đúng bốn chữ: Install this for me. Ba phút, xong.",
+  "doc": "Không biết code? Không sao. Dán link vào Cờ-lốt Code, gõ đúng bốn chữ: Install this for me. Ba phút, xong.",
+  "note": "take N03t0 (Install this for me đọc tiếng Anh)"
+ },
+ {
+  "id": "N04",
+  "v": "Hải Đăng",
+  "hien": "Giờ nối Gmail, lịch, tin nhắn, cả app đo giấc ngủ của bạn vào. Vì đây mới là phần đỉnh nhất.",
+  "doc": "Giờ nối Gi-meo, lịch, tin nhắn, cả app đo giấc ngủ của bạn vào. Vì đây mới là phần đỉnh nhất."
+ },
+ {
+  "id": "N05",
+  "v": "Hải Đăng",
+  "hien": "Sáng hôm sau, bạn mở laptop, và một giọng trợ lý cất lên.",
+  "doc": "Sáng hôm sau, bạn mở láp-tóp, và một giọng trợ lý cất lên."
+ },
+ {
+  "id": "J01",
+  "v": "Minh Đức",
+  "hien": "Chào buổi sáng, sếp.",
+  "doc": "Chào buổi sáng, sếp."
+ },
+ {
+  "id": "J02",
+  "v": "Minh Đức",
+  "hien": "Sếp ngủ có năm tiếng. Lại thế.",
+  "doc": "Sếp ngủ có năm tiếng. Lại thế."
+ },
+ {
+  "id": "J03",
+  "v": "Minh Đức",
+  "hien": "Bốn mươi email về qua đêm. Ba mươi bảy cái là rác. Ba cái quan trọng.",
+  "doc": "Bốn mươi i-meo về qua đêm. Ba mươi bảy cái là rác. Ba cái quan trọng."
+ },
+ {
+  "id": "J04",
+  "v": "Minh Đức",
+  "hien": "Khách lớn nhất cần bản đề xuất trước mười hai giờ trưa.",
+  "doc": "Khách lớn nhất cần bản đề xuất trước mười hai giờ trưa."
+ },
+ {
+  "id": "J05",
+  "v": "Minh Đức",
+  "hien": "Cuộc họp đầu tiên bắt đầu sau bốn mươi bảy phút nữa.",
+  "doc": "Cuộc họp đầu tiên bắt đầu sau bốn mươi bảy phút nữa."
+ },
+ {
+  "id": "J06",
+  "v": "Minh Đức",
+  "hien": "Và sếp ơi, mẹ sếp đã nhắn tin. Hai lần.",
+  "doc": "Và sếp ơi, mẹ sếp đã nhắn tin. Hai lần."
+ },
+ {
+  "id": "N06",
+  "v": "Hải Đăng",
+  "hien": "Bạn chưa phải mở một app nào.",
+  "doc": "Bạn chưa phải mở một app nào."
+ },
+ {
+  "id": "N07a",
+  "v": "Hải Đăng",
+  "hien": "Giờ đoán xem Jarvis tốn bao nhiêu mỗi tháng?",
+  "doc": "Giờ đoán xem Jarvis tốn bao nhiêu mỗi tháng?"
+ },
+ {
+  "id": "N07b",
+  "v": "Hải Đăng",
+  "hien": "Không đồng. Bộ não AI chạy ngay trên laptop của bạn. Không cần thuê bao.",
+  "doc": "Không đồng. Bộ não AI chạy ngay trên láp-tóp của bạn. Không cần thuê bao."
+ },
+ {
+  "id": "N08",
+  "v": "Hải Đăng",
+  "hien": "Tony Stark cần cả tỉ đô. Bạn chỉ cần một đường link. Bình luận JARVIS, mình gửi bạn cách cài.",
+  "doc": "Tony Stark cần cả tỉ đô. Bạn chỉ cần một đường link. Bình luận Jarvis, mình gửi bạn cách cài.",
+  "temp": 0.5
+ }
+]

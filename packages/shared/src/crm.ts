@@ -1,5 +1,6 @@
 // CRM thông thường (SQLite, bảng crm_* trong migrations/016_crm.sql). API: /api/crm/*.
 // Đây là hợp đồng chung giữa server và web — đổi gì ở đây thì đổi cả hai bên.
+import type { CarePancakeMeta, CareThreadTag } from './care.js';
 
 // ---------- danh mục cố định ----------
 
@@ -75,7 +76,7 @@ export const CRM_SETTINGS_DEFAULT: CrmSettings = {
     { id: 'thang', label: 'Thắng', kind: 'won', probability: 100 },
     { id: 'thua', label: 'Thua', kind: 'lost', probability: 0 },
   ],
-  sources: ['Facebook', 'Zalo', 'TikTok', 'Website', 'Giới thiệu', 'Sự kiện', 'Quảng cáo', 'Tự tìm', 'Khác'],
+  sources: ['Facebook', 'Zalo', 'TikTok', 'Pancake', 'Website', 'Giới thiệu', 'Sự kiện', 'Quảng cáo', 'Tự tìm', 'Khác'],
   tags: [],
   owners: [],
   userName: '',
@@ -238,7 +239,28 @@ export interface CrmContactLink {
   accountId: string;
   peerId: string;
   createdAt: string;
+  /** Đọc từ Chăm sóc khi mở hồ sơ. Có thể thiếu nếu page đã gỡ. */
+  pancake?: CrmPancakeConversation;
 }
+
+export interface CrmPancakeConversation {
+  /** care_conversations.id để mở /care?c=…; khác mã hội thoại bên Pancake. */
+  careId: number;
+  pageName: string;
+  platform: string;
+  name: string;
+  phone: string | null;
+  lastMessageAt: string | null;
+  tags: CareThreadTag[];
+  meta: CarePancakeMeta | null;
+}
+
+export type CrmPancakeContact = Pick<CrmContact, 'id' | 'name' | 'phone' | 'companyName' | 'deletedAt' | 'lifecycle' | 'owner' | 'nextTaskDue'>;
+export interface CrmPancakeStatus {
+  contact: CrmPancakeContact | null;
+  matches: CrmPancakeContact[];
+}
+export type CrmPancakeLinkInput = { contactId: number } | { create: { name: string; phone: string }; allowDuplicate?: boolean };
 
 // ---------- đầu vào ----------
 

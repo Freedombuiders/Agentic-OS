@@ -28,6 +28,19 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('hồ sơ agent', () => {
+  it('tạo agent SDK cùng system prompt, không nhận webhook riêng', async () => {
+    const post = (body: object) => call(admin(), '/api/care-agents/agents', { method: 'POST', headers: J, body: JSON.stringify(body) });
+    const { body, status } = await post({ name: 'Closet', instructions: 'Tư vấn theo bảng size.' });
+    expect(status).toBe(201);
+    expect(body.agent).toMatchObject({ builtin: true, accountIds: [] });
+    const profile = (await call(gw(), '/api/hooks/agent/profile', { headers: bearer(body.key) })).body.profile;
+    expect(profile).toMatchObject({ instructions: 'Tư vấn theo bảng size.', docs: [] });
+    expect((await post({ name: 'External', webhookUrl: 'https://example.org' })).status).toBe(400);
+    expect((await call(admin(), '/api/care-agents/agents/' + body.agent.id, {
+      method: 'PATCH', headers: J, body: JSON.stringify({ webhookUrl: 'https://example.org' }),
+    })).status).toBe(400);
+  });
+
   it('chưa có hồ sơ: agent nhận null (dùng bộ mặc định); sửa trên AIOS thì agent đọc được, agent khác không thấy', async () => {
     const a = await createAgent(ctx, { name: 'A', webhookUrl: 'https://a.example/aios' });
     const b = await createAgent(ctx, { name: 'B', webhookUrl: null });
@@ -107,7 +120,7 @@ describe('agent có sẵn (một tiến trình chạy nhiều agent)', () => {
   const runner = () => new Hono().route('/api/hooks/runner', agentRunnerRoutes(ctx));
   it('tạo agent có sẵn: webhook trỏ về tiến trình có sẵn; runner lấy được khoá bằng mã bí mật, sai mã thì 401', async () => {
     const a = (await call(admin(), '/api/care-agents/agents', { method: 'POST', headers: J, body: JSON.stringify({ name: 'Shop mỹ phẩm', builtin: true }) })).body;
-    expect(a.agent).toMatchObject({ builtin: true, webhookUrl: `http://127.0.0.1:8788/a/${a.agent.id}/aios` });
+    expect(a.agent).toMatchObject({ builtin: true, webhookUrl: `http://127.0.0.1:8889/a/${a.agent.id}/aios` });
     await createAgent(ctx, { name: 'Tự code', webhookUrl: 'https://x.example/hook' });
     const off = (await call(admin(), '/api/care-agents/agents', { method: 'POST', headers: J, body: JSON.stringify({ name: 'Tắt', builtin: true }) })).body.agent;
     await call(admin(), `/api/care-agents/agents/${off.id}`, { method: 'PATCH', headers: J, body: JSON.stringify({ enabled: false }) });
@@ -127,4 +140,47 @@ describe('agent có sẵn (một tiến trình chạy nhiều agent)', () => {
     expect(r.status).toBe(400);
     expect(r.body.error).toContain('chưa nối cửa hàng POS');
   });
+});
+
+it('lưu phân công và chế độ cùng lúc, giữ nguyên khi agent không tồn tại', async () => {
+  ctx.db.prepare("INSERT INTO zalo_accounts (id,label,channel) VALUES ('pk:1','Shop','pancake')").run();
+  const { agent } = await createAgent(ctx, { name: 'Shop', builtin: true });
+  const put = (agentId: string, mode: string) => call(admin(), '/api/care-agents/routes/pk:1', {
+    method: 'PUT', headers: J,
+    body: JSON.stringify({
+      engine: 'sdk', agentId, escalateBotId: null, escalateKeywords: [], posShopId: null,
+      assignment: { dm: { botId: null, mode }, group: { botId: null, mode: 'off', dailyCap: 20 } },
+    }),
+  });
+  expect((await put(agent.id, 'draft')).status).toBe(200);
+  expect((await put('missing', 'on')).status).toBe(400);
+  const { body } = await call(admin(), '/api/care-agents/routes');
+  expect(body.routes['pk:1']).toMatchObject({ engine: 'sdk', agentId: agent.id });
+  expect(body.direct['pk:1'].mode).toBe('draft');
+});
+
+it('chỉ sửa quyền POS của page thuộc agent, hoàn tác cả lần lưu nếu page đã chuyển', async () => {
+  ctx.db.exec("INSERT INTO zalo_accounts (id,label) VALUES ('p1','A'),('p2','B'); INSERT INTO pos_shops (shop_id) VALUES ('123')");
+  const { agent } = await createAgent(ctx, { name: 'A', builtin: true });
+  const other = await createAgent(ctx, { name: 'B', builtin: true });
+  for (const a of [agent, other.agent]) {
+    await setRoute(ctx, a.id === agent.id ? 'p1' : 'p2', {
+      engine: 'sdk', agentId: a.id, escalateKeywords: ['sale'], escalateBotId: null, posShopId: null,
+    });
+  }
+  const save = (body: unknown) => call(admin(), '/api/care-agents/agents/' + agent.id + '/pos', {
+    method: 'PUT', headers: J, body: JSON.stringify(body),
+  });
+  const read = async () => (await call(admin(), '/api/care-agents/routes')).body.routes.p1;
+  const grant = { accountId: 'p1', posShopId: '123', posAccess: 'products' };
+  expect((await save([grant])).status).toBe(200);
+  expect(await read()).toMatchObject({ engine: 'sdk', agentId: agent.id, escalateKeywords: ['sale'], posAccess: 'products', posShopId: '123' });
+  expect((await save([{ ...grant, posAccess: 'extended' }, { ...grant, accountId: 'p2' }])).status).toBe(409);
+  expect((await read()).posAccess).toBe('products');
+  expect((await save([{ ...grant, posShopId: 'missing' }])).status).toBe(409);
+  expect((await save([{ ...grant, engine: 'genbot' }])).status).toBe(400);
+  expect((await save([{ ...grant, posAccess: 'extended' }])).status).toBe(200);
+  expect((await read()).posAccess).toBe('extended');
+  expect((await save([{ accountId: 'p1', posShopId: null }])).status).toBe(200);
+  expect((await read()).posShopId).toBeNull();
 });

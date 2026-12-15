@@ -1,0 +1,10 @@
+{
+  "_ghi": "Thương hiệu dùng khi dựng video. Chép tệp này vào <project>/thuong-hieu.json (bước 6), sửa màu và tên. Giá trị dưới đây là của Tony Hoang (mặc định của khuôn) — để nguyên thì video ra đúng như mẫu. Mô tả từng ô: thuong-hieu.md.",
+  "ten": "Tony Hoang",
+  "nhan": "TONY HOANG / AI & GROWTH",
+  "mau_chinh": "#6F00FF",
+  "mau_chinh_nhat": "#F1E8FF",
+  "mau_chinh_sang": "#C9A7FF",
+  "mau_chinh_vua": "#8A5CFF",
+  "mau_dam": "#131628"
+}

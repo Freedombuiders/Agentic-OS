@@ -30,6 +30,7 @@ import {
   TaskList,
 } from '../../shared'
 import { Callout, Section, useConfirm } from '../../ui/common'
+import { PancakeLinks } from './pancake-links'
 
 type Draft = Pick<CrmContact, 'name' | 'phone' | 'email' | 'zalo' | 'position' | 'companyId' | 'source' | 'owner' | 'tags' | 'address' | 'birthday' | 'gender' | 'website' | 'notes' | 'custom'>
 const draftOf = (c: CrmContact): Draft => ({ name: c.name, phone: c.phone, email: c.email, zalo: c.zalo, position: c.position, companyId: c.companyId, source: c.source, owner: c.owner, tags: c.tags, address: c.address, birthday: c.birthday, gender: c.gender, website: c.website, notes: c.notes, custom: c.custom })
@@ -132,6 +133,8 @@ export function ContactDetail({ id, onOpen }: { id: number; onOpen: (id: number 
           </div>
         </div>
       </Section>
+
+      <PancakeLinks contact={c} links={d.links} onUsePhone={!deleted && !draft.phone && !c.phone ? (phone) => set('phone', phone) : undefined} />
 
       <Section
         title={t('common.details')}

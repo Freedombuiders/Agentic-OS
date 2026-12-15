@@ -1,0 +1,492 @@
+{
+ "out": "Yup_phan_tich_doi_thu.mp4",
+ "ten": "Bé Yup AI",
+ "preset": "Trúc Ly",
+ "tpl": "Vertical 9:16 cinematic 3D animated video of the referenced character, Be Yup AI: a cute small robot girl assistant with white hair buns, big blue eyes, headset with microphone, navy dress with bow tie and white robotic arms. Keep her design exactly identical to the reference. Bright modern office, desk with a laptop, soft daylight from a window, warm cyan accent light, medium shot, centered. {a} She speaks Vietnamese, {v}, clear mouth movement and accurate lip sync, saying exactly: \"{t}\" No music, no subtitles, no on-screen text, no logos.",
+ "scenes": [
+  {
+   "id": "01",
+   "kind": "thang",
+   "voice": "cheerful young female voice, playful",
+   "text": "Sếp cần gấp | bản phân tích | đối thủ | trong 3 ngày? | Ôi giời, | em xin | 30 phút | thôi!",
+   "say": [
+    "Sếp cần gấp bản phân tích đối thủ trong ba ngày? Ôi giời, em xin ba mươi phút thôi!",
+    "Sếp cần gấp bản phân tích đối thủ trong ba ngày? Ôi giời, em xin ba mươi phút thôi!",
+    "Sếp cần gấp bản phân tích đối thủ trong ba ngày? Ôi giời, em xin ba mươi phút thôi!"
+   ],
+   "flow": "Sếp cần gấp bản phân tích đối thủ trong ba ngày? Ôi giời, em xin ba mươi phút thôi!",
+   "action": "A glowing chat bubble with a notification ping pops up beside her shoulder; she glances at it, laughs, waves it away with a flick of her hand, then leans toward the lens raising three fingers with a confident wink. Fast push-in.",
+   "big": [
+    [
+     0.1,
+     2.5,
+     "SẾP: CẦN GẤP, 3 NGÀY",
+     170,
+     70,
+     "WHT"
+    ],
+    [
+     2.6,
+     null,
+     "EM: 30 PHÚT!",
+     170,
+     110,
+     "YEL"
+    ]
+   ],
+   "fx": [
+    [
+     0.1,
+     "DING"
+    ],
+    [
+     2.6,
+     "POP"
+    ]
+   ],
+   "win": [
+    2.7,
+    7.25
+   ],
+   "lead": 1.0,
+   "tail": 0.25
+  },
+  {
+   "id": "02",
+   "kind": "3d",
+   "text": "Em có 3 prompt, | để hết | dưới bình luận | cho các sếp | lấy về dùng.",
+   "say": [
+    "Em có ba prompt, để hết dưới bình luận cho các sếp lấy về dùng.",
+    "Em có ba prompt, để hết dưới bình luận cho các sếp lấy về dùng.",
+    "Em có ba pờ rom, để hết dưới bình luận cho các sếp lấy về dùng."
+   ],
+   "big": [
+    [
+     0.3,
+     null,
+     "3 PROMPT",
+     190,
+     140,
+     "YEL"
+    ],
+    [
+     1.5,
+     null,
+     "để dưới bình luận",
+     330,
+     64,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     0.39,
+     "POP"
+    ],
+    [
+     0.64,
+     "POP"
+    ],
+    [
+     0.89,
+     "POP"
+    ],
+    [
+     1.47,
+     "WH"
+    ],
+    [
+     2.5,
+     "POP"
+    ]
+   ]
+  },
+  {
+   "id": "03",
+   "kind": "3d",
+   "text": "Prompt 1 | thu thập: | 5 bài đăng | nhiều tương tác nhất, | giá | và ưu đãi | của đối thủ.",
+   "say": [
+    "Prompt một thu thập: năm bài đăng nhiều tương tác nhất, giá và ưu đãi của đối thủ.",
+    "Prompt một thu thập: năm bài đăng nhiều tương tác nhất, giá và ưu đãi của đối thủ.",
+    "Pờ rom một thu thập: năm bài đăng nhiều tương tác nhất, giá và ưu đãi của đối thủ.",
+    "Pờ-rôm một thu thập: năm bài đăng nhiều tương tác nhất, giá và ưu đãi của đối thủ."
+   ],
+   "big": [
+    [
+     0.05,
+     null,
+     "PROMPT 1",
+     170,
+     120,
+     "ORG"
+    ],
+    [
+     0.45,
+     null,
+     "THU THẬP",
+     300,
+     90,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     0.84,
+     "POP"
+    ],
+    [
+     0.96,
+     "POP"
+    ],
+    [
+     1.08,
+     "POP"
+    ],
+    [
+     1.2,
+     "POP"
+    ],
+    [
+     1.3199999999999998,
+     "POP"
+    ],
+    [
+     2.48,
+     "DING"
+    ],
+    [
+     2.72,
+     "DING"
+    ]
+   ]
+  },
+  {
+   "id": "04",
+   "kind": "3d",
+   "text": "Prompt 2 | phân tích: | khách khen gì, | chê gì, | và họ đang nhắm | vào tệp khách nào.",
+   "say": [
+    "Prompt hai phân tích: khách khen gì, chê gì, và họ đang nhắm vào tệp khách nào.",
+    "Prompt hai phân tích: khách khen gì, chê gì, và họ đang nhắm vào tệp khách nào.",
+    "Pờ rom hai phân tích: khách khen gì, chê gì, và họ đang nhắm vào tệp khách nào.",
+    "Pờ-rôm hai phân tích: khách khen gì, chê gì, và họ đang nhắm vào tệp khách nào."
+   ],
+   "big": [
+    [
+     0.05,
+     null,
+     "PROMPT 2",
+     170,
+     120,
+     "ORG"
+    ],
+    [
+     0.5,
+     null,
+     "PHÂN TÍCH",
+     300,
+     90,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     1.0,
+     "POP"
+    ],
+    [
+     1.65,
+     "POP"
+    ],
+    [
+     2.45,
+     "BOOM",
+     0.5
+    ],
+    [
+     2.8,
+     "DING"
+    ]
+   ]
+  },
+  {
+   "id": "05",
+   "kind": "3d",
+   "text": "Prompt 3 | làm bảng | báo cáo 1 trang, | gợi ý | 3 điểm | mình làm tốt hơn họ.",
+   "say": [
+    "Prompt ba làm bảng báo cáo một trang, gợi ý ba điểm mình làm tốt hơn họ.",
+    "Prompt ba làm bảng báo cáo một trang, gợi ý ba điểm mình làm tốt hơn họ.",
+    "Pờ rom ba làm bảng báo cáo một trang, gợi ý ba điểm mình làm tốt hơn họ.",
+    "Pờ-rôm ba làm bảng báo cáo một trang, gợi ý ba điểm mình làm tốt hơn họ."
+   ],
+   "big": [
+    [
+     0.05,
+     null,
+     "PROMPT 3",
+     170,
+     120,
+     "ORG"
+    ],
+    [
+     0.5,
+     null,
+     "LÀM BẢNG",
+     300,
+     90,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     0.6,
+     "WH"
+    ],
+    [
+     2.28,
+     "DING"
+    ],
+    [
+     2.53,
+     "DING"
+    ],
+    [
+     2.78,
+     "DING"
+    ]
+   ]
+  },
+  {
+   "id": "06",
+   "kind": "thang",
+   "voice": "cheerful young female voice, proud",
+   "text": "Đây, | kết quả | ra rồi nè sếp, | chưa tới | 30 phút!",
+   "say": [
+    "Đây, kết quả ra rồi nè sếp, chưa tới ba mươi phút!",
+    "Đây, kết quả ra rồi nè sếp, chưa tới ba mươi phút!",
+    "Đây, kết quả ra rồi nè sếp, chưa tới ba mươi phút!"
+   ],
+   "flow": "Đây, kết quả ra rồi nè sếp, chưa tới ba mươi phút!",
+   "action": "She proudly lifts a single glowing sheet of paper with a neat table on it toward the lens; small sparkles burst around the page as she taps it with one finger and grins.",
+   "big": [
+    [
+     0.3,
+     null,
+     "XONG CHƯA TỚI 30 PHÚT",
+     170,
+     72,
+     "YEL"
+    ]
+   ],
+   "fx": [
+    [
+     0.1,
+     "DING"
+    ]
+   ],
+   "win": [
+    2.15,
+    5.8
+   ],
+   "lead": 1.1,
+   "tail": 0.25
+  },
+  {
+   "id": "07",
+   "kind": "3d",
+   "text": "Bảng có đủ: | họ đăng gì, | giá bao nhiêu, | khách khen chê gì.",
+   "say": [
+    "Bảng có đủ: họ đăng gì, giá bao nhiêu, khách khen chê gì.",
+    "Bảng có đủ: họ đăng gì, giá bao nhiêu, khách khen chê gì."
+   ],
+   "big": [
+    [
+     0.05,
+     null,
+     "BẢNG PHÂN TÍCH",
+     170,
+     100,
+     "YEL"
+    ],
+    [
+     0.4,
+     null,
+     "ĐỐI THỦ 1 TRANG",
+     290,
+     80,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     0.95,
+     "DING"
+    ],
+    [
+     1.5,
+     "DING"
+    ],
+    [
+     2.05,
+     "DING"
+    ]
+   ]
+  },
+  {
+   "id": "08",
+   "kind": "3d",
+   "text": "Điểm mạnh của họ | là giá tốt, | nhưng điểm yếu | là dịch vụ chậm.",
+   "say": [
+    "Điểm mạnh của họ là giá tốt, nhưng điểm yếu là dịch vụ chậm.",
+    "Điểm mạnh của họ là giá tốt, nhưng điểm yếu là dịch vụ chậm."
+   ],
+   "big": [
+    [
+     0.9,
+     1.9,
+     "ĐIỂM MẠNH: GIÁ TỐT",
+     170,
+     80,
+     "GRN"
+    ],
+    [
+     1.95,
+     null,
+     "ĐIỂM YẾU: DỊCH VỤ CHẬM",
+     170,
+     70,
+     "RED"
+    ]
+   ],
+   "fx": [
+    [
+     1.0,
+     "DING"
+    ],
+    [
+     2.0,
+     "BOOM",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "09",
+   "kind": "3d",
+   "text": "Cơ hội của mình: | chăm khách | nhanh hơn họ!",
+   "say": [
+    "Cơ hội của mình: chăm khách nhanh hơn họ!",
+    "Cơ hội của mình: chăm khách nhanh hơn họ!"
+   ],
+   "big": [
+    [
+     0.3,
+     null,
+     "CƠ HỘI CỦA MÌNH",
+     170,
+     96,
+     "YEL"
+    ],
+    [
+     1.3,
+     null,
+     "CHĂM KHÁCH NHANH HƠN",
+     290,
+     70,
+     "CYA"
+    ]
+   ],
+   "fx": [
+    [
+     0.9,
+     "RISE"
+    ],
+    [
+     1.35,
+     "BOOM",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "10",
+   "kind": "3d",
+   "text": "Việc 3 ngày, | giờ chỉ còn | 30 phút.",
+   "say": [
+    "Việc ba ngày, giờ chỉ còn ba mươi phút.",
+    "Việc ba ngày, giờ chỉ còn ba mươi phút."
+   ],
+   "big": [
+    [
+     0.1,
+     1.2,
+     "3 NGÀY",
+     190,
+     150,
+     "WHT"
+    ],
+    [
+     1.25,
+     null,
+     "30 PHÚT",
+     190,
+     150,
+     "GRN"
+    ]
+   ],
+   "fx": [
+    [
+     1.0,
+     "WH"
+    ],
+    [
+     1.45,
+     "DING"
+    ]
+   ]
+  },
+  {
+   "id": "11",
+   "kind": "thang",
+   "voice": "cheerful young female voice, playful",
+   "text": "Dễ ẹc hen sếp! | Muốn làm tiếp | việc gì, | bình luận | giúp em nhé. | Yup | bái bai!",
+   "action": "She shrugs playfully as if it was nothing, points down toward the bottom of the frame where a glowing comment bubble floats, then waves goodbye at the lens with a big bright smile.",
+   "say": [
+    "Dễ ẹc hen sếp! Muốn làm tiếp việc gì, bình luận giúp em nhé. Yup bái bai!",
+    "Dễ ẹc hen sếp! Muốn làm tiếp việc gì, bình luận giúp em nhé. Yup bái bai!",
+    "Dễ ẹc hen sếp! Muốn làm tiếp việc gì, bình luận giúp em nhé. Dắp bái bai!",
+    "Dễ éc hen sếp! Muốn làm tiếp việc gì, bình luận giúp em nhé. Díp bái bai!",
+    "Dễ ẹc hen, sếp ơi! Muốn làm tiếp việc gì, bình luận giúp em nhé. Dắp bái bai!"
+   ],
+   "big": [
+    [
+     0.1,
+     null,
+     "BÌNH LUẬN DOITHU",
+     150,
+     96,
+     "YEL"
+    ],
+    [
+     0.3,
+     null,
+     "để lấy cả 3 prompt",
+     255,
+     62,
+     "WHT"
+    ]
+   ],
+   "fx": [
+    [
+     0.3,
+     "POP"
+    ]
+   ],
+   "win": [
+    1.25,
+    7.8
+   ],
+   "lead": 0.6,
+   "tail": 0.4
+  }
+ ]
+}

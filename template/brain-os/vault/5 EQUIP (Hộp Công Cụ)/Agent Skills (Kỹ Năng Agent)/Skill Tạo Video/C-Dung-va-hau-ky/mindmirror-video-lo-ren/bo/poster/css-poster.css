@@ -1,0 +1,33 @@
+/* ═══ BỘ POSTER (design system I): khối cam/navy cắt chéo + chữ khổng lồ + dải nghiêng ═══ */
+.blk{position:absolute;left:-20px;top:-10px;width:1120px;height:650px;clip-path:polygon(0 0,100% 0,100% 72%,0 100%)}
+.blk.o{background:#FF7A1A}
+.blk.n{background:#102A43}
+.lab{position:absolute;left:60px;top:66px;font-family:"JBM",monospace;font-weight:800;font-size:26px;letter-spacing:.14em;text-transform:uppercase}
+.blk.o~.lab{color:#102A43}
+.blk.n~.lab{color:#FF7A1A}
+.g{position:absolute;left:52px;font-family:"Phudu",sans-serif;font-weight:900;text-transform:uppercase;line-height:.86;font-size:190px;color:#102A43;white-space:nowrap}
+.g.w{color:#F5F7F8}
+.g.o{color:#FF7A1A}
+.g.out{color:transparent;-webkit-text-stroke:5px #102A43}
+.g.outw{color:transparent;-webkit-text-stroke:5px #F5F7F8}
+.band{position:absolute;left:-40px;top:1176px;width:1160px;height:96px;transform:rotate(-4deg);display:flex;align-items:center;justify-content:center;gap:22px;font-family:"Phudu",sans-serif;font-weight:900;font-size:46px;text-transform:uppercase;white-space:nowrap}
+.band.o{background:#FF7A1A;color:#102A43}
+.band.n{background:#102A43;color:#F5F7F8}
+.band .dot{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.6}
+.tag{position:absolute;padding:8px 22px 14px;font-family:"Phudu",sans-serif;font-weight:900;font-size:62px;text-transform:uppercase;white-space:nowrap}
+.tag.o{background:#FF7A1A;color:#102A43}
+.tag.n{background:#102A43;color:#F5F7F8}
+.tag.e{background:#E65411;color:#FFFFFF}
+#wm{position:absolute;right:28px;bottom:40px;width:176px;height:64px;border-radius:10px;background:#F5F7F8;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:35;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#wm img{width:200px;display:block}
+#pnm{position:absolute;left:44px;top:1150px;display:flex;align-items:center;gap:18px;padding:18px 30px 22px 22px;background:#102A43}
+#pnm .st{width:10px;height:78px;background:#FF7A1A}
+#pnm b{display:block;font-size:46px;font-weight:900;color:#F5F7F8}
+#pnm .mono{font-size:18px;color:#FF7A1A;margin-top:4px}
+.pfull{position:absolute;inset:0;background:#102A43}
+#pcard{position:absolute;left:60px;top:560px;width:960px;padding:34px 38px;background:#F5F7F8;border-left:14px solid #FF7A1A}
+#pcard .mono{font-size:20px;color:#E65411}
+#pcard p{margin-top:12px;font-size:38px;font-weight:600;line-height:1.42;color:#102A43}
+#pcard b{font-weight:900}
+#pcard .strike{position:relative}
+#pcard .strike i{position:absolute;left:-4px;right:-4px;top:52%;height:8px;background:#E65411;transform-origin:0 50%}

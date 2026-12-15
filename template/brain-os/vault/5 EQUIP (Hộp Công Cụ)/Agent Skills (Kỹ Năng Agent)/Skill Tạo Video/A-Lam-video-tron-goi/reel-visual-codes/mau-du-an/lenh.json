@@ -1,0 +1,61 @@
+{
+  "_ghi_chu": "Bộ đã đăng 30/11/2026 trên Genie Daily (reel 1197168846308884). base: đường dẫn ảnh gốc tính từ thư mục dự án hoặc tuyệt đối. prompt+keep: câu đầy đủ để tạo ảnh dựng reel. dm+dmKeep: bản ngắn ngôi thứ nhất gửi trong tin nhắn riêng (KOL nam: đổi her/she → him/he trong prompt/keep).",
+  "kol": "genie",
+  "pageId": "PAGE_ID",
+  "base": "/Users/TEN-MAY-CUA-BAN/Github/freedom_os/store/kol/personas/ASSET_ID/refs/ASSET_ID.png",
+  "keep": "Keep the exact same person as the attached photo: same face, hair color and style, makeup, outfit and accessories. Keep her whole head, face, chin and shoulders clearly visible and recognizable. Photorealistic, looks like a real phone or camera photo, no text, no watermark. Tasteful, fully clothed, brand-safe framing.",
+  "dmKeep": "Keep the exact same person, face, hair and outfit, whole head and shoulders visible. Photorealistic, no text.",
+  "codes": [
+    {
+      "code": "/droneview",
+      "name": "Drone view",
+      "prompt": "Re-shoot this photo from a drone hovering about 10 meters above her, camera tilted steeply down. She tilts her head up and smiles at the drone. Show the floor, the surrounding space and other people small around her, natural daylight, crisp aerial photography.",
+      "dm": "Re-shoot this photo from a drone 10 meters above, camera tilted steeply down. I look up and smile at the drone. The ground and people look small."
+    },
+    {
+      "code": "/fisheye",
+      "name": "Fisheye",
+      "prompt": "Re-shoot this photo with an ultra-wide 8mm fisheye lens held close to her at chest height. Strong curved barrel distortion, round black vignette edge, her face large and close in the center, the street and buildings bending around her. Playful candid street-photo feel. Do not add any new objects.",
+      "dm": "Re-shoot this photo with an 8mm fisheye lens close to me at chest height. Strong curved distortion, round black vignette, my face big in the center, the street bending around me. Do not add any new objects."
+    },
+    {
+      "code": "/wormview",
+      "name": "Worm's-eye view",
+      "prompt": "Re-shoot this photo from a worm's-eye view: camera on the pavement just in front of her, pointing up at her face. She leans forward and looks down into the lens with a smile, her face and upper body filling the frame, tall buildings converging dramatically behind her against a blue sky.",
+      "dm": "Re-shoot this photo from the ground in front of me, pointing up at my face. I lean forward and look down into the lens smiling, tall buildings converging behind me against a blue sky."
+    },
+    {
+      "code": "/nightflash",
+      "name": "Night flash",
+      "prompt": "Re-shoot this exact moment late at night on the same street: everything is dark except a harsh direct on-camera flash lighting her face and outfit, black sky, glowing streetlights and car tail lights blurred behind her, red-eye-free, candid 2000s point-and-shoot party snapshot look.",
+      "dm": "Re-shoot this late at night on the same street: everything dark except a harsh on-camera flash on my face and outfit, streetlights and car lights blurred behind me, 2000s party snapshot look."
+    }
+  ],
+  "caption": "One photo, 4 brand new angles 📸 Comment \"Prompt\" and I'll send all 4 straight to your inbox ♡",
+  "hashtags": [
+    "#chatgpt",
+    "#aitips",
+    "#aiphoto",
+    "#photoideas",
+    "#learnai"
+  ],
+  "music": {
+    "wanted": "Runaway – Kanye West (không có trong thư viện Page)",
+    "used": "Devil (feat. Barbasauce) · Neko Fuzz (Meta Sound Collection, ~82 BPM)"
+  },
+  "reply": {
+    "name": "PROMPT — 4 visual codes (reel Genie)",
+    "keywords": [
+      "prompt",
+      "prompts"
+    ],
+    "publicVariants": [
+      "Check your inbox, I just sent you the 4 prompts 💌",
+      "Sent! Check your messages for all 4 ✨",
+      "Done! All 4 prompts are waiting in your DMs 💛"
+    ],
+    "dmIntro": "Here are the 4 prompts 💛 Upload your photo to ChatGPT, paste ONE prompt + the KEEP line.",
+    "dmOutro": "",
+    "otherCommentsInstructions": "Reply in English only, under 40 words, as Genie: warm, casual, first person (I / you). Never mention prices or discounts. If someone asks for the prompts, tell them to comment \"Prompt\" and they'll get all 4 in their inbox."
+  }
+}

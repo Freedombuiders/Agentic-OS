@@ -1,0 +1,1 @@
+- [2026-12-13] Khi người dùng xin lộ trình cho một viết tắt đa nghĩa (vd "NLP" = Neuro-Linguistic Programming hay Natural Language Processing) → hỏi làm rõ nghĩa TRƯỚC khi hỏi mục tiêu/nguồn, vì chọn sai nghĩa làm hỏng toàn bộ phần chia mảng và tìm nguồn chuẩn

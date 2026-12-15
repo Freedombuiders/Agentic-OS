@@ -1,0 +1,42 @@
+filters:
+  and:
+    - 'type == "problem"'
+    - 'file.ext == "md"'
+    - '!file.inFolder("5 EQUIP (Hộp Công Cụ)/Templates (Mẫu)")'
+
+properties:
+  problem_id:
+    displayName: "ID"
+  file.name:
+    displayName: "Vấn đề"
+  system_idea:
+    displayName: "Hệ thống / System idea"
+  status:
+    displayName: "Trạng thái"
+  priority:
+    displayName: "Ưu tiên"
+  gap:
+    displayName: "Khoảng cách"
+
+views:
+  - type: table
+    name: "Tất cả vấn đề"
+    groupBy:
+      property: priority
+      direction: ASC
+    order:
+      - problem_id
+      - file.name
+      - system_idea
+      - status
+      - priority
+      - gap
+  - type: table
+    name: "Chưa có hệ thống"
+    filters:
+      and:
+        - 'status == "Đã đăng ký"'
+    order:
+      - problem_id
+      - file.name
+      - priority

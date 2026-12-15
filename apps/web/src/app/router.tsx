@@ -11,6 +11,7 @@ import { ThumbnailsPage } from '@/features/thumbnails/thumbnails-page'
 import { MissionControlPage } from '@/features/mission-control/mission-control-page'
 import { DailyOpsPage } from '@/features/daily-ops/daily-ops-page'
 import { RoutinesPage } from '@/features/routines/routines-page'
+import { AgentDetailPage } from '@/features/care/agent-detail-page'
 import { CareInboxPage } from '@/features/care/care-inbox-page'
 import { SalesPage } from '@/features/commerce/sales-page' // [BW]
 import { BrandGuardPage } from '@/features/bluewind/brand-guard-page' // [BW]
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
       { path: 'thumbnails', element: <Tabs><ThumbnailsPage /></Tabs> },
       { path: 'jarvis', element: <JarvisPage /> },
       { path: 'care', element: <CareInboxPage /> },
+      { path: 'care/agents/:agentId', element: <AgentDetailPage /> },
       { path: 'crm', element: <CrmPage /> },
       { path: 'sales', element: <SalesPage /> },
       { path: 'brand-guard', element: <BrandGuardPage /> },

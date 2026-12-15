@@ -1,20 +1,14 @@
-// Bluewind Agentic OS architecture diagram (gốc: Founder Agentic OS). Phòng ban / agent / nền tảng / máy chủ ở đây.
-// [BW] Khớp hệ thống đang chạy: bot GenBot thật xếp vào phòng theo "section" của bot; 12 nhân sự AI mô phỏng (tên tiếng Việt,
-// màn Đội nhân sự AI) điền sau; mỗi phòng kèm các màn hình thật trong menu. Bảng dữ liệu, công cụ MCP, cổng sàn là tên thật.
-import { BRAIN_AREAS } from '@aios/shared'
+import team from '../../../../../template/brain-os/team.json'
+import legacy from '../../../../../template/bots/manifest.json'
 import type { GenbotBot } from '@/features/genbot/bots-api'
-import type { OsTemplate, TplModule } from './os-template'
-
-export type DeptId = 'ceo' | 'sales' | 'ads' | 'marketing' | 'finance' | 'tech'
+import type { OsTemplate, TplAgent, TplDept } from './os-template'
 
 // Nền tảng hệ thống đang nối thật: 3 sàn (adapter commerce), Zalo cá nhân + Zalo OA, mạng xã hội (đọc số liệu),
-// Meta Ads, Google Flow (video), GenBot chạy Claude, Kho kiến thức Obsidian.
-export const PLATFORMS = ['zalo', 'tiktok', 'shopee', 'lazada', 'facebook', 'insta', 'youtube', 'linkedin', 'meta', 'google', 'claude', 'obsidian']
+// Meta Ads, Google Flow (video), Kho kiến thức Obsidian. Biểu tượng mô hình theo bot trong nhóm.
+export const PLATFORMS = ['zalo', 'tiktok', 'shopee', 'lazada', 'facebook', 'insta', 'youtube', 'linkedin', 'meta', 'google', 'obsidian']
 
 export const SYSTEM_OF_RECORD = ['tiktok', 'shopee', 'lazada', 'zalo', 'sqlite', 'obsidian']
 export const OWNER_INPUT = ['globe', 'mic', 'zalo', 'bot', 'tick']
-// Tài liệu thật trong Kho kiến thức (chép sẵn khi cài: DNA, 7 quy tắc cứng, size, khoá sản phẩm, playbook video, CSKH).
-export const KNOWLEDGE_PATHS = ['/dna-thuong-hieu', '/quy-tac-R1-R7', '/tu-van-size', '/german-trainer', '/playbook-video', '/kich-ban-cskh', '/com_orders', '/crm_contacts']
 export const CENTER_APPS = ['zalo', 'tiktok', 'shopee', 'lazada']
 
 // SQL half of the DATA column: bảng thật trong aios.db.
@@ -33,7 +27,7 @@ export const SQL_DB = {
 }
 export const BRAIN_LABEL = 'Brain · Obsidian vault'
 // Fallback when the brain API is not reachable.
-export const BRAIN_FALLBACK_FOLDERS: string[] = Object.values(BRAIN_AREAS)
+export const BRAIN_FALLBACK_FOLDERS: string[] = ['0 COMPASS', '1 INBOX', '2 REFINE', '3 CORE', '4 LAUNCH', '5 EQUIP', '6 BUSINESS BRAIN']
 
 // Chốt chặn tự động: Brand Guard R1–R7, size sắp hết, việc chờ bạn duyệt.
 export const ERRORS = [
@@ -49,94 +43,6 @@ export const SERVERS = [
   { title: 'Zalo gateway', titleVi: 'Cổng Zalo', rows: ['zalo.inbox', 'zalo_oa.send', 'care.drafts'] },
 ]
 
-export type MockAgent = { name: string; nameVi?: string; desc: string; descVi?: string; icons: [string, string] }
-export type Dept = { id: DeptId; title: string; vi: string; tagline: string; taglineVi?: string; mock: MockAgent[]; modules: TplModule[] }
-
-// [BW] 6 phòng theo menu hệ thống. mock = 12 nhân sự AI mô phỏng (màn Đội nhân sự AI), không còn agent bịa.
-export const DEPTS: Dept[] = [
-  {
-    id: 'ceo', title: 'Executive office', vi: 'Ban Điều hành',
-    tagline: 'Coordinates 4 departments, reports at 08:00 & 21:00',
-    taglineVi: 'Điều phối 4 phòng, báo cáo 08:00 & 21:00',
-    mock: [
-      { name: 'Bảo', desc: 'Lead coordinator: daily task split, deadlines, flags delays to the CEO', descVi: 'Trưởng điều phối: chia việc hằng ngày, giữ hạn, báo CEO việc trễ', icons: ['tick', 'users'] },
-      { name: 'Đức', desc: 'Reporting: 08:00 & 21:00 CEO report on revenue, video, ads', descVi: 'Chuyên viên báo cáo: 08:00 & 21:00 gửi CEO doanh thu, video, ads', icons: ['bars', 'tg'] },
-    ],
-    modules: [
-      { label: 'Command Center', to: '/' },
-      { label: 'Mission Control', labelVi: 'Điều hành', to: '/mission-control' },
-      { label: 'Approvals', labelVi: 'Chờ duyệt', to: '/approvals' },
-    ],
-  },
-  {
-    id: 'sales', title: 'Sales & Customer Care', vi: 'Bán hàng & CSKH',
-    tagline: 'Zalo OA + personal Zalo, size advice, orders from 3 marketplaces',
-    taglineVi: 'Zalo OA + Zalo cá nhân, tư vấn size, đơn 3 sàn',
-    mock: [
-      { name: 'Mai', desc: 'Customer care: answers Zalo/Messenger, Fit Guarantee sizing', descVi: 'Chuyên viên CSKH: trả lời Zalo/Messenger, tư vấn size Fit Guarantee', icons: ['zalo', 'messenger'] },
-      { name: 'Hải', desc: 'Marketplace & stock: syncs 3 marketplaces, stock by size, restock', descVi: 'Quản lý sàn & kho: đồng bộ 3 sàn, tồn theo size, đề xuất nhập', icons: ['shopee', 'lazada'] },
-      { name: 'Trang', desc: 'Livestream lead: scripts, schedule, session targets', descVi: 'Phụ trách livestream: kịch bản, lịch, chỉ tiêu từng phiên', icons: ['tiktok', 'shopee'] },
-      { name: 'Nhi', desc: 'KOC & affiliate: finds KOCs, sends briefs, checks captions', descVi: 'Quản lý KOC & affiliate: tìm KOC, gửi brief, kiểm caption', icons: ['tiktok', 'users'] },
-    ],
-    modules: [
-      { label: 'Orders & stock', labelVi: 'Đơn & tồn kho', to: '/sales' },
-      { label: 'Zalo Care', labelVi: 'Chăm sóc Zalo', to: '/care' },
-      { label: 'CRM', to: '/crm' },
-    ],
-  },
-  {
-    id: 'ads', title: 'Ads', vi: 'Quảng cáo',
-    tagline: 'Meta, TikTok, Shopee ads, suggestions you approve',
-    taglineVi: 'Meta, TikTok, Shopee Ads, chỉ đề xuất, bạn duyệt',
-    mock: [
-      { name: 'Tuấn', desc: 'Ads specialist: camps, creative tests, keeps ROAS and budget pace', descVi: 'Chuyên viên quảng cáo: lên camp, test creative, giữ ROAS và ngân sách', icons: ['meta', 'tiktok'] },
-    ],
-    modules: [
-      { label: 'Facebook Ads', to: '/marketing/ads' },
-      { label: 'Ads & Revenue', labelVi: 'Ads & Doanh thu', to: '/bluewind/ads' },
-    ],
-  },
-  {
-    id: 'marketing', title: 'Content, Video & Brand', vi: 'Nội dung, Video & Thương hiệu',
-    tagline: 'Radar → script → video → QC → Brand Guard before posting',
-    taglineVi: 'Radar → kịch bản → video → QC → Brand Guard trước khi đăng',
-    mock: [
-      { name: 'Linh', desc: 'Competitor research: 06:00 Dream 100 scan, scores winning videos', descVi: 'Nghiên cứu đối thủ: 06:00 quét Dream 100, chấm video đang win', icons: ['tiktok', 'trend'] },
-      { name: 'Thảo', desc: 'Scriptwriter: 5-scene 40–60s scripts on the 5 pillars', descVi: 'Biên kịch: kịch bản 5 cảnh 40–60 giây theo 5 trụ nội dung', icons: ['doc', 'spark'] },
-      { name: 'Hưng', desc: 'AI video editor: 7-block prompts, renders, final cut', descVi: 'Dựng video AI: prompt 7 khối, render, ghép bản final', icons: ['film', 'google'] },
-      { name: 'Lan', desc: 'Video QC: checks product, captions, audio before export', descVi: 'Kiểm định video: sản phẩm, phụ đề, âm thanh trước khi xuất', icons: ['tick', 'film'] },
-      { name: 'Ngọc', desc: 'Brand reviewer: Brand Guard, blocks R1–R7 violations', descVi: 'Kiểm duyệt thương hiệu: Brand Guard, chặn vi phạm R1–R7', icons: ['obsidian', 'shield'] },
-    ],
-    modules: [
-      { label: 'Radar', to: '/bluewind/radar' },
-      { label: 'Content', labelVi: 'Nội dung', to: '/content' },
-      { label: 'Video Studio', labelVi: 'Xưởng Video', to: '/studio' },
-      { label: 'Brand Guard', to: '/brand-guard' },
-    ],
-  },
-  {
-    id: 'finance', title: 'Finance & Accounting', vi: 'Tài chính – Kế toán',
-    tagline: 'Cash in and out, receivables, cash flow',
-    taglineVi: 'Sổ thu chi, công nợ, dòng tiền',
-    mock: [],
-    modules: [
-      { label: 'Accounting', labelVi: 'Kế toán', to: '/accounting' },
-      { label: 'Receivables', labelVi: 'Công nợ', to: '/accounting/receivables' },
-    ],
-  },
-  {
-    id: 'tech', title: 'Technology', vi: 'Công nghệ',
-    tagline: 'Connections, skills, routines and system health',
-    taglineVi: 'Kết nối, kỹ năng, lịch chạy, sức khoẻ hệ thống',
-    mock: [],
-    modules: [
-      { label: 'Connections', labelVi: 'Kết nối', to: '/connections' },
-      { label: 'Skills', labelVi: 'Kỹ năng', to: '/skills' },
-      { label: 'Routines', labelVi: 'Lịch chạy', to: '/routines' },
-    ],
-  },
-]
-
 export const OBSERVABILITY = ['tiktok', 'facebook', 'youtube', 'insta', 'meta', 'shopee', 'sqlite']
 export const HANDOFF = [
   { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['globe', 'zalo'] },
@@ -145,9 +51,9 @@ export const HANDOFF = [
 ]
 
 export const STATUS = {
-  command: '$ bluewind status --live',
+  command: 'MyAgenticOS · GenBot',
   rows: [
-    { k: 'bots online', kVi: 'bot đang chạy', v: '—' },
+    { k: 'linked bots', kVi: 'bot đã liên kết', v: '—' },
     { k: 'bot runs (7d)', kVi: 'lượt chạy bot (7 ngày)', v: '—' },
     { k: 'zalo need reply', kVi: 'zalo cần trả lời', v: '—' },
     { k: 'social views (7d)', kVi: 'lượt xem MXH (7 ngày)', v: '—' },
@@ -168,62 +74,109 @@ export const INTERRUPTS: { label: string; labelVi?: string; icons: [string, stri
   { label: 'Overdue receivable', labelVi: 'Công nợ quá hạn', icons: ['bank', 'alert'] },
 ]
 
-// ---- bot GenBot thật -> phòng ----
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+type RealAgent = {
+  kind: 'real'
+  id: string
+  name: string
+  desc: string
+  title?: string
+  manager?: string
+  color: string | null
+  linked: boolean
+}
+export type DiagramAgent = RealAgent | ({ kind: 'mock' } & TplAgent) | { kind: 'more'; n: number }
+type Department = Omit<TplDept, 'count' | 'agents'>
+type LiveDept = TplDept & { members: RealAgent[] }
 
-// Theo "section" của bot trong GenBot (Ban Điều hành, Phòng Kinh doanh, Phòng Marketing, Phòng Tài chính – Kế toán, Phòng Công nghệ).
-const SECTION_RULES: [DeptId, RegExp][] = [
-  ['ceo', /dieu hanh|giam doc|ceo|lanh dao/],
-  ['finance', /tai chinh|ke toan|finance|accounting/],
-  ['tech', /cong nghe|ky thuat|\bit\b|tech|r&d/],
-  ['sales', /kinh doanh|ban hang|cskh|cham soc|sales/],
-  ['marketing', /marketing|truyen thong|noi dung|content|thuong hieu/],
-]
-// Bot không có section: đoán theo tên + mô tả.
-const NAME_RULES: [DeptId, RegExp][] = [
-  ['tech', /genbot|dev|cto|ky thuat/],
-  ['ceo', /jarvis|ceo|10xos|bao cao|kpi/],
-  ['finance', /ke toan|accounting|misa|cong no|thu chi|hoa don|thue/],
-  ['ads', /\bads\b|quang cao|roas|cpl/],
-  ['sales', /zalo|cskh|ban hang|crm|cham soc|sale|chot don/],
-  ['marketing', /video|studio|content|kich ban|mkt|reel|edit|flow|y tuong/],
+const departments: Department[] = [
+  {
+    id: 'executive', title: 'Executive office', vi: 'Điều phối', group: 'Brain OS',
+    tagline: 'Priorities & approvals', taglineVi: 'Ưu tiên và phê duyệt',
+    modules: [{ label: 'Mission Control', labelVi: 'Điều hành', to: '/mission-control' }, { label: 'Approvals', labelVi: 'Chờ duyệt', to: '/approvals' }],
+  },
+  {
+    id: 'growth', title: 'Growth', vi: 'Tăng trưởng', group: 'Brain OS',
+    tagline: 'Marketing, video & ads', taglineVi: 'Marketing, video và quảng cáo',
+    modules: [{ label: 'Content', labelVi: 'Nội dung', to: '/content' }, { label: 'Ads', labelVi: 'Quảng cáo', to: '/marketing/ads' }],
+  },
+  {
+    id: 'research', title: 'Research', vi: 'Nghiên cứu', group: 'Brain OS',
+    tagline: 'AI research & evaluation', taglineVi: 'Nghiên cứu và đánh giá AI',
+    modules: [{ label: 'Knowledge base', labelVi: 'Kho kiến thức', to: '/brain' }],
+  },
+  {
+    id: 'academy', title: 'Academy', vi: 'Đào tạo', group: 'Brain OS',
+    tagline: 'Courses & student care', taglineVi: 'Giáo trình và tư vấn học viên',
+    modules: [{ label: 'Care', labelVi: 'Chăm sóc', to: '/care' }],
+  },
+  {
+    id: 'tech', title: 'Technology', vi: 'Công nghệ', group: 'Brain OS',
+    tagline: 'Engineering & automation', taglineVi: 'Lập trình và tự động hoá',
+    modules: [{ label: 'Skills', labelVi: 'Kỹ năng', to: '/skills' }, { label: 'Connections', labelVi: 'Kết nối', to: '/connections' }],
+  },
+  {
+    id: 'operations', title: 'Operations', vi: 'Vận hành', group: 'Brain OS',
+    tagline: 'Finance & people', taglineVi: 'Tài chính và nhân sự',
+    modules: [{ label: 'Accounting', labelVi: 'Kế toán', to: '/accounting' }, { label: 'Reports', labelVi: 'Báo cáo', to: '/mission-control' }],
+  },
+  {
+    id: 'commerce', title: 'Commerce', vi: 'Kinh doanh', group: legacy.brand,
+    tagline: 'Orders, ads & care', taglineVi: 'Đơn hàng, quảng cáo và CSKH',
+    modules: [{ label: 'Orders & stock', labelVi: 'Đơn & tồn kho', to: '/sales' }, { label: 'CRM', to: '/crm' }],
+  },
+  {
+    id: 'content', title: 'Content & video', vi: 'Nội dung và video', group: legacy.brand,
+    tagline: 'Research to review', taglineVi: 'Nghiên cứu đến kiểm duyệt',
+    modules: [{ label: 'Radar', to: '/bluewind/radar' }, { label: 'Studio', to: '/studio' }, { label: 'Brand Guard', to: '/brand-guard' }],
+  },
 ]
 
-export function assignDept(bot: Pick<GenbotBot, 'name' | 'section' | 'description'>): DeptId {
-  const section = fold(bot.section ?? '')
-  const desc = fold(`${bot.name} ${bot.description ?? ''}`)
-  for (const [id, re] of SECTION_RULES) {
-    if (!re.test(section)) continue
-    // Trong Phòng Marketing, bot tối ưu ROAS/CPL là người chạy quảng cáo.
-    if (id === 'marketing' && /roas|cpl/.test(desc)) return 'ads'
-    return id
+export const teams = [
+  { id: 'brain-os', label: 'Brain OS' },
+  { id: 'myagenticos', label: legacy.brand },
+  { id: 'marketing', label: 'Marketing & Video' },
+  { id: 'genbot', label: 'GenBot' },
+]
+export function teamId(bot: GenbotBot) {
+  const section = bot.section?.trim().toLowerCase()
+  if (section === 'brain os') return 'brain-os'
+  if (section === legacy.section) return 'myagenticos'
+  if (section?.startsWith('marketing · ')) return 'marketing'
+  return 'genbot'
+}
+
+// Only the GenBot API determines membership. Manifests supply roles and order for known bots.
+export function liveDepartments(bots: GenbotBot[]): LiveDept[] {
+  const byId = new Map<string, LiveDept>()
+  const add = (dept: Department) => {
+    const entry: LiveDept = { ...dept, count: 0, agents: [], members: [] }
+    byId.set(dept.id, entry)
+    return entry
   }
-  for (const [id, re] of NAME_RULES) if (re.test(desc)) return id
-  return 'marketing'
+  departments.forEach(add)
+  const roster = [...team, ...legacy.bots]
+  const order = new Map(roster.map((m, i) => [m.name, i]))
+  for (const bot of bots) {
+    const group = teamId(bot)
+    const members = group === 'brain-os' ? team : group === 'myagenticos' ? legacy.bots : []
+    const spec = members.find((m) => m.name === bot.name)
+    const section = bot.section?.trim() || 'GenBot'
+    const id = spec?.department ?? 'section-' + section
+    const dept = byId.get(id) ?? add({
+      id, title: section, tagline: 'GenBot workspace', taglineVi: 'Không gian GenBot',
+      modules: [{ label: 'GenBot', to: '/genbot' }],
+    })
+    dept.members.push({
+      kind: 'real', id: bot.id, name: bot.name, desc: (bot.description || '').replace(/\s+/g, ' '),
+      title: spec?.title ?? bot.title, manager: spec && 'manager' in spec ? spec.manager : undefined,
+      color: bot.color, linked: bot.linked,
+    })
+    dept.count++
+  }
+  const result = [...byId.values()].filter((d) => d.count)
+  for (const d of result) d.members.sort((a, b) => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity))
+  return result
 }
-
-export type DiagramAgent =
-  | { kind: 'real'; id: string; name: string; desc: string; color: string | null; live: boolean }
-  | { kind: 'mock'; name: string; nameVi?: string; desc: string; descVi?: string; icons: [string, string] }
-  | { kind: 'more'; n: number }
-
-export const MAX_AGENTS = 9
-
-/** Bot thật trước (đang chạy lên đầu), rồi nhân sự mô phỏng; quá MAX_AGENTS thì gộp thành "+N". */
-export function buildDept(dept: Dept, bots: GenbotBot[]): DiagramAgent[] {
-  const real = bots
-    .filter((b) => assignDept(b) === dept.id)
-    .sort((a, b) => Number(b.botApi === 'on' || b.linked) - Number(a.botApi === 'on' || a.linked))
-    .map<DiagramAgent>((b) => ({
-      kind: 'real', id: b.id, name: b.name, desc: (b.description || '').replace(/\s+/g, ' '), color: b.color,
-      live: b.botApi === 'on' || b.linked,
-    }))
-  const all: DiagramAgent[] = [...real, ...dept.mock.map<DiagramAgent>((m) => ({ kind: 'mock', ...m }))]
-  if (all.length > MAX_AGENTS) return [...all.slice(0, MAX_AGENTS - 1), { kind: 'more', n: all.length - (MAX_AGENTS - 1) }]
-  return all
-}
-
-// ---- the live template (real GenBot bots + real Brain fill it in the card) ----
 
 export const FOUNDER: OsTemplate = {
   id: 'founder',
@@ -233,21 +186,21 @@ export const FOUNDER: OsTemplate = {
   industryVi: 'Mẫu hệ điều hành AI (đang chạy)',
   region: 'vn',
   category: 'Retail & E-commerce',
-  headline: 'How {n} AI agents run your whole business',
-  headlineVi: 'Cách {n} nhân sự AI vận hành toàn bộ doanh nghiệp của bạn',
-  pitch: 'GenBot bots in six departments plus simulated AI staff, omnichannel orders, Zalo OA care, and Brand Guard on every message.',
-  pitchVi: 'Bot GenBot chia 6 phòng cùng đội nhân sự AI, đơn hàng đa kênh, chăm sóc khách qua Zalo OA và Brand Guard kiểm từng câu chữ.',
+  headline: 'Your team of {n} GenBot bots',
+  headlineVi: 'Đội ngũ {n} bot trong GenBot',
+  pitch: 'View your GenBot teams, inspect each role and open a chat directly from the diagram.',
+  pitchVi: 'Xem từng phòng ban, vai trò và người phụ trách. Bấm vào bot trên sơ đồ để mở cuộc trò chuyện.',
   live: true,
   platforms: PLATFORMS,
   systemOfRecord: SYSTEM_OF_RECORD,
   ownerInput: OWNER_INPUT,
-  knowledgePaths: KNOWLEDGE_PATHS,
+  knowledgePaths: [],
   centerApps: CENTER_APPS,
   sql: { file: SQL_DB.file, tables: SQL_DB.tables },
   brain: { vault: 'Brain vault', vaultVi: 'Kho Brain', notes: '', folders: BRAIN_FALLBACK_FOLDERS },
   errors: ERRORS,
   servers: SERVERS,
-  depts: DEPTS.map((d) => ({ id: d.id, title: d.title, vi: d.vi, tagline: d.tagline, taglineVi: d.taglineVi, count: d.mock.length, agents: d.mock, modules: d.modules })),
+  depts: [],
   observability: OBSERVABILITY,
   handoff: HANDOFF,
   status: STATUS,

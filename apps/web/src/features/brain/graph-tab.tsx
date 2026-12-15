@@ -50,7 +50,7 @@ export function GraphTab({ folders, folder, onFolder, onOpen }: {
     <div className="flex min-h-0 flex-1 flex-col gap-3 pb-4">
       {/* Bộ lọc + gợi ý chung một hàng; hướng dẫn thao tác nằm trong tooltip của biểu tượng (i). */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <FolderSelect folders={folders} value={folder.id} onChange={onFolder} />
+        {folders.length > 1 && <FolderSelect folders={folders} value={folder.id} onChange={onFolder} />}
         <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && setMode(v as HighlightMode)} aria-label={t('graph.modeAria')}>
           {MODES.map((m) => (
             <ToggleGroupItem key={m.id} value={m.id} title={t(MODE_KEYS[m.id].hint)} className="h-11 px-3 md:h-9">

@@ -1,0 +1,9 @@
+{
+  "id": "docon-distill-hub",
+  "name": "Distill Hub",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Distillation System (Tầng tinh luyện) cho Brain OS: Distill Board, Distill Studio 10 ô viết bằng chữ của mình, AI phản biện (Claude CLI), chốt quyết định và sinh hành động. Giao diện MindMirror Water & Metal.",
+  "author": "Brain OS",
+  "isDesktopOnly": false
+}

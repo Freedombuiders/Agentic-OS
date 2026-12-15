@@ -13,7 +13,8 @@ import { getZaloManager } from '../zalo/registry.js';
 import { getPancake } from '../pancake/service.js';
 import { sendInConversation } from './outbox.js';
 import { listQuickReplies, listTags } from './tags.js';
-import { agentAccounts, agentByKey, agentCanAccess, hasAnyAgent, markEscalated, type AgentTarget } from './agents.js';
+import { agentAccounts, agentByKey, agentCanAccess, isEscalated, hasAnyAgent, markEscalated, type AgentTarget } from './agents.js';
+import { resolveEffective } from './assignment.js';
 import { agentThread } from './agent-thread.js';
 import { scheduleBotTurn } from './bot.js';
 import { careDeliver } from './wire.js';
@@ -24,7 +25,8 @@ import { profileForAgent } from './agent-profile.js';
 import { logRun } from './agent-runs.js';
 import { posProductsForAccount } from '../pos/service.js';
 import { PosError } from '../pos/client.js';
-import { CareAgentRunLogSchema } from '@aios/shared';
+import { CareAgentRunLogSchema, emailAddressSchema, emailMessageSchema, type CareEmailTarget } from '@aios/shared';
+import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 import { quickReplyById, quickReplyDraftImages, quickReplyFits, sendQuickReply } from './quick-reply-media.js';
 
 export { agentThread } from './agent-thread.js';
@@ -39,6 +41,7 @@ export function agentConfig(env: NodeJS.ProcessEnv = process.env): AgentGatewayC
 }
 
 const SendSchema = z.object({ text: z.string().trim().min(1).max(2000), requestId: z.string().min(8).max(80) });
+const EmailSchema = emailMessageSchema.extend({ messageId: z.number().int().positive(), connectionId: z.string().min(1).max(80) });
 const PatchSchema = z.object({ status: z.enum(['reply', 'waiting', 'done']).optional(), needsHuman: z.boolean().optional(), note: z.string().max(2000).optional() });
 const DraftSchema = z.object({ text: z.string().trim().min(1).max(2000), reason: z.string().trim().max(300).optional(), quickReplyId: z.number().int().positive().optional() });
 const QuickSendSchema = z.object({ quickReplyId: z.number().int().positive(), requestId: z.string().min(8).max(80), text: z.string().trim().min(1).max(2000).optional() });
@@ -74,7 +77,40 @@ export function agentGatewayRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv = 
     const row = (await ctx.db.prepare('SELECT c.thread_id, t.account_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?').get(id)) as { thread_id: number; account_id: string } | undefined;
     return row && (await agentCanAccess(ctx, agent, row.account_id)) ? row : null;
   };
+  // Kiểm tra lại sau lúc suy luận vì nhân viên có thể vừa đổi chế độ.
+  function canSend(id: number): boolean {
+    const row = ctx.db.prepare(`SELECT c.bot_id,c.ai_mode_override,c.needs_human,c.escalated_at,t.account_id,t.kind
+      FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?
+      AND NOT EXISTS (SELECT 1 FROM zalo_optouts o WHERE o.thread_id=t.id AND o.account_id=t.account_id)`).get(id) as
+      { bot_id: string | null; ai_mode_override: string | null; needs_human: number; escalated_at: string | null; account_id: string; kind: string } | undefined;
+    return !!row && row.kind === 'dm' && !row.needs_human && !isEscalated(row.escalated_at)
+      && resolveEffective(ctx, row, row.account_id, row.kind).mode === 'on';
+  }
+  const blocked = { ok: false, code: 'SEND_OFF', error: 'Hội thoại không cho phép agent tự gửi tin.' };
   const NF = { error: 'Không tìm thấy hội thoại.' };
+
+  // Đọc lại cả phân công và tin cuối lúc gửi. Không lấy địa chỉ từ lời nhân viên, ảnh hoặc lịch sử đã trả lời.
+  function emailTarget(agent: AgentTarget, id: number, threadId: number): CareEmailTarget | null {
+    const connectionId = ctx.db.prepare(`SELECT a.email_connection_id FROM care_agents a
+      JOIN care_account_assignments x ON x.sdk_agent_id=a.id AND x.dm_engine='sdk'
+      JOIN zalo_threads t ON t.account_id=x.account_id
+      JOIN zalo_accounts z ON z.id=t.account_id AND z.send_enabled=1 AND z.locked_reason IS NULL
+      WHERE a.id=? AND a.enabled=1 AND t.id=?`).pluck().get(agent.id, threadId) as string | null;
+    if (!connectionId || !canSend(id) || !getConnectionsService(ctx).canSendEmail(connectionId)) return null;
+    const messages = ctx.db.prepare('SELECT id, sender, text FROM zalo_messages WHERE thread_id=? ORDER BY sent_at DESC, id DESC LIMIT 30')
+      .all(threadId) as { id: number; sender: string; text: string }[];
+    const recipients = new Set<string>();
+    for (const m of messages) {
+      if (m.sender !== 'customer') break;
+      for (const word of m.text.split(/[\s,;:<>()[\]"]+/)) {
+        if (!word.includes('@')) continue;
+        const address = word.replace(/[.!?]+$/, '');
+        if (emailAddressSchema.safeParse(address).success) recipients.add(address);
+      }
+    }
+    if (recipients.size !== 1) return null;
+    return { connectionId, messageId: messages[0]!.id, to: [...recipients][0]! };
+  }
 
   // MCP chăm sóc (Streamable HTTP, không phiên): chỉ công cụ care_* và pos_*, giới hạn theo page của agent.
   r.post('/mcp', async (c) => {
@@ -108,15 +144,46 @@ export function agentGatewayRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv = 
   });
 
   r.get('/threads/:id', async (c) => {
-    if (!await own(c.get('agent'), Number(c.req.param('id')))) return c.json(NF, 404);
-    const th = await agentThread(ctx, Number(c.req.param('id')), Math.min(Number(c.req.query('limit') ?? 30) || 30, 100));
-    return th ? c.json(th) : c.json({ error: 'Không tìm thấy hội thoại.' }, 404);
+    const id = Number(c.req.param('id'));
+    const agent = c.get('agent');
+    const row = await own(agent, id);
+    if (!row) return c.json(NF, 404);
+    const th = await agentThread(ctx, id, Math.min(Number(c.req.query('limit') ?? 30) || 30, 100));
+    if (!th) return c.json(NF, 404);
+    const email = emailTarget(agent, id, row.thread_id);
+    return c.json({ ...th, email: email?.messageId === th.messages.at(-1)?.id ? email : null });
+  });
+
+  r.post('/threads/:id/email', async (c) => {
+    const p = EmailSchema.safeParse(await c.req.json().catch(() => null));
+    if (!p.success) return c.json({ error: 'Dữ liệu email không hợp lệ.' }, 400);
+    const id = Number(c.req.param('id'));
+    const agent = c.get('agent');
+    const row = await own(agent, id);
+    if (!row) return c.json(NF, 404);
+    const target = emailTarget(agent, id, row.thread_id);
+    const { messageId, connectionId, to, subject, text } = p.data;
+    if (!target || target.messageId !== messageId || target.connectionId !== connectionId || target.to !== to) {
+      return c.json({ error: 'Hội thoại không còn cho phép gửi email này.' }, 403);
+    }
+    try {
+      const result = await getConnectionsService(ctx).sendEmail(connectionId, {
+        to, subject, text, requestId: `care:${id}:${messageId}`,
+      }, `sdk:${agent.id}`);
+      if (!result.duplicate) logActivity(ctx, id, 'email-sent', `${agent.name} · ${connectionId}`);
+      return c.json(result);
+    } catch (e) {
+      if (!(e instanceof ConnectionsError)) throw e;
+      logActivity(ctx, id, 'email-error', e.message);
+      return c.json({ error: e.message }, e.status);
+    }
   });
 
   r.post('/threads/:id/messages', async (c) => {
     const p = SendSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!p.success) return c.json({ ok: false, code: 'BAD_REQUEST', error: 'Cần text (1–2000 ký tự) và requestId (8–80 ký tự).' }, 400);
     if (!await own(c.get('agent'), Number(c.req.param('id')))) return c.json({ ok: false, code: 'NOT_FOUND', ...NF }, 404);
+    if (!canSend(Number(c.req.param('id')))) return c.json(blocked, 403);
     const res = await sendInConversation(ctx, getZaloManager(ctx), Number(c.req.param('id')), p.data.text, 'auto', `agent:${p.data.requestId}`);
     return c.json(res.body, res.status);
   });
@@ -155,6 +222,7 @@ export function agentGatewayRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv = 
     if (!row) return c.json({ ok: false, code: 'NOT_FOUND', ...NF }, 404);
     const qr = await quickReplyById(ctx, p.data.quickReplyId);
     if (!qr || !quickReplyFits(qr, row.account_id)) return c.json({ ok: false, code: 'NOT_FOUND', error: 'Không có mẫu này cho page của hội thoại.' }, 404);
+    if (!canSend(id)) return c.json(blocked, 403);
     const r2 = await sendQuickReply(ctx, id, qr, p.data.text, 'auto', `agent:${p.data.requestId}`);
     if (r2.imageErrors.length) await logActivity(ctx, id, 'image-error', r2.imageErrors.join('; ').slice(0, 200));
     if (!r2.outcome) return c.json({ ok: false, code: 'EMPTY', error: 'Mẫu không có chữ cũng không có ảnh.' }, 400);

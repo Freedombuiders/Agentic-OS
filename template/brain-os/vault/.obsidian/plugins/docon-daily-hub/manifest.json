@@ -1,0 +1,9 @@
+{
+  "id": "docon-daily-hub",
+  "name": "Daily Hub",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Daily Note System (Nhật ký ngày) cho Brain OS: khung ngày 9 khối, MIT, kế hoạch hành động có Human Gate, lịch, sức khỏe, Domino, Review cuối ngày, Tổng kết tuần. Giao diện MindMirror Water & Metal.",
+  "author": "Brain OS",
+  "isDesktopOnly": false
+}

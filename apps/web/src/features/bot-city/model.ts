@@ -7,6 +7,9 @@ export type BotStatus = 'working' | 'waiting' | 'done' | 'idle'
 
 export interface BotState {
   bot: GenbotBot
+  department?: string
+  roleTitle?: string
+  manager?: string
   status: BotStatus
   current: AgentTask | null
   tasks: AgentTask[]
@@ -48,7 +51,8 @@ export function buildBotStates(bots: GenbotBot[], tasks: AgentTask[], live?: Map
     const l = live?.get(bot.id)
     if (l) {
       const byThread = l.threadId ? mine.find((t) => t.thread === l.threadId) : undefined
-      const status: BotStatus = l.status !== 'idle' ? l.status : done || (l.lastActiveAt && isToday(new Date(l.lastActiveAt).toISOString())) ? 'done' : 'idle'
+      // Creating or syncing a bot also updates its thread. Only a completed task confirms work done.
+      const status: BotStatus = l.status !== 'idle' ? l.status : done ? 'done' : 'idle'
       const current = byThread ?? (status === 'done' ? done ?? null : null)
       const activity = status === 'working' || status === 'waiting' ? l.title ?? (byThread ? taskLabel(byThread) : null) : current ? taskLabel(current) : null
       return { bot, status, current, tasks: mine, thread: l.threadId ?? l.mainThreadId, activity }

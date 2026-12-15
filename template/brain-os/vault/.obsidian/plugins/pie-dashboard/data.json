@@ -1,0 +1,104 @@
+{
+  "version": 33,
+  "dashboards": [],
+  "activeDashboardId": "dljyt3pu",
+  "collections": [
+    {
+      "id": "tpl_dieuhanh_projects",
+      "name": "Dự án",
+      "source": {
+        "kind": "property",
+        "property": "subtype",
+        "equals": "project"
+      },
+      "entityType": "Project"
+    },
+    {
+      "id": "tpl_dieuhanh_open_tasks",
+      "name": "Việc đang mở",
+      "source": {
+        "kind": "task",
+        "status": "open"
+      },
+      "entityType": "Task"
+    },
+    {
+      "id": "tpl_dieuhanh_concepts",
+      "name": "Concept",
+      "source": {
+        "kind": "property",
+        "property": "type",
+        "equals": "concept"
+      },
+      "entityType": "Concept"
+    },
+    {
+      "id": "tpl_dieuhanh_frameworks",
+      "name": "Framework",
+      "source": {
+        "kind": "property",
+        "property": "type",
+        "equals": "framework"
+      },
+      "entityType": "Framework"
+    },
+    {
+      "id": "c_26151z",
+      "name": "Lịch tuần",
+      "source": {
+        "kind": "mdtable",
+        "file": "5 EQUIP (Hộp Công Cụ)/Pie Dashboard (Bảng Điều Khiển)/Bảng dữ liệu/Lịch tuần.md",
+        "raw": true
+      },
+      "entityType": "mdtable"
+    }
+  ],
+  "views": [],
+  "customTemplates": [],
+  "settings": {
+    "defaultDateProp": "deadline",
+    "defaultCoverProp": "cover",
+    "defaultStatusProp": "status",
+    "defaultTaskPath": "",
+    "dashboardFolder": "5 EQUIP (Hộp Công Cụ)/Pie Dashboard (Bảng Điều Khiển)",
+    "connections": [],
+    "secrets": {},
+    "firstRunDone": true
+  },
+  "dashboardStorage": "files",
+  "modelLayouts": [
+    {
+      "id": "dash:dljyt3pu",
+      "name": "",
+      "positions": {
+        "tpl_dieuhanh_projects": [
+          24,
+          24
+        ],
+        "tpl_dieuhanh_open_tasks": [
+          254,
+          24
+        ],
+        "tpl_dieuhanh_concepts": [
+          484,
+          24
+        ],
+        "tpl_dieuhanh_frameworks": [
+          714,
+          24
+        ],
+        "c_26151z": [
+          24,
+          258
+        ]
+      },
+      "auto": [
+        "tpl_dieuhanh_projects",
+        "tpl_dieuhanh_open_tasks",
+        "tpl_dieuhanh_concepts",
+        "tpl_dieuhanh_frameworks",
+        "c_26151z"
+      ]
+    }
+  ]
+}

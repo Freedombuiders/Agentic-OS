@@ -517,7 +517,7 @@ export class PancakeService implements ExternalChannel {
     const phone = meta?.recent_phone_numbers?.find((x) => x.phone_number)?.phone_number ?? null;
     await this.ctx.db.prepare(
             `UPDATE zalo_threads SET name=CASE WHEN name='' THEN COALESCE(?, name) ELSE name END,
-         avatar=COALESCE(avatar, ?), phone=COALESCE(phone, ?) WHERE account_id=? AND peer_id=?`,
+         avatar=COALESCE(avatar, ?), phone=COALESCE(NULLIF(phone, ''), ?) WHERE account_id=? AND peer_id=?`,
           ).run(name || null, customerId ? avatarUrl(p.page_id, customerId) : null, phone, p.account_id, convId);
   }
 
@@ -539,7 +539,12 @@ export class PancakeService implements ExternalChannel {
           if (this.halted) return;
           if ((parsePancakeTime(c.updated_at) ?? Infinity) / 1000 < since) continue;
           // Không có tin mới vẫn ghi meta (thẻ, người được gán, chưa đọc có thể đã đổi trên Pancake).
-          if (!await this.hasNewer(accountId, c)) { await saveConversationMeta(this.ctx, accountId, c); continue; }
+          if (!await this.hasNewer(accountId, c)) {
+            // Sau webhook tin mới, lần quét API có thể là lần đầu nhận được SĐT của khách.
+            if (c.recent_phone_numbers?.length) await this.fillProfile(p, c.id, c.from?.id ?? null, c.from?.name ?? null, c);
+            await saveConversationMeta(this.ctx, accountId, c);
+            continue;
+          }
           await this.syncConversation(accountId, c.id, 'live', c);
           changed++;
         }

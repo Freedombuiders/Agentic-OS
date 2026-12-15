@@ -1,5 +1,6 @@
 // [BW] Thư viện video, KOL AI, kịch bản làm lại: đọc/ghi file trong data/, chặn đường dẫn ra ngoài.
 import fs from 'node:fs';
+import { BRAIN_PATHS } from '@aios/shared';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -53,11 +54,11 @@ describe('Bluewind showcase', () => {
 
   it('KOL: ảnh thiếu bị bỏ khỏi danh sách nhưng vẫn có trong planned', () => {
     const ctx = setup();
-    const d = path.join(ctx.dataDir, 'brain', '45 KOL AI', 'kim-ly');
+    const d = path.join(ctx.dataDir, 'brain-os', BRAIN_PATHS.kol, 'kim-ly');
     write(path.join(d, 'portrait.jpg'));
     write(path.join(d, 'kol.json'), JSON.stringify({ name: 'Kim Ly', portrait: 'portrait.jpg', angles: [{ file: 'a.jpg', label: 'Chính diện' }] }));
     const [k] = listKols(ctx);
-    expect(k).toMatchObject({ id: 'kim-ly', portrait: 'brain/45 KOL AI/kim-ly/portrait.jpg', angles: [] });
+    expect(k).toMatchObject({ id: 'kim-ly', portrait: `brain-os/${BRAIN_PATHS.kol}/kim-ly/portrait.jpg`, angles: [] });
     expect(k!.planned?.angles).toHaveLength(1);
   });
 

@@ -1,0 +1,20 @@
+.tdl-trigger{border:0!important;background:transparent!important;box-shadow:none!important;width:44px;height:44px;padding:11px!important;cursor:pointer;color:var(--icon-fill-color,var(--text-normal))!important;display:flex;align-items:center;justify-content:center;border-radius:10px!important;flex-shrink:0}.tdl-trigger:hover,.tdl-trigger.tdl-active{background:rgba(248,67,26,.2)!important;color:#F8431A!important}.tdl-trigger svg{width:23px;height:23px}.tdl-panel,.tdl-panel *{box-sizing:border-box}.tdl-panel{position:absolute;right:12px;top:14px;bottom:76px;width:min(420px,calc(100% - 76px));z-index:6;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--background-modifier-border);border-radius:16px;background:var(--background-primary);color:var(--text-normal);box-shadow:0 12px 36px rgba(0,0,0,.2);font-family:var(--font-interface);overflow:hidden}.tdl-header{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;background:linear-gradient(135deg,#1A1715,#F8431A);padding:16px;color:#F5F1EE}.tdl-header h2{font-size:23px;margin:0 0 5px;color:#F5F1EE;line-height:1.2}.tdl-subtitle{font-size:12px;color:#F5F1EE}.tdl-close{padding:4px!important;width:28px;height:28px;color:#F5F1EE!important;background:transparent!important;box-shadow:none!important;border:0!important;flex-shrink:0}.tdl-search{width:100%;min-height:40px!important;font-size:14px!important}.tdl-meta{color:var(--text-muted);font-size:12px}.tdl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow-y:auto;align-content:start;min-height:0;padding:2px 3px 12px 0}.tdl-card{display:flex!important;flex-direction:column;gap:7px;align-items:center;height:auto!important;min-width:0;padding:7px!important;white-space:normal!important;box-shadow:none!important;border:1px solid var(--background-modifier-border)!important;border-radius:11px!important;background:var(--background-secondary)!important;cursor:pointer}.tdl-card:hover{border-color:#F5A524!important;transform:translateY(-1px)}.tdl-card img{display:block;width:100%;aspect-ratio:1.15;object-fit:contain;background:#1E1B19;border-radius:7px}.tdl-card span{font-size:12px;line-height:1.3;text-align:center;overflow-wrap:anywhere;color:var(--text-normal)}.tdl-empty{grid-column:1/-1;color:var(--text-muted);padding:20px 0}.tdl-card:disabled{opacity:.6}
+
+.tdl-collection{width:100%;min-height:34px;font-size:13px;}
+
+/* ==== EMBER GLASS v1 · Forte 13/12/2026 · START (xoá khối này + chạy lại bản sao lưu để hoàn tác) ==== */
+/* Bộ token Ember Glass dùng chung cho 7 Mini App (chỉ khai báo biến, không có bộ chọn ngoài phạm vi app) */
+.dch-root, .dcs-root, .dcq, .ddy-scope, .dd-scope, .ds-scope, .kw-app, .vms-studio, .tdl-panel {
+  --eg-bg:#141211; --eg-card:#1E1B19; --eg-card2:#25211E; --eg-raise:#2A2420; --eg-line:#5A514B; --eg-line2:#3A332F;
+  --eg-text:#F5F1EE; --eg-muted:#A89F98; --eg-faint:#7E756F;
+  --eg-acc:#F8431A; --eg-acc2:#FF6A3D; --eg-accd:#B8300F; --eg-acc-soft:rgba(248,67,26,.12); --eg-acc-line:rgba(248,67,26,.45);
+  --eg-green:#2FB67C; --eg-amber:#F5A524; --eg-red:#E5484D; --eg-blue:#3BA7F0;
+  --eg-radius:14px; --eg-radius-sm:10px;
+  --eg-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 24px -14px rgba(0,0,0,.7);
+  --eg-glow:0 0 0 1px rgba(248,67,26,.55), 0 8px 22px -10px rgba(248,67,26,.45);
+  --eg-hero:linear-gradient(135deg, #2A1A13 0%, #1E1B19 55%, #171412 100%);
+}
+
+body .tdl-panel { background:#141211; color:#F5F1EE; border:1px solid #3A332F; box-shadow:0 18px 40px -16px rgba(0,0,0,.8); }
+
+/* ==== EMBER GLASS v1 · END ==== */

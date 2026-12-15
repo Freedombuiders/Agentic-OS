@@ -1,0 +1,9 @@
+{
+  "id": "docon-source-hub",
+  "name": "Source Hub",
+  "version": "0.3.3",
+  "minAppVersion": "1.5.0",
+  "description": "Source System (Thư viện nguồn) cho Brain OS: tạo Source đủ 3 lớp, Source Library 15 loại, Source Studio duyệt và chấm điểm. Giao diện MindMirror Water & Metal.",
+  "author": "Brain OS",
+  "isDesktopOnly": false
+}

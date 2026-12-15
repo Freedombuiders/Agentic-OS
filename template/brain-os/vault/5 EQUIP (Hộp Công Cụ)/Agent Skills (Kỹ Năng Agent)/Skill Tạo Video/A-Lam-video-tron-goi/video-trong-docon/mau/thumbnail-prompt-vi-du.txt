@@ -1,0 +1,35 @@
+Use case: ads-marketing
+Asset type: 9:16 vertical Reel thumbnail, final canvas 1080×1920.
+
+Create one premium Freedom OS / Agentic OS thumbnail closely matching the visual system and hierarchy of v7b.png.
+
+Input roles:
+- v7b.png: layout, bold typography hierarchy, warm-black background, cream/orange palette, premium energy-light treatment.
+- trong-podcast-frame.png: identity and portrait reference for anh Trọng Docon. Preserve his exact real face, bald head, expression, navy shirt, microphone and podcast framing.
+- genbot.png: exact Genbot mascot asset, placed beside his shoulder.
+- logo-sheet.png: exact official logos, left to right: Gmail, Google Calendar, Apple Messages, Oura. Preserve the original logo artwork; do not redraw or substitute.
+
+Text (verbatim; only these three lines):
+JARVIS CỦA TONY STARK
+0 ĐỒNG
+CHẠY TRÊN LAPTOP
+
+Typography and color:
+- Bold condensed Vietnamese sans-serif similar to Be Vietnam Pro ExtraBold.
+- Cream #f7efd9 text.
+- Put “0 ĐỒNG” in a Freedom Orange #fa4616 torn-edge label.
+- Accents must be exact: CỦA, ĐỒNG, CHẠY, TRÊN.
+
+Composition:
+- 9:16, 1080×1920.
+- Hook centered above the portrait; anh Trọng centered from chest up; Genbot beside one shoulder; four official app icons on the lower arc.
+- Replace the diagonal energy ring with one glowing orange Jarvis-core energy sphere behind anh Trọng.
+- Warm near-black #141210 background with thin orange circuit traces extending continuously to all four edges.
+- No blurred duplicate background.
+- Keep the complete hook and anh Trọng’s full head, face, chin and shoulders safe in centered 1:1 and 3:4 crops.
+- High contrast, cinematic polish, realistic portrait cutout, crisp edges.
+
+Avoid:
+No Claude logo. No Marvel logo. No Iron Man. No Tony Stark face or image. No watermark. No social handle. No channel watermark. No AI Bestie. No AI disclosure. No extra symbols, app icons or text. Do not crop head, face, chin or shoulders.
+
+Final production note: after GPT Image 2 generation, replace the four generated icon renditions with pixel-exact crops from logo-sheet.png while preserving the generated card layout.

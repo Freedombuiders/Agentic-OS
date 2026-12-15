@@ -8,10 +8,20 @@ import { detectGenbotUi } from './ui.js';
 export interface GenbotBotInfo {
   id: string;
   name: string;
+  title?: string;
   description: string;
   avatarUrl: string | null;
   color: string | null;
   section: string | null;
+  model?: string;
+  /** Bộ não / runtime GenBot gán cho bot (vd: claude, codex, grok, antigravity). */
+  instanceId?: string;
+  /** Loại driver của bộ não từ /api/instances (vd: claudeAgent, codex, grokAgent). */
+  driverKind?: string;
+  /** Tên hiển thị của bộ não từ /api/instances (nếu có). */
+  providerName?: string;
+  /** Tên hiển thị của model từ /api/instances (vd: Claude Sonnet 5.5, GPT-6.3-Astra). */
+  modelLabel?: string;
   /** AIOS đã có khoá của bot này. */
   linked: boolean;
   /** id hàng bảng bots (dùng để ghép CSKH), null khi chưa liên kết. */
@@ -82,14 +92,74 @@ export async function fetchBots(deps: GenbotDeps, ui: string) {
   const { status, data } = await call(deps, `${ui}/api/bots`);
   if (status < 200 || status >= 300) throw new GenbotLinkError('GENBOT_ERROR', `GenBot trả lỗi ${status} khi lấy danh sách bot.`, 502);
   const arr = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.bots) ? data.bots : [];
-  const out: { id: string; name: string; description: string; avatarUrl: string | null; color: string | null; section: string | null }[] = [];
+  const out: {
+    id: string;
+    name: string;
+    title?: string;
+    model?: string;
+    instanceId?: string;
+    description: string;
+    avatarUrl: string | null;
+    color: string | null;
+    section: string | null;
+  }[] = [];
   for (const b of arr) {
     if (!isObj(b)) continue;
     const id = str(b.id);
     if (!id) continue;
-    out.push({ id, name: str(b.name) ?? id, description: str(b.description) ?? '', avatarUrl: str(b.avatarUrl), color: str(b.color), section: str(b.section) });
+    const sel = isObj(b.modelSelection) ? b.modelSelection : null;
+    const model = sel ? str(sel.model) : null;
+    const instanceId = sel ? str(sel.instanceId) : null;
+    const title = str(b.title);
+    out.push({
+      id,
+      ...(title ? { title } : {}),
+      ...(model ? { model } : {}),
+      ...(instanceId ? { instanceId } : {}),
+      name: str(b.name) ?? id,
+      description: str(b.description) ?? '',
+      avatarUrl: str(b.avatarUrl),
+      color: str(b.color),
+      section: str(b.section),
+    });
   }
   return out;
+}
+
+interface InstanceMeta {
+  driverKind: string | null;
+  providerName: string | null;
+  modelLabels: Map<string, string>;
+}
+
+/** Đọc /api/instances từ GenBot để biết driverKind, tên bộ não và nhãn model. Lỗi hoặc 404 thì bỏ qua. */
+async function fetchInstanceMap(deps: GenbotDeps, ui: string): Promise<Map<string, InstanceMeta>> {
+  const map = new Map<string, InstanceMeta>();
+  try {
+    const { status, data } = await call(deps, `${ui}/api/instances`);
+    if (status < 200 || status >= 300 || !isObj(data) || !Array.isArray(data.instances)) return map;
+    for (const raw of data.instances) {
+      if (!isObj(raw)) continue;
+      const instanceId = str(raw.instanceId);
+      if (!instanceId) continue;
+      const modelLabels = new Map<string, string>();
+      const opts = isObj(raw.models) && Array.isArray(raw.models.options) ? raw.models.options : [];
+      for (const opt of opts) {
+        if (!isObj(opt)) continue;
+        const id = str(opt.id);
+        const label = str(opt.label);
+        if (id && label) modelLabels.set(id, label);
+      }
+      map.set(instanceId, {
+        driverKind: str(raw.driverKind),
+        providerName: str(raw.displayName),
+        modelLabels,
+      });
+    }
+  } catch {
+    /* bản GenBot cũ chưa có /api/instances */
+  }
+  return map;
 }
 
 const rowByGenbotId = (ctx: ServerContext, genbotId: string) =>
@@ -98,7 +168,7 @@ const rowByGenbotId = (ctx: ServerContext, genbotId: string) =>
 /** Danh sách bot GenBot kèm trạng thái liên kết của AIOS. Ném GenbotLinkError khi GenBot không chạy. */
 export async function listGenbotBots(ctx: ServerContext, deps: GenbotDeps = {}): Promise<GenbotBotInfo[]> {
   const ui = await resolveUi(deps);
-  const bots = await fetchBots(deps, ui);
+  const [bots, instances] = await Promise.all([fetchBots(deps, ui), fetchInstanceMap(deps, ui)]);
   return Promise.all(
     bots.map(async (b) => {
       const row = rowByGenbotId(ctx, b.id);
@@ -110,7 +180,19 @@ export async function listGenbotBots(ctx: ServerContext, deps: GenbotDeps = {}):
         /* giữ 'unknown' */
       }
       const linked = !!row?.key_cipher;
-      return { ...b, linked, linkedId: linked ? row!.id : null, botApi };
+      const inst = b.instanceId ? instances.get(b.instanceId) : undefined;
+      const driverKind = inst?.driverKind ?? null;
+      const providerName = inst?.providerName ?? null;
+      const modelLabel = b.model && inst ? inst.modelLabels.get(b.model) ?? null : null;
+      return {
+        ...b,
+        ...(driverKind ? { driverKind } : {}),
+        ...(providerName ? { providerName } : {}),
+        ...(modelLabel ? { modelLabel } : {}),
+        linked,
+        linkedId: linked ? row!.id : null,
+        botApi,
+      };
     }),
   );
 }

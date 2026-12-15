@@ -5,6 +5,9 @@ bot GenBot, quy tắc, nháp và chuyển người thật với nick Zalo. Mã �
 `apps/web/src/features/care/pancake-pages.tsx`. Tài liệu API: https://developer.pancake.biz/ (bản máy đọc
 `/openapi/openapi.yaml`, `/openapi/webhook.yaml`).
 
+Trong một hội thoại đã đồng bộ, bấm **CRM** để chọn khách có sẵn hoặc tạo khách mới. Từ hồ sơ khách có thể xem
+thẻ, người phụ trách, nguồn quảng cáo và mở lại hội thoại. Xem [cách liên kết CRM với Pancake](CRM-SME.md#liên-kết-crm-với-pancake).
+
 ## Cách hoạt động
 
 - Mỗi page Pancake là một "nick" trong `zalo_accounts` (`channel='pancake'`, id `pk:<page_id>`), thêm bảng `pancake_pages`
@@ -41,7 +44,7 @@ hội thoại cũ hơn mốc); đọc tin bắt buộc `customer_id` = `conversa
 `GET /pages/{id}/settings` (`settings.tags`, `settings.quick_replies`, `settings.quick_reply_types`); `/tags`,
 `/quick_replies` chỉ có ở Public API (API web trả trang HTML).
 
-## Dữ liệu (migration `0007_care_tags_pancake`)
+## Dữ liệu (migration `047_pancake.sql và 048_care_agents.sql`)
 
 Hội thoại và tin vẫn ở `zalo_threads` / `zalo_messages` / `care_conversations` như mọi kênh. Phần thêm:
 
@@ -72,8 +75,8 @@ Agent ngoài (Vercel AI SDK, Transbot…) đọc/gửi qua cổng REST + webhook
 2. AIOS › **Chăm sóc › Tài khoản › Page Pancake › Thêm page Pancake**: dán mã page và token. App thử đọc page bằng
    token trước khi lưu. Page mới thêm thì **bot tắt**; xem hội thoại đồng bộ về, ghép bot, rồi bật ở tab **Bot**.
 3. Webhook (không bắt buộc; không có thì tin về chậm tối đa 2 phút):
-   - Cần địa chỉ công khai. Cách an toàn: thêm một public hostname trong Cloudflare Tunnel (`docs/DEPLOY.md` mục 7.0)
-     chỉ cho đường `/api/hooks/*`, trỏ về `http://127.0.0.1:4480`, rồi đặt `PANCAKE_WEBHOOK_BASE_URL=https://<hostname>`
+   - Cần địa chỉ công khai. Cách an toàn: thêm một public hostname trong Cloudflare Tunnel
+     chỉ cho đường `/api/hooks/pancake/*`, trỏ về `http://127.0.0.1:4580`, rồi đặt `PANCAKE_WEBHOOK_BASE_URL=https://<hostname>`
      trong `.env`. Nếu AIOS đã mở qua `AIOS_PUBLIC_URL` thì không cần biến này.
    - Chép **URL webhook** trên thẻ page, dán vào Pancake › Cài đặt page › Công cụ › Webhook. Bật webhook tốn thêm 1
      slot kết nối trong gói Pancake.

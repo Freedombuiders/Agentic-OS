@@ -219,6 +219,10 @@ export const brainI18n = createI18n({
     en: 'Add a knowledge folder before setting access.',
     vi: 'Hãy thêm thư mục kiến thức trước khi thiết lập quyền truy cập.',
   },
+  'access.companyScope': {
+    en: 'Brain OS permissions cover company notes in layer 6. Bots with write permission can only save notes in 00 Nháp.',
+    vi: 'Trong Brain OS, quyền đọc của bot chỉ áp dụng cho tầng 6. Bot có quyền ghi chỉ được lưu ghi chú trong 00 Nháp.',
+  },
   'access.hintPrefix': {
     en: 'Bots without custom access can read every folder and write nowhere. The',
     vi: 'Các bot chưa cấu hình riêng có thể đọc mọi thư mục và không có quyền ghi. Thư mục con',

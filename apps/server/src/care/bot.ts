@@ -19,6 +19,8 @@ import { notifyTarget } from './agent-notify.js';
 import { ensureImageNotes } from './vision.js';
 import { amountIn, posPaymentCheck } from '../pos/service.js';
 
+const NO_SEND = 'Chỉ soạn nháp hoặc giả lập. Không được gửi email hay gọi bất kỳ công cụ nào gửi tin thật trong lượt này.';
+
 export const GROUP_SYSTEM = `Bạn là nhân viên chăm sóc khách hàng của shop, đang ở trong một NHÓM Zalo có nhiều người.
 Quy tắc:
 - Chỉ trả lời người đã @nhắc bạn hoặc trả lời tin của bạn (các tin gắn [nhắc bạn]). Tin của người khác trong nhóm chỉ để hiểu ngữ cảnh, không trả lời họ.
@@ -371,17 +373,21 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
     const kind = isGroup ? 'group' : 'dm';
     const system = withCatalog(withVoice(isGroup ? GROUP_SYSTEM : CSKH_SYSTEM, safeVoice(ctx)), safeKnowledge(ctx));
     const catalogHash = hashOf(system);
-    const freshInput = () => ({ system, prompt: buildPrompt(rows, kind) });
+    const forMode = (prompt: string) => deliver ? prompt : `${NO_SEND}\n\n${prompt}`;
+    const freshInput = () => ({ system, prompt: forMode(buildPrompt(rows, kind)) });
     // Cùng hội thoại thì dùng tiếp luồng GenBot cũ: chỉ gửi tin mới (bỏ tin bot tự gửi, luồng đã có).
     const saved = (await db.prepare('SELECT * FROM care_bot_threads WHERE conversation_id=?').get(conversationId)) as ThreadRow | undefined;
     const keep = usableThread(saved, useBotId, Date.now(), catalogHash);
     let input: { system: string; prompt: string; thread?: string; brainMax?: number } = freshInput();
     if (keep) {
       const newer = rows.filter((r) => r.id > keep.last_msg_id && r.sender !== 'agent');
-      input = { system: '', prompt: continuePrompt(newer.length ? newer : rows.slice(-3), kind), thread: keep.thread, brainMax: CONTINUE_BRAIN_CHARS };
+      input = { system: '', prompt: forMode(continuePrompt(newer.length ? newer : rows.slice(-3), kind)), thread: keep.thread, brainMax: CONTINUE_BRAIN_CHARS };
     }
     // Page có cửa hàng POS: cho bot biết mã hội thoại để gọi công cụ pos_* của MCP aios.
-    if (!isGroup && (await getRoute(ctx, conv.account_id)).posShopId) {
+    const pos = !isGroup && await getRoute(ctx, conv.account_id);
+    if (pos && pos.posShopId && pos.posAccess === 'products') {
+      input = { ...input, prompt: `${input.prompt}\n\n(Chỉ được gọi pos_products của MCP aios với conversationId=${conversationId} để tra sản phẩm, giá và tồn kho. Không tra khách, đơn hay thanh toán.)` };
+    } else if (pos && pos.posShopId) {
       input = { ...input, prompt: `${input.prompt}\n\n(Mã hội thoại AIOS: ${conversationId}. Khách hỏi đơn, giá, còn hàng thì gọi pos_orders / pos_products / pos_customer của MCP aios với conversationId=${conversationId}; không đoán.)` };
       // Khách vừa gửi bill chuyển khoản: AIOS tự tra Pancake POS xem tiền đã ghi vào đơn chưa, đưa kết quả cho bot.
       const paid = await paymentNote(ctx, conversationId, rows);
@@ -570,7 +576,7 @@ export async function simulateBotTurn(ctx: ServerContext, v: CareSimulateBody): 
     id: k + 1, sender: m.sender === 'customer' ? 'customer' : 'operator', text: m.text, kind: 'text', sent_at: '',
     mentions_me: m.mentionsMe ? 1 : 0, quote_of_mine: 0, sender_name: m.sender === 'customer' ? (m.name ?? '') : '',
   }));
-  const input = { system: withCatalog(withVoice(isGroup ? GROUP_SYSTEM : CSKH_SYSTEM, safeVoice(ctx)), safeKnowledge(ctx)), prompt: buildPrompt(rows, isGroup ? 'group' : 'dm') };
+  const input = { system: withCatalog(withVoice(isGroup ? GROUP_SYSTEM : CSKH_SYSTEM, safeVoice(ctx)), safeKnowledge(ctx)), prompt: `${NO_SEND}\n\n${buildPrompt(rows, isGroup ? 'group' : 'dm')}` };
   const res = v.botId ? await runBotById(ctx, v.botId, input) : await runBotForRole(ctx, 'cskh', input);
   if (!res.ok) return { stage: 'error', action: 'error', text: null, reason: res.error, botName: null, images: [] };
   const parsed = parseBotJson(res.text);

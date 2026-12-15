@@ -18,6 +18,10 @@ import {
   type CrmImport10xResult,
   type CrmImportResult,
   type CrmList,
+  type CrmPancakeContact,
+  type CrmPancakeConversation,
+  type CrmPancakeLinkInput,
+  type CrmPancakeStatus,
   type CrmSettings,
   type CrmStats,
   type CrmTask,
@@ -40,6 +44,7 @@ export interface ContactQuery {
   owner?: string
   tag?: string
   source?: string
+  pancake?: boolean
   companyId?: number
   deleted?: boolean
   sort?: 'updated' | 'name' | 'created' | 'lastActivity'
@@ -106,6 +111,9 @@ export const crmApi = {
   duplicates: (p: { phone?: string; email?: string; excludeId?: number }) => api<CrmContact[]>(`/crm/contacts/duplicates${qs(p)}`),
   addLink: (id: number, b: { channel: string; accountId?: string; peerId: string }) => api<{ ok: true }>(`/crm/contacts/${id}/links`, json('POST', b)),
   removeLink: (id: number, b: { channel: string; accountId?: string; peerId: string }) => api<{ ok: true }>(`/crm/contacts/${id}/links`, json('DELETE', b)),
+  pancakeStatus: (careId: number) => api<CrmPancakeStatus>(`/crm/pancake/conversations/${careId}`),
+  searchPancake: (q: string) => api<CrmPancakeConversation[]>(`/crm/pancake/conversations${qs({ q })}`),
+  linkPancake: (careId: number, b: CrmPancakeLinkInput) => api<CrmPancakeContact>(`/crm/pancake/conversations/${careId}/link`, json('POST', b)),
 
   companies: (p: CompanyQuery = {}) => api<CrmList<CrmCompany>>(`/crm/companies${qs({ ...p })}`),
   company: (id: number) => api<CrmCompanyDetail>(`/crm/companies/${id}`),
@@ -161,7 +169,11 @@ export function useCrmSettings() {
 export const useCrmStats = (p: { from?: string; to?: string } = {}) => useQuery({ queryKey: [...CRM_KEY, 'stats', p], queryFn: () => crmApi.stats(p) })
 export const useContacts = (p: ContactQuery = {}) => useQuery({ queryKey: [...CRM_KEY, 'contacts', p], queryFn: () => crmApi.contacts(p) })
 export const useContact = (id: number | null | undefined) =>
-  useQuery({ queryKey: [...CRM_KEY, 'contact', id], queryFn: () => crmApi.contact(id!), enabled: !!id })
+  useQuery({
+    queryKey: [...CRM_KEY, 'contact', id], queryFn: () => crmApi.contact(id!), enabled: !!id,
+    // Thẻ và người phụ trách có thể vừa thay đổi ở Chăm sóc.
+    refetchOnMount: (q) => q.state.data?.links.some((l) => l.channel === 'pancake') ? 'always' : true,
+  })
 export const useCompanies = (p: CompanyQuery = {}) => useQuery({ queryKey: [...CRM_KEY, 'companies', p], queryFn: () => crmApi.companies(p) })
 export const useCompany = (id: number | null | undefined) =>
   useQuery({ queryKey: [...CRM_KEY, 'company', id], queryFn: () => crmApi.company(id!), enabled: !!id })

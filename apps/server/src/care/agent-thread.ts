@@ -34,6 +34,7 @@ export async function agentThread(ctx: ServerContext, conversationId: number, li
     note: (r.note ?? '') as string,
     unread: Number(r.unread) || 0,
     /** Bot GenBot của AIOS đang bật cho hội thoại này không (bật thì agent ngoài nên đứng yên để tránh trả lời đôi). */
+    posAccess: route.posAccess ?? null,
     builtinBot: { mode: effective.mode, botName: effective.botName },
     /** Ai đang trực hội thoại: 'sdk' = agent ngoài, 'genbot' = bot GenBot (page dùng GenBot hoặc đã chuyển ca). */
     handledBy: route.engine === 'sdk' && !escalated ? 'sdk' : 'genbot',

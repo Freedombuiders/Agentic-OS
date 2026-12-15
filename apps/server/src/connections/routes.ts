@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { connectionCreateSchema, connectionUpdateSchema, probeInputSchema } from '@aios/shared';
+import { connectionCreateSchema, connectionUpdateSchema, emailAddressSchema, probeInputSchema } from '@aios/shared';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { ConnectionsError, getConnectionsService } from './service.js';
@@ -71,6 +71,13 @@ export function connectionsRoutes(ctx: ServerContext): Hono {
   });
   r.delete('/:id', async (c) => { await svc().remove(c.req.param('id')); return c.json({ ok: true }); });
   r.post('/:id/test', async (c) => c.json(await svc().test(c.req.param('id'))));
+  r.post('/:id/test-email', async (c) => {
+    const b = z.strictObject({ to: emailAddressSchema, requestId: z.uuid() }).safeParse(await json(c));
+    if (!b.success) throw new ConnectionsError('Cần một địa chỉ nhận hợp lệ và mã gửi thử.');
+    return c.json(await svc().sendEmail(c.req.param('id'), {
+      ...b.data, subject: 'AIOS · Email kiểm tra', text: 'Đây là email kiểm tra kết nối do quản trị viên gửi từ AIOS.',
+    }, 'owner'));
+  });
   r.post('/:id/signin', async (c) => {
     const b = signinSchema.safeParse((await json(c)) ?? {});
     if (!b.success) throw bad(b.error);

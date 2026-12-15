@@ -1,0 +1,7 @@
+# Mở data/brain-os bằng Obsidian, giữ vault/ làm bản mẫu.
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache/
+vault/.trash/
+vault/**/.env.*
+!vault/**/.env.mau
+vault/**/*.bak*

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { BRAIN_PATHS, MEMORY_DIR, MEMORY_TYPES, MEMORY_TYPE_LABELS, inBrainDir, type MemoryItem } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import type { Tool } from '../mcp/tools.js';
-import { botFolders, canBotWrite, isBotReadOnly } from './access.js';
+import { botFolders, companyFolder, companyPath, canBotWrite, isBotReadOnly } from './access.js';
 import { reportMiss, untrusted } from './context.js';
 import { BrainError } from './errors.js';
 import { loadFolders } from './folders.js';
@@ -96,7 +96,7 @@ export const BRAIN_TOOLS: Tool[] = [
       const ids = readableFolders(ctx, bot);
       if (a.folderId && !ids.includes(a.folderId)) return `Không có thư mục "${a.folderId}" mà bạn được đọc. Thư mục đọc được: ${ids.join(', ') || '(không có)'}.`;
       const scope = a.folderId ? [a.folderId] : ids;
-      const hits = search(ctx, a.q, { folders: scope, limit: a.limit ?? 8, snippetTokens: 40 });
+      const hits = search(ctx, a.q, { folders: scope, companyOnly: companyFolder(ctx), limit: a.limit ?? 8, snippetTokens: 40 });
       if (!hits.length) {
         if (scope.length) {
           try {
@@ -116,6 +116,8 @@ export const BRAIN_TOOLS: Tool[] = [
     (ctx, a) => {
       const bot = resolveBot(ctx, a.bot);
       try {
+        const limited = a.folderId === companyFolder(ctx);
+        if (limited && !companyPath(a.path)) return 'Bot chỉ được đọc tầng 6 BUSINESS BRAIN.';
         const p: Principal = bot ? { kind: 'bot', id: bot.id } : { kind: 'owner' };
         const f = readNote(ctx, a.folderId, a.path, p);
         let content = f.content;
@@ -128,7 +130,7 @@ export const BRAIN_TOOLS: Tool[] = [
           folderId: f.folder,
           path: f.path,
           hash: f.hash,
-          backlinks: backlinks(ctx, f.folder, f.path),
+          backlinks: backlinks(ctx, f.folder, f.path).filter((p) => !limited || companyPath(p)),
           ...(truncated ? { cat_bot: `Chỉ hiện ${MAX_DOC_CHARS} ký tự đầu.` } : {}),
           content: untrusted(f.path, 'ghi-chu', content),
         };
@@ -139,7 +141,7 @@ export const BRAIN_TOOLS: Tool[] = [
     }),
 
   tool('kien_thuc_ghi',
-    `GHI một ghi chú vào Kho kiến thức, chỉ khi chủ bảo hoặc quy trình của bạn yêu cầu. Bạn phải khai tên bot và chỉ ghi được thư mục chủ cho phép (không ghi ${BRAIN_PATHS.formulas}/, không ghi ${BRAIN_PATHS.memory}/: điều cần nhớ về chủ dùng công cụ nho). Ghi chú đã có: đọc bằng kien_thuc_doc trước rồi gửi lại hash; hash lệch thì đọc lại. Ghi chú mới: bỏ hash.`,
+    `GHI một ghi chú vào Kho kiến thức, chỉ khi chủ bảo hoặc quy trình của bạn yêu cầu. Bạn phải khai tên bot. Trong Brain OS, chỉ ghi vào 6 BUSINESS BRAIN (Não Công Ty)/00 Nháp/. Chỉ ghi được thư mục chủ cho phép (không ghi ${BRAIN_PATHS.formulas}/, không ghi ${BRAIN_PATHS.memory}/: điều cần nhớ về chủ dùng công cụ nho). Ghi chú đã có: đọc bằng kien_thuc_doc trước rồi gửi lại hash; hash lệch thì đọc lại. Ghi chú mới: bỏ hash.`,
     z.object({
       folderId: z.string().trim().min(1).max(80),
       path: z.string().trim().min(1).max(400),

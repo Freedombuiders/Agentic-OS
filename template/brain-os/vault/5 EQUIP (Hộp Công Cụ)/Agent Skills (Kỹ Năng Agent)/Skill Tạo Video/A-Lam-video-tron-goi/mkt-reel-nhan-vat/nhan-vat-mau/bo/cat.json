@@ -1,0 +1,7 @@
+{
+ "_ghi": "hệ số phóng khi cắt từ tờ gốc sang khung 1024 (in ra bởi build/cat.py và build/cat2.py, 29/10/2026). Đầu nhân vật trên tờ gốc cùng cỡ, nên cỡ hiện trên màn = hằng số / hệ số này.",
+ "gioi-thieu": 1.946, "chi-len": 2.088, "like": 2.119,
+ "vay-chao": 1.976, "buon": 2.11, "soc": 2.016, "an-mung": 1.815, "nhun-vai": 1.894, "xuc-dong": 2.242,
+ "cam-dien-thoai": 1.942, "dien-thoai-wow": 2.179, "dien-thoai-like": 2.045, "chi-ngang": 1.773, "khoanh-tay": 2.217, "gio-ngon": 2.037,
+ "dieu-khien-tv": 1.898, "chi-xuong": 2.096, "ba-ngon": 2.058, "suy-nghi": 2.137, "ok-tay": 1.98
+}

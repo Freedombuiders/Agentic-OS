@@ -20,7 +20,7 @@ export interface Row {
   name: string;
   account_label: string | null;
   slug: string;
-  transport: 'http' | 'stdio';
+  transport: ConnectorTemplate['transport'];
   url: string | null;
   command: string | null;
   args_json: string;
@@ -69,6 +69,7 @@ export class ConnectionStore {
 
   /** Tool được liệt kê cho bot: quyền cho nhóm tĩnh của nó (hoặc có argRule), và không bị chặn tay. */
   isListed(r: Row, t: RemoteTool): boolean {
+    if (r.transport === 'email' && r.status !== 'ok') return false;
     const tpl = findConnector(r.connector_id);
     if (parse<string[]>(r.blocked_json, []).includes(t.name)) return false;
     return hasArgRule(tpl, t.name) || permAllows(r.perm, classOf(tpl, t));

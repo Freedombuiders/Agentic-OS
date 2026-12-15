@@ -9,6 +9,8 @@ import { categoryLabel, hubI18n } from '@/i18n/hub'
 import { Logo } from './brand-logos'
 import { pickVi, totalAgents, type OsTemplate } from './os-template'
 import { OS_TEMPLATES } from './templates'
+import { liveDepartments } from './architecture-data'
+import { useGenbotBots } from '@/features/genbot/bots-api'
 
 type Region = 'all' | 'vn' | 'global'
 
@@ -59,6 +61,7 @@ function TemplateCard({ t: tpl }: { t: OsTemplate }) {
 /** Lưới template trong tab Templates của Hub. */
 export function TemplateGallery() {
   const t = hubI18n.useT()
+  const bots = useGenbotBots(30_000)
   const [region, setRegion] = useState<Region>('all')
   const [q, setQ] = useState('')
   const regions: { id: Region; label: string }[] = [
@@ -68,7 +71,8 @@ export function TemplateGallery() {
   ]
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return OS_TEMPLATES.filter((tpl) => region === 'all' || tpl.region === region || tpl.live).filter(
+    return OS_TEMPLATES.map((tpl) => tpl.live ? { ...tpl, depts: liveDepartments(bots.data ?? []) } : tpl)
+      .filter((tpl) => region === 'all' || tpl.region === region || tpl.live).filter(
       (tpl) =>
         !s ||
         [
@@ -82,14 +86,14 @@ export function TemplateGallery() {
           tpl.pitchVi,
           tpl.category,
           categoryLabel(tpl.category, 'vi'),
-          ...tpl.depts.flatMap((d) => [d.title, d.vi, d.tagline, d.taglineVi]),
+          ...tpl.depts.flatMap((d) => [d.group, d.title, d.vi, d.tagline, d.taglineVi]),
         ]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
           .includes(s),
     )
-  }, [region, q])
+  }, [region, q, bots.data])
   const counts = { all: OS_TEMPLATES.length, vn: OS_TEMPLATES.filter((tpl) => tpl.region === 'vn').length, global: OS_TEMPLATES.filter((tpl) => tpl.region === 'global').length }
 
   return (

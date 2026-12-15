@@ -74,7 +74,7 @@ export async function simulateAgent(ctx: ServerContext, target: AgentTarget, v: 
       method: 'POST', body, signal: AbortSignal.timeout(SIM_TIMEOUT_MS),
       headers: { 'content-type': 'application/json', 'x-aios-event': 'simulate', 'x-aios-signature': signBody(body, target.key) },
     });
-    const j = (await res.json().catch(() => null)) as { action?: string; text?: string | null; reason?: string; error?: string; images?: unknown } | null;
+    const j = (await res.json().catch(() => null)) as { action?: string; text?: string | null; reason?: string; error?: string; model?: unknown; images?: unknown } | null;
     if (!res.ok || !j) return fail(j?.error ?? `Agent trả HTTP ${res.status}`);
     const action = j.action === 'reply' || j.action === 'handoff' || j.action === 'skip' ? j.action : null;
     if (!action) return fail(`Agent trả sai định dạng: ${JSON.stringify(j).slice(0, 200)}`);
@@ -84,7 +84,8 @@ export async function simulateAgent(ctx: ServerContext, target: AgentTarget, v: 
     const images = (Array.isArray(j.images) ? j.images : [])
       .filter((im): im is { slug: string; name: string; url: string } => !!im && typeof im.slug === 'string' && typeof im.name === 'string' && typeof im.url === 'string' && /^\/api\/care\/quick-replies\/\d+\/images\/\d+$/.test(im.url))
       .slice(0, 10);
-    return { stage: 'bot', action, text, reason: j.reason ?? '', botName: target.name, images: action === 'reply' ? images : [] };
+    const model = typeof j.model === 'string' ? j.model.trim().slice(0, 160) : undefined;
+    return { stage: 'bot', action, text, model, reason: j.reason ?? '', botName: target.name, images: action === 'reply' ? images : [] };
   } catch (e) {
     return fail(`Không gọi được agent: ${e instanceof Error ? e.message : String(e)}`);
   }

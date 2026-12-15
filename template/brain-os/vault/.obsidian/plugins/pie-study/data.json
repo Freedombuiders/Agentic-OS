@@ -1,0 +1,14 @@
+{
+  "folder": "",
+  "motion": true,
+  "stateDir": "2 REFINE (Tinh Lọc)/07 Pie Study (Học Tập)/practice",
+  "retention": 0.9,
+  "newPerDay": 20,
+  "sessionCap": 20,
+  "quizDir": "2 REFINE (Tinh Lọc)/07 Pie Study (Học Tập)/quiz",
+  "lectureDir": "2 REFINE (Tinh Lọc)/07 Pie Study (Học Tập)/lectures",
+  "retentionByDomain": {},
+  "timeTrack": true,
+  "solidSeeded": true,
+  "installDay": "2026-12-14"
+}

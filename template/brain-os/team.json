@@ -1,0 +1,18 @@
+[
+  { "name": "Jarvis", "department": "executive", "title": "Điều phối chung", "manager": "Chủ doanh nghiệp", "color": "purple", "job": "Bàn Giao Agentic OS — Phòng Ban & Skill.md" },
+  { "name": "Elon", "department": "executive", "title": "CEO · Tổng giám đốc", "manager": "Jarvis", "color": "blue", "job": "01-Elon-CEO.md" },
+  { "name": "Genie", "department": "executive", "title": "Trợ lý điều hành", "manager": "Chủ doanh nghiệp", "color": "purple", "job": "02-Genie-Tro-ly-dieu-hanh.md" },
+  { "name": "Demis", "department": "research", "title": "Trưởng R&D", "manager": "Elon", "color": "teal", "job": "03-Demis-RnD.md" },
+  { "name": "Gary", "department": "growth", "title": "CMO · Giám đốc Marketing", "manager": "Elon", "color": "orange", "job": "04-Gary-CMO.md" },
+  { "name": "Jimmy", "department": "growth", "role": "noi-dung", "title": "Trưởng nhóm nội dung", "manager": "Gary", "color": "orange", "job": "05-Jimmy-Content.md", "videoGroups": ["B"] },
+  { "name": "Casey", "department": "growth", "title": "Biên tập và dựng video", "manager": "Jimmy", "color": "orange", "job": "06-Casey-Editor.md", "videoGroups": ["D", "C", "A"] },
+  { "name": "Yiming", "department": "growth", "title": "Nghiên cứu xu hướng nội dung AI", "manager": "Jimmy", "color": "orange", "job": "07-Yiming-Trend-Scout.md" },
+  { "name": "Jony", "department": "growth", "title": "Trưởng thiết kế và thương hiệu", "manager": "Gary", "color": "orange", "job": "08-Jony-Design.md", "skills": ["youtube-thumbnail", "kol-studio"] },
+  { "name": "Sheryl", "department": "growth", "title": "Quảng cáo hiệu suất", "manager": "Gary", "color": "orange", "job": "09-Sheryl-Ads.md" },
+  { "name": "Sal", "department": "academy", "title": "Trưởng đào tạo AI", "manager": "Elon", "color": "green", "job": "10-Sal-Academy.md" },
+  { "name": "Oprah", "department": "academy", "role": "cskh", "title": "Chăm sóc và tư vấn học viên", "manager": "Sal", "color": "green", "job": "11-Oprah-Student-Care.md" },
+  { "name": "Jensen", "department": "tech", "title": "CTO · Giám đốc công nghệ", "manager": "Elon", "color": "blue", "job": "12-Jensen-CTO.md" },
+  { "name": "Bill", "department": "tech", "title": "Lập trình và tự động hoá", "manager": "Jensen", "color": "blue", "job": "13-Bill-Dev.md" },
+  { "name": "Warren", "department": "operations", "title": "CFO · Giám đốc tài chính", "manager": "Elon", "color": "teal", "job": "14-Warren-CFO.md" },
+  { "name": "Reed", "department": "operations", "title": "Nhân sự và hiệu suất đội bot", "manager": "Elon", "color": "teal", "job": "15-Reed-HR.md" }
+]

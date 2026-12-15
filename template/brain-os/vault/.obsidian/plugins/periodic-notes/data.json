@@ -1,0 +1,32 @@
+{
+  "showGettingStartedBanner": false,
+  "hasMigratedDailyNoteSettings": true,
+  "hasMigratedWeeklyNoteSettings": true,
+  "daily": {
+    "format": "YYYY-MM-DD",
+    "folder": "2 REFINE (Tinh Lọc)/04 Daily (Nhật Ký Ngày)",
+    "template": "5 EQUIP (Hộp Công Cụ)/Templates (Mẫu)/Daily",
+    "enabled": true
+  },
+  "weekly": {
+    "format": "[Tổng kết tuần] GGGG-[W]WW",
+    "folder": "2 REFINE (Tinh Lọc)/05 Reviews (Ôn Tập)/Weekly",
+    "template": "",
+    "enabled": true
+  },
+  "monthly": {
+    "format": "",
+    "template": "",
+    "folder": ""
+  },
+  "quarterly": {
+    "format": "",
+    "template": "",
+    "folder": ""
+  },
+  "yearly": {
+    "format": "",
+    "template": "",
+    "folder": ""
+  }
+}

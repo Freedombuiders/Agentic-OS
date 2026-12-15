@@ -1,4 +1,24 @@
-import { createI18n } from '@/lib/i18n'
+import type { ConnectorTemplate } from '@aios/shared'
+import { createI18n, type Locale } from '@/lib/i18n'
+
+// Catalog từ server dùng tiếng Việt. Dịch phần cấu hình email cho giao diện tiếng Anh.
+export function localizeEmailTemplate(t: ConnectorTemplate, locale: Locale): ConnectorTemplate {
+  if (locale !== 'en' || t.transport !== 'email') return t
+  const labels: Record<string, string> = {
+    from: 'Verified sender address', host: 'SMTP host', port: 'SMTP port', user: 'SMTP username',
+    password: 'SMTP password or app password', apiKey: `${t.name} API key`,
+  }
+  return {
+    ...t,
+    tagline: t.id === 'smtp' ? 'Send email through your company or Gmail SMTP server.' : `Send email through the ${t.name} API.`,
+    description: t.id === 'smtp'
+      ? 'Use port 465 for TLS or 587 for STARTTLS. Saving checks your login without sending email.'
+      : `Use a sender verified by ${t.name}. Saving only checks the format of your settings.`,
+    risk: 'Full access lets GenBot bots send real email. For Vercel AI SDK, also select a sender in each agent profile.',
+    steps: t.steps?.map(s => ({ ...s, text: `Create an API key with ${t.id === 'sendgrid' ? 'Mail Send' : 'Sending access'} permission.`, linkLabel: `Open ${t.name}` })),
+    auth: { ...t.auth, fields: t.auth.fields?.map(f => ({ ...f, label: labels[f.key] ?? f.label })) },
+  }
+}
 
 export const connectionsI18n = createI18n({
   // Permissions
@@ -38,6 +58,7 @@ export const connectionsI18n = createI18n({
   'cat.van-phong': { en: 'Office', vi: 'Văn phòng' },
   'cat.marketing': { en: 'Marketing', vi: 'Marketing' },
   'cat.sang-tao': { en: 'Creative', vi: 'Sáng tạo' },
+  'cat.email': { en: 'Email', vi: 'Email' },
   'cat.ban-hang': { en: 'E-commerce & Sales', vi: 'Bán hàng & TMĐT' },
   'cat.du-lieu': { en: 'Data collection', vi: 'Thu thập dữ liệu' },
   'cat.lap-trinh': { en: 'Coding', vi: 'Lập trình' },
@@ -52,6 +73,13 @@ export const connectionsI18n = createI18n({
   'auth.localKey': { en: 'API key · Local', vi: 'Dán khoá · Cục bộ' },
   'auth.oauth': { en: 'One tap', vi: 'Một chạm' },
   'auth.apikey': { en: 'Paste key', vi: 'Dán khoá' },
+  'auth.smtp': { en: 'SMTP login', vi: 'Đăng nhập SMTP' },
+  'email.testTitle': { en: 'Test email recipient', vi: 'Địa chỉ nhận thư thử' },
+  'email.testHint': { en: 'Send a real test message to your inbox to verify delivery.', vi: 'Nhập địa chỉ của bạn để nhận một email thật và kiểm tra kết nối.' },
+  'email.needFull': { en: 'Enable this connection, grant Full access and allow send_email to send a test.', vi: 'Để gửi thử, hãy bật kết nối, cấp Toàn quyền và cho phép công cụ send_email.' },
+  'email.sendTest': { en: 'Send test', vi: 'Gửi thử' },
+  'email.accepted': { en: 'The provider accepted the test email.', vi: 'Dịch vụ đã tiếp nhận thư thử.' },
+  'email.assign': { en: 'Choose a sender for each Vercel AI SDK agent', vi: 'Chọn địa chỉ gửi cho từng agent Vercel AI SDK' },
   'auth.open': { en: 'Open', vi: 'Mở sẵn' },
 
   // Secret input
@@ -86,7 +114,7 @@ export const connectionsI18n = createI18n({
 
   // Engine section
   'engine.title': { en: 'Engine', vi: 'Động cơ AI' },
-  'engine.sub': { en: 'The one AI engine behind every bot.', vi: 'Động cơ AI duy nhất vận hành mọi bot.' },
+  'engine.sub': { en: 'GenBot uses MCP. Vercel AI SDK agents can also use email connections.', vi: 'GenBot dùng MCP. Agent Vercel AI SDK cũng dùng được các kết nối email.' },
   'engine.checking': { en: 'Checking…', vi: 'Đang kiểm tra…' },
   'engine.okOne': {
     en: 'Runs your {n} bot, routines and browser jobs on this machine.',

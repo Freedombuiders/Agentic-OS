@@ -33,14 +33,14 @@ export class ProductError extends Error {
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const SEED_DIR = path.join(import.meta.dirname, 'seed');
 
-/** Thư mục brain: AIOS_BRAIN_DIR (hỗ trợ ~) hoặc <dataDir>/brain. */
+/** Thư mục brain: AIOS_BRAIN_DIR (hỗ trợ ~) hoặc <dataDir>/brain-os. */
 export function brainDir(ctx: ServerContext): string {
   const env = process.env.AIOS_BRAIN_DIR?.trim();
   if (env) {
     const expanded = env === '~' ? os.homedir() : env.startsWith('~/') ? path.join(os.homedir(), env.slice(2)) : env;
     return path.resolve(expanded);
   }
-  return path.join(ctx.dataDir, 'brain');
+  return path.join(ctx.dataDir, 'brain-os');
 }
 
 export function productsDir(ctx: ServerContext): string {

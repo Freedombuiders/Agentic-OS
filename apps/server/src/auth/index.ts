@@ -29,7 +29,7 @@ const MCP = /^\/api\/mcp(\/|$)/;
 /** [BW] Webhook Zalo OA: máy chủ Zalo gọi vào, không có phiên đăng nhập; route tự kiểm chữ ký X-ZEvent-Signature. */
 const PUBLIC_WEBHOOK = (method: string, path: string) => (method === 'POST' && path === '/api/zalo-oa/webhook') ||
   (['GET','POST'].includes(method) && /^\/api\/hooks\/pancake\/[^/]+$/.test(path)) ||
-  path.startsWith('/api/hooks/agent/') || (method === 'GET' && path === '/api/hooks/runner/agents');
+  path.startsWith('/api/hooks/agent/');
 
 export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;
@@ -140,6 +140,10 @@ export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   /** Xác định người gọi cho /api/* (bỏ /api/health, /api/auth/*, /api/mcp) rồi áp luật vai trò. */
   const guard: MiddlewareHandler<Env> = async (c, next) => {
     const path = c.req.path;
+    if (path === '/api/hooks/runner/agents') {
+      if (!c.get('localDirect')) return c.json({ error: 'Runner chỉ hoạt động trên máy chủ.' }, 403);
+      return next(); // agentRunnerRoutes checks the runner secret
+    }
     if (!path.startsWith('/api/') || path === '/api/health' || path.startsWith('/api/auth/') || MCP.test(path) || PUBLIC_WEBHOOK(c.req.method, path)) return next();
     const r = await resolve(c);
     if (!r.ok) return unauthorized(c, r);

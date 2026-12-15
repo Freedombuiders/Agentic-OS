@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { Check, KeyRound, Loader2, LogIn, Pencil, RefreshCw, Search, Settings2, Star, TriangleAlert, Unlink, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -22,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { intlLocale, useLocale, type Locale } from '@/lib/i18n'
 import { connectionsI18n } from '@/i18n/connections'
 import {
-  useConnectionCalls, useConnectionTools, useConnections, useRemoveConnection, useSignin, useTestConnection, useUpdateConnection,
+  connApi, useConnectionCalls, useConnectionTools, useConnections, useRemoveConnection, useSignin, useTestConnection, useUpdateConnection,
 } from './api'
 import { fromKeyValueRows, KeyValueRows, PermBadge, PermPicker, SecretInput, StatusDot, Waiting, type KeyValueRow } from './bits'
 import { ServiceLogo } from './service-logo'
@@ -202,6 +204,8 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
         ) : null}
       </div>
 
+      {c.transport === 'email' && <TestEmail c={c} />}
+
       {siblings > 1 ? (
         <Button variant="outline" size="sm" disabled={c.isDefault} onClick={() => patch({ isDefault: true }, t('sheet.setDefaultToast'))}>
           <Star aria-hidden />{c.isDefault ? t('sheet.defaultAccount') : t('sheet.makeDefault')}
@@ -215,7 +219,7 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
             e.preventDefault()
             const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v.trim()))
             update.mutate({ id: c.id, input: { fields: clean } }, {
-              onSuccess: () => { toast.success(t('sheet.newKeySaved')); setRekey(false); setFields({}) },
+              onSuccess: () => { toast.success(t(c.transport === 'email' ? 'sheet.configSaved' : 'sheet.newKeySaved')); setRekey(false); setFields({}) },
               onError: (er) => toast.error(er.message),
             })
           }}
@@ -232,7 +236,7 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
           ))}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={update.isPending}>
-              {update.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}{t('sheet.saveKey')}
+              {update.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}{t(c.transport === 'email' ? 'sheet.saveConfig' : 'sheet.saveKey')}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => { setRekey(false); setFields({}) }}>{t('sheet.cancel')}</Button>
           </div>
@@ -300,7 +304,7 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
           </Button>
         ) : null}
         {fieldDefs.length && !rekey ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => setRekey(true)}><KeyRound aria-hidden />{t('sheet.changeKey')}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setRekey(true)}><KeyRound aria-hidden />{c.transport === 'email' ? t('sheet.editConfig') : t('sheet.changeKey')}</Button>
         ) : null}
         {!tpl && !editConfig ? (
           <Button type="button" variant="outline" size="sm" onClick={openEditConfig}><Settings2 aria-hidden />{t('sheet.editConfig')}</Button>
@@ -320,6 +324,34 @@ function Overview({ c, tpl, siblings, onGone }: { c: Connection; tpl?: Connector
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+function TestEmail({ c }: { c: Connection }) {
+  const t = connectionsI18n.useT()
+  const qc = useQueryClient()
+  const [to, setTo] = useState('')
+  const test = useMutation({
+    mutationFn: () => connApi.testEmail(c.id, to.trim()),
+    onSuccess: () => { toast.success(t('email.accepted')); setTo('') },
+    onError: (e) => toast.error(e.message),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['connections', 'calls', c.id] }),
+    retry: false,
+  })
+  const ready = c.enabled && c.status === 'ok' && c.allowedCount > 0
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <Label htmlFor="test-email">{t('email.testTitle')}</Label>
+      <p className="text-xs text-muted-foreground">{ready ? t('email.testHint') : t('email.needFull')}</p>
+      <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); if (ready && !test.isPending) test.mutate() }}>
+        <Input id="test-email" className="min-w-40 flex-1" type="email" placeholder="you@example.com" required value={to}
+          disabled={!ready || test.isPending} onChange={e => setTo(e.target.value)} />
+        <Button type="submit" disabled={!ready || !to.trim() || test.isPending}>
+          {test.isPending && <Loader2 className="animate-spin" />}{t('email.sendTest')}
+        </Button>
+      </form>
+      <Link className="text-sm text-primary underline" to="/care?tab=bots">{t('email.assign')}</Link>
     </div>
   )
 }
@@ -407,7 +439,9 @@ function CallsTab({ c }: { c: Connection }) {
           {calls.map((x) => (
             <TableRow key={x.id}>
               <TableCell className="whitespace-nowrap text-xs">{fmtTime(x.at, locale)}</TableCell>
-              <TableCell className="max-w-40 break-all font-mono text-xs">{x.tool}</TableCell>
+              <TableCell className="max-w-40 break-all font-mono text-xs">{x.tool}
+                {c.transport === 'email' && <p className="text-muted-foreground">{x.by === 'bot' ? 'GenBot' : x.by}</p>}
+              </TableCell>
               <TableCell className="text-xs">{t(`toolClass.${x.cls}`)}</TableCell>
               <TableCell>
                 <Badge variant={!x.allowed || !x.ok ? 'destructive' : 'secondary'}>

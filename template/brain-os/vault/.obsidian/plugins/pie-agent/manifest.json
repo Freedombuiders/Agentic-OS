@@ -1,0 +1,10 @@
+{
+  "id": "pie-agent",
+  "name": "Pie Agent",
+  "version": "5.6.8",
+  "minAppVersion": "1.0.0",
+  "description": "AI Agent vận hành vault Obsidian theo PIPOO — Ingest · Query · Lint · Express.",
+  "author": "Pie Of Mind",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

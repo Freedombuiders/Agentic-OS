@@ -1,0 +1,9 @@
+{
+  "id": "trong-do-library",
+  "name": "Thư Viện Hình",
+  "version": "0.2.0",
+  "minAppVersion": "1.5.0",
+  "description": "Bộ hình riêng của bạn: mở ngay trên thanh Excalidraw, tìm và bấm để chèn ảnh gốc.",
+  "author": "Brain OS",
+  "isDesktopOnly": true
+}

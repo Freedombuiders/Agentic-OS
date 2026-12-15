@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="vi" data-resolution="portrait"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+@font-face{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-Bold.ttf') format('truetype');font-weight:700}
+@font-face{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-ExtraBold.ttf') format('truetype');font-weight:800}
+@font-face{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-Black.ttf') format('truetype');font-weight:900}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#141210;font-family:BVP}
+.paper{position:absolute;inset:0;background-color:#141210;
+ background-image:radial-gradient(ellipse 900px 700px at 50% 38%,rgba(250,70,22,.07),transparent 70%),
+ linear-gradient(rgba(247,239,217,.06) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(247,239,217,.06) 1.5px,transparent 1.5px),
+ linear-gradient(rgba(247,239,217,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(247,239,217,.028) 1px,transparent 1px);
+ background-size:100% 100%,180px 180px,180px 180px,45px 45px,45px 45px;background-position:0 0,-30px -20px,-30px -20px,-30px -20px,-30px -20px}
+.paper .arc{position:absolute;border:2px solid rgba(250,70,22,.14);border-radius:50%}
+.paper .a1{width:1500px;height:1500px;left:-700px;top:-420px}
+.paper .a2{width:1100px;height:1100px;left:520px;top:1180px}
+.paper .ruler{position:absolute;left:0;right:0;top:0;height:22px;background-image:linear-gradient(90deg,rgba(247,239,217,.16) 1.5px,transparent 1.5px);background-size:45px 22px}
+.foot{display:flex;align-items:center;justify-content:space-between;opacity:.9}
+.foot span{font:800 26px/1 BVP;letter-spacing:.08em;color:#f7efd9}
+.foot img{width:170px;height:auto}
+.gbot{width:104px;height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.win{border-radius:16px;background:#1c1a17;overflow:hidden;box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 0 1.5px rgba(247,239,217,.16)}
+.tabs{height:38px;background:#2a2723;display:flex;align-items:flex-end;padding-left:18px;gap:8px;position:relative}
+.tabs>i,.tbar>i{width:13px;height:13px;border-radius:50%;align-self:center;margin-top:2px}
+.tab{margin-left:22px;height:31px;width:330px;background:#1c1a17;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px;padding:0 12px;font:700 15px/1 Arial,sans-serif;color:#e6dfcf}
+.tab img{width:17px;height:17px;object-fit:contain;border-radius:4px}
+.tab span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab b{font-weight:400;color:#8c867b}
+.tabs em{font:400 22px/31px Arial;color:#8c867b;font-style:normal;margin-left:6px}
+.nav{height:38px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid #34302b}
+.nav .ar{font:400 20px/1 Arial;color:#8c867b;letter-spacing:8px}
+.nav .url{flex:1;height:28px;border-radius:14px;background:#2a2723;font:400 15px/28px Arial,sans-serif;color:#e6dfcf;padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav u{width:20px;height:20px;border-radius:50%;background:#fa4616}
+.win.dk{background:#1c1a17}
+.tbar{height:44px;display:flex;align-items:center;gap:8px;padding-left:18px;background:#2a2723;position:relative}
+.tbar span{position:absolute;left:0;right:0;text-align:center;font:700 16px/44px Arial,sans-serif;color:#c9cbd1}
+.ctr{display:flex;flex-direction:column;align-items:center;gap:22px}
+.ch{font:800 62px/1 BVP;color:#f7efd9;letter-spacing:-1px}
+.bxs{display:flex;gap:18px}
+.bx{width:92px;height:92px;border-radius:16px;background:#2e2a26;color:#6e675d;font:800 50px/92px BVP;text-align:center}
+.bx.on{background:#fa4616;color:#fff}
+.bx.done{background:#050404;color:#f7efd9;box-shadow:inset 0 0 0 2px rgba(247,239,217,.35)}
+.hl{display:flex;flex-direction:column;align-items:center;gap:10px;font:800 64px/1.15 BVP;color:#f7efd9;letter-spacing:-1px;text-align:center}
+.kw{display:inline-block;background:#fa4616;color:#fff;border-radius:14px;padding:0 16px 6px;margin:0 2px}
+.kw.big{padding:2px 22px 10px}
+.grid{display:flex;flex-direction:column;align-items:center;position:relative;padding:0}
+.grid.sel{padding:28px;outline:3px solid #fa4616}
+.trow{display:flex}
+.tile{position:relative;background:#1f1c19;border:2px solid #3b3631;border-radius:28px;color:#f7efd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.tile b{position:absolute;left:18px;top:14px;font:800 26px/1 BVP;opacity:.55}
+.tile .lg{background:#fff;border-radius:24px;display:flex;align-items:center;justify-content:center;padding:10px}
+.tile .lg img{width:100%;height:100%;object-fit:contain;border-radius:18px}
+.tile span{font-weight:800;white-space:nowrap}
+.tf{position:relative;border:3px solid #fa4616;border-radius:22px 22px 0 0}
+.hd{position:absolute;width:24px;height:24px;background:#141210;border:3px solid #fa4616;border-radius:3px;z-index:3}
+.tf .hd{margin:-3px 0 0 -3px}
+.sub{font:800 66px/1.2 BVP;letter-spacing:-1px;text-align:center;white-space:nowrap}
+.sub.dark{color:#f7efd9;text-shadow:0 3px 14px rgba(0,0,0,.55)}
+.sub.dark .kw{text-shadow:none}
+.sub.light{color:#f7efd9;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+.sub.light .kw{text-shadow:none}
+.cta{display:flex;flex-direction:column;align-items:center;gap:26px;font:900 120px/1 BVP;color:#f7efd9;letter-spacing:-3px}
+.cta .kw{font-size:170px;padding:14px 46px 30px;border-radius:30px;box-shadow:0 20px 60px rgba(250,70,22,.45)}
+
+.olab{white-space:nowrap;font:800 34px/1.2 BVP;letter-spacing:.14em;color:#f7efd9;opacity:.8;margin-top:34px;text-align:center}
+.orbw{display:flex;flex-direction:column;align-items:center;position:relative}
+.orb{position:relative;display:flex;align-items:center;justify-content:center}
+.orb .core{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff6e8 0%,#ffb27a 16%,#fa4616 46%,#7a1c05 78%,rgba(60,14,4,0) 100%);
+ box-shadow:0 0 60px 18px rgba(250,70,22,.55),0 0 160px 60px rgba(250,70,22,.25)}
+.orb .ring{position:absolute;inset:0;border-radius:50%;border:3px dashed rgba(250,70,22,.55)}
+.orb .r2{inset:7%;border:2px solid rgba(247,239,217,.18);border-top-color:#fa4616;border-right-color:#fa4616}
+.orb .r3{inset:-9%;border:1.5px solid rgba(250,70,22,.22)}
+.wave{position:absolute;top:50%;left:0;right:0;height:100px;margin-top:-50px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.wave i{width:9px;border-radius:5px;background:#fa4616;opacity:.85;box-shadow:0 0 12px rgba(250,70,22,.7)}
+.wave i:nth-child(n+5):nth-child(-n+10){opacity:0}
+.clock{position:relative;width:460px;height:560px;display:flex;flex-direction:column;align-items:center}
+.clock svg{transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:16}
+.clock .trk{stroke:#2e2a26}.clock .prg{stroke:#fa4616;stroke-linecap:round;stroke-dasharray:1288;filter:drop-shadow(0 0 12px rgba(250,70,22,.7))}
+.cnum{position:absolute;top:150px;left:0;right:0;text-align:center;font:900 170px/1 BVP;color:#f7efd9;letter-spacing:-4px}
+.clab{white-space:nowrap;font:800 30px/1 BVP;letter-spacing:.1em;color:#fa4616;margin-top:34px}
+.pill{background:#fa4616;color:#fff;font:800 30px/1 BVP;letter-spacing:.08em;padding:14px 26px 16px;border-radius:40px;box-shadow:0 10px 30px rgba(250,70,22,.4)}
+.big{font:900 112px/1.12 BVP;color:#f7efd9;text-align:center;letter-spacing:-3px}
+.big .kw{padding:4px 26px 16px;border-radius:24px}
+.term{width:960px;border-radius:18px;background:#0d0c0b;box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 0 1.5px rgba(247,239,217,.16);overflow:hidden}
+.tbar2{height:50px;background:#2a2723;display:flex;align-items:center;gap:9px;padding-left:20px;position:relative}
+.tbar2 i{width:14px;height:14px;border-radius:50%}
+.tbar2 span{position:absolute;left:0;right:0;text-align:center;font:700 20px/50px Menlo,monospace;color:#c9c2b4}
+.tbody{padding:34px 34px 40px;display:flex;flex-direction:column;gap:26px;min-height:440px}
+.tl{font:600 36px/1.3 Menlo,monospace;color:#f7efd9;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tl b{color:#fa4616}
+.lnk{color:#ffb27a;text-decoration:underline;font-size:31px;border-radius:6px;padding:0 4px}
+.typ{font-size:46px;font-weight:700}
+.typ i{font-style:normal}
+.caret{width:18px;height:46px;background:#fa4616;display:inline-block;margin-left:4px}
+.tvi{font:700 34px/1 BVP;color:#c9c2b4;font-style:italic;padding-left:44px}
+.tl.ok{color:#7fdc8f;font-size:34px}
+.kwo{color:#fff;background:#fa4616;border-radius:8px;padding:0 10px 2px}
+.wires line{stroke:#4a443d;stroke-width:4;stroke-opacity:.9;stroke-dasharray:10 8}
+.hn{position:absolute;display:flex;justify-content:center}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px}
+.nl{position:relative;width:118px;height:118px;border-radius:28px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #2e2a26,0 14px 30px rgba(0,0,0,.5)}
+.nl img{width:84%;height:84%;object-fit:contain;border-radius:20px}
+.nl em{position:absolute;right:-12px;top:-12px;width:42px;height:42px;border-radius:50%;background:#fa4616;color:#fff;font:900 26px/42px BVP;text-align:center;font-style:normal;opacity:0;transform:scale(0)}
+.node span{font:800 30px/1 BVP;color:#f7efd9}
+.node small{font:700 22px/1 BVP;color:#a39b8d}
+.tod{display:flex;flex-direction:column;align-items:center;gap:12px}
+.tnum{font:900 250px/1 BVP;color:#f7efd9;letter-spacing:-8px}
+.tlab{font:800 34px/1 BVP;color:#fa4616;letter-spacing:.3em}
+.lap{display:flex;flex-direction:column;align-items:center;perspective:1400px}
+.lid{width:760px;height:470px;border-radius:24px 24px 6px 6px;background:#2a2723;padding:20px;transform-origin:50% 100%;box-shadow:0 0 0 3px #3b3631}
+.scr{width:100%;height:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 50%,#2b140b,#0d0c0b 70%);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+.glow{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff6e8,#fa4616 50%,rgba(250,70,22,0) 75%);box-shadow:0 0 80px 30px rgba(250,70,22,.45)}
+.base{width:900px;height:30px;border-radius:0 0 30px 30px;background:linear-gradient(#3b3631,#1f1c19)}
+.lap.sm .lid{width:720px;height:440px}.lap.sm .base{width:850px}
+.mini-orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff6e8,#fa4616 50%,rgba(250,70,22,0) 75%);box-shadow:0 0 80px 30px rgba(250,70,22,.45)}
+.slab{font:800 26px/1 BVP;color:#f7efd9;letter-spacing:.12em}
+.jc{width:940px;border-radius:28px;background:#1f1c19;border:2px solid #3b3631;padding:34px 40px 38px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.jh{font:800 26px/1 BVP;letter-spacing:.14em;color:#a39b8d;display:flex;align-items:center;gap:14px}
+.jh .tag{background:#fa4616;color:#fff;border-radius:8px;padding:6px 10px;font-size:20px}
+.jbig{font:900 72px/1.1 BVP;color:#f7efd9;margin-top:18px;letter-spacing:-2px}
+.jbig.n{font-size:150px;line-height:1;display:flex;align-items:baseline;gap:14px}
+.jbig small{font-size:42px;color:#a39b8d;letter-spacing:0}
+.o{color:#fa4616}.gr{color:#8c867b}
+.jrow{display:flex;align-items:center;justify-content:space-between;gap:30px;margin-top:10px}
+.jsub{font:700 34px/1.2 BVP;color:#c9c2b4;margin-top:16px}
+.jmid{font:800 52px/1.15 BVP;color:#f7efd9;margin-top:16px}
+.bars{display:flex;align-items:flex-end;gap:14px;height:170px}
+.bars i{width:34px;border-radius:8px;background:#5a534b}.bars i.o{background:#fa4616}
+.dots{display:grid;grid-template-columns:repeat(8,30px);gap:12px}
+.dots i{width:30px;height:30px;border-radius:7px;background:#c9c2b4}
+.dl{display:flex;align-items:center;gap:24px;margin-top:26px}
+.dlb{flex:1;height:18px;border-radius:9px;background:#2e2a26;overflow:hidden}
+.dlb i{display:block;height:100%;background:#fa4616;border-radius:9px}
+.due{background:#fa4616;color:#fff;font:800 28px/1 BVP;padding:12px 16px;border-radius:10px}
+.cd{display:flex;flex-direction:column;align-items:center;width:250px;height:250px;border-radius:50%;border:12px solid #fa4616;justify-content:center}
+.cd b{font:900 110px/1 BVP;color:#f7efd9}.cd small{font:700 28px/1 BVP;color:#a39b8d}
+.mi{width:44px;height:44px}
+.msg{justify-content:flex-start}
+.av{width:120px;height:120px;border-radius:50%;background:#2fbf5a;color:#fff;font:900 60px/120px BVP;text-align:center}
+.badge{margin-left:auto;width:120px;height:120px;border-radius:50%;background:#fa4616;color:#fff;font:900 76px/116px BVP;text-align:center;box-shadow:0 0 40px rgba(250,70,22,.6)}
+.sum{display:flex;flex-direction:column;align-items:center;gap:30px}
+.sh{font:800 30px/1 BVP;letter-spacing:.14em;color:#fa4616}
+.sg{display:grid;grid-template-columns:440px 440px;gap:26px}
+.st{position:relative;background:#1f1c19;border:2px solid #3b3631;border-radius:24px;padding:28px 30px}
+.st em{position:absolute;right:22px;top:22px;width:40px;height:40px;border-radius:50%;background:#fa4616;color:#fff;font:900 24px/40px BVP;text-align:center;font-style:normal}
+.stn{font:900 96px/1 BVP;color:#f7efd9;margin-top:16px;letter-spacing:-3px}
+.zero{display:flex;align-items:center;gap:30px}
+.zero b{font:900 300px/1 BVP;color:#fa4616;text-shadow:0 0 60px rgba(250,70,22,.5)}
+.zero span{font:900 80px/1.05 BVP;color:#f7efd9}
+.money{display:flex;flex-direction:column;align-items:center}
+.money b{font:900 420px/1 BVP;color:#fa4616;letter-spacing:-10px;text-shadow:0 0 80px rgba(250,70,22,.45)}
+.money span{font:900 64px/1 BVP;color:#f7efd9;letter-spacing:.12em}
+.stamp{font:900 64px/1 BVP;color:#fff;background:#fa4616;padding:16px 30px 22px;border-radius:16px;transform:rotate(-6deg);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.stark{display:flex;flex-direction:column;align-items:center;gap:30px}
+.stark .jh{font-size:36px;color:#f7efd9}
+.bill{font:900 118px/1 BVP;color:#fa4616;letter-spacing:-3px;text-shadow:0 0 50px rgba(250,70,22,.4)}
+.link{font:700 40px/1 Menlo,monospace;color:#f7efd9;background:#1f1c19;border:3px solid #fa4616;border-radius:20px;padding:30px 34px}
+.cbox{display:flex;align-items:center;gap:26px;background:#1f1c19;border:3px solid #fa4616;border-radius:90px;padding:20px 26px 20px 34px;box-shadow:0 20px 60px rgba(250,70,22,.35)}
+.cbox i{width:60px;height:60px;border-radius:50%;border:6px solid #f7efd9}
+.cbox .kw{font-size:150px}
+.cbox b{width:90px;height:90px;border-radius:50%;background:#fa4616;color:#fff;font:900 60px/86px BVP;text-align:center}
+.cta .csub{font:800 52px/1 BVP;color:#f7efd9;letter-spacing:0}
+.sub.jarvis{color:#f7efd9;font:italic 700 58px/1.2 BVP;text-shadow:0 3px 14px rgba(0,0,0,.55)}
+.sub.jarvis .kw{font-style:normal}
+
+</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="68.436" data-width="1080" data-height="1920">
+<div id="paper" class="clip" data-start="0.000" data-duration="68.436" data-track-index="0" style="position:absolute;inset:0;z-index:0"><div class="paper"><i class="arc a1"></i><i class="arc a2"></i><div class="ruler"></div></div></div>
+<div id="gbot" class="clip" data-start="0.000" data-duration="68.436" data-track-index="9" style="position:absolute;right:34px;top:34px;z-index:5"><img class="gbot" src="assets/brand/genbot.png"/></div>
+<div id="o1" class="clip" data-start="0.000" data-duration="4.042" data-track-index="3" style="position:absolute;left:0;right:0;top:330px;z-index:20;display:flex;justify-content:center"><div class="orbw" style="width:627px"><div class="orb" style="width:330px;height:330px"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><b class="core"></b></div><div class="olab">PHÒNG LAB AI STANFORD VỪA TẠO RA</div></div></div>
+<div id="k1" class="clip" data-start="4.042" data-duration="2.258" data-track-index="3" style="position:absolute;left:0;right:0;top:300px;z-index:20;display:flex;justify-content:center"><div class="clock"><svg width="460" height="460"><circle cx="230" cy="230" r="205" class="trk"/><circle cx="230" cy="230" r="205" class="prg" id="k1p"/></svg><div class="cnum">3:00</div><div class="clab">PHÚT · TỪ CÀI ĐẶT TỚI XONG</div></div></div>
+<div id="o1b" class="clip" data-start="6.300" data-duration="2.628" data-track-index="3" style="position:absolute;left:0;right:0;top:330px;z-index:20;display:flex;justify-content:center"><div class="orbw" style="width:627px"><div class="orb" style="width:330px;height:330px"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><b class="core"></b></div><div class="olab">SÁNG HÔM SAU…</div></div></div>
+<video id="tr1" class="clip" src="assets/base.mp4" muted playsinline data-start="0.000" data-duration="8.928" data-media-start="0.000" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr1f" class="clip" data-start="0.000" data-duration="8.928" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="p2" class="clip" data-start="8.928" data-duration="4.206" data-track-index="6" style="position:absolute;left:0;right:0;top:200px;z-index:30;display:flex;justify-content:center"><div class="pill">MÃ NGUỒN MỞ · 20 NGHÌN SAO</div></div>
+<div id="g2" class="clip" data-start="8.928" data-duration="4.206" data-track-index="3" style="position:absolute;left:60px;top:300px;z-index:20"><div class="win" style="width:960px;height:686px"><div class="tabs"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="tab"><img src="assets/logos/github.png"/><span>GitHub - open-jarvis/OpenJarvis: Personal AI, On Personal Devices</span><b>×</b></div><em>+</em></div><div class="nav"><span class="ar">‹ › ↻</span><div class="url">github.com/open-jarvis/OpenJarvis</div><u></u></div></div></div>
+<video id="g2v" class="clip demo" src="assets/footage/rec-gh.mp4" muted playsinline data-start="8.928" data-duration="4.206" data-media-start="0" data-track-index="4" style="position:absolute;left:60px;top:376px;width:960px;height:610px;object-fit:contain;border-radius:0 0 16px 16px;background:#141210;z-index:21"></video>
+<video id="tr2" class="clip" src="assets/base.mp4" muted playsinline data-start="8.928" data-duration="4.206" data-media-start="8.928" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr2f" class="clip" data-start="8.928" data-duration="4.206" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="h3" class="clip" data-start="13.134" data-duration="1.727" data-track-index="3" style="position:absolute;left:0;right:0;top:420px;z-index:20;display:flex;justify-content:center"><div class="big">Không phải<br/><span class="kw">dân code?</span></div></div>
+<div id="c3" class="clip" data-start="14.861" data-duration="4.630" data-track-index="3" style="position:absolute;left:0;right:0;top:320px;z-index:20;display:flex;justify-content:center"><div class="term"><div class="tbar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Claude Code</span></div><div class="tbody"><div class="tl" id="c3l1"><b>&gt;</b> <span class="lnk">github.com/open-jarvis/OpenJarvis</span></div><div class="tl" id="c3l2"><b>&gt;</b> <span class="typ"><i>I</i><i>n</i><i>s</i><i>t</i><i>a</i><i>l</i><i>l</i><i> </i><i>t</i><i>h</i><i>i</i><i>s</i><i> </i><i>f</i><i>o</i><i>r</i><i> </i><i>m</i><i>e</i></span><u class="caret"></u></div><div class="tvi" id="c3vi">“Cài cái này cho tôi”</div><div class="tl ok" id="c3l3">✓ Đã cài OpenJarvis · <span class="kwo">3 phút</span></div></div></div></div>
+<div id="c3c" class="clip" data-start="16.407" data-duration="0.948" data-track-index="6" style="position:absolute;left:0;right:0;top:220px;z-index:30;display:flex;justify-content:center"><div class="pill">4 CHỮ</div></div>
+<video id="tr3" class="clip" src="assets/base.mp4" muted playsinline data-start="13.134" data-duration="6.357" data-media-start="13.134" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr3f" class="clip" data-start="13.134" data-duration="6.357" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="o4" class="clip" data-start="19.491" data-duration="5.905" data-track-index="3" style="position:absolute;left:0;right:0;top:395px;z-index:20;display:flex;justify-content:center"><div class="orbw" style="width:380px"><div class="orb" style="width:200px;height:200px"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><b class="core"></b></div></div></div>
+<div id="hb4" class="clip" data-start="19.491" data-duration="5.905" data-track-index="4" style="position:absolute;left:0;top:230px;width:1080px;height:620px;z-index:19"><svg class="wires" width="1080" height="620"><line id="hb4l0" x1="540" y1="270" x2="190" y2="60"/><line id="hb4l1" x1="540" y1="270" x2="890" y2="60"/><line id="hb4l2" x1="540" y1="270" x2="190" y2="480"/><line id="hb4l3" x1="540" y1="270" x2="890" y2="480"/></svg><div class="hn" id="hb4n0" style="left:90px;top:0px;width:200px"><div class="node"><div class="nl"><img src="assets/logos/gmail.png"/><em>✓</em></div><span>Gmail</span></div></div><div class="hn" id="hb4n1" style="left:790px;top:0px;width:200px"><div class="node"><div class="nl"><img src="assets/logos/calendar.png"/><em>✓</em></div><span>Lịch</span></div></div><div class="hn" id="hb4n2" style="left:90px;top:420px;width:200px"><div class="node"><div class="nl"><img src="assets/logos/messages.png"/><em>✓</em></div><span>Tin nhắn</span></div></div><div class="hn" id="hb4n3" style="left:790px;top:420px;width:200px"><div class="node"><div class="nl"><img src="assets/logos/oura.png"/><em>✓</em></div><span>Giấc ngủ</span></div></div></div>
+<video id="tr4" class="clip" src="assets/base.mp4" muted playsinline data-start="19.491" data-duration="5.905" data-media-start="19.491" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr4f" class="clip" data-start="19.491" data-duration="5.905" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="t5" class="clip" data-start="25.396" data-duration="4.154" data-track-index="3" style="position:absolute;left:0;right:0;top:260px;z-index:20;display:flex;justify-content:center"><div class="tod"><div class="tnum">8:13</div><div class="tlab">SÁNG THỨ BA</div></div></div>
+<div id="l5" class="clip" data-start="25.396" data-duration="4.154" data-track-index="3" style="position:absolute;left:0;right:0;top:820px;z-index:20;display:flex;justify-content:center"><div class="lap"><div class="lid" id="lid5"><div class="scr"><b class="glow"></b></div></div><div class="base"></div></div></div>
+<div id="o6" class="clip" data-start="29.550" data-duration="22.109" data-track-index="3" style="position:absolute;left:0;right:0;top:205px;z-index:20;display:flex;justify-content:center"><div class="orbw" style="width:437px"><div class="orb" style="width:230px;height:230px"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><b class="core"></b></div><div class="wave"><i style="height:18px"></i><i style="height:34px"></i><i style="height:56px"></i><i style="height:30px"></i><i style="height:72px"></i><i style="height:44px"></i><i style="height:90px"></i><i style="height:52px"></i><i style="height:70px"></i><i style="height:36px"></i><i style="height:60px"></i><i style="height:28px"></i><i style="height:46px"></i><i style="height:20px"></i></div><div class="olab">JARVIS · ĐANG NÓI</div></div></div>
+<div id="hb6" class="clip" data-start="29.550" data-duration="22.109" data-track-index="4" style="position:absolute;left:0;top:140px;width:1080px;height:530px;z-index:19"><svg class="wires" width="1080" height="530"><line id="hb6l0" x1="540" y1="225" x2="125" y2="60"/><line id="hb6l1" x1="540" y1="225" x2="955" y2="60"/><line id="hb6l2" x1="540" y1="225" x2="125" y2="390"/><line id="hb6l3" x1="540" y1="225" x2="955" y2="390"/></svg><div class="hn" id="hb6n0" style="left:50px;top:0px;width:150px"><div class="node"><div class="nl"><img src="assets/logos/gmail.png"/><em>✓</em></div><span>Gmail</span><small>40 thư mới</small></div></div><div class="hn" id="hb6n1" style="left:880px;top:0px;width:150px"><div class="node"><div class="nl"><img src="assets/logos/calendar.png"/><em>✓</em></div><span>Lịch</span><small>3 lịch hẹn</small></div></div><div class="hn" id="hb6n2" style="left:50px;top:330px;width:150px"><div class="node"><div class="nl"><img src="assets/logos/messages.png"/><em>✓</em></div><span>Tin nhắn</span><small>2 chưa đọc</small></div></div><div class="hn" id="hb6n3" style="left:880px;top:330px;width:150px"><div class="node"><div class="nl"><img src="assets/logos/oura.png"/><em>✓</em></div><span>Giấc ngủ</span><small>đêm qua</small></div></div></div>
+<div id="j1" class="clip" data-start="29.630" data-duration="1.854" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh">08:13 · BẢN TIN BUỔI SÁNG</div><div class="jbig">Chào buổi sáng, <span class="o">sếp</span></div></div></div>
+<div id="j2" class="clip" data-start="31.484" data-duration="3.359" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh">GIẤC NGỦ · ĐÊM QUA</div><div class="jrow"><div class="jbig n"><span id="j2n">5</span><small>tiếng</small></div><div class="bars"><i style="height:120px" class=""></i><i style="height:150px" class=""></i><i style="height:132px" class=""></i><i style="height:160px" class=""></i><i style="height:140px" class=""></i><i style="height:70px" class="o"></i><i style="height:64px" class="o"></i></div></div><div class="jsub">Lại ngủ ít · mục tiêu 8 tiếng</div></div></div>
+<div id="j3" class="clip" data-start="34.843" data-duration="5.470" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh">HỘP THƯ · QUA ĐÊM</div><div class="jrow"><div class="jbig n"><span id="j3n">40</span><small id="j3s">thư mới</small></div><div class="dots"><i id="j3d0"></i><i id="j3d1"></i><i id="j3d2"></i><i id="j3d3"></i><i id="j3d4"></i><i id="j3d5"></i><i id="j3d6"></i><i id="j3d7"></i><i id="j3d8"></i><i id="j3d9"></i><i id="j3d10"></i><i id="j3d11"></i><i id="j3d12"></i><i id="j3d13"></i><i id="j3d14"></i><i id="j3d15"></i><i id="j3d16"></i><i id="j3d17"></i><i id="j3d18"></i><i id="j3d19"></i><i id="j3d20"></i><i id="j3d21"></i><i id="j3d22"></i><i id="j3d23"></i><i id="j3d24"></i><i id="j3d25"></i><i id="j3d26"></i><i id="j3d27"></i><i id="j3d28"></i><i id="j3d29"></i><i id="j3d30"></i><i id="j3d31"></i><i id="j3d32"></i><i id="j3d33"></i><i id="j3d34"></i><i id="j3d35"></i><i id="j3d36"></i><i id="j3d37"></i><i id="j3d38"></i><i id="j3d39"></i></div></div><div class="jsub"><span class="gr">37 rác</span> · <span class="o">3 quan trọng</span></div></div></div>
+<div id="j4" class="clip" data-start="40.313" data-duration="3.671" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh">KHÁCH HÀNG LỚN NHẤT <span class="tag">ƯU TIÊN</span></div><div class="jmid">Cần bản đề xuất cuối cùng</div><div class="dl"><div class="dlb"><i id="j4b"></i></div><span class="due">HẠN 12:00</span></div><div class="jsub">còn 3 giờ 47 phút</div></div></div>
+<div id="j5" class="clip" data-start="43.984" data-duration="3.785" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh">CUỘC HỌP ĐẦU TIÊN</div><div class="jrow"><div class="jbig n">9:00</div><div class="cd"><b id="j5n">47</b><small>phút nữa</small></div></div></div></div>
+<div id="j6" class="clip" data-start="47.769" data-duration="3.890" data-track-index="5" style="position:absolute;left:0;right:0;top:1080px;z-index:20;display:flex;justify-content:center"><div class="jc"><div class="jh"><img class="mi" src="assets/logos/messages.png"/>TIN NHẮN</div><div class="jrow msg"><div class="av">M</div><div><div class="jmid">Mẹ</div><div class="jsub" style="margin:0">đã nhắn cho sếp</div></div><div class="badge" id="j6b">2</div></div></div></div>
+<div id="s7" class="clip" data-start="51.659" data-duration="2.929" data-track-index="3" style="position:absolute;left:0;right:0;top:250px;z-index:20;display:flex;justify-content:center"><div class="sum"><div class="sh">BUỔI SÁNG CỦA BẠN · ĐÃ TÓM TẮT</div><div class="sg"><div class="st"><div class="jh">GIẤC NGỦ</div><div class="stn">5h</div><div class="jsub">ngủ ít</div><em>✓</em></div><div class="st"><div class="jh">HỘP THƯ</div><div class="stn">3/40</div><div class="jsub">thư quan trọng</div><em>✓</em></div><div class="st"><div class="jh">HỌP</div><div class="stn">9:00</div><div class="jsub">sau 47 phút</div><em>✓</em></div><div class="st"><div class="jh">MẸ</div><div class="stn">2 tin</div><div class="jsub">gọi lại cho mẹ</div><em>✓</em></div></div></div></div>
+<div id="z7" class="clip" data-start="52.501" data-duration="2.087" data-track-index="3" style="position:absolute;left:0;right:0;top:1010px;z-index:20;display:flex;justify-content:center"><div class="zero"><b>0</b><span>app<br/>phải mở</span></div></div>
+<div id="q8" class="clip" data-start="54.588" data-duration="3.227" data-track-index="3" style="position:absolute;left:0;right:0;top:330px;z-index:20;display:flex;justify-content:center"><div class="money"><b>?</b><span>ĐỒNG / THÁNG</span></div></div>
+<div id="z8" class="clip" data-start="57.815" data-duration="0.697" data-track-index="3" style="position:absolute;left:0;right:0;top:330px;z-index:20;display:flex;justify-content:center"><div class="money"><b>0</b><span>ĐỒNG / THÁNG</span></div></div>
+<div id="l8" class="clip" data-start="58.512" data-duration="3.527" data-track-index="3" style="position:absolute;left:0;right:0;top:360px;z-index:20;display:flex;justify-content:center"><div class="lap sm"><div class="lid"><div class="scr"><div class="mini-orb"></div><div class="slab">BỘ NÃO AI · CHẠY TRÊN LAPTOP</div></div></div><div class="base"></div></div></div>
+<div id="n8" class="clip" data-start="60.804" data-duration="1.235" data-track-index="6" style="position:absolute;left:0;right:0;top:300px;z-index:30;display:flex;justify-content:center"><div class="stamp">KHÔNG THUÊ BAO</div></div>
+<video id="tr8" class="clip" src="assets/base.mp4" muted playsinline data-start="54.588" data-duration="7.451" data-media-start="54.588" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr8f" class="clip" data-start="54.588" data-duration="7.451" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="m9" class="clip" data-start="62.039" data-duration="1.587" data-track-index="3" style="position:absolute;left:0;right:0;top:380px;z-index:20;display:flex;justify-content:center"><div class="stark"><div class="jh">TONY STARK CẦN</div><div class="bill"><span id="m9n">0</span> $</div></div></div>
+<div id="y9" class="clip" data-start="63.626" data-duration="1.658" data-track-index="3" style="position:absolute;left:0;right:0;top:400px;z-index:20;display:flex;justify-content:center"><div class="stark"><div class="jh">BẠN CHỈ CẦN</div><div class="link">🔗 github.com/open-jarvis/OpenJarvis</div></div></div>
+<div id="g9" class="clip" data-start="65.284" data-duration="3.152" data-track-index="3" style="position:absolute;left:0;right:0;top:300px;z-index:20;display:flex;justify-content:center"><div class="cta"><div>Bình luận</div><div class="cbox"><i></i><span class="kw">JARVIS</span><b>↑</b></div><div class="csub">mình gửi bạn cách cài</div></div></div>
+<video id="tr9" class="clip" src="assets/base.mp4" muted playsinline data-start="62.039" data-duration="6.397" data-media-start="62.039" data-track-index="1" style="position:absolute;left:100px;top:987px;width:880px;height:1564px;clip-path:inset(163px 0 0 0 round 22px 22px 0 0);z-index:10"></video>
+<div id="tr9f" class="clip" data-start="62.039" data-duration="6.397" data-track-index="2" style="position:absolute;left:100px;top:1150px;z-index:11"><div class="tf" style="width:880px;height:810px"><i class="hd" style="left:-12px;top:-12px"></i><i class="hd" style="left:428.0px;top:-12px"></i><i class="hd" style="left:868px;top:-12px"></i><i class="hd" style="left:-12px;top:300px"></i><i class="hd" style="left:868px;top:300px"></i></div></div>
+<div id="brand0" class="clip" data-start="25.396" data-duration="29.192" data-track-index="8" style="position:absolute;left:70px;right:70px;top:1796px;z-index:5"><div class="foot"><span>TRỌNG DOCON · AGENTIC OS</span><img src="assets/brand/freedom-on-ink.svg"/></div></div>
+<div id="uN010" class="clip" data-start="0.080" data-duration="0.737" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Phòng lab AI</div></div>
+<div id="uN011" class="clip" data-start="0.817" data-duration="0.737" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">của <span class="kw">Stanford</span></div></div>
+<div id="uN012" class="clip" data-start="1.554" data-duration="0.875" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">vừa biến <span class="kw">Jarvis</span></div></div>
+<div id="uN013" class="clip" data-start="2.430" data-duration="0.829" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">của Tony Stark</div></div>
+<div id="uN014" class="clip" data-start="3.259" data-duration="0.783" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">thành <span class="kw">sự thật</span></div></div>
+<div id="uN015" class="clip" data-start="4.042" data-duration="0.783" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">Claude</span> cài nó</div></div>
+<div id="uN016" class="clip" data-start="4.826" data-duration="0.968" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">cho bạn chỉ trong</div></div>
+<div id="uN017" class="clip" data-start="5.793" data-duration="0.507" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">ba phút</span></div></div>
+<div id="uN018" class="clip" data-start="6.300" data-duration="0.829" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Và việc nó làm</div></div>
+<div id="uN019" class="clip" data-start="7.129" data-duration="0.921" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">vào sáng hôm sau</div></div>
+<div id="uN0110" class="clip" data-start="8.051" data-duration="0.877" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">thì <span class="kw">quá đỉnh</span></div></div>
+<div id="uN020" class="clip" data-start="9.008" data-duration="0.673" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Nó tên là</div></div>
+<div id="uN021" class="clip" data-start="9.681" data-duration="0.725" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">OpenJarvis</span></div></div>
+<div id="uN022" class="clip" data-start="10.406" data-duration="1.139" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Có sẵn trên <span class="kw">GitHub</span></div></div>
+<div id="uN023" class="clip" data-start="11.545" data-duration="0.776" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">mã nguồn mở</div></div>
+<div id="uN024" class="clip" data-start="12.321" data-duration="0.813" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">hoàn toàn</span></div></div>
+<div id="uN030" class="clip" data-start="13.214" data-duration="0.998" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Không biết code?</div></div>
+<div id="uN031" class="clip" data-start="14.212" data-duration="0.649" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">Không sao</span></div></div>
+<div id="uN032" class="clip" data-start="14.861" data-duration="0.798" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Dán link vào</div></div>
+<div id="uN033" class="clip" data-start="15.659" data-duration="0.748" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">Claude Code</span></div></div>
+<div id="uN034" class="clip" data-start="16.407" data-duration="0.948" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">gõ đúng <span class="kw">bốn chữ</span></div></div>
+<div id="uN036" class="clip" data-start="18.503" data-duration="0.988" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Ba phút, <span class="kw">xong</span></div></div>
+<div id="uN040" class="clip" data-start="19.571" data-duration="0.903" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Giờ nối <span class="kw">Gmail</span></div></div>
+<div id="uN041" class="clip" data-start="20.474" data-duration="0.956" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">lịch</span>, <span class="kw">tin nhắn</span></div></div>
+<div id="uN042" class="clip" data-start="21.431" data-duration="0.691" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">cả app đo</div></div>
+<div id="uN043" class="clip" data-start="22.121" data-duration="1.275" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">giấc ngủ</span> của bạn vào</div></div>
+<div id="uN044" class="clip" data-start="23.396" data-duration="0.903" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Vì đây mới là</div></div>
+<div id="uN045" class="clip" data-start="24.300" data-duration="1.096" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">phần <span class="kw">đỉnh nhất</span></div></div>
+<div id="uN050" class="clip" data-start="25.476" data-duration="0.820" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1500px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Sáng hôm sau</div></div>
+<div id="uN051" class="clip" data-start="26.296" data-duration="0.871" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1500px;z-index:40;display:flex;justify-content:center"><div class="sub dark">bạn mở <span class="kw">laptop</span></div></div>
+<div id="uN052" class="clip" data-start="27.167" data-duration="1.179" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1500px;z-index:40;display:flex;justify-content:center"><div class="sub dark">và một giọng trợ lý</div></div>
+<div id="uN053" class="clip" data-start="28.346" data-duration="0.914" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1500px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">cất lên</span></div></div>
+<div id="uJ010" class="clip" data-start="29.630" data-duration="1.854" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Chào buổi sáng, sếp.</div></div>
+<div id="uJ020" class="clip" data-start="31.484" data-duration="1.864" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Sếp ngủ có <span class="kw">năm tiếng</span>.</div></div>
+<div id="uJ021" class="clip" data-start="33.348" data-duration="1.495" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Lại thế.</div></div>
+<div id="uJ030" class="clip" data-start="34.843" data-duration="1.069" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Bốn mươi email</div></div>
+<div id="uJ031" class="clip" data-start="35.912" data-duration="0.891" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">về qua đêm.</div></div>
+<div id="uJ032" class="clip" data-start="36.803" data-duration="1.604" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis"><span class="kw">Ba mươi bảy</span> cái là rác.</div></div>
+<div id="uJ033" class="clip" data-start="38.406" data-duration="1.907" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis"><span class="kw">Ba cái</span> quan trọng.</div></div>
+<div id="uJ040" class="clip" data-start="40.313" data-duration="0.850" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Khách lớn nhất</div></div>
+<div id="uJ041" class="clip" data-start="41.163" data-duration="0.897" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">cần bản đề xuất</div></div>
+<div id="uJ042" class="clip" data-start="42.061" data-duration="1.923" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">trước <span class="kw">mười hai giờ trưa</span>.</div></div>
+<div id="uJ050" class="clip" data-start="43.984" data-duration="1.079" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Cuộc họp đầu tiên</div></div>
+<div id="uJ051" class="clip" data-start="45.063" data-duration="0.771" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">bắt đầu sau</div></div>
+<div id="uJ052" class="clip" data-start="45.834" data-duration="1.935" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis"><span class="kw">bốn mươi bảy phút</span> nữa.</div></div>
+<div id="uJ060" class="clip" data-start="47.769" data-duration="0.923" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">Và sếp ơi,</div></div>
+<div id="uJ061" class="clip" data-start="48.692" data-duration="1.517" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis">mẹ sếp đã nhắn tin.</div></div>
+<div id="uJ062" class="clip" data-start="50.209" data-duration="1.141" data-track-index="7" style="position:absolute;left:40px;right:40px;top:940px;z-index:40;display:flex;justify-content:center"><div class="sub jarvis"><span class="kw">Hai lần.</span></div></div>
+<div id="uN060" class="clip" data-start="51.739" data-duration="0.862" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1460px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Bạn chưa phải mở</div></div>
+<div id="uN061" class="clip" data-start="52.601" data-duration="0.997" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1460px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">một app nào</span></div></div>
+<div id="uN07a0" class="clip" data-start="54.668" data-duration="0.739" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Giờ đoán xem</div></div>
+<div id="uN07a1" class="clip" data-start="55.407" data-duration="1.108" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">Jarvis</span> tốn bao nhiêu</div></div>
+<div id="uN07a2" class="clip" data-start="56.515" data-duration="1.300" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">mỗi tháng?</span></div></div>
+<div id="uN07b0" class="clip" data-start="57.815" data-duration="0.697" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">Không đồng</span></div></div>
+<div id="uN07b1" class="clip" data-start="58.512" data-duration="1.146" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Bộ não AI chạy ngay</div></div>
+<div id="uN07b2" class="clip" data-start="59.658" data-duration="1.146" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">trên <span class="kw">laptop</span> của bạn</div></div>
+<div id="uN07b3" class="clip" data-start="60.804" data-duration="1.235" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Không cần <span class="kw">thuê bao</span></div></div>
+<div id="uN080" class="clip" data-start="62.119" data-duration="0.703" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Tony Stark</div></div>
+<div id="uN081" class="clip" data-start="62.822" data-duration="0.804" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">cần cả <span class="kw">tỉ đô</span></div></div>
+<div id="uN082" class="clip" data-start="63.626" data-duration="0.754" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark">Bạn chỉ cần</div></div>
+<div id="uN083" class="clip" data-start="64.380" data-duration="0.904" data-track-index="7" style="position:absolute;left:40px;right:40px;top:1040px;z-index:40;display:flex;justify-content:center"><div class="sub dark"><span class="kw">một đường link</span></div></div>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.from("#o1>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},0.000);
+tl.to("#o1 .r1",{rotation:161,duration:4.042,ease:"none"},0.000);
+tl.to("#o1 .r2",{rotation:-105,duration:4.042,ease:"none"},0.000);
+tl.to("#o1 .core",{scale:1.06,duration:0.674,repeat:5,yoyo:true,ease:"sine.inOut"},0.000);
+tl.from("#k1>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},4.042);
+tl.fromTo("#k1p",{strokeDashoffset:1288},{strokeDashoffset:0,duration:2.258,ease:"none"},4.042);
+tl.from("#o1b>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},6.300);
+tl.to("#o1b .r1",{rotation:105,duration:2.628,ease:"none"},6.300);
+tl.to("#o1b .r2",{rotation:-68,duration:2.628,ease:"none"},6.300);
+tl.to("#o1b .core",{scale:1.06,duration:0.657,repeat:3,yoyo:true,ease:"sine.inOut"},6.300);
+tl.from("#p2 .pill",{y:20,opacity:0,duration:.25},11.545);
+tl.from(["#g2","#g2v"],{y:"+=46",opacity:0,duration:.3,ease:"power3.out"},8.928);
+tl.from("#h3>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},13.134);
+tl.from("#c3>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},14.861);
+tl.set("#c3l1",{opacity:0},14.861);tl.to("#c3l1",{opacity:1,duration:.15},15.211);
+tl.from("#c3l1 .lnk",{backgroundColor:"rgba(250,70,22,.55)",duration:.6},15.211);
+tl.set("#c3 .typ i",{opacity:0},14.861);tl.to("#c3 .typ i",{opacity:1,duration:.01,stagger:0.045},17.355);
+tl.set(["#c3vi","#c3l3"],{opacity:0},14.861);tl.to("#c3vi",{opacity:1,y:0,duration:.25},17.955);
+tl.fromTo("#c3l3",{opacity:0,x:-20},{opacity:1,x:0,duration:.3,ease:"back.out(2)"},18.503);
+tl.from("#o4>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},19.491);
+tl.to("#o4 .r1",{rotation:236,duration:5.905,ease:"none"},19.491);
+tl.to("#o4 .r2",{rotation:-153,duration:5.905,ease:"none"},19.491);
+tl.to("#o4 .core",{scale:1.06,duration:0.738,repeat:7,yoyo:true,ease:"sine.inOut"},19.491);
+tl.from("#hb4 .hn",{scale:.4,opacity:0,duration:.3,stagger:.08,ease:"back.out(2)"},19.491);
+tl.to("#hb4l0",{stroke:"#fa4616",strokeOpacity:1,duration:.2},19.921);
+tl.to("#hb4n0 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},19.921);
+tl.fromTo("#hb4n0 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},19.921);
+tl.to("#hb4l1",{stroke:"#fa4616",strokeOpacity:1,duration:.2},20.574);
+tl.to("#hb4n1 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},20.574);
+tl.fromTo("#hb4n1 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},20.574);
+tl.to("#hb4l2",{stroke:"#fa4616",strokeOpacity:1,duration:.2},21.024);
+tl.to("#hb4n2 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},21.024);
+tl.fromTo("#hb4n2 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},21.024);
+tl.to("#hb4l3",{stroke:"#fa4616",strokeOpacity:1,duration:.2},22.221);
+tl.to("#hb4n3 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},22.221);
+tl.fromTo("#hb4n3 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},22.221);
+tl.from("#t5>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},25.396);
+tl.from("#l5>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},25.396);
+tl.fromTo("#lid5",{rotationX:-88},{rotationX:0,duration:.9,ease:"power2.out"},25.746);
+tl.fromTo("#l5 .glow",{opacity:0,scale:.4},{opacity:1,scale:1,duration:.5},27.167);
+tl.from("#o6>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},29.550);
+tl.to("#o6 .r1",{rotation:884,duration:22.109,ease:"none"},29.550);
+tl.to("#o6 .r2",{rotation:-574,duration:22.109,ease:"none"},29.550);
+tl.to("#o6 .core",{scale:1.12,duration:0.213,repeat:103,yoyo:true,ease:"sine.inOut"},29.550);
+tl.to("#o6 .wave i",{scaleY:.25,duration:.16,repeat:137,yoyo:true,stagger:{each:.05,from:"center"},ease:"sine.inOut"},29.550);
+tl.from("#hb6 .hn",{scale:.4,opacity:0,duration:.3,stagger:.08,ease:"back.out(2)"},29.550);
+tl.to("#hb6l0",{stroke:"#fa4616",strokeOpacity:1,duration:.2},34.943);
+tl.to("#hb6n0 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},34.943);
+tl.fromTo("#hb6n0 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},34.943);
+tl.to("#hb6l1",{stroke:"#fa4616",strokeOpacity:1,duration:.2},44.084);
+tl.to("#hb6n1 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},44.084);
+tl.fromTo("#hb6n1 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},44.084);
+tl.to("#hb6l2",{stroke:"#fa4616",strokeOpacity:1,duration:.2},48.169);
+tl.to("#hb6n2 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},48.169);
+tl.fromTo("#hb6n2 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},48.169);
+tl.to("#hb6l3",{stroke:"#fa4616",strokeOpacity:1,duration:.2},31.584);
+tl.to("#hb6n3 em",{scale:1,opacity:1,duration:.25,ease:"back.out(3)"},31.584);
+tl.fromTo("#hb6n3 .nl",{scale:1},{scale:1.15,duration:.15,yoyo:true,repeat:1},31.584);
+tl.from("#j1>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},29.630);
+tl.from("#j2>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},31.484);
+tl.from("#j2 .bars i",{scaleY:0,transformOrigin:"50% 100%",duration:.3,stagger:.05},31.684);
+tl.from("#j3>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},34.843);
+tl.from("#j3 .dots i",{scale:0,duration:.15,stagger:.012},34.943);
+tl.to(["#j3d0","#j3d1","#j3d2","#j3d3","#j3d5","#j3d6","#j3d7","#j3d8","#j3d9","#j3d10","#j3d11","#j3d12","#j3d13","#j3d14","#j3d15","#j3d16","#j3d18","#j3d19","#j3d20","#j3d21","#j3d22","#j3d23","#j3d24","#j3d25","#j3d26","#j3d27","#j3d28","#j3d30","#j3d31","#j3d32","#j3d33","#j3d34","#j3d35","#j3d36","#j3d37","#j3d38","#j3d39"],{backgroundColor:"#3a3530",duration:.25,stagger:.008},36.803);
+tl.to(["#j3d4","#j3d17","#j3d29"],{backgroundColor:"#fa4616",scale:1.35,duration:.25},38.406);
+tl.set("#j3 .jsub",{opacity:0},34.843);tl.to("#j3 .jsub",{opacity:1,duration:.2},36.803);
+tl.from("#j4>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},40.313);
+tl.fromTo("#j4b",{width:"0%"},{width:"62%",duration:1.2,ease:"power2.out"},40.513);
+tl.from("#j5>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},43.984);
+tl.from("#j6>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},47.769);
+tl.from("#j6b",{scale:0,duration:.35,ease:"back.out(3)"},50.209);
+tl.from("#s7>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},51.659);
+tl.from("#s7 .st",{scale:.7,opacity:0,duration:.25,stagger:.08,ease:"back.out(2)"},51.759);
+tl.from("#z7>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},52.501);
+tl.from("#q8>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},54.588);
+tl.from("#z8>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},57.815);
+tl.from("#l8>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},58.512);
+tl.from("#n8>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},60.804);
+tl.from("#m9>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},62.039);
+(()=>{const o={v:0};tl.to(o,{v:1e9,duration:1.187,ease:"power3.out",onUpdate:()=>{document.querySelector("#m9n").textContent=String(Math.round(o.v/1e6)*1e6).replace(/\B(?=(\d{3})+(?!\d))/g,".")}},62.139);})();
+tl.from("#y9>*",{y:40,opacity:0,duration:.3,ease:"power3.out"},63.626);
+tl.from("#g9>*",{scale:.6,opacity:0,duration:.32,ease:"back.out(2)"},65.284);
+tl.from("#uN010 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},0.080);
+tl.from("#uN011 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},0.817);
+tl.from("#uN012 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},1.554);
+tl.from("#uN013 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},2.430);
+tl.from("#uN014 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},3.259);
+tl.from("#uN015 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},4.042);
+tl.from("#uN016 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},4.826);
+tl.from("#uN017 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},5.793);
+tl.from("#uN018 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},6.300);
+tl.from("#uN019 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},7.129);
+tl.from("#uN0110 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},8.051);
+tl.from("#uN020 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},9.008);
+tl.from("#uN021 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},9.681);
+tl.from("#uN022 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},10.406);
+tl.from("#uN023 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},11.545);
+tl.from("#uN024 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},12.321);
+tl.from("#uN030 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},13.214);
+tl.from("#uN031 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},14.212);
+tl.from("#uN032 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},14.861);
+tl.from("#uN033 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},15.659);
+tl.from("#uN034 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},16.407);
+tl.from("#uN036 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},18.503);
+tl.from("#uN040 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},19.571);
+tl.from("#uN041 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},20.474);
+tl.from("#uN042 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},21.431);
+tl.from("#uN043 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},22.121);
+tl.from("#uN044 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},23.396);
+tl.from("#uN045 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},24.300);
+tl.from("#uN050 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},25.476);
+tl.from("#uN051 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},26.296);
+tl.from("#uN052 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},27.167);
+tl.from("#uN053 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},28.346);
+tl.from("#uJ010 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},29.630);
+tl.from("#uJ020 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},31.484);
+tl.from("#uJ021 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},33.348);
+tl.from("#uJ030 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},34.843);
+tl.from("#uJ031 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},35.912);
+tl.from("#uJ032 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},36.803);
+tl.from("#uJ033 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},38.406);
+tl.from("#uJ040 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},40.313);
+tl.from("#uJ041 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},41.163);
+tl.from("#uJ042 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},42.061);
+tl.from("#uJ050 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},43.984);
+tl.from("#uJ051 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},45.063);
+tl.from("#uJ052 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},45.834);
+tl.from("#uJ060 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},47.769);
+tl.from("#uJ061 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},48.692);
+tl.from("#uJ062 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},50.209);
+tl.from("#uN060 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},51.739);
+tl.from("#uN061 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},52.601);
+tl.from("#uN07a0 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},54.668);
+tl.from("#uN07a1 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},55.407);
+tl.from("#uN07a2 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},56.515);
+tl.from("#uN07b0 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},57.815);
+tl.from("#uN07b1 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},58.512);
+tl.from("#uN07b2 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},59.658);
+tl.from("#uN07b3 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},60.804);
+tl.from("#uN080 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},62.119);
+tl.from("#uN081 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},62.822);
+tl.from("#uN082 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},63.626);
+tl.from("#uN083 .sub",{y:14,opacity:0,duration:.14,ease:"power2.out"},64.380);
+window.__timelines["main"]=tl;
+</script></body></html>

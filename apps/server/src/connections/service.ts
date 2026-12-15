@@ -8,8 +8,9 @@ import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
 import { linkStatus } from '../mcp/genbot-link.js';
 import { CATALOG, findConnector, matchCatalogUrl } from './catalog.js';
+import { checkEmail, dispatchEmail, emailTool } from './email.js';
 import {
-  McpHttpError, type BeginSignInInput, type CallToolResult, type McpClientPool, type McpTarget, type NetDeps, type OAuthBlob, type PendingAuth,
+  McpHttpError, type BeginSignInInput, type CallToolResult, type ListToolsResult, type McpClientPool, type McpTarget, type NetDeps, type OAuthBlob, type PendingAuth,
   type ProbeFn, type RemoteTool,
 } from './net-types.js';
 import { classOf, ConnectionStore, type Row, type Secrets } from './store.js';
@@ -181,6 +182,7 @@ export class ConnectionsService {
   }
 
   private rowTarget(r: Row): McpTarget {
+    if (r.transport === 'email') throw new ConnectionsError('Email không phải máy chủ MCP.');
     return this.targetOf(r.id, {
       tpl: findConnector(r.connector_id), transport: r.transport, url: r.url, command: r.command, args: JSON.parse(r.args_json) as string[],
       secrets: this.store.secrets(r), accessToken: r.auth_type === 'oauth' ? this.store.oauth(r)?.accessToken : undefined,
@@ -252,9 +254,9 @@ export class ConnectionsService {
     const secrets: Secrets = { fields: {}, headers: input.headers ?? {}, env: input.env ?? {}, ...(input.apiKey ? { apiKey: input.apiKey } : {}) };
     if (tpl) {
       for (const f of tpl.auth.fields ?? []) {
-        const v = input.fields?.[f.key]?.trim() ?? '';
-        if (!v && !f.optional) throw new ConnectionsError(`Thiếu "${f.label}".`);
-        if (v) secrets.fields[f.key] = v;
+        const raw = input.fields?.[f.key] ?? '';
+        if (!raw.trim() && !f.optional) throw new ConnectionsError(`Thiếu "${f.label}".`);
+        if (raw.trim()) secrets.fields[f.key] = f.key === 'password' ? raw : raw.trim();
       }
     }
 
@@ -299,11 +301,15 @@ export class ConnectionsService {
     }
 
     // Kiểm ngay; lỗi thì không lưu.
-    let res;
+    let res: ListToolsResult & { message?: string };
     try {
-      const target = this.targetOf(id, { tpl, transport, url, command, args, secrets });
-      res = await (await this.pool()).listTools(target);
-      await this.checkKey(tpl, (name) => this.pool().then((pl) => pl.callTool(target, name, {})));
+      if (transport === 'email') {
+        res = await checkEmail(base.connector_id, secrets.fields);
+      } else {
+        const target = this.targetOf(id, { tpl, transport, url, command, args, secrets });
+        res = await (await this.pool()).listTools(target);
+        await this.checkKey(tpl, (name) => this.pool().then((pl) => pl.callTool(target, name, {})));
+      }
     } catch (e) {
       await this.closePool(id);
       throw new ConnectionsError(classifyError(e, { authType, command }));
@@ -312,7 +318,7 @@ export class ConnectionsService {
       ...base, status: 'ok', last_error: null, checked_at: new Date(this.now()).toISOString(), tools_json: JSON.stringify(res.tools),
       account_label: res.serverName && res.serverName.toLowerCase() !== name.toLowerCase() ? res.serverName : null,
     });
-    return { connection: this.store.toConnection(row), signInUrl: null, message: `Đã nối ${name}: ${res.tools.length} công cụ.` };
+    return { connection: this.store.toConnection(row), signInUrl: null, message: res.message ?? `Đã nối ${name}: ${res.tools.length} công cụ.` };
   }
 
   /** Token Rocket AI mà Marketing đã lưu (bảng settings, mã hoá cùng khoá). null nếu chưa có. */
@@ -365,14 +371,19 @@ export class ConnectionsService {
   async test(id: string): Promise<{ connection: Connection; message: string }> {
     const r = this.need(id);
     const at = new Date(this.now()).toISOString();
-    const pool = await this.pool();
     try {
-      const res = await this.withAuth(r, (t) => pool.listTools(t));
-      await this.checkKey(findConnector(r.connector_id), (name) => this.withAuth(r, (t) => pool.callTool(t, name, {})));
+      let res: ListToolsResult & { message?: string };
+      if (r.transport === 'email') {
+        res = await checkEmail(r.connector_id, this.store.secrets(r).fields);
+      } else {
+        const pool = await this.pool();
+        res = await this.withAuth(r, (t) => pool.listTools(t));
+        await this.checkKey(findConnector(r.connector_id), (name) => this.withAuth(r, (t) => pool.callTool(t, name, {})));
+      }
       const cur = this.store.row(id)!;
       const label = res.serverName && res.serverName.toLowerCase() !== cur.name.toLowerCase() ? res.serverName : cur.account_label;
       const nr = this.store.patch(id, { status: 'ok', last_error: null, checked_at: at, tools_json: JSON.stringify(res.tools), account_label: label });
-      return { connection: this.store.toConnection(nr), message: `Đang chạy: ${res.tools.length} công cụ.` };
+      return { connection: this.store.toConnection(nr), message: res.message ?? `Đang chạy: ${res.tools.length} công cụ.` };
     } catch (e) {
       const cur = this.store.row(id) ?? r;
       const msg = classifyError(e, { authType: cur.auth_type, command: cur.command });
@@ -408,9 +419,12 @@ export class ConnectionsService {
     }
     if (input.fields || input.headers || input.env || input.apiKey !== undefined) {
       const s = this.store.secrets(r);
+      if (r.connector_id === 'smtp' && input.fields?.host?.trim() && input.fields.host.trim() !== s.fields.host && !input.fields.password?.trim()) {
+        throw new ConnectionsError('Khi đổi máy chủ SMTP, cần nhập lại mật khẩu.');
+      }
       for (const [k, v] of Object.entries(input.fields ?? {})) {
         if (!tpl?.auth.fields?.some((f) => f.key === k)) continue;
-        if (v.trim()) s.fields[k] = v.trim();
+        if (v.trim()) s.fields[k] = k === 'password' ? v : v.trim();
       }
       if (!tpl && input.apiKey !== undefined && r.transport === 'http') {
         const k = input.apiKey.trim();
@@ -445,6 +459,18 @@ export class ConnectionsService {
       }
       p.secret_enc = this.store.encryptSecrets(s);
       retest = true;
+      if (r.transport === 'email') {
+        try {
+          const result = await checkEmail(r.connector_id, s.fields);
+          p.account_label = result.serverName;
+          p.checked_at = new Date(this.now()).toISOString();
+          p.status = 'ok';
+          p.last_error = null;
+          retest = false;
+        } catch (e) {
+          throw new ConnectionsError(classifyError(e));
+        }
+      }
     }
     this.store.patch(id, p);
     if (input.isDefault === true) this.store.setDefault(id);
@@ -507,19 +533,41 @@ export class ConnectionsService {
   async callHubTool(hubName: string, args: unknown, by: string): Promise<HubResult | null> {
     const hit = this.index().get(hubName);
     if (!hit) return null;
-    const { r, t } = hit;
+    return this.call(hit.r, hit.t, args, by);
+  }
+
+  canSendEmail(id: string): boolean {
+    const r = this.store.row(id);
+    return !!r && r.transport === 'email' && !!r.enabled && this.store.isListed(r, emailTool);
+  }
+
+  /** Agent SDK và nút gửi thử chỉ được gọi đúng kết nối email theo ID, không chuyển tiếp tên tool tuỳ ý. */
+  async sendEmail(id: string, args: unknown, by: string) {
+    const r = this.need(id);
+    if (r.transport !== 'email') throw new ConnectionsError('Không phải kết nối email.');
+    const result = await this.call(r, emailTool, args, by);
+    if (result.isError) throw new ConnectionsError(firstText(result.content) ?? 'Lỗi gửi email.', 502);
+    return { ok: true, duplicate: result.structuredContent?.duplicate === true };
+  }
+
+  private async call(r: Row, t: RemoteTool, args: unknown, by: string): Promise<HubResult & { structuredContent?: Awaited<ReturnType<typeof dispatchEmail>> }> {
     const text = (s: string, isError = true): HubResult => ({ content: [{ type: 'text', text: s }], isError });
     const cls = this.callClass(r, t, args);
-    const blocked = this.parseBlocked(r).includes(t.name);
+    const blocked = !r.enabled || !this.store.isListed(r, t);
     if (blocked || !permAllows(r.perm, cls)) {
       this.store.logCall({ connectionId: r.id, tool: t.name, cls, allowed: false, ok: false, error: 'Bị chặn', ms: 0, by });
       return text(`Bị chặn: kết nối "${r.name}" đang ở mức ${CONNECTION_PERM_LABELS[r.perm].label}, công cụ "${t.name}" thuộc nhóm ${TOOL_CLASS_LABELS[cls]}. Chủ đổi quyền ở AIOS › Kết nối.`);
     }
     const started = this.now();
     try {
-      const pool = await this.pool();
-      const res: CallToolResult = await this.withAuth(r, (tg) => pool.callTool(tg, t.name, args ?? {}));
-      const shaped = shapeResult(res);
+      let shaped;
+      if (r.transport === 'email') {
+        const sent = await dispatchEmail(this.ctx.db, r, this.store.secrets(r).fields, args, by, started);
+        shaped = { ...text(JSON.stringify(sent), false), structuredContent: sent };
+      } else {
+        const pool = await this.pool();
+        shaped = shapeResult(await this.withAuth(r, (tg) => pool.callTool(tg, t.name, args ?? {})));
+      }
       this.store.logCall({ connectionId: r.id, tool: t.name, cls, allowed: true, ok: !shaped.isError, error: shaped.isError ? firstText(shaped.content) : null, ms: this.now() - started, by });
       return shaped;
     } catch (e) {

@@ -53,6 +53,7 @@ export function PermBadge({ perm }: { perm: ConnectionPerm }) {
 
 export function AuthBadge({ t: tpl }: { t: ConnectorTemplate }) {
   const tr = connectionsI18n.useT()
+  if (tpl.id === 'smtp') return <Badge variant="outline"><KeyRound aria-hidden />{tr('auth.smtp')}</Badge>
   if (tpl.transport === 'stdio' && tpl.auth.type === 'apikey') return <Badge variant="outline"><KeyRound aria-hidden />{tr('auth.localKey')}</Badge>
   if (tpl.transport === 'stdio') return <Badge variant="outline"><Terminal aria-hidden />{tr('auth.local')}</Badge>
   if (tpl.auth.type === 'oauth') return <Badge variant="secondary"><Zap aria-hidden />{tr('auth.oauth')}</Badge>

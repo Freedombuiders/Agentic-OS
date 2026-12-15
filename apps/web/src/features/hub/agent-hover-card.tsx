@@ -24,7 +24,7 @@ const W = 330
 const LABEL = 'mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase'
 
 /** Thẻ nổi khi rê chuột vào một agent trên sơ đồ: làm gì, skills, kết nối. Bot thật lấy hồ sơ từ GenBot. */
-export function AgentHoverCard({ agent, rect, live }: { agent: HoverAgent; rect: DOMRect; live: boolean }) {
+export function AgentHoverCard({ agent, rect }: { agent: HoverAgent; rect: DOMRect }) {
   const locale = useLocale()
   const t = hubI18n.useT()
   const real = agent.kind === 'real'
@@ -59,16 +59,21 @@ export function AgentHoverCard({ agent, rect, live }: { agent: HoverAgent; rect:
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[14px] font-semibold">{displayName}</span>
             {real ? (
-              <span className={cn('flex-none rounded-full px-1.5 py-px text-[9.5px] font-semibold uppercase', agent.live ? 'bg-ok text-ok-foreground' : 'bg-muted text-muted-foreground')}>
-                {agent.live ? t('hover.live') : t('hover.idle')}
+              <span className={cn('flex-none rounded-full px-1.5 py-px text-[9.5px] font-semibold uppercase', agent.linked ? 'bg-ok text-ok-foreground' : 'bg-muted text-muted-foreground')}>
+                {agent.linked ? t('arch.linked') : t('arch.statusNotLinked')}
               </span>
             ) : (
               <span className="flex-none rounded-full bg-muted px-1.5 py-px text-[9.5px] font-semibold text-muted-foreground uppercase">{t('hover.sample')}</span>
             )}
           </div>
           <div className="truncate text-[12px] text-muted-foreground">
-            {real ? q.data?.title ?? t('hover.genbotAgent') : live ? t('hover.sampleNotBuilt') : t('hover.templateSample')}
+            {real ? q.data?.title || agent.title || t('hover.genbotAgent') : t('hover.templateSample')}
           </div>
+          {real && agent.manager && (
+            <div className="text-[12px] text-muted-foreground">
+              {t('arch.reportsTo', { name: agent.manager === 'Chủ doanh nghiệp' ? t('arch.owner') : agent.manager })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -84,7 +89,7 @@ export function AgentHoverCard({ agent, rect, live }: { agent: HoverAgent; rect:
           {real && q.data ? ` ${t('hover.skillsOn', { n: q.data.skills.enabled })}` : ''}
         </div>
         {!real ? (
-          <p className="text-[12px] text-muted-foreground">{live ? t('hover.noSkillsLive') : t('hover.noSkillsTemplate')}</p>
+          <p className="text-[12px] text-muted-foreground">{t('hover.noSkillsTemplate')}</p>
         ) : q.isLoading ? (
           <div className="flex flex-wrap gap-1">{[70, 90, 60, 80].map((w) => <span key={w} className="h-5 animate-pulse rounded-full bg-muted" style={{ width: w }} />)}</div>
         ) : q.isError || !q.data ? (

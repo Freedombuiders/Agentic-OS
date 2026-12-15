@@ -188,6 +188,25 @@ describe('đồng bộ và webhook', () => {
     expect((await getZaloManager(ctx).listAccounts()).find((a) => a.id === ACC)).toMatchObject({ connection: 'disconnected' });
   });
 
+  it('bổ sung SĐT khi quét sau webhook dù không có tin mới, giữ nguyên liên kết CRM', async () => {
+    customerMsg('late-phone', 'cần tư vấn', 10_000);
+    await svc.syncConversation(ACC, 'late-phone', 'history');
+    const { crmRoutes } = await import('../crm/routes.js');
+    const crm = crmRoutes(ctx);
+    const id = (await conv('late-phone')).id;
+    const res = await crm.request(`/pancake/conversations/${id}/link`, {
+      method: 'POST', body: JSON.stringify({ create: { name: 'Lan Anh', phone: '' } }),
+    });
+    expect(res.status).toBe(200);
+    const { id: contactId } = await res.json() as { id: number };
+    Object.assign(fake.convs[0]!, { recent_phone_numbers: [{ phone_number: '0900000001' }], has_phone: true });
+    fake.calls = [];
+    await svc.sweep(ACC);
+    expect(fake.calls.filter((c) => c.path.endsWith('/messages'))).toHaveLength(0);
+    const detail = await (await crm.request(`/contacts/${contactId}`)).json();
+    expect(detail).toMatchObject({ contact: { phone: '' }, links: [{ pancake: { careId: id, phone: '0900000001' } }] });
+  });
+
   it('quét bù chỉ đọc hội thoại có tin mới hơn bản đã lưu', async () => {
     customerMsg('c3', 'xin chào', 3 * 3600_000);
     await svc.backfill(ACC);

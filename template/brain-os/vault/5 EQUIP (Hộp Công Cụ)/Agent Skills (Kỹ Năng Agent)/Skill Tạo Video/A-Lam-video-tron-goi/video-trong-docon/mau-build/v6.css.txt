@@ -1,0 +1,60 @@
+@font-face{{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-Bold.ttf') format('truetype');font-weight:700}}
+@font-face{{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-ExtraBold.ttf') format('truetype');font-weight:800}}
+@font-face{{font-family:'BVP';src:url('assets/fonts/BeVietnamPro-Black.ttf') format('truetype');font-weight:900}}
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{width:1080px;height:1920px;overflow:hidden;background:{INK};font-family:BVP}}
+.paper{{position:absolute;inset:0;background-color:{INK};
+ background-image:radial-gradient(ellipse 900px 700px at 50% 38%,rgba(250,70,22,.07),transparent 70%),
+ linear-gradient(rgba(247,239,217,.06) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(247,239,217,.06) 1.5px,transparent 1.5px),
+ linear-gradient(rgba(247,239,217,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(247,239,217,.028) 1px,transparent 1px);
+ background-size:100% 100%,180px 180px,180px 180px,45px 45px,45px 45px;background-position:0 0,-30px -20px,-30px -20px,-30px -20px,-30px -20px}}
+.paper .arc{{position:absolute;border:2px solid rgba(250,70,22,.14);border-radius:50%}}
+.paper .a1{{width:1500px;height:1500px;left:-700px;top:-420px}}
+.paper .a2{{width:1100px;height:1100px;left:520px;top:1180px}}
+.paper .ruler{{position:absolute;left:0;right:0;top:0;height:22px;background-image:linear-gradient(90deg,rgba(247,239,217,.16) 1.5px,transparent 1.5px);background-size:45px 22px}}
+.foot{{display:flex;align-items:center;justify-content:space-between;opacity:.9}}
+.foot span{{font:800 26px/1 BVP;letter-spacing:.08em;color:{CREAM}}}
+.foot img{{width:170px;height:auto}}
+.gbot{{width:104px;height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}}
+.win{{border-radius:16px;background:#1c1a17;overflow:hidden;box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 0 1.5px rgba(247,239,217,.16)}}
+.tabs{{height:38px;background:#2a2723;display:flex;align-items:flex-end;padding-left:18px;gap:8px;position:relative}}
+.tabs>i,.tbar>i{{width:13px;height:13px;border-radius:50%;align-self:center;margin-top:2px}}
+.tab{{margin-left:22px;height:31px;width:330px;background:#1c1a17;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px;padding:0 12px;font:700 15px/1 Arial,sans-serif;color:#e6dfcf}}
+.tab img{{width:17px;height:17px;object-fit:contain;border-radius:4px}}
+.tab span{{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tab b{{font-weight:400;color:#8c867b}}
+.tabs em{{font:400 22px/31px Arial;color:#8c867b;font-style:normal;margin-left:6px}}
+.nav{{height:38px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid #34302b}}
+.nav .ar{{font:400 20px/1 Arial;color:#8c867b;letter-spacing:8px}}
+.nav .url{{flex:1;height:28px;border-radius:14px;background:#2a2723;font:400 15px/28px Arial,sans-serif;color:#e6dfcf;padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.nav u{{width:20px;height:20px;border-radius:50%;background:{BLUE}}}
+.win.dk{{background:#1c1a17}}
+.tbar{{height:44px;display:flex;align-items:center;gap:8px;padding-left:18px;background:#2a2723;position:relative}}
+.tbar span{{position:absolute;left:0;right:0;text-align:center;font:700 16px/44px Arial,sans-serif;color:#c9cbd1}}
+.ctr{{display:flex;flex-direction:column;align-items:center;gap:22px}}
+.ch{{font:800 62px/1 BVP;color:{CREAM};letter-spacing:-1px}}
+.bxs{{display:flex;gap:18px}}
+.bx{{width:92px;height:92px;border-radius:16px;background:#2e2a26;color:#6e675d;font:800 50px/92px BVP;text-align:center}}
+.bx.on{{background:{BLUE};color:#fff}}
+.bx.done{{background:#050404;color:{CREAM};box-shadow:inset 0 0 0 2px rgba(247,239,217,.35)}}
+.hl{{display:flex;flex-direction:column;align-items:center;gap:10px;font:800 64px/1.15 BVP;color:{CREAM};letter-spacing:-1px;text-align:center}}
+.kw{{display:inline-block;background:{BLUE};color:#fff;border-radius:14px;padding:0 16px 6px;margin:0 2px}}
+.kw.big{{padding:2px 22px 10px}}
+.grid{{display:flex;flex-direction:column;align-items:center;position:relative;padding:0}}
+.grid.sel{{padding:28px;outline:3px solid {BLUE}}}
+.trow{{display:flex}}
+.tile{{position:relative;background:#1f1c19;border:2px solid #3b3631;border-radius:28px;color:{CREAM};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}}
+.tile b{{position:absolute;left:18px;top:14px;font:800 26px/1 BVP;opacity:.55}}
+.tile .lg{{background:#fff;border-radius:24px;display:flex;align-items:center;justify-content:center;padding:10px}}
+.tile .lg img{{width:100%;height:100%;object-fit:contain;border-radius:18px}}
+.tile span{{font-weight:800;white-space:nowrap}}
+.tf{{position:relative;border:3px solid {BLUE};border-radius:22px 22px 0 0}}
+.hd{{position:absolute;width:24px;height:24px;background:{INK};border:3px solid {BLUE};border-radius:3px;z-index:3}}
+.tf .hd{{margin:-3px 0 0 -3px}}
+.sub{{font:800 66px/1.2 BVP;letter-spacing:-1px;text-align:center;white-space:nowrap}}
+.sub.dark{{color:{CREAM};text-shadow:0 3px 14px rgba(0,0,0,.55)}}
+.sub.dark .kw{{text-shadow:none}}
+.sub.light{{color:{CREAM};text-shadow:0 4px 18px rgba(0,0,0,.6)}}
+.sub.light .kw{{text-shadow:none}}
+.cta{{display:flex;flex-direction:column;align-items:center;gap:26px;font:900 120px/1 BVP;color:{CREAM};letter-spacing:-3px}}
+.cta .kw{{font-size:170px;padding:14px 46px 30px;border-radius:30px;box-shadow:0 20px 60px rgba(250,70,22,.45)}}

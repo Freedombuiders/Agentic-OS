@@ -1,0 +1,4 @@
+interface:
+  display_name: "MKT lồng tiếng Concept Thắng"
+  short_description: "Lồng tiếng video đúng giọng và brand Thắng AI"
+  default_prompt: "Use $mkt-long-tieng-concept-thang to Việt hóa video này bằng giọng clone và nhận diện Thắng AI."

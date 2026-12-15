@@ -1,0 +1,9 @@
+{
+  "id": "docon-capture-hub",
+  "name": "Capture Hub",
+  "version": "0.3.0",
+  "minAppVersion": "1.5.0",
+  "description": "Capture System (Thu nhận) cho Brain OS: Bắt nhanh, Capture Hub và Capture Studio.",
+  "author": "Brain OS",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,21 @@
+{
+  "pdf": "vault:Sach/Rasiel-1999-The-McKinsey-Way.pdf",
+  "docling_md": "vault:_agent/skill-data/book-to-vault/mckinsey-way/docling/Rasiel-1999-The-McKinsey-Way.md",
+  "docling_json": "vault:_agent/skill-data/book-to-vault/mckinsey-way/docling/Rasiel-1999-The-McKinsey-Way.json",
+  "artifacts_dir": "vault:_agent/skill-data/book-to-vault/mckinsey-way/docling/Rasiel-1999-The-McKinsey-Way_artifacts",
+  "out_md": "bị bỏ qua khi chạy bằng book.clean (đích do capture_dir + capture_name)",
+  "book_title": "The McKinsey Way",
+  "header_y": 52, "footer_y": 590,
+  "part_prefix": "PART",
+  "keep_images": {"8": "fig-issue-tree-acme-widgets.png", "12": "fig-11-1-acme-income-statement.png", "13": "fig-11-2-acme-income-statement.png"},
+  "intro_pictures": [7, 10, 15],
+  "picture_headings": {"199": "## INDEX"},
+  "contents": ["## CONTENTS", "## ACKNOWLEDGMENTS"],
+  "drop_sections": [["## INDEX", "## ABOUT THE AUTHOR", "*(Bỏ phần Index: docling dựng thành bảng vỡ và số trang là của bản in — tra trong PDF gốc nếu cần.)*"]],
+  "top_headings": ["CONTENTS", "ACKNOWLEDGMENTS", "INTRODUCTION", "INDEX", "ABOUT THE AUTHOR", "TERMS OF USE", "FOR EMMA AND JESSICA"],
+  "heading_overrides": {"ISSUE TREE FOR ACME WIDGETS": "*Issue tree for Acme Widgets*", "Enough said.": "Enough said."},
+  "drop_headings": ["THE MCKINSEY WAY"],
+  "junk_line_regex": ["^(##\\s+)?(orn11\\s*)+$", "\\s*orn11"],
+  "replacements": [["T hink of this book", "Think of this book"], ["E than M. Rasiel joined", "Ethan M. Rasiel joined"]],
+  "post_fixes": [["done it’which", "done it”—which"], ["“yes, or", "“yes,” or"], ["tell “em,", "tell ’em,"], ["factbased", "fact-based"]]
+}

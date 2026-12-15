@@ -1,0 +1,399 @@
+/* 10X Value Mountain Studio™ — mọi luật nằm dưới .vms-studio (lint chặn bộ chọn ngoài phạm vi).
+   Độ ưu tiên (0,2,0) trở lên để thắng luật nút/ô nhập (0,1,1) và theme của vault. */
+
+.vms-studio {
+  --vms-green: #0f5132;
+  --vms-green-2: #166534;
+  --vms-green-soft: #e7f3ec;
+  --vms-lime: #a3e635;
+  --vms-lime-ink: #2f4a06;
+  --vms-bg: #f7f8f6;
+  --vms-surface: #ffffff;
+  --vms-surface-2: #f1f4f1;
+  --vms-ink: #16201a;
+  --vms-muted: #5b675f;
+  --vms-line: #dbe2dc;
+  --vms-amber: #b45309;
+  --vms-amber-bg: #fff7e6;
+  --vms-red: #b42318;
+  --vms-red-bg: #fdecea;
+  --vms-blue: #1d4ed8;
+  --vms-blue-bg: #eaf0ff;
+  --vms-assumed-bg: #fff8e1;
+  --vms-assumed-line: #c08a00;
+  --vms-c1: #0f5132;
+  --vms-c2: #65a30d;
+  --vms-c3: #2563eb;
+  --vms-radius: 10px;
+  --vms-font: var(--font-interface, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: var(--vms-bg);
+  color: var(--vms-ink);
+  font-family: var(--vms-font);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow: hidden;
+}
+.vms-studio.vms-has-help { grid-template-columns: 248px minmax(0, 1fr) 280px; }
+.vms-studio.vms-dark {
+  --vms-green: #4ade80;
+  --vms-green-2: #86efac;
+  --vms-green-soft: #12301f;
+  --vms-lime: #bef264;
+  --vms-lime-ink: #1a2a04;
+  --vms-bg: #121614;
+  --vms-surface: #1b211e;
+  --vms-surface-2: #232b27;
+  --vms-ink: #e8eee9;
+  --vms-muted: #9aa8a0;
+  --vms-line: #33403a;
+  --vms-amber: #fbbf24;
+  --vms-amber-bg: #2d2410;
+  --vms-red: #f87171;
+  --vms-red-bg: #331816;
+  --vms-blue: #93b4ff;
+  --vms-blue-bg: #18213a;
+  --vms-assumed-bg: #2a2410;
+  --vms-assumed-line: #d6a21e;
+  --vms-c1: #4ade80;
+  --vms-c2: #bef264;
+  --vms-c3: #93b4ff;
+}
+.vms-studio *, .vms-studio *::before, .vms-studio *::after { box-sizing: border-box; }
+.vms-studio h1, .vms-studio h2, .vms-studio h3, .vms-studio h4 { color: var(--vms-ink); font-family: var(--vms-font); margin: 0 0 8px; line-height: 1.3; }
+.vms-studio h2 { font-size: 20px; }
+.vms-studio h3 { font-size: 16px; }
+.vms-studio h4 { font-size: 14px; margin-top: 14px; }
+.vms-studio p { margin: 0 0 8px; }
+.vms-studio code { background: var(--vms-surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+
+/* ---------- Thanh bên ---------- */
+.vms-studio .vms-sidebar { background: var(--vms-green); color: #F5F1EE; display: flex; flex-direction: column; gap: 12px; padding: 14px 12px; overflow-y: auto; min-width: 0; }
+.vms-studio.vms-dark .vms-sidebar { background: #0b1f14; }
+.vms-studio .vms-brand { display: flex; gap: 10px; align-items: center; padding: 4px 4px 10px; border-bottom: 1px solid rgba(255,255,255,.15); }
+.vms-studio .vms-brand-mark { background: var(--vms-lime); color: var(--vms-lime-ink); font-weight: 800; border-radius: 8px; padding: 6px 8px; font-size: 15px; letter-spacing: .5px; }
+.vms-studio .vms-brand-name { font-weight: 700; font-size: 12px; letter-spacing: .4px; }
+.vms-studio .vms-brand-sub { font-size: 10px; opacity: .75; letter-spacing: 1px; }
+.vms-studio .vms-sidebar .vms-label { color: rgba(255,255,255,.8); }
+.vms-studio .vms-switcher { display: flex; flex-direction: column; gap: 6px; }
+.vms-studio .vms-sidebar .vms-btn-ghost { color: #F5F1EE; border-color: rgba(255,255,255,.3); }
+.vms-studio .vms-nav { display: flex; flex-direction: column; gap: 2px; }
+.vms-studio .vms-nav-item { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,.9); font-size: 13.5px; }
+.vms-studio .vms-nav-item:hover { background: rgba(255,255,255,.08); }
+.vms-studio .vms-nav-item:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-nav-item.vms-active { background: var(--vms-lime); color: var(--vms-lime-ink); font-weight: 700; }
+.vms-studio .vms-nav-no { font-size: 11px; font-weight: 700; opacity: .8; min-width: 18px; }
+.vms-studio .vms-search { position: relative; }
+.vms-studio .vms-search-results { position: absolute; left: 0; right: -120px; top: 40px; z-index: 30; background: var(--vms-surface); color: var(--vms-ink); border: 1px solid var(--vms-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-height: 360px; overflow: auto; padding: 6px; }
+.vms-studio .vms-search-hit { all: unset; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.vms-studio .vms-search-hit:hover { background: var(--vms-green-soft); }
+.vms-studio .vms-search-hit span { color: var(--vms-muted); }
+.vms-studio .vms-save { margin-top: auto; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.vms-studio .vms-save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vms-lime); }
+.vms-studio .vms-save-dirty .vms-save-dot, .vms-studio .vms-save-saving .vms-save-dot { background: #F5A524; }
+.vms-studio .vms-save-error { background: #7f1d1d; }
+.vms-studio .vms-save-error .vms-save-dot { background: #E5484D; }
+.vms-studio .vms-save-err { width: 100%; font-size: 11px; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Khu chính ---------- */
+.vms-studio .vms-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.vms-studio .vms-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--vms-line); background: var(--vms-surface); }
+.vms-studio .vms-topbar h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vms-studio .vms-content { flex: 1; overflow: auto; padding: 18px 20px 60px; min-width: 0; }
+.vms-studio .vms-help { border-left: 1px solid var(--vms-line); background: var(--vms-surface); overflow: auto; padding: 16px; min-width: 0; }
+.vms-studio .vms-tips, .vms-studio .vms-formula { padding-left: 18px; margin: 0 0 10px; }
+.vms-studio .vms-tips li, .vms-studio .vms-formula li { margin-bottom: 6px; }
+.vms-studio .vms-history { list-style: none; padding: 0; margin: 0; font-size: 12px; color: var(--vms-muted); }
+.vms-studio .vms-loading { padding: 40px; text-align: center; color: var(--vms-muted); }
+.vms-studio .vms-problems { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid var(--vms-red); background: var(--vms-red-bg); border-radius: var(--vms-radius); font-size: 13px; }
+.vms-studio .vms-demo-banner { margin: 12px 20px 0; padding: 10px 14px; border: 2px dashed var(--vms-assumed-line); background: var(--vms-assumed-bg); border-radius: var(--vms-radius); display: flex; gap: 12px 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 13px; }
+.vms-studio .vms-demo-text { display: flex; flex-direction: column; gap: 2px; min-width: 260px; flex: 1 1 420px; }
+.vms-studio .vms-demo-text strong { color: var(--vms-assumed-line); letter-spacing: .5px; font-size: 12.5px; }
+.vms-studio .vms-demo-cta { display: flex; gap: 14px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 2px dashed var(--vms-assumed-line); background: var(--vms-assumed-bg); border-radius: 12px; padding: 14px 18px; }
+.vms-studio .vms-demo-cta > div { flex: 1 1 420px; }
+.vms-studio .vms-demo-cta h3 { margin: 0 0 4px; }
+.vms-studio .vms-demo-cta p { margin: 0; font-size: 13.5px; }
+.vms-studio .vms-problems ul { margin: 6px 0; padding-left: 18px; }
+
+/* ---------- Thu hẹp ---------- */
+.vms-studio.vms-narrow { grid-template-columns: minmax(0, 1fr); }
+.vms-studio.vms-narrow .vms-sidebar { position: absolute; z-index: 40; left: 0; top: 0; bottom: 0; width: 260px; transform: translateX(-100%); transition: transform .18s ease; box-shadow: 4px 0 20px rgba(0,0,0,.25); }
+.vms-studio.vms-narrow .vms-sidebar.vms-menu-open { transform: none; }
+.vms-studio.vms-narrow .vms-content { padding: 14px 12px 60px; }
+.vms-studio.vms-narrow .vms-topbar { padding: 10px 12px; }
+.vms-studio.vms-narrow .vms-grid-2, .vms-studio.vms-narrow .vms-grid-3, .vms-studio.vms-narrow .vms-grid-4, .vms-studio.vms-narrow .vms-grid-dash, .vms-studio.vms-narrow .vms-book, .vms-studio.vms-narrow .vms-export-grid, .vms-studio.vms-narrow .vms-ab { grid-template-columns: minmax(0, 1fr); }
+.vms-studio.vms-narrow .vms-pair { grid-template-columns: minmax(0, 1fr); }
+.vms-studio.vms-narrow .vms-pair-arrow { display: none; }
+.vms-studio.vms-narrow .vms-chapter-list { position: static; max-height: none; flex-direction: row; flex-wrap: wrap; }
+.vms-studio.vms-narrow .vms-chapter-item { flex: 1 1 140px; }
+
+/* ---------- Bố cục ---------- */
+.vms-studio .vms-row { display: flex; align-items: center; }
+.vms-studio .vms-wrap { flex-wrap: wrap; }
+.vms-studio .vms-between { justify-content: space-between; }
+.vms-studio .vms-gap-s { gap: 8px; }
+.vms-studio .vms-gap-m { gap: 16px; }
+.vms-studio .vms-push { margin-left: auto; }
+.vms-studio .vms-right { align-items: flex-end; }
+.vms-studio .vms-mb { margin-bottom: 12px; }
+.vms-studio .vms-mt { margin-top: 10px; }
+.vms-studio .vms-stack { display: flex; flex-direction: column; gap: 12px; }
+.vms-studio .vms-stack-s { display: flex; flex-direction: column; gap: 6px; }
+.vms-studio .vms-stack-l { display: flex; flex-direction: column; gap: 18px; max-width: 1200px; }
+.vms-studio .vms-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.vms-studio .vms-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.vms-studio .vms-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.vms-studio .vms-grid-dash { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+
+/* ---------- Thẻ, chữ ---------- */
+.vms-studio .vms-card { background: var(--vms-surface); border: 1px solid var(--vms-line); border-radius: var(--vms-radius); padding: 14px 16px; min-width: 0; }
+.vms-studio .vms-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.vms-studio .vms-card-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.vms-studio .vms-muted { color: var(--vms-muted); }
+.vms-studio .vms-hint { color: var(--vms-muted); font-size: 12.5px; }
+.vms-studio .vms-eyebrow { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--vms-green-2); font-weight: 700; }
+.vms-studio .vms-note { background: var(--vms-green-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.vms-studio .vms-warn { background: var(--vms-amber-bg); color: var(--vms-amber); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 8px; }
+.vms-studio .vms-error { background: var(--vms-red-bg); color: var(--vms-red); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+.vms-studio .vms-text-red { color: var(--vms-red); }
+.vms-studio .vms-text-amber { color: var(--vms-amber); }
+.vms-studio .vms-arrow { color: var(--vms-green-2); font-weight: 700; padding: 0 4px; }
+.vms-studio .vms-link { all: unset; color: var(--vms-green-2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.vms-studio .vms-link:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-empty { border: 1px dashed var(--vms-line); border-radius: var(--vms-radius); padding: 24px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; color: var(--vms-muted); background: var(--vms-surface); }
+.vms-studio .vms-empty strong { color: var(--vms-ink); }
+.vms-studio .vms-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.vms-studio .vms-pre { white-space: pre-wrap; word-break: break-word; background: var(--vms-surface-2); padding: 10px; border-radius: 8px; font-size: 12px; max-height: 300px; overflow: auto; margin: 6px 0; }
+
+/* ---------- Nút ---------- */
+.vms-studio .vms-btn { appearance: none; height: auto; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--vms-line); background: var(--vms-surface); color: var(--vms-ink); font: 600 13px/1.25 var(--vms-font); cursor: pointer; box-shadow: none; white-space: normal; text-align: center; }
+.vms-studio .vms-btn:hover:not(:disabled) { border-color: var(--vms-green-2); }
+.vms-studio .vms-btn:focus-visible { outline: 2px solid var(--vms-lime); outline-offset: 1px; }
+.vms-studio button.vms-btn:disabled, .vms-studio button.vms-btn:disabled:hover { background: var(--vms-surface-2); color: var(--vms-muted); border-color: var(--vms-line); border-style: dashed; opacity: 1; cursor: not-allowed; filter: none; }
+.vms-studio .vms-btn-primary { background: var(--vms-green); border-color: var(--vms-green); color: #F5F1EE; }
+.vms-studio.vms-dark .vms-btn-primary { color: #FFFFFF; }
+.vms-studio .vms-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.vms-studio .vms-btn-lime { background: var(--vms-lime); border-color: var(--vms-lime); color: var(--vms-lime-ink); }
+.vms-studio .vms-btn-ghost { background: transparent; }
+.vms-studio .vms-btn-danger { background: var(--vms-red); border-color: var(--vms-red); color: #F5F1EE; }
+.vms-studio .vms-btn-sm { min-height: 26px; padding: 3px 10px; font-size: 12px; }
+.vms-studio .vms-busy { cursor: progress; }
+
+/* ---------- Chip ---------- */
+.vms-studio .vms-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; font-weight: 600; white-space: nowrap; border: 1px solid var(--vms-line); background: var(--vms-surface-2); color: var(--vms-muted); }
+.vms-studio .vms-chip-green { background: var(--vms-green-soft); color: var(--vms-green-2); border-color: transparent; }
+.vms-studio .vms-chip-lime { background: var(--vms-lime); color: var(--vms-lime-ink); border-color: transparent; }
+.vms-studio .vms-chip-amber { background: var(--vms-amber-bg); color: var(--vms-amber); border-color: transparent; }
+.vms-studio .vms-chip-red { background: var(--vms-red-bg); color: var(--vms-red); border-color: transparent; }
+.vms-studio .vms-chip-blue { background: var(--vms-blue-bg); color: var(--vms-blue); border-color: transparent; }
+
+/* ---------- Ô nhập ---------- */
+.vms-studio .vms-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vms-studio .vms-field-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.vms-studio .vms-label { font-weight: 600; font-size: 13px; color: var(--vms-ink); }
+.vms-studio .vms-req { color: var(--vms-amber); }
+.vms-studio .vms-input { width: 100%; height: auto; min-height: 34px; padding: 7px 10px; border: 1px solid var(--vms-line); border-radius: 8px; background: var(--vms-surface); color: var(--vms-ink); font: 14px/1.5 var(--vms-font); box-shadow: none; }
+.vms-studio .vms-input:focus { outline: none; border-color: var(--vms-green-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vms-lime) 45%, transparent); }
+.vms-studio .vms-input:disabled { opacity: .55; }
+.vms-studio .vms-input-sm { min-height: 28px; padding: 3px 6px; font-size: 12.5px; width: auto; }
+.vms-studio .vms-select { cursor: pointer; }
+.vms-studio .vms-textarea { resize: vertical; overflow: hidden; min-height: 60px; }
+.vms-studio .vms-textarea-big { min-height: 320px; font-size: 15px; line-height: 1.7; padding: 14px 16px; overflow: auto; }
+.vms-studio .vms-check { display: inline-flex; gap: 8px; align-items: flex-start; cursor: pointer; font-size: 13.5px; }
+.vms-studio .vms-check input { margin-top: 3px; accent-color: var(--vms-green-2); width: 16px; height: 16px; flex: none; }
+.vms-studio .vms-disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Tiến độ ---------- */
+.vms-studio .vms-progress { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; min-width: 180px; }
+.vms-studio .vms-progress-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--vms-muted); gap: 6px; }
+.vms-studio .vms-progress-track { height: 8px; background: var(--vms-surface-2); border-radius: 999px; overflow: hidden; }
+.vms-studio .vms-progress-fill { height: 100%; background: var(--vms-green-2); border-radius: 999px; transition: width .25s; }
+.vms-studio .vms-progress-fill.vms-fill-lime { background: var(--vms-lime); }
+
+/* ---------- Thu gọn, ví dụ giả định ---------- */
+.vms-studio .vms-collapse { border: 1px solid var(--vms-line); border-radius: 8px; margin: 8px 0; background: var(--vms-surface); }
+.vms-studio .vms-collapse-head { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 8px; align-items: center; padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.vms-studio .vms-collapse-head:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-collapse-body { padding: 4px 12px 12px; }
+.vms-studio .vms-collapse-assumed { border-style: dashed; border-color: var(--vms-assumed-line); }
+.vms-studio .vms-caret { width: 12px; color: var(--vms-muted); }
+.vms-studio .vms-assumed { border: 2px dashed var(--vms-assumed-line); background: var(--vms-assumed-bg); border-radius: 8px; padding: 10px 14px; }
+.vms-studio .vms-assumed-label { font-size: 11px; font-weight: 800; letter-spacing: .6px; color: var(--vms-assumed-line); margin-bottom: 6px; text-transform: uppercase; }
+.vms-studio .vms-assumed-body { font-size: 13.5px; }
+.vms-studio .vms-sample p { margin-bottom: 10px; font-family: Cambria, Georgia, serif; font-size: 15px; line-height: 1.75; }
+.vms-studio .vms-examples div { margin-bottom: 10px; }
+.vms-studio .vms-examples dt { font-weight: 700; }
+.vms-studio .vms-examples dd { margin: 2px 0 0 0; }
+
+/* ---------- Tab con ---------- */
+.vms-studio .vms-subtabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--vms-line); margin-bottom: 12px; }
+.vms-studio .vms-subtab { all: unset; box-sizing: border-box; padding: 7px 12px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--vms-muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.vms-studio .vms-subtab:hover { color: var(--vms-ink); }
+.vms-studio .vms-subtab:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-subtab.vms-active { color: var(--vms-green-2); border-bottom-color: var(--vms-lime); }
+.vms-studio .vms-toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-end; }
+.vms-studio .vms-toolbar .vms-subtabs { margin-bottom: 0; flex: 1; }
+
+/* ---------- Hộp thoại ---------- */
+.vms-studio .vms-modal-backdrop { position: absolute; inset: 0; z-index: 100; background: rgba(0,0,0, .55); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; overflow: auto; }
+.vms-studio .vms-modal { background: var(--vms-surface); color: var(--vms-ink); border-radius: 12px; width: 100%; max-width: 520px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; max-height: 88vh; }
+.vms-studio .vms-modal-wide { max-width: 860px; }
+.vms-studio .vms-modal-title { font-size: 17px; margin-bottom: 10px; }
+.vms-studio .vms-modal-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.vms-studio .vms-scroll { overflow: auto; }
+.vms-studio .vms-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.vms-studio .vms-ai-badge { background: var(--vms-blue-bg); color: var(--vms-blue); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.vms-studio .vms-source { border-bottom: 1px solid var(--vms-line); padding: 4px 0; }
+.vms-studio .vms-chat { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.vms-studio .vms-chat-ai { background: var(--vms-green-soft); border-radius: 10px; padding: 8px 12px; }
+.vms-studio .vms-chat-me { background: var(--vms-surface-2); border-radius: 10px; padding: 8px 12px; margin-left: 40px; }
+.vms-studio .vms-filelist { display: flex; flex-direction: column; max-height: 360px; overflow: auto; border: 1px solid var(--vms-line); border-radius: 8px; }
+.vms-studio .vms-fileitem { all: unset; box-sizing: border-box; padding: 7px 10px; cursor: pointer; font-size: 12.5px; border-bottom: 1px solid var(--vms-line); word-break: break-all; }
+.vms-studio .vms-fileitem:hover, .vms-studio .vms-fileitem:focus-visible { background: var(--vms-green-soft); }
+
+/* ---------- So sánh ---------- */
+.vms-studio .vms-diff { font: 12.5px/1.6 Consolas, "Courier New", monospace; border: 1px solid var(--vms-line); border-radius: 8px; max-height: 420px; overflow: auto; }
+.vms-studio .vms-diff-line { white-space: pre-wrap; word-break: break-word; padding: 0 8px; }
+.vms-studio .vms-diff-add { background: color-mix(in srgb, var(--vms-lime) 25%, transparent); }
+.vms-studio .vms-diff-del { background: var(--vms-red-bg); text-decoration: line-through; color: var(--vms-red); }
+.vms-studio .vms-diff-sign { display: inline-block; width: 16px; font-weight: 700; }
+
+/* ---------- Welcome ---------- */
+.vms-studio .vms-welcome { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; }
+.vms-studio .vms-hero { background: linear-gradient(135deg, var(--vms-green), #0b3d26); color: #F5F1EE; border-radius: 14px; padding: 22px 26px; }
+.vms-studio.vms-dark .vms-hero { background: linear-gradient(135deg, #0b2a19, #123d27); }
+.vms-studio .vms-hero h2 { color: #F5F1EE; font-size: 22px; }
+.vms-studio .vms-hero .vms-eyebrow { color: var(--vms-lime); }
+
+/* ---------- Bảng điều khiển ---------- */
+.vms-studio .vms-next { background: linear-gradient(160deg, var(--vms-surface), var(--vms-green-soft)); }
+.vms-studio .vms-next-text { font-size: 15px; font-weight: 600; }
+.vms-studio .vms-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--vms-line); }
+.vms-studio .vms-mini-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.vms-studio .vms-mini-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vms-studio .vms-table-wrap { overflow-x: auto; max-width: 100%; }
+.vms-studio .vms-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.vms-studio .vms-table th, .vms-studio .vms-table td { border-bottom: 1px solid var(--vms-line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.vms-studio .vms-table thead th { background: var(--vms-surface-2); font-size: 12px; color: var(--vms-muted); }
+.vms-studio .vms-table th small, .vms-studio .vms-table td small { display: block; color: var(--vms-muted); font-weight: 400; }
+.vms-studio .vms-plan .vms-today { background: color-mix(in srgb, var(--vms-lime) 22%, transparent); }
+.vms-studio .vms-plan .vms-done-row td { color: var(--vms-muted); }
+
+/* ---------- Ký ức ---------- */
+.vms-studio .vms-mem-group { background: var(--vms-surface-2); border-radius: 8px; padding: 10px; }
+.vms-studio .vms-triggers { display: flex; flex-wrap: wrap; gap: 6px; }
+.vms-studio .vms-trigger { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--vms-line); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; background: var(--vms-surface); }
+.vms-studio .vms-trigger:hover, .vms-studio .vms-trigger:focus-visible { border-color: var(--vms-green-2); background: var(--vms-green-soft); }
+.vms-studio .vms-mem-list { display: flex; flex-direction: column; gap: 8px; }
+.vms-studio .vms-mem { background: var(--vms-surface); border: 1px solid var(--vms-line); border-radius: var(--vms-radius); }
+.vms-studio .vms-mem.vms-open { border-color: var(--vms-green-2); }
+.vms-studio .vms-mem-head { all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; padding: 10px 14px; cursor: pointer; }
+.vms-studio .vms-mem-head:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-mem-title { font-weight: 600; flex: 1; min-width: 160px; }
+.vms-studio .vms-mem-body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--vms-line); }
+.vms-studio .vms-mem-ref { font-size: 13px; }
+.vms-studio .vms-evidence { display: flex; flex-direction: column; gap: 6px; }
+.vms-studio .vms-evidence-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vms-studio .vms-evidence-label { flex: 1; min-width: 120px; word-break: break-all; font-size: 13px; }
+
+/* ---------- Viết sách ---------- */
+.vms-studio .vms-book { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; max-width: 1240px; }
+.vms-studio .vms-chapter-list { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: start; max-height: calc(100vh - 140px); overflow: auto; }
+.vms-studio .vms-chapter-item { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.vms-studio .vms-chapter-item:hover { background: var(--vms-surface); border-color: var(--vms-line); }
+.vms-studio .vms-chapter-item:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-chapter-item.vms-active { background: var(--vms-surface); border-color: var(--vms-green-2); }
+.vms-studio .vms-chapter-no { background: var(--vms-green); color: #F5F1EE; border-radius: 6px; min-width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+.vms-studio.vms-dark .vms-chapter-no { color: #FFFFFF; }
+.vms-studio .vms-chapter-name { display: flex; flex-direction: column; font-weight: 600; font-size: 13px; }
+.vms-studio .vms-chapter-name small { font-weight: 400; color: var(--vms-muted); font-size: 11.5px; }
+.vms-studio .vms-chapter-main { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.vms-studio .vms-chapter-head, .vms-studio .vms-exercise-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.vms-studio .vms-aibar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--vms-surface-2); border-radius: 8px; }
+.vms-studio .vms-question { padding: 10px 0; border-bottom: 1px dashed var(--vms-line); }
+.vms-studio .vms-flow { display: flex; flex-direction: column; gap: 10px; }
+.vms-studio .vms-preview { background: var(--vms-surface); border: 1px solid var(--vms-line); border-radius: 8px; padding: 16px 20px; min-height: 200px; }
+.vms-studio .vms-versions { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.vms-studio .vms-versions li { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.vms-studio .vms-versions span { flex: 1; }
+.vms-studio .vms-md { font-size: 14px; }
+
+/* ---------- Bài tập ---------- */
+.vms-studio .vms-exercise { background: var(--vms-surface); border: 1px solid var(--vms-line); border-left: 5px solid var(--vms-green); border-radius: var(--vms-radius); padding: 16px 18px; scroll-margin-top: 10px; }
+.vms-studio .vms-exercise.vms-focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vms-lime) 60%, transparent); }
+.vms-studio .vms-exercise-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+.vms-studio .vms-missing { background: var(--vms-surface-2); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 8px; }
+.vms-studio .vms-missing ul { margin: 4px 0 6px; padding-left: 18px; }
+.vms-studio .vms-guide { padding-left: 18px; margin: 0; }
+.vms-studio .vms-peak { border-top: 4px solid var(--vms-green); display: flex; flex-direction: column; gap: 10px; }
+.vms-studio .vms-sources { font-size: 12.5px; padding-left: 18px; margin: 0; color: var(--vms-muted); }
+.vms-studio .vms-suggest { border: 1px solid var(--vms-line); border-radius: 8px; padding: 8px 10px; }
+.vms-studio .vms-suggest p { margin: 4px 0; }
+.vms-studio .vms-suggest small { color: var(--vms-muted); }
+.vms-studio .vms-scale { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 12px; font-size: 13px; }
+.vms-studio .vms-score-table td { min-width: 190px; }
+.vms-studio .vms-score-cell { display: flex; flex-direction: column; gap: 4px; }
+.vms-studio .vms-score-cell.vms-invalid .vms-select { border-color: var(--vms-red); }
+.vms-studio .vms-reason { min-height: 44px; font-size: 12.5px; }
+.vms-studio .vms-total-row td, .vms-studio .vms-total-row th { background: var(--vms-green-soft); font-size: 14px; }
+.vms-studio .vms-chart { margin: 0; background: var(--vms-surface); border: 1px solid var(--vms-line); border-radius: var(--vms-radius); padding: 12px; }
+.vms-studio .vms-chart svg { width: 100%; height: auto; max-height: 300px; display: block; }
+.vms-studio .vms-grid-line { stroke: var(--vms-line); stroke-width: 1; }
+.vms-studio .vms-axis { fill: var(--vms-muted); font-size: 12px; font-family: var(--vms-font); }
+.vms-studio .vms-bar-label { fill: var(--vms-ink); font-size: 11px; font-weight: 700; font-family: var(--vms-font); }
+.vms-studio .vms-bar-empty { fill: var(--vms-muted); font-size: 12px; }
+.vms-studio .vms-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin: 6px 0; }
+.vms-studio .vms-ab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.vms-studio .vms-part-A { border-top: 4px solid var(--vms-amber); }
+.vms-studio .vms-part-B { border-top: 4px solid var(--vms-lime); }
+.vms-studio .vms-part-C { border-top: 4px solid var(--vms-green); }
+.vms-studio .vms-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.vms-studio .vms-step { background: var(--vms-surface); border: 1px solid var(--vms-line); border-radius: var(--vms-radius); }
+.vms-studio .vms-step.vms-dragging { opacity: .5; border-style: dashed; }
+.vms-studio .vms-step-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; }
+.vms-studio .vms-handle { cursor: grab; color: var(--vms-muted); font-weight: 700; padding: 0 4px; user-select: none; }
+.vms-studio .vms-step-no { font-weight: 700; color: var(--vms-green-2); font-size: 12.5px; }
+.vms-studio .vms-step-title { all: unset; cursor: pointer; font-weight: 600; flex: 1; min-width: 140px; }
+.vms-studio .vms-step-title:focus-visible { outline: 2px solid var(--vms-lime); }
+.vms-studio .vms-step-body { padding: 4px 12px 12px; border-top: 1px solid var(--vms-line); display: flex; flex-direction: column; gap: 10px; }
+.vms-studio .vms-pairs { display: flex; flex-direction: column; gap: 8px; }
+.vms-studio .vms-pair { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 8px; align-items: center; background: var(--vms-surface-2); padding: 8px 10px; border-radius: 8px; }
+.vms-studio .vms-pair-arrow { text-align: center; font-size: 20px; color: var(--vms-green-2); font-weight: 700; }
+.vms-studio .vms-mode { margin-left: auto; }
+.vms-studio blockquote { border-left: 3px solid var(--vms-lime); margin: 6px 0; padding: 2px 10px; color: var(--vms-muted); font-size: 13px; }
+
+/* ---------- Xuất bản ---------- */
+.vms-studio .vms-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.vms-studio .vms-map-item { background: var(--vms-surface-2); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.vms-studio .vms-map-item h4 { margin: 0; }
+.vms-studio .vms-export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.vms-studio .vms-export { border: 1px solid var(--vms-line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.vms-studio .vms-export h4 { margin: 0; }
+
+/* ==== EMBER GLASS v1 · Forte 13/12/2026 · START (xoá khối này + chạy lại bản sao lưu để hoàn tác) ==== */
+/* Bộ token Ember Glass dùng chung cho 7 Mini App (chỉ khai báo biến, không có bộ chọn ngoài phạm vi app) */
+.dch-root, .dcs-root, .dcq, .ddy-scope, .dd-scope, .ds-scope, .kw-app, .vms-studio, .tdl-panel {
+  --eg-bg:#141211; --eg-card:#1E1B19; --eg-card2:#25211E; --eg-raise:#2A2420; --eg-line:#5A514B; --eg-line2:#3A332F;
+  --eg-text:#F5F1EE; --eg-muted:#A89F98; --eg-faint:#7E756F;
+  --eg-acc:#F8431A; --eg-acc2:#FF6A3D; --eg-accd:#B8300F; --eg-acc-soft:rgba(248,67,26,.12); --eg-acc-line:rgba(248,67,26,.45);
+  --eg-green:#2FB67C; --eg-amber:#F5A524; --eg-red:#E5484D; --eg-blue:#3BA7F0;
+  --eg-radius:14px; --eg-radius-sm:10px;
+  --eg-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 24px -14px rgba(0,0,0,.7);
+  --eg-glow:0 0 0 1px rgba(248,67,26,.55), 0 8px 22px -10px rgba(248,67,26,.45);
+  --eg-hero:linear-gradient(135deg, #2A1A13 0%, #1E1B19 55%, #171412 100%);
+}
+
+body .vms-studio.vms-studio {
+  --vms-green:#F8431A; --vms-green-2:#FF6A3D; --vms-green-soft:rgba(248,67,26,.12); --vms-lime:#F8431A; --vms-lime-ink:#FFFFFF;
+  --vms-bg:#141211; --vms-surface:#1E1B19; --vms-surface-2:#25211E; --vms-ink:#F5F1EE; --vms-muted:#A89F98; --vms-line:#3A332F;
+  --vms-amber:#F5A524; --vms-amber-bg:rgba(245,165,36,.10); --vms-red:#E5484D; --vms-red-bg:rgba(229,72,77,.12);
+  --vms-blue:#3BA7F0; --vms-blue-bg:rgba(59,167,240,.12); --vms-assumed-bg:rgba(245,165,36,.08); --vms-assumed-line:#F5A524;
+  --vms-c1:#F8431A; --vms-c2:#F5A524; --vms-c3:#3BA7F0; --vms-radius:12px;
+}
+body .vms-studio.vms-studio .vms-chip-green { background:rgba(47,182,124,.14); color:#2FB67C; }
+body .vms-studio.vms-studio .vms-chip-blue { background:rgba(59,167,240,.12); color:#3BA7F0; }
+
+/* ==== EMBER GLASS v1 · END ==== */

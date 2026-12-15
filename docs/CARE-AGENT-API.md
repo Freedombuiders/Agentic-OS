@@ -41,11 +41,27 @@ AIOS_AGENT_WEBHOOK_URL=https://agent.example.com/aios
 
 Từ bản này AIOS **không** còn báo agent `.env` mọi tin 1-1: chỉ báo tin của page chọn engine Agent ngoài.
 
+## Email
+
+Sau khi [nối dịch vụ email](KET-NOI.md#email) và cấp **Toàn quyền**, quản trị vào **Bot & phân công → tên agent → Email** để chọn địa chỉ gửi. Mỗi agent mặc định tắt email. Chọn **Không gửi email** để gỡ. Xoá kết nối cũng tự gỡ khỏi agent.
+
+Agent Vercel AI SDK có công cụ kết thúc lượt `gui_email` khi khách cung cấp đúng một địa chỉ trong các tin đang chờ trả lời của chat riêng, tối đa 30 tin gần nhất. Chỉ dùng khi khách yêu cầu nhận email. Agent soạn tiêu đề và nội dung. AIOS quyết định địa chỉ gửi và nhận. Ví dụ lời dặn cho agent
+
+> Khi khách yêu cầu nhận bảng size qua email, tra thông tin của shop. Nếu có địa chỉ và đủ thông tin, dùng gui_email. Nếu chưa có địa chỉ, hỏi khách. Không gửi thông tin nội bộ.
+
+- `PATCH /api/care-agents/agents/:id` nhận `emailConnectionId` là ID kết nối email hoặc `null` để gỡ. Chỉ quản trị được sửa.
+- `GET /api/hooks/agent/threads/:id` trả thêm `email` bằng `null` hoặc `{ connectionId, messageId, to }`.
+- `POST /api/hooks/agent/threads/:id/email` dùng Bearer của agent, gửi đúng ba trường trên kèm `subject` và `text`. Kết quả `{ ok: true, duplicate: boolean }`. Gọi lại cùng yêu cầu cho tin khách đó trong 24 giờ không phát thêm thư.
+
+Máy chủ kiểm tra lại phân công page, quyền gửi của kết nối, trạng thái tài khoản, tin mới nhất và địa chỉ nhận. Tắt gửi, chỉ đọc, nháp, chuyển ca, khách từ chối nhận tin hoặc có tin mới đều chặn yêu cầu cũ. Giả lập không có công cụ gửi email. Agent chỉ báo khách trong chat sau khi dịch vụ tiếp nhận thư.
+
 ## Pancake POS và MCP chăm sóc
 
 Chăm sóc › Tài khoản: lưu **token tài khoản Pancake** (mã hoá trong AIOS, thay `PANCAKE_USER_ACCESS_TOKEN` trong `.env`),
 rồi **Cửa hàng Pancake POS** › Tải danh sách › chọn shop (hoặc nhập mã shop + API key riêng của shop). Nối shop với page ở
-phần định tuyến. Mã: `pos/client.ts`, `pos/service.ts`, `care/care-tools.ts`.
+**Bot & phân công → Chi tiết agent → Cài đặt → Quyền POS** hoặc **Phân công → Cửa hàng POS** với GenBot. Quyền mặc định `products` chỉ cho tra sản phẩm, giá và tồn qua
+`pos_products` và `GET /api/hooks/agent/products`. Quyền `extended` cho đọc thêm khách, đơn và thanh toán theo hội thoại.
+Máy chủ kiểm tra quyền theo page trước mỗi lần tra. Chọn **Không nối** để gỡ quyền POS của page. Mã: `pos/client.ts`, `pos/service.ts`, `care/care-tools.ts`.
 
 Công cụ MCP (agent: `/api/hooks/agent/mcp`; GenBot: MCP `aios`):
 
@@ -113,7 +129,7 @@ Hội thoại trả về:
 
 ```json
 {
-  "id": 42, "accountId": "pk:140842149111483", "accountLabel": "Cherribe", "channel": "pancake", "kind": "dm",
+  "id": 42, "accountId": "pk:140842149111483", "accountLabel": "Shop mẫu", "channel": "pancake", "kind": "dm",
   "customer": { "name": "Mai Anh", "phone": null },
   "status": "reply", "needsHuman": false, "note": "", "unread": 2,
   "builtinBot": { "mode": "off", "botName": null },
@@ -209,22 +225,22 @@ Tab Chăm sóc › Giả lập › "Ai trả lời" → chọn agent. AIOS gọi
 2. Bấm **Hồ sơ**: viết lời dặn (shop bán gì, giọng, luật), thêm mục kiến thức, nhóm hàng không tự chăm.
 3. Ở thẻ của page: "Ai trả lời chat cá nhân" = Agent ngoài, chọn agent đó, chọn **Cửa hàng POS** của page, chế độ trả lời.
 
-Webhook của agent có sẵn là `http://127.0.0.1:8788/a/<id>/aios` (đổi gốc bằng `CARE_AGENT_RUNNER_URL`). Tiến trình agent đọc danh
+Webhook của agent có sẵn là `http://127.0.0.1:8889/a/<id>/aios` (đổi gốc bằng `CARE_AGENT_RUNNER_URL`). Tiến trình agent đọc danh
 sách agent và khoá từ AIOS (`GET /api/hooks/runner/agents`, xác thực bằng mã bí mật AIOS tự tạo ở `data/.care-runner-secret`,
 quyền 600, đã gitignore), đọc lại mỗi 30 giây và ngay khi gặp agent mới. Agent tắt hoặc xoá thì thôi chạy.
 Sản phẩm: agent không có bộ dữ liệu đã cào thì `tim_san_pham` tra thẳng kho Pancake POS của page (`GET /api/hooks/agent/products?account=&q=`,
 chỉ page được giao cho agent). Bộ dữ liệu đã cào (`CARE_AGENT_DATA_DIR`) chỉ gắn cho agent có khoá `CARE_AGENT_KEY`.
 Giả lập và nạp mặc định gọi `simulate`, `defaults` cạnh webhook (tương đối theo URL webhook: `…/a/<id>/simulate`).
 
-Chạy cùng `npm run dev` (cổng 8788) hoặc `npm run dev:agent`. Biến trong `.env` gốc:
+Chạy cùng `npm run dev` (cổng 8889) hoặc `npm run dev:agent`. Biến trong `.env` gốc:
 
 | Biến | Ý nghĩa |
 |---|---|
 | `CARE_AGENT_KEY` | Khoá agent do AIOS cấp khi tạo agent |
 | `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | Key mô hình. Có cả hai: Anthropic trước, lỗi trước khi chạy thì sang OpenRouter |
 | `CARE_AGENT_MODELS` | Tuỳ chọn, ví dụ `anthropic:claude-sonnet-5-5,openrouter:anthropic/claude-sonnet-5.5` |
-| `CARE_AGENT_DATA_DIR` | Bộ dữ liệu shop đã cào (mặc định `data/pancake-research/cherribe`) |
-| `CARE_AGENT_POLICY` | Chính sách nhóm hàng không tự chăm (mặc định `apps/care-agent/policies/cherribe.json`) |
+| `CARE_AGENT_DATA_DIR` | Bộ dữ liệu shop đã cào (mặc định `data/care-agent`) |
+| `CARE_AGENT_POLICY` | Chính sách nhóm hàng không tự chăm (mặc định `apps/care-agent/policies/default.json`) |
 
 Dữ liệu: ưu tiên local. Hội thoại và mẫu trả lời nhanh đọc từ AIOS (đã đồng bộ từ Pancake), page chưa có mẫu thì dùng
 `quick_replies.md` đã cào. Sản phẩm tra `catalog_clean.json` (`tim_san_pham`); chỉ khi không thấy hoặc cần tồn hiện tại mới
@@ -256,7 +272,7 @@ ba chốt, không dựa vào mô hình:
 3. Sau mô hình: câu sắp gửi nhắc từ khoá nhóm cấm → bỏ câu.
 
 Từ khoá so theo nguyên từ, có dấu; bản không dấu chỉ dùng cho từ khoá dài hoặc nhiều chữ (tránh "kẽm"/"kem", "ho"/"hở").
-Sửa ở Hồ sơ › Nhóm chặn (hoặc `policies/cherribe.json` khi chưa nạp hồ sơ, rồi khởi động lại agent). Đo trên 27.766 tin khách thật của Cherribe: 5,9% tin bị chặn.
+Sửa ở Hồ sơ › Nhóm chặn (hoặc `policies/default.json` khi chưa nạp hồ sơ, rồi khởi động lại agent).
 
 ## Bảo mật
 

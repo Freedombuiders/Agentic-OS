@@ -350,7 +350,12 @@ function contactCols(db: Db, body: CrmContactInput, creating: boolean): Row {
 }
 
 const CONTACT_SELECT = `SELECT c.*, co.name AS company_name,
-  (SELECT MAX(at) FROM crm_activities WHERE contact_id = c.id) AS last_activity_at,
+  NULLIF(MAX(
+    COALESCE((SELECT MAX(at) FROM crm_activities WHERE contact_id = c.id), ''),
+    COALESCE((SELECT MAX(t.last_message_at) FROM crm_contact_links l
+      JOIN zalo_threads t ON t.account_id=l.account_id AND t.peer_id=l.peer_id
+      WHERE l.channel='pancake' AND l.contact_id=c.id), '')
+  ), '') AS last_activity_at,
   (SELECT MIN(due_at) FROM crm_tasks WHERE contact_id = c.id AND done_at IS NULL AND due_at <> '') AS next_task_due,
   (SELECT COUNT(*) FROM crm_deals d WHERE d.contact_id = c.id AND d.deleted_at IS NULL AND d.stage NOT IN (%CLOSED%)) AS open_deals,
   (SELECT COALESCE(SUM(COALESCE(value_vnd, 0) - discount_vnd), 0) FROM crm_contracts k WHERE k.contact_id = c.id AND k.deleted_at IS NULL AND k.status NOT IN ('nhap','huy')) AS contract_value
@@ -374,12 +379,16 @@ export function listContacts(db: Db, p: Row): CrmList<CrmContact> {
   if (p.lifecycle) { w.push('c.lifecycle = ?'); a.push(String(p.lifecycle)); }
   if (p.owner) { w.push('c.owner = ?'); a.push(String(p.owner)); }
   if (p.source) { w.push('c.source = ?'); a.push(String(p.source)); }
+  if (p.pancake === 'true' || p.pancake === true) {
+    w.push(`EXISTS (SELECT 1 FROM crm_contact_links l JOIN zalo_threads t ON t.account_id=l.account_id AND t.peer_id=l.peer_id
+      WHERE l.channel='pancake' AND l.contact_id=c.id)`);
+  }
   if (p.companyId) { w.push('c.company_id = ?'); a.push(Number(p.companyId)); }
   let items = q(db, `${contactSelect(db)} WHERE ${w.join(' AND ')}`, ...a).map((r) => toApi<CrmContact>(r));
   if (p.tag) items = items.filter((c) => c.tags.includes(String(p.tag)));
   const needle = norm(str(p.q));
   if (needle) {
-    const digits = needle.replace(/\D/g, '');
+    const digits = crmNormPhone(needle);
     items = items.filter((c) => norm([c.name, c.email, c.companyName ?? ''].join(' ')).includes(needle) || (digits.length >= 3 && crmNormPhone(c.phone).includes(digits)) || norm(c.phone).includes(needle));
   }
   const cmp: Record<string, (x: CrmContact, y: CrmContact) => number> = {
@@ -447,8 +456,12 @@ export function addLink(db: Db, id: number, b: Row): void {
   if (ex && ex.contact_id !== id) throw new CrmError('Kênh này đã nối với một khách khác.', 409);
   db.prepare('INSERT OR REPLACE INTO crm_contact_links (contact_id, channel, account_id, peer_id) VALUES (?,?,?,?)').run(id, channel, acc, peer);
 }
-export function removeLink(db: Db, id: number, b: Row): void {
-  db.prepare('DELETE FROM crm_contact_links WHERE contact_id=? AND channel=? AND account_id=? AND peer_id=?').run(id, str(b.channel), str(b.accountId), str(b.peerId));
+export function removeLink(db: Db, id: number, b: Row, by = ''): void {
+  db.transaction(() => {
+    const channel = str(b.channel);
+    const r = db.prepare('DELETE FROM crm_contact_links WHERE contact_id=? AND channel=? AND account_id=? AND peer_id=?').run(id, channel, str(b.accountId), str(b.peerId));
+    if (r.changes && channel === 'pancake') addActivity(db, { contactId: id, by, body: 'Đã gỡ liên kết hội thoại Pancake.' });
+  })();
 }
 
 export function mergeContacts(db: Db, keepId: number, mergeId: number): CrmContact {

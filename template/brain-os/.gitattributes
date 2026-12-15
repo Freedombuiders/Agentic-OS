@@ -1,0 +1,5 @@
+# Giữ nguyên các tài nguyên, kể cả khi clone trên Windows.
+vault/** -text
+vault/.obsidian/** linguist-vendored
+vault/**/main.js -diff
+vault/**/styles.css -diff

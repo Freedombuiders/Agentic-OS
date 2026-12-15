@@ -251,6 +251,7 @@ export type CareSimulateResult = {
   text: string | null;
   reason: string;
   botName: string | null;
+  model?: string;
   images: CareBotImage[]; // ảnh sản phẩm bot muốn gửi kèm (chỉ khi action = reply)
 };
 
@@ -296,6 +297,7 @@ export const CareRouteSchema = z.object({
   /** Tin khách chứa từ khoá: chuyển thẳng GenBot, không qua agent SDK. */
   escalateKeywords: z.array(z.string().trim().min(1).max(60)).max(50),
   posShopId: z.string().max(40).nullable(),
+  posAccess: z.enum(['products', 'extended']).optional(),
 });
 export type CareRoute = z.infer<typeof CareRouteSchema>;
 
@@ -377,6 +379,7 @@ export const CareAgentDocUpdateSchema = z.object({ title: z.string().trim().min(
 
 export const CareAgentSchema = z.object({
   id: z.string(),
+  emailConnectionId: z.string().nullable(),
   name: z.string(),
   webhookUrl: z.string().nullable(),
   keyLast4: z.string(),
@@ -390,9 +393,14 @@ export const CareAgentSchema = z.object({
   builtin: z.boolean().default(false),
 });
 export type CareAgent = z.infer<typeof CareAgentSchema>;
+/** Đích đã xác định theo hội thoại. Agent không tự chọn tài khoản gửi. */
+export interface CareEmailTarget { connectionId: string; messageId: number; to: string }
 const WebhookUrl = z.string().trim().max(500).regex(/^https?:\/\//, 'Webhook phải là http(s)://');
-export const CareAgentCreateSchema = z.object({ name: z.string().trim().min(1).max(60), webhookUrl: WebhookUrl.nullable().optional(), builtin: z.boolean().optional() });
-export const CareAgentUpdateSchema = z.object({ name: z.string().trim().min(1).max(60).optional(), webhookUrl: WebhookUrl.nullable().optional(), enabled: z.boolean().optional() });
+export const CareAgentCreateSchema = z.object({ instructions: z.string().trim().max(30_000).optional(), name: z.string().trim().min(1).max(60), webhookUrl: WebhookUrl.nullable().optional(), builtin: z.boolean().optional() });
+export const CareAgentUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(), webhookUrl: WebhookUrl.nullable().optional(), enabled: z.boolean().optional(),
+  emailConnectionId: z.string().min(1).max(80).nullable().optional(),
+});
 /** Tạo agent / đổi khoá: khoá chỉ trả về một lần. */
 export const CareAgentWithKeySchema = z.object({ agent: CareAgentSchema, key: z.string() });
 

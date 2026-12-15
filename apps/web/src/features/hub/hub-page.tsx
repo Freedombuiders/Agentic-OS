@@ -55,6 +55,8 @@ export function TodayPage() {
 }
 
 function HeaderActions() {
+  const [params] = useSearchParams()
+  const team = params.get('team')
   const t = hubI18n.useT()
   const sys = useSystemSummary()
   const tasks = sys.tasks
@@ -75,7 +77,7 @@ function HeaderActions() {
         <span className="px-1 text-[12.5px] text-muted-foreground">{t('hub.nothingWaits')}</span>
       )}
       <Button variant="outline" size="sm" asChild className="h-8">
-        <Link to="/bot-city"><Building2 />{t('hub.botCity')}</Link>
+        <Link to={team ? '/bot-city?team=' + encodeURIComponent(team) : '/bot-city'}><Building2 />{t('hub.botCity')}</Link>
       </Button>
       <Button size="sm" asChild className="h-8">
         <Link to="/skills">{t('hub.openLibrary')} <span aria-hidden>→</span></Link>
@@ -84,10 +86,10 @@ function HeaderActions() {
   )
 }
 
-/** [BW] Tab "Cấu trúc" của Tổng quan: sơ đồ Bluewind Agentic OS (bot GenBot thật + nhân sự AI mô phỏng) và các mẫu OS theo ngành. */
+/** [BW] Tab "Cấu trúc" của Tổng quan: sơ đồ đội bot GenBot và các mẫu OS theo ngành. */
 export function HubPage() {
   const t = hubI18n.useT()
-  // 2 tab: "OS của bạn" (sơ đồ Bluewind hoặc mẫu đang xem qua ?os=) và "Mẫu OS" (lưới blueprint theo ngành).
+  // 2 tab: "OS của bạn" (sơ đồ GenBot hoặc mẫu đang xem qua ?os=) và "Mẫu OS" (lưới blueprint theo ngành).
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'templates' ? 'templates' : 'os'
   const tpl = findTemplate(params.get('os') ?? undefined) ?? FOUNDER

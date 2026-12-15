@@ -1,9 +1,11 @@
 // Quyền của bot với thư mục kiến thức (bảng brain_bot_access).
 // Bot không có dòng nào = đọc mọi thư mục, không ghi đâu cả. Thư mục công thức (BRAIN_PATHS.formulas) luôn chỉ đọc với bot.
-import { BRAIN_PATHS, inBrainDir, type BrainBotAccess, type BrainBotAccessInput } from '@aios/shared';
+import path from 'node:path';
+import { BRAIN_DRAFTS, BUSINESS_BRAIN, BRAIN_PATHS, inBrainDir, type BrainBotAccess, type BrainBotAccessInput } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { BrainError } from './errors.js';
 import { loadFolders } from './folders.js';
+import { normalizeRel } from './text.js';
 
 /** Bản cũ `cong-thuc/` vẫn giữ chỉ đọc phòng khi kho khác còn bố cục cũ. */
 export const BOT_READ_ONLY_DIRS = [BRAIN_PATHS.formulas, 'cong-thuc'] as const;
@@ -28,12 +30,25 @@ export function botFolders(ctx: ServerContext, botId: string): { read: Set<strin
   return { read: new Set(rows.filter((r) => r.can_read).map((r) => r.folder_id)), write: new Set(rows.filter((r) => r.can_write).map((r) => r.folder_id)) };
 }
 
+/** The owner opens all seven layers. Only company notes are shared with assistants. */
+export function companyFolder(ctx: ServerContext): string | undefined {
+  if (!ctx.dataDir) return undefined;
+  return loadFolders(ctx).find((f) => f.absPath === path.resolve(ctx.dataDir, 'brain-os'))?.id;
+}
+
+export function companyPath(rel: string): boolean {
+  const clean = normalizeRel(rel);
+  return !!clean && inBrainDir(clean, BUSINESS_BRAIN);
+}
+
 export function canBotRead(ctx: ServerContext, botId: string, folderId: string): boolean {
   const a = botFolders(ctx, botId);
   return a.read === null || a.read.has(folderId);
 }
 export function canBotWrite(ctx: ServerContext, botId: string, folderId: string, rel: string): boolean {
-  return !isBotReadOnly(rel) && botFolders(ctx, botId).write.has(folderId);
+  const clean = normalizeRel(rel);
+  if (!clean || isBotReadOnly(clean) || !botFolders(ctx, botId).write.has(folderId)) return false;
+  return folderId !== companyFolder(ctx) || inBrainDir(clean, BRAIN_DRAFTS);
 }
 
 interface BotRow {

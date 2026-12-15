@@ -36,6 +36,9 @@ type Ctx = import('./context.js').ServerContext;
 
 const port = Number(process.env.AIOS_PORT) || 4580;
 const ctx: Ctx = { db: openDb(), dataDir: path.join(ROOT, 'data'), log: (m) => console.log(m) };
+// Khởi tạo khoá khi mở server để runner kết nối được cả trước lần mở hộp thư đầu tiên.
+const { runnerSecret } = await import('./care/agent-runner.js');
+runnerSecret(ctx.dataDir);
 const app = createApp({ ctx });
 // AI Thumbnail Studio: ảnh đang tạo dở lúc tắt máy chủ không còn tiến trình Codex nào chạy
 (await import('./thumbnails/service.js')).recoverThumbnails(ctx);

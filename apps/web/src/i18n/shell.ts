@@ -33,7 +33,7 @@ export const shellI18n = createI18n({
   'nav.runs': { en: 'Runs', vi: 'Lượt chạy' },
   'nav.routines': { en: 'Routines', vi: 'Lịch chạy' },
   'nav.skills': { en: 'Skills Library', vi: 'Thư viện Kỹ năng' },
-  'nav.zaloCare': { en: 'Zalo Care', vi: 'Chăm sóc Zalo' },
+  'nav.zaloCare': { en: 'Customer care', vi: 'Chăm sóc khách hàng' },
   'nav.broadcasts': { en: 'Broadcasts', vi: 'Gửi tin hàng loạt' },
   'nav.broadcasts.groups': { en: 'Groups', vi: 'Nhóm' },
   'nav.broadcasts.members': { en: 'Scan members', vi: 'Quét thành viên' },

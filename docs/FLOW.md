@@ -10,10 +10,12 @@ Bot GenBot (và chủ, qua tab **Video Studio › Flow Studio**) tạo ảnh và
 
 ## Cách chạy
 
-Mã gốc: [GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) (ISC theo package.json), đặt ở `vendor/flow-mcp`, commit ghi
-trong `vendor/flow-mcp/UPSTREAM_COMMIT`. **Không** gọi API Google: nó mở một cửa sổ Chrome riêng (hồ sơ
-`~/.flow-mcp/chrome-profile`, tách khỏi Chrome thường ngày) và bấm nút thật của Flow qua Chrome DevTools Protocol
-(Playwright), nghỉ ngẫu nhiên 25–70 giây giữa hai lần tạo.
+Mã nguồn và lockfile đi kèm repo tại [vendor/flow-mcp](../vendor/flow-mcp/). Bản này lấy từ
+[GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) ở commit
+[770e001](https://github.com/GTAI-1/flow-mcp/tree/770e00181390e6a41393be6a185e49e9987fc9c6) (ghi trong
+[`UPSTREAM_COMMIT`](../vendor/flow-mcp/UPSTREAM_COMMIT)) và giữ các sửa đổi AIOS. Lockfile gồm các bản cập nhật tương thích
+cho thư viện MCP và các phụ thuộc. Flow MCP điều khiển giao diện Flow
+qua Playwright trong cửa sổ Chrome riêng với hồ sơ `~/.flow-mcp/chrome-profile`.
 
 ```
 Bot GenBot ──MCP stdio "flow"──► node vendor/flow-mcp/dist/index.js  (client)
@@ -51,13 +53,21 @@ trên theo kế hoạch của `studio_template_get {kind:"flow"}`. Chi tiết: d
 
 ## Cài một lần
 
+`npm run brain:setup` và `npm run setup` ở thư mục gốc đều cài và build Flow MCP. Để cài riêng hoặc build lại từ mã nguồn đi kèm, chạy:
+
 ```bash
-cd vendor/flow-mcp && npm install && npm run build
+npm run flow:setup
 ```
 
-Cần Node 22+, Google Chrome; FFmpeg (ghép phim, giọng đọc) và whisper.cpp (`brew install whisper-cpp`, phụ đề) nếu dùng
-các phần đó. Rồi vào **Video Studio › Flow Studio › Kết nối › Kiểm tra**: cửa sổ Chrome của Flow mở ra, **đăng nhập Google bằng
-tay** (công cụ không bao giờ gõ mật khẩu), mở hoặc tạo một dự án Flow, để nguyên cửa sổ đó.
+Agent kiểm tra tệp `vendor/flow-mcp/dist/index.js` sau khi build. Cần Node 22+ và Google Chrome để dùng Flow.
+Cài FFmpeg nếu dùng ghép phim hoặc giọng đọc, và whisper.cpp nếu cần chuyển lời nói thành phụ đề.
+
+1. Khởi động AIOS bằng `npm start`. AIOS bật tiến trình Flow và đăng ký MCP `flow` với GenBot.
+   Nếu AIOS đã chạy lúc build, dùng **Khởi động lại** và **Đăng ký lại** trong **Video Studio › Flow Studio › Kết nối**.
+2. Kiểm tra `GET /api/flow/status` trên AIOS. Tìm `installed: true`, `running: true` và `genbotMcp.registered: true`.
+3. Chọn **Kiểm tra** ở tab **Kết nối**. Đăng nhập Google trong cửa sổ Chrome riêng của Flow, rồi mở hoặc tạo một dự án.
+   Hồ sơ Chrome, khóa và dữ liệu kết quả được tạo trên máy cài. Thư viện 77 mẫu Flow có bước nhập riêng trong
+   [hướng dẫn Video Studio](VIDEO-STUDIO.md).
 
 ## Lưu ý
 
@@ -72,5 +82,5 @@ tay** (công cụ không bao giờ gõ mật khẩu), mở hoặc tạo một d�
   3,8–4,8 âm tiết/giây; khung tiêu đề không bị đọc thành tiếng.
 - Lỡ đóng cửa sổ Chrome của Flow: flow-mcp tự mở lại trang Flow (bản vá `[AIOS]` trong `vendor/flow-mcp/src/chrome.ts`), nhưng
   ở trang chủ: mở lại dự án (hoặc tạo mới ở tab Kết nối) trước khi bot tạo tiếp.
-- Cập nhật flow-mcp: `git pull` trong `vendor/flow-mcp` (giữ các chỗ `[AIOS]`), `npm install && npm run build`, ghi commit vào `UPSTREAM_COMMIT`,
-  rồi Cài đặt › Google Flow › Khởi động lại.
+- Khi nâng phiên bản, lấy mã và lockfile từ commit đã chọn của upstream, ghép lại các sửa đổi `[AIOS]` và cập nhật
+  `UPSTREAM_COMMIT`. Chạy `npm run flow:setup`, rồi chọn **Khởi động lại** trong tab **Kết nối**.

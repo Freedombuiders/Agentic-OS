@@ -8,13 +8,15 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
-    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "dev": "node ../server/scripts/dev.mjs --env-file-if-exists=../../.env src/main.ts",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.120",
+    "@aios/shared": "*",
     "@hono/node-server": "^1.14.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.1.5",

@@ -178,7 +178,7 @@ describe('thư mục (brain.yaml)', () => {
       ensureConfig(k.ctx);
       const f = loadFolders(k.ctx);
       expect(f).toHaveLength(1);
-      expect(f[0]).toMatchObject({ id: 'chinh', name: 'Kho chính' });
+      expect(f[0]).toMatchObject({ id: 'chinh', name: 'Brain OS · Não công ty', absPath: path.join(k.dataDir, 'brain-os') });
       expect(fs.existsSync(configFile(k.ctx))).toBe(true);
       expect(fs.existsSync(f[0]!.absPath)).toBe(false);
     } finally {

@@ -12,7 +12,7 @@ beforeEach(() => {
   ctx = { db: openDb(':memory:'), dataDir: '', log: () => {} };
 });
 
-interface Fake { enabled: boolean; upgrade?: boolean; rawBots?: string }
+interface Fake { enabled: boolean; upgrade?: boolean; rawBots?: string; instances?: unknown }
 function fake(f: Fake) {
   const calls: string[] = [];
   const fn = (async (url: string, init?: RequestInit) => {
@@ -20,6 +20,7 @@ function fake(f: Fake) {
     calls.push(m);
     const j = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s });
     if (m === 'GET /api/bots') return new Response(f.rawBots ?? JSON.stringify({ bots: [{ id: 'g1', name: 'Zalo CSKH', description: 'd', soul: 'x', messages: [1] }] }));
+    if (m === 'GET /api/instances' && f.instances) return j({ instances: f.instances });
     if (m === 'GET /api/bots/g1/bot-api') return f.upgrade ? j({ upgrade: true }, 403) : j({ enabled: f.enabled, url: 'http://127.0.0.1:8800/hooks/api/bots/g1/messages' });
     if (m === 'POST /api/bots/g1/bot-api') return f.upgrade ? j({ upgrade: true }, 403) : j({ key: 'key-enabled-1111' });
     if (m === 'POST /api/bots/g1/bot-api/new-key') return j({ key: 'key-new-2222' });
@@ -73,6 +74,14 @@ describe('linkGenbotBot', () => {
 });
 
 describe('listGenbotBots', () => {
+  it('giữ chức danh và phòng của bot ngoài bộ mẫu, không trả hướng dẫn riêng', async () => {
+    const rawBots = JSON.stringify({ bots: [{
+      id: 'g1', name: 'editor', title: 'Dựng video', section: 'Marketing · Video Studio', soul: 'riêng',
+    }] });
+    const [bot] = await listGenbotBots(ctx, { fetch: fake({ enabled: true, rawBots }).fn, ui: UI });
+    expect(bot).toMatchObject({ title: 'Dựng video', section: 'Marketing · Video Studio' });
+    expect(bot).not.toHaveProperty('soul');
+  });
   it('chỉ lấy trường cần, kèm trạng thái liên kết, chịu ký tự điều khiển', async () => {
     const raw = '{"bots":[{"id":"g1","name":"Zalo CSKH","description":"dòng 1\ndòng\t2","soul":"bí mật","messages":[{"a":1}],"color":"#fff"}]}';
     const f = fake({ enabled: true, rawBots: raw });
@@ -82,6 +91,22 @@ describe('listGenbotBots', () => {
     await linkGenbotBot(ctx, 'g1', { replaceKey: true }, { fetch: f.fn, cipher, ui: UI });
     const after = await listGenbotBots(ctx, { fetch: f.fn, ui: UI });
     expect(after[0]).toMatchObject({ linked: true, linkedId: rows().length ? expect.any(String) : null });
+  });
+  it('trả thêm thông tin bộ não (instanceId, driverKind, providerName, modelLabel) từ modelSelection + /api/instances', async () => {
+    const raw = JSON.stringify({
+      bots: [
+        { id: 'g1', name: 'GenBot', modelSelection: { instanceId: 'codex', model: 'gpt-6.3-astra' } },
+        { id: 'g2', name: 'CSKH', modelSelection: { instanceId: 'grok', model: 'grok-4.6' } },
+      ],
+    });
+    const instances = [
+      { instanceId: 'codex', driverKind: 'codex', displayName: 'Codex', models: { options: [{ id: 'gpt-6.3-astra', label: 'GPT-6.3-Astra' }] } },
+      { instanceId: 'grok', driverKind: 'grokAgent', displayName: 'Grok (SuperGrok)', models: { options: [{ id: 'grok-4.6', label: 'Grok 4.6' }] } },
+    ];
+    const f = fake({ enabled: true, rawBots: raw, instances });
+    const list = await listGenbotBots(ctx, { fetch: f.fn, ui: UI });
+    expect(list[0]).toMatchObject({ id: 'g1', instanceId: 'codex', driverKind: 'codex', providerName: 'Codex', model: 'gpt-6.3-astra', modelLabel: 'GPT-6.3-Astra' });
+    expect(list[1]).toMatchObject({ id: 'g2', instanceId: 'grok', driverKind: 'grokAgent', providerName: 'Grok (SuperGrok)', model: 'grok-4.6', modelLabel: 'Grok 4.6' });
   });
   it('parseLooseJson', () => {
     expect(parseLooseJson('{"a":"x\ny"}')).toEqual({ a: 'xy' });

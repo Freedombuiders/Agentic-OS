@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.tools/
+styles/
+
+# Giữ hai tài liệu mẫu khi clone từ GitHub.
+!styles/
+styles/*
+!styles/README.md
+!styles/gallery.html

@@ -89,7 +89,7 @@ export function BrainPage() {
         </TabsList>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           <StatusCard folder={nav.tab === 'business' ? rootFolder : folder} />
-          {nav.tab !== 'business' && folders.data ? <BrainSwitcher folders={list} current={folder} onSelect={nav.setFolder} /> : null}
+          {nav.tab !== 'business' && list.length > 1 ? <BrainSwitcher folders={list} current={folder} onSelect={nav.setFolder} /> : null}
         </div>
       </div>
       <TabsContent value="notes" className="mt-0 flex min-h-0 flex-1 flex-col">

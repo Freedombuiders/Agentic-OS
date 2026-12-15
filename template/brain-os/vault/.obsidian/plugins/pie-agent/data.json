@@ -1,0 +1,516 @@
+{
+  "deepResearch": {
+    "maxSearch": 7,
+    "maxFetch": 5,
+    "subagentToolRounds": 20,
+    "angles": 4,
+    "maxConcurrent": 3,
+    "maxRounds": 3,
+    "subagentTimeoutMs": 300000,
+    "runTimeoutMs": 900000,
+    "synthesisTimeoutMs": 300000,
+    "route": "main",
+    "folder": "",
+    "verifyPass": false,
+    "authorityFloor": 2,
+    "judgeProfile": "",
+    "nliVerify": true,
+    "nliJudgeProfile": "",
+    "claimStrengthen": false,
+    "claimStrengthenCap": 3,
+    "ttlDays": 90
+  },
+  "retrieval": {
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta",
+    "excludeFolders": [],
+    "quantize": false,
+    "rerankModel": "rerank-2.5",
+    "rerankEndpoint": "https://api.voyageai.com/v1/rerank",
+    "authorityWeight": 0.35,
+    "temporalWeight": 0.25,
+    "emptyReplyAutoFallback": true,
+    "emptyReplyFallbackModel": "",
+    "enabled": false,
+    "provider": "gemini",
+    "apiKey": "",
+    "baseUrl": "http://localhost:11434/v1",
+    "model": "gemini-embedding-001",
+    "dims": 768,
+    "quant": "f32",
+    "autoUpdate": true,
+    "linkExpand": false,
+    "rerank": false,
+    "rerankApiKey": "",
+    "authorityRank": false,
+    "temporalRank": false,
+    "supersessionRank": false
+  },
+  "tokenBudget": {
+    "headKeep": 2,
+    "tailMinMsgs": 8,
+    "enabled": true,
+    "reserveTokens": 12000,
+    "auxProfileId": ""
+  },
+  "retry": {
+    "tries": 3,
+    "baseMs": 800,
+    "enabled": true
+  },
+  "onboarded": false,
+  "permAlways": {
+    "v": 1,
+    "rules": []
+  },
+  "perm": {
+    "v": 1,
+    "rules": [],
+    "blocked": [],
+    "unmapped": [],
+    "migratedV1": "2026-12-14T08:05:33.469Z",
+    "migratedTrust": "2026-12-14T08:05:33.485Z"
+  },
+  "voice": {
+    "tts": {
+      "engine": "auto",
+      "lastGoodModel": "",
+      "webVoiceURI": "",
+      "enabled": false,
+      "speed": 1,
+      "fallbackToSystem": false,
+      "source": "system",
+      "mobileSource": "",
+      "providerId": "",
+      "geminiModel": "gemini-2.5-flash-preview-tts",
+      "geminiVoice": "Fenrir",
+      "geminiApiKey": "",
+      "geminiBaseUrl": "",
+      "openaiModel": "gpt-4o-mini-tts",
+      "openaiVoice": "ash",
+      "openaiBaseUrl": "",
+      "openaiApiKey": "",
+      "vieneuBaseUrl": "http://127.0.0.1:8000/v1",
+      "vieneuModel": "vieneu-v3-turbo",
+      "vieneuVoice": "Minh Quân Pro",
+      "style": "",
+      "_srcSet": true
+    },
+    "handsFree": false,
+    "silenceMs": 1200,
+    "bargeIn": true,
+    "live": {
+      "voice": "Fenrir"
+    }
+  },
+  "orb": {
+    "x": 975,
+    "y": 875,
+    "w": null,
+    "h": null,
+    "avatarPath": "",
+    "enabled": true,
+    "preset": "storm",
+    "avatar3d": true,
+    "avatar3dMobile": true,
+    "bg3d": "white",
+    "say": true,
+    "avatarDataUri": ""
+  },
+  "userProfile": {
+    "userName": "",
+    "botName": "Pie Agent",
+    "location": "",
+    "doing": "",
+    "language": "Tiếng Việt",
+    "honorific": "bạn",
+    "persona": "",
+    "soul": "",
+    "communicationStyle": "",
+    "templatesFolder": "",
+    "tasksFile": ""
+  },
+  "contextExcludeFolders": [
+    ".trash",
+    "Templates",
+    "1.CAPTURE"
+  ],
+  "whisper": {
+    "enabled": false,
+    "apiKey": "",
+    "baseUrl": "https://api.openai.com/v1/audio/transcriptions",
+    "model": "whisper-1",
+    "language": "",
+    "localBinary": "whisper-cli",
+    "localModel": "",
+    "ffmpegPath": "ffmpeg"
+  },
+  "mcp": {
+    "notebooklmEnabled": false,
+    "notebooklmCommand": "notebooklm-mcp",
+    "notebooklmArgs": [],
+    "notebooklmTimeoutMs": 180000,
+    "notebooklmAutoApprove": [],
+    "nocodbEnabled": false,
+    "nocodbBases": [
+      {
+        "name": "base",
+        "url": "",
+        "token": ""
+      }
+    ],
+    "nocodbAutoApprove": [],
+    "nocodbTimeoutMs": 120000,
+    "servers": [
+      {
+        "id": "notebooklm",
+        "transport": "stdio",
+        "enabled": false,
+        "command": "notebooklm-mcp",
+        "args": [],
+        "timeoutMs": 180000,
+        "autoApprove": [],
+        "inheritEnv": true
+      },
+      {
+        "id": "nocodb",
+        "transport": "http",
+        "enabled": false,
+        "bases": [
+          {
+            "name": "base",
+            "url": "",
+            "token": ""
+          }
+        ],
+        "timeoutMs": 120000,
+        "autoApprove": []
+      }
+    ],
+    "_mcpMigrated": true,
+    "_mcpEnvScoped": true
+  },
+  "web": {
+    "confirmDestructiveAlways": true,
+    "enabled": false,
+    "searchProvider": "exa",
+    "exaApiKey": "",
+    "tavilyApiKey": "",
+    "firecrawlApiKey": "",
+    "searxngUrl": "",
+    "searxngUser": "",
+    "searxngPass": "",
+    "jinaApiKey": "",
+    "maxFetchChars": 6000
+  },
+  "maintenance": {
+    "policySource": "builtin",
+    "exclude": [],
+    "blockEditFiles": [],
+    "blockEditFolders": [],
+    "writeRoots": [],
+    "noIndexFolders": [],
+    "lastRecheckDay": "",
+    "lastRun": "",
+    "recheckClaimsPerRun": 10,
+    "mode": "auto",
+    "rename": "off",
+    "naming": {
+      "folder": "off",
+      "file": "off"
+    },
+    "folderRules": [],
+    "fileRules": [],
+    "gitCheckpoint": true,
+    "syncContext": false,
+    "scheduleMigrated416": true
+  },
+  "goalMigratedToPerSession": true,
+  "maintMigratedV3": true,
+  "lessonsMigrated": true,
+  "skeletonSyncedVersion": "",
+  "selfImprove": {
+    "skillCap": 40,
+    "enabled": true,
+    "nudgeInterval": 10,
+    "maxRounds": 3,
+    "backupVersions": 10
+  },
+  "update": {
+    "proBundleUrl": "https://n8n.pieofmind.space/webhook/pro/download-bundle",
+    "proVersionUrl": "https://pub-3d521cfd6a0e4953b5d3bf379f04c775.r2.dev/pie-agent/version.json",
+    "lastCheck": "2026-12-15",
+    "lastNotifiedVersion": "5.6.10",
+    "lastCheckChannel": "free",
+    "lastNotifiedChannel": "free",
+    "deviceId": "1910077f656a3fe81baa51d68f187b2c",
+    "notesCache": {
+      "version": "5.6.10",
+      "notes": [
+        {
+          "version": "5.6.10",
+          "date": "2026-12-12",
+          "highlights": [
+            "Pie tìm thư mục mục tiêu, tiến độ học và lưu trữ theo loại note và tên thư mục (TRACK, ARCHIVES, PROBLEM HUB), không cần đúng số thứ tự",
+            "Dòng nhật ký mới có dạng `- 2026-12-12 14:46 · Pie · việc · file`, dòng kiểu cũ vẫn đọc được",
+            "Deep Research trong một dự án lưu vào thư mục nghiên cứu của dự án đó, note có loại `research`",
+            "Cập nhật bản mới không ghi đè file hướng dẫn bạn đã sửa, và không thêm lại file bạn đã xoá hay chuyển đi"
+          ],
+          "fixes": [
+            "Tính tiến độ mục tiêu chạy được khi thư mục mục tiêu không nằm ở `8.TRACK/Goals`",
+            "Nhật ký `_agent/log.md` được thu gọn ở mọi lần ghi, kể cả lịch và bảo trì, không chỉ khi chat. Vượt 300 mục thì giữ 100 mục mới nhất, phần cũ bị bỏ",
+            "Tính tiến độ mục tiêu không còn ghi được vào note Riêng tư hay Chỉ đọc khi đường dẫn thiếu đuôi `.md`"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.9",
+          "date": "2026-12-12",
+          "highlights": [
+            "Khối `pie-viz` (Pro): dựng biểu đồ, bảng, slider, mô phỏng và thẻ ôn tập tương tác ngay trong note, bằng một khối đặc tả thay vì ảnh tĩnh",
+            "Tự động: ghi, xoá, chuyển file (trong và ngoài vault), chạy chương trình, tạo lịch tự chạy không còn hỏi quyền — chạy thẳng",
+            "Vùng Riêng tư, Loại trừ và vùng bảo vệ của hệ thống (khoá, token, lịch sử shell…) vẫn luôn bị chặn ở mọi chế độ, kể cả Tự động",
+            "Hỏi trước và Tự sửa note: thẻ hỏi quyền giữ nguyên như trước"
+          ],
+          "fixes": [
+            "Lệnh đọc bình thường không còn bị chặn nhầm vì nội dung có nhiều dấu `/` hoặc dấu `...`",
+            "Claude Code báo đúng lý do khi một lệnh bị chặn, không còn báo trống"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.8",
+          "date": "2026-12-08",
+          "highlights": [
+            "Đọc file ngoài vault: gõ hoặc đính kèm đường dẫn là Pie đọc được đúng file đó. Thư mục khác thì thẻ hỏi \"Lần này\" hay \"Luôn thư mục này\"",
+            "Trang Quyền đã cho trong Settings: xem mọi quy tắc \"Luôn\" và \"Bị chặn\", tìm, xoá, hoàn tác; thanh trạng thái chat đếm số lần bị chặn",
+            "Tin vault một lần thay cho việc duyệt từng Hành động: một thẻ \"Tin vault?\" sau onboarding, skill có script (như book-to-vault) chạy được ngay trên vault mới",
+            "Danh sách file và thư mục được bảo vệ áp như nhau cho chat, Sandbox và engine CLI",
+            "Engine CLI (Claude Code, Codex, OpenCode) theo cùng luật quyền với lượt chat thường, kể cả lượt chạy ngầm và sau khi đã đọc web",
+            "Hành động: Pie dò đủ chương trình cần dùng và chỉ cách cài khi thiếu",
+            "Onboarding hỏi có bật tìm web không, đọc trang web không cần key, nhắc bảo trì bằng git",
+            "Bộ skill gọn hơn: thêm mẫu SOP, báo khi thiếu plugin Excalidraw, canvas-worker có trong bản Pro"
+          ],
+          "fixes": [
+            "Điện thoại: app ra nền giữa lượt thì Pie báo đúng nguyên nhân và tự gửi lại một lần; Android nhận đúng lỗi mạng khi ra nền",
+            "Sơ đồ Mermaid hết nháy khi câu trả lời đang chạy",
+            "Engine CLI: model im lặng thì báo sớm và đúng lý do; bước mở phiên có hạn chờ 60 giây",
+            "Lệnh shell hoặc Hành động bị chặn (Sandbox, macOS chặn thư mục riêng tư) báo đúng nguyên nhân và đúng chỗ cần chỉnh",
+            "Đăng nhập Claude: báo dễ hiểu khi phiên hết hạn hoặc cần cập nhật",
+            "Điện thoại dùng mã bản quyền đồng bộ từ máy tính đổi sang mã riêng được",
+            "Nâng cấp plugin tự bù file skill còn thiếu",
+            "Tạo goal không ghi số vòng thì dùng mặc định 10 vòng thay vì báo lỗi; lệnh /profile dùng đúng mẫu hồ sơ người; review nền chạy cả với lượt engine CLI",
+            "Báo lỗi: bắt buộc có mô tả, câu lỗi của tool được che trước khi đóng gói"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.7",
+          "date": "2026-12-05",
+          "highlights": [
+            "Windows: đính kèm PDF scan thì Pie tự đọc chữ (OCR) ngay, không hiện thẻ hỏi, giống trên macOS",
+            "Trang Settings gọn hơn: bỏ hàng nút Skool, Website, YouTube, TikTok ở đầu trang"
+          ],
+          "fixes": [
+            "Lần đọc data.json lỗi lúc mở Obsidian (file đang bị khoá, đang ghi dở) không còn làm mất profile và cấu hình: Pie đọc lại vài lần, vẫn lỗi thì tạm ngừng lưu và báo cho bạn. File hỏng thật được cất sang bên thành bản `.corrupt-…` trước khi Pie tạo cấu hình mới",
+            "Lượt chạy ngầm qua CLI (Claude Code, Codex…) giờ kiểm thư mục Loại trừ, tag Loại trừ và đường dẫn thật như lượt chat thường",
+            "Khi bộ xét quyền không chạy được, cả hai engine xử lý giống nhau và báo rõ cho bạn",
+            "Thẻ duyệt quyền trong cùng một lượt hiện lần lượt, không còn hai thẻ chồng nhau"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.6",
+          "date": "2026-12-03",
+          "highlights": [
+            "Khung chat chỉ vẽ 20 lượt gần nhất, cuộn lên tới đầu thì tự vẽ thêm 20 lượt. Chat dài mở nhanh hơn và tốn ít bộ nhớ hơn, nhất là trên điện thoại",
+            "Lịch sử chat lấy câu xem trước từ chỉ mục, không đọc lại từng file chat. Lần đầu sau khi cập nhật, chỉ mục dựng lại trong nền vài phút",
+            "Note mới do trợ lý viết trong lượt được tách claim ngay cuối lượt, nguồn lấy từ các file đã đọc và trang web đã tải trong lượt đó (kể cả khi file nguồn vừa được chuyển chỗ)",
+            "License Pro: điện thoại chiếm suất chung với máy tính, máy đã kích hoạt từ trước được giữ, điện thoại cũ đổi mã một lần mà không mất suất",
+            "Antigravity: nút lấy danh sách model trả về đúng các model tài khoản của bạn dùng được"
+          ],
+          "fixes": [
+            "Sổ cái claim lưu theo từng máy, không còn bị Obsidian Sync ghi đè khi điện thoại và máy tính cùng ghi",
+            "File chat .md chỉ ghi một lần cuối lượt thay vì sau mỗi vòng, nên Obsidian không phải index lại liên tục trong lúc trợ lý chạy",
+            "Bỏ thư mục `_agent/log-archive`: log.md chỉ giữ 100 mục mới nhất, không sinh file lưu trữ lớn làm vault nặng",
+            "Mở chat khác đúng lúc đang lưu không còn ghi nhầm nội dung sang chat kia"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.5",
+          "date": "2026-12-01",
+          "highlights": [
+            "Excalidraw: Bob tạo, đọc và sửa bản vẽ qua plugin Excalidraw; đặt hình theo vị trí tương đối, hộp tự co theo chữ, mũi tên né hình và tự gỡ hình chồng nhau; chèn được hình vào bản vẽ có sẵn; mỗi lần vẽ có một dòng \"Chất lượng\" nêu lỗi còn lại",
+            "Skill visual-thinking: Thinking Maps và Book-on-a-Page, tách khỏi skill vẽ sơ đồ",
+            "Nút Báo lỗi ở khối lỗi và ở hàng nút của câu trả lời: gửi gói chẩn đoán đã che dữ liệu, kéo thả hoặc dán ảnh vào được",
+            "Settings › Kết nối › MCP chia 3 tab: Server, Danh mục kết nối, Cho engine CLI; Danh mục kết nối luôn hiện, thẻ báo đang chờ đăng nhập / đang kết nối",
+            "Engine CLI (Codex, Claude Code…) dùng các kết nối của Pie như Notion ngay từ đầu, mặc định bật; tắt từng cái ở tab Cho engine CLI",
+            "Chế độ Tự động: việc bộ xét chặn trong lượt chat được hỏi ngay ở ô nhập; bấm Cho chạy thì trợ lý dùng kết quả luôn trong lượt, cả ở engine CLI"
+          ],
+          "fixes": [
+            "Codex không còn chèn cảnh báo `project_doc_max_bytes` vào đầu câu trả lời",
+            "Codex chạy được trên Windows ở máy không có quyền admin, và nhận đúng tool của Pie với Codex 0.172",
+            "Hàng chờ tin: Dừng rồi gửi không còn chạy hai lượt, tin gửi lúc thẻ hỏi đang mở không bị mất",
+            "Gõ tiếng Việt: Enter lúc đang gõ dấu không gửi tin",
+            "Dừng lượt: luôn có lối thoát, lỗi đến muộn của lượt cũ không ghi vào lượt mới",
+            "Học: learning-mode dạy mỗi lượt một ý"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.4",
+          "date": "2026-11-28",
+          "highlights": [
+            "Plugin khác (vd Pie Study) hỏi nhanh Pie một lượt và nhận câu trả lời ngay, không đẩy vào hội thoại đang mở",
+            "Học: Pie ghi lại các mục của note chưa dạy; còn mục chưa dạy thì bài chưa tính là xong, Pie và Pie Study chưa mở bài cần nó",
+            "Học: dạy hết note thì có một bài tổng hợp, người học tự làm trên dữ liệu thô (bài có tính toán thì có bảng trống để tự điền)",
+            "Học: Pie vẽ được hình minh hoạ bằng SVG ngay trong chat khi mermaid không vẽ được"
+          ],
+          "fixes": [
+            "Chat hiện công thức toán viết bằng `$$…$$`; chỉ lệnh của Pie mới bị giữ lại dạng chữ",
+            "Chat: lệnh của Pie nằm trong đoạn code không còn thành thẻ hỏi giả, không làm vỡ đoạn code",
+            "Antigravity ở chế độ Tự động: tool của Pie (tìm, đọc note, ingest, lint) không còn bị bộ xét chặn từ tab chat thứ hai trở đi",
+            "Thẻ Việc bị chặn không còn hiện nút Cho chạy cho việc của engine CLI mà Pie không chạy lại được",
+            "Học: Pie dạy mỗi lượt một ý rồi hỏi một câu bắt dùng ý đó, thay vì giảng cả mục rồi mới hỏi; không hỏi thuật ngữ chưa dạy; hỏi lại bối cảnh của người học trước khi lấy làm ví dụ"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.3",
+          "date": "2026-11-27",
+          "highlights": [
+            "Học: plugin chặn đúc thẻ ôn khi bài chưa đủ 5 lõi, chặn ghi mức hiểu khi bài cần trước chưa đủ lõi, và tự in biên lai lõi có, lõi thiếu sau mỗi lần ghi",
+            "Học: Bob không kết buổi khi bài còn thiếu lõi, trừ khi người học xin dừng; lúc dừng thì nói rõ lõi nào còn thiếu",
+            "Học: Bob không mời bài có \"cần (n)\" khi bài n chưa đủ 5 lõi"
+          ],
+          "fixes": [
+            "Ghi note: Pie không còn báo đã ghi xong khi plugin khác (vd Templater) sửa file ngay sau đó, mà báo rõ file đã bị sửa",
+            "Ghi note: Pie chỉ nghi plugin khác khi lần ghi thêm cú pháp `<%`; ghi note thường không phải chờ thêm",
+            "Ghi file cấu hình trong `.obsidian/` cũng được đọc lại để kiểm",
+            "Lưu chat lúc bảo trì đi chung hàng đợi, không còn đè lên bản chat mới hơn"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.2",
+          "date": "2026-11-27",
+          "highlights": [
+            "Windows: Pie tự tìm Claude Code, Codex, Antigravity và OpenCode cài bằng installer chính thức, đọc ghi note đường dẫn tiếng Việt, hoàn tác được thay đổi của lượt",
+            "Đính kèm PDF scan: Pie tự OCR bằng docling khi máy có, chia khúc cho sách dày, chạy nền và nhớ kết quả để lần sau đọc ngay; trên Windows hỏi duyệt trước khi chạy",
+            "Hành động `pdf.ocr` dùng chung cho đính kèm và book-to-vault",
+            "Skill book-to-vault đi kèm Pie: biến một cuốn sách PDF thành cụm note trong vault theo từng chương, có chốt kiểm ở mỗi bước",
+            "Dò tìm chương trình trên Windows thấy python và docling cài bằng pip",
+            "Engine API chạy được lệnh shell trong vault (Git Bash hoặc PowerShell trên Windows), hỏi từng lệnh, có Luôn luôn theo mẫu lệnh an toàn",
+            "Thẻ hỏi quyền ở ô nhập hiện nguyên văn lệnh sắp chạy và tham số tool MCP; lệnh chạy không Sandbox thì ô nhập đổi màu đỏ",
+            "Chèn tin vào lượt đang chạy: Enter để nhắn thêm cho agent, có nút Dừng và gửi; chạy được với cả 4 engine CLI (Claude Code, Codex, Antigravity, OpenCode)",
+            "Engine CLI dùng đủ tool của Pie qua Pie MCP (tìm trong vault, đọc note…), tool Pie hiện trên thẻ như lượt thường",
+            "Engine CLI chạy trong vault; đường file trong câu trả lời thành link Obsidian",
+            "Engine API đọc ghi được thư mục `.obsidian/` (trừ chính plugin Pie)",
+            "Một bảng quyền chung cho engine API và CLI, thẻ xin quyền có nút Luôn luôn",
+            "Danh mục kết nối: 13 dịch vụ dựng sẵn và Composio, có logo; trong chat hiện thẻ Kết nối / Kết nối lại khi agent cần một dịch vụ chưa nối",
+            "MCP từ xa đăng nhập bằng OAuth chuẩn, trên máy tính và điện thoại; dán cấu hình MCP vào một ô là tự kiểm tra; nhập MCP sẵn có từ Claude Desktop / Claude Code",
+            "Engine CLI (Claude, Codex, Antigravity, OpenCode) chạy được ở chế độ Tự động: việc ngoài phạm vi đi qua bộ xét, hành động không hoàn tác được luôn hỏi",
+            "Engine CLI dùng được kết nối ngoài qua Pie MCP theo quyền của chế độ, CLI không cầm token",
+            "Hoàn tác mọi thay đổi của một lượt, kể cả lệnh shell",
+            "Thẻ Việc bị chặn kèm nút Cho chạy khi một việc bị tường phạm vi giữ lại",
+            "Hiện hạn mức gói và cửa sổ context của engine CLI; cửa sổ context tự lấy từ CLI, có ô chỉnh tay",
+            "Google Workspace chạy được trên điện thoại, token đi theo Obsidian Sync"
+          ],
+          "fixes": [
+            "Bớt thông báo nổi: việc chạy đúng thì im, chỉ báo khi lỗi hoặc cần bạn làm gì",
+            "Tìm kiếm nhanh hơn khoảng 18% mỗi lần; chỉ mục tìm kiếm tốn RAM ít hơn một nửa (366 xuống 189 MB); hết rò bộ nhớ khi nạp lại plugin",
+            "Ô chọn model cập nhật ngay khi tạo hoặc xoá profile, không cần nạp lại",
+            "Cache OCR không còn đọc được khi PDF gốc chuyển vào Riêng tư",
+            "Codex trên Windows không cần sh; dòng lệnh Windows thoát ký tự an toàn hơn và từ chối tham số không thoát được chắc",
+            "Cài CLI trên Windows thử lại khi antivirus khoá file",
+            "Pie MCP gắn lời gọi với đúng lượt, huỷ khi hết lượt, không còn treo \"đang chạy\"",
+            "Thẻ hỏi của agent xếp lựa chọn thành danh sách dọc, hiện đúng chữ đậm nghiêng",
+            "Gỡ agentmemory và Honcho khỏi Pie",
+            "Script và `actions.json` của skill nay được chép sang vault (trước chỉ chép file `.md`)",
+            "Tin plugin gửi qua api.ask được đánh dấu, không bị tính là lời người học",
+            "Lệnh tắt `/learning-mode` gõ đúng tên (trước là `learnning-mode`)",
+            "Codex chạy được khi PATH của Obsidian không có node",
+            "CLI đọc đúng Phạm vi; tìm web / tải trang ở chế độ Tự động không hỏi nữa",
+            "Nhãn model của lượt CLI không còn mượn model lượt trước",
+            "Kiểm sơ đồ mermaid nạp đúng thư viện ngay ở phiên mới"
+          ],
+          "url": ""
+        },
+        {
+          "version": "5.6.1",
+          "date": "2026-11-21",
+          "highlights": [
+            "Settings → Google Workspace (chỉ máy tính): dán OAuth client (loại Desktop app) bạn tạo trên Google Cloud, bấm đăng nhập và cấp quyền trên trình duyệt; token cất trong kho bí mật của Obsidian, không nằm trong data.json",
+            "108 tool Google dựng sẵn trong server `pie-google`: đọc, tìm, soạn thư Gmail; xem và đặt lịch; tìm, đọc, tạo tệp Drive; đọc và sửa Docs, Sheets, Slides, Forms; Google Tasks, Danh bạ, Chat, Apps Script",
+            "Gửi thư hay tin Chat, mời khách, chia sẻ tệp ra ngoài, xoá, chạy hoặc sửa Apps Script luôn hỏi, kể cả ở chế độ Tự động",
+            "Skill google-workspace mới trong bộ skill; vault đã có bản cũ sẽ thấy nó trong Đồng bộ nội dung để tick cập nhật"
+          ],
+          "fixes": [
+            "Bỏ chế độ MCP gworkspace dựng sẵn; MCP Google bạn tự thêm (vd google_workspace_mcp) giữ nguyên, không còn bị xoá ngầm"
+          ],
+          "url": ""
+        }
+      ],
+      "changelog": "Chạy trên vault khung mới (tìm thư mục theo loại note), log gọn ở mọi đường ghi, sửa tính tiến độ mục tiêu"
+    },
+    "memberKey": "",
+    "enabled": true,
+    "feedUrl": "https://pieofmind.work/obsidian-agent/latest.json",
+    "lastSeenNotesVersion": "",
+    "deviceFingerprint": "1910077f656a3fe81baa51d68f187b2c",
+    "lastCheckAt": 1797314394317
+  },
+  "activeProfileId": "",
+  "mobileProfileId": "",
+  "profiles": [],
+  "attachActiveNoteOnOpen": true,
+  "ytDlpPath": "yt-dlp",
+  "pancake": {
+    "enabled": false,
+    "anonymize": true,
+    "downloadImages": true,
+    "pages": []
+  },
+  "github": {
+    "token": ""
+  },
+  "stt": {
+    "activeProfileId": "",
+    "mobileProfileId": "",
+    "profiles": []
+  },
+  "structuredStream": true,
+  "nativeToolCalling": true,
+  "goalEvaluator": true,
+  "autoCaptureDev": false,
+  "schedules": [
+    {
+      "id": "builtin-maintenance",
+      "builtin": "maintenance",
+      "title": "🔧 Bảo trì vault",
+      "time": "04:00",
+      "enabled": false
+    },
+    {
+      "id": "builtin-reflect-gc",
+      "builtin": "reflect-gc",
+      "title": "🧹 Reflect & dọn skill",
+      "time": "03:00",
+      "enabled": false
+    }
+  ],
+  "reflectGc": {
+    "staleDays": 60
+  },
+  "captureFolder": "1.CAPTURE",
+  "gwsOauth": {
+    "clientId": "",
+    "scopes": [
+      "gmailRead"
+    ],
+    "connected": false,
+    "needsReauth": false,
+    "email": ""
+  },
+  "imageGen": {}
+}

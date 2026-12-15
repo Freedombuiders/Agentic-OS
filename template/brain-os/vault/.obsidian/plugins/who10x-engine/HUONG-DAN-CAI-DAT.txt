@@ -1,0 +1,23 @@
+Fine Who 10X — phiên bản 0.1.0
+Plugin cho Obsidian bản máy tính (Windows / macOS). Không chạy trên điện thoại.
+
+CÀI ĐẶT
+1. Giải nén tệp zip. Bạn sẽ có thư mục "who10x-engine" (gồm main.js, manifest.json, styles.css).
+2. Mở Obsidian → Settings (Cài đặt) → Community plugins → bấm biểu tượng thư mục cạnh "Installed plugins"
+   để mở thư mục plugins của vault.
+   (Hoặc tự mở: <thư mục vault>/.obsidian/plugins/ — thư mục .obsidian bị ẩn, cần bật xem tệp ẩn.)
+3. Chép cả thư mục "who10x-engine" vào thư mục plugins đó.
+4. Quay lại Obsidian → Community plugins → bấm nút tải lại (biểu tượng mũi tên tròn) →
+   bật công tắc "Fine Who 10X".
+   Nếu Obsidian đang ở Restricted mode thì bấm "Turn on community plugins" trước.
+5. Mở plugin bằng biểu tượng ở thanh bên trái, hoặc Ctrl+P → gõ "Fine Who 10X".
+
+DỮ LIỆU
+- Plugin bắt đầu TRỐNG, chưa có dữ liệu của ai. Dữ liệu bạn nhập được lưu trong vault của bạn,
+  thư mục "Fine Who 10X" (mỗi hồ sơ một tệp .md).
+- Muốn xem thử cách dùng: bật dữ liệu DEMO trong plugin. Dữ liệu DEMO là nhân vật giả lập,
+  có nhãn DEMO, không trộn vào dữ liệu thật.
+
+CẬP NHẬT BẢN MỚI
+- Chép đè 3 tệp main.js, manifest.json, styles.css vào thư mục plugin cũ rồi tải lại Obsidian (Ctrl+R).
+  Dữ liệu trong vault và cài đặt của bạn (data.json) được giữ nguyên.

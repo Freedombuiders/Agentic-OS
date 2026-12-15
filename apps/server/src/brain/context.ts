@@ -3,7 +3,7 @@
 import type { BrainHit } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { brainDir } from '../products/brain.js';
-import { botFolders } from './access.js';
+import { botFolders, companyFolder } from './access.js';
 import { loadFolders } from './folders.js';
 import { indexText, memoryFolder } from './memory.js';
 import { search } from './index.js';
@@ -44,6 +44,7 @@ export function buildBrainContext(ctx: ServerContext, botId: string, query: stri
   const productsHome = new Set(folders.filter((f) => f.absPath === brainDir(ctx)).map((f) => f.id));
   const hits = search(ctx, q, {
     folders: ids,
+    companyOnly: companyFolder(ctx),
     limit: MAX_HITS,
     snippetTokens: 64,
     exclude: (folderId, p) => productsHome.has(folderId) && inBrainDir(p, BRAIN_PATHS.products),

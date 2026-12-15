@@ -1,0 +1,8 @@
+{
+  "codes": [
+    { "code": "/droneview", "file": "droneview.png" },
+    { "code": "/fisheye", "file": "fisheye.png" },
+    { "code": "/wormview", "file": "wormview.png" },
+    { "code": "/nightflash", "file": "nightflash.png" }
+  ]
+}

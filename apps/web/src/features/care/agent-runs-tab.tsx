@@ -13,10 +13,11 @@ import { cn } from '@/lib/utils'
 import { useAgentRun, useAgentRuns } from './care-api'
 
 const ALL = '__all__'
-const ACTIONS = ['reply', 'template', 'handoff', 'skip', 'error'] as const
+const ACTIONS = ['reply', 'template', 'email', 'handoff', 'skip', 'error'] as const
 const ACTION_CLASS: Record<string, string> = {
   reply: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
   template: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+  email: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
   handoff: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
   skip: 'bg-muted text-muted-foreground',
   error: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
@@ -62,7 +63,7 @@ export function AgentRunsTab({ agentId }: { agentId: string }) {
           </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-4 md:grid-cols-[19rem_minmax(0,1fr)]">
+      <div className="grid gap-4 @min-[42rem]:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="space-y-1">
           {!q.isLoading && runs.length === 0 ? <p className="text-sm text-muted-foreground">{t('runs.empty')}</p> : null}
           {runs.map((r) => (
@@ -130,8 +131,8 @@ function RunDetail({ agentId, runId }: { agentId: string; runId: number }) {
               <details>
                 <summary className="cursor-pointer px-2 py-1 font-mono text-xs">{i + 1}. {s.tool} <span className="text-muted-foreground">{s.input ? pretty(s.input).replace(/\s+/g, ' ').slice(0, 90) : ''}</span></summary>
                 <div className="space-y-2 border-t p-2">
-                  <div><p className="text-xs font-medium text-muted-foreground">{t('runs.input')}</p><pre className="max-h-48 overflow-auto rounded bg-muted p-2 text-[11px] whitespace-pre-wrap">{pretty(s.input)}</pre></div>
-                  {s.output !== undefined ? <div><p className="text-xs font-medium text-muted-foreground">{t('runs.output')}</p><pre className="max-h-72 overflow-auto rounded bg-muted p-2 text-[11px] whitespace-pre-wrap">{pretty(s.output)}</pre></div> : null}
+                  <div><p className="text-xs font-medium text-muted-foreground">{t('runs.input')}</p><pre className="max-h-48 overflow-auto rounded bg-muted p-2 text-xs leading-5 whitespace-pre-wrap">{pretty(s.input)}</pre></div>
+                  {s.output !== undefined ? <div><p className="text-xs font-medium text-muted-foreground">{t('runs.output')}</p><pre className="max-h-72 overflow-auto rounded bg-muted p-2 text-xs leading-5 whitespace-pre-wrap">{pretty(s.output)}</pre></div> : null}
                 </div>
               </details>
             </li>

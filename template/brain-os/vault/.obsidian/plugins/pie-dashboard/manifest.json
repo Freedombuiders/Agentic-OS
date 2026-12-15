@@ -1,0 +1,10 @@
+{
+  "id": "pie-dashboard",
+  "name": "Pie Dashboard",
+  "version": "0.1.0",
+  "minAppVersion": "1.10.0",
+  "description": "Xây dashboard kéo-thả tùy biến từ các widget cắm được — grid-snap kiểu Notion/day-planner, layout lưu dạng JSON.",
+  "author": "Pie of Mind",
+  "authorUrl": "https://github.com/pieofmind",
+  "isDesktopOnly": false
+}

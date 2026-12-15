@@ -36,7 +36,9 @@ export function NotesTab({ folders, folder, note, onFolder, onOpen }: Props) {
     <div className={`grid min-h-0 flex-1 gap-4 pb-4 lg:grid-cols-[260px_minmax(0,1fr)] ${note && folder.exists ? 'xl:grid-cols-[260px_minmax(0,1fr)_320px]' : ''}`}>
       <aside className="flex min-h-0 min-w-0 flex-col gap-3 rounded-[14px] border bg-card p-3 shadow-xs">
         <div className="flex shrink-0 gap-2">
-          <FolderSelect folders={folders} value={folder.id} onChange={onFolder} className="h-11 min-w-0 flex-1 md:h-9" />
+          {folders.length > 1 ? (
+            <FolderSelect folders={folders} value={folder.id} onChange={onFolder} className="h-11 min-w-0 flex-1 md:h-9" />
+          ) : <span className="flex-1 self-center text-sm font-medium">{t('page.tab.notes')}</span>}
           <Button size="icon" variant="outline" className="size-11 shrink-0 md:size-9" aria-label={t('notes.newNoteAria')} disabled={!folder.exists} onClick={() => setCreating(true)}><Plus /></Button>
         </div>
         <div className="relative shrink-0">

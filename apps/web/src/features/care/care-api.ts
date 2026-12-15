@@ -343,8 +343,8 @@ export function usePancakeUserToken() {
 // ---------- Agent chăm sóc, định tuyến theo page, Pancake POS (/api/care-agents) ----------
 export interface CareAgentInfo { restBase: string; mcpUrl: string; publicUrl: boolean; envAgent: { hasWebhook: boolean } | null; runner: { url: string; up: boolean; models: string[] } }
 export const useCareAgentInfo = () => useQuery({ queryKey: ['care-agents', 'info'], queryFn: () => api<CareAgentInfo>('/care-agents/info'), staleTime: 30_000, refetchInterval: 60_000 })
-export const useCareAgents = () => useQuery({ queryKey: ['care-agents', 'list'], queryFn: async () => (await api<{ agents: CareAgent[] }>('/care-agents/agents')).agents })
-export const useCareRoutes = () => useQuery({ queryKey: ['care-agents', 'routes'], queryFn: async () => (await api<{ routes: Record<string, CareRoute> }>('/care-agents/routes')).routes })
+export const useCareAgents = () => useQuery({ queryKey: ['care-agents', 'list'], queryFn: async () => (await api<{ agents: CareAgent[] }>('/care-agents/agents')).agents.filter(a => a.builtin) })
+export const useCareRoutes = () => useQuery({ queryKey: ['care-agents', 'routes'], queryFn: () => api<{ routes: Record<string, CareRoute>; direct: Record<string, { mode: CareAiMode; botName: string | null }> }>('/care-agents/routes') })
 export const usePosShops = () => useQuery({ queryKey: ['care-agents', 'pos', 'shops'], queryFn: async () => (await api<{ shops: PosShop[] }>('/care-agents/pos/shops')).shops })
 export const usePosAvailable = (enabled: boolean) =>
   useQuery({ queryKey: ['care-agents', 'pos', 'available'], queryFn: async () => (await api<{ shops: { id: string; name: string; added: boolean }[] }>('/care-agents/pos/available')).shops, enabled, retry: false })
@@ -400,11 +400,16 @@ export function useCareAgentMutations() {
   const qc = useQueryClient()
   const refresh = () => void qc.invalidateQueries({ queryKey: ['care-agents'] })
   return {
-    create: useMutation({ mutationFn: (v: { name: string; webhookUrl: string | null; builtin?: boolean }) => api<{ agent: CareAgent; key: string }>('/care-agents/agents', { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
-    update: useMutation({ mutationFn: (v: { id: string; patch: { name?: string; webhookUrl?: string | null; enabled?: boolean } }) => api<{ agent: CareAgent }>(`/care-agents/agents/${v.id}`, { method: 'PATCH', body: JSON.stringify(v.patch) }), onSettled: refresh }),
+    create: useMutation({ mutationFn: (v: { name: string; instructions: string }) => api<{ agent: CareAgent; key: string }>('/care-agents/agents', { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
+    update: useMutation({ mutationFn: (v: { id: string; patch: { name?: string; webhookUrl?: string | null; enabled?: boolean; emailConnectionId?: string | null } }) => api<{ agent: CareAgent }>(`/care-agents/agents/${v.id}`, { method: 'PATCH', body: JSON.stringify(v.patch) }), onSettled: refresh }),
     rotate: useMutation({ mutationFn: (id: string) => api<{ agent: CareAgent; key: string }>(`/care-agents/agents/${id}/rotate`, { method: 'POST' }), onSettled: refresh }),
     remove: useMutation({ mutationFn: (id: string) => api(`/care-agents/agents/${id}`, { method: 'DELETE' }), onSettled: refresh }),
-    saveRoute: useMutation({ mutationFn: (v: { accountId: string; route: CareRoute }) => api<{ route: CareRoute }>(`/care-agents/routes/${encodeURIComponent(v.accountId)}`, { method: 'PUT', body: JSON.stringify(v.route) }), onSettled: refresh }),
+    saveAgentPos: useMutation({
+      mutationFn: ({ agentId, grants }: { agentId: string; grants: (Pick<CareRoute, 'posShopId' | 'posAccess'> & { accountId: string })[] }) =>
+        api(`/care-agents/agents/${encodeURIComponent(agentId)}/pos`, { method: 'PUT', body: JSON.stringify(grants) }),
+      onSettled: refresh,
+    }),
+    saveRoute: useMutation({ mutationFn: (v: { accountId: string; route: CareRoute; assignment: CareAssignment }) => api<{ route: CareRoute }>(`/care-agents/routes/${encodeURIComponent(v.accountId)}`, { method: 'PUT', body: JSON.stringify({ ...v.route, assignment: v.assignment }) }), onSettled: () => { refresh(); void qc.invalidateQueries({ queryKey: ['care'] }) } }),
     addShop: useMutation({ mutationFn: (v: { shopId: string; apiKey?: string }) => api<{ shop: PosShop }>('/care-agents/pos/shops', { method: 'POST', body: JSON.stringify(v) }), onSettled: refresh }),
     removeShop: useMutation({ mutationFn: (id: string) => api(`/care-agents/pos/shops/${id}`, { method: 'DELETE' }), onSettled: refresh }),
   }

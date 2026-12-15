@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrainFile } from '@aios/shared';
 import type { ServerContext } from '../context.js';
-import { canBotRead, canBotWrite, isBotReadOnly } from './access.js';
+import { companyFolder, companyPath, canBotRead, canBotWrite, isBotReadOnly } from './access.js';
 import { BrainError } from './errors.js';
 import { getFolder } from './folders.js';
 import { indexPaths } from './index.js';
@@ -170,8 +170,8 @@ function atomicWrite(r: Resolved, text: string, prev: Current | undefined, exclu
   return fs.statSync(r.abs);
 }
 
-function guardRead(ctx: ServerContext, p: Principal, folderId: string): void {
-  if (p.kind === 'bot' && !canBotRead(ctx, p.id, folderId)) throw new BrainError(`Bot không có quyền đọc thư mục "${folderId}".`, 403);
+function guardRead(ctx: ServerContext, p: Principal, folderId: string, rel: string): void {
+  if (p.kind === 'bot' && (!canBotRead(ctx, p.id, folderId) || (folderId === companyFolder(ctx) && !companyPath(rel)))) throw new BrainError(`Bot không có quyền đọc thư mục "${folderId}".`, 403);
 }
 function guardWrite(ctx: ServerContext, p: Principal, folderId: string, rel: string): void {
   if (p.kind !== 'bot') return;
@@ -181,7 +181,7 @@ function guardWrite(ctx: ServerContext, p: Principal, folderId: string, rel: str
 
 export function readNote(ctx: ServerContext, folderId: string, relPath: string, p: Principal = { kind: 'owner' }): BrainFile {
   const r = resolve(ctx, folderId, relPath);
-  guardRead(ctx, p, folderId);
+  guardRead(ctx, p, folderId, r.rel);
   const cur = current(r.abs);
   if (!cur) throw new BrainError(`Không tìm thấy ghi chú ${folderId}/${r.rel}.`, 404);
   return toFile(folderId, r.rel, cur.text, cur.st.mtimeMs, cur.hash);

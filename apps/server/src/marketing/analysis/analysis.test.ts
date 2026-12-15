@@ -74,11 +74,13 @@ describe('phân tích bài', () => {
   });
   it('trùng hook 14 ngày cùng kênh -> cần sửa', async () => {
     const { ctx, add } = mk();
-    const recent = new Date(Date.now() - 3 * 86400_000).toISOString();
+    // Mốc của bài scheduled trong mk(). Bài cũ luôn phải đứng trước bài này.
+    const now = () => new Date('2026-12-02T00:00:00Z');
+    const recent = new Date(now().getTime() - 3 * 86400_000).toISOString();
     add('old', { status: 'published', text: `Bạn có đang ôm hết việc không?${LONG}`, pub: recent });
     add('new', { text: `Bạn có đang ôm hết việc không?${LONG}` });
     const b = bot(() => ({ items: [item(1, { hook: 'Bạn có đang ôm hết việc không?' })] }));
-    const a = new Analyzer(ctx, { runBot: b.run });
+    const a = new Analyzer(ctx, { runBot: b.run, now });
     await a.run({ scope: 'recent' });
     await a.run({ scope: 'upcoming' });
     const x = analysisFor(ctx, ['new']).get('new')!;

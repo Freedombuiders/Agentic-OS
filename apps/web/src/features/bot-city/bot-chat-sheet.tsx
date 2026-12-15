@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { botCityI18n } from '@/i18n/bot-city'
 import { Avatar } from './bot-city-page'
+import { BRAIN_BADGE, BRAIN_DOT, formatBotBrain } from './brain'
 import type { BotState } from './model'
 
 const DOT = { working: 'bg-violet-500', waiting: 'bg-orange-500', done: 'bg-emerald-500', idle: 'bg-slate-400' }
@@ -40,6 +41,7 @@ export function BotChatDock({ state, onClose, floating }: { state: BotState | nu
 
   if (!state) return null
   const { bot } = state
+  const brain = formatBotBrain(bot)
   const frameUrl = frameQ.data?.frameUrl ?? null
   // GenBot chỉ đọc ?thread=&bot= (không có ?bot= riêng): bot đang làm / chờ duyệt mở đúng luồng của việc đó,
   // còn lại mở luồng chính của bot.
@@ -84,7 +86,19 @@ export function BotChatDock({ state, onClose, floating }: { state: BotState | nu
       <header className="flex items-center gap-3 border-b px-4 py-3">
         <Avatar bot={bot} size={34} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{bot.name}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-semibold">{bot.name}</span>
+            {brain && (
+              <span
+                title={brain.fullLabel}
+                className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[10px]', BRAIN_BADGE[brain.tone])}
+              >
+                <span className={cn('size-1.5 shrink-0 rounded-full', BRAIN_DOT[brain.tone])} />
+                <span className="font-semibold">{brain.engine}</span>
+                {brain.model && <span className="opacity-75">· {brain.model}</span>}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
             <span className={cn('size-2 flex-none rounded-full', DOT[state.status], state.status === 'working' && 'animate-pulse')} />
             <span className="truncate">{t(`status.${state.status}`)}{state.activity ? ` · ${state.activity}` : ''}</span>

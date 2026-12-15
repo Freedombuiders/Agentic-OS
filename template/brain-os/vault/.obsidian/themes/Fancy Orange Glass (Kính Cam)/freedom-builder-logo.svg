@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120">
+<defs>
+<filter id="g" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g id="shape" filter="url(#g)" stroke="#F8431A" stroke-width="11">
+<path d="M98 98 V50 a22 22 0 0 1 44 0 V98 M98 74 H142"/>
+<path d="M16 52 H84 M32 70 H84 M50 88 H84"/>
+<path d="M224 52 H156 M208 70 H156 M190 88 H156"/>
+</g>
+<g stroke="#FFE6D6" stroke-width="3.5">
+<path d="M98 98 V50 a22 22 0 0 1 44 0 V98 M98 74 H142"/>
+<path d="M16 52 H84 M32 70 H84 M50 88 H84"/>
+<path d="M224 52 H156 M208 70 H156 M190 88 H156"/>
+</g>
+</g>
+</svg>

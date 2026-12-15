@@ -41,6 +41,9 @@ export function AccessTable({ folders }: { folders: BrainFolderView[] }) {
 
   return (
     <div className="space-y-2">
+      {folders.some((f) => f.id === 'chinh' && f.isVault && f.absPath.replaceAll('\\', '/').endsWith('/brain-os')) && (
+        <p className="text-sm font-medium">{t('access.companyScope')}</p>
+      )}
       <p className="text-sm text-muted-foreground">{t('access.hintPrefix')} <span className="font-mono">{BRAIN_PATHS.formulas}/</span> {t('access.hintSuffix')}</p>
       <div className="overflow-x-auto rounded-md border">
         <Table>

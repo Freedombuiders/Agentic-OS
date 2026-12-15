@@ -14,6 +14,7 @@ import type { ReplyTarget } from './reply-bar'
 import { ZaloAvatar } from './zalo-avatar'
 import { nickName, useNickMap } from './nick-utils'
 import { ThreadTagBar } from './thread-tag-bar'
+import { PancakeCrm } from './pancake-crm'
 
 function HeaderButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick?: () => void; children: React.ReactNode }) {
   return (
@@ -85,6 +86,7 @@ export function ChatPanel({
   const t = data.thread
   const e = t.effective
   const nick = nicks.byId.get(t.accountId)
+  const isPancake = t.kind === 'dm' && t.accountId.startsWith('pk:')
 
   return (
     <div
@@ -106,7 +108,7 @@ export function ChatPanel({
           <span className="min-w-0">
             <span className="block truncate text-base font-semibold">{t.name}</span>
             <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-              {t.kind === 'group' ? (t.memberCount ? tr('chat.membersCount', { count: t.memberCount }) : tr('chat.zaloGroup')) : t.phone ?? tr('chat.zaloCustomer')}
+              {t.kind === 'group' ? (t.memberCount ? tr('chat.membersCount', { count: t.memberCount }) : tr('chat.zaloGroup')) : t.phone || (isPancake ? 'Pancake' : tr('chat.zaloCustomer'))}
               {nick && nicks.list.length > 1 ? <><span>·</span>{tr('chat.viaNick', { name: nickName(nick) })}</> : null}
               <span>·</span>
               <Bot className="size-3" />
@@ -123,6 +125,7 @@ export function ChatPanel({
         </button>
         {t.needsHuman ? <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">{tr('list.needsYou')}</span> : null}
         <div className="ml-auto flex items-center gap-0.5">
+          {isPancake && <PancakeCrm key={t.id} thread={t} pageName={nick ? nickName(nick) : t.accountId} />}
           <Popover>
             <Tooltip>
               <TooltipTrigger asChild>

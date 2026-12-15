@@ -25,6 +25,12 @@ export interface GenbotLauncher {
   env: Record<string, string>;
 }
 
+function desktopLauncher(exec: string, script: string): GenbotLauncher {
+  // Khi chạy Electron như Node, GenBot cần đường dẫn Resources để tìm Claude SDK trong duckdb/node_modules.
+  const resources = path.dirname(path.dirname(script));
+  return { exec, script, env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: resources } };
+}
+
 /** Tìm bản server của GenBot. AIOS_GENBOT_SERVER_JS (bản build từ source, + AIOS_GENBOT_NODE) được ưu tiên; không có thì lấy trong
  * GenBot.app (macOS) hoặc %LOCALAPPDATA%\Programs\genbot (Windows). */
 export function findLauncher(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): GenbotLauncher | null {
@@ -38,13 +44,13 @@ export function findLauncher(env: NodeJS.ProcessEnv = process.env, platform: Nod
   const appBin = path.join(MAC_APP, 'Contents/MacOS/GenBot');
   const appScript = path.join(MAC_APP, 'Contents/Resources/server/openmausbot.js');
   if (platform === 'darwin' && fs.existsSync(appBin) && fs.existsSync(appScript)) {
-    return { exec: appBin, script: appScript, env: { ELECTRON_RUN_AS_NODE: '1' } };
+    return desktopLauncher(appBin, appScript);
   }
   const win = platform === 'win32' ? winAppDir(env) : null;
   if (win) {
     const exe = path.join(win, 'GenBot.exe');
     const js = path.join(win, 'resources', 'server', 'openmausbot.js');
-    if (fs.existsSync(exe) && fs.existsSync(js)) return { exec: exe, script: js, env: { ELECTRON_RUN_AS_NODE: '1' } };
+    if (fs.existsSync(exe) && fs.existsSync(js)) return desktopLauncher(exe, js);
   }
   return null;
 }
@@ -102,7 +108,12 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
 
   const port = () => Number(process.env.AIOS_GENBOT_SERVER_PORT) || 8799;
   const webhookPort = () => Number(process.env.AIOS_GENBOT_WEBHOOK_PORT) || 8800;
-  const dataDir = () => process.env.AIOS_GENBOT_DATA_DIR?.trim() || path.join(os.homedir(), '.genbot');
+  const defaultDataDir = path.join(os.homedir(), '.genbot');
+  const dataDir = () => {
+    const raw = process.env.AIOS_GENBOT_DATA_DIR?.trim();
+    if (!raw) return defaultDataDir;
+    return path.isAbsolute(raw) ? raw : path.resolve(ROOT, raw);
+  };
 
   const schedule = (ms: number) => {
     if (stopping) return;
@@ -126,8 +137,10 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
       return;
     }
     state = { kind: 'starting' };
-    const args = [l.script, 'serve', '--port', String(port()), '--data-dir', dataDir(), '--label', 'AIOS', '--no-open', '--no-pair'];
-    log(`GenBot chưa chạy: AIOS bật GenBot server headless ở cổng ${port()} (dữ liệu ${dataDir()}).`);
+    const dir = dataDir();
+    fs.mkdirSync(dir, { recursive: true });
+    const args = [l.script, 'serve', '--port', String(port()), '--data-dir', dir, '--label', 'MyAgenticOS', '--no-open', '--no-pair'];
+    log(`GenBot chưa chạy: AIOS bật GenBot server headless ở cổng ${port()} (dữ liệu ${dir}).`);
     const detached = keepRunning();
     let tail = '';
     let out: number | null = null;
@@ -138,9 +151,10 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
         fs.mkdirSync(path.dirname(logFile()), { recursive: true });
         out = fs.openSync(logFile(), 'a');
       }
+      const yieldToDesktop = path.resolve(dir) === path.resolve(defaultDataDir) ? '1' : '0';
       proc = spawn(l.exec, args, {
-        // OMB_YIELD_TO_DESKTOP: app GenBot desktop mở lên thì được tắt server này để lấy thư mục dữ liệu.
-        env: { ...process.env, ...l.env, OMB_WEBHOOK_PORT: String(webhookPort()), OMB_YIELD_TO_DESKTOP: '1' },
+        // Chỉ nhường app GenBot desktop khi dùng chung ~/.genbot; khi chạy data-dir riêng thì sống độc lập.
+        env: { ...process.env, ...l.env, OMB_WEBHOOK_PORT: String(webhookPort()), OMB_YIELD_TO_DESKTOP: yieldToDesktop },
         stdio: detached ? ['ignore', out!, out!] : ['ignore', 'pipe', 'pipe'],
         detached,
         windowsHide: true, // Windows: không bật cửa sổ console cho server chạy nền

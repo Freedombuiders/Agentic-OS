@@ -28,6 +28,7 @@ export function ContactsScreen() {
   const [q, setQ] = useState('')
   const [lifecycle, setLifecycle] = useState(() => params.get('lifecycle') ?? '')
   const [source, setSource] = useState(() => params.get('source') ?? '')
+  const [pancake, setPancake] = useState(false)
   const [owner, setOwner] = useState(() => params.get('owner') ?? '')
   const [tag, setTag] = useState(() => params.get('tag') ?? '')
   const [sort, setSort] = useState<NonNullable<ContactQuery['sort']>>('updated')
@@ -43,7 +44,7 @@ export function ContactsScreen() {
   ]
 
   const deleted = lifecycle === 'deleted'
-  const list = useContacts({ q: dq || undefined, lifecycle: deleted ? undefined : lifecycle || undefined, deleted: deleted || undefined, source: source || undefined, owner: owner || undefined, tag: tag || undefined, sort, limit: PAGE, offset: page * PAGE })
+  const list = useContacts({ q: dq || undefined, lifecycle: deleted ? undefined : lifecycle || undefined, deleted: deleted || undefined, source: source || undefined, pancake, owner: owner || undefined, tag: tag || undefined, sort, limit: PAGE, offset: page * PAGE })
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE))
   const open = (cid: number | null) =>
@@ -69,6 +70,9 @@ export function ContactsScreen() {
             <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input className="pl-8" placeholder={t('contacts.searchPlaceholder')} value={q} onChange={(e) => reset(setQ)(e.target.value)} />
           </div>
+          <Button variant={pancake ? 'secondary' : 'outline'} aria-pressed={pancake} title={t('pk.filter')} onClick={() => reset(setPancake)(!pancake)}>
+            {pancake && '✓ '}Pancake
+          </Button>
           <Button onClick={() => setAdding(true)}>
             <Plus /> {t('contacts.add')}
           </Button>
@@ -84,7 +88,7 @@ export function ContactsScreen() {
             value={source}
             onChange={reset(setSource)}
             emptyLabel={t('contacts.allSources')}
-            options={settings.sources.map((s) => ({ value: s, label: sourceLabel(s, locale) }))}
+            options={[...new Set([...settings.sources, 'Pancake'])].map((s) => ({ value: s, label: sourceLabel(s, locale) }))}
           />
           <OptionSelect value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
           <OptionSelect value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
@@ -98,8 +102,8 @@ export function ContactsScreen() {
         ) : list.isError ? (
           <Empty>{t('contacts.loadError', { error: list.error instanceof Error ? list.error.message : t('common.unknownError') })}</Empty>
         ) : !list.data?.items.length ? (
-          <Empty action={!deleted && !dq ? <Button size="sm" onClick={() => setAdding(true)}>{t('contacts.addFirst')}</Button> : undefined}>
-            {deleted ? t('contacts.emptyDeleted') : dq || lifecycle || source || owner || tag ? t('contacts.emptyFiltered') : t('contacts.empty')}
+          <Empty action={!deleted && !dq && !pancake ? <Button size="sm" onClick={() => setAdding(true)}>{t('contacts.addFirst')}</Button> : undefined}>
+            {deleted ? t('contacts.emptyDeleted') : dq || lifecycle || source || owner || tag || pancake ? t('contacts.emptyFiltered') : t('contacts.empty')}
           </Empty>
         ) : (
           <div className="overflow-x-auto rounded-lg border">

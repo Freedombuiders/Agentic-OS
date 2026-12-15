@@ -1,0 +1,160 @@
+{
+  "actions": [
+    {
+      "id": "book.probe",
+      "name": "Soi PDF sách",
+      "params": { "pdf": { "type": "vaultFile", "ext": ["pdf"] } },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/probe_pdf.py}", "{pdf}"] }]
+    },
+    {
+      "id": "book.audit",
+      "name": "Chốt capture (so với PDF)",
+      "params": {
+        "pdf": { "type": "vaultFile", "ext": ["pdf"] },
+        "capture": { "type": "vaultFile", "ext": ["md"] },
+        "header_y": { "type": "text", "pattern": "\\d{1,7}(\\.\\d{1,2})?", "maxLen": 12 },
+        "footer_y": { "type": "text", "pattern": "\\d{1,7}(\\.\\d{1,2})?", "maxLen": 12 },
+        "skip_pages": { "type": "text", "pattern": "\\d[\\d,-]*", "maxLen": 80 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/audit_capture.py}", "{pdf}", "{capture}", "--header-y", "{header_y}", "--footer-y", "{footer_y}", "--skip-pages", "{skip_pages}"] }]
+    },
+    {
+      "id": "book.state-read",
+      "name": "Xem sổ trạng thái sách",
+      "params": {
+        "cmd": { "type": "enum", "values": ["next", "show"] },
+        "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "{cmd}", "{slug}"] }]
+    },
+    {
+      "id": "book.state-init",
+      "name": "Tạo sổ trạng thái sách",
+      "params": {
+        "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 },
+        "pdf": { "type": "vaultFile", "ext": ["pdf"] },
+        "title": { "type": "text", "pattern": "[\\p{L}\\p{N} ,.'&()-]+", "maxLen": 120 },
+        "author": { "type": "text", "pattern": "[\\p{L}\\p{N} ,.'&()-]+", "maxLen": 120 },
+        "year": { "type": "text", "pattern": "\\d{4}", "maxLen": 4 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "init", "{slug}", "--pdf", "{pdf}", "--title", "{title}", "--author", "{author}", "--year", "{year}", "--out", "{tmpFile,json}"] }],
+      "collect": [{ "from": "file.json", "to": "_agent/skill-data/book-to-vault/{slug}.json" }]
+    },
+    {
+      "id": "book.state-plan",
+      "name": "Sinh unit từ mục lục PDF",
+      "params": { "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 } },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "plan", "{slug}", "--out", "{tmpFile,json}"] }],
+      "collect": [{ "from": "file.json", "to": "_agent/skill-data/book-to-vault/{slug}.json" }]
+    },
+    {
+      "id": "book.state-chunks",
+      "name": "Chia sách dày thành khúc docling trong sổ trạng thái",
+      "params": {
+        "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 },
+        "pages": { "type": "int", "min": 1, "max": 20000 },
+        "size": { "type": "int", "min": 10, "max": 200 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "chunks", "{slug}", "--pages", "{pages}", "--size", "{size}", "--out", "{tmpFile,json}"] }],
+      "collect": [{ "from": "file.json", "to": "_agent/skill-data/book-to-vault/{slug}.json" }]
+    },
+    {
+      "id": "book.state-add",
+      "name": "Thêm unit vào sổ trạng thái",
+      "params": {
+        "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 },
+        "unit": { "type": "text", "pattern": "[A-Za-z0-9][A-Za-z0-9._-]*", "maxLen": 40 },
+        "kind": { "type": "text", "pattern": "[a-z]+", "maxLen": 20 },
+        "label": { "type": "text", "pattern": "[^\\u0000-\\u001f]+", "maxLen": 200 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "add", "{slug}", "{unit}", "{kind}", "{label}", "--out", "{tmpFile,json}"] }],
+      "collect": [{ "from": "file.json", "to": "_agent/skill-data/book-to-vault/{slug}.json" }]
+    },
+    {
+      "id": "book.state-set",
+      "name": "Đổi trạng thái một unit",
+      "params": {
+        "slug": { "type": "text", "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "maxLen": 40 },
+        "unit": { "type": "text", "pattern": "[A-Za-z0-9][A-Za-z0-9._-]*", "maxLen": 40 },
+        "status": { "type": "enum", "values": ["todo", "doing", "done", "blocked", "skipped"] },
+        "note": { "type": "text", "pattern": "[^\\u0000-\\u001f]+", "maxLen": 300 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/state.py}", "set", "{slug}", "{unit}", "{status}", "--note", "{note}", "--out", "{tmpFile,json}"] }],
+      "collect": [{ "from": "file.json", "to": "_agent/skill-data/book-to-vault/{slug}.json" }]
+    },
+    {
+      "id": "book.docling",
+      "name": "Convert PDF sách bằng docling",
+      "params": {
+        "pdf": { "type": "vaultFile", "ext": ["pdf"] },
+        "out_dir": { "type": "vaultOutDir" }
+      },
+      "steps": [
+        { "program": "docling", "argv": ["convert", "--no-ocr", "--image-export-mode", "referenced", "--to", "md", "--to", "json", "--output", "out", "{pdf}"] },
+        { "program": "python3", "argv": ["{skillFile,scripts/docling_post.py}", "out"] }
+      ],
+      "timeoutMs": 1800000,
+      "collect": [{ "fromDir": "out", "toDir": "{out_dir}" }]
+    },
+    {
+      "id": "book.docling-chunk",
+      "name": "Convert một khúc trang của PDF sách bằng docling",
+      "params": {
+        "pdf": { "type": "vaultFile", "ext": ["pdf"] },
+        "page_from": { "type": "int", "min": 1, "max": 20000 },
+        "page_to": { "type": "int", "min": 1, "max": 20000 },
+        "out_dir": { "type": "vaultOutDir" }
+      },
+      "steps": [
+        { "program": "python3", "argv": ["{skillFile,scripts/split_pdf.py}", "{pdf}", "{page_from}", "{page_to}", "--out", "chunk.pdf"] },
+        { "program": "docling", "argv": ["convert", "--no-ocr", "--image-export-mode", "referenced", "--to", "md", "--to", "json", "--output", "out", "chunk.pdf"] },
+        { "program": "python3", "argv": ["{skillFile,scripts/docling_post.py}", "out", "--from", "{page_from}", "--to", "{page_to}"] }
+      ],
+      "timeoutMs": 1800000,
+      "collect": [{ "fromDir": "out", "toDir": "{out_dir}" }]
+    },
+    {
+      "id": "book.docling-merge",
+      "name": "Ghép các khúc docling thành bộ md + json + ảnh của cả cuốn",
+      "params": {
+        "chunks_dir": { "type": "vaultOutDir" },
+        "pages": { "type": "int", "min": 1, "max": 20000 },
+        "out_dir": { "type": "vaultOutDir" }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/merge_chunks.py}", "{chunks_dir}", "--pages", "{pages}", "--out", "out"] }],
+      "timeoutMs": 600000,
+      "collect": [{ "fromDir": "out", "toDir": "{out_dir}" }]
+    },
+    {
+      "id": "book.clean",
+      "name": "Dọn bản docling thành capture sạch",
+      "params": {
+        "cfg": { "type": "vaultFile", "ext": ["json"] },
+        "capture_dir": { "type": "vaultOutDir" },
+        "capture_name": { "type": "text", "pattern": "(?!\\.)[\\p{L}\\p{N} ,.'&()-]+", "maxLen": 120 }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/clean_docling.py}", "{cfg}", "--out-dir", "out"] }],
+      "timeoutMs": 600000,
+      "collect": [{ "from": "out/capture.md", "to": "{capture_dir}/{capture_name}.md" }, { "fromDir": "out/images", "toDir": "{capture_dir}/images" }]
+    },
+    {
+      "id": "book.verify-file",
+      "name": "Soát một note sách",
+      "params": {
+        "book_dir": { "type": "text", "pattern": "(?!.*\\.\\.)[\\p{L}\\p{N} ._&,'()/-]+", "maxLen": 200 },
+        "capture": { "type": "vaultFile", "ext": ["md"] },
+        "file": { "type": "vaultFile", "ext": ["md"] }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/verify_notes.py}", "{book_dir}", "{capture}", "--files", "{file}"] }]
+    },
+    {
+      "id": "book.verify-final",
+      "name": "Chốt cuối cả cuốn sách",
+      "params": {
+        "book_dir": { "type": "text", "pattern": "(?!.*\\.\\.)[\\p{L}\\p{N} ._&,'()/-]+", "maxLen": 200 },
+        "capture": { "type": "vaultFile", "ext": ["md"] }
+      },
+      "steps": [{ "program": "python3", "argv": ["{skillFile,scripts/verify_notes.py}", "{book_dir}", "{capture}", "--final"] }]
+    }
+  ]
+}

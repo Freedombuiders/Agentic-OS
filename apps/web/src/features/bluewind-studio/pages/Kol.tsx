@@ -1,5 +1,5 @@
 // [BW] KOL AI: danh sách nhân vật AI của thương hiệu và hồ sơ từng người (mặt gốc, góc mặt, trang phục, bối cảnh, tính cách,
-// giọng, câu cửa miệng, nên/không nên, khối khoá gương mặt cho prompt, video đã đóng). Đọc data/brain/45 KOL AI/<id>/kol.json.
+// giọng, câu cửa miệng, nên/không nên, khối khoá gương mặt cho prompt, video đã đóng). Đọc data/brain-os/6 BUSINESS BRAIN (Não Công Ty)/05 Marketing & Nội dung/45 KOL AI/<id>/kol.json.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { motion } from 'framer-motion'
@@ -207,7 +207,7 @@ export default function KolPage() {
         <div className="flex aspect-auto min-h-[300px] flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-line-2 p-6 text-center">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink/10 text-pink"><Plus className="h-5 w-5" /></span>
           <div className="text-[13px] font-semibold text-fg">{vi ? 'Thêm KOL AI mới' : 'Add a new AI KOL'}</div>
-          <p className="text-[11.5px] leading-relaxed text-dim">{vi ? 'Giao GenBot: "tạo KOL AI mới theo mẫu Kim Ly", kèm tên, tuổi, tính cách, phong cách. Đội bot viết hồ sơ và tạo bộ ảnh vào data/brain/45 KOL AI/.' : 'Ask GenBot to "create a new AI KOL like Kim Ly" with a name, age, personality and style.'}</p>
+          <p className="text-[11.5px] leading-relaxed text-dim">{vi ? 'Giao GenBot: "tạo KOL AI mới theo mẫu Kim Ly", kèm tên, tuổi, tính cách, phong cách. Đội bot viết hồ sơ và tạo bộ ảnh vào data/brain-os/6 BUSINESS BRAIN (Não Công Ty)/05 Marketing & Nội dung/45 KOL AI/.' : 'Ask GenBot to "create a new AI KOL like Kim Ly" with a name, age, personality and style.'}</p>
         </div>
       </div>
     </>

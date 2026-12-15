@@ -76,11 +76,12 @@ export interface PosContext { conversationId: number; accountId: string; shopId:
 /** Tìm shop và số điện thoại khách của một hội thoại. Lỗi rõ ràng để agent biết vì sao không tra được. */
 export async function posContext(ctx: ServerContext, conversationId: number): Promise<PosContext> {
   const r = (await ctx.db.prepare(
-    `SELECT t.id AS thread_id, t.account_id, t.phone, t.peer_id, t.name, a.pos_shop_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
+    `SELECT t.id AS thread_id, t.account_id, t.phone, t.peer_id, t.name, a.pos_shop_id, a.pos_access FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id
      LEFT JOIN care_account_assignments a ON a.account_id=t.account_id WHERE c.id=?`,
-  ).get(conversationId)) as { thread_id: number; account_id: string; phone: string | null; peer_id: string; name: string | null; pos_shop_id: string | null } | undefined;
+  ).get(conversationId)) as { thread_id: number; account_id: string; phone: string | null; peer_id: string; name: string | null; pos_shop_id: string | null; pos_access: string } | undefined;
   if (!r) throw new PosError('Không tìm thấy hội thoại.', 404);
-  if (!r.pos_shop_id) throw new PosError('Page này chưa nối cửa hàng POS (Chăm sóc › Tài khoản › Định tuyến).', 400);
+  if (!r.pos_shop_id) throw new PosError('Page này chưa nối cửa hàng POS (Chăm sóc › Bot & phân công › Phân công).', 400);
+  if (r.pos_access !== 'extended') throw new PosError('Page chỉ được đọc sản phẩm, giá và tồn kho POS.', 403);
   const shop = (await ctx.db.prepare('SELECT * FROM pos_shops WHERE shop_id=?').get(r.pos_shop_id)) as ShopRow | undefined;
   if (!shop) throw new PosError('Cửa hàng POS của page đã bị gỡ.', 400);
   const phones = new Set<string>(r.phone ? phonesIn(r.phone) : []);
@@ -148,11 +149,10 @@ export async function posOrder(ctx: ServerContext, conversationId: number, order
 }
 
 export async function posProducts(ctx: ServerContext, conversationId: number, q: string, limit = 10) {
-  const c = await posContext(ctx, conversationId);
-  return guarded(ctx, c.shopId, async () => {
-    const items = await client().variations(c.shopId, c.auth, q, limit);
-    return { query: q, count: items.length, items };
-  });
+  const row = ctx.db.prepare('SELECT t.account_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?').get(conversationId) as { account_id: string } | undefined;
+  if (!row) throw new PosError('Không tìm thấy hội thoại.', 404);
+  const { items, count } = await posProductsForAccount(ctx, row.account_id, q, limit);
+  return { query: q, count, items };
 }
 
 /** Tìm sản phẩm theo page (cửa hàng POS gắn với page), không cần hội thoại: agent dùng cả khi giả lập. */

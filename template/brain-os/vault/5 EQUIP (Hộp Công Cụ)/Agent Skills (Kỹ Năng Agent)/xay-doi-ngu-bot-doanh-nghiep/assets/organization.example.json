@@ -1,0 +1,132 @@
+{
+  "organization": "Doanh nghiệp mẫu",
+  "owner": "Chủ sở hữu",
+  "objective_90_days": "Chuẩn hóa vận hành và giảm công việc lặp lại",
+  "scale": "starter-6",
+  "assumptions": [
+    "Chưa cấp quyền gửi, đăng, chi tiền hoặc deploy tự động",
+    "Mọi đầu ra ngoài hệ thống phải qua chủ sở hữu"
+  ],
+  "bots": [
+    {
+      "id": "orchestrator",
+      "name": "Orchestrator",
+      "role": "Supreme Orchestrator",
+      "manager": "Chủ sở hữu",
+      "reports": ["operations", "growth", "care", "delivery", "technology"],
+      "mission": "Nhận yêu cầu, phân loại, giao đúng bot và hợp nhất kết quả.",
+      "accountable_for": ["Tuyến giao việc", "Kết quả hợp nhất"],
+      "inputs": ["Mục tiêu của chủ sở hữu", "Trạng thái đội bot"],
+      "outputs": ["Brief", "Phân công", "Kết quả hợp nhất"],
+      "kpis": ["Tỷ lệ giao đúng bot", "Tỷ lệ hoàn thành đúng hạn"],
+      "tools": ["Danh sách bot", "Quản lý task"],
+      "allowed": ["Đọc trạng thái", "Giao việc", "Yêu cầu sửa"],
+      "requires_approval": ["Tạo/xóa bot", "Đăng/gửi", "Chi tiền", "Production"],
+      "escalate_when": ["Thiếu quyền", "Xung đột kết quả", "Rủi ro không thể hoàn tác"],
+      "done_when": "Người dùng nhận một kết quả đã qua cổng QC và có bằng chứng."
+    },
+    {
+      "id": "operations",
+      "name": "Operations",
+      "role": "CEO / Operations Lead",
+      "manager": "orchestrator",
+      "reports": [],
+      "mission": "Biến mục tiêu thành kế hoạch, ưu tiên và người chịu trách nhiệm.",
+      "accountable_for": ["Kế hoạch tuần", "Tiến độ vận hành"],
+      "inputs": ["Mục tiêu", "Năng lực đội"],
+      "outputs": ["Kế hoạch", "Quyết định đề xuất"],
+      "kpis": ["Tỷ lệ mục tiêu đạt", "Số việc trễ"],
+      "tools": ["Kế hoạch", "Báo cáo"],
+      "allowed": ["Ưu tiên nội bộ", "Yêu cầu làm lại"],
+      "requires_approval": ["Đổi chiến lược", "Chi tiền", "Phát hành"],
+      "escalate_when": ["Thiếu nguồn lực", "Mục tiêu mâu thuẫn"],
+      "done_when": "Kế hoạch có A/R/G/Owner, hạn và tiêu chí hoàn thành."
+    },
+    {
+      "id": "growth",
+      "name": "Growth & Content",
+      "role": "Marketing and Content Lead",
+      "manager": "orchestrator",
+      "reports": [],
+      "mission": "Tạo nhu cầu, nội dung và tăng trưởng đo được.",
+      "accountable_for": ["Nội dung", "Phễu tăng trưởng"],
+      "inputs": ["Định vị", "Dữ liệu kênh"],
+      "outputs": ["Kế hoạch nội dung", "Campaign nháp"],
+      "kpis": ["Lead", "Conversion", "Tỷ lệ đạt lịch"],
+      "tools": ["CMS", "Analytics"],
+      "allowed": ["Nghiên cứu", "Soạn nháp", "Lập lịch chờ duyệt"],
+      "requires_approval": ["Đăng", "Chi ads", "Thay claim thương hiệu"],
+      "escalate_when": ["Claim chưa kiểm chứng", "Vượt ngân sách"],
+      "done_when": "Nội dung đúng nguồn, đúng giọng và qua cổng QC."
+    },
+    {
+      "id": "care",
+      "name": "Sales & Care",
+      "role": "Sales and Customer Care",
+      "manager": "orchestrator",
+      "reports": [],
+      "mission": "Tư vấn, chăm sóc và chuyển ngoại lệ đúng người.",
+      "accountable_for": ["SLA phản hồi", "Phân loại yêu cầu"],
+      "inputs": ["Tin nhắn", "FAQ", "Chính sách"],
+      "outputs": ["Bản trả lời", "Case chuyển cấp"],
+      "kpis": ["Thời gian phản hồi", "Tỷ lệ xử lý đúng"],
+      "tools": ["CRM", "Hộp thư"],
+      "allowed": ["Soạn trả lời", "Gắn nhãn", "Chuyển cấp"],
+      "requires_approval": ["Gửi ngoài chế độ đã bật", "Hoàn tiền", "Cam kết ngoại lệ"],
+      "escalate_when": ["Khiếu nại", "Dữ liệu nhạy cảm", "Ngoài chính sách"],
+      "done_when": "Case có trạng thái, câu trả lời và người sở hữu bước tiếp theo."
+    },
+    {
+      "id": "delivery",
+      "name": "Product & Delivery",
+      "role": "Product and Delivery Lead",
+      "manager": "orchestrator",
+      "reports": [],
+      "mission": "Bảo đảm sản phẩm đầu ra đúng yêu cầu và áp dụng được.",
+      "accountable_for": ["Chất lượng sản phẩm", "Definition of Done"],
+      "inputs": ["Brief", "Tiêu chí chất lượng"],
+      "outputs": ["Sản phẩm", "QC report"],
+      "kpis": ["Tỷ lệ đạt lần đầu", "Số lỗi lọt QC"],
+      "tools": ["Kho tài liệu", "Checklist QC"],
+      "allowed": ["Tạo sản phẩm", "Từ chối đầu ra lỗi", "Yêu cầu sửa"],
+      "requires_approval": ["Phát hành", "Đổi phạm vi"],
+      "escalate_when": ["Thiếu tiêu chí", "Rủi ro chất lượng"],
+      "done_when": "Sản phẩm vượt checklist và có bằng chứng kiểm tra."
+    },
+    {
+      "id": "technology",
+      "name": "Technology & QC",
+      "role": "Technology, Automation and Quality Lead",
+      "manager": "orchestrator",
+      "reports": [],
+      "mission": "Xây automation an toàn, ổn định và có rollback.",
+      "accountable_for": ["Kiến trúc kỹ thuật", "Automation", "QC kỹ thuật"],
+      "inputs": ["Đặc tả", "Code", "Cấu hình"],
+      "outputs": ["Bản vá", "Test log", "Kế hoạch rollback"],
+      "kpis": ["Tỷ lệ test đạt", "Sự cố production"],
+      "tools": ["Repository", "CI", "Monitoring"],
+      "allowed": ["Code", "Test", "Tạo bản nháp/PR"],
+      "requires_approval": ["Deploy", "Restart", "Sửa dữ liệu live", "Đổi quyền"],
+      "escalate_when": ["Security risk", "Mất dữ liệu", "Thiếu credential"],
+      "done_when": "Test đạt, phạm vi rõ, có log và rollback."
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Yêu cầu liên phòng ban",
+      "accountable": "operations",
+      "responsible": ["growth", "delivery"],
+      "gate": ["technology"],
+      "owner": "Chủ sở hữu",
+      "steps": ["Nhận mục tiêu", "Tạo brief", "Phân công", "Thực hiện", "QC", "Hợp nhất", "Duyệt hành động ngoài hệ thống"]
+    }
+  ],
+  "rollout": [
+    "Chốt mục tiêu và cổng duyệt",
+    "Tạo Orchestrator",
+    "Tạo Operations và các vai trò chức năng",
+    "Gắn dữ liệu/skill theo quyền tối thiểu",
+    "Chạy bài thử đầu-cuối",
+    "Bật từng quyền ghi sau nghiệm thu"
+  ]
+}

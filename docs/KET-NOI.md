@@ -63,6 +63,38 @@ Cộng thêm: kiểm tra sức khoẻ định kỳ (30 phút), thẻ đỏ có n
 Ghi chú: AS có path (Higgsfield `…/_clerk`) phải thử cả `https://host/.well-known/oauth-authorization-server/_clerk`
 (RFC 8414) lẫn `https://host/_clerk/.well-known/oauth-authorization-server`, rồi `openid-configuration` cùng hai kiểu đó.
 
+## Email
+
+Ở **Kết nối → Email**, chọn một nhà cung cấp. Có thể nối nhiều địa chỉ, mỗi kết nối dùng một địa chỉ gửi cố định.
+
+| Dịch vụ | Cấu hình |
+|---|---|
+| [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) | Địa chỉ đã xác minh và API key có quyền Mail Send. AIOS dùng API toàn cầu của SendGrid. |
+| [Resend](https://resend.com/docs/api-reference/emails/send-email) | Địa chỉ thuộc tên miền đã xác minh và API key có [quyền gửi](https://resend.com/docs/api-reference/api-keys/create-api-key). |
+| [SMTP](https://nodemailer.com/smtp) | Địa chỉ gửi, máy chủ, cổng, tên đăng nhập và mật khẩu SMTP hoặc mật khẩu ứng dụng. Cổng 465 dùng TLS ngay khi kết nối. Các cổng khác bắt buộc STARTTLS, mặc định 587. Đổi máy chủ phải nhập lại mật khẩu. |
+
+1. Chọn **Toàn quyền** và xác nhận nếu muốn cho phép gửi thật. Mặc định **Chỉ đọc**. **Ghi nháp** cũng chặn gửi. Có thể tắt kết nối hoặc chặn riêng `send_email` trong tab **Công cụ**.
+2. Lưu và **Kiểm tra kết nối** không phát thư. SMTP kiểm tra đăng nhập. SendGrid và Resend chỉ kiểm tra định dạng để có thể dùng key giới hạn quyền gửi.
+3. Mở thẻ kết nối, nhập địa chỉ của bạn và bấm **Gửi thử** để gửi một thư thật. Kiểm tra hộp thư đến và thư rác. Trạng thái thành công cho biết dịch vụ đã nhận yêu cầu.
+4. **GenBot** thấy công cụ qua MCP `aios` sau khi tải lại danh sách công cụ. Xem tên chính xác ở tab **Công cụ**. **Vercel AI SDK** cần chọn kết nối ở **Chăm sóc → Bot & phân công → tên agent → Email** và bấm **Lưu**. Xem [quyền theo hội thoại](CARE-AGENT-API.md#email).
+
+Ví dụ tham số của `resend__send_email` cho GenBot
+
+```json
+{
+  "to": "khach@example.com",
+  "subject": "Hướng dẫn chọn size",
+  "text": "Chào chị, em gửi chị cách đo chiều dài bàn chân theo hướng dẫn của shop.",
+  "requestId": "tu-van-size-1234"
+}
+```
+
+Mỗi lần gọi nhận một địa chỉ, tiêu đề một dòng tối đa 200 ký tự và nội dung văn bản tối đa 20.000 ký tự. Không hỗ trợ tệp đính kèm.
+Đặt `requestId` riêng cho mỗi thư (8–100 ký tự). Cùng mã trên cùng kết nối được chống gửi trùng trong 24 giờ. Nếu bỏ mã, nội dung giống hệt được chống trùng trong 5 phút. Khi mất phản hồi, kiểm tra ở nhà cung cấp trước khi quyết định gửi lại.
+
+AIOS mã hoá thông tin đăng nhập trong `connections.secret_enc`. Nhật ký kết nối ghi công cụ, nguồn gọi, thời điểm và kết quả. Bảng `email_dispatches` chỉ lưu mã băm, trạng thái tiếp nhận và hạn chống trùng.
+Quyền MCP dùng chung cho các bot GenBot của chủ. MCP không biết chế độ của từng hội thoại GenBot, nên yêu cầu không gửi lúc soạn nháp và giả lập được truyền trong lời dặn. Cổng SDK kiểm tra các chế độ này bằng mã phía máy chủ.
+
 ## Dữ liệu
 
 Migration `031_connections.sql`: `connections`, `connection_calls`. Kiểu chung: `packages/shared/src/connections.ts`.

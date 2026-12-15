@@ -8,6 +8,12 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { botCityI18n } from '@/i18n/bot-city'
 import { useGenbotBots, type GenbotBot } from '@/features/genbot/bots-api'
+import { useLocale } from '@/lib/i18n'
+import { hubI18n } from '@/i18n/hub'
+import { TeamFilter } from '@/features/hub/team-filter'
+import { useBotTeam } from '@/features/hub/use-bot-team'
+import { liveDepartments } from '@/features/hub/architecture-data'
+import { pickVi } from '@/features/hub/os-template'
 import { OfficeView } from './office-view'
 import { BotPanel } from './bot-panel'
 import { BoardView } from './board-view'
@@ -16,7 +22,11 @@ import { buildBotStates, type BotLive, type BotState } from './model'
 
 export function BotCityPage() {
   const t = botCityI18n.useT()
-  const bots = useGenbotBots()
+  const tr = hubI18n.useT()
+  const locale = useLocale()
+  const bots = useGenbotBots(30_000)
+  const team = useBotTeam(bots.data)
+  const departments = useMemo(() => liveDepartments(team.bots), [team.bots])
   const tasksQ = useQuery({
     queryKey: ['agent-tasks', 'list', 200],
     queryFn: () => api<{ tasks: AgentTask[] }>('/agent-tasks?limit=200'),
@@ -39,7 +49,15 @@ export function BotCityPage() {
   const liveData = liveQ.data
   const live = useMemo(() => (liveData?.connected ? new Map(liveData.bots.map((b) => [b.id, b])) : undefined), [liveData])
   // Giữ states ổn định giữa các lần render để bot 3D không bị tính lại đường đi.
-  const states = useMemo(() => buildBotStates(bots.data ?? [], tasks ?? [], live), [bots.data, tasks, live])
+  const states = useMemo(() => {
+    const byId = new Map(buildBotStates(team.bots, tasks ?? [], live).map((s) => [s.bot.id, s]))
+    return departments.flatMap((dept) => dept.members.map((member) => ({
+      ...byId.get(member.id)!,
+      department: pickVi(locale, dept.title, dept.vi),
+      roleTitle: member.title,
+      manager: member.manager === 'Chủ doanh nghiệp' ? hubI18n.t('arch.owner', undefined, locale) : member.manager,
+    })))
+  }, [team.bots, departments, tasks, live, locale])
   const count = (s: BotState['status']) => states.filter((b) => b.status === s).length
   const waiting = count('waiting')
   const working = count('working')
@@ -87,12 +105,25 @@ export function BotCityPage() {
         }
       />
 
+      {bots.data && (
+        <div className="flex flex-wrap items-center gap-2">
+          <TeamFilter team={team} onChange={() => { setSelected(null); closeChat() }} />
+          <span className="text-xs text-muted-foreground">
+            {tr('arch.badgeLive', { linked: team.bots.filter((b) => b.linked).length, total: states.length })}
+          </span>
+          <Link className="ml-auto text-xs font-medium text-primary hover:underline" to={team.selected ? '/structure?team=' + team.selected.id : '/structure'}>
+            {tr('hub.structureTitle')} →
+          </Link>
+        </div>
+      )}
       {bots.isLoading ? (
         <div className="rounded-[14px] border bg-card p-10 text-center text-sm text-muted-foreground">{t('state.loading')}</div>
       ) : bots.isError ? (
         <div className="rounded-[14px] border bg-card p-10 text-center text-sm text-muted-foreground">
           {t('state.errorPrefix')}<Link className="text-primary underline" to="/connections">{t('state.errorLink')}</Link>{t('state.errorSuffix')}
         </div>
+      ) : !states.length && team.selected ? (
+        <div className="rounded-[14px] border bg-card p-10 text-center text-sm text-muted-foreground">{tr('arch.noBots')}</div>
       ) : states.length === 0 ? (
         <div className="rounded-[14px] border bg-card p-10 text-center text-sm text-muted-foreground">
           {t('state.emptyPrefix')}<Link className="text-primary underline" to="/genbot">{t('state.emptyLink')}</Link>{t('state.emptySuffix')}
@@ -100,7 +131,7 @@ export function BotCityPage() {
       ) : (
         <div className="relative">
           {view === 'office' ? (
-            <OfficeView states={states} selected={selected} onSelect={openBot} working={working} />
+            <OfficeView key={team.selected?.id ?? 'all'} states={states} selected={selected} onSelect={openBot} working={working} />
           ) : (
             <BoardView states={states} onSelect={openBot} />
           )}
@@ -139,7 +170,7 @@ export function Avatar({ bot, size = 28 }: { bot: GenbotBot; size?: number }) {
   )
 }
 
-export function initials(name: string) {
+function initials(name: string) {
   const p = name.trim().split(/\s+/)
   return ((p[0]?.[0] ?? '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()
 }

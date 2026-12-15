@@ -1,12 +1,15 @@
 // Gọi cổng agent của AIOS (/api/hooks/agent/*, Bearer khoá agent). Tài liệu: docs/CARE-AGENT-API.md.
 // Đọc dữ liệu đã đồng bộ về AIOS (hội thoại, mẫu trả lời nhanh) trước; công cụ MCP pos_* là đường đọc Pancake POS trực tiếp.
 import crypto from 'node:crypto';
+import type { CareEmailTarget, EmailMessage } from '@aios/shared';
 import type { RestrictedGroup } from './policy.js';
 
 export interface AiosThread {
+  email?: CareEmailTarget | null;
   id: number; accountId: string; accountLabel: string; channel: string; kind: string;
   customer: { name: string | null; phone: string | null };
   status: string; needsHuman: boolean; note: string;
+  posAccess?: 'products' | 'extended' | null;
   builtinBot: { mode: 'on' | 'draft' | 'off'; botName: string | null };
   handledBy: string; escalation: unknown;
   messages: { id: number; from: 'customer' | 'staff' | 'bot'; kind: string; text: string; imageNote?: string | null; sentAt: string }[];
@@ -45,6 +48,9 @@ export class Aios {
   products(accountId: string, q: string, limit = 8) { return this.call<{ items: { name: string; [k: string]: unknown }[] }>(`/products?account=${encodeURIComponent(accountId)}&q=${encodeURIComponent(q)}&limit=${limit}`); }
   quickReplies(accountId: string) { return this.call<{ quickReplies: AiosQuickReply[] }>(`/quick-replies?account=${encodeURIComponent(accountId)}`).then((r) => r.quickReplies); }
   send(id: number, text: string) { return this.call<{ ok: boolean }>(`/threads/${id}/messages`, { method: 'POST', body: { text, requestId: crypto.randomUUID() } }); }
+  sendEmail(id: number, target: CareEmailTarget, mail: Pick<EmailMessage, 'subject' | 'text'>) {
+    return this.call<{ ok: boolean; duplicate: boolean }>(`/threads/${id}/email`, { method: 'POST', body: { ...mail, ...target } });
+  }
   draft(id: number, text: string, reason: string, quickReplyId?: number) { return this.call<{ ok: boolean; draftId: number }>(`/threads/${id}/drafts`, { method: 'POST', body: { text, reason, ...(quickReplyId ? { quickReplyId } : {}) } }); }
   /** Gửi nguyên mẫu (chữ, có thể đã sửa, rồi ảnh của mẫu). */
   sendTemplate(id: number, quickReplyId: number, text: string) { return this.call<{ ok: boolean; images: number }>(`/threads/${id}/quick-reply`, { method: 'POST', body: { quickReplyId, text, requestId: crypto.randomUUID() } }); }

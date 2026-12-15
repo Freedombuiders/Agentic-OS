@@ -1,0 +1,153 @@
+{
+  "brand": "MyAgenticOS",
+  "section": "myagenticos",
+  "description": "Bộ 8 nhân sự AI chuẩn cho MyAgenticOS Template. Chỉnh sửa SOUL.md trong từng thư mục rồi chạy `npm run template:sync` để đồng bộ lên GenBot server riêng.",
+  "bots": [
+    {
+      "id": "aios-truong-phong",
+      "name": "aios-truong-phong",
+      "department": "commerce",
+      "title": "Trưởng phòng điều phối AI",
+      "description": "Điều phối công việc hằng ngày cho cả đội bot, tổng hợp báo cáo CEO 08:00/21:00 và gom việc cần duyệt.",
+      "color": "orange",
+      "section": "myagenticos",
+      "soulFile": "aios-truong-phong/SOUL.md",
+      "skills": ["docs/skills/kalodata-ra-video"]
+    },
+    {
+      "id": "aios-nghien-cuu",
+      "name": "aios-nghien-cuu",
+      "department": "content",
+      "title": "Chuyên viên Radar & Nghiên cứu đối thủ",
+      "description": "Quét kênh Dream 100 và Kalodata, chấm điểm video thắng và giải mã công thức hook/nhịp dựng.",
+      "color": "amber",
+      "section": "myagenticos",
+      "soulFile": "aios-nghien-cuu/SOUL.md",
+      "skills": [
+        "docs/skills/kalodata-ra-video",
+        "vendor/higgsfield-skills/higgsfield-brandkit",
+        "vendor/higgsfield-skills/higgsfield-faceless-video",
+        "vendor/higgsfield-skills/higgsfield-generate",
+        "vendor/higgsfield-skills/higgsfield-marketplace-cards",
+        "vendor/higgsfield-skills/higgsfield-product-photoshoot",
+        "vendor/higgsfield-skills/higgsfield-soul-id",
+        "vendor/higgsfield-skills/higgsfield-video-explainer",
+        "vendor/higgsfield-skills/higgsfield-websites",
+        "vendor/higgsfield-skills/higgsfield-youtube-thumbnail",
+        "vendor/rea-video/skills/rea-video"
+      ]
+    },
+    {
+      "id": "aios-kich-ban",
+      "name": "aios-kich-ban",
+      "department": "content",
+      "title": "Biên kịch & Sản xuất nội dung",
+      "description": "Viết kịch bản video bán hàng, bài đăng đa kênh và kịch bản livestream bám sát Brand DNA trong Brain OS.",
+      "color": "blue",
+      "section": "myagenticos",
+      "soulFile": "aios-kich-ban/SOUL.md",
+      "skills": [
+        "docs/skills/kalodata-ra-video",
+        "vendor/higgsfield-skills/higgsfield-brandkit",
+        "vendor/higgsfield-skills/higgsfield-faceless-video",
+        "vendor/higgsfield-skills/higgsfield-generate",
+        "vendor/higgsfield-skills/higgsfield-marketplace-cards",
+        "vendor/higgsfield-skills/higgsfield-product-photoshoot",
+        "vendor/higgsfield-skills/higgsfield-soul-id",
+        "vendor/higgsfield-skills/higgsfield-video-explainer",
+        "vendor/higgsfield-skills/higgsfield-websites",
+        "vendor/higgsfield-skills/higgsfield-youtube-thumbnail",
+        "vendor/rea-video/skills/rea-video"
+      ]
+    },
+    {
+      "id": "aios-video-ai",
+      "name": "aios-video-ai",
+      "department": "content",
+      "title": "Kỹ thuật viên Xưởng Video AI",
+      "description": "Viết prompt khoá sản phẩm, tạo ảnh khoá và clip video AI (Google Flow / 79AI), dựng bản hoàn chỉnh.",
+      "color": "coral",
+      "section": "myagenticos",
+      "soulFile": "aios-video-ai/SOUL.md",
+      "skills": [
+        "docs/skills/kalodata-ra-video",
+        "vendor/higgsfield-skills/higgsfield-brandkit",
+        "vendor/higgsfield-skills/higgsfield-faceless-video",
+        "vendor/higgsfield-skills/higgsfield-generate",
+        "vendor/higgsfield-skills/higgsfield-marketplace-cards",
+        "vendor/higgsfield-skills/higgsfield-product-photoshoot",
+        "vendor/higgsfield-skills/higgsfield-soul-id",
+        "vendor/higgsfield-skills/higgsfield-video-explainer",
+        "vendor/higgsfield-skills/higgsfield-websites",
+        "vendor/higgsfield-skills/higgsfield-youtube-thumbnail",
+        "vendor/rea-video/skills/rea-video"
+      ]
+    },
+    {
+      "id": "aios-qc-brand",
+      "name": "aios-qc-brand",
+      "department": "content",
+      "title": "Kiểm duyệt thương hiệu & QC 3 lớp",
+      "description": "Soát caption, kịch bản, tin nhắn theo bộ luật Brand Guard và kiểm định 3 lớp video trước khi xuất bản.",
+      "color": "green",
+      "section": "myagenticos",
+      "soulFile": "aios-qc-brand/SOUL.md",
+      "skills": [
+        "vendor/higgsfield-skills/higgsfield-brandkit",
+        "vendor/higgsfield-skills/higgsfield-faceless-video",
+        "vendor/higgsfield-skills/higgsfield-generate",
+        "vendor/higgsfield-skills/higgsfield-marketplace-cards",
+        "vendor/higgsfield-skills/higgsfield-product-photoshoot",
+        "vendor/higgsfield-skills/higgsfield-soul-id",
+        "vendor/higgsfield-skills/higgsfield-video-explainer",
+        "vendor/higgsfield-skills/higgsfield-websites",
+        "vendor/higgsfield-skills/higgsfield-youtube-thumbnail",
+        "vendor/rea-video/skills/rea-video"
+      ]
+    },
+    {
+      "id": "aios-quang-cao",
+      "name": "aios-quang-cao",
+      "department": "commerce",
+      "title": "Chuyên viên Ads & Tăng trưởng",
+      "description": "Theo dõi ROAS, CPA, CTR trên TikTok/Meta/Shopee/Google Ads, đề xuất tắt ad lỗ và nhân bản creative thắng.",
+      "color": "yellow",
+      "section": "myagenticos",
+      "soulFile": "aios-quang-cao/SOUL.md",
+      "skills": [
+        "vendor/higgsfield-skills/higgsfield-brandkit",
+        "vendor/higgsfield-skills/higgsfield-faceless-video",
+        "vendor/higgsfield-skills/higgsfield-generate",
+        "vendor/higgsfield-skills/higgsfield-marketplace-cards",
+        "vendor/higgsfield-skills/higgsfield-product-photoshoot",
+        "vendor/higgsfield-skills/higgsfield-soul-id",
+        "vendor/higgsfield-skills/higgsfield-video-explainer",
+        "vendor/higgsfield-skills/higgsfield-websites",
+        "vendor/higgsfield-skills/higgsfield-youtube-thumbnail",
+        "vendor/rea-video/skills/rea-video"
+      ]
+    },
+    {
+      "id": "aios-cskh",
+      "name": "aios-cskh",
+      "department": "commerce",
+      "title": "Chuyên viên Chăm sóc khách hàng",
+      "description": "Trả lời Zalo / Zalo OA / Messenger, tra đơn & tồn kho thật, tư vấn theo giọng điệu thương hiệu và chuyển người thật khi ngoài chính sách.",
+      "color": "teal",
+      "section": "myagenticos",
+      "soulFile": "aios-cskh/SOUL.md",
+      "skills": []
+    },
+    {
+      "id": "aios-san-kho",
+      "name": "aios-san-kho",
+      "department": "commerce",
+      "title": "Quản lý Đơn hàng & Tồn kho đa kênh",
+      "description": "Theo dõi đơn hàng TikTok Shop/Shopee/Lazada/Website/POS, cảnh báo biến thể sắp hết hàng và báo đội Ads dừng mẫu hết tồn.",
+      "color": "purple",
+      "section": "myagenticos",
+      "soulFile": "aios-san-kho/SOUL.md",
+      "skills": []
+    }
+  ]
+}

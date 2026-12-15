@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { careI18n } from '@/i18n/care'
 import { useCareMutations, useThreadDetail } from './care-api'
 import { ZaloAvatar } from './zalo-avatar'
+import { PancakeCrmSummary } from './pancake-crm'
 
 export function CustomerProfile({ conversationId }: { conversationId: number | null }) {
   const tr = careI18n.useT()
@@ -27,6 +28,7 @@ export function CustomerProfile({ conversationId }: { conversationId: number | n
           <div className="text-sm text-muted-foreground">{t.kind === 'group' ? (t.memberCount ? tr('profile.groupMembers', { count: t.memberCount }) : tr('chat.zaloGroup')) : t.phone ?? tr('profile.noPhone')}</div>
         </div>
       </div>
+      {t.kind === 'dm' && t.accountId.startsWith('pk:') && <PancakeCrmSummary thread={t} />}
       <Separator />
       <div className="space-y-2 text-sm">
         <div className="font-medium">{tr('profile.status')}</div>

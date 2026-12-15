@@ -1,0 +1,28 @@
+{
+  "chu_de": "Elon Musk mở công ty vì không xin được việc",
+  "mau": { "link": "https://www.facebook.com/share/r/1C7G7Vc4RX/", "kenh": "Founded CEO" },
+  "bo_cuc": "the",
+  "cat": [720, 542, 0, 461],
+  "clip_top": 692,
+  "xoa_suot": [[56, 481, 118, 30], [306, 819, 112, 20]],
+  "xoa_luc_hien": {
+    "o": [[74, 771, 574, 46]],
+    "on": [[0.07, 7.9], [10.27, 17.36], [18.0, 20.13], [20.27, 23]]
+  },
+  "kenh_top": 350,
+  "tieu_de_top": 448,
+  "tieu_de": "**Elon Musk** mở công ty đầu tiên chỉ vì `không ai nhận` ông vào làm…",
+  "dau_chim": [95, 720],
+  "phu_de": { "top": 1150, "rong_toi_thieu": 700 },
+  "tieng_goc": { "volume": 0.5, "ratio": 2 },
+  "dat": { "1": 0.05, "2": 4.45, "3": 10.24, "4": 12.8, "5": 15.68, "6": 17.85, "7": 20.24 },
+  "phu_de_cau": {
+    "1": [["Lý do duy nhất tôi mở công ty", "Lý do duy nhất tôi mở công ty"], ["hồi năm chín lăm,", "hồi năm 1995,"], ["một công ty in-tơ-nét,", "một công ty internet,"], ["là vì tôi không xin được việc.", "là vì tôi `không xin được việc`."]],
+    "2": [["Hồi đó chỉ có", "Hồi đó chỉ có"], ["vài công ty in-tơ-nét,", "vài công ty internet,"], ["mà chẳng chỗ nào nhận tôi.", "mà `chẳng chỗ nào nhận` tôi."]],
+    "3": [["Tôi xin vào Nét x kêp,", "Tôi xin vào `Netscape`,"]],
+    "4": [["gửi hồ sơ,", "gửi hồ sơ,"], ["rồi còn ra sảnh ngồi chờ,", "rồi còn ra sảnh ngồi chờ,"]],
+    "5": [["nhưng tôi ngại quá,", "nhưng tôi `ngại quá`,"], ["chẳng dám bắt chuyện với ai.", "chẳng dám bắt chuyện với ai."]],
+    "6": [["Rồi tôi nghĩ: thôi được,", "Rồi tôi nghĩ: thôi được,"]],
+    "7": [["chắc phải tự mở công ty thôi,", "chắc phải `tự mở công ty` thôi,"], ["vì chẳng ai nhận mình.", "vì chẳng ai nhận mình."]]
+  }
+}

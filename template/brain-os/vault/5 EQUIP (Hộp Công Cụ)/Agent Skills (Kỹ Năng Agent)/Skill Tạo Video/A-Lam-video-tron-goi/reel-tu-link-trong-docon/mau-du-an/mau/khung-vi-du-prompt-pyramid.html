@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-Regular.ttf');font-weight:400}
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-Medium.ttf');font-weight:500}
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-SemiBold.ttf');font-weight:600}
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-Bold.ttf');font-weight:700}
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-ExtraBold.ttf');font-weight:800}
+@font-face{font-family:BVP;src:url('assets/BeVietnamPro-Black.ttf');font-weight:900}
+@font-face{font-family:JBM;src:url('assets/JetBrainsMono-VF.ttf');font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#221f1c}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:BVP;color:#f7f1e7;
+  background:#221f1c}
+#nen{position:absolute;inset:0;overflow:hidden}
+#nen-zoom{position:absolute;inset:0;transform-origin:50% 48%}
+#nen-zoom img{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+#nen-vet{mix-blend-mode:screen;opacity:0;transform-origin:50% 48%}
+.sao{position:absolute;border-radius:50%;background:#f7f1e7;box-shadow:0 0 6px 2px rgba(250,140,80,.55);opacity:.2}
+.scene{position:absolute;inset:0;filter:blur(0px)}
+.abs{position:absolute}
+.card{position:absolute;background:#141210;border:2px solid rgba(247,241,231,.16);border-radius:20px;box-shadow:0 26px 56px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+.mono{font-family:JBM}
+.g{color:#FA4616}
+.pill{position:absolute;border-radius:999px;white-space:nowrap}
+.glow{position:absolute;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(250,70,22,.16),rgba(250,70,22,0) 65%)}
+/* phụ đề ô đen */
+.cum{position:absolute;left:0;width:1080px;top:1306px;height:96px;display:flex;justify-content:center;opacity:0}
+.cum .o{display:flex;align-items:center;gap:14px;background:#161412;border:2px solid rgba(247,241,231,.22);border-radius:14px;padding:0 18px;height:96px;
+  box-shadow:0 12px 28px rgba(0,0,0,.6);font-family:JBM;font-weight:800;font-size:52px;color:#f7f1e7;letter-spacing:1px;white-space:nowrap}
+.cum .k{background:#FA4616;color:#fff;border-radius:8px;padding:2px 10px;margin:0 -4px}
+/* Genbot */
+#gb{position:absolute;left:0;top:0;width:150px;height:175px;z-index:50;opacity:0}
+#gb-bob,#gb-in{position:absolute;inset:0;transform-origin:50% 100%}
+#gb img{position:absolute;inset:0;width:150px;height:175px;filter:drop-shadow(2.5px 0 0 #f7f1e7) drop-shadow(-2.5px 0 0 #f7f1e7) drop-shadow(0 2.5px 0 #f7f1e7) drop-shadow(0 -2.5px 0 #f7f1e7) drop-shadow(0 14px 18px rgba(0,0,0,.75))}
+#gb svg{position:absolute;inset:0;width:150px;height:175px}
+/* giấy */
+.slip{position:absolute;background:#f7f1e7;border-radius:8px;box-shadow:0 8px 18px rgba(0,0,0,.5);padding:12px 14px;opacity:0}
+.slip i{display:block;height:7px;border-radius:4px;background:#d9cfc1;margin:7px 0}
+.slip b{font-family:JBM;font-weight:800;font-size:17px;color:#D8342B;letter-spacing:1px}
+.ln{font-family:JBM;font-size:29px;line-height:46px;color:#d7d1c8;white-space:nowrap}
+.ch{opacity:0}
+.strike{position:absolute;height:5px;background:#FA4616;border-radius:3px;transform-origin:0 50%;transform:scaleX(0)}
+.badge{position:absolute;left:141px;top:309px;width:410px;height:111px;background:#141210;border:2px solid rgba(250,70,22,.55);border-radius:16px;
+  box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 40px rgba(250,70,22,.12);display:flex;align-items:center;gap:22px;padding:0 26px;opacity:0}
+.badge .s{font-family:JBM;font-size:21px;color:#c3bdb4;letter-spacing:2px}
+.badge .n{font-family:JBM;font-weight:800;font-size:36px;color:#FA4616;letter-spacing:1px;line-height:1.1}
+.bub{position:absolute;height:64px;border-radius:14px;padding:0 22px;display:flex;align-items:center;font-weight:600;font-size:28px;white-space:nowrap;opacity:0}
+.bub.w{background:#141210;border:2px solid rgba(247,241,231,.2);box-shadow:0 8px 20px rgba(0,0,0,.5);color:#f7f1e7}
+.bub.v{background:#FA4616;color:#fff;box-shadow:0 8px 24px rgba(250,70,22,.3)}
+.tag{position:absolute;font-family:JBM;font-weight:800;font-size:21px;letter-spacing:1.5px;border-radius:999px;padding:8px 16px;white-space:nowrap;opacity:0}
+.tag.v{background:#FA4616;color:#fff}
+.tag.r{background:rgba(255,118,109,.12);border:2px solid #ff766d;color:#ff766d}
+.tag.w{background:#141210;border:2px solid rgba(247,241,231,.28);color:#f7f1e7;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="36.6" data-width="1080" data-height="1920">
+
+<!-- ===== Nền warp sao (ảnh ChatGPT Images, nen-vu-tru/mau-3.png) ===== -->
+<div id="nen"><div id="nen-zoom"><img src="assets/nen-warp.png" alt=""><img id="nen-vet" src="assets/nen-warp-vet.png" alt=""><div id="sao"></div></div></div>
+
+<!-- ===== C1 · Hook: đống prompt (0–4.25) ===== -->
+<div id="c1" class="scene clip" data-start="0" data-duration="4.3" data-track-index="1">
+  <div class="abs" style="left:0;top:1185px;width:1080px;height:735px;background:#2a2622;
+    background-image:linear-gradient(rgba(255,255,255,.035) 2px,transparent 2px);background-size:100% 44px"></div>
+  <div class="abs" style="left:0;top:1178px;width:1080px;height:14px;background:linear-gradient(#3a342e,#2a2622);border-top:2px solid rgba(250,70,22,.45)"></div>
+  <div class="abs" style="left:0;top:300px;width:1080px;text-align:center;font-weight:800;font-size:72px;line-height:84px;letter-spacing:-2.5px">
+    <div>Prompt của anh chị em</div><div><span class="g">quá</span> dài rồi.</div></div>
+  <div class="pill" style="left:50%;top:512px;transform:translateX(-50%);background:#141210;border:1.5px solid rgba(247,241,231,.3);color:#f7f1e7;padding:9px 24px;font-weight:600;font-size:24px">Dùng AI đúng như hướng dẫn của Anthropic</div>
+  <div class="pill" style="left:150px;top:604px;height:46px;background:#181613;border:1.5px solid rgba(247,241,231,.25);color:#f7f1e7;padding:0 20px;display:flex;align-items:center;gap:12px;font-family:JBM;font-weight:800;font-size:22px;letter-spacing:2px;z-index:30">
+    <span style="width:11px;height:11px;border-radius:50%;background:#FA4616"></span><span id="dem" style="position:relative;display:inline-block;width:96px;height:30px"></span><span>TỪ</span></div>
+  <div id="coc" class="abs" style="left:0;top:0;width:1080px;height:1920px"></div>
+  <div class="abs" style="left:335px;top:950px;width:410px;height:212px;border-radius:18px;background:linear-gradient(#FF6A3A,#E03A0C);
+    box-shadow:0 26px 50px rgba(250,70,22,.3),inset 0 3px 0 rgba(255,255,255,.25);z-index:20"></div>
+  <div id="coc2" class="abs" style="left:0;top:0;width:1080px;height:1920px;z-index:21"></div>
+</div>
+
+<!-- ===== C2 · prompt.txt (4.1–8.05) ===== -->
+<div id="c2" class="scene clip" data-start="4.1" data-duration="3.95" data-track-index="1">
+  <div id="c2card" class="card" style="left:180px;top:380px;width:720px;height:800px;transform:rotate(-1.6deg);opacity:0">
+    <div class="mono abs" style="left:40px;top:34px;font-size:21px;color:#918b83">prompt.txt</div>
+    <div class="mono abs" style="right:40px;top:34px;font-size:21px;color:#918b83;letter-spacing:1px">12.406 TỪ</div>
+    <div id="c2stamp" class="abs" style="left:34px;top:92px;font-weight:900;font-size:84px;letter-spacing:-2px;color:#ff5a4f;transform:rotate(-3deg);opacity:0;white-space:nowrap">QUAN TRỌNG!!!</div>
+    <div id="c2must" class="abs" style="left:92px;top:188px;font-weight:800;font-size:38px;color:#ff5a4f;transform:rotate(-3deg);opacity:0;white-space:nowrap">BẠN PHẢI LUÔN…</div>
+    <div class="abs" style="left:40px;top:300px">
+      <div class="ln ch" id="l1">1. Ngắn gọn thôi.</div>
+      <div class="ln ch" id="l2">2. Cực kỳ chi tiết.</div>
+      <div class="ln ch" id="l3">3. Không dùng emoji.</div>
+      <div class="ln ch" id="l4" style="line-height:30px">…</div>
+      <div class="ln ch" id="l5">46. Thỉnh thoảng dùng emoji.</div>
+      <div class="ln ch" id="l6">47. KHÔNG BAO GIỜ nói “delve”.</div>
+    </div>
+    <div id="c2think" class="abs mono" style="left:40px;top:640px;font-weight:800;font-size:31px;padding:4px 10px;border-radius:6px;background:#FA4616;color:#fff;opacity:0;white-space:nowrap"></div>
+  </div>
+</div>
+
+<!-- ===== C3 · hướng dẫn Anthropic (7.9–12.35) ===== -->
+<div id="c3" class="scene clip" data-start="7.9" data-duration="4.45" data-track-index="1">
+  <div id="c3pill" class="pill" style="left:50%;top:338px;transform:translateX(-50%);background:#141210;border:1.5px solid rgba(247,241,231,.3);color:#f7f1e7;padding:9px 24px;font-weight:700;font-size:24px;opacity:0">Hướng dẫn của chính Anthropic</div>
+  <div id="c3card" class="card" style="left:180px;top:444px;width:720px;height:606px;opacity:0">
+    <div class="mono abs" style="left:44px;top:38px;font-size:20px;font-weight:800;color:#FA4616;letter-spacing:2px">TÀI LIỆU CLAUDE CODE · THỰC HÀNH TỐT</div>
+    <div class="abs" style="left:44px;top:80px;font-weight:800;font-size:50px;letter-spacing:-1.5px">Những việc có thể bỏ</div>
+    <div class="abs" style="left:44px;top:170px;width:632px;height:2px;background:rgba(247,241,231,.16)"></div>
+    <div class="abs mono" style="left:44px;top:200px;width:632px;font-size:27px;color:#e9e3d9">
+      <div id="r1" style="position:relative;height:84px;border-bottom:2px solid rgba(247,241,231,.1);line-height:64px;font-weight:700">QUAN TRỌNG, VIẾT HOA HẾT<span class="strike" id="s1" style="left:-8px;top:30px;width:648px"></span></div>
+      <div id="r2" style="position:relative;height:84px;border-bottom:2px solid rgba(247,241,231,.1);line-height:84px">nghĩ kỹ vào, làm cho kỹ<span class="strike" id="s2" style="left:-8px;top:40px;width:648px"></span></div>
+      <div id="r3" style="position:relative;height:84px;line-height:84px">làm tiếp đi, đừng lười<span class="strike" id="s3" style="left:-8px;top:40px;width:648px"></span></div>
+    </div>
+    <div class="mono abs" style="left:44px;top:520px;font-size:16px;color:#918b83">code.claude.com/docs/en/best-practices</div>
+  </div>
+</div>
+
+<!-- ===== C4 · một dòng prompt (12.25–15.4) ===== -->
+<div id="c4" class="scene clip" data-start="12.25" data-duration="3.2" data-track-index="1">
+  <div class="glow" style="left:160px;top:330px"></div>
+  <div id="c4card" class="card" style="left:190px;top:636px;width:700px;height:213px;opacity:0">
+    <div class="abs" style="left:38px;top:36px;font-weight:500;font-size:33px;line-height:48px;color:#f7f1e7">
+      <div id="c4a" style="white-space:nowrap"></div>
+      <div style="position:relative;display:inline-block"><span id="c4hl" class="abs" style="left:-6px;top:4px;right:-6px;bottom:2px;background:rgba(250,70,22,.55);border-radius:6px;transform-origin:0 50%;transform:scaleX(0)"></span><span id="c4b" style="position:relative;white-space:nowrap"></span></div>
+    </div>
+    <div class="abs" style="right:30px;bottom:28px;width:52px;height:52px;border-radius:50%;background:#FA4616;display:flex;align-items:center;justify-content:center">
+      <svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div id="c4tag" class="tag v" style="right:200px;top:578px">✓ MỘT DÒNG</div>
+</div>
+
+<!-- ===== C5 + C10 · kim tự tháp ===== -->
+<div id="c5" class="scene clip" data-start="14.95" data-duration="2.15" data-track-index="1">
+  <div id="c5t" class="abs" style="left:0;top:336px;width:1080px;text-align:center;font-weight:800;font-size:72px;letter-spacing:-2.5px;opacity:0">Kim tự tháp <span class="g">Prompt</span></div>
+  <div id="c5p" class="abs" style="left:0;top:0;width:1080px;height:1920px;clip-path:inset(100% 0 0 0)">
+    <svg class="abs" width="1080" height="1920" style="left:0;top:0;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6))">
+      <polygon points="540,534 225,1155 650,1155" fill="#3b352f"/><polygon points="540,534 650,1155 855,1155" fill="#2d2924"/>
+      <polygon points="540,534 225,1155 855,1155" fill="none" stroke="rgba(250,70,22,.7)" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div class="abs mono g c5l" style="left:0;width:1080px;text-align:center;top:626px;font-weight:800;font-size:22px;letter-spacing:2px">VÍ DỤ</div>
+    <div class="abs mono g c5l" style="left:0;width:1080px;text-align:center;top:770px;font-weight:800;font-size:30px;letter-spacing:2px">PHỎNG VẤN</div>
+    <div class="abs mono g c5l" style="left:0;width:1080px;text-align:center;top:925px;font-weight:800;font-size:30px;letter-spacing:2px">NGHIÊN CỨU</div>
+    <div class="abs mono g c5l" style="left:0;width:1080px;text-align:center;top:1080px;font-weight:800;font-size:30px;letter-spacing:2px">MỤC TIÊU</div>
+  </div>
+</div>
+
+<div id="c10" class="scene clip" data-start="34.0" data-duration="2.6" data-track-index="1">
+  <div id="c10t" class="abs" style="left:0;top:336px;width:1080px;text-align:center;font-weight:800;font-size:72px;letter-spacing:-2.5px;opacity:0">Kim tự tháp <span class="g">Prompt</span></div>
+  <div id="c10p" class="abs" style="left:0;top:0;width:1080px;height:1920px;opacity:0">
+    <svg class="abs" width="1080" height="1920" style="left:0;top:0;filter:drop-shadow(0 24px 50px rgba(250,70,22,.22))">
+      <defs><clipPath id="tri"><polygon points="540,534 225,1155 855,1155"/></clipPath></defs>
+      <g clip-path="url(#tri)">
+        <rect x="200" y="520" width="700" height="650" fill="#3b352f"/>
+        <g id="b4" style="opacity:0"><rect x="200" y="520" width="450" height="179" fill="#FF9466"/><rect x="560" y="520" width="340" height="179" fill="#E8551F" transform="skewX(10)" /></g>
+        <g id="b3" style="opacity:0"><rect x="200" y="699" width="700" height="156" fill="#FF7442"/></g>
+        <g id="b2" style="opacity:0"><rect x="200" y="855" width="700" height="150" fill="#FC5C2A"/></g>
+        <g id="b1" style="opacity:0"><rect x="200" y="1005" width="700" height="150" fill="#FA4616"/></g>
+        <polygon id="shade" points="540,534 650,1155 855,1155" fill="#5A1804" style="opacity:.0"/>
+      </g>
+    </svg>
+    <div class="abs mono c10l" style="left:0;width:1080px;text-align:center;top:626px;font-weight:800;font-size:22px;letter-spacing:2px;color:#FA4616">VÍ DỤ</div>
+    <div class="abs mono c10l" style="left:0;width:1080px;text-align:center;top:770px;font-weight:800;font-size:30px;letter-spacing:2px;color:#FA4616">PHỎNG VẤN</div>
+    <div class="abs mono c10l" style="left:0;width:1080px;text-align:center;top:925px;font-weight:800;font-size:30px;letter-spacing:2px;color:#FA4616">NGHIÊN CỨU</div>
+    <div class="abs mono c10l" style="left:0;width:1080px;text-align:center;top:1080px;font-weight:800;font-size:30px;letter-spacing:2px;color:#FA4616">MỤC TIÊU</div>
+    <div id="c10f" class="abs" style="left:532px;top:438px;width:120px;height:102px;transform-origin:8px 102px;transform:scaleY(0)">
+      <div class="abs" style="left:4px;top:0;width:7px;height:102px;background:#c3bdb4;border-radius:3px"></div>
+      <svg class="abs" style="left:10px;top:2px" width="80" height="54"><path d="M0 0 L78 10 L60 26 L76 44 L0 50 Z" fill="#FA4616"/></svg></div>
+  </div>
+</div>
+
+<!-- ===== Nhãn bước 1–4 ===== -->
+<div class="clip" data-start="16.85" data-duration="17.3" data-track-index="2" style="position:absolute;inset:0">
+  <div id="bd1" class="badge"><svg width="64" height="56" viewBox="0 0 64 56"><polygon points="32,2 2,54 62,54" fill="#4a433b"/><polygon points="12,37 52,37 62,54 2,54" fill="#FA4616"/></svg><div><div class="s">BƯỚC 1/4</div><div class="n">MỤC TIÊU</div></div></div>
+  <div id="bd2" class="badge"><svg width="64" height="56" viewBox="0 0 64 56"><polygon points="32,2 2,54 62,54" fill="#4a433b"/><polygon points="21,21 43,21 52,37 12,37" fill="#FA4616"/></svg><div><div class="s">BƯỚC 2/4</div><div class="n">NGHIÊN CỨU</div></div></div>
+  <div id="bd3" class="badge"><svg width="64" height="56" viewBox="0 0 64 56"><polygon points="32,2 2,54 62,54" fill="#4a433b"/><polygon points="28,9 36,9 43,21 21,21" fill="#FA4616"/></svg><div><div class="s">BƯỚC 3/4</div><div class="n">PHỎNG VẤN</div></div></div>
+  <div id="bd4" class="badge"><svg width="64" height="56" viewBox="0 0 64 56"><polygon points="32,2 2,54 62,54" fill="#4a433b"/><polygon points="32,2 36,9 28,9" fill="#FA4616"/><polygon points="32,2 28,9 36,9" fill="#FA4616" transform="scale(1.6) translate(-12,-1)"/></svg><div><div class="s">BƯỚC 4/4</div><div class="n">VÍ DỤ</div></div></div>
+</div>
+
+<!-- ===== C6 · Mục tiêu (16.9–21.45) ===== -->
+<div id="c6" class="scene clip" data-start="16.9" data-duration="4.6" data-track-index="1">
+  <div class="glow" style="left:160px;top:330px"></div>
+  <div id="c6card" class="card" style="left:180px;top:489px;width:510px;height:552px;opacity:0">
+    <div class="abs" style="left:36px;top:30px;display:flex;gap:9px"><i style="width:14px;height:14px;border-radius:50%;background:#ff766d"></i><i style="width:14px;height:14px;border-radius:50%;background:#e9ba57"></i><i style="width:14px;height:14px;border-radius:50%;background:#6f6a64"></i></div>
+    <div class="abs" style="left:36px;top:66px;font-weight:800;font-size:50px;letter-spacing:-1.5px">Freelance Kit</div>
+    <div class="abs" style="left:36px;top:146px;width:360px;height:12px;border-radius:6px;background:rgba(247,241,231,.12)"></div>
+    <div class="abs" style="left:36px;top:192px;height:62px;padding:0 30px;border-radius:31px;background:#FA4616;color:#fff;font-weight:700;font-size:25px;display:flex;align-items:center">Vào danh sách chờ</div>
+    <div class="abs mono" style="left:36px;top:290px;width:438px;font-size:22px;font-weight:700;color:#f7f1e7;display:flex;justify-content:space-between">
+      <span><span id="dk" style="position:relative;display:inline-block;width:44px;height:28px;vertical-align:top"></span> / 100 lượt đăng ký</span><span id="c6ok" class="g" style="opacity:0">✓</span></div>
+    <div class="abs" style="left:36px;top:336px;width:438px;height:10px;border-radius:5px;background:rgba(247,241,231,.12)"><div id="c6bar" style="width:100%;height:10px;border-radius:5px;background:#FA4616;transform-origin:0 50%;transform:scaleX(0)"></div></div>
+  </div>
+  <div id="c6note" class="abs" style="left:700px;top:700px;width:330px;height:330px;background:#f7f1e7;border-radius:6px;box-shadow:0 18px 36px rgba(0,0,0,.6);color:#141110;transform:rotate(7deg);padding:26px 26px;opacity:0">
+    <div class="mono" style="font-size:18px;color:#8a8278;letter-spacing:2px;margin-bottom:10px">CÁC BƯỚC</div>
+    <div class="mono" style="font-size:24px;line-height:46px;color:#3b3632">
+      <div style="position:relative">1. Thêm tiêu đề<span class="strike nr" style="left:-4px;top:22px;width:250px;background:#D8342B"></span></div>
+      <div style="position:relative">2. Chọn font chữ<span class="strike nr" style="left:-4px;top:22px;width:250px;background:#D8342B"></span></div>
+      <div style="position:relative">3. Làm nút bấm<span class="strike nr" style="left:-4px;top:22px;width:230px;background:#D8342B"></span></div>
+      <div style="position:relative">4. Viết nội dung<span class="strike nr" style="left:-4px;top:22px;width:250px;background:#D8342B"></span></div>
+      <div style="position:relative">5. …<span class="strike nr" style="left:-4px;top:22px;width:70px;background:#D8342B"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- cờ dùng chung C6 → C7 -->
+<div id="co" class="abs" style="left:0;top:0;width:90px;height:150px;opacity:0;z-index:40">
+  <div class="abs" style="left:4px;top:0;width:7px;height:148px;background:#c3bdb4;border-radius:3px"></div>
+  <svg class="abs" style="left:10px;top:2px" width="84" height="56"><path d="M0 0 L80 10 L62 27 L78 46 L0 52 Z" fill="#FA4616"/></svg>
+  <div class="abs" style="left:-3px;top:142px;width:22px;height:8px;border-radius:50%;background:rgba(0,0,0,.5)"></div>
+</div>
+
+<!-- ===== C7 · Nghiên cứu (21.35–25.95) ===== -->
+<div id="c7" class="scene clip" data-start="21.35" data-duration="4.6" data-track-index="1">
+  <div class="glow" style="left:160px;top:330px"></div>
+  <svg class="abs" width="1080" height="1920" style="left:0;top:0">
+    <path id="pg1" d="M300 1000 C 180 820, 420 640, 640 650 C 860 660, 700 860, 520 800" stroke="#7d766c" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="1200" stroke-dashoffset="1200"/>
+    <path id="pg2" d="M300 1010 C 520 1120, 860 1080, 900 950 C 940 820, 760 760, 640 900" stroke="#7d766c" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="1200" stroke-dashoffset="1200"/>
+    <path id="pr" d="M520 800 L 560 840" stroke="#ff766d" stroke-width="10" fill="none" stroke-linecap="round" opacity="0"/>
+    <path id="pv" d="M300 1000 L 778 598" stroke="#FA4616" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="640" stroke-dashoffset="640"/>
+  </svg>
+  <div id="t-dead" class="tag r" style="left:400px;top:770px">✕ NGÕ CỤT</div>
+  <div id="t-long" class="tag r" style="left:640px;top:1112px">✕ QUÁ DÀI</div>
+  <div id="t-best" class="tag v" style="left:640px;top:800px">✓ CÁCH TỐT NHẤT</div>
+  <div id="t-res" class="tag w" style="left:130px;top:818px">ĐANG NGHIÊN CỨU…</div>
+  <div id="t-plan" class="tag v" style="left:130px;top:818px">✓ ĐÃ CÓ KẾ HOẠCH</div>
+</div>
+
+<!-- ===== C8 · Phỏng vấn (25.85–29.95) ===== -->
+<div id="c8" class="scene clip" data-start="25.85" data-duration="4.1" data-track-index="1">
+  <div class="glow" style="left:160px;top:330px"></div>
+  <div id="q1" class="bub w" style="left:204px;top:470px">Dành cho ai?</div>
+  <div id="a1" class="bub v" style="right:156px;top:578px">Dân freelancer.</div>
+  <div id="q2" class="bub w" style="left:204px;top:686px">Thế nào là xong?</div>
+  <div id="a2" class="bub v" style="right:156px;top:794px">100 lượt đăng ký trong tuần.</div>
+  <div id="q3" class="bub w" style="left:204px;top:902px;color:#FA4616;border-color:rgba(250,70,22,.6)">✓ Hiểu rồi. Bắt tay làm đây.</div>
+</div>
+
+<!-- ===== C9 · Ví dụ (29.85–34.3) ===== -->
+<div id="c9" class="scene clip" data-start="29.85" data-duration="4.45" data-track-index="1">
+  <div id="c9card" class="card" style="left:190px;top:534px;width:700px;height:507px;opacity:0">
+    <div class="abs" style="left:38px;top:34px;font-weight:700;font-size:31px">Làm đẹp được như thế này:</div>
+    <div id="c9shot" class="abs" style="left:40px;top:110px;width:380px;height:270px;transform:rotate(-2deg);opacity:0">
+      <div class="abs" style="left:0;top:0;width:380px;height:240px;background:#f7f1e7;color:#141110;border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.6);overflow:hidden">
+        <div style="height:40px;background:#26272c"></div>
+        <div style="padding:18px 22px"><div style="font-weight:800;font-size:31px;letter-spacing:-1px">Xin chào, Studio</div>
+          <div style="height:9px;width:240px;border-radius:5px;background:#d9cfc1;margin:14px 0 7px"></div><div style="height:9px;width:180px;border-radius:5px;background:#d9cfc1"></div>
+          <div style="margin-top:20px;height:36px;width:200px;border-radius:18px;background:#FA4616"></div></div></div>
+      <div class="mono abs" style="left:4px;top:248px;font-size:15px;color:#918b83">vi-du.png</div>
+    </div>
+    <div id="c9good" class="abs mono" style="left:250px;top:300px;padding:6px 16px;border:4px solid #FA4616;border-radius:12px;background:#141210;color:#FA4616;font-weight:800;font-size:30px;transform:rotate(9deg);opacity:0;white-space:nowrap">✓ TỐT</div>
+    <div id="c9bar" class="abs" style="left:440px;top:104px;width:230px;height:7px;border-radius:4px;background:#FA4616;transform-origin:0 50%;transform:scaleX(0)"></div>
+    <div id="c9lab" class="abs mono g" style="left:440px;top:124px;width:230px;text-align:left;font-weight:800;font-size:21px;letter-spacing:2px;opacity:0">CHUẨN CẦN ĐẠT</div>
+  </div>
+</div>
+
+<!-- ===== Phụ đề (sinh từ vi/moc.json) ===== -->
+<!--CUM-->
+
+<!-- ===== Genbot ===== -->
+<div id="gb"><div id="gb-bob"><div id="gb-in">
+  <img src="assets/genbot.png" alt="">
+  <svg viewBox="0 0 709 825">
+    <g id="gb-face" style="opacity:0">
+      <rect x="130" y="397" width="450" height="176" rx="88" fill="#1A1A1A"/>
+      <g id="e-happy" style="opacity:0" stroke="#FCF1DC" stroke-width="22" fill="none" stroke-linecap="round">
+        <path d="M228 500 Q267 440 306 500"/><path d="M408 500 Q447 440 486 500"/></g>
+      <g id="e-mad" style="opacity:0" stroke="#FCF1DC" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M236 452 L298 484 L236 516"/><path d="M478 452 L416 484 L478 516"/></g>
+      <g id="e-blink" style="opacity:0" stroke="#FCF1DC" stroke-width="20" stroke-linecap="round">
+        <path d="M232 486 L302 486"/><path d="M412 486 L482 486"/></g>
+      <g id="e-look" style="opacity:0" fill="#FCF1DC"><circle cx="287" cy="470" r="39"/><circle cx="467" cy="470" r="39"/></g>
+    </g>
+  </svg>
+</div></div></div>
+
+<script>
+// ---------- dựng DOM tất định ----------
+function rng(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}}
+const R=rng(7);
+const RED=["KHÔNG BAO GIỜ","CẤM","LUÔN LUÔN","QUAN TRỌNG","TUYỆT ĐỐI","PHẢI"];
+const slips=[];
+function slip(parent,x,y,w,rot,red){
+  const d=document.createElement('div');d.className='slip';
+  x=Math.max(14,Math.min(x,1066-w));d.style.left=x+'px';d.style.top=y+'px';d.style.width=w+'px';d.style.transform='rotate('+rot+'deg)';
+  d.innerHTML=(red?'<b>'+red+'</b>':'')+'<i style="width:'+(60+R()*30)+'%"></i><i style="width:'+(40+R()*40)+'%"></i>';
+  parent.appendChild(d);slips.push(d);return d}
+const coc=document.getElementById('coc'),coc2=document.getElementById('coc2');
+// lớp sau hộp xanh
+const back=[[200,800],[380,760],[560,790],[700,820],[150,880],[820,880],[300,860],[620,700],[450,720],[90,960],[870,960],[240,930],[760,930]];
+back.forEach((p,i)=>slip(coc,p[0],p[1],170+R()*70,(R()-.5)*26,i%3==1?RED[i%RED.length]:null));
+// lớp trước, rơi xuống dần
+const front=[[40,1090],[860,1080],[230,1120],[700,1130],[520,900],[80,1010],[900,1000],[400,840],[640,880],[20,1150],[930,1150],[300,1015],[760,1020],[560,760]];
+front.forEach((p,i)=>slip(coc2,p[0],p[1],160+R()*70,(R()-.5)*30,i%2==0?RED[(i+2)%RED.length]:null));
+// bộ đếm: mỗi giá trị một span, bật bằng set
+function counter(el,vals){return vals.map(v=>{const s=document.createElement('span');s.textContent=v;
+  s.style.cssText='position:absolute;right:0;top:0;opacity:0';el.appendChild(s);return s})}
+const demV=["5.040","6.215","7.931","8.870","9.945","10.612","11.241","11.977","12.311","12.402","12.406"];
+const demS=counter(document.getElementById('dem'),demV);
+const dkV=["0","9","23","41","58","72","86","98","100"];
+const dkS=counter(document.getElementById('dk'),dkV);
+// gõ chữ
+function typer(el,text){return [...text].map(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;el.appendChild(s);return s})}
+const thinkC=typer(document.getElementById('c2think'),'Hãy nghĩ từng bước một.');
+const c4a=typer(document.getElementById('c4a'),'Làm cho mình một trang đăng ký');
+const c4b=typer(document.getElementById('c4b'),'đạt 100 lượt đăng ký.');
+
+// ---------- timeline ----------
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+// Nền warp: zoom chậm vào tâm, vệt sáng phóng ra + loé nhẹ lúc chuyển cảnh, sao lấp lánh ở mép.
+tl.fromTo('#nen-zoom',{scale:1},{scale:1.1,duration:36.6,ease:'none'},0);
+[4.1,7.9,12.25,14.95,16.9,21.35,25.85,29.85,34.0].forEach(t=>{
+  tl.fromTo('#nen-vet',{opacity:0,scale:1},{opacity:.5,scale:1.04,duration:.3,ease:'sine.out',immediateRender:false},t-.15);
+  tl.to('#nen-vet',{opacity:0,scale:1.1,duration:.75,ease:'sine.in'},t+.15)});
+{let r=7;const rnd=()=>((r=Math.imul(r^r>>>15,r|1)^(r+Math.imul(r^r>>>7,r|61)),((r^r>>>14)>>>0)/4294967296));
+ const box=document.getElementById('sao');
+ for(let i=0;i<28;i++){let x,y;do{x=20+rnd()*1040;y=20+rnd()*1880}while(x>110&&x<970&&y>300&&y<1480);
+  const d=document.createElement('i'),z=2+rnd()*2.5;d.className='sao';d.style.cssText+=`left:${x}px;top:${y}px;width:${z}px;height:${z}px`;box.appendChild(d);
+  const k=1.4+rnd()*1.8;tl.fromTo(d,{opacity:.15},{opacity:.55+rnd()*.3,duration:k,ease:'sine.inOut',yoyo:true,repeat:Math.ceil(36.6/k)},rnd()*1.5)}}
+const E='power3.out';
+
+// Genbot
+const GW=75,GH=88; // nửa rộng / nửa cao
+function gbAt(t,x,y){tl.set('#gb',{x:x-GW,y:y-GH},t)}
+function gbMove(t,x,y,d){tl.to('#gb',{x:x-GW,y:y-GH,duration:d||.45,ease:'power2.inOut'},t)}
+function gbShow(t,on,d){tl.to('#gb',{opacity:on?1:0,duration:d||.2},t)}
+function gbPop(t){tl.fromTo('#gb-in',{scale:.3},{scale:1,duration:.45,ease:'back.out(2.2)',immediateRender:false},t)}
+function mood(t,m){
+  tl.set('#gb-face',{opacity:m==='round'?0:1},t);
+  ['happy','mad','blink','look'].forEach(k=>tl.set('#e-'+k,{opacity:k===m?1:0},t));
+}
+function blink(t,back){mood(t,'blink');mood(t+.11,back||'round')}
+function hop(t,h){tl.to('#gb-in',{y:-(h||46),scaleY:1.06,duration:.17,ease:'power2.out'},t);
+  tl.to('#gb-in',{y:0,scaleY:1,duration:.3,ease:'bounce.out'},t+.17)}
+function shake(t,n){tl.to('#gb-in',{rotation:-9,duration:.07},t);for(let i=0;i<(n||3);i++){tl.to('#gb-in',{rotation:9,duration:.09},t+.07+i*.18);tl.to('#gb-in',{rotation:-9,duration:.09},t+.16+i*.18)}
+  tl.to('#gb-in',{rotation:0,duration:.1},t+.07+(n||3)*.18)}
+tl.to('#gb-bob',{y:-7,duration:.7,yoyo:true,repeat:51,ease:'sine.inOut'},0);
+
+// C1 hook
+slips.forEach((s,i)=>{
+  const inFront=s.parentNode.id==='coc2';
+  const t=inFront?0.15+i%14*0.22:0;
+  if(!inFront){tl.set(s,{opacity:1},0)}
+  else tl.fromTo(s,{opacity:0,y:-260},{opacity:1,y:0,duration:.42,ease:'bounce.out',immediateRender:false},t);
+});
+tl.set(slips.filter(s=>s.parentNode.id==='coc2').slice(0,3),{opacity:1,y:0},0);
+demS.forEach((s,i)=>{tl.set(s,{opacity:1},i*0.34);if(i<demS.length-1)tl.set(s,{opacity:0},(i+1)*0.34)});
+gbAt(0,540,700);mood(0,'mad');tl.set('#gb',{opacity:1},0);
+shake(0.6,3);hop(1.9,30);shake(2.7,2);
+tl.to('#c1',{filter:'blur(16px)',opacity:0,scale:1.03,duration:.5,ease:'power2.in'},3.75);
+gbShow(3.75,false,.35);
+
+// C2 prompt.txt
+tl.fromTo('#c2card',{opacity:0,scale:.92,filter:'blur(12px)'},{opacity:1,scale:1,filter:'blur(0px)',duration:.4,ease:E,immediateRender:false},4.12);
+['#l1','#l2','#l3','#l4','#l5','#l6'].forEach((id,i)=>tl.fromTo(id,{opacity:0,x:-14},{opacity:1,x:0,duration:.2,immediateRender:false},4.4+i*0.13+(i>2?0.08:0)));
+tl.fromTo('#c2stamp',{opacity:0,scale:1.8},{opacity:1,scale:1,duration:.22,ease:'back.out(2)',immediateRender:false},5.38);
+tl.fromTo('#c2card',{x:0},{x:10,duration:.05,yoyo:true,repeat:3,immediateRender:false},5.55);
+tl.fromTo('#c2must',{opacity:0,y:10},{opacity:1,y:0,duration:.2,immediateRender:false},5.85);
+tl.set('#c2think',{opacity:1},6.2);
+thinkC.forEach((c,i)=>tl.set(c,{opacity:1},6.2+i*0.026));
+gbAt(4.3,875,1150);gbShow(4.4,true,.2);gbPop(4.4);mood(4.4,'mad');shake(5.45,2);blink(6.6,'mad');
+tl.to('#c2',{filter:'blur(16px)',opacity:0,duration:.45,ease:'power2.in'},7.6);
+gbShow(7.55,false,.3);
+
+// C3 hướng dẫn
+tl.fromTo('#c3card',{opacity:0,scale:.94,filter:'blur(14px)'},{opacity:1,scale:1,filter:'blur(0px)',duration:.45,ease:E,immediateRender:false},7.95);
+tl.fromTo('#c3pill',{opacity:0,y:12},{opacity:1,y:0,duration:.3,immediateRender:false},8.35);
+['#s1','#s2','#s3'].forEach((id,i)=>{tl.fromTo(id,{scaleX:0},{scaleX:1,duration:.28,ease:'power2.inOut'},9.9+i*0.2);tl.to(['#r1','#r2','#r3'][i],{color:'#8a847c',duration:.2},10.05+i*0.2)});
+gbAt(10.8,880,1030);gbShow(10.85,true,.15);gbPop(10.85);mood(10.85,'round');mood(11.45,'happy');hop(11.45,50);hop(11.9,34);
+gbShow(12.2,false,.15);
+tl.to('#c3',{opacity:0,y:-30,duration:.3},12.05);
+
+// C4 một dòng
+tl.fromTo('#c4card',{opacity:0,y:30},{opacity:1,y:0,duration:.35,ease:E,immediateRender:false},12.28);
+c4a.forEach((c,i)=>tl.set(c,{opacity:1},12.4+i*0.018));
+c4b.forEach((c,i)=>tl.set(c,{opacity:1},12.97+i*0.018));
+tl.fromTo('#c4tag',{opacity:0,scale:.5},{opacity:1,scale:1,duration:.3,ease:'back.out(2.5)',immediateRender:false},13.3);
+tl.fromTo('#c4hl',{scaleX:0},{scaleX:1,duration:.35,ease:'power2.out'},14.3);
+tl.to(['#c4card','#c4tag'],{opacity:0,y:-40,scale:.9,filter:'blur(10px)',duration:.4,ease:'power2.in'},14.95);
+
+// C5 kim tự tháp
+tl.fromTo('#c5t',{opacity:0,y:20},{opacity:1,y:0,duration:.35,ease:E,immediateRender:false},15.25);
+tl.to('#c5p',{clipPath:'inset(0% 0 0 0)',duration:.55,ease:'power2.out'},15.05);
+tl.fromTo('.c5l',{opacity:0},{opacity:1,duration:.2,stagger:-.1,immediateRender:false},15.35);
+gbAt(15.3,150,1100);gbShow(15.4,true,.2);gbPop(15.4);mood(15.4,'round');blink(16.2);
+tl.to('#c5',{opacity:0,filter:'blur(12px)',duration:.35},16.75);
+
+// nhãn bước
+function badge(id,t0,t1){tl.fromTo(id,{opacity:0,y:-16},{opacity:1,y:0,duration:.3,ease:E,immediateRender:false},t0);if(t1)tl.to(id,{opacity:0,duration:.2},t1)}
+badge('#bd1',16.95,21.4);badge('#bd2',21.45,25.9);badge('#bd3',25.95,29.85);badge('#bd4',29.9,34.0);
+
+// C6 mục tiêu
+gbMove(16.9,150,1095,.4);
+tl.fromTo('#c6card',{opacity:0,y:40},{opacity:1,y:0,duration:.4,ease:E,immediateRender:false},18.2);
+dkS.forEach((s,i)=>{tl.set(s,{opacity:1},18.45+i*0.11);if(i<dkS.length-1)tl.set(s,{opacity:0},18.45+(i+1)*0.11)});
+tl.fromTo('#c6bar',{scaleX:0},{scaleX:1,duration:.9,ease:'power1.inOut'},18.45);
+tl.set('#c6ok',{opacity:1},19.35);
+tl.set('#co',{x:638,y:388},18.85);
+tl.fromTo('#co',{opacity:0,y:300},{opacity:1,y:388,duration:.35,ease:'bounce.out',immediateRender:false},18.85);
+mood(19.35,'happy');hop(19.35,40);
+tl.fromTo('#c6note',{opacity:0,x:120,rotation:16},{opacity:1,x:0,rotation:7,duration:.4,ease:E,immediateRender:false},19.45);
+tl.fromTo('.nr',{scaleX:0},{scaleX:1,duration:.14,stagger:.1},19.95);
+tl.to('#c6note',{opacity:0,x:160,duration:.35,ease:'power2.in'},20.85);
+tl.to('#c6card',{opacity:0,x:-40,duration:.3},21.15);
+mood(20.2,'round');blink(20.6);
+
+// C7 nghiên cứu
+gbMove(21.3,270,1035,.45);
+tl.to('#co',{x:774,y:452,duration:.5,ease:'power2.inOut'},21.35);
+tl.fromTo('#t-res',{opacity:0,y:10},{opacity:1,y:0,duration:.25,immediateRender:false},22.5);
+mood(22.5,'look');
+tl.to('#pg1',{strokeDashoffset:0,duration:.6,ease:'power1.inOut'},22.85);
+tl.to('#pg2',{strokeDashoffset:0,duration:.6,ease:'power1.inOut'},23.0);
+tl.to('#pr',{opacity:1,duration:.15},23.35);
+tl.fromTo('#t-dead',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.25,ease:'back.out(2)',immediateRender:false},23.35);
+tl.fromTo('#t-long',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.25,ease:'back.out(2)',immediateRender:false},23.5);
+tl.to('#pv',{strokeDashoffset:0,duration:.45,ease:'power2.out'},23.65);
+tl.fromTo('#t-best',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.25,ease:'back.out(2)',immediateRender:false},23.85);
+tl.to(['#pg1','#pg2','#pr','#t-dead','#t-long'],{opacity:.35,duration:.3},24.2);
+tl.to('#t-res',{opacity:0,duration:.12},24.35);
+tl.fromTo('#t-plan',{opacity:0,scale:.6},{opacity:1,scale:1,duration:.28,ease:'back.out(2)',immediateRender:false},24.38);
+mood(24.38,'happy');hop(24.4,36);
+tl.to('#co',{opacity:0,duration:.25},25.7);
+tl.to('#c7',{opacity:0,duration:.25},25.7);
+
+// C8 phỏng vấn
+gbMove(25.75,225,1110,.4);mood(25.9,'round');blink(26.5);
+[['#q1',27.25],['#a1',27.6],['#q2',27.95],['#a2',28.35],['#q3',28.9]].forEach(([id,t])=>
+  tl.fromTo(id,{opacity:0,y:18,scale:.92},{opacity:1,y:0,scale:1,duration:.26,ease:'back.out(1.8)',immediateRender:false},t));
+mood(27.25,'look');mood(27.6,'round');mood(27.95,'look');mood(28.35,'round');mood(28.9,'happy');hop(28.92,34);
+tl.to('#c8',{opacity:0,duration:.2},29.75);
+
+// C9 ví dụ
+tl.fromTo('#c9card',{opacity:0,y:30},{opacity:1,y:0,duration:.35,ease:E,immediateRender:false},29.9);
+gbMove(29.8,790,1020,.45);mood(29.9,'round');
+tl.fromTo('#c9shot',{opacity:0,y:-60,rotation:-8},{opacity:1,y:0,rotation:-2,duration:.4,ease:'back.out(1.6)',immediateRender:false},30.95);
+tl.fromTo('#c9good',{opacity:0,scale:2.2},{opacity:1,scale:1,duration:.22,ease:'back.out(2)',immediateRender:false},31.75);
+mood(31.8,'happy');
+tl.fromTo('#c9bar',{scaleX:0},{scaleX:1,duration:.35,ease:'power2.out'},32.8);
+tl.fromTo('#c9lab',{opacity:0,y:8},{opacity:1,y:0,duration:.25,immediateRender:false},32.9);
+// Genbot nhảy lên vạch chuẩn
+tl.to('#gb',{x:780-GW,duration:.45,ease:'none'},33.05);
+tl.to('#gb',{y:560-GH,duration:.45,ease:'power2.out'},33.05);
+tl.to('#gb-in',{rotation:-10,duration:.2,yoyo:true,repeat:1},33.05);
+tl.to('#c9',{opacity:0,filter:'blur(14px)',duration:.4,ease:'power2.in'},33.95);
+gbShow(33.95,false,.3);
+
+// C10 kim tự tháp xanh
+tl.to('#c10t',{opacity:1,duration:.35},34.2);
+tl.to('#c10p',{opacity:1,duration:.3},34.2);
+['#b1','#b2','#b3','#b4'].forEach((id,i)=>tl.to(id,{opacity:1,duration:.25},34.45+i*0.22));
+tl.to('#shade',{opacity:.55,duration:.4},35.2);
+tl.to('.c10l',{color:'#0b0b0c',duration:.3,stagger:-.22},34.45);
+tl.fromTo('#c10f',{scaleY:0},{scaleY:1,duration:.4,ease:'back.out(2)'},35.25);
+gbAt(34.3,150,1100);gbShow(34.45,true,.2);gbPop(34.45);mood(34.45,'happy');hop(35.3,40);hop(35.9,28);
+
+//CUM_TL
+window.__timelines["main"]=tl;
+</script></div></body></html>

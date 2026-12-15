@@ -1,0 +1,22 @@
+{
+  "dailyFolder": "2 REFINE (Tinh Lọc)/04 Daily (Nhật Ký Ngày)",
+  "dateFormat": "YYYY-MM-DD",
+  "weeklyFolder": "2 REFINE (Tinh Lọc)/05 Reviews (Ôn Tập)/Weekly",
+  "goalsFolder": "0 COMPASS (La Bàn)/04 Goals & Gaps (Mục Tiêu & Khoảng Cách)",
+  "habitsFolder": "4 LAUNCH (Kiến Tạo)/2 Areas (Lĩnh Vực)/02 Habits (Thói Quen)",
+  "captureFolder": "1 INBOX (Thu Thập)/00 Quick Capture",
+  "healthTargets": "4 LAUNCH (Kiến Tạo)/2 Areas (Lĩnh Vực)/03 Tracking (Theo Dõi)/Health/Mục tiêu sức khỏe 2026.md",
+  "letterTo": "",
+  "tagline": "Mỗi Daily Note hoàn thành là một ngày tôi chủ ý hành động, ghi lại bằng chứng và tiến gần hơn tới con người tôi muốn trở thành.",
+  "theme": "mid",
+  "fx": true,
+  "wide": false,
+  "claudePath": "claude",
+  "claudeConfirmed": false,
+  "claudeTimeout": 300,
+  "openSecs": {
+    "p1": true,
+    "p4": true,
+    "p2": true
+  }
+}

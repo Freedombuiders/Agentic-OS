@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Folder, Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
+import { Folder, Maximize2, Minimize2, Minus, Pause, Play, Plus, Users } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { useSystemSummary } from '@/lib/system-summary'
 import { hubI18n } from '@/i18n/hub'
-import { DEPTS, FOUNDER, buildDept, type DiagramAgent } from './architecture-data'
+import { TeamFilter } from './team-filter'
+import { useBotTeam } from './use-bot-team'
+import { FOUNDER, liveDepartments, type DiagramAgent } from './architecture-data'
 import { pickVi, type OsTemplate } from './os-template'
 import { useGenbotBots, type GenbotBot } from '@/features/genbot/bots-api'
 import { useFolders, useTree } from '@/features/brain/brain-api'
@@ -28,18 +30,19 @@ const CX = COLS.map((x) => x + CW / 2) // 380, 640, 900
 
 /** Card height from what it lists: header + one 35px line per agent (+N more line is shorter) + [BW] a row of screen chips. */
 const MODULES_H = 34
-const cardH = (agents: DiagramAgent[], extra = 0) => Math.min(420, Math.max(150, 62 + extra + agents.reduce((h, a) => h + (a.kind === 'more' ? 31 : 35), 0)))
+const cardH = (agents: DiagramAgent[], extra = 0) => Math.max(150, 62 + extra + agents.reduce((h, a) => h + (a.kind === 'more' ? 31 : 35), 0))
 
 /** Grid maths for the departments, 3 per row, each row as tall as its tallest card. The bottom block never rises above
  *  y=850 so the left-side loop (errors box) stays connected. */
 function layoutFor(depts: DiagramAgent[][], extra: number[] = []) {
   const n = depts.length
   const rows = Math.max(1, Math.ceil(n / 3))
-  const rowH = Array.from({ length: rows }, (_, r) => Math.max(...depts.slice(r * 3, r * 3 + 3).map((d, k) => cardH(d, extra[r * 3 + k] ?? 0))))
+  const rowH = Array.from({ length: rows }, (_, r) => Math.max(150, ...depts.slice(r * 3, r * 3 + 3).map((d, k) => cardH(d, extra[r * 3 + k] ?? 0))))
   const rowTop = rowH.map((_, r) => ROW0 + rowH.slice(0, r).reduce((a, b) => a + b + ROW_GAP, 0))
   const pos = Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / 3)
-    return { x: COLS[i % 3], y: rowTop[row], h: rowH[row], col: i % 3, row }
+    const col = n === 1 ? 1 : n === 2 ? i * 2 : i % 3
+    return { x: COLS[col], y: rowTop[row], h: rowH[row], col, row }
   })
   const colBottom = [0, 1, 2].map((c) => {
     const last = pos.filter((p) => p.col === c).pop()
@@ -111,7 +114,7 @@ function LiveBrainBox() {
   const locale = useLocale()
   const tr = hubI18n.useT()
   const folders = useFolders()
-  const vault = folders.data?.[0]
+  const vault = folders.data?.find((f) => f.id === 'chinh' && f.isVault) ?? folders.data?.[0]
   const tree = useTree(vault?.id ?? null)
   const dirs = (tree.data ?? []).filter((n) => n.type === 'dir').map((n) => n.name)
   return (
@@ -121,6 +124,13 @@ function LiveBrainBox() {
       folders={dirs.length ? dirs : FOUNDER.brain.folders}
     />
   )
+}
+
+function LiveKnowledge() {
+  const { data } = useFolders()
+  return data?.some((f) => f.id === 'chinh' && f.isVault)
+    ? '0 COMPASS · 1 INBOX · 2 REFINE · 3 CORE · 4 LAUNCH · 5 EQUIP · 6 BUSINESS BRAIN'
+    : data?.map((f) => f.name).join(' · ') || '—'
 }
 
 function StatusTerminal({ command, rows }: { command: string; rows: { k: string; v: string; hot?: boolean }[] }) {
@@ -154,7 +164,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
   const fmtNum = (n: number) => n.toLocaleString(loc)
   const fmtVnd = (n: number) => `${Math.round(n).toLocaleString(loc)} ₫`
 
-  const liveBots = bots.filter((b) => b.botApi === 'on' || b.linked).length
+  const linked = bots.filter((b) => b.linked).length
   const needReply = d ? (d.care.byStatus.find((s) => s.status === 'reply')?.n ?? sys.zalo.needReply) : sys.zalo.needReply
   const threads = d?.care.threads ?? 0
   const socialViews = d?.social.platforms.reduce((a, p) => a + p.views, 0) ?? 0
@@ -171,7 +181,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
         : { k: tr('arch.term.needsReview'), v: d ? '0' : '—' }
 
   const rows = [
-    { k: tr('arch.term.botsOnline'), v: bots.length ? `${fmtNum(liveBots)} / ${fmtNum(bots.length)}` : '—' },
+    { k: tr('arch.term.botsLinked'), v: bots.length ? `${fmtNum(linked)} / ${fmtNum(bots.length)}` : '—' },
     { k: tr('arch.term.botRuns7d'), v: d ? fmtNum(d.ai.runsInPeriod) : '—' },
     { k: tr('arch.term.zaloNeedReply'), v: d ? (threads ? `${fmtNum(needReply)} / ${fmtNum(threads)}` : fmtNum(needReply)) : (needReply ? fmtNum(needReply) : '—'), hot: needReply > 0 },
     { k: tr('arch.term.socialViews7d'), v: d ? fmtNum(socialViews) : '—' },
@@ -179,12 +189,12 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
     lastRow,
   ]
 
-  return <StatusTerminal command="$ bluewind status --live" rows={rows} />
+  return <StatusTerminal command={FOUNDER.status.command} rows={rows} />
 }
 
 function BrainBox({ vault, notes, folders }: { vault: string; notes: string; folders: string[] }) {
   const tr = hubI18n.useT()
-  const names = folders.slice(0, 8)
+  const names = folders.slice(0, 11)
   return (
     <div className={cn(LIGHT, 'flex h-full flex-col gap-2 p-3')}>
       <div className={LABEL}>{tr('arch.brainLabel')}</div>
@@ -200,10 +210,10 @@ function BrainBox({ vault, notes, folders }: { vault: string; notes: string; fol
           <div key={n} className="flex items-center gap-1.5"><Folder className="size-3 flex-none text-violet-500" /><span className="truncate">{n}</span></div>
         ))}
       </div>
-      <svg viewBox="0 0 210 66" className="mt-auto h-[56px] w-full" aria-hidden>
+      {names.length <= 8 && <svg viewBox="0 0 210 66" className="mt-auto h-[56px] w-full" aria-hidden>
         {GRAPH_LINKS.map(([a, b], i) => <line key={i} x1={GRAPH_NODES[a][0]} y1={GRAPH_NODES[a][1]} x2={GRAPH_NODES[b][0]} y2={GRAPH_NODES[b][1]} className="stroke-violet-400/60" strokeWidth={1} />)}
         {GRAPH_NODES.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 4 : 3} className="fill-violet-500" />)}
-      </svg>
+      </svg>}
     </div>
   )
 }
@@ -229,11 +239,11 @@ function Server({ title, rows }: { title: string; rows: string[] }) {
 // Connectors. Solid = ink, purple dashed = data/observability loop, orange dashed = servers + human handoff loop.
 function Wires({ svgRef, lay, platforms }: { svgRef: React.RefObject<SVGSVGElement | null>; lay: Layout; platforms: number }) {
   const { B1, B2, H, pos, colBottom } = lay
+  const activeColumns = pos.filter((p) => !p.row).map((p) => CX[p.col])
   const platX = Array.from({ length: platforms }, (_, i) => 290 + i * ((990 - 290) / Math.max(1, platforms - 1)))
   const ink = 'text-foreground/70'
   const vio = 'text-violet-400'
   const org = 'text-orange-400'
-  let seq = 0
   const len = (d: string) => {
     let x = 0, y = 0, t = 0
     for (const m of d.matchAll(/([MHV])\s*(-?\d+(?:\.\d+)?)(?:[ ,]+(-?\d+(?:\.\d+)?))?/g)) {
@@ -245,7 +255,7 @@ function Wires({ svgRef, lay, platforms }: { svgRef: React.RefObject<SVGSVGEleme
   }
   // Dots travel from the path start to its end (the real flow direction); rev adds one going back.
   const L = (cls: string, d: string, extra?: { dash?: boolean; arrow?: boolean; dot?: boolean; n?: number; rev?: boolean; still?: boolean }) => {
-    const id = `arch-p${seq++}`
+    const id = `arch-p-${d.replace(/\s+/g, '-')}`
     const kind = cls.includes('violet') ? 'v' : cls.includes('orange') ? 'o' : 'i'
     const dotCls = cls === 'text-wire' ? 'text-blue-500' : cls
     const l = len(d)
@@ -267,7 +277,7 @@ function Wires({ svgRef, lay, platforms }: { svgRef: React.RefObject<SVGSVGEleme
         />
         {Array.from({ length: n }, (_, i) => (
           <circle key={i} r={3.2} className={dotCls} fill="currentColor">
-            <animateMotion dur={`${dur}s`} begin={`-${((i + (seq % 3) / 3) * dur) / n}s`} repeatCount="indefinite" rotate="auto">
+            <animateMotion dur={`${dur}s`} begin={`-${((i + (l % 3) / 3) * dur) / n}s`} repeatCount="indefinite" rotate="auto">
               <mpath href={`#${id}`} />
             </animateMotion>
           </circle>
@@ -313,14 +323,16 @@ function Wires({ svgRef, lay, platforms }: { svgRef: React.RefObject<SVGSVGEleme
       {L(ink, 'M640 176 V222', { arrow: true, dot: true })}
       {L(ink, 'M900 176 V198 H740 V222', { arrow: true, dot: true })}
       {/* team box → cards */}
-      {L(ink, 'M640 292 V312')}
-      {L(ink, `M${CX[0]} 312 H${CX[2]}`)}
-      {CX.map((x) => L(ink, `M${x} 312 V${ROW0}`, { arrow: true }))}
+      {!!pos.length && L(ink, 'M640 292 V312')}
+      {pos.length > 1 && L(ink, `M${CX[0]} 312 H${CX[2]}`)}
+      {activeColumns.map((x) => L(ink, `M${x} 312 V${ROW0}`, { arrow: true }))}
       {/* row → next row (only where a card sits below) */}
       {pos.filter((p) => p.row > 0).map((p) => L(ink, `M${CX[p.col]} ${p.y - ROW_GAP} V${p.y}`, { arrow: true, dot: true }))}
       {/* last cards → bottom */}
-      {L(ink, `M445 ${colBottom[0]} V${B1}`, { arrow: true, dot: true })}
-      {L(ink, `M835 ${colBottom[2]} V${B1}`, { arrow: true, dot: true })}
+      {pos.length > 1 && L(ink, `M445 ${colBottom[0]} V${B1}`, { arrow: true, dot: true })}
+      {pos.length > 1 && L(ink, `M835 ${colBottom[2]} V${B1}`, { arrow: true, dot: true })}
+      {pos.length === 1 && L(ink, `M640 ${colBottom[1]} V${B1 - 10} H445 V${B1}`, { arrow: true })}
+      {pos.length === 1 && L(ink, `M640 ${B1 - 10} H835 V${B1}`, { arrow: true })}
       {L(vio, `M445 ${B2} V${B1 + 100}`, { arrow: true, dash: true })}
       {L(org, `M835 ${B2} V${B1 + 100}`, { arrow: true, dash: true })}
       {/* purple loop: data & observability → left column → top */}
@@ -356,9 +368,17 @@ const clampS = (v: number) => Math.max(MIN, Math.min(MAX, v))
 export function ArchitectureCard({ template = FOUNDER, actions, bare }: { template?: OsTemplate; actions?: ReactNode; bare?: boolean }) {
   const locale = useLocale()
   const tr = hubI18n.useT()
-  const tpl = template
-  const live = !!tpl.live
-  const botsQ = useGenbotBots()
+  const live = !!template.live
+  const botsQ = useGenbotBots(live ? 30_000 : false)
+  const team = useBotTeam(live ? botsQ.data : undefined)
+  const { selected, bots } = team
+  const depts = live ? liveDepartments(bots) : []
+  const drivers = new Set(bots.map((b) => b.driverKind))
+  const tpl = live ? {
+    ...template, depts,
+    platforms: [...template.platforms, ...(drivers.has('codex') ? ['openai'] : []), ...(drivers.has('claudeAgent') ? ['claude'] : [])],
+  } : template
+  const message = botsQ.isError ? tr('arch.loadError') : botsQ.isPending ? tr('arch.loading') : !bots.length ? tr('arch.noBots') : null
   // Bấm một bot GenBot thật trên sơ đồ → mở khung chat với bot đó (dùng chung khung chat của Bot City).
   const [chatId, setChatId] = useState<string | null>(null)
   const chatBot = (botsQ.data ?? []).find((b) => b.id === chatId)
@@ -382,11 +402,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
     if (document.fullscreenElement) void document.exitFullscreen()
     setChatId(id)
   }
-  const bots = live ? botsQ.data ?? [] : []
-  // Live: real GenBot bots fill the Founder departments; templates: their own sample agents.
-  const deptAgents: DiagramAgent[][] = tpl.depts.map((d) => {
-    const liveDept = live ? DEPTS.find((x) => x.id === d.id) : undefined
-    if (liveDept) return buildDept(liveDept, bots)
+  const deptAgents: DiagramAgent[][] = live ? depts.map((d) => d.members) : template.depts.map((d) => {
     const shown: DiagramAgent[] = d.agents.slice(0, 6).map((a) => ({ kind: 'mock', ...a }))
     const extra = Math.max(d.count, d.agents.length) - shown.length
     return extra > 0 ? [...shown, { kind: 'more', n: extra }] : shown
@@ -394,8 +410,8 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const lay = layoutFor(deptAgents, tpl.depts.map((d) => (d.modules?.length ? MODULES_H : 0)))
   const H = TITLE_H + lay.H
   const total = deptAgents.flat().reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0)
-  const tplName = pickVi(locale, tpl.name, tpl.nameVi)
-  const headline = pickVi(locale, tpl.headline, tpl.headlineVi).replace('{n}', String(total))
+  const tplName = live && selected ? selected.label : pickVi(locale, tpl.name, tpl.nameVi)
+  const headline = live && message && !bots.length ? message : pickVi(locale, tpl.headline, tpl.headlineVi).replace('{n}', String(total))
   const viewRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -403,6 +419,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const [full, setFull] = useState(false) // real fullscreen or overlay fallback
   const [pct, setPct] = useState(100)
   const [isFit, setIsFit] = useState(true)
+  const [focusTeam, setFocusTeam] = useState(!!selected && live)
   const [paused, setPaused] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   // Vị trí canvas giữ trong ref, ghi thẳng vào style để kéo/zoom không render lại cả sơ đồ.
   const t = useRef({ s: 1, x: 0, y: 0 })
@@ -423,16 +440,22 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   }, [])
   useEffect(() => () => { if (settle.current) clearTimeout(settle.current) }, [])
 
+  const teamWidth = CW + (Math.min(3, lay.pos.length) - 1) * (COLS[1] - COLS[0])
+  const teamHeight = lay.pos.length ? Math.max(...lay.colBottom) - ROW0 : 0
   const fitNow = useCallback(() => {
     const el = viewRef.current
     if (!el) return
     const vw = el.clientWidth, vh = el.clientHeight
-    const s = clampS(Math.min(vw / W, vh / H) * 0.96)
-    t.current = { s, x: (vw - W * s) / 2, y: (vh - H * s) / 2 }
+    const focus = focusTeam && teamHeight > 0
+    const width = focus ? teamWidth : W
+    const height = focus ? teamHeight : H
+    const s = clampS(Math.min(vw / width, (focus ? vh - 48 : vh) / height, focus ? 1.6 : MAX) * 0.96)
+    const y = (vh - height * s) / 2 - (focus ? (TITLE_H + ROW0) * s : 0)
+    t.current = { s, x: (vw - W * s) / 2, y }
     fitRef.current = true
     setIsFit(true)
     apply()
-  }, [apply, H])
+  }, [apply, H, focusTeam, teamHeight, teamWidth])
 
   /** Phóng to/thu nhỏ quanh điểm (px, py) tính trong khung nhìn. */
   const zoomAt = useCallback((next: number, px: number, py: number) => {
@@ -511,7 +534,11 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
     if (!el) return
     zoomAt(t.current.s * f, el.clientWidth / 2, el.clientHeight / 2)
   }
-  const zoom = isFit ? 'fit' : 'free'
+  const zoom = !isFit ? 'free' : focusTeam && teamHeight ? 'team' : 'fit'
+  function fitView(team: boolean) {
+    if (focusTeam === team) fitNow()
+    else setFocusTeam(team)
+  }
   const scale = pct / 100
 
   return (
@@ -519,21 +546,31 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
       <style>{STYLE}</style>
       <div className="flex flex-wrap items-start justify-between gap-2 p-4 pb-3">
         <div className={cn(bare && !full && 'hidden')}>
-          <h2 className="text-[15px] font-semibold">{tplName}</h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {live ? tr('arch.liveDesc') : pickVi(locale, tpl.pitch, tpl.pitchVi)}
-          </p>
+          {live ? (
+            <TeamFilter team={team} onChange={(id) => { fitView(!!id); hideHover() }} />
+          ) : (
+            <>
+              <h2 className="text-[15px] font-semibold">{tplName}</h2>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">{pickVi(locale, tpl.pitch, tpl.pitchVi)}</p>
+            </>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
           <span className="rounded-full border border-tint-border bg-tint px-2.5 py-0.5 text-[11px] font-medium text-tint-foreground">
-            {live ? tr('arch.badgeLive') : tr('arch.badgeTemplate')}
+            {live ? message ?? tr('arch.badgeLive', { linked: bots.filter((b) => b.linked).length, total }) : tr('arch.badgeTemplate')}
           </span>
           <div className="flex items-center gap-0.5 rounded-[10px] border bg-muted p-[3px] text-[12px]">
             <button type="button" aria-label={tr('arch.zoomOut')} onClick={() => step(1 / 1.2)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card"><Minus className="size-3.5" /></button>
             <span className="w-10 text-center tabular-nums text-muted-foreground">{Math.round(scale * 100)}%</span>
             <button type="button" aria-label={tr('arch.zoomIn')} onClick={() => step(1.2)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card"><Plus className="size-3.5" /></button>
-            <button type="button" onClick={fitNow} className={cn('h-6 rounded-[7px] px-2 font-medium', zoom === 'fit' ? 'bg-card shadow-xs' : 'hover:bg-card')}>{tr('arch.fit')}</button>
+            {live && !!bots.length && (
+              <button type="button" aria-label={tr('arch.focusTeam')} title={tr('arch.focusTeam')} aria-pressed={zoom === 'team'} onClick={() => fitView(true)}
+                className={cn('flex size-6 items-center justify-center rounded-[7px]', zoom === 'team' ? 'bg-card shadow-xs' : 'hover:bg-card')}>
+                <Users className="size-3.5" />
+              </button>
+            )}
+            <button type="button" onClick={() => fitView(false)} className={cn('h-6 rounded-[7px] px-2 font-medium', zoom === 'fit' ? 'bg-card shadow-xs' : 'hover:bg-card')}>{tr('arch.fit')}</button>
             <button type="button" aria-label={paused ? tr('arch.playMotion') : tr('arch.pauseMotion')} onClick={() => setPaused((p) => !p)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card">
               {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
             </button>
@@ -574,7 +611,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
         <span className="pointer-events-none absolute bottom-2 left-3 z-10 rounded-md bg-card/80 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
           {tr('arch.hint')}
         </span>
-        <div ref={canvasRef} className="absolute top-0 left-0 origin-top-left" style={{ width: W, height: H }}>
+        <div ref={canvasRef} className={cn('absolute top-0 left-0 origin-top-left', zoom === 'team' && 'invisible')} style={{ width: W, height: H }}>
           {/* headline band, like the reference shorts */}
           <div className="absolute top-0 left-0 flex items-start justify-between gap-6 px-6 pt-7" style={{ width: W, height: TITLE_H }}>
             <h3 className="max-w-[1000px] text-[46px] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{headline}</h3>
@@ -639,7 +676,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           </Abs>
           <Abs x={780} y={96} w={240} h={80} className={cn(DARK, 'p-3')}>
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-white/60">{tr('arch.knowledgeLayer')}</div>
-            <div className="mt-1 font-mono text-[9.5px] leading-[1.5] text-violet-200">{tpl.knowledgePaths.join(' ')}</div>
+            <div className="mt-1 font-mono text-[9.5px] leading-[1.5] text-violet-200">{live ? <LiveKnowledge /> : tpl.knowledgePaths.join(' ')}</div>
           </Abs>
 
           {/* team box */}
@@ -648,16 +685,16 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
             <div className="flex gap-2">{tpl.centerApps.map((k) => <Tile key={k} k={k} size={22} />)}</div>
           </Abs>
 
-          {/* department cards 3x2 */}
+          {/* department cards */}
           {tpl.depts.map((d, i) => {
             const p = lay.pos[i]
             const agents = deptAgents[i]
             const deptTitle = pickVi(locale, d.title, d.vi)
             const deptSub = locale === 'vi'
               ? [d.group ? pickVi(locale, d.group, d.groupVi) : undefined, pickVi(locale, d.tagline, d.taglineVi)].filter(Boolean).join(' · ')
-              : [d.group, d.vi, d.tagline].filter(Boolean).join(' · ')
+              : [d.group, !live && d.vi, d.tagline].filter(Boolean).join(' · ')
             return (
-              <Abs key={d.id} x={p.x} y={p.y} w={CW} h={p.h} className={cn(LIGHT, 'flex flex-col p-3')}>
+              <Abs key={d.id} x={zoom === 'team' && tpl.depts.length === 2 ? 390 + i * 260 : p.x} y={p.y} w={CW} h={p.h} className={cn(LIGHT, 'flex flex-col p-3', zoom === 'team' && 'visible')}>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="truncate text-[14px] font-bold">{deptTitle}</h3>
                   <span className="whitespace-nowrap text-[10px] text-muted-foreground">
@@ -670,7 +707,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                     if (a.kind === 'more') {
                       return (
                         <div key={k} className="rounded-[8px] border border-dashed px-2 py-[7px] text-[10.5px] font-medium text-muted-foreground">
-                          {live ? tr('arch.moreLiveBots', { n: a.n }) : tr('arch.moreAgents', { n: a.n })}
+                          {tr('arch.moreAgents', { n: a.n })}
                         </div>
                       )
                     }
@@ -679,7 +716,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                         <button
                           key={a.id}
                           type="button"
-                          data-bot
+                          data-bot={a.id}
                           title={tr('arch.chatWith', { name: a.name })}
                           onClick={() => openChat(a.id)}
                           onMouseEnter={(e) => showHover(a, e.currentTarget)}
@@ -688,15 +725,20 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                           className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] bg-inner px-1.5 py-[3px] text-left ring-violet-500 transition-shadow hover:ring-1"
                         >
                           <span className="flex size-[15px] flex-none items-center justify-center rounded-[5px] text-[8px] font-bold text-white" style={{ background: a.color || '#8E5060' }}>{a.name.charAt(0).toUpperCase()}</span>
-                          <div className="min-w-0 leading-[1.2]">
+                          <div className="min-w-0 flex-1 leading-[1.2]">
                             <div className="flex items-center gap-1 text-[11px] font-bold">
                               <span className="truncate">{a.name}</span>
-                              <span className={cn('size-1.5 flex-none rounded-full', a.live ? 'bg-emerald-500' : 'bg-muted-foreground/40')} title={a.live ? tr('arch.statusLive') : tr('arch.statusNotLinked')} />
-                              <span className={cn('flex-none text-[8px] font-semibold uppercase', a.live ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>
-                                {a.live ? tr('arch.statusLive') : tr('arch.statusIdle')}
+                              <span className={cn('size-1.5 flex-none rounded-full', a.linked ? 'bg-emerald-500' : 'bg-muted-foreground/40')} title={a.linked ? tr('arch.linked') : tr('arch.statusNotLinked')} />
+                              <span className={a.linked ? 'sr-only' : 'flex-none text-[8px] font-semibold text-muted-foreground'}>
+                                {a.linked ? tr('arch.linked') : tr('arch.statusNotLinked')}
                               </span>
+                              {a.manager && (
+                                <span className="ml-auto truncate text-[9px] font-medium text-muted-foreground">
+                                  ↑ {a.manager === 'Chủ doanh nghiệp' ? tr('arch.owner') : a.manager}
+                                </span>
+                              )}
                             </div>
-                            <div className="truncate text-[9.5px] text-muted-foreground">{a.desc || tr('hover.genbotAgent')}</div>
+                            <div className="truncate text-[9.5px] text-muted-foreground">{a.title || a.desc || tr('hover.genbotAgent')}</div>
                           </div>
                         </button>
                       )
@@ -706,7 +748,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                         key={a.name + k}
                         onMouseEnter={(e) => showHover(a, e.currentTarget)}
                         onMouseLeave={hideHover}
-                        className={cn('flex cursor-help items-center gap-2 rounded-[8px] px-1.5 ring-violet-400 transition-shadow hover:ring-1', live ? 'border border-dashed py-[2px]' : 'bg-inner py-[3px]')}
+                        className="flex cursor-help items-center gap-2 rounded-[8px] bg-inner px-1.5 py-[3px] ring-violet-400 transition-shadow hover:ring-1"
                       >
                         <span className="flex flex-none -space-x-1">
                           <Tile k={a.icons[0]} size={15} />
@@ -715,7 +757,6 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                         <div className="min-w-0 leading-[1.2]">
                           <div className="flex items-center gap-1 text-[11px] font-bold">
                             <span className="truncate">{pickVi(locale, a.name, a.nameVi)}</span>
-                            {live && <span className="flex-none text-[8px] font-medium uppercase text-muted-foreground">{tr('arch.windSim')}</span>}
                           </div>
                           <div className="truncate text-[9.5px] text-muted-foreground">{pickVi(locale, a.desc, a.descVi)}</div>
                         </div>
@@ -795,7 +836,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           </div>
         </div>
       </div>
-      {hover && <AgentHoverCard agent={hover.agent} rect={hover.rect} live={live} />}
+      {hover && <AgentHoverCard agent={hover.agent} rect={hover.rect} />}
       {live && <BotChatSheet state={chatState} onClose={() => setChatId(null)} />}
     </section>
   )

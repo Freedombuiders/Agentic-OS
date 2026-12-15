@@ -1,26 +1,27 @@
-// Bố cục Kho kiến thức chính (docs/KHO-CHINH.md). Mọi đường dẫn app đọc/ghi trong kho đều lấy từ đây;
-// đổi tên thư mục thì sửa một chỗ này rồi chạy `npm run brain:migrate`.
-// Số có nghĩa (kiểu Johnny Decimal): hàng chục là khu, hàng đơn vị là mục. `x0 …` là file tổng quan của khu.
+// Brain OS là vault duy nhất. Đường dẫn tương đối tính từ gốc vault.
+export const BUSINESS_BRAIN = '6 BUSINESS BRAIN (Não Công Ty)';
+export const BRAIN_DRAFTS = `${BUSINESS_BRAIN}/00 Nháp`;
 
 export const BRAIN_AREAS = {
-  start: '00 BẮT ĐẦU',
-  business: '10 MÔ HÌNH KINH DOANH',
-  customers: '20 KHÁCH HÀNG & THỊ TRƯỜNG',
-  products: '30 SẢN PHẨM & OFFER',
-  brand: '40 THƯƠNG HIỆU',
-  marketing: '50 MARKETING',
-  content: '60 NỘI DUNG',
-  sales: '70 BÁN HÀNG & CHĂM SÓC KHÁCH HÀNG',
-  ops: '80 VẬN HÀNH & TÀI CHÍNH',
-  ai: '90 BỘ NÃO AI',
-  templates: '98 MẪU',
-  archive: '99 LƯU TRỮ',
+  start: `${BUSINESS_BRAIN}/06 Vận hành/Khởi tạo AIOS`,
+  business: `${BUSINESS_BRAIN}/02 Mục tiêu công ty`,
+  customers: `${BUSINESS_BRAIN}/04 Bán hàng/Khách hàng`,
+  products: `${BUSINESS_BRAIN}/03 Offer & Sản Phẩm`,
+  brand: `${BUSINESS_BRAIN}/01 Bản sắc công khai`,
+  marketing: `${BUSINESS_BRAIN}/05 Marketing & Nội dung`,
+  content: `${BUSINESS_BRAIN}/05 Marketing & Nội dung/Nội dung`,
+  sales: `${BUSINESS_BRAIN}/04 Bán hàng`,
+  ops: `${BUSINESS_BRAIN}/06 Vận hành`,
+  ai: `${BUSINESS_BRAIN}/09 Bộ Não AI`,
+  templates: `${BUSINESS_BRAIN}/06 Vận hành/Mẫu AIOS`,
+  archive: `${BUSINESS_BRAIN}/06 Vận hành/Lưu trữ AIOS`,
 } as const;
 
 const A = BRAIN_AREAS;
 
 /** Đường dẫn (tương đối gốc kho) mà code AIOS dùng. */
 export const BRAIN_PATHS = {
+  kol: `${A.marketing}/45 KOL AI`,
   /** Sản phẩm & dịch vụ: <dir>/<slug>/index.md; `_mau/` bên trong là mẫu. */
   products: `${A.products}/31 Danh mục sản phẩm`,
   /** Hồ sơ thương hiệu, kênh, nhân vật, giọng đọc do Marketing › Thương hiệu & nhân vật quản lý. */

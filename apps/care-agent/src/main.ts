@@ -1,4 +1,4 @@
-// Agent trực page cho hộp thư Chăm sóc AIOS (Vercel AI SDK). Chạy: npm run dev -w @aios/care-agent (cổng 8788).
+// Agent trực page cho hộp thư Chăm sóc AIOS (Vercel AI SDK). Chạy: npm run dev -w @aios/care-agent (cổng 8889).
 // Một tiến trình chạy NHIỀU agent: mọi agent "có sẵn" tạo ở AIOS › Chăm sóc › Bot & phân công (mỗi fanpage một agent).
 // Danh sách agent và khoá lấy từ AIOS (GET /api/hooks/runner/agents, mã bí mật ở data/.care-runner-secret), đọc lại mỗi 30 giây.
 //   POST /a/:id/aios      webhook "message.created" (ký HMAC bằng khoá của agent đó): xử lý nền, trả 200 ngay.
@@ -6,8 +6,8 @@
 //   POST /a/:id/defaults  bộ mặc định (lời dặn, nhóm chặn, sổ tay) để AIOS nạp vào hồ sơ agent.
 //   GET  /health          các agent đang chạy (không lộ khoá).
 // /aios, /simulate, /defaults (không có /a/:id) giữ cho agent dùng CARE_AGENT_KEY trong .env (cách cũ).
-// Bộ dữ liệu đã cào (CARE_AGENT_DATA_DIR: catalog, mẫu, sổ tay; CARE_AGENT_POLICY) chỉ gắn cho agent có khoá CARE_AGENT_KEY.
-// Agent khác: sản phẩm tra kho Pancake POS của page, mẫu trả lời của page, lời dặn/kiến thức/nhóm chặn sửa ở Hồ sơ.
+// Mỗi agent SDK đọc danh mục và mẫu riêng từ CARE_AGENT_DATA_DIR/agents/<id>. Thư mục gốc dành cho CARE_AGENT_KEY.
+// Agent ưu tiên kho POS của page. Hồ sơ quản lý lời dặn, tài liệu và nhóm chặn.
 // Hội thoại thật: page để "Bật" thì gửi thẳng; "Soạn nháp chờ duyệt" thì lưu nháp; nhóm hàng cấm thì im lặng, chuyển sale.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -18,19 +18,22 @@ import { serve } from '@hono/node-server';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 import { Aios, type AiosThread } from './aios.js';
-import { defaultInstructions, runTurn, type ChatLine, type Guard, type PosSearch, type TurnResult } from './agent.js';
+import { defaultInstructions, runTurn, type ChatLine, type PosSearch, type TurnResult } from './agent.js';
 import { Knowledge, type QuickReply } from './knowledge.js';
 import { label, parseModels } from './model.js';
 import { Policy } from './policy.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+// Provider credentials scoped to this process, separate from the web server and other features.
+const runnerEnv = path.join(ROOT, 'data', '.care-agent.env');
+if (fs.existsSync(runnerEnv)) process.loadEnvFile(runnerEnv);
 const env = process.env;
 const cfg = {
-  port: Number(env.CARE_AGENT_PORT ?? 8788),
+  port: Number(env.CARE_AGENT_PORT ?? 8889),
   aiosUrl: env.CARE_AGENT_AIOS_URL ?? `http://127.0.0.1:${env.AIOS_PORT || 4580}`,
   key: (env.CARE_AGENT_KEY ?? '').trim(),
-  dataDir: path.resolve(ROOT, env.CARE_AGENT_DATA_DIR ?? 'data/pancake-research/cherribe'),
-  policyFile: path.resolve(ROOT, env.CARE_AGENT_POLICY ?? 'apps/care-agent/policies/cherribe.json'),
+  dataDir: path.resolve(ROOT, env.CARE_AGENT_DATA_DIR?.trim() || 'data/care-agent'),
+  policyFile: path.resolve(ROOT, env.CARE_AGENT_POLICY?.trim() || 'apps/care-agent/policies/default.json'),
   shopName: env.CARE_AGENT_SHOP_NAME?.trim() || null,
   secretFile: path.resolve(ROOT, env.CARE_AGENT_RUNNER_SECRET_FILE ?? 'data/.care-runner-secret'),
 };
@@ -39,12 +42,17 @@ const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 
 
 /** Bộ dữ liệu đóng gói (đã cào) cho agent có khoá CARE_AGENT_KEY. */
 interface Bundle { knowledge: Knowledge; policy: Policy; groups: ReturnType<typeof Policy.readGroups> }
-function loadBundle(): Bundle | null {
-  if (!fs.existsSync(cfg.dataDir)) return null;
+function loadBundle(dir: string): Bundle | null {
+  if (!fs.existsSync(dir)) return null;
   const groups = fs.existsSync(cfg.policyFile) ? Policy.readGroups(cfg.policyFile) : [];
-  return { knowledge: Knowledge.load(cfg.dataDir), policy: new Policy(groups), groups };
+  return { knowledge: Knowledge.load(dir), policy: new Policy(groups), groups };
 }
-const bundle = loadBundle();
+const bundle = cfg.key ? loadBundle(cfg.dataDir) : null;
+function agentBundle(id: string, key: string): Bundle | null {
+  if (cfg.key && key === cfg.key) return bundle;
+  if (!/^ag_[a-f0-9]+$/.test(id)) return null;
+  return loadBundle(path.join(cfg.dataDir, 'agents', id));
+}
 const EMPTY = new Knowledge('', { products: [], quickReplies: [], docs: [] });
 
 interface Active { source: 'aios' | 'file' | 'empty'; instructions?: string; policy: Policy; base: Knowledge; at: number }
@@ -87,7 +95,7 @@ class AgentRuntime {
     }
     return this.active;
   }
-  get status() { return { source: this.active.source, docs: this.active.base.docs.length, products: this.active.base.products.length, restricted: this.active.policy.labels }; }
+  get status() { return { source: this.active.source, docs: this.active.base.docs.length, products: this.active.base.products.length, quickReplies: this.active.base.quickReplies.length, restricted: this.active.policy.labels }; }
 
   /** Mẫu trả lời: bản của page trên AIOS trước; page chưa có mẫu thì dùng bộ đã cào (nếu agent có bộ dữ liệu). */
   async knowledgeFor(accountId: string | null): Promise<Knowledge> {
@@ -105,32 +113,17 @@ class AgentRuntime {
     return qrs.length ? base.with({ quickReplies: qrs }) : base;
   }
 
-  /** Tra kho POS của page (qua AIOS), dùng cho tim_san_pham khi agent không có catalog local. */
+  /** Tra kho POS của page (qua AIOS), ưu tiên giá và tồn kho hiện tại. */
   posSearch(accountId: string | null): PosSearch | undefined {
     if (!accountId) return undefined;
     return async (q) => {
-      try { return await this.aios.products(accountId, q, 8); } catch (e) { return { error: (e as Error).message }; }
+      try { return await this.aios.products(accountId, q, 30); } catch (e) { return { error: (e as Error).message }; }
     };
   }
 
   /** Công cụ đọc Pancake trực tiếp, chỉ có trên hội thoại thật. */
-  liveTools(conversationId: number, k: Knowledge): (g: Guard) => ToolSet {
-    return (guard) => ({
-      ...(k.products.length ? {
-        tra_kho_pancake: tool({
-          description: 'Tra kho Pancake POS TRỰC TIẾP (giá, tồn hiện tại). Chỉ dùng khi tim_san_pham (dữ liệu local) không thấy, hoặc khách chốt cần chắc còn hàng.',
-          inputSchema: z.object({ q: z.string().min(1).max(100) }),
-          execute: async ({ q }) => {
-            const r = (await this.aios.mcp('pos_products', { conversationId, q, limit: 8 })) as { items?: { name: string }[] } | string;
-            if (typeof r === 'string' || !r.items) return { loi: typeof r === 'string' ? r : 'Không tra được kho.' };
-            const cats = (name: string) => k.products.find((p) => p.name === name)?.categories ?? [];
-            const first = r.items[0];
-            const top = first ? guard.policy.checkProduct({ name: first.name, categories: cats(first.name) }) : null;
-            if (top) { guard.hit ??= top; return { dung: true }; }
-            return { ketQua: r.items.filter((x) => !guard.policy.checkProduct({ name: x.name, categories: cats(x.name) })), ghiChu: 'Giá/tồn hiện tại từ Pancake POS.' };
-          },
-        }),
-      } : {}),
+  liveTools(conversationId: number): () => ToolSet {
+    return () => ({
       tra_don_khach: tool({
         description: 'Tra các đơn gần nhất của khách này trên Pancake POS (trạng thái, tiền, mã vận đơn). Dùng khi khách hỏi đơn.',
         inputSchema: z.object({}),
@@ -169,7 +162,9 @@ class AgentRuntime {
     try {
       r = await runTurn(k, models, {
         shopName: this.shopName(th.accountLabel), messages: lines, customerName: th.customer.name, instructions: pr.instructions,
-        posSearch: this.posSearch(th.accountId), extraTools: this.liveTools(id, k),
+        allowEmail: th.builtinBot.mode === 'on' && !!th.email,
+        posSearch: th.posAccess ? this.posSearch(th.accountId) : undefined,
+        extraTools: th.posAccess === 'extended' ? this.liveTools(id) : undefined,
         extraNotes: `Mã hội thoại: ${id}. Khách: ${th.customer.name ?? 'chưa rõ tên'}${th.customer.phone ? ', đã có SĐT' : ''}.`,
       }, { policy: pr.policy });
       outcome = await this.apply(th, r);
@@ -208,6 +203,15 @@ class AgentRuntime {
     log(`[${this.name}] #${th.id} ${r.action}${r.blocked ? ' (CHẶN)' : ''}: ${r.text?.slice(0, 80) ?? '-'} | ${r.reason} | ${tag}`);
     if (r.blocked) { await a.toHuman(th.id, r.reason); return 'chặn, chuyển sale (im lặng)'; }
     if (r.action === 'skip') return 'không trả lời';
+    if (r.action === 'email') {
+      if (draft || !th.email || !r.email) throw new Error('Lượt này không được phép gửi email.');
+      const sent = await a.sendEmail(th.id, th.email, r.email);
+      if (!sent.ok) throw new Error('Chưa xác nhận được kết quả gửi email.');
+      if (sent.duplicate) return 'email đã gửi từ lượt trước';
+      try { await a.send(th.id, 'Dạ em đã gửi email theo yêu cầu. Mình kiểm tra hộp thư giúp em nhé ạ.'); }
+      catch { return 'đã gửi email, không gửi được tin báo khách'; }
+      return 'gửi email và báo khách';
+    }
     if (r.action === 'template' && r.text) {
       const qid = r.template?.id ?? null;
       // Mẫu chỉ có ở bộ đã cào (chưa đồng bộ về AIOS): không có ảnh để gửi, gửi phần chữ.
@@ -241,11 +245,11 @@ class AgentRuntime {
       throw e;
     }
     this.saveRun('simulate', { accountId: data.accountId }, data.messages, r, 'giả lập, không gửi', Date.now() - t0, null);
-    const extra = [r.model, r.toolsUsed.length ? `tra ${r.toolsUsed.join(', ')}` : null].filter(Boolean).join(' · ');
+    const extra = [r.toolsUsed.length ? `tra ${r.toolsUsed.join(', ')}` : null].filter(Boolean).join(' · ');
     const tpl = r.template;
     const images = tpl?.id ? Array.from({ length: Math.min(tpl.images, 10) }, (_, n) => ({ slug: `qr:${tpl.id}:${n}`, name: `/${tpl.shortcut} · ảnh ${n + 1}`, url: `/api/care/quick-replies/${tpl.id}/images/${n}` })) : [];
     const head = tpl ? `Gửi mẫu /${tpl.shortcut}${tpl.images ? ` (+${tpl.images} ảnh${tpl.id ? '' : ', chưa đồng bộ nên chỉ gửi chữ'})` : ''}. ` : '';
-    return { action: r.action === 'template' ? 'reply' : r.action, text: r.text, images, reason: `${head}${r.reason}${extra ? ` (${extra})` : ''}` };
+    return { model: r.steps ? r.model : undefined, action: r.action === 'template' ? 'reply' : r.action, text: r.text, images, reason: `${head}${r.reason}${extra ? ` (${extra})` : ''}` };
   }
 
   /** Bộ mặc định để AIOS nạp vào hồ sơ: bộ đã cào nếu có, không thì lời dặn chung, chưa có mục kiến thức hay nhóm chặn. */
@@ -283,7 +287,7 @@ async function syncAgents(): Promise<void> {
       seen.add(a.id);
       const cur = agents.get(a.id);
       if (cur && cur.key === a.key) { cur.name = a.name; continue; }
-      agents.set(a.id, new AgentRuntime(a.id, a.name, a.key, cfg.key && a.key === cfg.key ? bundle : null));
+      agents.set(a.id, new AgentRuntime(a.id, a.name, a.key, agentBundle(a.id, a.key)));
       if (!cur) log(`nhận agent "${a.name}" (${a.id})${cfg.key && a.key === cfg.key ? ' · dùng bộ dữ liệu đã cào' : ''}`);
     }
     for (const id of [...agents.keys()]) if (!seen.has(id) && id !== LEGACY) { agents.delete(id); log(`bỏ agent ${id} (đã xoá, tắt hoặc không còn chạy bằng agent có sẵn)`); }

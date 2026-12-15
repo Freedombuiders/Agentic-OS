@@ -20,6 +20,6 @@ export function flowMcpEntry(): StdioMcpEntry {
 export async function ensureFlowMcp(ctx: ServerContext, deps: McpRegisterDeps = {}): Promise<McpRegisterState> {
   last = flowInstalled()
     ? await registerStdioMcp(ctx, FLOW_MCP_NAME, flowMcpEntry(), deps)
-    : { registered: false, enabled: null, error: 'Chưa cài flow-mcp nên chưa đăng ký với GenBot.' };
+    : { registered: false, enabled: null, error: 'Chưa build Flow MCP. Chạy npm run flow:setup tại thư mục gốc của dự án.' };
   return last;
 }

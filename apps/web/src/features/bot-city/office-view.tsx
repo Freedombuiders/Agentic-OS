@@ -39,7 +39,7 @@ export function OfficeView({ states, selected, onSelect, working }: {
           </div>
         </div>
       </div>
-      <div className="relative h-[min(80vh,920px)] min-h-[560px]">
+      <div className="relative isolate h-[min(76vh,920px)] min-h-[520px] overflow-hidden">
         <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('office.building')}</div>}>
           <OfficeScene states={shown} selected={selected} onSelect={onSelect} dark={mode === 'dark'} apiRef={api} />
         </Suspense>

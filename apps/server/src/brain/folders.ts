@@ -21,11 +21,11 @@ export function expandHome(p: string): string {
 /** Đường dẫn tương đối tính từ gốc repo; hỗ trợ ~. */
 export const resolveAbs = (p: string): string => path.resolve(ROOT, expandHome(p));
 
-/** Thư mục mặc định: AIOS_BRAIN_DIR nếu đặt, không thì data/brain (cùng thư mục tính năng Sản phẩm đang dùng). */
+/** Thư mục mặc định: AIOS_BRAIN_DIR nếu đặt, không thì data/brain-os (cùng thư mục tính năng Sản phẩm đang dùng). */
 function defaultFolder(ctx: ServerContext): BrainFolder {
   const env = process.env.AIOS_BRAIN_DIR?.trim();
-  const p = env || (path.resolve(ctx.dataDir) === path.join(ROOT, 'data') ? 'data/brain' : path.join(ctx.dataDir, 'brain'));
-  return { id: DEFAULT_FOLDER_ID, name: 'Kho chính', path: p, absPath: resolveAbs(p) };
+  const p = env || (path.resolve(ctx.dataDir) === path.join(ROOT, 'data') ? 'data/brain-os' : path.join(ctx.dataDir, 'brain-os'));
+  return { id: DEFAULT_FOLDER_ID, name: env ? 'Kho chính' : 'Brain OS · Não công ty', path: p, absPath: resolveAbs(p) };
 }
 
 interface Raw {
@@ -83,7 +83,7 @@ export function getFolder(ctx: ServerContext, id: string): BrainFolder {
   return f;
 }
 
-function save(ctx: ServerContext, list: BrainFolder[]): void {
+export function saveFolders(ctx: ServerContext, list: BrainFolder[]): void {
   const doc = { folders: list.map((f) => ({ id: f.id, name: f.name, path: f.path, ...(f.description ? { description: f.description } : {}) })) };
   fs.mkdirSync(ctx.dataDir, { recursive: true });
   const file = configFile(ctx);
@@ -95,7 +95,7 @@ function save(ctx: ServerContext, list: BrainFolder[]): void {
 /** Chưa có brain.yaml thì tạo với thư mục mặc định. Không tạo thư mục kiến thức trên đĩa. */
 export function ensureConfig(ctx: ServerContext): void {
   if (!ctx.dataDir || fs.existsSync(configFile(ctx))) return;
-  save(ctx, [defaultFolder(ctx)]);
+  saveFolders(ctx, [defaultFolder(ctx)]);
 }
 
 function slugify(name: string): string {
@@ -131,7 +131,7 @@ export function createFolder(ctx: ServerContext, input: BrainFolderInput): Brain
     for (let n = 2; list.some((f) => f.id === id); n++) id = `${base}-${n}`;
   }
   const f: BrainFolder = { id, name: input.name, path: input.path, absPath, ...(input.description ? { description: input.description } : {}) };
-  save(ctx, [...list, f]);
+  saveFolders(ctx, [...list, f]);
   return f;
 }
 
@@ -148,7 +148,7 @@ export function updateFolder(ctx: ServerContext, id: string, patch: BrainFolderP
     ...((patch.description !== undefined ? patch.description : cur.description) ? { description: patch.description !== undefined ? patch.description : cur.description } : {}),
   };
   checkDup(list, next, id);
-  save(ctx, list.map((f) => (f.id === id ? next : f)));
+  saveFolders(ctx, list.map((f) => (f.id === id ? next : f)));
   return next;
 }
 
@@ -156,7 +156,7 @@ export function updateFolder(ctx: ServerContext, id: string, patch: BrainFolderP
 export function removeFolder(ctx: ServerContext, id: string): void {
   const list = loadFolders(ctx);
   if (!list.some((f) => f.id === id)) throw new BrainError(`Không có thư mục kiến thức "${id}".`, 404);
-  save(ctx, list.filter((f) => f.id !== id));
+  saveFolders(ctx, list.filter((f) => f.id !== id));
   ctx.db.transaction(() => {
     ctx.db.prepare('DELETE FROM brain_docs WHERE folder_id = ?').run(id);
     ctx.db.prepare('DELETE FROM brain_links WHERE folder_id = ?').run(id);

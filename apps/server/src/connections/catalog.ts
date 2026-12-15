@@ -1,4 +1,4 @@
-// Catalog mẫu kết nối: các máy chủ MCP thật đã kiểm ngày 03/12/2026 (docs/KET-NOI.md).
+// Catalog mẫu kết nối MCP và email (docs/KET-NOI.md).
 import type { ConnectorTemplate } from '@aios/shared';
 
 const oauth = { type: 'oauth' as const };
@@ -7,7 +7,40 @@ const bearerField = (key: string, label: string, placeholder: string) => ({
   fields: [{ key, label, placeholder, secret: true, header: `Authorization: Bearer {${key}}` }],
 });
 
+const emailDefaults = {
+  category: 'email', status: 'ready', transport: 'email', defaultPerm: 'readonly',
+  toolMeta: { danger: ['send_email'] },
+  risk: 'Toàn quyền cho phép các bot GenBot gửi email thật. Với Vercel AI SDK, chọn thêm địa chỉ gửi trong hồ sơ từng agent.',
+} satisfies Partial<ConnectorTemplate>;
+const fromField = { key: 'from', label: 'Địa chỉ gửi đã xác minh', placeholder: 'hello@example.com', secret: false };
+
 export const CATALOG: ConnectorTemplate[] = [
+  {
+    ...emailDefaults, id: 'sendgrid', name: 'SendGrid', domain: 'sendgrid.com', color: '#1A82E2',
+    tagline: 'Gửi email qua API của Twilio SendGrid.',
+    description: 'Dùng địa chỉ gửi đã xác minh với SendGrid. Khi lưu, AIOS chỉ kiểm tra định dạng cấu hình.',
+    auth: { type: 'apikey', fields: [fromField, { key: 'apiKey', label: 'API key SendGrid', placeholder: 'SG.…' }] },
+    steps: [{ text: 'Tạo API key có quyền Mail Send.', link: 'https://app.sendgrid.com/settings/api_keys', linkLabel: 'Mở SendGrid' }],
+  },
+  {
+    ...emailDefaults, id: 'resend', name: 'Resend', domain: 'resend.com', color: '#111111',
+    tagline: 'Gửi email từ tên miền của bạn qua Resend.',
+    description: 'Dùng địa chỉ thuộc tên miền đã xác minh với Resend. Khi lưu, AIOS chỉ kiểm tra định dạng cấu hình.',
+    auth: { type: 'apikey', fields: [fromField, { key: 'apiKey', label: 'API key Resend', placeholder: 're_…' }] },
+    steps: [{ text: 'Tạo API key có quyền Sending access.', link: 'https://resend.com/api-keys', linkLabel: 'Mở Resend' }],
+  },
+  {
+    ...emailDefaults, id: 'smtp', name: 'SMTP', color: '#087568',
+    tagline: 'Gửi email qua máy chủ SMTP của hộp thư doanh nghiệp hoặc Gmail.',
+    description: 'Dùng cổng 465 cho TLS hoặc 587 cho STARTTLS. AIOS kiểm tra đăng nhập khi lưu, không gửi thư.',
+    auth: { type: 'apikey', fields: [
+      fromField,
+      { key: 'host', label: 'Máy chủ SMTP', placeholder: 'smtp.example.com', secret: false },
+      { key: 'port', label: 'Cổng SMTP', placeholder: '587', secret: false, optional: true },
+      { key: 'user', label: 'Tên đăng nhập SMTP', placeholder: 'hello@example.com', secret: false },
+      { key: 'password', label: 'Mật khẩu SMTP hoặc mật khẩu ứng dụng', secret: true },
+    ] },
+  },
   {
     id: 'rocket', name: 'Rocket AI', domain: 'rocketai.dev', color: '#F97316', category: 'marketing',
     tagline: 'Bot xem Fanpage, bài đăng, tin nhắn, quảng cáo Facebook; được phép thì lên lịch đăng và trả lời khách.',

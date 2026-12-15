@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { buildSystem, traceOf, pendingCustomer, runTurn, toModelMessages, type ChatLine } from './agent.js';
+import { knowledgeTools, buildSystem, traceOf, pendingCustomer, runTurn, toModelMessages, type ChatLine } from './agent.js';
 import { Knowledge, type Product } from './knowledge.js';
 import { Policy } from './policy.js';
 
-const policy = Policy.load(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../policies/cherribe.json'));
+const policy = Policy.load(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../policies/default.json'));
 const prod = (name: string, categories: string[] = [], stock = 5): Product => ({
   id: name, code: null, name, categories, attributes: [], image: null, price_min: 100_000, price_max: 100_000, total_stock: stock,
   variations: [{ id: `${name}-v`, sku: 1, attrs: {}, price: 100_000, stock }],
@@ -180,5 +180,55 @@ describe('lịch sử chạy', () => {
     const generate = vi.fn(async () => { if (n++ === 0) throw new Error('529 overloaded'); return { steps: [{ toolCalls: [{ toolName: 'bo_qua', input: { lyDo: 'x' } }] }], text: '' }; });
     const r = await runTurn(k, [...MODELS, { provider: 'openrouter' as const, model: 'm2' }], { shopName: 'X', messages: say('ok') }, { generate: generate as never, createModel: fakeModel, policy });
     expect(r.trace?.attempts).toEqual([{ model: 'anthropic:m', error: '529 overloaded' }]);
+  });
+});
+
+it('dùng sổ tay riêng mà không gán ngành hàng, địa điểm hoặc kênh của shop cũ', () => {
+  const shop = new Knowledge('', { products: [], quickReplies: [], docs: [] });
+  vi.spyOn(shop, 'coreRules').mockReturnValue('Chỉ nhận đặt lịch vào thứ hai.');
+  vi.spyOn(shop, 'autonomyTable').mockReturnValue('Chuyển nhân viên khi khách đổi lịch.');
+  const prompt = buildSystem(shop, 'Dịch vụ A');
+  expect(prompt).toContain('Chỉ nhận đặt lịch vào thứ hai.');
+  expect(prompt).toContain('Chuyển nhân viên khi khách đổi lịch.');
+  expect(prompt).not.toMatch(/mẹ và bé ở Hà Nội|Messenger|13\/12/);
+});
+
+it('ưu tiên giá POS và giữ các size sau biến thể thứ tám khi có danh mục cục bộ', async () => {
+  const items = Array.from({ length: 16 }, (_, i) => ({ name: 'Áo phông cotton', price: 139000, stock: i === 14 ? 1 : 0 }));
+  const posSearch = vi.fn(async () => ({ items }));
+  const tools = knowledgeTools(k, { policy, hit: null }, posSearch);
+  const search = tools.tim_san_pham!.execute!;
+  const result = await search({ q: 'Áo phông cotton' }, { toolCallId: '1', messages: [], context: undefined });
+  expect(posSearch).toHaveBeenCalledOnce();
+  expect(result).toMatchObject({ ketQua: items });
+});
+
+describe('email chỉ gửi sau khi kết thúc lượt và qua kiểm tra chính sách', () => {
+  const input = { shopName: 'X', messages: say('Gửi bảng size tới an@example.com') };
+  const email = { subject: 'Bảng size', text: 'Dạ em gửi bảng size.' };
+  it('mặc định không có công cụ gửi email, kể cả khi mô hình đòi gọi', async () => {
+    const generate = vi.fn(async (args: any) => {
+      expect(args.tools.gui_email).toBeUndefined();
+      expect(args.prepareStep({ stepNumber: 7 }).activeTools).not.toContain('gui_email');
+      return { text: '', steps: [{ toolCalls: [{ toolName: 'gui_email', input: email }] }] };
+    });
+    const out = await runTurn(k, MODELS, input, { policy, generate: generate as never, createModel: fakeModel });
+    expect(out.action).toBe('handoff');
+    expect(out.email).toBeUndefined();
+  });
+  it('thư là công cụ kết thúc, không thực thi giữa lượt và không ghi nội dung thư vào trace', async () => {
+    const generate = scripted([{ tool: 'gui_email', input: email }]);
+    const out = await runTurn(k, MODELS, { ...input, allowEmail: true }, { policy, generate: generate as never, createModel: fakeModel });
+    expect(out).toMatchObject({ action: 'email', text: null, email });
+    expect(generate.mock.calls[0]![0].tools.gui_email.execute).toBeUndefined();
+    expect(out.trace?.steps).toEqual([{ tool: 'gui_email' }]);
+  });
+  it('chặn nội dung hoặc tiêu đề vi phạm, không để mô hình đổi người nhận', async () => {
+    for (const change of [{ text: 'vitamin cho bé' }, { subject: 'vitamin cho bé' }, { to: 'x@example.com' }]) {
+      const generate = scripted([{ tool: 'gui_email', input: { ...email, ...change } }]);
+      const out = await runTurn(k, MODELS, { ...input, allowEmail: true }, { policy, generate: generate as never, createModel: fakeModel });
+      expect(out.action).toBe('handoff');
+      expect(out.email).toBeUndefined();
+    }
   });
 });

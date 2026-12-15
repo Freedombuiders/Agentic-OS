@@ -82,7 +82,8 @@ describe('hồ sơ Marketing trong Brain', () => {
     const saved = await app.request('/asset', { method: 'POST', body: form });
     expect(saved.status).toBe(201);
     const { ref } = await saved.json() as { ref: { folderId: string; path: string } };
-    expect(ref.path).toMatch(new RegExp(`^${BRAIN_PATHS.brandAssets}/[^/]+\\.png$`));
+    expect(path.posix.dirname(ref.path)).toBe(BRAIN_PATHS.brandAssets);
+    expect(path.posix.basename(ref.path)).toMatch(/^[^/]+\.png$/);
     expect(fs.readFileSync(path.join(kit.dir, ref.path))).toEqual(bytes);
     const image = await app.request(`/asset?folderId=chinh&path=${encodeURIComponent(ref.path)}`);
     expect(image.headers.get('content-type')).toBe('image/png');

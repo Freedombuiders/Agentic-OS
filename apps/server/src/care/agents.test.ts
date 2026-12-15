@@ -158,7 +158,7 @@ describe('cổng agent với khoá riêng', () => {
     const { addShop } = await import('../pos/service.js');
     expect(await addShop(ctx, { shopId: SHOP })).toMatchObject({ ok: true, shop: { name: 'CherriBe', authMode: 'user' } });
     const a = await createAgent(ctx, { name: 'A' });
-    await setRoute(ctx, 'me', { engine: 'sdk', agentId: a.agent.id, escalateBotId: null, escalateKeywords: [], posShopId: SHOP });
+    await setRoute(ctx, 'me', { engine: 'sdk', agentId: a.agent.id, escalateBotId: null, escalateKeywords: [], posShopId: SHOP, posAccess: 'extended' });
     await ingestMessage(ctx, msg({ text: 'đơn của em tới đâu rồi, sđt 0912.345.678' }));
     const id = (await conv()).id;
     const rpc = async (method: string, params?: unknown) => (await (await app().request('/api/hooks/agent/mcp', { method: 'POST', headers: h(a.key), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json() as any).result;
@@ -177,6 +177,18 @@ describe('cổng agent với khoá riêng', () => {
     const b = await createAgent(ctx, { name: 'B' });
     const res = await (await app().request('/api/hooks/agent/mcp', { method: 'POST', headers: h(b.key), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'pos_orders', arguments: { conversationId: id } } }) })).json() as any;
     expect(res.result.isError).toBe(true);
+    await setRoute(ctx, 'me', { engine: 'sdk', agentId: a.agent.id, escalateBotId: null, escalateKeywords: [], posShopId: SHOP });
+    expect((await getRoute(ctx, 'me')).posAccess).toBe('products');
+    const before = posCalls.length;
+    for (const name of ['pos_customer', 'pos_orders', 'pos_order', 'pos_payment']) {
+      const denied = await rpc('tools/call', { name, arguments: { conversationId: id, ...(name === 'pos_order' && { orderId: '1' }) } });
+      expect(denied.isError).toBe(true);
+      expect(JSON.stringify(denied)).toContain('chỉ được đọc sản phẩm');
+    }
+    expect(posCalls).toHaveLength(before);
+    const products = await rpc('tools/call', { name: 'pos_products', arguments: { conversationId: id, q: 'áo' } });
+    expect(products.structuredContent.items).toEqual([]);
+    expect(posCalls.at(-1)?.pathname).toContain('/products/variations');
   });
 });
 

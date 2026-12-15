@@ -1,12 +1,22 @@
 # Founder Agentic OS (AIOS-Lite)
 
 Monorepo: `apps/server` (Hono, Node 22+), `apps/web` (React 19 + Vite + shadcn), `packages/shared` (zod schemas, types).
-Chạy: `npm install && npm run dev` (web :5273, server :4480). Kiểm: `npm run typecheck`, `npm run test`. Chi tiết: README.md.
+Chạy: `npm install && npm run dev` (web :5373, server :4580). Kiểm: `npm run typecheck`, `npm run test`. Chi tiết: README.md.
+
+## Brain OS Starter
+
+Khi cài cả vault và 16 bot, đọc [hướng dẫn](template/brain-os/README.md), chạy `npm run brain:setup` trên máy mới và `npm start`. Với máy đã cài thư viện, chạy `npm run brain:sync`. Bản làm việc là `data/brain-os/`. Chỉ đăng ký một kho `chinh` tại gốc vault. Công cụ kiến thức của bot chỉ đọc tầng 6 và chỉ ghi dưới `00 Nháp` khi được cấp quyền. Giữ nguyên `template/brain-os/vault/` khi nhập dữ liệu riêng. Lệnh `template:sync` dành riêng cho đội bán hàng 8 bot.
 
 ## Cài thêm sau khi clone (không nằm trong `npm install`)
 
-`npm install` chỉ cài phần Node. Các phần dưới đây cài một lần trên mỗi máy; thiếu thì màn tương ứng vẫn mở được
-nhưng bot không dựng được video. Trạng thái từng phần xem ở **Video Studio › Settings**.
+`npm install` cài thư viện cho các workspace chính. Kiểm tra các thành phần video trong **Video Studio › Settings**.
+
+### Google Flow MCP
+
+Repo có mã nguồn và lockfile ở `vendor/flow-mcp`, lấy từ [GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) và giữ các sửa đổi AIOS.
+`npm run setup` và `npm run brain:setup` đã gồm bước cài này. Nếu chỉ cần Flow MCP, chạy `npm run flow:setup` ở gốc dự án.
+Sau đó mở **Video Studio › Flow Studio › Kết nối** để kiểm tra MCP `flow` và đăng nhập Google trong Chrome.
+Agent xem các bước kiểm tra và commit gốc trong [docs/FLOW.md](docs/FLOW.md#cài-một-lần).
 
 ### Talking Head Editor (Video Studio › tab Talking Head Editor; mã gốc ghost-editor, MIT)
 
@@ -50,13 +60,13 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
 - **Mẫu Viral Shorts** (389 master prompt video viral, tab Viral Shorts ở Thư viện mẫu): `npm run viral:prompts [đường dẫn]` đọc bộ mã
   Kho Chatbot (mặc định `~/Downloads/KhoChatbot-source`) vào `data/viral-prompts/` (~36 MB, gitignore, nội dung mua).
 - **Giọng VieNeu** (giọng "Hoàng"): server chạy tay ở `http://127.0.0.1:8000` (`AIOS_VIENEU_URL`), AIOS không tự bật.
-- **GenBot** phải đang chạy trên máy (UI cổng 8799) để AIOS giao việc cho bot.
+- **GenBot** phải đang chạy trên máy (UI cổng 9799, dữ liệu riêng ở `data/genbot`) để AIOS giao việc cho bot.
 
 ### Bộ skill Marketing: Higgsfield Skills & REA Video
 
 - **Higgsfield Skills** (`vendor/higgsfield-skills`, gốc `github.com/higgsfield-ai/skills`, commit trong `UPSTREAM_COMMIT`): 9 skill (`higgsfield-brandkit`, `higgsfield-faceless-video`, `higgsfield-generate`, `higgsfield-marketplace-cards`, `higgsfield-product-photoshoot`, `higgsfield-soul-id`, `higgsfield-video-explainer`, `higgsfield-websites`, `higgsfield-youtube-thumbnail`) kèm bộ router tiết kiệm chi phí `scripts/hf_local_media.mjs` (Built-in Nano Banana / Codex Image / Google Flow).
 - **REA Video** (`vendor/rea-video`, gốc `github.com/JuneYaooo/rea-video`, Apache-2.0, commit trong `UPSTREAM_COMMIT`): skill `rea-video` (`vendor/rea-video/skills/rea-video`) và gói Python phân tích/giải mã ngược video. Trên máy mới cài CLI bằng `npm run rea-video:setup` (cần Python >= 3.10 và `ffmpeg`; `.venv` đã gitignore).
-- Đồng bộ đủ 10 skill này vào toàn bộ bot Marketing trong GenBot: `npm run marketing:skills`.
+- Đồng bộ đủ 10 skill này vào toàn bộ bot Marketing trong GenBot: `npm run marketing:skills` (chạy khi GenBot đang mở ở cổng 9799).
 
 ## Quy ước
 

@@ -1,11 +1,12 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { createContext, useContext, type RefObject, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Bounds, Html, OrbitControls, RoundedBox, Sparkles, useBounds } from '@react-three/drei'
 import * as THREE from 'three'
 import { botCityI18n } from '@/i18n/bot-city'
+import { BRAIN_BADGE, BRAIN_DOT, formatBotBrain } from './brain'
 import type { BotState, BotStatus } from './model'
 
-/** Văn phòng 3D: mỗi phòng là một section, mỗi bot ngồi một bàn, bot chờ duyệt đi ra quầy "Waiting on you". */
+/** Văn phòng 3D: mỗi phòng theo sơ đồ Cấu trúc, mỗi bot ngồi một bàn, bot chờ duyệt đi ra quầy "Waiting on you". */
 
 export interface SceneApi {
   zoomBy: (f: number) => void
@@ -37,10 +38,10 @@ interface Layout {
 function buildLayout(states: BotState[]): Layout {
   const groups = new Map<string, BotState[]>()
   for (const s of states) {
-    const k = s.bot.section?.trim() || 'Lobby'
+    const k = s.department || s.bot.section?.trim() || 'Lobby'
     groups.set(k, [...(groups.get(k) ?? []), s])
   }
-  const names = [...groups.keys()].sort((a, b) => (a === 'Lobby' ? 1 : b === 'Lobby' ? -1 : a.localeCompare(b)))
+  const names = [...groups.keys()]
   const raw = names.map((name, i) => {
     const bots = groups.get(name)!
     const cols = bots.length <= 1 ? 1 : Math.min(3, Math.max(2, Math.ceil(Math.sqrt(bots.length))))
@@ -48,18 +49,19 @@ function buildLayout(states: BotState[]): Layout {
     return { name, bots, cols, w: cols * DX + PAD * 2, d: 0.85 + rows * DZ, tint: i }
   })
   const n = raw.length
-  const perRow = Math.max(1, Math.ceil(n / Math.ceil(n / 5)))
+  const perRow = Math.max(1, Math.ceil(Math.sqrt(n)))
   const rooms: Room[] = []
   const desks = new Map<string, Desk>()
   const rowCorr: number[] = []
   let zc = 0
-  let totalW = 0
+  const rowWidth = (row: typeof raw) => row.reduce((sum, r) => sum + r.w + GAPX, -GAPX)
+  const totalW = Math.max(9, ...raw.map((_, i) => i % perRow === 0 ? rowWidth(raw.slice(i, i + perRow)) : 0))
   let rowEnd = 0
   const rowCount = Math.ceil(n / perRow)
   for (let r = 0; r < rowCount; r++) {
     const row = raw.slice(r * perRow, (r + 1) * perRow)
     const rowD = Math.max(...row.map((x) => x.d))
-    let xc = 0
+    let xc = (totalW - rowWidth(row)) / 2
     for (const rr of row) {
       const room: Room = { name: rr.name, x: xc, z: zc, w: rr.w, d: rowD, doorX: xc + rr.w / 2, row: r, tint: rr.tint, desks: [] }
       rr.bots.forEach((s, i) => {
@@ -74,14 +76,12 @@ function buildLayout(states: BotState[]): Layout {
       rooms.push(room)
       xc += rr.w + GAPX
     }
-    totalW = Math.max(totalW, xc - GAPX)
     rowEnd = zc + rowD
     if (r < rowCount - 1) {
       rowCorr.push(rowEnd + CORR / 2)
       zc = rowEnd + CORR
     }
   }
-  totalW = Math.max(totalW, 9)
   const z0 = rowEnd
   const commons = { x0: 0, x1: totalW, z0, z1: z0 + 3.9, walkZ: z0 + 0.85, slotZ: z0 + 1.85, counterZ: z0 + 2.65, cx: totalW / 2 }
   const spineX = rowCount > 1 ? -0.85 : 0
@@ -129,6 +129,8 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
   states: BotState[]; selected: string | null; onSelect: (id: string) => void; dark: boolean; apiRef: Ref<SceneApi>
 }) {
   const L = useMemo(() => buildLayout(states), [states])
+  // Keep labels in a single DOM layer as the canvas connects its pointer events.
+  const overlay = useRef<HTMLDivElement>(null!)
   const P = dark ? DARK : LIGHT
   const { floor } = L
   const cx = (floor.x0 + floor.x1) / 2
@@ -140,11 +142,13 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
   const done = states.filter((s) => s.status === 'done').length
 
   return (
+    <>
+    <div className="pointer-events-none absolute inset-0 z-[1]" ref={overlay} />
     <Canvas
       shadows
       orthographic
       dpr={[1, 2]}
-      camera={{ position: [size * 0.65, size * 0.9, size], zoom: 40, near: -200, far: 400 }}
+      camera={{ position: [size * 0.21, size * 1.12, size], zoom: 40, near: -200, far: 400 }}
       gl={{ antialias: true }}
     >
       <color attach="background" args={[P.bg]} />
@@ -164,27 +168,29 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
       />
       {dark && <pointLight position={[0, 6, 0]} intensity={18} distance={size * 1.4} color="#C9939E" />}
 
-      <Bounds fit clip observe margin={1.0}>
-        <group position={[-cx, 0, -cz]}>
-          <Base L={L} P={P} />
-          {L.rooms.map((r) => <RoomMesh key={r.name} room={r} P={P} />)}
-          <Commons L={L} P={P} waiting={waiting.length} done={done} />
-          {[...L.desks.values()].map((d) => (
-            <DeskMesh key={`desk-${d.state.bot.id}`} desk={d} P={P} />
-          ))}
-          {[...L.desks.values()].map((d) => (
-            <Bot
-              key={d.state.bot.id}
-              L={L}
-              desk={d}
-              slotX={slotOf.get(d.state.bot.id) ?? null}
-              selected={selected === d.state.bot.id}
-              onSelect={onSelect}
-              P={P}
-            />
-          ))}
-        </group>
-        <Controls apiRef={apiRef} />
+      <Bounds fit clip observe margin={1.035}>
+        <LabelOverlay.Provider value={overlay}>
+          <group position={[-cx, 0, -cz]}>
+            <Base L={L} P={P} />
+            {L.rooms.map((r) => <RoomMesh key={r.name} room={r} P={P} />)}
+            <Commons L={L} P={P} waiting={waiting.length} done={done} />
+            {[...L.desks.values()].map((d) => (
+              <DeskMesh key={`desk-${d.state.bot.id}`} desk={d} P={P} />
+            ))}
+            {[...L.desks.values()].map((d) => (
+              <Bot
+                key={d.state.bot.id}
+                L={L}
+                desk={d}
+                slotX={slotOf.get(d.state.bot.id) ?? null}
+                selected={selected === d.state.bot.id}
+                onSelect={onSelect}
+                P={P}
+              />
+            ))}
+          </group>
+          <Controls apiRef={apiRef} />
+        </LabelOverlay.Provider>
       </Bounds>
       <OrbitControls
         makeDefault
@@ -197,8 +203,11 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
         screenSpacePanning
       />
     </Canvas>
+    </>
   )
 }
+
+const LabelOverlay = createContext<RefObject<HTMLElement> | undefined>(undefined)
 
 function Controls({ apiRef }: { apiRef: Ref<SceneApi> }) {
   const bounds = useBounds()
@@ -236,6 +245,7 @@ function Base({ L, P }: { L: Layout; P: Palette }) {
 
 function RoomMesh({ room, P }: { room: Room; P: Palette }) {
   const t = botCityI18n.useT()
+  const overlay = useContext(LabelOverlay)
   const { x, z, w, d } = room
   const H = 0.55
   const T = 0.09
@@ -267,10 +277,10 @@ function RoomMesh({ room, P }: { room: Room; P: Palette }) {
       {right > 0.05 && wall([x + w - right / 2, H / 2, z + d], [right, H, T], 'fr')}
       <Plant position={[x + 0.4, 0, z + d - 0.4]} />
       <Plant position={[x + w - 0.4, 0, z + 0.4]} big />
-      <Html position={[x + w / 2, 1.1, z]} center zIndexRange={[60, 50]} style={{ pointerEvents: 'none' }}>
-        <div className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border bg-card/95 px-2.5 py-1 text-[11.5px] shadow-sm backdrop-blur">
+      <Html portal={overlay} position={[x + w / 2, 2.05, z - 0.15]} center zIndexRange={[60, 50]} style={{ pointerEvents: 'none' }}>
+        <div data-room={roomLabel} className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border bg-card/95 px-2 py-0.5 text-[11px] shadow-sm">
           <span className="font-semibold text-foreground">{roomLabel}</span>
-          <span className={waiting ? 'font-medium text-orange-600' : working ? 'font-medium text-violet-600 dark:text-violet-400' : 'text-muted-foreground'}>{summary}</span>
+          <span className={waiting ? 'font-medium text-orange-600' : working ? 'font-medium text-violet-600 dark:text-violet-400' : 'text-muted-foreground'}>{waiting || working ? summary : room.desks.length}</span>
         </div>
       </Html>
     </group>
@@ -299,6 +309,7 @@ function Plant({ position, big }: { position: [number, number, number]; big?: bo
 
 function Commons({ L, P, waiting, done }: { L: Layout; P: Palette; waiting: number; done: number }) {
   const t = botCityI18n.useT()
+  const overlay = useContext(LabelOverlay)
   const c = L.commons
   const len = Math.max(3.6, waiting * SLOT_W + 0.8)
   const glow = useRef<THREE.MeshStandardMaterial>(null)
@@ -330,7 +341,7 @@ function Commons({ L, P, waiting, done }: { L: Layout; P: Palette; waiting: numb
           <boxGeometry args={[len - 0.2, 0.07, 0.01]} />
           <meshStandardMaterial ref={glow} color="#fb923c" emissive="#f97316" emissiveIntensity={0.1} toneMapped={false} />
         </mesh>
-        <Html position={[0, 0.25, 0.35]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <Html portal={overlay} position={[0, 0.25, 0.35]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-orange-300 bg-card/95 px-2.5 py-1 text-[11.5px] font-semibold text-orange-700 shadow-sm dark:border-orange-800 dark:text-orange-300">
             ✋ {t('scene.waitingOnYou')} <span className="rounded-full bg-orange-500 px-1.5 text-[10.5px] text-white">{waiting}</span>
           </div>
@@ -353,7 +364,7 @@ function Commons({ L, P, waiting, done }: { L: Layout; P: Palette; waiting: numb
               ))}
           </group>
         ))}
-        <Html position={[0, 1.55, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <Html portal={overlay} position={[0, 1.55, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className="whitespace-nowrap rounded-lg border bg-card/95 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm">📚 {t('scene.doneShelf')} <b className="ml-1">{done}</b></div>
         </Html>
       </group>
@@ -475,6 +486,7 @@ function Bot({ L, desk, slotX, selected, onSelect, P }: {
   L: Layout; desk: Desk; slotX: number | null; selected: boolean; onSelect: (id: string) => void; P: Palette
 }) {
   const t = botCityI18n.useT()
+  const overlay = useContext(LabelOverlay)
   const { bot, status } = desk.state
   const color = bot.color && /^#[0-9a-f]{3,8}$/i.test(bot.color) ? bot.color : '#8E5060'
   const root = useRef<THREE.Group>(null)
@@ -589,6 +601,10 @@ function Bot({ L, desk, slotX, selected, onSelect, P }: {
   })
 
   const sc = STATUS_COLOR[status]
+  const brain = useMemo(() => formatBotBrain(bot), [bot])
+  const [labelActive, setLabelActive] = useState(false)
+  const expanded = hover || labelActive || selected
+  const shortName = bot.section === 'myagenticos' ? bot.name.replace(/^aios-/, '') : bot.name
   const dim = shade(color, -0.25)
   const click = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onSelect(bot.id) }
   return (
@@ -653,19 +669,36 @@ function Bot({ L, desk, slotX, selected, onSelect, P }: {
             <meshStandardMaterial ref={light} color={sc} emissive={sc} emissiveIntensity={1} toneMapped={false} />
           </mesh>
         </group>
-        <Html position={[0, 1.35, 0]} center zIndexRange={[40, 10]} style={{ pointerEvents: 'none' }}>
+        <Html portal={overlay} position={[0, 1.35, 0]} center zIndexRange={expanded ? [95, 80] : [40, 10]} style={{ pointerEvents: 'none' }}>
           <div className="flex flex-col items-center gap-1">
             {status === 'waiting' && (
               <span className="flex size-5 animate-bounce items-center justify-center rounded-full bg-orange-500 text-[12px] font-bold text-white shadow">!</span>
             )}
-            {status === 'idle' && !hover && !selected && <span className="text-[11px] font-semibold text-muted-foreground/80">z z</span>}
-            {(status !== 'idle' || hover || selected) && <span
-              className={`flex items-center gap-1 whitespace-nowrap rounded-full border bg-card/95 px-2 py-0.5 text-[10.5px] font-semibold text-foreground shadow-sm transition ${selected ? 'ring-2 ring-violet-500' : ''}`}
-              title={t(`status.${status}`)}
+            <button
+              type="button"
+              data-bot={bot.id}
+              aria-label={bot.name}
+              onClick={(e) => { e.stopPropagation(); onSelect(bot.id) }}
+              onMouseEnter={() => setLabelActive(true)}
+              onMouseLeave={() => setLabelActive(false)}
+              onFocus={() => setLabelActive(true)}
+              onBlur={() => setLabelActive(false)}
+              className={`pointer-events-auto flex cursor-pointer flex-col items-center rounded-lg border bg-card/95 px-1.5 py-0.5 shadow-sm ${selected ? 'ring-2 ring-violet-500' : ''}`}
+              title={[bot.name, desk.state.roleTitle, t(`status.${status}`), brain?.fullLabel].filter(Boolean).join(' · ')}
             >
-              <span className="size-1.5 rounded-full" style={{ background: sc }} />
-              {bot.name}
-            </span>}
+              <span className="flex items-center gap-1 whitespace-nowrap text-[10.5px] font-semibold leading-tight text-foreground">
+                <span className="size-1.5 shrink-0 rounded-full" style={{ background: sc }} />
+                {expanded ? bot.name : shortName}
+              </span>
+              {expanded && desk.state.roleTitle && <span className="whitespace-nowrap text-[10px] text-muted-foreground">{desk.state.roleTitle}</span>}
+              {expanded && brain && (
+                <span className={`mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-[9px] leading-tight ${BRAIN_BADGE[brain.tone]}`}>
+                  <span className={`size-1.5 shrink-0 rounded-full ${BRAIN_DOT[brain.tone]}`} />
+                  <span className="font-semibold">{brain.engine}</span>
+                  {brain.model && <span className="opacity-75">· {brain.model}</span>}
+                </span>
+              )}
+            </button>
             {/* Bot đang làm / chờ duyệt: hiện việc đang làm ngay dưới tên. */}
             {desk.state.activity && (status === 'working' || status === 'waiting') && (
               <span className="max-w-[180px] truncate rounded-md bg-foreground/80 px-1.5 py-px text-[10px] font-medium text-background">

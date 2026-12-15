@@ -6,10 +6,10 @@
 //   của page chọn engine SDK mà chưa chọn agent.
 // - Leo thang: agent gọi /escalate hoặc tin khách chứa từ khoá của page -> hội thoại chuyển sang GenBot trong 24 giờ.
 import crypto from 'node:crypto';
-import type { CareAgent, CareRoute } from '@aios/shared';
+import type { CareAgent, CareRoute, CareAssignment } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { createCipher, type Cipher } from '../crypto.js';
-import { botExists } from './assignment.js';
+import { botExists, setAssignment } from './assignment.js';
 import { matchesHandoff } from './filters.js';
 import { logActivity } from './settings.js';
 
@@ -21,7 +21,7 @@ const cipher = () => (cipherCache ??= createCipher());
 /** Chỉ cho test: thay bộ mã hoá. */
 export function setAgentCipherForTest(c: Cipher | null): void { cipherCache = c; }
 
-interface AgentRow { id: string; name: string; webhook_url: string | null; key_enc: string; key_last4: string; enabled: number; last_called_at: string | null; last_error: string | null; created_at: string }
+interface AgentRow { id: string; name: string; email_connection_id: string | null; webhook_url: string | null; key_enc: string; key_last4: string; enabled: number; last_called_at: string | null; last_error: string | null; created_at: string }
 
 /** Đích gửi webhook của một agent (đã giải mã khoá). */
 export interface AgentTarget { id: string; name: string; webhookUrl: string | null; key: string }
@@ -34,7 +34,7 @@ export function envAgent(env: NodeJS.ProcessEnv = process.env): AgentTarget | nu
 }
 
 /** Tiến trình agent có sẵn (apps/care-agent) chạy mọi agent "có sẵn": webhook của chúng là <runner>/a/<id>/aios. */
-export const runnerUrl = (env: NodeJS.ProcessEnv = process.env) => (env.CARE_AGENT_RUNNER_URL ?? 'http://127.0.0.1:8788').trim().replace(/\/+$/, '');
+export const runnerUrl = (env: NodeJS.ProcessEnv = process.env) => (env.CARE_AGENT_RUNNER_URL ?? `http://127.0.0.1:${env.CARE_AGENT_PORT || 8889}`).trim().replace(/\/+$/, '');
 export const runnerWebhook = (id: string, env: NodeJS.ProcessEnv = process.env) => `${runnerUrl(env)}/a/${id}/aios`;
 
 const newKey = () => `aios_ag_${crypto.randomBytes(24).toString('base64url')}`;
@@ -50,6 +50,7 @@ const toAgent = (r: AgentRow, accountIds: string[]): CareAgent => ({
   id: r.id, name: r.name, webhookUrl: r.webhook_url, keyLast4: r.key_last4, enabled: !!r.enabled,
   lastCalledAt: r.last_called_at, lastError: r.last_error, createdAt: r.created_at, accountIds,
   builtin: r.webhook_url === runnerWebhook(r.id),
+  emailConnectionId: r.email_connection_id,
 });
 
 export async function listAgents(ctx: ServerContext): Promise<CareAgent[]> {
@@ -66,16 +67,20 @@ export async function getAgent(ctx: ServerContext, id: string): Promise<CareAgen
   return r ? toAgent(r, (await accountsOf(ctx)).get(r.id) ?? []) : null;
 }
 
-export async function createAgent(ctx: ServerContext, v: { name: string; webhookUrl?: string | null; builtin?: boolean }): Promise<{ agent: CareAgent; key: string }> {
+export async function createAgent(ctx: ServerContext, v: { name: string; webhookUrl?: string | null; builtin?: boolean; instructions?: string }): Promise<{ agent: CareAgent; key: string }> {
   const id = `ag_${crypto.randomBytes(6).toString('hex')}`;
   const key = newKey();
   const url = v.builtin ? runnerWebhook(id) : v.webhookUrl ?? null;
-  await ctx.db.prepare('INSERT INTO care_agents (id, name, webhook_url, key_enc, key_last4) VALUES (?,?,?,?,?)').run(id, v.name, url, cipher().encrypt(key), key.slice(-4));
+  ctx.db.transaction(() => {
+    ctx.db.prepare('INSERT INTO care_agents (id, name, webhook_url, key_enc, key_last4) VALUES (?,?,?,?,?)').run(id, v.name, url, cipher().encrypt(key), key.slice(-4));
+    if (v.instructions) ctx.db.prepare('INSERT INTO care_agent_profiles (agent_id, instructions) VALUES (?, ?)').run(id, v.instructions);
+  })();
   return { agent: (await getAgent(ctx, id))!, key };
 }
 
-export async function updateAgent(ctx: ServerContext, id: string, v: { name?: string; webhookUrl?: string | null; enabled?: boolean }): Promise<CareAgent | null> {
+export async function updateAgent(ctx: ServerContext, id: string, v: { name?: string; webhookUrl?: string | null; enabled?: boolean; emailConnectionId?: string | null }): Promise<CareAgent | null> {
   if (!await agentRow(ctx, id)) return null;
+  if (v.emailConnectionId !== undefined) ctx.db.prepare('UPDATE care_agents SET email_connection_id=? WHERE id=?').run(v.emailConnectionId, id);
   if (v.name !== undefined) await ctx.db.prepare('UPDATE care_agents SET name=? WHERE id=?').run(v.name, id);
   if (v.webhookUrl !== undefined) await ctx.db.prepare('UPDATE care_agents SET webhook_url=?, last_error=NULL WHERE id=?').run(v.webhookUrl, id);
   if (v.enabled !== undefined) await ctx.db.prepare('UPDATE care_agents SET enabled=? WHERE id=?').run(v.enabled ? 1 : 0, id);
@@ -155,31 +160,41 @@ export async function agentAccounts(ctx: ServerContext, agent: AgentTarget): Pro
 }
 
 // ---------- định tuyến theo page ----------
-interface RouteRow { dm_engine: string | null; sdk_agent_id: string | null; escalate_bot_id: string | null; escalate_keywords: string | null; pos_shop_id: string | null }
+interface RouteRow { dm_engine: string | null; sdk_agent_id: string | null; escalate_bot_id: string | null; escalate_keywords: string | null; pos_shop_id: string | null; pos_access: 'products' | 'extended' }
 
 export async function getRoute(ctx: ServerContext, accountId: string): Promise<CareRoute> {
-  const r = (await ctx.db.prepare('SELECT dm_engine, sdk_agent_id, escalate_bot_id, escalate_keywords, pos_shop_id FROM care_account_assignments WHERE account_id=?').get(accountId)) as RouteRow | undefined;
+  const r = (await ctx.db.prepare('SELECT dm_engine, sdk_agent_id, escalate_bot_id, escalate_keywords, pos_shop_id, pos_access FROM care_account_assignments WHERE account_id=?').get(accountId)) as RouteRow | undefined;
   return {
     engine: r?.dm_engine === 'sdk' ? 'sdk' : 'genbot',
     agentId: r?.sdk_agent_id ?? null,
     escalateBotId: r?.escalate_bot_id ?? null,
     escalateKeywords: (r?.escalate_keywords ?? '').split('\n').map((s) => s.trim()).filter(Boolean),
     posShopId: r?.pos_shop_id ?? null,
+    ...(r?.pos_shop_id && { posAccess: r.pos_access }),
   };
 }
 
 export class RouteError extends Error { constructor(message: string) { super(message); } }
 
-export async function setRoute(ctx: ServerContext, accountId: string, v: CareRoute): Promise<CareRoute> {
-  if (!await ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) throw new RouteError('Không có nick/page này.');
-  if (v.agentId && v.agentId !== ENV_AGENT_ID && !await agentRow(ctx, v.agentId)) throw new RouteError('Không có agent này.');
+export async function setRoute(ctx: ServerContext, accountId: string, v: CareRoute, assignment?: CareAssignment): Promise<CareRoute> {
+  if (!ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) throw new RouteError('Không có nick/page này.');
+  if (v.agentId && v.agentId !== ENV_AGENT_ID && !ctx.db.prepare('SELECT 1 FROM care_agents WHERE id=?').get(v.agentId)) throw new RouteError('Không có agent này.');
   if (v.escalateBotId && !botExists(ctx, v.escalateBotId)) throw new RouteError('Không có bot GenBot này.');
-  if (v.posShopId && !await ctx.db.prepare('SELECT 1 FROM pos_shops WHERE shop_id=?').get(v.posShopId)) throw new RouteError('Chưa thêm cửa hàng POS này.');
+  if (v.posShopId && !ctx.db.prepare('SELECT 1 FROM pos_shops WHERE shop_id=?').get(v.posShopId)) throw new RouteError('Chưa thêm cửa hàng POS này.');
   const agentId = v.agentId === ENV_AGENT_ID ? null : v.agentId;
-  await ctx.db.prepare(
-    `INSERT INTO care_account_assignments (account_id, dm_engine, sdk_agent_id, escalate_bot_id, escalate_keywords, pos_shop_id) VALUES (?,?,?,?,?,?)
-     ON CONFLICT(account_id) DO UPDATE SET dm_engine=excluded.dm_engine, sdk_agent_id=excluded.sdk_agent_id, escalate_bot_id=excluded.escalate_bot_id, escalate_keywords=excluded.escalate_keywords, pos_shop_id=excluded.pos_shop_id`,
-  ).run(accountId, v.engine, agentId, v.escalateBotId, v.escalateKeywords.join('\n'), v.posShopId);
+  if (assignment) {
+    if (v.engine === 'sdk' && !agentId) throw new RouteError('Chọn agent Vercel AI SDK.');
+    for (const id of [assignment.dm.botId, assignment.group.botId]) {
+      if (id && !botExists(ctx, id)) throw new RouteError('Bot GenBot không còn tồn tại.');
+    }
+  }
+  ctx.db.transaction(() => {
+    if (assignment) setAssignment(ctx, accountId, assignment);
+    ctx.db.prepare(
+      `INSERT INTO care_account_assignments (account_id, dm_engine, sdk_agent_id, escalate_bot_id, escalate_keywords, pos_shop_id, pos_access) VALUES (?,?,?,?,?,?,?)
+       ON CONFLICT(account_id) DO UPDATE SET dm_engine=excluded.dm_engine, sdk_agent_id=excluded.sdk_agent_id, escalate_bot_id=excluded.escalate_bot_id, escalate_keywords=excluded.escalate_keywords, pos_shop_id=excluded.pos_shop_id, pos_access=excluded.pos_access`,
+    ).run(accountId, v.engine, agentId, v.escalateBotId, v.escalateKeywords.join('\n'), v.posShopId, v.posShopId && v.posAccess === 'extended' ? 'extended' : 'products');
+  })();
   return getRoute(ctx, accountId);
 }
 

@@ -2,16 +2,17 @@
 // hàng chờ "kịch bản làm lại" (bot đề xuất mỗi sáng → chủ duyệt → bot sản xuất). Tất cả là file trong data/ để bot
 // (có quyền đọc/ghi thư mục) và AIOS dùng chung, không cần migration:
 //   data/videos/**/meta.json            mỗi video thành phẩm một file (bot ghi qua MCP bluewind_thu_vien_them)
-//   data/brain/45 KOL AI/<id>/kol.json  hồ sơ KOL AI + ảnh tham chiếu cùng thư mục
+//   data/brain-os/6 BUSINESS BRAIN (Não Công Ty)/05 Marketing & Nội dung/45 KOL AI/<id>/kol.json  hồ sơ KOL AI + ảnh tham chiếu cùng thư mục
 //   data/bluewind/remakes.json          kịch bản làm lại đề xuất từ video thắng của đối thủ
 import fs from 'node:fs';
+import { BRAIN_AREAS, BRAIN_PATHS } from '@aios/shared';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { ServerContext } from '../context.js';
 import { getDreamService } from '../dream/service.js';
 
-export const KOL_DIR = path.join('brain', '45 KOL AI');
-const MEDIA_ROOTS = ['videos', KOL_DIR, path.join('brain', '40 THƯƠNG HIỆU'), path.join('bluewind', 'thumbs')];
+export const KOL_DIR = path.join('brain-os', BRAIN_PATHS.kol);
+const MEDIA_ROOTS = ['videos', KOL_DIR, path.join('brain-os', BRAIN_AREAS.brand), path.join('bluewind', 'thumbs')];
 
 export class ShowcaseError extends Error {
   constructor(message: string, public status: 400 | 404 | 409 = 400) { super(message); }

@@ -2,7 +2,7 @@ import { spawn as nodeSpawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ServerContext } from '../context.js';
 import { createGenbotSupervisor, findLauncher, genbotServerState, leaseHolderAlive } from './supervisor.js';
 
@@ -100,6 +100,20 @@ describe('GenBot supervisor', () => {
     await sup.stop();
   });
 
+  it('truyền đường dẫn Resources cho GenBot trên macOS để nạp Claude SDK', () => {
+    const contents = path.join('/Applications/GenBot.app', 'Contents');
+    const exec = path.join(contents, 'MacOS/GenBot');
+    const script = path.join(contents, 'Resources/server/openmausbot.js');
+    const exists = vi.spyOn(fs, 'existsSync').mockImplementation((file) => file === exec || file === script);
+    try {
+      expect(findLauncher({}, 'darwin')).toEqual({
+        exec, script, env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: path.join(contents, 'Resources') },
+      });
+    } finally {
+      exists.mockRestore();
+    }
+  });
+
   it('findLauncher trên Windows: lấy GenBot.exe và server trong %LOCALAPPDATA%\\Programs\\genbot', () => {
     const local = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-win-'));
     const app = path.join(local, 'Programs', 'genbot');
@@ -110,7 +124,7 @@ describe('GenBot supervisor', () => {
     expect(findLauncher({ LOCALAPPDATA: local }, 'win32')).toEqual({
       exec: path.join(app, 'GenBot.exe'),
       script: path.join(app, 'resources', 'server', 'openmausbot.js'),
-      env: { ELECTRON_RUN_AS_NODE: '1' },
+      env: { ELECTRON_RUN_AS_NODE: '1', OMB_RESOURCES_PATH: path.join(app, 'resources') },
     });
     expect(findLauncher({ LOCALAPPDATA: local }, 'linux')).toBeNull();
     fs.rmSync(local, { recursive: true, force: true });
