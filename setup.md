@@ -163,7 +163,7 @@ Nếu Agent chưa ở trong thư mục repo (chưa có `package.json`), clone v�
 ```bash
 REPO_DIR="$HOME/Agentic-OS"
 if [ ! -f "$REPO_DIR/package.json" ]; then
-  git clone --branch main --single-branch https://github.com/Freedombuiders/Agentic-OS.git "$REPO_DIR"
+  git clone --depth 1 --branch main --single-branch https://github.com/Freedombuiders/Agentic-OS.git "$REPO_DIR"
 fi
 cd "$REPO_DIR"
 ```
@@ -172,14 +172,14 @@ cd "$REPO_DIR"
 ```powershell
 $REPO_DIR = "C:\AIOS"
 if (-not (Test-Path "$REPO_DIR\package.json")) {
-  git clone --branch main --single-branch https://github.com/Freedombuiders/Agentic-OS.git $REPO_DIR
+  git clone --depth 1 --branch main --single-branch https://github.com/Freedombuiders/Agentic-OS.git $REPO_DIR
 }
 Set-Location $REPO_DIR
 ```
 
 > Nếu GitHub yêu cầu đăng nhập private repo, dừng và yêu cầu người dùng đăng nhập GitHub (`gh auth login` hoặc Git Credential Manager) rồi tiếp tục.
 
-**Checkpoint 3:** Kiểm tra `package.json`, `vendor/higgsfield-skills/`, `vendor/rea-video/` và `scripts/sync-marketing-skills.mjs`. Kiểm tra thêm `template/brain-os/team.json` và `template/bots/manifest.json` để chọn bước cài đội bot.
+**Checkpoint 3:** Kiểm tra `package.json`, `vendor/higgsfield-skills/`, `vendor/rea-video/`, `scripts/sync-marketing-bots.mjs` và `scripts/sync-marketing-skills.mjs`. Kiểm tra thêm `template/brain-os/team.json`, `template/brain-os/marketing-bots.json` và `template/bots/manifest.json` để cài đủ toàn bộ đội bot.
 
 ---
 
