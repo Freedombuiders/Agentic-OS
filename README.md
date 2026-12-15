@@ -82,7 +82,12 @@ Khuyên dùng Node.js 24. Các lệnh dưới đây chạy ứng dụng cơ bả
 
 ### Máy mới (macOS hoặc Windows)
 
-Cho AI agent (Claude Code, Codex…) cài giúp: bảo nó *"Đọc [INSTALLATION-GUIDE.md](INSTALLATION-GUIDE.md) và cài cho tôi"*. Tự cài tay:
+Cho AI agent (Claude Code, Codex…) làm tự động từ A–Z:
+- **Cài mới trọn bộ:** *"Đọc [setup.md](setup.md) và tự động cài đặt Founder Agentic OS trên máy tôi từ A đến Z."*
+- **Gán domain Cloudflare (HTTPS):** *"Đọc [docs/CLOUDFLARE-DOMAIN.md](docs/CLOUDFLARE-DOMAIN.md) và tự động gán domain tenmien.vn bằng cloudflared CLI."*
+- **Cập nhật bản mới (giữ nguyên code tự vibe-coding):** *"Đọc [docs/UPDATE.md](docs/UPDATE.md) và tự động cập nhật bản mới từ origin/main, sao lưu và giữ nguyên toàn bộ code tôi đã vibe-coding."*
+
+Hoặc tự cài tay (chi tiết trong [INSTALLATION-GUIDE.md](INSTALLATION-GUIDE.md)):
 
 1. Cài app GenBot: [macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) hoặc
    [Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe)

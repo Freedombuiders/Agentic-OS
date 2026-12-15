@@ -23,6 +23,8 @@
     "brain:sync": "tsx apps/server/src/brain-os/cli.ts sync",
     "marketing:bots": "node scripts/sync-marketing-bots.mjs",
     "marketing:skills": "node scripts/sync-marketing-skills.mjs",
+    "domain:setup": "node scripts/setup-cloudflare-domain.mjs",
+    "update:backup": "node scripts/backup-before-update.mjs",
     "rea-video:setup": "bash vendor/rea-video/scripts/install_skill.sh",
     "template:sync": "node scripts/sync-template-bots.mjs",
     "dev": "concurrently -k -n server,web,agent -c blue,green,magenta \"npm:dev:server\" \"npm:dev:web\" \"npm:dev:agent\"",

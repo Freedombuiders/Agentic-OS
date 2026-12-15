@@ -323,7 +323,8 @@ Lệnh `scripts/sync-marketing-skills.mjs` tự động:
 | Video demo 143 mẫu motion | `npm run studio:demos` | Tải ~120 MB vào `vendor/lumreels/site/dist/media/` |
 | Dùng Google Flow sau khi cài | Mở **Video Studio › Flow Studio › Kết nối** và đăng nhập Google | Kiểm tra `GET /api/flow/status` theo [hướng dẫn Flow MCP](docs/FLOW.md#cài-một-lần) |
 | Tự khởi chạy khi mở máy | Làm theo mục **Tự chạy khi đăng nhập máy** trong `INSTALLATION-GUIDE.md` | Hỏi ý kiến người dùng trước khi cài LaunchAgent / Startup |
-| **Gán tên miền riêng qua Cloudflare Tunnel** (vào cả Agentic OS & GenBot từ xa có HTTPS) | Làm theo [docs/CLOUDFLARE-DOMAIN.md](docs/CLOUDFLARE-DOMAIN.md) | Cần 2 subdomain cùng domain gốc (`os.tenmien.vn` → `127.0.0.1:4580`, `bot.tenmien.vn` → `127.0.0.1:9799`), thêm `AIOS_PUBLIC_URL` & `AIOS_GENBOT_PUBLIC_URL` vào `.env`, cài `cloudflared` và restart cả AIOS + GenBot |
+| **Gán tên miền riêng qua Cloudflare Tunnel (`cloudflared` CLI tự động)** | Chạy `npm run domain:setup -- tenmien.vn` hoặc làm theo [docs/CLOUDFLARE-DOMAIN.md](docs/CLOUDFLARE-DOMAIN.md) | Agent tự cài `cloudflared` CLI, tự tạo tunnel, tự trỏ DNS `os.` & `bot.` (cùng domain gốc), tự chạy nền & cập nhật `.env` — người dùng chỉ cần bấm **Authorize** Cloudflare 1 lần duy nhất |
+| **Cập nhật bản mới từ `origin/main` (giữ nguyên code tự vibe-coding)** | Làm theo [docs/UPDATE.md](docs/UPDATE.md) | Agent tự sao lưu nóng DB + `.env` (`npm run update:backup`), chụp nhánh Git backup, gỡ shallow clone, tự merge & giải quyết xung đột giữ cả tính năng riêng lẫn bản mới |
 
 ---
 

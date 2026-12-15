@@ -86,7 +86,9 @@ Dừng ứng dụng và sao lưu `data/` cùng `.env`. Từ thư mục gốc c�
 
 Dừng ứng dụng và tiến trình GenBot của dự án trước khi sao lưu. Giữ an toàn cả thư mục `data/` và `.env`. Mất `AIOS_ENCRYPTION_KEY` sẽ khiến AIOS không đọc được các khoá đã mã hoá. Khi chuyển máy, kiểm tra lại đường dẫn nguồn skill và các công cụ ngoài. Đừng đưa bản sao lưu lên GitHub.
 
-Nếu dùng Git, chạy `git pull --ff-only` khi đã lưu thay đổi của mình. Sau đó chạy `npm run brain:setup` rồi `npm start`. Nếu dùng ZIP, giữ bản cũ để đối chiếu và chỉ chuyển dữ liệu sang thư mục mới khi các tiến trình đã dừng.
+Nếu dùng **AI Agent (Claude Code / Codex)** — nhất là khi bạn đã tự vibe-coding thêm tính năng riêng theo ngành — hãy dùng quy trình cập nhật tự động an toàn trong [docs/UPDATE.md](docs/UPDATE.md) (tự sao lưu nóng DB bằng `npm run update:backup`, tạo nhánh Git backup, gỡ shallow clone và tự gộp xung đột giữ nguyên cả code riêng lẫn bản mới).
+
+Nếu tự cập nhật tay bằng Git (khi không sửa code), chạy `git pull --ff-only`, sau đó chạy `npm run brain:setup` rồi `npm start`. Nếu dùng ZIP, giữ bản cũ để đối chiếu và chỉ chuyển dữ liệu sang thư mục mới khi các tiến trình đã dừng.
 
 ## Xử lý sự cố
 
