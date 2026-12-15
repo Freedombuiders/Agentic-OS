@@ -52,6 +52,12 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
 - **Giọng VieNeu** (giọng "Hoàng"): server chạy tay ở `http://127.0.0.1:8000` (`AIOS_VIENEU_URL`), AIOS không tự bật.
 - **GenBot** phải đang chạy trên máy (UI cổng 8799) để AIOS giao việc cho bot.
 
+### Bộ skill Marketing: Higgsfield Skills & REA Video
+
+- **Higgsfield Skills** (`vendor/higgsfield-skills`, gốc `github.com/higgsfield-ai/skills`, commit trong `UPSTREAM_COMMIT`): 9 skill (`higgsfield-brandkit`, `higgsfield-faceless-video`, `higgsfield-generate`, `higgsfield-marketplace-cards`, `higgsfield-product-photoshoot`, `higgsfield-soul-id`, `higgsfield-video-explainer`, `higgsfield-websites`, `higgsfield-youtube-thumbnail`) kèm bộ router tiết kiệm chi phí `scripts/hf_local_media.mjs` (Built-in Nano Banana / Codex Image / Google Flow).
+- **REA Video** (`vendor/rea-video`, gốc `github.com/JuneYaooo/rea-video`, Apache-2.0, commit trong `UPSTREAM_COMMIT`): skill `rea-video` (`vendor/rea-video/skills/rea-video`) và gói Python phân tích/giải mã ngược video. Trên máy mới cài CLI bằng `npm run rea-video:setup` (cần Python >= 3.10 và `ffmpeg`; `.venv` đã gitignore).
+- Đồng bộ đủ 10 skill này vào toàn bộ bot Marketing trong GenBot: `npm run marketing:skills`.
+
 ## Quy ước
 
 - Tài liệu, chú thích, lời giao việc cho bot viết tiếng Việt; giao diện web song ngữ qua `apps/web/src/i18n/*.ts` (en/vi).
