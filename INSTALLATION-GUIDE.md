@@ -70,6 +70,13 @@ Máy mới dùng `data/genbot/`, tách khỏi `~/.genbot` của GenBot Desktop. 
 
 ## 5. Kiểm tra từ đầu đến cuối
 
+Chạy lệnh nghiệm thu tự động để xác nhận đủ **38/38 bot** (16 Brain OS + 14 Marketing & Video + 8 MyAgenticOS), MCP `aios`, Brain OS, Claude Code/Codex CLI và build (chỉ exit `0` khi đạt toàn bộ):
+
+```bash
+npm run setup:verify
+```
+
+Hoặc kiểm tra thủ công từng màn:
 1. Mở [trạng thái API](http://127.0.0.1:4580/api/health), kiểm tra `ok` và `genbot.reachable` cùng là `true`. Trong [trạng thái MCP](http://127.0.0.1:4580/api/mcp-link), `status.registered` và `status.enabled` cần là `true`. Lần đầu có thể mất khoảng một phút.
 2. Mở [Cấu trúc → Brain OS](http://127.0.0.1:4580/structure?team=brain-os). Kiểm tra 16 bot trong 6 nhóm và nhãn **16/16 đã liên kết**. Chọn **Tất cả** để xem thêm các bot có sẵn trên máy. Mở [Bot City → Brain OS](http://127.0.0.1:4580/bot-city?team=brain-os) để kiểm tra 6 phòng trong **Văn phòng** và 16 bot trong **Bảng**. Cả hai trang đọc lại danh sách GenBot mỗi 30 giây khi đang mở.
 3. Mở [danh sách bot](http://127.0.0.1:4580/api/genbot/bots). Nhóm **Brain OS** có 16 bot, mỗi bot có `linked: true` và `botApi: "on"`. GenBot có thể có thêm bot mặc định. Chọn Jarvis trong [GenBot](http://127.0.0.1:9799), hỏi “Ai phụ trách kịch bản, ai dựng và ai duyệt? Chỉ trả lời, chưa giao việc.”

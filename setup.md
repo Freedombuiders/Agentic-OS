@@ -346,41 +346,35 @@ Lệnh `scripts/sync-marketing-skills.mjs` tự động:
 
 ---
 
-## 7. Bước 6 — Kiểm tra đầu–cuối trước khi bàn giao `[AUTO]`
+## 7. Bước 6 — Rule kiểm tra output đầu ra & nghiệm thu trước khi bàn giao `[AUTO]`
 
-Agent chạy đoạn kiểm tra tổng hợp sau và xác nhận tất cả đều **PASS**:
+> **QUY TẮC BẮT BUỘC (Acceptance Gate):** AI Agent **TUYỆT ĐỐI KHÔNG** được báo "đã cài xong" nếu lệnh `npm run setup:verify` trả mã thoát khác `0` hoặc còn bất kỳ hạng mục nào **FAIL** trong bảng dưới đây. Nếu thiếu bot/skill nào, phải chạy lại đúng lệnh sửa được in ra rồi chạy lại `npm run setup:verify` cho đến khi **PASS TOÀN BỘ**.
 
-### macOS / Git Bash
+### Bảng chỉ tiêu đầu ra bắt buộc (38/38 bot)
+
+| Hạng mục | Chỉ tiêu bắt buộc (PASS) | Cách kiểm tra |
+|---|---|---|
+| **Công cụ nền & AI CLI** | `node >= 22` (khuyên `24 LTS`), `git`, `ffmpeg`, `claude` (Claude Code CLI), `codex` (OpenAI Codex CLI), `rea-video` | `npm run setup:verify` |
+| **Build & cấu hình** | Có `apps/server/dist/main.js`, `apps/web/dist/index.html`, `.env` có `AIOS_ENCRYPTION_KEY` | `npm run setup:verify` |
+| **Dịch vụ sống** | `/api/health` → `ok: true`, `genbot.reachable: true`; `/api/mcp-link` → `registered: true`, `enabled: true` | `npm run setup:verify` |
+| **Brain OS Vault** | Kho `chinh` tồn tại trên đĩa (`data/brain-os/`), đã lập chỉ mục (`docs > 0`) | `npm run brain:check` & `npm run setup:verify` |
+| **Đội 1 — Brain OS** | **Đủ 16/16 bot** (`Jarvis, Elon, Genie, Demis, Gary, Jimmy, Casey, Yiming, Jony, Sheryl, Sal, Oprah, Jensen, Bill, Warren, Reed`), tất cả `linked: true`, `botApi: "on"` + **50 skill video (52 lượt gắn)** | `npm run setup:verify` (sửa bằng `npm run brain:sync`) |
+| **Đội 2 — Marketing & Video** | **Đủ 14/14 bot** (`web-builder, bds-quet-thi-truong, bds-vong-hoc-bao-cao, fb-ads-manager, expert-flow-video, thumbnail, video-studio-ghost, video-studio-edit, video-studio, ugc-clone-video, clone-video, cut-highlight-video-editor, video-editor, bds-dang-da-kenh`), tất cả `linked: true`, `botApi: "on"` | `npm run setup:verify` (sửa bằng `npm run marketing:bots`) |
+| **Đội 3 — MyAgenticOS** | **Đủ 8/8 bot** (`aios-truong-phong, aios-nghien-cuu, aios-kich-ban, aios-video-ai, aios-qc-brand, aios-quang-cao, aios-cskh, aios-san-kho`), tất cả `linked: true`, `botApi: "on"` | `npm run setup:verify` (sửa bằng `npm run template:sync`) |
+| **Tổng đội bot** | **Đủ 38/38 bot bắt buộc** đã tạo và liên kết Bot API (GenBot có thể có thêm bot mặc định/riêng của chủ nên tổng $\ge 38$) | `npm run setup:verify` |
+| **10 Skill Marketing** | Mọi bot nhóm Marketing đều báo **`10/10 skill đã bật`** (9 Higgsfield + `rea-video`), không lỗi SHA-256 | `npm run marketing:skills` (idempotent, exit `0`) |
+| **Kho mẫu Video Studio** | Có `data/flow-templates/catalog.json` (88 mẫu Video Studio) và `hf_local_media.mjs status` chạy được | `npm run setup:verify` & `hf_local_media.mjs status` |
+
+### Lệnh chạy nghiệm thu chuẩn (macOS & Windows)
+
 ```bash
-node -e '
-async function check() {
-  const h = await (await fetch("http://127.0.0.1:4580/api/health")).json();
-  const m = await (await fetch("http://127.0.0.1:4580/api/mcp-link")).json();
-  const gb = await (await fetch("http://127.0.0.1:4580/api/genbot/bots")).json();
-  const bots = Array.isArray(gb) ? gb : (gb.bots || []);
-  const linked = bots.filter(b => b.linked);
-  console.log("AIOS health:", h.ok, "| GenBot reachable:", h.genbot?.reachable);
-  console.log("MCP aios:", m.status?.registered, "| enabled:", m.status?.enabled);
-  console.log("Bots:", bots.length, "total,", linked.length, "linked");
-  if (!h.ok || !h.genbot?.reachable) process.exit(1);
-  if (!m.status?.registered || !m.status?.enabled) process.exit(1);
-}
-check().catch(e => { console.error(e); process.exit(1); });
-'
+# macOS / Git Bash (Windows PowerShell dùng: npm.cmd run setup:verify)
+npm run setup:verify
+npm run marketing:skills
 node vendor/higgsfield-skills/scripts/hf_local_media.mjs status
-rea-video --help | head -n 5
 ```
 
-### Windows (PowerShell)
-```powershell
-node -e "fetch('http://127.0.0.1:4580/api/health').then(r=>r.json()).then(d=>{console.log(d);if(!d.ok||!d.genbot?.reachable)process.exit(1)})"
-node -e "fetch('http://127.0.0.1:4580/api/mcp-link').then(r=>r.json()).then(d=>{console.log(d.status);if(!d.status?.registered||!d.status?.enabled)process.exit(1)})"
-node vendor\higgsfield-skills\scripts\hf_local_media.mjs status
-rea-video --help | Select-Object -First 5
-```
-
-Kiểm tra thêm tính idempotent của bước cài skill:
-- Chạy lại `npm run marketing:skills` → mọi bot Marketing phải báo `10/10 skill đã bật`, exit code 0.
+*(Agent có thể truyền thêm `-- --json` vào `npm run setup:verify -- --json` để đọc kết quả dạng JSON. Chỉ chuyển sang Bước 7 bàn giao khi `npm run setup:verify` in `PASS TOÀN BỘ` và exit code `0`.)*
 
 ---
 
