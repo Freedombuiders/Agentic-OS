@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Page, PageTitle } from '@/components/page-header'
 import { studioI18n } from '@/i18n/studio'
 import { cn } from '@/lib/utils'
-import { Gallery } from './gallery'
 import { JobsTab } from './jobs-tab'
 import { SettingsTab } from './settings-tab'
 import { useStudioTab, type StudioTab } from './studio-nav'
@@ -36,8 +35,8 @@ export function StudioPage() {
   // Link cũ /studio?tab=characters → chuyển sang module KOL AI (/kol).
   if (params.get('tab') === 'characters') return <Navigate to="/kol" replace />
   const TABS: { id: StudioTab; label: string }[] = [
-    { id: 'templates', label: t('tab.templates') },
-    { id: 'library', label: t('tab.library') },
+    // Thư viện mẫu cũ (Gallery) đã ẩn; tab đầu là các mẫu video đã phân tích.
+    { id: 'library', label: t('tab.templates') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
     { id: 'ugc', label: ugcReview ? tu('tabCount', { count: ugcReview }) : tu('tab') },
     { id: 'videos', label: tv('tab') },
@@ -62,9 +61,8 @@ export function StudioPage() {
             </div>
           }
         />
-        {tab === 'templates' ? <Gallery onPick={setPicked} /> : null}
         {tab === 'library' ? <LibraryTab /> : null}
-        {tab === 'jobs' ? <JobsTab onGallery={() => goTab('templates')} /> : null}
+        {tab === 'jobs' ? <JobsTab onGallery={() => goTab('library')} /> : null}
         {tab === 'ugc' ? <UgcTab /> : null}
         {tab === 'videos' ? <VideosTab /> : null}
         {tab === 'locations' ? <LocationsTab /> : null}
