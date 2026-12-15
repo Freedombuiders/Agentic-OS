@@ -17,6 +17,7 @@ import { seqMap } from "../lib/seq.js";
 import { getPancake } from '../pancake/service.js';
 import { matchesThreadFilter, parseThreadFilter } from './thread-filters.js';
 import { createLocalQuickReply, createLocalTag, deleteLocalQuickReply, listQuickReplies, listTags, threadExtras, type ThreadExtras } from './tags.js';
+import { recordFeedback } from '../bot-learning/service.js';
 
 const THREAD_SQL = `
   SELECT c.id, t.account_id, t.kind, t.name, t.avatar, t.phone, t.member_count, t.last_message_at, c.unread, c.status, c.bot_id, c.ai_mode_override, c.needs_human, c.note, t.id AS thread_id,
@@ -407,6 +408,7 @@ export function careRoutes(ctx: ServerContext): Hono {
     if (p.data.expectedRevision !== undefined && p.data.expectedRevision !== d.revision) {
       return c.json({ ok: false, code: 'STALE', error: 'Nháp vừa đổi, tải lại rồi duyệt lại.' }, 409);
     }
+    const originalText: string = d.text;
     let text: string = d.text;
     if (p.data.text !== undefined && p.data.text !== d.text) {
       text = p.data.text;
@@ -415,7 +417,24 @@ export function careRoutes(ctx: ServerContext): Hono {
     const res = await sendInConversation(ctx, getZaloManager(ctx), d.conversation_id, text, 'approved', p.data.requestId);
     if (res.status === 200) {
       await db.prepare("UPDATE care_drafts SET status='approved' WHERE id=?").run(id);
-      await logActivity(ctx, d.conversation_id, 'draft-approved', text === d.text ? 'Gửi nguyên văn' : 'Sửa rồi gửi');
+      await logActivity(ctx, d.conversation_id, 'draft-approved', text === originalText ? 'Gửi nguyên văn' : 'Sửa rồi gửi');
+      if (text.trim() !== originalText.trim()) {
+        const meta = (await db.prepare(
+          `SELECT t.name AS thread_name,
+                  (SELECT m.text FROM zalo_messages m WHERE m.thread_id = t.id AND m.sender = 'customer' AND trim(m.text) <> '' ORDER BY m.id DESC LIMIT 1) AS last_customer
+           FROM care_conversations c JOIN zalo_threads t ON t.id = c.thread_id WHERE c.id = ?`,
+        ).get(d.conversation_id)) as { thread_name?: string; last_customer?: string | null } | undefined;
+        const summary = [meta?.thread_name ? `Khách: ${meta.thread_name}` : null, meta?.last_customer ? `Hỏi: ${meta.last_customer.slice(0, 220)}` : null].filter(Boolean).join(' · ') || null;
+        recordFeedback(ctx, {
+          area: 'care',
+          action: 'edited',
+          botId: d.source || null,
+          sourceRef: `care_draft:${id}`,
+          contextSummary: summary,
+          originalText,
+          finalText: text,
+        });
+      }
       // Chữ đã đi thì gửi tiếp từng ảnh (mỗi ảnh một requestId riêng nên thử lại không gửi trùng).
       const keep = p.data.images;
       const imgs = parseImages(d.images_json).filter((im) => !keep || keep.includes(im.slug));
@@ -437,10 +456,29 @@ export function careRoutes(ctx: ServerContext): Hono {
 
   r.post('/drafts/:id/discard', async (c) => {
     const id = Number(c.req.param('id'));
-    const d = (await db.prepare('SELECT conversation_id FROM care_drafts WHERE id=? AND status=\'open\'').get(id)) as { conversation_id: number } | undefined;
+    const body = (await c.req.json().catch(() => ({}))) as { reason?: unknown } | null;
+    const reason = typeof body?.reason === 'string' && body.reason.trim() ? body.reason.trim() : null;
+    const d = (await db.prepare("SELECT conversation_id, text, source FROM care_drafts WHERE id=? AND status='open'").get(id)) as
+      | { conversation_id: number; text: string; source: string | null }
+      | undefined;
     if (!d) return c.json({ error: 'Nháp này không còn chờ duyệt.' }, 409);
     await db.prepare("UPDATE care_drafts SET status='discarded' WHERE id=?").run(id);
     await logActivity(ctx, d.conversation_id, 'draft-discarded', 'Chủ bỏ nháp');
+    const meta = (await db.prepare(
+      `SELECT t.name AS thread_name,
+              (SELECT m.text FROM zalo_messages m WHERE m.thread_id = t.id AND m.sender = 'customer' AND trim(m.text) <> '' ORDER BY m.id DESC LIMIT 1) AS last_customer
+       FROM care_conversations c JOIN zalo_threads t ON t.id = c.thread_id WHERE c.id = ?`,
+    ).get(d.conversation_id)) as { thread_name?: string; last_customer?: string | null } | undefined;
+    const summary = [meta?.thread_name ? `Khách: ${meta.thread_name}` : null, meta?.last_customer ? `Hỏi: ${meta.last_customer.slice(0, 220)}` : null].filter(Boolean).join(' · ') || null;
+    recordFeedback(ctx, {
+      area: 'care',
+      action: 'discarded',
+      botId: d.source || null,
+      sourceRef: `care_draft:${id}`,
+      contextSummary: summary,
+      originalText: d.text,
+      reason,
+    });
     return c.json({ ok: true });
   });
 

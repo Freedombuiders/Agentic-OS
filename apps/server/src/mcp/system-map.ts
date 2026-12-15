@@ -87,7 +87,8 @@ Hồ sơ nền (BMC, chân dung khách, offer, định vị, giọng…) có fro
 | ${P.hookTaxonomy} | Ghi đè bộ phân loại (hookTypes, formulas, pillars, formats4a, scriptTypes) | Chủ |
 | ${P.careVoice} | Giọng trả lời của bot CSKH | Chủ |
 | ${P.products}/<slug>/index.md | Sản phẩm & dịch vụ | Chủ |
-| ${P.formulas}/ | Công thức (skill kế toán, Kane…), bot chỉ đọc | Chủ |`;
+| ${P.formulas}/ | Công thức (skill kế toán, Kane…), bot chỉ đọc | Chủ |
+| /brain?tab=learning | Vòng tự học gọn cho GenBot: phản hồi sửa nháp/từ chối duyệt, sức khỏe Brain OS & MCP thừa. MCP: hoc_bot_phan_hoi, hoc_bot_suc_khoe, hoc_bot_de_xuat | Bot đề xuất, chủ duyệt |`;
 
 const GENBOT = `## GenBot
 - Mỗi bot có SOUL riêng; bot nội dung nên gọi system_map khi bắt đầu luồng mới.

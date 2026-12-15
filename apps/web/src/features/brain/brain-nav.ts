@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 
-export const BRAIN_TABS = ['notes', 'business', 'graph', 'folders', 'memory'] as const
+export const BRAIN_TABS = ['notes', 'business', 'graph', 'folders', 'memory', 'learning'] as const
 export type BrainTab = (typeof BRAIN_TABS)[number]
 
 /** Điều hướng bằng tham số URL: tab, folder (id thư mục), note (đường dẫn ghi chú). */

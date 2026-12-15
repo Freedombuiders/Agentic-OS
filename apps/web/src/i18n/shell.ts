@@ -29,6 +29,7 @@ export const shellI18n = createI18n({
   'nav.brain.graph': { en: 'Graph', vi: 'Đồ thị' },
   'nav.brain.folders': { en: 'Folders', vi: 'Thư mục' },
   'nav.brain.memory': { en: 'Memory', vi: 'Bộ nhớ' },
+  'nav.brain.learning': { en: 'Self-learning', vi: 'Tự học' },
   'nav.approvals': { en: 'Approvals', vi: 'Chờ duyệt' },
   'nav.runs': { en: 'Runs', vi: 'Lượt chạy' },
   'nav.routines': { en: 'Routines', vi: 'Lịch chạy' },

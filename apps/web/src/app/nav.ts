@@ -212,6 +212,7 @@ export const NAV: NavGroup[] = [
           { title: 'Graph', titleKey: 'nav.brain.graph', to: '/brain?tab=graph' },
           { title: 'Folders', titleKey: 'nav.brain.folders', to: '/brain?tab=folders' },
           { title: 'Memory', titleKey: 'nav.brain.memory', to: '/brain?tab=memory' },
+          { title: 'Self-learning', titleKey: 'nav.brain.learning', to: '/brain?tab=learning' },
         ],
       },
     ],

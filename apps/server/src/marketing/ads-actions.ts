@@ -10,6 +10,7 @@ import { adsManagerUrl, type AdsSync } from './ads.js';
 import { currencyOffset, toMinor } from './ads-composio.js';
 import { MarketingError, dayIn, fmtMoney } from './util.js';
 import { THRESHOLDS } from './rules.js';
+import { recordFeedback } from '../bot-learning/service.js';
 
 export const AUTO_UP_COOLDOWN_MS = 3 * 86400_000;
 const PAUSED = new Set(['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED']);
@@ -209,6 +210,14 @@ export class AdsActions {
     if (r.status !== 'pending') throw new MarketingError('Thao tác này đã được xử lý rồi.', 409);
     if (decision === 'reject') {
       this.db.prepare("UPDATE mkt_ad_actions SET status = 'rejected', decided_at = ? WHERE id = ?").run(this.now().toISOString(), id);
+      recordFeedback(this.ctx, {
+        area: 'ads',
+        action: 'rejected',
+        botId: r.bot_name,
+        sourceRef: `mkt_ad_action:${id}`,
+        contextSummary: `${r.level} "${r.entity_name}" (${r.kind}${r.to_budget !== null ? ` → ${r.to_budget}` : ''})`,
+        originalText: r.reason || `${r.kind} ${r.entity_name}`,
+      });
       return this.get(id);
     }
     this.needWritable(r.account_id);

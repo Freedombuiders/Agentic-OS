@@ -32,6 +32,7 @@ import { BMC_TOOLS } from '../business/tools.js';
 import { LINKEDIN_TOOLS } from '../linkedin/tools.js';
 import { BW_TOOLS } from '../bluewind/tools.js'; // [BW]
 import { SYSTEM_TOOLS } from './system-tools.js';
+import { BOT_LEARNING_TOOLS } from '../bot-learning/tools.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 
@@ -240,6 +241,7 @@ export const TOOLS: Tool[] = [
   ...LINKEDIN_TOOLS,
   ...BW_TOOLS, // [BW]
   ...SYSTEM_TOOLS,
+  ...BOT_LEARNING_TOOLS,
 
   tool('ket_noi_danh_sach',
     'Danh sách kết nối dịch vụ (Notion, Linear, GitHub…) chủ đã nối ở AIOS: tên, tài khoản, trạng thái, mức quyền, số công cụ gọi được và lỗi gần nhất. Công cụ của mỗi kết nối nằm trong danh sách này với tên <kết nối>__<tool>. Gọi khi cần biết bot dùng được dịch vụ nào.',

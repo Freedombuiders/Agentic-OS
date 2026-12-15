@@ -271,6 +271,7 @@ export const workspaceI18n = createI18n({
   'runs.kind.thumbnail': { en: 'Make thumbnails', vi: 'Tạo thumbnail' },
   'runs.kind.bmc': { en: 'Build business model', vi: 'Dựng mô hình kinh doanh' },
   'runs.kind.ads-review': { en: 'Review ads', vi: 'Xem quảng cáo' },
+  'runs.kind.bot-learning': { en: 'Bot self-learning', vi: 'Tự học & dọn Brain OS' },
 
   'runs.status.sent': { en: 'Running', vi: 'Đang chạy' },
   'runs.status.needs_approval': { en: 'Waiting on you', vi: 'Chờ bạn duyệt' },

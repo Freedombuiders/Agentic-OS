@@ -21,6 +21,7 @@ export const KIND_LABEL: Record<AgentTaskKind, string> = {
   thumbnail: 'Make thumbnails',
   bmc: 'Build business model',
   'ads-review': 'Review ads',
+  'bot-learning': 'Bot self-learning',
 }
 
 export function kindLabel(kind: AgentTaskKind, locale: Locale = getLocale()): string {

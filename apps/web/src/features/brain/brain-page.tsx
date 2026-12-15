@@ -15,6 +15,7 @@ import { pickFolder } from './folder-select'
 import { FoldersTab } from './folders-tab'
 import { GraphTab } from './graph-tab'
 import { MemoryTab } from './memory-tab'
+import { LearningTab } from './learning-tab'
 import { NotesTab } from './notes-tab'
 import { BusinessPage } from '@/features/business/business-page'
 
@@ -83,6 +84,7 @@ export function BrainPage() {
             ['graph', t('page.tab.graph')],
             ['folders', t('page.tab.folders')],
             ['memory', t('page.tab.memory')],
+            ['learning', t('page.tab.learning')],
           ] as const).map(([v, l]) => (
             <TabsTrigger key={v} value={v} className="h-[26px] rounded-[6px] px-2.5 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-xs">{l}</TabsTrigger>
           ))}
@@ -108,6 +110,9 @@ export function BrainPage() {
       </TabsContent>
       <TabsContent value="memory" className="mt-0 flex min-h-0 flex-1 flex-col">
         <MemoryTab />
+      </TabsContent>
+      <TabsContent value="learning" className="mt-0 flex min-h-0 flex-1 flex-col">
+        <LearningTab onOpenNote={nav.openNote} />
       </TabsContent>
     </Tabs>
   )

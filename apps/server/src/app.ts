@@ -51,6 +51,7 @@ import { marketingWorkspaceRoutes } from './marketing/workspace/routes.js';
 import { agentTasksRoutes } from './agent-tasks/routes.js';
 import { assistantRoutes } from './assistant/routes.js';
 import { dailyOpsRoutes } from './daily-ops/routes.js';
+import { botLearningRoutes } from './bot-learning/routes.js';
 import { createAuth } from './auth/index.js';
 import { authRoutes } from './auth/routes.js';
 import { passcodeAdminRoutes } from './auth/passcode-routes.js';
@@ -121,6 +122,7 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/kane', kaneRoutes(deps.ctx));
     app.route('/api/mission-control', missionControlRoutes(deps.ctx));
     app.route('/api/daily-ops', dailyOpsRoutes(deps.ctx));
+    app.route('/api/bot-learning', botLearningRoutes(deps.ctx));
     // /api/accounting: tên tiếng Anh giao diện dùng; /api/ke-toan giữ cho bot và link cũ.
     app.route('/api/accounting', keToanRoutes(deps.ctx));
     app.route('/api/ke-toan', keToanRoutes(deps.ctx));

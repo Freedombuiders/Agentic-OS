@@ -37,6 +37,7 @@ export const ADMIN_ONLY: AdminRule[] = [
   { methods: 'WRITE', pattern: /^\/api\/dream\/(bot|schedule)$/, why: 'Dream 100: bot phụ trách và lịch quét tự động (cài đặt hệ thống).' },
   { methods: 'WRITE', pattern: /^\/api\/brain\/folders(\/|$)/, why: 'Kho kiến thức: thêm/sửa/xoá thư mục gốc trên đĩa của máy chủ.' },
   { methods: 'WRITE', pattern: /^\/api\/(crm\/settings|kane\/settings|learn\/config|memory\/settings)$/, why: 'Cài đặt module (CRM, Kho nội dung, Học từ bài đăng, Bộ nhớ).' },
+  { methods: 'WRITE', pattern: /^\/api\/bot-learning\/(routine|proposals\/\d+\/decide)$/, why: 'Vòng tự học: tạo lịch định kỳ trên GenBot và duyệt áp dụng đề xuất lên Brain/MCP.' },
 ];
 
 export function isAdminOnly(method: string, path: string): AdminRule | null {
