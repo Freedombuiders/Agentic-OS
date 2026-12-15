@@ -27,6 +27,7 @@
 |---|---|---|
 | **Repo Founder Agentic OS** | `~/Agentic-OS` (macOS) hoặc `C:\AIOS` (Windows) | Toàn bộ server (Hono), web UI (React 19), Care Agent, templates, `vendor/` |
 | **AIOS Web & API** | `http://127.0.0.1:4580` | Bảng điều khiển, Bot City, Cấu trúc, Kho kiến thức, Video Studio, CRM, CSKH |
+| **Claude Code CLI & Codex CLI** | `claude`, `codex` (toàn hệ thống) | Hai công cụ AI cốt lõi đi kèm: chạy bot Claude/Codex trong GenBot, tạo ảnh Codex Image ($0) ở Thumbnail & Higgsfield Skills, và tự động cài/cập nhật/vibe-coding |
 | **GenBot Desktop** | `/Applications/GenBot.app` (macOS) · `%LOCALAPPDATA%\Programs\genbot` (Windows) | Ứng dụng Desktop đồng thời chứa sẵn nhân **GenBot Server** (`openmausbot.js`) |
 | **GenBot Server riêng** | `http://127.0.0.1:9799` (Bot API: `127.0.0.1:9800`) | Do AIOS tự khởi động ngầm từ nhân GenBot Desktop, lưu dữ liệu riêng ở `data/genbot/` |
 | **MCP `aios`** | `http://127.0.0.1:4580/api/mcp` | AIOS tự đăng ký & bật trong GenBot để mọi bot gọi được kho kiến thức, CRM, đơn hàng, Video Studio |
@@ -44,9 +45,11 @@ Chạy kiểm tra nhanh môi trường hiện tại trước, chỉ cài những
 
 ```bash
 uname -s -m
-command -v brew git node npm python3 ffmpeg rsvg-convert || true
+command -v brew git node npm python3 ffmpeg rsvg-convert claude codex || true
 node -v 2>/dev/null || true
 python3 --version 2>/dev/null || true
+claude --version 2>/dev/null || true
+codex --version 2>/dev/null || true
 ```
 
 Cài phần còn thiếu:
@@ -60,6 +63,15 @@ Cài phần còn thiếu:
   brew install git node@24 python@3.12 ffmpeg librsvg
   brew link --overwrite --force node@24 2>/dev/null || true
   ```
+- **Claude Code CLI & OpenAI Codex CLI** *(bắt buộc đi kèm cho GenBot, AI Thumbnail / Codex Image $0, và tự cập nhật/vibe-coding)*:
+  ```bash
+  # Claude Code (native installer chính thức)
+  command -v claude >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
+  export PATH="$HOME/.local/bin:$PATH"
+
+  # OpenAI Codex CLI
+  command -v codex >/dev/null 2>&1 || npm install -g @openai/codex
+  ```
 - **Obsidian Desktop** *(tùy chọn, nên cài để mở vault Brain OS & dùng Pie Agent)*:
   ```bash
   brew install --cask obsidian || true
@@ -70,6 +82,7 @@ Cài phần còn thiếu:
 ```powershell
 $PSVersionTable.PSVersion
 git --version; node -v; npm.cmd -v; python --version; ffmpeg -version
+claude --version; codex --version
 ```
 
 Cài phần còn thiếu bằng `winget` (không cần bấm tay):
@@ -84,13 +97,18 @@ winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-a
 winget install -e --id Obsidian.Obsidian --accept-source-agreements --accept-package-agreements
 ```
 
-> **Lưu ý Windows:** Sau khi cài bằng `winget`, nạp lại `PATH` trong phiên PowerShell hiện tại:
+> **Lưu ý Windows:** Sau khi cài bằng `winget`, nạp lại `PATH` trong phiên PowerShell hiện tại rồi cài **Claude Code CLI** và **Codex CLI**:
 > ```powershell
 > $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
 > git config --global core.longpaths true
+>
+> # Claude Code CLI (native Windows installer chính thức)
+> if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { irm https://claude.ai/install.ps1 | iex }
+> # OpenAI Codex CLI
+> if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { npm.cmd install -g @openai/codex }
 > ```
 
-**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `git --version` hoạt động, `ffmpeg -version` hoạt động, `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
+**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `git --version`, `ffmpeg -version`, `claude --version`, `codex --version` đều hoạt động, và `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
 
 ---
 
@@ -370,7 +388,10 @@ Kiểm tra thêm tính idempotent của bước cài skill:
 
 Khi toàn bộ Checkpoint đã PASS, Agent báo cáo ngắn gọn cho người dùng theo đúng 4 gạch đầu dòng sau (chỉ những gì người dùng cần tự bấm):
 
-1. **Kết nối tài khoản AI trong GenBot (bắt buộc để bot trả lời):**
+1. **Đăng nhập Claude Code & Codex CLI và kết nối tài khoản AI trong GenBot (bắt buộc để bot & tạo ảnh hoạt động):**
+   - Trong Terminal (nếu chưa đăng nhập CLI trước đó):
+     - **Claude Code:** chạy `claude` (đăng nhập tài khoản Claude Pro/Max/Team/Enterprise hoặc Console API).
+     - **Codex CLI:** chạy `codex login` (đăng nhập tài khoản ChatGPT Plus/Pro/Team hoặc `OPENAI_API_KEY` — dùng cho bot Codex, AI Thumbnail Studio và tạo ảnh Codex Image $0).
    - Mở `http://127.0.0.1:9799` → vào mục kết nối tài khoản AI (Claude / ChatGPT Codex / Gemini / OpenAI) và đăng nhập bằng tài khoản của anh/chị.
    - *(Lưu ý: đăng nhập ở GenBot Desktop không tự chia sẻ sang GenBot riêng ở cổng `9799`, nên cần đăng nhập một lần ở cổng `9799`.)*
 2. **Bắt đầu dùng Founder Agentic OS:**

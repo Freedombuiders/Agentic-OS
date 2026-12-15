@@ -7,6 +7,18 @@ Có thể giao cho Codex hoặc Claude Code bằng câu “Đọc INSTALLATION-G
 ## 1. Chuẩn bị
 
 - Cài [Node.js](https://nodejs.org/) bản 24 kèm npm. Chạy `node -v` và `npm -v` để kiểm tra. Dự án dùng module native `better-sqlite3`.
+- Cài **Claude Code CLI** và **OpenAI Codex CLI** *(2 công cụ đi kèm cần thiết cho bot Claude/Codex, AI Thumbnail Studio, tạo ảnh Codex Image $0 và tự cài/cập nhật hệ thống)*:
+  - **macOS:**
+    ```bash
+    curl -fsSL https://claude.ai/install.sh | bash
+    npm install -g @openai/codex
+    ```
+  - **Windows (PowerShell):**
+    ```powershell
+    irm https://claude.ai/install.ps1 | iex
+    npm.cmd install -g @openai/codex
+    ```
+  - Kiểm tra & đăng nhập: mở lại Terminal, chạy `claude --version` và `codex --version`; sau đó đăng nhập bằng `claude` (tài khoản Claude Pro/Max/API) và `codex login` (tài khoản ChatGPT Plus/Pro hoặc API key).
 - Cài GenBot ở vị trí mặc định để AIOS tìm được bản server đi kèm. Tải [GenBot cho macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) rồi kéo vào Applications hoặc dùng [bộ cài Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe). Nếu đã có bản tương thích, giữ nguyên.
 - Cài [Obsidian Desktop](https://obsidian.md/) khi cần mở toàn bộ vault và dùng Pie Agent. AIOS vẫn hoạt động khi chưa cài Obsidian.
 - Người cài dùng tài khoản AI của mình. Không ghi mật khẩu, API key hoặc mã đăng nhập vào Git, ghi chú hay cuộc trò chuyện.
