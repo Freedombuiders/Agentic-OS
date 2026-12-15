@@ -6,7 +6,8 @@ Có thể giao cho Codex hoặc Claude Code bằng câu “Đọc INSTALLATION-G
 
 ## 1. Chuẩn bị
 
-- Cài [Node.js](https://nodejs.org/) bản 24 kèm npm. Chạy `node -v` và `npm -v` để kiểm tra. Dự án dùng module native `better-sqlite3`.
+- Cài [Node.js](https://nodejs.org/) bản **24 LTS** (đã kèm sẵn `npm`). Chạy `node -v` và `npm -v` để kiểm tra. Dự án dùng module native `better-sqlite3`.
+  - **Windows:** Cài nhanh bằng `winget install -e --id OpenJS.NodeJS.LTS` (hoặc tải file `.msi` từ `nodejs.org`), sau đó mở lại PowerShell. Nếu PowerShell chặn `npm.ps1`, chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force` hoặc dùng `npm.cmd`.
 - Cài **Claude Code CLI** và **OpenAI Codex CLI** *(2 công cụ đi kèm cần thiết cho bot Claude/Codex, AI Thumbnail Studio, tạo ảnh Codex Image $0 và tự cài/cập nhật hệ thống)*:
   - **macOS:**
     ```bash
@@ -23,6 +24,7 @@ Có thể giao cho Codex hoặc Claude Code bằng câu “Đọc INSTALLATION-G
   - **macOS:** `brew install --cask docker` (hoặc [OrbStack](https://orbstack.dev/) nhẹ hơn cho Apple Silicon: `brew install --cask orbstack`), rồi mở app 1 lần để bật Docker daemon.
   - **Windows (PowerShell):** `winget install -e --id Docker.DockerDesktop` (bật WSL2 nếu chưa bật) rồi mở Docker Desktop 1 lần.
 - Cài GenBot ở vị trí mặc định để AIOS tìm được bản server đi kèm. Tải [GenBot cho macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) rồi kéo vào Applications hoặc dùng [bộ cài Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe). Nếu đã có bản tương thích, giữ nguyên.
+  - **Lưu ý Windows hay gặp lỗi khi cài GenBot Desktop:** Nếu Windows SmartScreen hiện *"Windows protected your PC"*, bấm **More info → Run anyway**; nếu Microsoft Defender chặn thì cho phép trong *Windows Security › Protection history*. Nếu thiếu `vcruntime140.dll`, cài thêm `winget install -e --id Microsoft.VCRedist.2015+.x64`. AIOS tự tìm GenBot ở cả `%LOCALAPPDATA%\Programs\genbot` lẫn `C:\Program Files\GenBot`.
 - Cài [Obsidian Desktop](https://obsidian.md/) khi cần mở toàn bộ vault và dùng Pie Agent. AIOS vẫn hoạt động khi chưa cài Obsidian.
 - Người cài dùng tài khoản AI của mình. Không ghi mật khẩu, API key hoặc mã đăng nhập vào Git, ghi chú hay cuộc trò chuyện.
 

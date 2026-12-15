@@ -17,6 +17,20 @@ const MAC_APP = '/Applications/GenBot.app';
 /** Nơi bộ cài GenBot cho Windows (NSIS, theo người dùng) đặt app. */
 export const winAppDir = (env: NodeJS.ProcessEnv = process.env): string | null =>
   env.LOCALAPPDATA ? path.join(env.LOCALAPPDATA, 'Programs', 'genbot') : null;
+
+/** Danh sách thư mục cài GenBot phổ biến trên Windows (cả per-user lẫn cài bằng quyền Admin vào Program Files). */
+function winAppDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const dirs: string[] = [];
+  if (env.LOCALAPPDATA) {
+    dirs.push(path.join(env.LOCALAPPDATA, 'Programs', 'genbot'));
+    dirs.push(path.join(env.LOCALAPPDATA, 'Programs', 'GenBot'));
+  }
+  if (env.ProgramFiles) {
+    dirs.push(path.join(env.ProgramFiles, 'GenBot'));
+    dirs.push(path.join(env.ProgramFiles, 'genbot'));
+  }
+  return dirs;
+}
 const BACKOFF_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 
 export interface GenbotLauncher {
@@ -46,11 +60,12 @@ export function findLauncher(env: NodeJS.ProcessEnv = process.env, platform: Nod
   if (platform === 'darwin' && fs.existsSync(appBin) && fs.existsSync(appScript)) {
     return desktopLauncher(appBin, appScript);
   }
-  const win = platform === 'win32' ? winAppDir(env) : null;
-  if (win) {
-    const exe = path.join(win, 'GenBot.exe');
-    const js = path.join(win, 'resources', 'server', 'openmausbot.js');
-    if (fs.existsSync(exe) && fs.existsSync(js)) return desktopLauncher(exe, js);
+  if (platform === 'win32') {
+    for (const win of winAppDirs(env)) {
+      const exe = path.join(win, 'GenBot.exe');
+      const js = path.join(win, 'resources', 'server', 'openmausbot.js');
+      if (fs.existsSync(exe) && fs.existsSync(js)) return desktopLauncher(exe, js);
+    }
   }
   return null;
 }

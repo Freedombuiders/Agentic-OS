@@ -93,24 +93,32 @@ git --version; node -v; npm.cmd -v; python --version; ffmpeg -version
 claude --version; codex --version; docker --version
 ```
 
-Cài phần còn thiếu bằng `winget` (không cần bấm tay):
+Cài phần còn thiếu bằng `winget` (không cần bấm tay — Node.js 24 LTS cài kèm sẵn `npm`):
 
 ```powershell
-# Bật đường dẫn dài cho Git trước khi clone
+# Mở khoá chạy script PowerShell cho user hiện tại (tránh lỗi chặn npm.ps1)
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force -ErrorAction SilentlyContinue
+
 winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements
+# Cài Node.js 24 LTS (đã gồm npm). Nếu máy đang có Node cũ (< v22), nâng lên v24 để better-sqlite3 có sẵn binary.
 winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
 winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements
 winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements
+# Thư viện nền C++ (tránh lỗi thiếu vcruntime140.dll khi chạy GenBot / native addon trên Windows mới cài)
+winget install -e --id Microsoft.VCRedist.2015+.x64 --accept-source-agreements --accept-package-agreements
 # Docker Desktop (cho máy tính ảo / CUA của GenBot — cần WSL2)
 winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements
 # Tùy chọn: Obsidian Desktop
 winget install -e --id Obsidian.Obsidian --accept-source-agreements --accept-package-agreements
 ```
 
-> **Lưu ý Windows:** Sau khi cài bằng `winget`, nạp lại `PATH` trong phiên PowerShell hiện tại rồi cài **Claude Code CLI** và **Codex CLI**:
+> **Nếu máy Windows không có `winget` hoặc `winget` lỗi:** Tải trực tiếp bộ cài **Node.js 24 LTS (.msi Windows Installer x64)** tại `https://nodejs.org/` (cài kèm sẵn `npm`) và **Git for Windows** tại `https://git-scm.com/download/win`, chạy cài đặt rồi mở lại PowerShell.
+
+> **Lưu ý Windows:** Sau khi cài bằng `winget`, nạp lại `PATH` trong phiên PowerShell hiện tại rồi kiểm tra `node -v` + `npm.cmd -v` và cài **Claude Code CLI**, **Codex CLI**:
 > ```powershell
 > $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
 > git config --global core.longpaths true
+> node -v; npm.cmd -v
 >
 > # Claude Code CLI (native Windows installer chính thức)
 > if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { irm https://claude.ai/install.ps1 | iex }
@@ -119,7 +127,7 @@ winget install -e --id Obsidian.Obsidian --accept-source-agreements --accept-pac
 > ```
 > *(Với Docker Desktop trên Windows, nếu máy chưa bật WSL2 chạy `wsl --install` rồi khởi động lại và mở Docker Desktop một lần.)*
 
-**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `git --version`, `ffmpeg -version`, `claude --version`, `codex --version`, `docker --version` đều hoạt động, và `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
+**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `npm -v` (hoặc `npm.cmd -v`), `git --version`, `ffmpeg -version`, `claude --version`, `codex --version`, `docker --version` đều hoạt động, và `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
 
 ---
 
@@ -151,30 +159,45 @@ Nếu `GENBOT_MISSING`:
 
 ### Windows (x64 — PowerShell)
 
-Kiểm tra đã cài chưa:
+Kiểm tra đã cài chưa (dò cả thư mục per-user lẫn `Program Files` nếu cài bằng quyền Admin):
 ```powershell
-$gbDir = Join-Path $env:LOCALAPPDATA "Programs\genbot"
-if ((Test-Path "$gbDir\GenBot.exe") -and (Test-Path "$gbDir\resources\server\openmausbot.js")) {
-  Write-Output "GENBOT_OK"
-} else {
-  Write-Output "GENBOT_MISSING"
-}
+$candidates = @(
+  (Join-Path $env:LOCALAPPDATA "Programs\genbot"),
+  (Join-Path $env:LOCALAPPDATA "Programs\GenBot"),
+  (Join-Path $env:ProgramFiles "GenBot"),
+  (Join-Path $env:ProgramFiles "genbot")
+)
+$gbDir = $candidates | Where-Object { (Test-Path "$_\GenBot.exe") -and (Test-Path "$_\resources\server\openmausbot.js") } | Select-Object -First 1
+if ($gbDir) { Write-Output "GENBOT_OK: $gbDir" } else { Write-Output "GENBOT_MISSING" }
 ```
 
 Nếu `GENBOT_MISSING`:
 ```powershell
 $installer = Join-Path $env:TEMP "GenBot-setup.exe"
-Invoke-WebRequest -Uri "https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe" -OutFile $installer
-# Cài im lặng (NSIS per-user vào %LOCALAPPDATA%\Programs\genbot)
+# Dùng curl.exe (có sẵn trên Windows 10/11) để tải ổn định qua redirect GitHub
+curl.exe -fL "https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe" -o $installer
+if (-not (Test-Path $installer) -or (Get-Item $installer).Length -lt 20MB) {
+  throw "Tải GenBot-setup.exe chưa đủ dung lượng, kiểm tra lại mạng hoặc tải tay trên trình duyệt."
+}
+# Gỡ cờ Mark-of-the-Web để giảm khả năng SmartScreen chặn khi cài im lặng
+Unblock-File -Path $installer -ErrorAction SilentlyContinue
+# Thử cài im lặng (NSIS per-user vào %LOCALAPPDATA%\Programs\genbot)
 Start-Process -FilePath $installer -ArgumentList "/S" -Wait
-Remove-Item $installer -Force -ErrorAction SilentlyContinue
 ```
 
-> Nếu máy dùng bản build GenBot từ source thay vì Desktop, đặt biến `AIOS_GENBOT_SERVER_JS=<đường-dẫn-openmausbot.js>` trong `.env`.
+**Nếu sau lệnh `/S` vẫn ra `GENBOT_MISSING` (lỗi rất hay gặp trên Windows do SmartScreen / Defender chặn cài ngầm hoặc máy yêu cầu bấm xác nhận UAC):**
+1. **Cách 1 `[USER]` (ưu tiên):** Mở bộ cài có giao diện để người dùng tự bấm cài:
+   ```powershell
+   Start-Process -FilePath $installer -Wait
+   ```
+   - Nếu hiện bảng xanh **Windows protected your PC (SmartScreen)** → bấm **More info** → **Run anyway**.
+   - Nếu **Microsoft Defender / Antivirus** chặn file cài → mở *Windows Security › Virus & threat protection › Protection history* → chọn **Allow on device**, rồi chạy lại bộ cài.
+   - Khi cài xong, xoá file tạm `Remove-Item $installer -Force -ErrorAction SilentlyContinue` và chạy lại lệnh kiểm tra `GENBOT_OK`.
+2. **Cách 2 (nếu cài vào thư mục tùy chỉnh ngoài các đường dẫn trên):** Đặt biến `AIOS_GENBOT_SERVER_JS=<đường-dẫn-đến-openmausbot.js>` trong `.env` (nếu dùng bản build từ source Node thường thì đặt thêm `AIOS_GENBOT_NODE` nếu cần).
 
 **Checkpoint 2:** Xác nhận file binary và server script đều tồn tại:
 - macOS: `/Applications/GenBot.app/Contents/MacOS/GenBot` và `/Applications/GenBot.app/Contents/Resources/server/openmausbot.js`
-- Windows: `%LOCALAPPDATA%\Programs\genbot\GenBot.exe` và `%LOCALAPPDATA%\Programs\genbot\resources\server\openmausbot.js`
+- Windows: `GenBot.exe` và `resources\server\openmausbot.js` trong `%LOCALAPPDATA%\Programs\genbot` (hoặc `%ProgramFiles%\GenBot`)
 
 ---
 
@@ -424,7 +447,9 @@ Khi toàn bộ Checkpoint và `npm run setup:verify` đã **PASS TOÀN BỘ**, A
 
 | Lỗi / Hiện tượng | Nguyên nhân | Cách Agent tự xử lý |
 |---|---|---|
-| PowerShell báo `npm.ps1 cannot be loaded` | Chính sách ExecutionPolicy của Windows | Đổi tất cả lệnh `npm` → `npm.cmd`, `npx` → `npx.cmd` |
+| PowerShell báo `npm.ps1 cannot be loaded` | Chính sách ExecutionPolicy của Windows | Chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force`, hoặc đổi `npm` → `npm.cmd`, `npx` → `npx.cmd` |
+| Windows không cài được `GenBot-setup.exe` (chạy `/S` xong không thấy app) | Windows SmartScreen / Defender chặn file tải từ Internet hoặc cần xác nhận UAC | Chạy `Unblock-File $installer` rồi mở giao diện `Start-Process $installer -Wait` để chủ bấm **More info → Run anyway** (hoặc Allow trong Windows Security). Nếu thiếu DLL C++ (`vcruntime140.dll`), cài `winget install -e --id Microsoft.VCRedist.2015+.x64` |
+| Windows không có `winget` hoặc `node` báo `not recognized` sau khi cài | Máy Windows cũ chưa có App Installer hoặc PowerShell chưa nạp lại `PATH` | Tải bộ cài `.msi` Node.js 24 LTS trực tiếp từ `https://nodejs.org/` (gồm sẵn `npm`), sau đó mở lại cửa sổ PowerShell mới |
 | Git clone lỗi `Filename too long` trên Windows | Đường dẫn > 260 ký tự | Chạy `git config --global core.longpaths true` và clone vào `C:\AIOS` |
 | `better-sqlite3` báo lỗi ABI / compile fail | Node phiên bản quá cũ hoặc quá mới chưa có prebuild | Chuyển sang **Node.js 24 LTS**, xoá `node_modules` rồi chạy lại `npm ci` |
 | AIOS báo `Không tìm thấy GenBot trên máy này` | GenBot chưa cài ở đường dẫn chuẩn | Cài lại đúng Bước 2 (`/Applications/GenBot.app` hoặc `%LOCALAPPDATA%\Programs\genbot`), hoặc đặt `AIOS_GENBOT_SERVER_JS` trong `.env` |
