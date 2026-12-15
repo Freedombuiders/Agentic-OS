@@ -32,7 +32,7 @@ Giữ nguyên các file ẩn, nhất là `.env.example` và `template/brain-os/v
 npm run brain:setup
 ```
 
-Lệnh cài thư viện, build các workspace và Google Flow MCP, rồi gọi `npm run brain:sync`. Chạy trên bản mới, vì `npm ci` cài lại thư viện trong `node_modules`. Bản đã cài và build rồi dùng `npm run brain:sync` để đồng bộ bot. Nếu chỉ muốn cài ứng dụng và Flow MCP, dùng `npm run setup`.
+Lệnh cài thư viện, build các workspace rồi gọi `npm run brain:sync`. Chạy trên bản mới, vì `npm ci` cài lại thư viện trong `node_modules`. Bản đã cài và build rồi dùng `npm run brain:sync` để đồng bộ bot. Nếu chỉ muốn cài ứng dụng cơ bản, dùng `npm run setup`.
 
 Bước đồng bộ khởi tạo `.env` từ mẫu khi còn thiếu, sinh khoá mã hoá, chép vault vào `data/brain-os/`, đăng ký một kho duy nhất với mã `chinh`, rồi khởi động GenBot riêng để thêm bot. Tiến trình GenBot do trình cài đặt bật sẽ dừng khi cài xong. Một GenBot của dự án đã chạy sẵn sẽ được giữ nguyên.
 
@@ -140,7 +140,7 @@ Kiểm như Bước 6. Gỡ: `launchctl bootout gui/$(id -u)/com.founderos.aios`
 
 ## Phần thêm của Video Studio
 
-Google Flow MCP đi kèm mã nguồn trong `vendor/flow-mcp`. Nếu cài theo lệnh dev, chạy thêm `npm run flow:setup` từ gốc repo. Sau khi khởi động AIOS, mở **Video Studio › Flow Studio › Kết nối** để kiểm tra và đăng nhập Google. [Hướng dẫn cho agent](docs/FLOW.md#cài-một-lần).
+Khi cài kèm Google Flow, agent clone và build repo Flow MCP riêng theo [lệnh trong README](README.md#cài-google-flow-mcp). Sau khi khởi động AIOS, mở **Video Studio › Flow Studio › Kết nối** để kiểm tra và đăng nhập Google.
 
 Không bắt buộc. Chỉ cài khi người dùng cần, theo `CLAUDE.md` mục "Cài thêm sau khi clone":
 

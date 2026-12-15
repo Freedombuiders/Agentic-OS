@@ -1,0 +1,237 @@
+<!doctype html>
+<!-- Khuôn bản đồ 3D vệ tinh — skill mkt-ban-do-3d. Lưu ý: MapLibre tự ghi style.opacity lên phần tử Marker → ẩn/hiện nhãn phải đặt opacity ở phần tử con (firstChild). Không sửa file này cho từng video: dữ liệu ở canh.json, nhịp ở timeline.json (lam-timeline.py sinh). -->
+<html><head><meta charset="utf-8">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#6F00FF;--ink:#131628;--on-dark:#C9A7FF;--muted-dark:#C6C8D2}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#131628;font-family:'Be Vietnam Pro',sans-serif}
+#map{position:absolute;inset:0}
+.th-mark{position:absolute;left:64px;top:52px;font:700 26px/1 'Be Vietnam Pro';letter-spacing:.14em;color:#fff;white-space:nowrap}
+.th-mark i{font-style:normal;margin:0 .45em;color:var(--on-dark)}.th-mark b{font-weight:700;color:var(--on-dark)}
+.hud{position:absolute;left:64px;top:110px;width:410px;color:#fff}
+.card{background:rgba(19,22,40,.9);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:18px 22px;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.tag{font-size:13px;letter-spacing:.12em;color:var(--on-dark);font-weight:700}
+.big{font-size:30px;font-weight:800;margin-top:6px}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;margin-top:8px;color:var(--muted-dark)}
+.row b{color:#fff}
+.num{font-size:46px;font-weight:800;color:#fff}.num small{font-size:20px;color:#9aa0b8;font-weight:600}
+.spd{display:inline-block;background:var(--brand);color:#fff;padding:2px 10px;border-radius:6px;font-weight:800}
+.lbl{background:#fff;color:var(--ink);font-weight:800;font-size:22px;padding:8px 16px 8px 10px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;white-space:nowrap}
+.lbl i{font-style:normal;background:var(--brand);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:15px}
+.lbl span{display:block;font-size:13px;font-weight:600;color:#5B6070;margin-top:-2px}
+.lbl.da{background:var(--brand);color:#fff;font-size:26px;padding:10px 20px}.lbl.da span{color:#E4D4FF;font-size:14px}
+.poi{display:flex;flex-direction:column;align-items:center}
+.poi .c{background:rgba(19,22,40,.92);color:#fff;border:1px solid rgba(201,167,255,.5);border-radius:10px;padding:6px 12px;font-size:18px;font-weight:700;white-space:nowrap}
+.poi .c small{display:block;font-size:13px;font-weight:600;color:var(--on-dark)}
+.poi .d{width:14px;height:14px;border-radius:50%;background:var(--brand);border:3px solid #fff;margin-top:6px;box-shadow:0 0 0 6px rgba(111,0,255,.25)}
+.ring{color:#fff;font-size:16px;font-weight:700;background:rgba(19,22,40,.8);padding:2px 8px;border-radius:6px}
+.note{position:absolute;bottom:22px;right:40px;color:rgba(255,255,255,.7);font-size:14px}
+#mini{position:absolute;right:48px;top:44px;width:250px;height:150px;background:rgba(19,22,40,.9);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+.sub{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);max-width:1380px;width:max-content;background:rgba(19,22,40,.92);color:#fff;font:700 46px/1.3 'Be Vietnam Pro';padding:12px 30px 14px;border-radius:14px;text-align:center;opacity:0}
+.fact{position:absolute;right:48px;top:226px;width:400px;background:rgba(19,22,40,.92);border:1px solid rgba(255,255,255,.1);border-left:6px solid var(--brand);border-radius:16px;padding:20px 26px;color:#fff;opacity:0;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.fact b{display:block;font-size:64px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.fact span{display:block;font-size:21px;font-weight:600;color:var(--muted-dark);margin-top:8px}
+.ttl{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:rgba(19,22,40,.92);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px 30px 14px 16px;color:#fff;display:flex;align-items:center;gap:18px;opacity:0;white-space:nowrap}
+.ttl i{font-style:normal;background:var(--brand);color:#fff;border-radius:50%;width:62px;height:62px;display:grid;place-items:center;font-size:30px;font-weight:800}
+.ttl small{display:block;font-size:15px;letter-spacing:.14em;font-weight:700;color:var(--on-dark)}
+.ttl b{display:block;font-size:42px;font-weight:800;line-height:1.1}
+</style></head><body>
+<div id="map"></div>
+<div class="th-mark">TONY HOANG<i>/</i><b>AI &amp; GROWTH</b></div>
+<div class="hud" id="hud"></div>
+<svg id="mini" viewBox="0 0 250 150"></svg>
+<div class="note" id="note"></div>
+<div class="sub" id="sub"></div>
+<div class="fact" id="fact"><b></b><span></span></div>
+<div class="ttl" id="ttl"><i></i><div><small></small><b></b></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const D=await (await fetch('canh.json')).json();
+const TL=await (await fetch('timeline.json')).json();
+const $=id=>document.getElementById(id);
+$('note').textContent=D.ghi_chu||'Ảnh vệ tinh: Esri, Maxar · Dữ liệu: OpenStreetMap · Minh hoạ';
+if(D.mini===false)$('mini').style.display='none';
+
+// ---- toạ độ phẳng quanh tâm cảnh
+const allPts=[...(D.tuyen||[]).flatMap(r=>r.line),...(D.vung||[]).flatMap(a=>a.vien),...(D.diem||[]).map(p=>[p.lon,p.lat])];
+const LAT0=allPts.reduce((s,p)=>s+p[1],0)/allPts.length;
+const KX=111320*Math.cos(LAT0*Math.PI/180),KY=110574;
+const dist=(a,b)=>Math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY);
+const toBearing=r=>90-r*180/Math.PI;
+function mkRoute(r){ // làm mượt Chaikin ×3, bảng quãng đường
+ let P=r.line.map(p=>[p[0],p[1]]);
+ if(r.muot!==false)for(let k=0;k<3;k++){const Q=[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];Q.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]]);}Q.push(P[P.length-1]);P=Q;}
+ const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+dist(P[i-1],P[i]));const LEN=C[C.length-1];
+ const at=d=>{d=Math.max(0,Math.min(LEN,d));let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m;}const t=(d-C[lo])/((C[hi]-C[lo])||1);return [P[lo][0]+(P[hi][0]-P[lo][0])*t,P[lo][1]+(P[hi][1]-P[lo][1])*t];};
+ const head=(d,w=300)=>{const a=at(d-w),b=at(d+w);return Math.atan2((b[1]-a[1])*KY,(b[0]-a[0])*KX);};
+ const snap=p=>{let best=0,bd=1e18;for(let i=0;i<P.length;i++){const dd=dist(P[i],p);if(dd<bd){bd=dd;best=i;}}return C[best];};
+ const ga=(r.ga||[]).map(g=>{const d=g.km!=null?g.km*1000*LEN/(r.km_that?r.km_that*1000:LEN):snap([g.lon,g.lat]);return {...g,d,p:at(d)};});
+ return {...r,P,C,LEN,at,head,ga};}
+const RT=(D.tuyen||[]).map(mkRoute);
+const MAIN=RT[0];
+window.CANH={tuyen:RT.map(r=>({ten:r.ten,len_km:r.LEN/1000,ga:r.ga.map(g=>({ten:g.ten,km:g.d/1000}))}))};
+
+// ---- bản đồ
+const style={version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18}},
+ layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':-0.4,'raster-brightness-max':0.72,'raster-contrast':0.08,'raster-fade-duration':0}}]};
+if(D.nha_3d){style.sources.ofm={type:'vector',url:'https://tiles.openfreemap.org/planet'};
+ style.layers.push({id:'nha',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:14,
+  paint:{'fill-extrusion-color':'#D6D8E4','fill-extrusion-height':['coalesce',['get','render_height'],9],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.82}});}
+const map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,preserveDrawingBuffer:true,fadeDuration:0,style,center:allPts[0],zoom:12,pitch:55,maxPitch:85});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+map.on('error',e=>console.warn('MAPERR',e.error?.message||e.error||e));
+await Promise.race([new Promise(r=>map.on('load',r)),sleep(45000).then(()=>console.warn('MAPERR load quá 45 giây — chạy tiếp'))]);
+while(!map.isStyleLoaded())await sleep(200);
+const fc=arr=>({type:'Feature',geometry:{type:'LineString',coordinates:arr}});
+const W=(a,b)=>['interpolate',['linear'],['zoom'],8,a,15,b];
+// tuyến
+RT.forEach((r,i)=>{const mau=r.mau||'#C9A7FF';
+ map.addSource('rt'+i,{type:'geojson',data:fc(r.P)});
+ map.addLayer({id:'rt'+i+'g',type:'line',source:'rt'+i,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6F00FF','line-width':W(6,30),'line-blur':W(4,18),'line-opacity':r.mo?.25:.45}});
+ map.addLayer({id:'rt'+i+'c',type:'line',source:'rt'+i,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':mau,'line-width':W(2,7),'line-opacity':r.mo?.5:.9,...(r.net_dut?{'line-dasharray':[2,1.5]}:{})}});
+ if(i===0&&r.tau){map.addSource('done',{type:'geojson',data:fc([r.P[0],r.P[1]])});
+  map.addLayer({id:'done',type:'line',source:'done',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':W(2.5,5),'line-opacity':.55}});}});
+// vùng dự án
+(D.vung||[]).forEach((a,i)=>{const poly={type:'Feature',geometry:{type:'Polygon',coordinates:[a.vien]}};
+ map.addSource('vg'+i,{type:'geojson',data:poly});
+ map.addLayer({id:'vg'+i+'f',type:'fill',source:'vg'+i,paint:{'fill-color':a.mau||'#6F00FF','fill-opacity':.22}});
+ map.addLayer({id:'vg'+i+'g',type:'line',source:'vg'+i,paint:{'line-color':'#6F00FF','line-width':W(6,22),'line-blur':W(3,12),'line-opacity':.8}});
+ map.addLayer({id:'vg'+i+'c',type:'line',source:'vg'+i,paint:{'line-color':'#fff','line-width':W(1.5,4)}});});
+// vòng bán kính
+const circle=(c,km)=>{const out=[];for(let k=0;k<=96;k++){const a=k/96*2*Math.PI;out.push([c[0]+Math.cos(a)*km*1000/KX,c[1]+Math.sin(a)*km*1000/KY]);}return out;};
+const RINGS=[];(D.vong||[]).forEach((v,i)=>v.km.forEach((km,j)=>{const id=`vo${i}_${j}`;
+ map.addSource(id,{type:'geojson',data:fc(circle(v.tam,km))});
+ map.addLayer({id,type:'line',source:id,paint:{'line-color':'#C9A7FF','line-width':2,'line-dasharray':[3,2],'line-opacity':0}});
+ const el=document.createElement('div');el.innerHTML=`<div class="ring" style="opacity:0">${km} km</div>`;
+ new maplibregl.Marker({element:el}).setLngLat([v.tam[0],v.tam[1]-km*1000/KY]).addTo(map);RINGS.push({id,el,key:v.id||('vong'+i)});}));
+// đường đi (vẽ dần)
+const PATHS=(D.duong||[]).map((p,i)=>{const r=mkRoute({...p,muot:false});const id='du'+i;
+ map.addSource(id,{type:'geojson',data:fc([r.P[0],r.P[0]])});
+ map.addLayer({id:id+'g',type:'line',source:id,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6F00FF','line-width':W(5,18),'line-blur':W(2,8),'line-opacity':.7}});
+ map.addLayer({id,type:'line',source:id,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':W(2,5)}});
+ return {...r,id:p.id||id,src:id};});
+// nhãn
+const MK=[];const addMk=(key,el,ll,anchor='bottom',off=[0,-30])=>{const m=new maplibregl.Marker({element:el,anchor,offset:off}).setLngLat(ll).addTo(map);MK.push({key,el,m});};
+RT.forEach((r,i)=>r.ga.forEach((g,j)=>{const el=document.createElement('div');el.innerHTML=`<div class="lbl"><i>${j+1}</i><div>${g.ten}<span>${g.phu||''}</span></div></div>`;
+ const up=j%2==0;addMk(g.id||`ga${i}_${j}`,el,g.p,up?'bottom':'top',[0,up?-34:34]);}));
+(D.vung||[]).forEach((a,i)=>{if(!a.ten)return;const el=document.createElement('div');el.innerHTML=`<div class="lbl da"><div>${a.ten}<span>${a.phu||''}</span></div></div>`;
+ const c=a.nhan||[a.vien.reduce((s,p)=>s+p[0],0)/a.vien.length,a.vien.reduce((s,p)=>s+p[1],0)/a.vien.length];addMk(a.id||('vung'+i),el,c,'bottom',[0,-20]);});
+(D.diem||[]).forEach((p,i)=>{const el=document.createElement('div');el.innerHTML=`<div class="poi"><div class="c">${p.ten}${p.phu?`<small>${p.phu}</small>`:''}</div><div class="d"></div></div>`;
+ addMk(p.id||('diem'+i),el,[p.lon,p.lat],'bottom',[0,0]);});
+
+// ---- tàu + cầu cạn 3D (chỉ tuyến chính có tau:true)
+const scene=new THREE.Scene();scene.add(new THREE.AmbientLight(0xffffff,1.2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-0.6,0.9,0.5);scene.add(sun);
+const NCAR=MAIN?.so_toa||8,CARL=25,GAP=1.2;
+const mat={body:new THREE.MeshStandardMaterial({color:0xffffff,metalness:.15,roughness:.3,emissive:0x2a2c38}),
+ win:new THREE.MeshStandardMaterial({color:0x131628,metalness:.6,roughness:.2}),
+ stripe:new THREE.MeshStandardMaterial({color:0x6F00FF,metalness:.2,roughness:.4,emissive:0x2a0066}),
+ roof:new THREE.MeshStandardMaterial({color:0xd9dce5,metalness:.4,roughness:.4})};
+function car(lead){const g=new THREE.Group();const Wd=3.4,H=3.9,L=lead?CARL-6:CARL;
+ const b=new THREE.Mesh(new THREE.BoxGeometry(L,H*.82,Wd),mat.body);b.position.y=H*.41;g.add(b);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(L,0.5,Wd*.92),mat.roof);roof.position.y=H*.82+0.2;g.add(roof);
+ const w=new THREE.Mesh(new THREE.BoxGeometry(L*.94,0.9,Wd+0.05),mat.win);w.position.y=H*.58;g.add(w);
+ const s=new THREE.Mesh(new THREE.BoxGeometry(L*.98,0.35,Wd+0.06),mat.stripe);s.position.y=H*.28;g.add(s);
+ if(lead){const n=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),mat.body);n.scale.set(9,H*.45,Wd/2);n.position.set(L/2,H*.45,0);g.add(n);
+  const nw=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),mat.win);nw.scale.set(4.2,1.0,Wd/2*.82);nw.position.set(L/2+2.2,H*.72,0);g.add(nw);
+  const ns=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),mat.stripe);ns.scale.set(8.6,0.25,Wd/2+0.03);ns.position.set(L/2+0.2,H*.28,0);g.add(ns);
+  g.children.forEach(c=>c.position.x-=3);}
+ return g;}
+const cars=[];if(MAIN?.tau){for(let i=0;i<NCAR;i++){const c=car(i===0||i===NCAR-1);c.matrixAutoUpdate=false;scene.add(c);cars.push(c);}}
+const deckMat=new THREE.MeshStandardMaterial({color:0xe9eaf0,metalness:.1,roughness:.6,side:THREE.DoubleSide});
+const sideMat=new THREE.MeshStandardMaterial({color:0xb8bccb,metalness:.1,roughness:.7,side:THREE.DoubleSide});
+const edgeMat=new THREE.MeshStandardMaterial({color:0x6F00FF,emissive:0x3a0099,roughness:.5,side:THREE.DoubleSide});
+const deck=new THREE.Mesh(new THREE.BufferGeometry(),deckMat),side=new THREE.Mesh(new THREE.BufferGeometry(),sideMat),edge=new THREE.Mesh(new THREE.BufferGeometry(),edgeMat);
+const MAXP=400;const pil=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),sideMat,MAXP);
+if(MAIN?.cau){[deck,side,edge,pil].forEach(m=>{m.frustumCulled=false;scene.add(m);});}
+const join=(...R)=>{const pos=[];for(const X of R)for(let i=0;i<X.length-1;i++){const [p1,p2]=X[i],[p3,p4]=X[i+1];pos.push(...p1,...p2,...p3,...p2,...p4,...p3);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;};
+const SC={EL:4,EC:8,EH:8.8,win:[3000,12000]};let TRAIN_D=0;
+if(MAIN&&(MAIN.tau||MAIN.cau))map.addLayer({id:'tau3d',type:'custom',renderingMode:'3d',
+ onAdd(m,gl){this.cam=new THREE.Camera();this.r=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.r.autoClear=false;},
+ render(gl,matrix){const R=MAIN;
+  const op=R.at(TRAIN_D),o=maplibregl.MercatorCoordinate.fromLngLat(op,0),u=o.meterInMercatorCoordinateUnits();
+  const L=p=>[(p[0]-op[0])*KX,(p[1]-op[1])*KY];
+  const EL=SC.EL,EC=SC.EC,EH=SC.EH,TOP=R.cau?9*EH:0,TH=1.6*EH,HW=3.8*EC;
+  if(R.cau){const d0=Math.max(0,TRAIN_D-SC.win[0]),d1=Math.min(R.LEN,TRAIN_D+SC.win[1]),stp=Math.max(15,(d1-d0)/500);
+   const top=[],wl=[],wr=[],el=[],er=[];
+   for(let d=d0;d<=d1+1e-6;d+=stp){const p=L(R.at(d)),h=R.head(d,Math.max(60,stp*2)),nx=-Math.sin(h),ny=Math.cos(h);
+    const A=[p[0]+nx*HW,p[1]+ny*HW],B=[p[0]-nx*HW,p[1]-ny*HW],A2=[p[0]+nx*HW*.86,p[1]+ny*HW*.86],B2=[p[0]-nx*HW*.86,p[1]-ny*HW*.86];
+    top.push([[A[0],A[1],TOP],[B[0],B[1],TOP]]);wl.push([[A[0],A[1],TOP],[A[0],A[1],TOP-TH]]);wr.push([[B[0],B[1],TOP],[B[0],B[1],TOP-TH]]);
+    el.push([[A[0],A[1],TOP+.6*EH],[A2[0],A2[1],TOP+.6*EH]]);er.push([[B[0],B[1],TOP+.6*EH],[B2[0],B2[1],TOP+.6*EH]]);}
+   deck.geometry.dispose();deck.geometry=join(top);side.geometry.dispose();side.geometry=join(wl,wr);edge.geometry.dispose();edge.geometry=join(el,er);
+   const sp=40*EL,M4=new THREE.Matrix4();let k=0;
+   for(let d=Math.ceil(d0/sp)*sp;d<=d1&&k<MAXP;d+=sp,k++){const p=L(R.at(d)),h=R.head(d,60);
+    M4.compose(new THREE.Vector3(p[0],p[1],(TOP-TH)/2),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),h),new THREE.Vector3(1.8*EC,3.2*EC,TOP-TH));pil.setMatrixAt(k,M4);}
+   pil.count=k;pil.instanceMatrix.needsUpdate=true;}
+  for(let i=0;i<cars.length;i++){const d=TRAIN_D-i*(CARL+GAP)*EL;const p=L(R.at(d));const h=R.head(d,Math.max(40,CARL*EL));
+   const off=R.cau?-2.0*EC:0,nx=-Math.sin(h),ny=Math.cos(h);
+   const M=new THREE.Matrix4().makeTranslation(p[0]+nx*off,p[1]+ny*off,TOP+.2*EH).multiply(new THREE.Matrix4().makeRotationZ(h+(i===cars.length-1?Math.PI:0)))
+    .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)).multiply(new THREE.Matrix4().makeScale(EL,EH,EC));
+   cars[i].matrix.copy(M);cars[i].matrixWorldNeedsUpdate=true;}
+  this.cam.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(o.x,o.y,o.z).scale(new THREE.Vector3(u,-u,u)));
+  this.r.resetState();this.r.render(scene,this.cam);}});
+
+// ---- HUD
+const hud=$('hud');
+(D.hud||[]).forEach(c=>{const d=document.createElement('div');d.className='card';
+ d.innerHTML=(c.tag?`<div class="tag">${c.tag}</div>`:'')+(c.big?`<div class="big">${c.big}</div>`:'')+(c.rows||[]).map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');hud.appendChild(d);});
+let hudT=null;if(MAIN&&D.hud_tuyen){hudT=document.createElement('div');hudT.className='card';
+ hudT.innerHTML=`<div class="row" style="margin:0"><span>Ga</span><span class="num"><span id="nga">1</span><small>/${MAIN.ga.length}</small></span></div>
+ <div class="row"><span>Quãng đường</span><span class="num"><span id="nkm">0</span><small>/${Math.round(MAIN.km_that||MAIN.LEN/1000)} km</small></span></div>`+
+ (MAIN.toc_do?`<div class="row"><span>Đoạn này chạy</span><span class="spd" id="nspd"></span></div>`:'');hud.appendChild(hudT);}
+// bản đồ nhỏ
+let MINI=null;(function(){if(D.mini===false)return;const xs=allPts.map(p=>p[0]),ys=allPts.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const s=Math.min(210/((x1-x0)*KX||1),110/((y1-y0)*KY||1));const X=p=>125+(p[0]-(x0+x1)/2)*KX*s,Y=p=>75-(p[1]-(y0+y1)/2)*KY*s;
+ let h='';RT.forEach(r=>h+=`<path d="M${r.P.filter((_,i)=>i%6==0).map(p=>X(p).toFixed(1)+','+Y(p).toFixed(1)).join('L')}" fill="none" stroke="#C9A7FF" stroke-width="3" stroke-linecap="round" opacity="${r.mo?.5:1}"/>`);
+ (D.vung||[]).forEach(a=>h+=`<path d="M${a.vien.map(p=>X(p).toFixed(1)+','+Y(p).toFixed(1)).join('L')}Z" fill="#6F00FF" fill-opacity=".5" stroke="#fff" stroke-width="1"/>`);
+ RT.forEach(r=>r.ga.forEach(g=>h+=`<circle cx="${X(g.p)}" cy="${Y(g.p)}" r="4" fill="#fff"/>`));
+ h+=`<circle id="mdot" r="7" fill="#6F00FF" stroke="#fff" stroke-width="2"/>`;$('mini').innerHTML=h;MINI={X,Y};})();
+
+// ---- dòng thời gian
+function pchip(xs,ys){const n=xs.length,h=[],dl=[],m=new Array(n).fill(0);if(n===1)return()=>ys[0];
+ for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];dl[i]=(ys[i+1]-ys[i])/h[i];}
+ for(let i=1;i<n-1;i++){if(dl[i-1]*dl[i]>0){const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/dl[i-1]+w2/dl[i]);}}
+ return x=>{if(x<=xs[0])return ys[0];if(x>=xs[n-1])return ys[n-1];let i=0;while(xs[i+1]<x)i++;
+  const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+const wrap=a=>((a+540)%360)-180;
+const KF=TL.kf,XS=KF.map(k=>k.t);
+const trOf=k=>k.tr??0;
+const posOf=k=>k.c?k.c:(MAIN?MAIN.at((k.km??trOf(k))*1000):allPts[0]);
+const autoB=tr=>MAIN?toBearing(MAIN.head(tr*1000,1500)):0;
+let prev=null;const BA=KF.map(k=>{let b=k.b!=null?k.b:autoB(trOf(k))+(k.off||0);if(prev!==null)b=prev+wrap(b-prev);prev=b;return b;});
+const I={tr:pchip(XS,KF.map(trOf)),lon:pchip(XS,KF.map(k=>posOf(k)[0])),lat:pchip(XS,KF.map(k=>posOf(k)[1])),z:pchip(XS,KF.map(k=>k.z)),p:pchip(XS,KF.map(k=>k.p)),
+ ba:pchip(XS,BA),off:pchip(XS,KF.map(k=>k.off||0)),w:pchip(XS,KF.map(k=>k.b!=null?0:1))};
+const fade=(t,s,e,d=.22)=>Math.max(0,Math.min(1,(t-s)/d,(e-t)/d));
+const pick=(arr,t)=>{let best=null,bo=0;for(const x of arr||[]){const o=fade(t,x.s,x.e);if(o>bo){bo=o;best=x;}}return [best,bo];};
+window.TL_END=TL.end;
+window.reloadTiles=async()=>{try{for(const k of Object.keys(map.style.sourceCaches))map.style.sourceCaches[k].reload();}catch(e){}await Promise.race([new Promise(r=>map.once('idle',r)),sleep(20000)]);};
+window.renderAt=async function(t){
+ const tr=I.tr(t),ba=I.ba(t),w=Math.max(0,Math.min(1,I.w(t)));
+ const bearing=w*(ba+wrap(autoB(tr)+I.off(t)-ba))+(1-w)*ba,zoom=I.z(t);
+ TRAIN_D=tr*1000;
+ map.jumpTo({center:[I.lon(t),I.lat(t)],zoom,pitch:I.p(t),bearing,padding:{left:D.dem_trai??380,top:0,right:0,bottom:0}});
+ SC.EL=4*Math.pow(2,0.6*(16.3-zoom));SC.EC=SC.EL*2.0;SC.EH=8.8*Math.pow(2,0.45*(16.3-zoom));
+ const mpp=156543*Math.cos(LAT0*Math.PI/180)/Math.pow(2,zoom);SC.win=[1920*mpp*1.2,1920*mpp*6];
+ if(MAIN?.tau){const n=MAIN.C.findIndex(x=>x>TRAIN_D);map.getSource('done').setData(fc(MAIN.P.slice(0,Math.max(2,n<0?MAIN.P.length:n)).concat([MAIN.at(TRAIN_D)])));}
+ if(hudT){$('nkm').textContent=Math.round(TRAIN_D/MAIN.LEN*(MAIN.km_that||MAIN.LEN/1000));$('nga').textContent=Math.max(1,MAIN.ga.filter(g=>g.d<=TRAIN_D+300).length);
+  if(MAIN.toc_do){let v=MAIN.toc_do[0][1];for(const [km,s] of MAIN.toc_do)if(TRAIN_D>=km*1000*MAIN.LEN/((MAIN.km_that||MAIN.LEN/1000)*1000))v=s;$('nspd').textContent=v;}}
+ if(MINI){const p=MAIN?.tau?MAIN.at(TRAIN_D):[I.lon(t),I.lat(t)];$('mdot').setAttribute('cx',MINI.X(p));$('mdot').setAttribute('cy',MINI.Y(p));}
+ const lz=zoom<12?0.8:1;
+ MK.forEach(m=>{const h=TL.hien?.[m.key];const o=h?fade(t,h[0],h[1]??1e9,.3):1;m.el.firstChild.style.opacity=o;m.el.firstChild.style.zoom=lz;});
+ RINGS.forEach(r=>{const h=TL.hien?.[r.key];const o=h?fade(t,h[0],h[1]??1e9,.4):1;map.setPaintProperty(r.id,'line-opacity',.85*o);r.el.firstChild.style.opacity=o;});
+ PATHS.forEach(p=>{const v=TL.ve?.[p.id];const k=v?Math.max(0,Math.min(1,(t-v[0])/Math.max(.01,v[1]-v[0]))):1;const d=k*p.LEN;
+  const n=p.C.findIndex(x=>x>d);map.getSource(p.src).setData(fc(k<=0?[p.P[0],p.P[0]]:p.P.slice(0,n<0?p.P.length:n).concat([p.at(d)])));});
+ let [s,o]=pick(TL.subs,t);$('sub').style.opacity=s?o:0;if(s&&$('sub').textContent!==s.text)$('sub').textContent=s.text;
+ [s,o]=pick(TL.facts,t);$('fact').style.opacity=s?o:0;if(s){$('fact').firstChild.textContent=s.big;$('fact').lastChild.textContent=s.small;$('fact').style.transform=`translateX(${(1-o)*30}px)`;}
+ [s,o]=pick(TL.titles,t);$('ttl').style.opacity=s?o:0;if(s){$('ttl').querySelector('i').textContent=s.n;$('ttl').querySelector('small').textContent=s.nhan||'';$('ttl').querySelector('b').textContent=s.ten;}
+ map.triggerRepaint();
+ await Promise.race([new Promise(r=>{if(map.loaded()&&!map.isMoving()&&map.areTilesLoaded())requestAnimationFrame(()=>requestAnimationFrame(r));else map.once('idle',r);}),sleep(20000).then(()=>console.warn('MAPERR khung',t,'chờ ô ảnh quá 20 giây'))]);
+};
+await document.fonts.ready;
+const q=new URLSearchParams(location.search);
+await renderAt(q.has('t')?+q.get('t'):0);
+document.title='READY';
+</script></body></html>

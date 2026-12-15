@@ -122,6 +122,18 @@ function loadVendorSkills() {
 function collectKnownMarketingNames() {
   const names = new Set(TEMPLATE_MARKETING_IDS);
 
+  const mktManifestPath = path.join(ROOT, 'template', 'brain-os', 'marketing-bots.json');
+  if (fs.existsSync(mktManifestPath)) {
+    try {
+      const mkt = JSON.parse(fs.readFileSync(mktManifestPath, 'utf8'));
+      for (const b of mkt.bots || []) {
+        if (b.name) names.add(String(b.name).toLowerCase());
+      }
+    } catch {
+      /* bỏ qua nếu marketing-bots.json không hợp lệ */
+    }
+  }
+
   const rosterPath = path.join(DATA_DIR, 'marketing-import', 'roster.json');
   if (fs.existsSync(rosterPath)) {
     try {

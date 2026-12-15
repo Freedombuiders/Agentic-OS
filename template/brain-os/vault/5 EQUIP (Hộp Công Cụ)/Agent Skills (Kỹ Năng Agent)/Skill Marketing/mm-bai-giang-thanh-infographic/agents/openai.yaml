@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bài Giảng Thành Infographic"
+  short_description: "Tạo và nhúng bộ ảnh trực quan cho một bài giảng"
+  default_prompt: "Use $mm-bai-giang-thanh-infographic to inspect this lesson, create the missing teaching visuals, save them, and embed them in the note."

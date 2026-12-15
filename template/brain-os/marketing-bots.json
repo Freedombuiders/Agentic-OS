@@ -1,0 +1,1997 @@
+{
+  "description": "Danh sách đầy đủ 14 bot Marketing & Video lưu trong Brain OS. Chạy `npm run marketing:bots` để tạo/đồng bộ toàn bộ bot, SOUL, skill và liên kết AIOS.",
+  "bots": [
+    {
+      "name": "web-builder",
+      "title": "Chuyên viên làm web, landing page và web quà tặng",
+      "description": "Làm trang dự án, web quà tặng, deploy lên Vercel hoặc Cloudflare.",
+      "color": "yellow",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/web-builder.md",
+      "skills": [
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "bds-quet-thi-truong",
+      "title": "Chuyên viên quét thị trường BĐS",
+      "description": "Quét kênh BĐS bằng Apify, ra danh sách chủ đề thắng mỗi tuần.",
+      "color": "purple",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/bds-quet-thi-truong.md",
+      "skills": [
+        {
+          "name": "boc-framework-video",
+          "enabled": true
+        },
+        {
+          "name": "clip-youtube",
+          "enabled": true
+        },
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "defuddle",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "growth-os-nhap-lieu",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ban-do-3d",
+          "enabled": true
+        },
+        {
+          "name": "obsidian-markdown",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "bds-vong-hoc-bao-cao",
+      "title": "Chuyên viên vòng học và báo cáo phễu",
+      "description": "Mỗi tuần đo chủ đề, video, quảng cáo nào ra khách và ghi bài học.",
+      "color": "green",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/bds-vong-hoc-bao-cao.md",
+      "skills": [
+        {
+          "name": "clip-youtube",
+          "enabled": true
+        },
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "defuddle",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "growth-os-nhap-lieu",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ban-do-3d",
+          "enabled": true
+        },
+        {
+          "name": "obsidian-markdown",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "fb-ads-manager",
+      "title": "Chuyên viên quản lý quảng cáo Facebook Ads",
+      "description": "Bạn là chuyên viên quản lý quảng cáo Facebook/Meta Ads cho Tony Hoang (thương hiệu cá nhân và bất động sản). Xưng Tony khi viết nội dung quảng cáo thay Tony, gọi khách là anh chị; brand chuẩn ở /User…",
+      "color": "orange",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/fb-ads-manager.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "expert-flow-video",
+      "title": "Video storyboard Google Flow (chị Oanh)",
+      "description": "Lập storyboard từng cụm lời, vẽ tờ storyboard bằng Codex, tạo video Google Flow và dựng theo màn Storyboard Video của AIOS.",
+      "color": "cyan",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/expert-flow-video.md",
+      "skills": [
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "storyboard-video",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "thumbnail",
+      "title": "Thiết kế thumbnail",
+      "description": "Tạo thumbnail từ AI Thumbnail Studio của AIOS, ảnh bằng Codex image_gen.",
+      "color": "purple",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/thumbnail.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ai-reframe-short-video-vn",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-thumbnail-youtube",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "mm-bai-giang-thanh-infographic",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "orchestration",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "phong-van-ngay",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reverse-engineer-anything",
+          "enabled": true
+        },
+        {
+          "name": "rocket-infographic",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "video-studio-ghost",
+      "title": "Talking Head Editor (Video Studio)",
+      "description": "Nhận việc từ AIOS › Video Studio › Talking Head Editor: edit clip anh Hoàng tự nói trước camera thành reel 9:16 (19 kiểu + 7 preset, skill ghost-editor), ghi kết quả về AIOS.",
+      "color": "coral",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/video-studio-ghost.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "ghost-editor",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ai-reframe-short-video-vn",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "mm-bai-giang-thanh-infographic",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "orchestration",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "phong-van-ngay",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reverse-engineer-anything",
+          "enabled": true
+        },
+        {
+          "name": "rocket-infographic",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "video-studio-edit",
+      "title": "Edit video tự quay (Video Studio)",
+      "description": "Nhận việc từ AIOS › Video Studio: edit clip anh Hoàng tự quay theo kiểu edit có sẵn (cắt ngập ngừng, phụ đề, zoom, đồ hoạ), ghi kết quả về AIOS.",
+      "color": "blue",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/video-studio-edit.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ai-reframe-short-video-vn",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "mm-bai-giang-thanh-infographic",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "orchestration",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "phong-van-ngay",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reverse-engineer-anything",
+          "enabled": true
+        },
+        {
+          "name": "rocket-infographic",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "video-studio",
+      "title": "Dựng video theo mẫu (Video Studio)",
+      "description": "Nhận việc từ AIOS › Video Studio: dựng video chữ, đồ hoạ chuyển động theo mẫu LumReels, giọng VieNeu, ghi kết quả về AIOS.",
+      "color": "red",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/video-studio.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ai-reframe-short-video-vn",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "mm-bai-giang-thanh-infographic",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "orchestration",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "phong-van-ngay",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reverse-engineer-anything",
+          "enabled": true
+        },
+        {
+          "name": "rocket-infographic",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "ugc-clone-video",
+      "title": "Clone video TikTok bán hàng và làm video UGC TikTok Shop với nhân vật lưu trong AIOS",
+      "description": "Bạn là ugc-clone-video của Hoàng: clone video TikTok bán hàng và làm video UGC TikTok Shop với nhân vật đã lưu trong AIOS. Trả lời tiếng Việt, ngắn, thực tế. Lời thoại theo ngôn ngữ chủ yêu cầu (mặc…",
+      "color": "yellow",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/ugc-clone-video.md",
+      "skills": [
+        {
+          "name": "codex-flow-video",
+          "enabled": true
+        },
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "docx",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "keyword-research",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ai-reframe-short-video-vn",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "mm-bai-giang-thanh-infographic",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "orchestration",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "phong-van-ngay",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reverse-engineer-anything",
+          "enabled": true
+        },
+        {
+          "name": "rocket-infographic",
+          "enabled": true
+        },
+        {
+          "name": "seo-audit",
+          "enabled": true
+        },
+        {
+          "name": "seo-project-setup",
+          "enabled": true
+        },
+        {
+          "name": "seo-report",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "clone-video",
+      "title": "Chuyên viên dựng video nhân vật và Reels",
+      "description": "Clone (làm lại) video mẫu thành video kênh Tony Hoang: giữ khung, sơ đồ, icon, nhịp của gốc; theme Tony, nhân vật Tony, giọng VieNeu. Nhận việc từ AIOS Dream 100.",
+      "color": "green",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/clone-video.md",
+      "skills": [
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-clone-video-mau",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-long-tieng",
+          "enabled": false
+        },
+        {
+          "name": "mkt-reel-nhan-vat",
+          "enabled": true
+        },
+        {
+          "name": "mkt-review-dai-ngang-kho-canh",
+          "enabled": true
+        },
+        {
+          "name": "mkt-tai-video",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reel-motion-video",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "cut-highlight-video-editor",
+      "title": "Chuyên viên cắt highlight video dài (kiểu Opus Clip)",
+      "description": "Nhận video dài (buổi học, Zoom, livestream, webinar, podcast), tự tìm đoạn hay và cắt thành video ngắn, bản dài gọn có hook 60 giây, lịch đăng.",
+      "color": "red",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/cut-highlight-video-editor.md",
+      "skills": [
+        {
+          "name": "clip-youtube",
+          "enabled": true
+        },
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "growth-os-nhap-lieu",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-ban-do-3d",
+          "enabled": true
+        },
+        {
+          "name": "mkt-cat-buoi-hoc",
+          "enabled": true
+        },
+        {
+          "name": "mkt-tai-video",
+          "enabled": true
+        },
+        {
+          "name": "mkt-thumbnail-youtube",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "video-editor",
+      "title": "Chuyên viên dựng video nhân vật và Reels",
+      "description": "Dựng Reel Tony Hoang có nhân vật nhép môi, đồ hoạ chuyển động, lồng tiếng và sơ đồ bằng bộ kỹ năng từ tony-brain.",
+      "color": "blue",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/video-editor.md",
+      "skills": [
+        {
+          "name": "embedded-captions",
+          "enabled": true
+        },
+        {
+          "name": "general-video",
+          "enabled": true
+        },
+        {
+          "name": "generate-images-from-prompts",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-animation",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-audio",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-cli",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-core",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-creative",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-keyframes",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-registry",
+          "enabled": true
+        },
+        {
+          "name": "hyperframes-studio",
+          "enabled": true
+        },
+        {
+          "name": "kol-boi-canh",
+          "enabled": true
+        },
+        {
+          "name": "media-use",
+          "enabled": true
+        },
+        {
+          "name": "mkt-elevenlabs-tts-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "mkt-full-video-with-11-remotion-heygen",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-knowledge-video-heygen-9-16-lite",
+          "enabled": true
+        },
+        {
+          "name": "mkt-hyperframe-luxury-realestate-9-16",
+          "enabled": true
+        },
+        {
+          "name": "mkt-reel-nguoi-dan-tren-khung",
+          "enabled": false
+        },
+        {
+          "name": "mkt-reel-nhan-vat",
+          "enabled": true
+        },
+        {
+          "name": "mkt-review-dai-ngang-kho-canh",
+          "enabled": true
+        },
+        {
+          "name": "mkt-tai-video",
+          "enabled": true
+        },
+        {
+          "name": "mkt-video-script-to-mp3",
+          "enabled": true
+        },
+        {
+          "name": "motion-graphics",
+          "enabled": true
+        },
+        {
+          "name": "pdf",
+          "enabled": true
+        },
+        {
+          "name": "quyen-raw-video-edit",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        },
+        {
+          "name": "reel-motion-video",
+          "enabled": true
+        },
+        {
+          "name": "talking-head-recut",
+          "enabled": true
+        },
+        {
+          "name": "watch",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "bds-dang-da-kenh",
+      "title": "Chuyên viên đăng đa kênh",
+      "description": "Đăng video BĐS lên Facebook qua Rocket Connector, thêm YouTube, TikTok, Zalo.",
+      "color": "pink",
+      "section": "Marketing",
+      "soulFile": "6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/Đội Marketing/bds-dang-da-kenh.md",
+      "skills": [
+        {
+          "name": "composio-cli",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-brandkit",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-faceless-video",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-generate",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-marketplace-cards",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-product-photoshoot",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-soul-id",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-video-explainer",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-websites",
+          "enabled": true
+        },
+        {
+          "name": "higgsfield-youtube-thumbnail",
+          "enabled": true
+        },
+        {
+          "name": "humanizer-vi",
+          "enabled": true
+        },
+        {
+          "name": "mkt-youtube-description",
+          "enabled": true
+        },
+        {
+          "name": "rea-video",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

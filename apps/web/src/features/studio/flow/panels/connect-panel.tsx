@@ -89,7 +89,7 @@ function Engine() {
         {e ? (
           <ul className="space-y-1.5">
             <Row ok={e.running}>{e.running ? `${t('settings.engineRunning')}${e.version ? ` · v${e.version}${e.upstreamCommit ? ` (${e.upstreamCommit.slice(0, 7)})` : ''}` : ''}` : (e.error ?? t('flow.connect.notRunning'))}</Row>
-            {!e.installed ? <Row ok={false}>{t('flow.connect.installOnce')} <code className="rounded bg-muted px-1">npm run flow:setup</code></Row> : null}
+            {!e.installed ? <Row ok={false}>{t('flow.connect.installOnce')} <a className="font-medium text-primary underline" href="https://github.com/Freedombuiders/Agentic-OS#cài-google-flow-mcp" target="_blank" rel="noreferrer">README.md</a></Row> : null}
             <Row ok={null}>{t('flow.connect.outputDirPrefix')} <code className="break-all rounded bg-muted px-1 text-xs">{e.outputDir}</code></Row>
           </ul>
         ) : <p className="text-sm text-muted-foreground">{t('common.checking')}</p>}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mô Tả YouTube Có Timestamp"
+  short_description: "Viết mô tả, chapter và CTA từ transcript"
+  default_prompt: "Dùng $mkt-youtube-description để viết mô tả YouTube có chapter và một CTA từ transcript này."

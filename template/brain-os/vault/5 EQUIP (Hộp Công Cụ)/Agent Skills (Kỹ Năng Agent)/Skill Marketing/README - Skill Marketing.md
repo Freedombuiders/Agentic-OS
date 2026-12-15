@@ -1,0 +1,53 @@
+# Skill Marketing (Brain OS)
+
+Chứa **49 skill bổ sung** dùng bởi đội 14 bot Marketing & Video (không trùng với 50 skill trong `Skill Tạo Video/`, 9 skill trong `vendor/higgsfield-skills/`, `vendor/rea-video/` và `vendor/ghost-editor/`).
+
+- `boc-framework-video`
+- `clip-youtube`
+- `codex-flow-video`
+- `composio-cli`
+- `defuddle`
+- `docx`
+- `embedded-captions`
+- `general-video`
+- `generate-images-from-prompts`
+- `growth-os-nhap-lieu`
+- `humanizer-vi`
+- `hyperframes-animation`
+- `hyperframes-audio`
+- `hyperframes-core`
+- `hyperframes-creative`
+- `hyperframes-keyframes`
+- `hyperframes-studio`
+- `keyword-research`
+- `kol-boi-canh`
+- `mkt-ai-reframe-short-video-vn`
+- `mkt-ban-do-3d`
+- `mkt-clone-video-mau`
+- `mkt-elevenlabs-tts-to-mp3`
+- `mkt-full-video-with-11-remotion-heygen`
+- `mkt-hyperframe-knowledge-video-heygen-9-16-lite`
+- `mkt-hyperframe-luxury-realestate-9-16`
+- `mkt-reel-nguoi-dan-tren-khung`
+- `mkt-review-dai-ngang-kho-canh`
+- `mkt-tai-video`
+- `mkt-thumbnail-youtube`
+- `mkt-video-script-to-mp3`
+- `mkt-youtube-description`
+- `mm-bai-giang-thanh-infographic`
+- `motion-graphics`
+- `obsidian-markdown`
+- `orchestration`
+- `pdf`
+- `phong-van-ngay`
+- `quyen-raw-video-edit`
+- `reel-motion-video`
+- `reverse-engineer-anything`
+- `rocket-infographic`
+- `seo-audit`
+- `seo-project-setup`
+- `seo-report`
+- `storyboard-video`
+- `talking-head-recut`
+- `ui-ux-pro-max`
+- `watch`

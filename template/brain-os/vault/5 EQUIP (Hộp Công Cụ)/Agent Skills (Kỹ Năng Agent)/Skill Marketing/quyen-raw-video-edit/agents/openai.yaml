@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quyên • Dựng video thô"
+  short_description: "Cắt video nói, chỉnh sáng, ảnh Pexels và phụ đề"
+  default_prompt: "Dùng $quyen-raw-video-edit để dựng hoàn chỉnh video thô tôi gửi theo phong cách Quyên đã chốt."

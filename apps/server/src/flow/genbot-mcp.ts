@@ -20,6 +20,6 @@ export function flowMcpEntry(): StdioMcpEntry {
 export async function ensureFlowMcp(ctx: ServerContext, deps: McpRegisterDeps = {}): Promise<McpRegisterState> {
   last = flowInstalled()
     ? await registerStdioMcp(ctx, FLOW_MCP_NAME, flowMcpEntry(), deps)
-    : { registered: false, enabled: null, error: 'Chưa build Flow MCP. Chạy npm run flow:setup tại thư mục gốc của dự án.' };
+    : { registered: false, enabled: null, error: 'Chưa cài Flow MCP. Xem mục Cài Google Flow MCP trong README.md.' };
   return last;
 }

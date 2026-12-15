@@ -10,12 +10,8 @@ Bot GenBot (và chủ, qua tab **Video Studio › Flow Studio**) tạo ảnh và
 
 ## Cách chạy
 
-Mã nguồn và lockfile đi kèm repo tại [vendor/flow-mcp](../vendor/flow-mcp/). Bản này lấy từ
-[GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) ở commit
-[770e001](https://github.com/GTAI-1/flow-mcp/tree/770e00181390e6a41393be6a185e49e9987fc9c6) (ghi trong
-[`UPSTREAM_COMMIT`](../vendor/flow-mcp/UPSTREAM_COMMIT)) và giữ các sửa đổi AIOS. Lockfile gồm các bản cập nhật tương thích
-cho thư viện MCP và các phụ thuộc. Flow MCP điều khiển giao diện Flow
-qua Playwright trong cửa sổ Chrome riêng với hồ sơ `~/.flow-mcp/chrome-profile`.
+AIOS gọi Flow MCP từ checkout riêng tại `vendor/flow-mcp`. Flow MCP điều khiển giao diện Flow qua Playwright trong cửa sổ
+Chrome riêng với hồ sơ `~/.flow-mcp/chrome-profile`. [Repo GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp)
 
 ```
 Bot GenBot ──MCP stdio "flow"──► node vendor/flow-mcp/dist/index.js  (client)
@@ -42,6 +38,7 @@ Tab Flow Studio ──/api/flow/*──► AIOS ───┤
   chỉ nói được bằng giọng Flow hoặc avatar "Me"; Google AI Studio có đúng bộ giọng đó nên với khoá AI Studio nghe thử giọng đọc
   câu tiếng Việt kèm cách nói, không tốn credit Flow. Giọng "Chọn" được điền sẵn khi tạo nhân vật: giọng gốc + cách nói vào ô Tính cách).
   Bot đọc bảng giọng qua công cụ MCP **aios** `flow_voice_presets` (kèm cách dùng với `flow_character`, mô tả cảnh, `flow_narrate`).
+  Tạo giọng riêng trực tiếp trong Flow cần bản MCP hỗ trợ trường `voice_style`. Có thể dùng preset để hướng dẫn cách nói trong prompt của cảnh.
   Gọi `POST /api/flow/call/<hàm>` (danh sách hàm cho phép: `FLOW_METHODS` trong `packages/shared/src/flow.ts`), xem file qua
   `GET /api/flow/media?path=` (có Range), tải file lên qua `POST /api/flow/upload`.
 - **File kết quả**: `data/flow/out/<thư mục>/scene-NN.mp4|jpeg` (đổi bằng `AIOS_FLOW_OUTPUT`). Cổng: `AIOS_FLOW_PORT` (8787).
@@ -53,11 +50,7 @@ trên theo kế hoạch của `studio_template_get {kind:"flow"}`. Chi tiết: d
 
 ## Cài một lần
 
-`npm run brain:setup` và `npm run setup` ở thư mục gốc đều cài và build Flow MCP. Để cài riêng hoặc build lại từ mã nguồn đi kèm, chạy:
-
-```bash
-npm run flow:setup
-```
+Agent clone và build repo Flow MCP riêng theo [lệnh cài trong README](../README.md#cài-google-flow-mcp).
 
 Agent kiểm tra tệp `vendor/flow-mcp/dist/index.js` sau khi build. Cần Node 22+ và Google Chrome để dùng Flow.
 Cài FFmpeg nếu dùng ghép phim hoặc giọng đọc, và whisper.cpp nếu cần chuyển lời nói thành phụ đề.
@@ -77,10 +70,5 @@ Cài FFmpeg nếu dùng ghép phim hoặc giọng đọc, và whisper.cpp nếu 
 - **Không** mở thêm kết nối CDP vào Chrome của Flow (cổng 9333) trong lúc đang tải file: kết nối thứ hai làm hỏng thư mục tải
   của Chrome (xem `vendor/flow-mcp/CLAUDE.md`). Lần test 03/12 một ảnh lỗi bước tải có lẽ vì vậy; `flow_download` lấy lại miễn phí.
 - Clip đã tạo mà chưa về máy thì **không tạo lại**: bot dùng `flow_download` để tải lại miễn phí.
-- Giọng Google (nghe thử, `flow_narrate` engine gemini) dùng khung prompt đạo diễn (hồ sơ giọng · ghi chú đạo diễn · lời thoại),
-  mặc định nhịp video ngắn (bản vá `[AIOS]` trong `vendor/flow-mcp/src/gemini.ts`). Đo 03/12 trên câu mẫu 22 âm tiết: từ ~2 lên
-  3,8–4,8 âm tiết/giây; khung tiêu đề không bị đọc thành tiếng.
-- Lỡ đóng cửa sổ Chrome của Flow: flow-mcp tự mở lại trang Flow (bản vá `[AIOS]` trong `vendor/flow-mcp/src/chrome.ts`), nhưng
-  ở trang chủ: mở lại dự án (hoặc tạo mới ở tab Kết nối) trước khi bot tạo tiếp.
-- Khi nâng phiên bản, lấy mã và lockfile từ commit đã chọn của upstream, ghép lại các sửa đổi `[AIOS]` và cập nhật
-  `UPSTREAM_COMMIT`. Chạy `npm run flow:setup`, rồi chọn **Khởi động lại** trong tab **Kết nối**.
+- Nếu Chrome của Flow đã đóng, mở lại **Kiểm tra** trong tab **Kết nối** rồi chọn dự án trước khi bot tạo tiếp.
+- Khi cập nhật checkout Flow MCP, cài và build lại bằng hai lệnh npm trong README rồi chọn **Khởi động lại** ở tab **Kết nối**.

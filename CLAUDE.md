@@ -13,10 +13,8 @@ Khi cài cả vault và 16 bot, đọc [hướng dẫn](template/brain-os/README
 
 ### Google Flow MCP
 
-Repo có mã nguồn và lockfile ở `vendor/flow-mcp`, lấy từ [GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) và giữ các sửa đổi AIOS.
-`npm run setup` và `npm run brain:setup` đã gồm bước cài này. Nếu chỉ cần Flow MCP, chạy `npm run flow:setup` ở gốc dự án.
-Sau đó mở **Video Studio › Flow Studio › Kết nối** để kiểm tra MCP `flow` và đăng nhập Google trong Chrome.
-Agent xem các bước kiểm tra và commit gốc trong [docs/FLOW.md](docs/FLOW.md#cài-một-lần).
+Khi cài Google Flow, agent clone repo riêng vào `vendor/flow-mcp` và build tại máy theo [lệnh trong README](README.md#cài-google-flow-mcp).
+Xem [cách kiểm tra đăng ký MCP với GenBot](docs/FLOW.md#cài-một-lần).
 
 ### Talking Head Editor (Video Studio › tab Talking Head Editor; mã gốc ghost-editor, MIT)
 
@@ -66,7 +64,8 @@ PATH="$HOME/.venvs/media/bin:$PATH" bash vendor/ghost-editor/scripts/doctor.sh
 
 - **Higgsfield Skills** (`vendor/higgsfield-skills`, gốc `github.com/higgsfield-ai/skills`, commit trong `UPSTREAM_COMMIT`): 9 skill (`higgsfield-brandkit`, `higgsfield-faceless-video`, `higgsfield-generate`, `higgsfield-marketplace-cards`, `higgsfield-product-photoshoot`, `higgsfield-soul-id`, `higgsfield-video-explainer`, `higgsfield-websites`, `higgsfield-youtube-thumbnail`) kèm bộ router tiết kiệm chi phí `scripts/hf_local_media.mjs` (Built-in Nano Banana / Codex Image / Google Flow).
 - **REA Video** (`vendor/rea-video`, gốc `github.com/JuneYaooo/rea-video`, Apache-2.0, commit trong `UPSTREAM_COMMIT`): skill `rea-video` (`vendor/rea-video/skills/rea-video`) và gói Python phân tích/giải mã ngược video. Trên máy mới cài CLI bằng `npm run rea-video:setup` (cần Python >= 3.10 và `ffmpeg`; `.venv` đã gitignore).
-- Đồng bộ đủ 10 skill này vào toàn bộ bot Marketing trong GenBot: `npm run marketing:skills` (chạy khi GenBot đang mở ở cổng 9799).
+- Đồng bộ đủ 14 bot Marketing & Video (lưu trong `template/brain-os/marketing-bots.json`, SOUL ở `Đội Marketing/`, skill ở `Skill Marketing/` + `Skill Tạo Video/` + `vendor/`): `npm run marketing:bots`.
+- Đồng bộ đủ 10 skill Higgsfield & REA Video vào toàn bộ bot Marketing trong GenBot: `npm run marketing:skills` (chạy khi GenBot đang mở ở cổng 9799).
 
 ## Quy ước
 

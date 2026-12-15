@@ -165,7 +165,7 @@ export async function startFlow(): Promise<void> {
       return;
     }
     if (!flowInstalled()) {
-      lastError = 'Chưa build Flow MCP. Chạy npm run flow:setup tại thư mục gốc của dự án.';
+      lastError = 'Chưa cài Flow MCP. Xem mục Cài Google Flow MCP trong README.md.';
       return;
     }
     if (cfg.noSpawn) return;

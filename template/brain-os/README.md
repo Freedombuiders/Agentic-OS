@@ -108,7 +108,7 @@ Những bước phụ thuộc Freedom OS trong `kol-studio`, `video-create`, `vi
 
 | Lệnh chạy tại gốc repo | Tác dụng |
 |---|---|
-| `npm run brain:setup` | Cài theo lockfile, build cả [Google Flow MCP](../../docs/FLOW.md#cài-một-lần), cài vault và đồng bộ đội GenBot |
+| `npm run brain:setup` | Cài theo lockfile, build AIOS, cài vault và đồng bộ đội GenBot |
 | `npm run brain:check` | Kiểm tra mẫu, hồ sơ, plugin và skill sau khi cài thư viện, không cần GenBot |
 | `npm run brain:vault` | Chép vault và lập chỉ mục một kho 7 tầng, không tạo bot |
 | `npm run brain:sync` | Bổ sung file thiếu, tạo và liên kết bot, gắn skill còn thiếu, giữ SOUL đã tuỳ chỉnh và quyền đã chỉnh |

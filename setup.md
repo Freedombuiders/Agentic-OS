@@ -31,7 +31,7 @@
 | **GenBot Server riêng** | `http://127.0.0.1:9799` (Bot API: `127.0.0.1:9800`) | Do AIOS tự khởi động ngầm từ nhân GenBot Desktop, lưu dữ liệu riêng ở `data/genbot/` |
 | **MCP `aios`** | `http://127.0.0.1:4580/api/mcp` | AIOS tự đăng ký & bật trong GenBot để mọi bot gọi được kho kiến thức, CRM, đơn hàng, Video Studio |
 | **Brain OS Vault** | `<REPO>/data/brain-os/` (kho mã `chinh`) | Kho kiến thức Obsidian 7 tầng + 14 plugin + 50 skill video |
-| **Đội bot & Toàn bộ Skill** | `data/genbot/workspaces/<botId>/skills/` | 16 bot Brain OS + 8 bot mẫu MyAgenticOS + 50 skill video + 9 Higgsfield Skills + `rea-video` |
+| **Đội bot & Toàn bộ Skill** | `data/genbot/workspaces/<botId>/skills/` | Nguồn nằm tập trung trong `template/brain-os/` (`team.json`: 16 bot Brain OS, `marketing-bots.json`: 14 bot Marketing & Video, `Skill Tạo Video/` + `Skill Marketing/`) + `template/bots/manifest.json` (8 bot mẫu) + `vendor/higgsfield-skills` + `vendor/rea-video` |
 | **Care Agent (tùy chọn)** | `http://127.0.0.1:8889/health` | Runner trực page/CSKH đi kèm `npm start` |
 
 ---
@@ -179,7 +179,7 @@ Set-Location $REPO_DIR
 
 > Nếu GitHub yêu cầu đăng nhập private repo, dừng và yêu cầu người dùng đăng nhập GitHub (`gh auth login` hoặc Git Credential Manager) rồi tiếp tục.
 
-**Checkpoint 3:** Kiểm tra `package.json`, `vendor/flow-mcp/package-lock.json`, `vendor/higgsfield-skills/`, `vendor/rea-video/` và `scripts/sync-marketing-skills.mjs`. Kiểm tra thêm `template/brain-os/team.json` và `template/bots/manifest.json` để chọn bước cài đội bot.
+**Checkpoint 3:** Kiểm tra `package.json`, `vendor/higgsfield-skills/`, `vendor/rea-video/` và `scripts/sync-marketing-skills.mjs`. Kiểm tra thêm `template/brain-os/team.json` và `template/bots/manifest.json` để chọn bước cài đội bot.
 
 ---
 
@@ -207,9 +207,9 @@ Chạy lệnh tương ứng (trên Windows PowerShell thay `npm` bằng `npm.cmd
   ```bash
   npm run brain:setup
   ```
-  Lệnh này chạy `npm ci`, `npm run build`, `npm run flow:setup` và `npm run brain:sync`:
+  Lệnh này chạy `npm ci`, `npm run build` và `npm run brain:sync`:
   1. Cài toàn bộ dependencies cho 4 workspace (`shared`, `server`, `care-agent`, `web`).
-  2. Build các workspace và Google Flow MCP từ mã nguồn, lockfile trong `vendor/flow-mcp`.
+  2. Build các workspace của AIOS.
   3. Tạo `.env` và sinh `AIOS_ENCRYPTION_KEY` nếu thiếu.
   4. Chép bộ vault Obsidian 7 tầng + 14 plugin vào `data/brain-os/`, lập chỉ mục và đăng ký kho `chinh`.
   5. Khởi động GenBot Server riêng (`127.0.0.1:9799`), tạo đủ **16 bot Brain OS** kèm SOUL + quyền truy cập kho `chinh` + Bot API key đã mã hoá + gắn đủ **50 skill video** (52 lượt gắn cho Jimmy, Casey, Jony).
@@ -218,12 +218,13 @@ Chạy lệnh tương ứng (trên Windows PowerShell thay `npm` bằng `npm.cmd
   ```bash
   npm ci && npm run build
   ```
-  Nếu có `vendor/flow-mcp/package-lock.json`, chạy thêm `npm run flow:setup`. Nếu thiếu, kiểm tra phiên bản nhánh `main` theo [nguồn và hướng dẫn cài Flow](docs/FLOW.md).
+
+Khi cài AIOS kèm Google Flow, agent clone và build Flow MCP ở bước này theo [lệnh trong README](README.md#cài-google-flow-mcp).
 
 **Checkpoint 4:**
 - Với Trường hợp A: log cuối phải báo `Đã liên kết 16 bot (...). 52 lượt gắn skill đang bật.` (chạy lại báo `0 mới`). Chạy `npm run brain:check` ra `Brain OS · 7 tầng, 14 plugin, 16 bot, 50 skill video.`
 - Build hoàn tất không lỗi, tồn tại `apps/server/dist/main.js` và `apps/web/dist/index.html`.
-- Nếu đã chạy `npm run flow:setup`, kiểm tra `vendor/flow-mcp/dist/index.js`.
+- Nếu cài Flow MCP, kiểm tra `vendor/flow-mcp/dist/index.js`.
 
 ---
 
@@ -249,16 +250,29 @@ Chờ tối đa 60 giây cho tới khi cả 3 dịch vụ sẵn sàng:
 - `http://127.0.0.1:9799/api/health` → HTTP 200 (PID khớp `data/genbot/openmausbot-server.lease`)
 - `http://127.0.0.1:4580/api/mcp-link` → `status.registered: true` và `status.enabled: true`
 
-### 5.2. Đồng bộ thêm đội 8 bot bán hàng MyAgenticOS *(nếu có `template/bots/manifest.json`)*
+### 5.2. Đồng bộ đủ đội bot từ Brain OS & Template (không sót bot)
+
+Danh sách nguồn và hồ sơ `SOUL.md` của toàn bộ đội bot đều được lưu tập trung trong thư mục Brain OS (`template/brain-os/`) và `template/bots/`:
+
+| Đội bot | Nguồn cấu hình & SOUL | Lệnh đồng bộ |
+|---|---|---|
+| **16 bot Brain OS** | `template/brain-os/team.json` · JD ở `template/brain-os/vault/6 BUSINESS BRAIN (Não Công Ty)/09 Bộ Não AI/Đội Ngũ Bot (Agentic OS)/` | Đã chạy ở Bước 4 (`npm run brain:setup` / `npm run brain:sync`) |
+| **14 bot Marketing & Video** | `template/brain-os/marketing-bots.json` · SOUL ở `.../Đội Ngũ Bot (Agentic OS)/Đội Marketing/` · skill ở `.../Agent Skills (Kỹ Năng Agent)/Skill Marketing/` + `Skill Tạo Video/` + `vendor/` | `npm run marketing:bots` |
+| **8 bot mẫu MyAgenticOS** | `template/bots/manifest.json` · `template/bots/*/SOUL.md` | `npm run template:sync` |
+
+Chạy lần lượt hai lệnh đồng bộ đội Marketing và đội mẫu (Windows PowerShell thay `npm` bằng `npm.cmd`):
 
 ```bash
+if [ -f template/brain-os/marketing-bots.json ]; then
+  npm run marketing:bots
+fi
 if [ -f template/bots/manifest.json ]; then
   npm run template:sync
 fi
 ```
-*(Windows PowerShell: `if (Test-Path template\bots\manifest.json) { npm.cmd run template:sync }`)*
+*(Windows PowerShell: `if (Test-Path template\brain-os\marketing-bots.json) { npm.cmd run marketing:bots }; if (Test-Path template\bots\manifest.json) { npm.cmd run template:sync }`)*
 
-Lệnh này tạo/cập nhật 8 bot mẫu (`aios-truong-phong`, `aios-nghien-cuu`, `aios-kich-ban`, `aios-video-ai`, `aios-qc-brand`, `aios-quang-cao`, `aios-cskh`, `aios-san-kho`), nạp `SOUL.md`, gắn skill `kalodata-ra-video` + 10 skill Marketing và tự động liên kết Bot API với AIOS.
+Mỗi lệnh tự tạo bot còn thiếu, nạp `SOUL.md` (giữ nguyên SOUL nếu chủ đã tuỳ chỉnh), cài đủ skill kèm tài nguyên phụ trợ và tự liên kết Bot API với AIOS.
 
 ### 5.3. Cài đặt CLI `rea-video` (giải mã ngược video từ `vendor/rea-video`)
 

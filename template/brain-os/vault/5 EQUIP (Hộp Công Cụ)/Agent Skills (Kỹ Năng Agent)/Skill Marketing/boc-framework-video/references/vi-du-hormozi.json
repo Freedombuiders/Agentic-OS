@@ -1,0 +1,680 @@
+{
+  "tac_gia": "Alex Hormozi",
+  "tac_gia_link": "[[Alex Hormozi]]",
+  "ten": "Từ 0 đô lên 1 triệu đô",
+  "loai": "Reel",
+  "video_goc": "If I had $0 today, this is how I would get to $1,000,000 💰",
+  "do_dai": "2 phút 14 giây",
+  "ngay": "2026-10-23",
+  "fn": "20 SOURCES/07 Social Media/LN — Alex Hormozi — Từ 0 đô lên 1 triệu đô (Reel).md",
+  "video": "_ASSETS/Videos/Alex Hormozi — 0 đô lên 1 triệu đô/hormozi-0-len-1-trieu-do.mp4",
+  "thu_muc_anh": "_ASSETS/Images/Alex Hormozi — 0 đô lên 1 triệu đô",
+  "dau_ra": "50 FRAMEWORKS/1 Candidate/Framework — Từ 0 đô lên 1 triệu đô (3 pha · 12 bước)/Framework — Từ 0 đô lên 1 triệu đô (3 pha · 12 bước)",
+  "moi_hang": 4,
+  "tong": {
+    "ten": "Framework lớn — Lộ trình 0 → 1 triệu đô (3 cấp · 12 bước)",
+    "anh": "hormozi-1m-01-banh-xe-3-cap.jpg",
+    "dung_de": "đi từ 0 đô lên 1 triệu đô theo đúng thứ tự — xong cấp dưới mới lên cấp trên.",
+    "noi_dung": "**CẤP 1 · FUNDAMENTALS (Nền móng)** · `00:04 – 00:42`\n1. Mình có gì? → #1 Kiểm kê vốn khởi nghiệp\n2. Bán cho ai? → #2 Chọn thị trường · #3 Lọc khách hàng mục tiêu\n3. Bán gì? → #4 Chọn sản phẩm / dịch vụ để kinh doanh\n\n**CẤP 2 · SCALE (Mở rộng)** · `00:42 – 01:31`\n1. Làm cho người ta mua → #5 Tìm khách hàng · #6 Nhân kênh tìm khách\n2. Làm cho người ta trả tiền → #7 Có khách trả tiền đầu tiên · #8 Chốt sale\n3. Tăng giá trị mỗi khách → #9 Tăng giá trị mỗi khách\n4. Scale bằng người → #10 Chẩn đoán nhân viên · #11 Giao việc 3D\n5. Xây trên 3 trụ cột → #12 Cấu trúc doanh nghiệp\n\n**CẤP 3 · KEEP YOUR ADVANTAGE (Giữ lợi thế)** · `01:31 – 02:07`\n1. Hiểu đòn bẩy → #13 Đòn bẩy\n2. Đừng ngắt lãi kép → #14 Giữ tập trung 1 · 1 · 1\n3. Tiếp tục giỏi lên → #15 Cải tiến liên tục\n4. Mục tiêu như một mối quan hệ → #16 Cam kết mục tiêu"
+  },
+  "nhom": [
+    {
+      "ten": "Cấp 1 · Fundamentals (Nền móng)",
+      "nhan": "CẤP 1 · FUNDAMENTALS — Nền móng",
+      "tom_tat": "**Nền móng** · `00:04 – 00:42`\n\nTrả lời 3 câu hỏi:\n1. Mình có gì? → **#1** Kiểm kê vốn\n2. Bán cho ai? → **#2** Chọn thị trường · **#3** Lọc khách\n3. Bán gì? → **#4** Chọn sản phẩm / dịch vụ",
+      "framework": [
+        {
+          "so": 1,
+          "ten": "Framework Kiểm kê vốn khởi nghiệp — 3 yếu tố",
+          "ten_goc": "K·S·E — Knowledge · Skills · Environment",
+          "vi_tri": "Cấp 1 · Bước 1",
+          "thoi_diem": "00:04",
+          "anh": [
+            "hormozi-1m-02-kien-thuc-ky-nang-moi-truong.jpg"
+          ],
+          "dung_de": "biết mình đang có gì trong tay trước khi chọn làm gì.",
+          "dung_khi": "bắt đầu từ số 0, chưa biết nên làm gì.",
+          "cau_truc": {
+            "tieu_de": "3 yếu tố",
+            "muc": [
+              "🧠 **Knowledge** (Kiến thức) — điều bạn **biết**",
+              "🛠️ **Skills** (Kỹ năng) — điều bạn **biết làm** · vd: quảng cáo Facebook, bán hàng, viết lời bán hàng",
+              "🏠 **Environment** (Môi trường) — bạn ở cạnh **ai**, cạnh **cái gì** → chi phối hành vi của bạn"
+            ]
+          },
+          "so_do": {
+            "kieu": "danh-sach",
+            "o": [
+              "🧠 **Knowledge** — Kiến thức\nĐiều bạn **biết**",
+              "🛠️ **Skills** — Kỹ năng\nĐiều bạn **biết làm** · vd: quảng cáo Facebook, bán hàng, viết lời bán hàng",
+              "🏠 **Environment** — Môi trường\nBạn ở cạnh **ai**, cạnh **cái gì** → chi phối hành vi của bạn"
+            ]
+          },
+          "tu_kiem": [
+            "Đã ghi ra những gì mình biết mà người khác cần",
+            "Đã ghi ra những việc mình làm được mà người ta trả tiền",
+            "Đã nhìn lại người và thứ quanh mình đang kéo mình lên hay kéo xuống"
+          ],
+          "dau_ra": "bảng vốn của mình — kiến thức · kỹ năng · môi trường.",
+          "loi_goc": "So step one, I determine these three things. Number one, knowledge, what you know. Number two, skills, what you know how to do. And number three, environment, which is the things that will influence your behavior, which is who and what you surround yourself with."
+        },
+        {
+          "so": 2,
+          "ten": "Framework Chọn thị trường để bán — chọn 1 trong 3",
+          "ten_goc": "3P — Pain · Passion · Profession",
+          "vi_tri": "Cấp 1 · Bước 2",
+          "thoi_diem": "00:14",
+          "anh": [
+            "hormozi-1m-03-3P-ban-cho-ai.jpg"
+          ],
+          "dung_de": "chọn bán **cho ai** — người mình hiểu hơn ai hết.",
+          "dung_khi": "chọn tệp khách đầu tiên.",
+          "cau_truc": {
+            "tieu_de": "3 lựa chọn (chọn 1)",
+            "muc": [
+              "😣 **Pain** (Nỗi đau) — người đang chịu nỗi đau bạn đã thoát ra",
+              "🔥 **Passion** (Đam mê) — người chung đam mê với bạn",
+              "🎓 **Profession** (Nghề) — người trong nghề bạn vừa rời"
+            ]
+          },
+          "so_do": {
+            "kieu": "hang-ngang",
+            "o": [
+              "😣 **Pain**\nNỗi đau bạn đã thoát ra",
+              "🔥 **Passion**\nĐiều bạn đam mê",
+              "🎓 **Profession**\nNghề bạn vừa rời"
+            ],
+            "ket_qua": "👉 Chọn **1 trong 3** → bán cho người **giống mình ngày trước**"
+          },
+          "tu_kiem": [
+            "Đã liệt kê nỗi đau mình từng thoát ra",
+            "Đã liệt kê điều mình đam mê",
+            "Đã liệt kê nghề mình vừa làm",
+            "Đã chọn **1** trong 3"
+          ],
+          "dau_ra": "1 tệp khách = người **giống mình ngày trước**.",
+          "loi_goc": "Step two, decide who to sell. I like to choose one of the three Ps. Something painful you came out of, something that you're passionate about, or some profession that you just got out of that you can do for yourself."
+        },
+        {
+          "so": 3,
+          "ten": "Framework Lọc khách hàng mục tiêu — 4 tiêu chí",
+          "ten_goc": "Target Avatar — 4 boxes",
+          "vi_tri": "Cấp 1 · Bước 2",
+          "thoi_diem": "00:23",
+          "anh": [
+            "hormozi-1m-04-chan-dung-khach-4-o.jpg"
+          ],
+          "dung_de": "kiểm tệp khách vừa chọn có đáng bán không.",
+          "dung_khi": "ngay sau khi chọn thị trường (#2).",
+          "cau_truc": {
+            "tieu_de": "4 tiêu chí — phải đủ cả 4",
+            "muc": [
+              "☐ Có **vấn đề** (problem)",
+              "☐ Đang **gấp** (urgency)",
+              "☐ Có **tiền** (money)",
+              "☐ Có **quyền quyết định mua** (authority to buy)"
+            ]
+          },
+          "so_do": {
+            "kieu": "tam",
+            "giua": "👤 **Khách mục tiêu**",
+            "o": [
+              "☐ Có **vấn đề**\n(problem)",
+              "☐ Đang **gấp**\n(urgency)",
+              "☐ Có **tiền**\n(money)",
+              "☐ Có **quyền quyết** mua\n(authority to buy)"
+            ]
+          },
+          "dau_ra": "tệp khách tick đủ 4 ô. Thiếu một ô là bán rất khó — vd có vấn đề nhưng không gấp thì hẹn mãi không mua.",
+          "loi_goc": "Your target avatar should hit these four boxes."
+        },
+        {
+          "so": 4,
+          "ten": "Framework Chọn sản phẩm / dịch vụ để kinh doanh — 4 tiêu chí",
+          "ten_goc": "Unique · Expensive · Sticky · Air",
+          "vi_tri": "Cấp 1 · Bước 3",
+          "thoi_diem": "00:26",
+          "anh": [
+            "hormozi-1m-05-UESA-unique-expensive-sticky-air.jpg"
+          ],
+          "dung_de": "chọn bán **cái gì** — sản phẩm, dịch vụ đáng để xây doanh nghiệp.",
+          "dung_khi": "chọn sản phẩm mới, hoặc sửa sản phẩm trước khi scale.",
+          "cau_truc": {
+            "tieu_de": "4 tiêu chí",
+            "muc": [
+              "💎 **Unique** (Độc nhất) — chỉ bạn làm được → không bị so giá",
+              "💰 **Expensive** (Đắt) — giá cao hơn hẳn chi phí giao → biên lời dày",
+              "🔁 **Sticky** (Dính) — khách mua đi mua lại → không phải tìm khách mới mãi",
+              "🌬️ **Air** (Như không khí) — mở rộng vô hạn → bán thêm một khách gần như không tốn thêm"
+            ]
+          },
+          "so_do": {
+            "kieu": "tam",
+            "giua": "🥫 **Sản phẩm / dịch vụ**",
+            "o": [
+              "**Unique** · Độc nhất\nChỉ bạn làm được",
+              "**Sticky** · Dính\nKhách mua đi mua lại",
+              "**Expensive** · Đắt\nGiá ≫ chi phí giao",
+              "**Air** · Như không khí\nMở rộng vô hạn, chi phí giao rất thấp"
+            ]
+          },
+          "tu_kiem": [
+            "Người khác không bán được y hệt thứ này",
+            "Giá bán cao hơn hẳn chi phí để giao",
+            "Khách có lý do để mua lại",
+            "Bán thêm 100 khách không cần thêm nhiều người, nhiều giờ"
+          ],
+          "dau_ra": "sản phẩm / dịch vụ qua đủ 4 phép thử. Hình minh hoạ là lon Coca-Cola.",
+          "loi_goc": "Step three, choose what to sell. Make sure the product or service is what I call unique, expensive, sticky air. So unique in that only you can do it, no one else can. Expensive in that you can charge way more than it costs you to deliver it. Sticky in that customers want to keep buying it again and again and again. And air in that it's infinitely scalable."
+        }
+      ]
+    },
+    {
+      "ten": "Cấp 2 · Scale (Mở rộng)",
+      "nhan": "CẤP 2 · SCALE — Mở rộng",
+      "tom_tat": "**Mở rộng** · `00:42 – 01:31`\n\n1. Làm cho người ta mua → **#5** Tìm khách · **#6** Nhân kênh\n2. Làm cho người ta trả tiền → **#7** Khách đầu tiên · **#8** Chốt sale\n3. Tăng giá trị mỗi khách → **#9**\n4. Scale bằng người → **#10** Chẩn đoán · **#11** Giao việc\n5. Xây trên 3 trụ cột → **#12** Cấu trúc doanh nghiệp",
+      "framework": [
+        {
+          "so": 5,
+          "ten": "Framework Tìm khách hàng — 4 kênh",
+          "ten_goc": "Core Four",
+          "vi_tri": "Cấp 2 · Bước 1",
+          "thoi_diem": "00:42",
+          "anh": [
+            "hormozi-1m-06-core-four.jpg"
+          ],
+          "dung_de": "cho người ta biết bạn bán gì.",
+          "dung_khi": "bắt đầu tìm khách.",
+          "cau_truc": {
+            "tieu_de": "Ma trận 2 × 2 — *người đã biết bạn / chưa biết bạn* × *nói 1-1 / nói 1-nhiều*",
+            "muc": [
+              "🤝 **Warm Outreach** (nhắn người quen) — 1-1 · đã biết bạn",
+              "🧊 **Cold Outreach** (nhắn người lạ) — 1-1 · chưa biết bạn",
+              "📝 **Post Free Content** (đăng nội dung miễn phí) — 1-nhiều · đã biết bạn",
+              "💰 **Run Paid Ads** (chạy quảng cáo trả tiền) — 1-nhiều · chưa biết bạn"
+            ]
+          },
+          "so_do": {
+            "kieu": "ma-tran",
+            "cot": [
+              "👥 Người **đã biết** bạn",
+              "🆕 Người **chưa biết** bạn"
+            ],
+            "hang": [
+              "**1 → 1**\nRiêng tư",
+              "**1 → nhiều**\nCông khai"
+            ],
+            "o": [
+              "🤝 **Warm Outreach**\nNhắn người quen",
+              "🧊 **Cold Outreach**\nNhắn người lạ",
+              "📝 **Post Free Content**\nĐăng nội dung miễn phí",
+              "💰 **Run Paid Ads**\nChạy quảng cáo trả tiền"
+            ]
+          },
+          "tu_kiem": [
+            "Đã chọn **đúng 1** trong 4 cách để làm cho thật giỏi"
+          ],
+          "dau_ra": "1 kênh tìm khách chính.",
+          "loi_goc": "Level two, scale. So step one, get them to buy. There's four core ways you can get people to find out about the stuff you sell. Choose one of them."
+        },
+        {
+          "so": 6,
+          "ten": "Framework Nhân kênh tìm khách qua người khác — 4 nhóm",
+          "ten_goc": "Lead Getters",
+          "vi_tri": "Cấp 2 · Bước 1",
+          "thoi_diem": "00:48",
+          "anh": [
+            "hormozi-1m-07-lead-getters.jpg"
+          ],
+          "dung_de": "để người khác mang khách về thay bạn.",
+          "dung_khi": "tự tìm khách đã chạy đều, muốn nhân lên mà không thêm giờ của mình.",
+          "cau_truc": {
+            "tieu_de": "Từ #1 Bạn tự kể → #2 Người khác kể giúp, qua 4 nhóm",
+            "muc": [
+              "🙋 **Customers** — khách cũ giới thiệu",
+              "🤝 **Affiliates** — đối tác hưởng hoa hồng",
+              "👔 **Employees** — nhân viên",
+              "🏢 **Agencies** — công ty dịch vụ"
+            ],
+            "ghi_chu": "Trên hình có mũi tên từ Lead Getters quay về Core Four: những người này chạy chính 4 cách tìm khách thay bạn."
+          },
+          "so_do": {
+            "kieu": "luoi",
+            "dau": "**#1 Bạn tự kể** về thứ mình bán (Core Four)",
+            "nhan_nhom": "LEAD GETTERS — người mang khách về giúp",
+            "o": [
+              "🙋 **Customers**\nKhách cũ giới thiệu",
+              "🤝 **Affiliates**\nĐối tác hưởng hoa hồng",
+              "👔 **Employees**\nNhân viên",
+              "🏢 **Agencies**\nCông ty dịch vụ"
+            ],
+            "ket_qua": "**#2 Người khác kể giúp bạn** → Core Four được nhân lên"
+          },
+          "tu_kiem": [
+            "Kênh tự tìm khách (#5) đã chạy đều",
+            "Đã chọn nhóm người sẽ kể giúp mình"
+          ],
+          "dau_ra": "nhóm người đang mang khách về giúp bạn.",
+          "loi_goc": "And eventually in the future, you can group these four types of people to get leads and customers for you."
+        },
+        {
+          "so": 7,
+          "ten": "Framework Có khách trả tiền đầu tiên — 4 bước",
+          "ten_goc": "Help for free → Get results → Get testimonials → Ask to pay",
+          "vi_tri": "Cấp 2 · Bước 2",
+          "thoi_diem": "00:52",
+          "anh": [
+            "hormozi-1m-08-vong-mien-phi-ket-qua-tra-tien.jpg"
+          ],
+          "dung_de": "đi từ 0 khách đến khách trả tiền khi chưa có bằng chứng nào.",
+          "dung_khi": "0 khách, 0 lời chứng thực.",
+          "cau_truc": {
+            "tieu_de": "4 bước (vòng lặp)",
+            "muc": [
+              "① **Giúp miễn phí** (help for free)",
+              "② **Làm họ có kết quả** (get results)",
+              "③ **Lấy lời chứng thực** (testimonials)",
+              "④ **Mời người sau trả tiền** (ask to pay) → lặp lại"
+            ]
+          },
+          "so_do": {
+            "kieu": "vong",
+            "vang": [
+              3
+            ],
+            "o": [
+              "① **Giúp miễn phí**\n(help for free)",
+              "② **Làm họ có kết quả**\n(get results)",
+              "③ **Lấy lời chứng thực**\n(testimonials)",
+              "④ **Mời người sau trả tiền**\n(ask to pay)"
+            ]
+          },
+          "tu_kiem": [
+            "Đã có người dùng miễn phí đạt kết quả thật",
+            "Đã có lời chứng thực của họ",
+            "Đã mời người tiếp theo trả tiền"
+          ],
+          "dau_ra": "lời chứng thực thật + khách trả tiền đầu tiên.",
+          "loi_goc": "Step two, get them to give you money. Easiest way to start. Help people for free, get them results, get testimonials, and then ask the next people to pay."
+        },
+        {
+          "so": 8,
+          "ten": "Framework Chốt sale — 6 bước",
+          "ten_goc": "CLOSER",
+          "vi_tri": "Cấp 2 · Bước 2",
+          "thoi_diem": "00:59",
+          "anh": [
+            "hormozi-1m-09-CLOSER.jpg"
+          ],
+          "dung_de": "dẫn một buổi bán hàng tới quyết định mua.",
+          "dung_khi": "mọi cuộc gọi, buổi gặp bán hàng.",
+          "cau_truc": {
+            "tieu_de": "6 bước",
+            "muc": [
+              "**C** · Clarify — làm rõ **vì sao họ đến**",
+              "**L** · Label — gọi tên vấn đề: **hiện tại → mong muốn** + vật cản",
+              "**O** · Overview past pain — điểm lại nỗi đau: **đã thử gì, ra sao?**",
+              "**S** · Sell the vacation — **bán kỳ nghỉ** (bán điểm đến, không bán chuyến bay): pitch 3 trụ + ví von",
+              "**E** · Explain away concerns — **gỡ lo ngại**: thời gian, tiền, quyền quyết, phù hợp, trải nghiệm cũ, trì hoãn",
+              "**R** · Reinforce — **củng cố quyết định**: đón khách chặt, đặt kỳ vọng, hẹn buổi sau (*bamfam* = Book A Meeting From A Meeting — thuật ngữ trong sách *$100M Money Models*)"
+            ]
+          },
+          "so_do": {
+            "kieu": "chuoi",
+            "huong": "doc",
+            "vang": [
+              5
+            ],
+            "o": [
+              "**C** · Clarify — Làm rõ **vì sao họ đến**",
+              "**L** · Label — Gọi tên vấn đề: **hiện tại → mong muốn** + vật cản",
+              "**O** · Overview past pain — Điểm lại nỗi đau: **đã thử gì, ra sao?**",
+              "**S** · Sell the vacation — **Bán kỳ nghỉ** (bán điểm đến): pitch 3 trụ + ví von",
+              "**E** · Explain away concerns — **Gỡ lo ngại**: thời gian, tiền, quyền quyết, phù hợp, trải nghiệm cũ, trì hoãn",
+              "**R** · Reinforce — **Củng cố quyết định**: đón khách chặt, đặt kỳ vọng, hẹn buổi sau (bamfam)"
+            ]
+          },
+          "tu_kiem": "buổi bán hàng đã đi đủ ☐ C ☐ L ☐ O ☐ S ☐ E ☐ R",
+          "dau_ra": "khách quyết định mua và không hối hận.",
+          "loi_goc": "To close any sale, use the closer framework."
+        },
+        {
+          "so": 9,
+          "ten": "Framework Tăng giá trị mỗi khách — 8 cách",
+          "ten_goc": "Increase how much every customer is worth",
+          "vi_tri": "Cấp 2 · Bước 3",
+          "thoi_diem": "01:01",
+          "anh": [
+            "hormozi-1m-10-8-cach-tang-gia-tri-khach.jpg"
+          ],
+          "dung_de": "làm mỗi khách đáng giá hơn (hình: tờ 1 đô thành tờ 100 đô).",
+          "dung_khi": "đã có khách trả tiền.",
+          "cau_truc": {
+            "tieu_de": "8 cách — 2 cách sửa lời trên mỗi đơn + 6 cách đổi cách khách mua",
+            "muc": [
+              "1. **Tăng giá** (increase price)",
+              "2. **Giảm chi phí** (decrease cost)",
+              "3. **Mua nhiều lần** (subscription — gói định kỳ)",
+              "4. **Mua thêm món khác** (cross-sell — bán chéo)",
+              "5. **Mua nhiều ngay** (bulk — mua sỉ)",
+              "6. **Mua bản cao hơn** (upsell — bán nâng cấp)",
+              "7. **Mua ít hơn** (downsell — bán hạ cấp)",
+              "8. **Mua bản rẻ hơn** (budget version — phiên bản tiết kiệm)"
+            ]
+          },
+          "so_do": {
+            "kieu": "luoi",
+            "dau": {
+              "text": "💵 **$1 → $100** — tăng giá trị **mỗi** khách",
+              "mau": "vang"
+            },
+            "noi_dau": false,
+            "o": [
+              "1 · **Tăng giá**\n(increase price)",
+              "2 · **Giảm chi phí**\n(decrease cost)",
+              "3 · **Mua nhiều lần**\n(subscription — gói định kỳ)",
+              "4 · **Mua thêm món khác**\n(cross-sell — bán chéo)",
+              "5 · **Mua nhiều ngay**\n(bulk — mua sỉ)",
+              "6 · **Mua bản cao hơn**\n(upsell — bán nâng cấp)",
+              "7 · **Mua ít hơn**\n(downsell — bán hạ cấp)",
+              "8 · **Mua bản rẻ hơn**\n(budget version)"
+            ]
+          },
+          "tu_kiem": "đã thử cách nào? ☐ 1 ☐ 2 ☐ 3 ☐ 4 ☐ 5 ☐ 6 ☐ 7 ☐ 8",
+          "dau_ra": "doanh thu trên mỗi khách tăng.",
+          "loi_goc": "After you get paying customers, move to. Step three, increase how much every customer is worth. These are the eight main ways you can do this."
+        },
+        {
+          "so": 10,
+          "ten": "Framework Chẩn đoán vì sao nhân viên không làm được việc — 5 lý do",
+          "ten_goc": "Five reasons people don't know how to do their job",
+          "vi_tri": "Cấp 2 · Bước 4",
+          "thoi_diem": "01:07",
+          "anh": [
+            "hormozi-1m-11-5-ly-do-nhan-vien-khong-lam-duoc.jpg"
+          ],
+          "dung_de": "tìm đúng chỗ kẹt khi đã giao việc mà việc không chạy.",
+          "dung_khi": "người nhận việc làm sai hoặc không làm.",
+          "cau_truc": {
+            "tieu_de": "5 lý do",
+            "muc": [
+              "❓ Không biết **làm gì** (what)",
+              "🔧 Không biết **làm thế nào** (how) → giải bằng **3D** (#11)",
+              "⏰ Không biết **khi nào** (when)",
+              "💡 Không biết **vì sao** (why)",
+              "🚧 Có thứ đang **chặn** họ (blocking)"
+            ]
+          },
+          "so_do": {
+            "kieu": "danh-sach",
+            "do": [
+              1
+            ],
+            "noi_sang_sau": {
+              "o": 1,
+              "nhan": "How → 3D"
+            },
+            "o": [
+              "❓ Không biết **làm gì** (what)",
+              "🔧 Không biết **làm thế nào** (how) → giải bằng **3D**",
+              "⏰ Không biết **khi nào** (when)",
+              "💡 Không biết **vì sao** (why)",
+              "🚧 Có thứ đang **chặn** họ (blocking)"
+            ]
+          },
+          "tu_kiem": "người nhận việc đã biết ☐ làm gì ☐ làm thế nào ☐ khi nào ☐ vì sao ☐ không có gì chặn",
+          "dau_ra": "đúng lý do kẹt → sửa đúng chỗ.",
+          "loi_goc": "Step four, scale with people. At a certain point, you need to hire people outside of yourself who have experience and things you don't know how to do. Now, there are five main reasons people don't know how to do their job."
+        },
+        {
+          "so": 11,
+          "ten": "Framework Giao việc cho nhân viên — 3 bước",
+          "ten_goc": "3D — Document · Demonstrate · Duplicate",
+          "vi_tri": "Cấp 2 · Bước 4",
+          "thoi_diem": "01:16",
+          "anh": [
+            "hormozi-1m-12-3D-document-demonstrate-duplicate.jpg"
+          ],
+          "dung_de": "dạy người khác biết *làm thế nào*.",
+          "dung_khi": "giao một việc mới cho người khác.",
+          "cau_truc": {
+            "tieu_de": "3 bước, xoay quanh một checklist (SOP — Standard Operating Procedure, quy trình chuẩn)",
+            "muc": [
+              "1. **Document** — viết checklist ra",
+              "2. **Demonstrate** — làm mẫu theo checklist",
+              "3. **Duplicate** — họ làm lại trước mặt bạn theo checklist"
+            ]
+          },
+          "so_do": {
+            "kieu": "chuoi",
+            "huong": "ngang",
+            "dau": {
+              "text": "📋 Một **checklist** (SOP — quy trình chuẩn)",
+              "mau": "vang"
+            },
+            "o": [
+              "**1 · Document**\nViết checklist ra",
+              "**2 · Demonstrate**\nLàm mẫu theo checklist",
+              "**3 · Duplicate**\nHọ làm lại trước mặt bạn"
+            ]
+          },
+          "tu_kiem": [
+            "Đã có checklist viết ra",
+            "Đã làm mẫu cho họ xem",
+            "Họ đã làm lại đúng trước mặt mình"
+          ],
+          "dau_ra": "1 checklist + 1 người làm được việc theo checklist.",
+          "loi_goc": "Solve the how with the three Ds."
+        },
+        {
+          "so": 12,
+          "ten": "Framework Cấu trúc doanh nghiệp — 3 trụ cột",
+          "ten_goc": "Three pillars of business",
+          "vi_tri": "Cấp 2 · Bước 5",
+          "thoi_diem": "01:19",
+          "anh": [
+            "hormozi-1m-13-3-tru-cot-doanh-nghiep.jpg"
+          ],
+          "dung_de": "nhìn doanh nghiệp thành 3 khối, xây đủ cả 3.",
+          "dung_khi": "sắp xếp đội ngũ và soi xem trụ nào đang yếu.",
+          "cau_truc": {
+            "tieu_de": "3 trụ",
+            "muc": [
+              "📣 **Acquisition** (Thu hút khách) — Marketing + Sales",
+              "📦 **Delivery** (Giao hàng) — thực hiện · chăm sóc khách · dịch vụ · sản phẩm",
+              "⚙️ **Operations** (Vận hành) — tài chính · pháp lý · lương · nhân sự · tuyển dụng"
+            ],
+            "ghi_chu": "👀 Hai trụ đầu = **mặt tiền** (khách nhìn thấy) · trụ ba = **hậu trường** (back office)"
+          },
+          "so_do": {
+            "kieu": "danh-sach",
+            "o": [
+              "📣 **Acquisition** — Thu hút khách\nMarketing + Sales",
+              "📦 **Delivery** — Giao hàng\nThực hiện · chăm sóc khách · dịch vụ · sản phẩm",
+              "⚙️ **Operations** — Vận hành\nTài chính · pháp lý · lương · nhân sự · tuyển dụng"
+            ],
+            "nhan_ben": [
+              {
+                "text": "👀 **Mặt tiền**\nkhách nhìn thấy",
+                "tu": 0,
+                "den": 1
+              },
+              {
+                "text": "🔙 **Hậu trường**\nkhách không thấy",
+                "tu": 2,
+                "den": 2
+              }
+            ]
+          },
+          "tu_kiem": "trụ nào đã có người lo? ☐ Thu hút khách ☐ Giao hàng ☐ Vận hành",
+          "dau_ra": "thấy rõ trụ nào đang yếu.",
+          "loi_goc": "Step five, build on the three pillars of business. Requisition [= Acquisition], so marketing and sales, delivery, fulfillment, customer service. That's all the front-facing stuff. And then you have the third pillar, back office, the operations, finance, legal, payroll, HR, recruiting, that kind of stuff.",
+          "ghi_chu_loi_goc": "máy nghe thành \"Requisition\", chữ trên hình là ACQUISITION."
+        }
+      ]
+    },
+    {
+      "ten": "Cấp 3 · Keep your advantage (Giữ lợi thế)",
+      "nhan": "CẤP 3 · KEEP YOUR ADVANTAGE — Giữ lợi thế",
+      "tom_tat": "**Giữ lợi thế** · `01:31 – 02:07`\n\n1. Hiểu đòn bẩy → **#13** Đòn bẩy\n2. Đừng ngắt lãi kép → **#14** Giữ tập trung\n3. Tiếp tục giỏi lên → **#15** Cải tiến liên tục\n4. Mục tiêu như mối quan hệ → **#16** Cam kết mục tiêu",
+      "framework": [
+        {
+          "so": 13,
+          "ten": "Framework Đòn bẩy — 4 dạng",
+          "ten_goc": "Leverage",
+          "vi_tri": "Cấp 3 · Bước 1",
+          "thoi_diem": "01:31",
+          "anh": [
+            "hormozi-1m-14-don-bay.jpg"
+          ],
+          "dung_de": "nhận về nhiều hơn trên **mỗi đơn vị công sức**.",
+          "dung_khi": "thấy làm nhiều mà kết quả không tăng tương xứng.",
+          "cau_truc": {
+            "tieu_de": "4 dạng đòn bẩy",
+            "muc": [
+              "🏷️ **Brand** (Thương hiệu) · 👥 **People** (Con người) · 📱 **Content** (Nội dung) · 🎯 **Skill** (Kỹ năng)",
+              "⚖️ **WORK = Volume × Leverage = OUTPUT** (công sức = khối lượng × đòn bẩy = đầu ra)"
+            ]
+          },
+          "so_do": {
+            "kieu": "luoi",
+            "o": [
+              "🏷️ **Brand** — Thương hiệu",
+              "👥 **People** — Con người",
+              "📱 **Content** — Nội dung",
+              "🎯 **Skill** — Kỹ năng"
+            ],
+            "ket_qua": "**WORK = Volume × Leverage = OUTPUT**\nCông sức = Khối lượng × Đòn bẩy = Đầu ra"
+          },
+          "tu_kiem": "mình đang có đòn bẩy nào? ☐ Thương hiệu ☐ Con người ☐ Nội dung ☐ Kỹ năng",
+          "dau_ra": "biết mình đang có và đang thiếu đòn bẩy nào.",
+          "loi_goc": "Level three, keep your advantage. Step one, understand leverage. Leverage is how much you get per unit of work or effort. So here's some different forms."
+        },
+        {
+          "so": 14,
+          "ten": "Framework Giữ tập trung đến 1 triệu đô — 1 kênh · 1 offer · 1 khách",
+          "ten_goc": "Don't interrupt compounding",
+          "vi_tri": "Cấp 3 · Bước 2",
+          "thoi_diem": "01:39",
+          "anh": [
+            "hormozi-1m-16-1-kenh-1-offer-1-avatar.jpg",
+            "hormozi-1m-15-nguoi-dan-ba-vay-do.jpg"
+          ],
+          "dung_de": "không ngắt lãi kép vì cơ hội lấp lánh.",
+          "dung_khi": "thấy một cơ hội mới hấp dẫn giữa chừng.",
+          "cau_truc": {
+            "tieu_de": "Luật 1 · 1 · 1",
+            "muc": [
+              "👗 **Người phụ nữ váy đỏ** = cơ hội lấp lánh, thứ làm xao nhãng → **BỎ QUA**",
+              "📡 **1 kênh** → 🎁 **1 offer** → 👤 **1 chân dung khách** → 🏆 **$1.000.000**"
+            ]
+          },
+          "so_do": {
+            "kieu": "chuoi",
+            "huong": "ngang",
+            "dau": {
+              "text": "👗 **Người phụ nữ váy đỏ** = cơ hội lấp lánh, thứ làm xao nhãng → **BỎ QUA**",
+              "mau": "do"
+            },
+            "noi_dau": false,
+            "o": [
+              "📡\n**1 kênh**",
+              "🎁\n**1 offer**",
+              "👤\n**1 chân dung khách**"
+            ],
+            "ket_qua": "🏆 **$1.000.000** — không đổi gì cho tới khi chạm mốc này",
+            "nhan_ket": "không đổi gì"
+          },
+          "tu_kiem": [
+            "Vẫn giữ nguyên 1 kênh",
+            "Vẫn giữ nguyên 1 offer",
+            "Vẫn giữ nguyên 1 chân dung khách"
+          ],
+          "dau_ra": "không đổi gì cho tới khi chạm mốc 1 triệu đô.",
+          "loi_goc": "Step two, don't interrupt compounding. Ignore shiny opportunities, what I call the woman in the red dress. Pick one channel, one offer, one avatar, and don't change anything until you get to a million dollars. Ignore everything else."
+        },
+        {
+          "so": 15,
+          "ten": "Framework Cải tiến liên tục — 3 bước",
+          "ten_goc": "Keep getting better",
+          "vi_tri": "Cấp 3 · Bước 3",
+          "thoi_diem": "01:49",
+          "anh": [
+            "hormozi-1m-17-lam-nhieu-so-sanh-ap-dung.jpg"
+          ],
+          "dung_de": "mỗi vòng làm tốt hơn vòng trước.",
+          "dung_khi": "nhìn lại nội dung, quảng cáo, cuộc gọi bán hằng tuần.",
+          "cau_truc": {
+            "tieu_de": "3 bước (vòng lặp)",
+            "muc": [
+              "1. **Làm nhiều** · lấy phản hồi · so sánh",
+              "2. Tìm cái **bản thắng có** mà bản thua không có",
+              "3. **Áp dụng** cho nội dung · quảng cáo · cuộc gọi bán · khách hàng · mọi thứ → lặp lại"
+            ]
+          },
+          "so_do": {
+            "kieu": "chuoi",
+            "huong": "doc",
+            "lap": true,
+            "o": [
+              "1 · **Làm nhiều** · lấy phản hồi · so sánh",
+              "2 · Tìm cái **bản thắng có** mà bản thua không có",
+              "3 · **Áp dụng** cho nội dung · quảng cáo · cuộc gọi bán · khách hàng · mọi thứ"
+            ]
+          },
+          "tu_kiem": [
+            "Đã có đủ nhiều bản để so",
+            "Đã chỉ ra điểm bản thắng có mà bản thua không có",
+            "Đã áp điểm đó sang việc khác"
+          ],
+          "dau_ra": "1 điểm khác biệt của bản thắng, được áp cho mọi thứ.",
+          "loi_goc": "Step three, keep getting better. Do lots, get feedback, compare, find what winners have that losers don't, apply that across content, ads, sales calls, customers, everything."
+        },
+        {
+          "so": 16,
+          "ten": "Framework Cam kết mục tiêu — 2 câu hỏi",
+          "ten_goc": "Treat your goals like a relationship",
+          "vi_tri": "Cấp 3 · Bước 4",
+          "thoi_diem": "01:59",
+          "anh": [
+            "hormozi-1m-18-hy-sinh-ngoai-le.jpg"
+          ],
+          "dung_de": "biết mình có thật sự muốn mục tiêu đó và chịu trả giá cho nó không.",
+          "dung_khi": "đặt một mục tiêu lớn.",
+          "cau_truc": {
+            "tieu_de": "2 câu hỏi + 1 nguyên tắc",
+            "muc": [
+              "❤️ Bạn **yêu** mục tiêu đến mức nào?",
+              "✂️ Sẵn sàng **từ bỏ gì** để giữ nó?",
+              "🏆 **Outlier outcomes often require outlier sacrifice** (kết quả ngoại lệ thường đòi hy sinh ngoại lệ)"
+            ]
+          },
+          "so_do": {
+            "kieu": "hang-ngang",
+            "dau": "❤️ Mục tiêu = **một mối quan hệ**",
+            "o": [
+              "Bạn **yêu** mục tiêu\nđến mức nào?",
+              "Sẵn sàng **từ bỏ gì**\nđể giữ nó?"
+            ],
+            "ket_qua": "**Outlier outcomes ⇐ outlier sacrifice**\nKết quả ngoại lệ đòi hy sinh ngoại lệ"
+          },
+          "tu_kiem": [
+            "Đã trả lời được mình yêu mục tiêu đến đâu",
+            "Đã ghi ra những thứ mình sẽ từ bỏ"
+          ],
+          "dau_ra": "mục tiêu + danh sách thứ sẽ từ bỏ để giữ nó. Hình: Alex và Leila cầm kỷ lục Guinness · toà nhà Acquisition.com · 4 ảnh thân hình Alex.",
+          "loi_goc": "Step four, treat your goals like a relationship. How much do you love your goal? What are you willing to give up in order to keep it? Outlier outcomes often require outlier sacrifice."
+        }
+      ]
+    }
+  ],
+  "ket": {
+    "ten": "CTA (Call To Action — lời kêu gọi hành động)",
+    "tieu_de": "Comment \"MAP\" → nhận lộ trình scale miễn phí",
+    "thoi_diem": "02:07",
+    "anh": "hormozi-1m-19-CTA-MAP.jpg",
+    "loi_goc": "I know that was a lot. You can comment map below and get a personalized business scaling roadmap for free in under 30 seconds.",
+    "nhan_xet": "Chính video là một **phễu**, chạy đúng các framework ở trên: nội dung miễn phí (#5 · *Post Free Content*) → mời comment **MAP** → lộ trình miễn phí trên acquisition.com (#7 · *giúp miễn phí trước*) → trang hỏi tên người xem."
+  },
+  "frontmatter": "up:\n  - \"[[MOC - Offer & Định Giá (Grand Slam Offer)]]\"\nlayer: 50\ntype: framework\norigin: borrowed\ntac-gia: \"[[Alex Hormozi]]\"\ncau-truc-boi:\nsource:\n  - \"[[LN — Alex Hormozi — Từ 0 đô lên 1 triệu đô (Reel)]]\"\ncomponents:\n  - \"[[SC — Kiểm kê vốn khởi nghiệp bằng Kiến thức · Kỹ năng · Môi trường]]\"\n  - \"[[SC — Chọn thị trường để bán theo 3P (Pain · Passion · Profession)]]\"\n  - \"[[SC — Lọc khách hàng mục tiêu bằng 4 ô (vấn đề · gấp · tiền · quyền quyết)]]\"\n  - \"[[SC — Chọn sản phẩm, dịch vụ để kinh doanh theo 4 tiêu chí Unique · Expensive · Sticky · Air]]\"\n  - \"[[SC — Tìm khách hàng bằng Core Four (4 kênh)]]\"\n  - \"[[SC — Nhân kênh tìm khách qua Lead Getters (4 nhóm người)]]\"\n  - \"[[SC — Có khách trả tiền đầu tiên — giúp miễn phí, lấy kết quả, chứng thực rồi mời trả tiền]]\"\n  - \"[[SC — Chốt sale theo 6 bước CLOSER]]\"\n  - \"[[SC — Tăng giá trị mỗi khách bằng 8 cách]]\"\n  - \"[[SC — Chẩn đoán vì sao nhân viên không làm được việc (5 lý do)]]\"\n  - \"[[SC — Giao việc cho nhân viên bằng 3D (Document · Demonstrate · Duplicate)]]\"\n  - \"[[SC — Cấu trúc doanh nghiệp trên 3 trụ cột (Thu hút khách · Giao hàng · Vận hành)]]\"\n  - \"[[SC — Đòn bẩy là kết quả trên mỗi đơn vị công sức (4 dạng)]]\"\n  - \"[[SC — Không ngắt lãi kép — giữ 1 kênh · 1 offer · 1 khách tới 1 triệu đô]]\"\n  - \"[[SC — Cải tiến liên tục — làm nhiều, so bản thắng với bản thua, áp dụng]]\"\n  - \"[[SC — Mục tiêu như một mối quan hệ — kết quả ngoại lệ đòi hy sinh ngoại lệ]]\"\nstatus: hypothesis\nevidence: []\nsystems: []\nserves:\n  - \"[[PB — 04 Chưa có dòng thu nhập thụ động chạy không cần Hoàng]]\"\n  - \"[[PB — 01 Hoàng chưa buông tay khỏi bàn phím]]\"\n  - \"[[PB — 06 Định vị chưa được xuất bản đều]]\"\nreview: pending\nversion: 1\ndimension: [\"04\", \"15\"]\ncreated: 2026-10-23\nupdated: 2026-10-23\ntags: [framework, author/alex-hormozi]"
+}

@@ -15,6 +15,8 @@ __pycache__/
 
 # Video đã render của LumReels (dữ liệu chạy, không đưa lên repo)
 vendor/lumreels/jobs/
+# Flow MCP được clone riêng khi cài (xem README.md).
+/vendor/flow-mcp/
 
 # Ghost Editor: ảnh xem trước cắt từ demo của tác giả (chỉ để trên máy, tác giả không cho dùng lại clip demo)
 vendor/ghost-editor/aios-thumbs/

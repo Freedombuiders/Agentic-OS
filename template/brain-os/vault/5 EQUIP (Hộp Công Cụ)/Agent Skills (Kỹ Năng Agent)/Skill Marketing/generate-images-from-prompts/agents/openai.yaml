@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Images From Prompts"
+  short_description: "Batch images from prompt markdown files"
+  default_prompt: "Use $generate-images-from-prompts to read this prompt markdown file and generate all listed images."

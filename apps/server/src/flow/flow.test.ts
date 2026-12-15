@@ -74,7 +74,7 @@ describe('/api/flow', () => {
     await startFlow();
     const s = await (await app().request('/status')).json();
     expect(s).toMatchObject({ installed: false, running: false });
-    expect(s.error).toContain('npm run flow:setup');
+    expect(s.error).toContain('README.md');
   });
 
   it('call: chuyển tiếp kèm token, đúng hàm, đúng tham số', async () => {

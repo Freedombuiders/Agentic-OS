@@ -34,7 +34,19 @@ npm start
 2. Vào [Bot City](http://127.0.0.1:4580/bot-city) xem nhóm **Brain OS**. Thử hỏi Jarvis “Đội video có ai và ai duyệt cuối? Chỉ lập kế hoạch.”
 3. Mở [Kho kiến thức](http://127.0.0.1:4580/brain) để xem 7 tầng của **Brain OS · Não công ty**. Các đội dùng chung tầng 6, kể cả mục **00 Nháp**. Để dùng 14 plugin, mở `data/brain-os/` bằng **Obsidian → Open folder as vault** và đọc **START HERE**.
 
-Lần sau chỉ cần `npm start`. Bản cài tạo 16 bot, gắn 50 skill video và build Google Flow MCP từ mã nguồn trong repo. Để dùng Google Flow, đăng nhập Google tại **Video Studio › Flow Studio › Kết nối**. [Hướng dẫn Flow MCP](docs/FLOW.md#cài-một-lần) · [Cài đặt từng bước](INSTALLATION-GUIDE.md).
+Lần sau chỉ cần `npm start`. Bản cài tạo 16 bot và gắn 50 skill video. [Cài đặt từng bước](INSTALLATION-GUIDE.md).
+
+### Cài Google Flow MCP
+
+Khi cài AIOS kèm Google Flow, agent lấy mã từ repo GitHub riêng và build trước khi chạy AIOS. Chạy từ thư mục gốc của AIOS. Nếu `vendor/flow-mcp` đã có một bản cài, dùng hai lệnh npm để build lại. [Repo GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp)
+
+```bash
+git clone --depth 1 https://github.com/GTAI-1/flow-mcp.git vendor/flow-mcp
+npm --prefix vendor/flow-mcp ci --include=dev
+npm --prefix vendor/flow-mcp run build
+```
+
+AIOS đăng ký MCP `flow` với GenBot khi khởi động. Mở **Video Studio › Flow Studio › Kết nối** để kiểm tra và đăng nhập Google. [Hướng dẫn Flow MCP](docs/FLOW.md#cài-một-lần)
 
 ## Tính năng
 
@@ -60,7 +72,7 @@ Lần sau chỉ cần `npm start`. Bản cài tạo 16 bot, gắn 50 skill video
 | `apps/server` | API: Hono, better-sqlite3, cổng 4580, chỉ bind `127.0.0.1` |
 | `template/brain-os/vault` | Vault mẫu CIRCLE, JD, plugin và skill. Bản làm việc ở `data/brain-os/` |
 | `packages/shared` | Schema zod dùng chung giữa web và server |
-| `vendor/flow-mcp` | Google Flow MCP và các sửa đổi AIOS. Cài riêng bằng `npm run flow:setup` |
+| `vendor/flow-mcp` | Thư mục clone repo Google Flow MCP trên máy cài |
 | `docs/KE-HOACH.md` | Kế hoạch chi tiết theo giai đoạn |
 | `old/` | Bản cũ |
 

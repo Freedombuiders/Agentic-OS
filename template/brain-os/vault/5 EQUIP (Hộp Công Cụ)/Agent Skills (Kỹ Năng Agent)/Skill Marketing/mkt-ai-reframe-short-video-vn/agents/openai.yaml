@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video ngắn AI Reframe"
+  short_description: "Viết video AI ngắn bằng reframe và framework"
+  default_prompt: "Dùng $mkt-ai-reframe-short-video-vn viết video ngắn tiếng Việt, mặc định xưng mình và gọi các bạn."
