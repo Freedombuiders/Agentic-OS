@@ -1,0 +1,414 @@
+{
+  "_ghi": "Mẫu canvas Freedom tự dựng (không qua scripts/import-flow-workflows.mjs nên không bị ghi đè khi import lại). Gộp vào danh mục ở workflow-templates.ts. qt76: Genie phong thuỷ 12 con giáp (từ reel mẫu output/genie-tuoi-dan-mau, 27/11/2026). Media: store/workflow-templates/media/<id>/.",
+  "templates": [
+    {
+      "id": "qt76",
+      "code": "GENIE1",
+      "order": 0,
+      "title": "Genie · Phong thuỷ 12 con giáp",
+      "titleEn": "Genie · 12 zodiac signs, feng shui confession Reel",
+      "category": "viral",
+      "tagline": "Genie mặc áo dài ngồi phòng phong thuỷ, tâm sự 7 nhịp về một con giáp: hook \"Tuổi … nghe kỹ nhé\", tính cách, lời chúc cuối năm, CTA bình luận nhận lộc. Reel dọc khoảng 48 giây.",
+      "description": "Khung từ reel mẫu Genie tuổi Dần (27/11/2026, bản v4 hổ thật). Chọn con giáp, agent viết lời thoại 7 nhịp (hook → tính cách bị hiểu lầm → thương một trả mười → bị lừa một lần là đóng cửa → mạnh mẽ ngoài mặt nhưng có đêm gồng gánh một mình → lời chúc cuối năm → CTA), 7 node tách từng câu, mỗi câu thành một clip Google Flow giữ đúng ảnh khung đầu: máy tĩnh, nửa người 9:16, khớp môi, một giọng nữ Bắc nhẹ nhàng cho cả bài. Thêm một ảnh con giáp thật (ảnh chụp, không hoạt hình) để chèn góc trên trái. Ghép 7 clip, khung hook vàng 2,5 giây đầu; không phụ đề chạy, không footer, không chữ AI trên hình. Clip Flow dùng tín dụng gói Google Flow của bạn, chạy trong Chrome. Không tự đăng: bản nháp chờ chủ duyệt.",
+      "steps": [
+        "Thả ảnh khung đầu Genie (mặc định genie-phong-thuy-v2.png) vào node Ảnh khung đầu Genie",
+        "Sửa node Con giáp (Tý, Sửu, Dần, Mão, Thìn, Tỵ, Ngọ, Mùi, Thân, Dậu, Tuất, Hợi); thêm Góc tính cách nếu muốn",
+        "Chạy agent Lời thoại 7 nhịp rồi 7 node Câu 1–7; đọc lại dấu, mỗi câu 15–28 chữ",
+        "Chạy Ảnh con giáp thật (ảnh chụp thật, không hoạt hình) để chèn góc trên trái",
+        "Mỗi câu một clip Google Flow: Omni Flash, 9:16, chọn 15 giây trong Flow, giữ khung đầu, giọng nữ Bắc nhẹ nhàng",
+        "Ghép 7 clip (crossfade 0,25 s, 1080×1920), khung hook vàng 0–2,5 s, ảnh con giáp 3 s ở lần đầu nhắc tên",
+        "QC lời, khớp môi, khung hình, caption theo luật Genie; gửi chủ duyệt trước khi đăng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 48,
+      "inputs": [
+        {
+          "key": "khung-dau",
+          "nodeKey": "n1",
+          "label": "Ảnh khung đầu Genie",
+          "kind": "image",
+          "required": true,
+          "hint": "Mặc định: output/genie-tuoi-dan-mau/genie-phong-thuy-v2.png (Genie áo dài xanh rêu, phòng phong thuỷ có đĩa bát quái 12 con giáp). Ảnh 9:16 nửa người, nhìn thẳng ống kính."
+        }
+      ],
+      "counts": {
+        "prompt": 5,
+        "reference": 1,
+        "image": 1,
+        "video": 7,
+        "agent": 8,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "Freedom · Genie tuổi Dần v4 (27/11/2026)"
+      },
+      "nodes": [
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n1",
+          "kind": "reference",
+          "title": "Ảnh khung đầu Genie",
+          "prompt": "",
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Con giáp",
+          "prompt": "Dần",
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Góc tính cách",
+          "prompt": "",
+          "inputs": [],
+          "x": 0,
+          "y": 560
+        },
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Lời thoại mẫu tuổi Dần",
+          "prompt": "Người tuổi Dần nghe kỹ nhé. Đừng thấy Dần ít nói mà nghĩ Dần dễ bảo. Dần sống thẳng, nói thật, ghét nhất kiểu người trước mặt một đằng, sau lưng một nẻo. Ai thương Dần một, Dần thương lại mười, có khó khăn gì Dần cũng lo cho người khác trước. Nhưng đã bị lừa dối một lần, Dần không làm ầm lên. Dần chỉ lặng lẽ lùi lại, và cánh cửa ấy đóng luôn. Dần mạnh mẽ ngoài mặt, nhưng có những đêm một mình gồng gánh mọi thứ, sáng ra vẫn cười như chưa có gì. Từ giờ đến cuối năm, mong tuổi Dần gặp quý nhân, công việc hanh thông, tiền vào đều tay, gia đình êm ấm. Tuổi Dần có đúng như vậy không? Nếu đúng, hãy bình luận nhận lộc và theo dõi Genie để nghe tiếp về mười hai con giáp nhé.",
+          "inputs": [],
+          "x": 0,
+          "y": 840
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "high",
+          "seconds": 8,
+          "audio": false,
+          "key": "n5",
+          "kind": "agent",
+          "title": "Lời thoại 7 nhịp",
+          "inputs": [
+            "n2",
+            "n3",
+            "n4"
+          ],
+          "x": 440,
+          "y": 560,
+          "system": "Bạn viết lời thoại cho Genie: cô gái trẻ mặc áo dài, ngồi trong phòng phong thuỷ, tâm sự với người xem như bạn thân. Giọng nữ miền Bắc, nhẹ nhàng, ấm, chậm rãi.\nLuật: tiếng Việt có dấu chuẩn, câu tự nhiên để đọc thành tiếng; mỗi nhịp 15–28 chữ (vừa một clip 15 giây, đọc chậm); cả bài khoảng 45–50 giây.\nGọi tên con giáp như \"Dần\", \"tuổi Dần\" (không dùng \"bạn tuổi\"). Không phán số mệnh tiêu cực, không hứa trúng số hay chữa bệnh, không nói Genie là AI hay nhân vật ảo, không hashtag, không emoji, không chữ tiếng Anh.\nNếu có \"Góc tính cách\" thì xoay các nhịp 2–5 theo góc đó nhưng giữ đủ 7 nhịp.",
+          "prompt": "Con giáp: {{Con giáp}}\nGóc tính cách (có thể trống): {{Góc tính cách}}\n\nViết lời thoại 7 nhịp cho người tuổi đó, đúng thứ tự:\n1. mở bằng hook \"Người tuổi … nghe kỹ nhé.\" và một câu nói về tính cách hay bị hiểu lầm\n2. tính cách thật: sống thế nào, ghét nhất điều gì\n3. thương người: ai thương một thì thương lại mười, lo cho người khác trước\n4. bị lừa dối một lần thì không làm ầm, lặng lẽ lùi lại và đóng cửa\n5. mạnh mẽ ngoài mặt nhưng có những đêm một mình gồng gánh, sáng ra vẫn cười\n6. lời chúc từ giờ đến cuối năm: gặp quý nhân, công việc hanh thông, tiền vào đều tay, gia đình êm ấm\n7. CTA: \"Tuổi … có đúng như vậy không? Nếu đúng, hãy bình luận nhận lộc và theo dõi Genie để nghe tiếp về mười hai con giáp nhé.\"\n\nBản mẫu tuổi Dần đã duyệt (chỉ học nhịp, độ dài và giọng; viết mới cho đúng con giáp, không chép câu chữ nếu là con giáp khác):\n{{Lời thoại mẫu tuổi Dần}}\n\nTrả về đúng 7 dòng, mỗi dòng dạng \"N| câu\", không tiêu đề, không giải thích."
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n6",
+          "kind": "agent",
+          "title": "Câu 1",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 0,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 1 (bỏ phần \"1|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n7",
+          "kind": "agent",
+          "title": "Câu 2",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 280,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 2 (bỏ phần \"2|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n8",
+          "kind": "agent",
+          "title": "Câu 3",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 560,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 3 (bỏ phần \"3|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n9",
+          "kind": "agent",
+          "title": "Câu 4",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 840,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 4 (bỏ phần \"4|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n10",
+          "kind": "agent",
+          "title": "Câu 5",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 1120,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 5 (bỏ phần \"5|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n11",
+          "kind": "agent",
+          "title": "Câu 6",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 1400,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 6 (bỏ phần \"6|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "auto:text",
+          "aspect": "9:16",
+          "quality": "draft",
+          "seconds": 8,
+          "audio": false,
+          "key": "n12",
+          "kind": "agent",
+          "title": "Câu 7",
+          "inputs": [
+            "n5"
+          ],
+          "x": 880,
+          "y": 1680,
+          "system": "Bạn chỉ tách câu, không viết lại.",
+          "prompt": "Từ lời thoại 7 nhịp dưới đây, chép NGUYÊN VĂN câu của dòng số 7 (bỏ phần \"7|\"). Chỉ trả về câu đó, không số thứ tự, không ngoặc kép, không giải thích.\n\n{{Lời thoại 7 nhịp}}"
+        },
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n13",
+          "kind": "prompt",
+          "title": "Phong cách quay Genie",
+          "prompt": "Natural color, neutral white balance, realistic skin texture with visible pores, no filter, no glow, no skin smoothing, soft warm lamp light exactly like the start frame, shot on smartphone, vlog style. Locked-off static camera, vertical 9:16 medium shot from the waist up, same framing in every shot. Use the start frame for the face, copper-red hair with thin bangs, gold earrings, moss-green ao dai, bead necklace, the wooden desk and the feng shui room with the zodiac bagua on the wall and wooden shelves; keep colors natural, not oversaturated. The young woman sits behind the wooden desk, looks straight into the camera lens and confides in the viewer like a close friend: calm gentle face, soft knowing smile, hands resting on the table with very small gestures, subtle head movement, natural blinking, accurate lip sync. She speaks Vietnamese with a Northern Vietnamese (Hanoi) accent, in a young, soft, warm female voice, slow heartfelt storytelling pace, clear and fluent, no stumbling.",
+          "inputs": [],
+          "x": 0,
+          "y": 1120
+        },
+        {
+          "model": "chatgpt-image",
+          "aspect": "1:1",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n14",
+          "kind": "image",
+          "title": "Ảnh con giáp thật",
+          "inputs": [
+            "n2"
+          ],
+          "x": 440,
+          "y": 0,
+          "prompt": "Real wildlife-style photograph (not illustration, not cartoon, not 3D render) of the Vietnamese zodiac animal for: {{Con giáp}}.\nMapping: Tý = rat, Sửu = water buffalo, Dần = tiger, Mão = cat (Vietnamese zodiac uses the cat, not the rabbit), Thìn = a real carved stone dragon statue at a Vietnamese temple, Tỵ = snake, Ngọ = horse, Mùi = goat, Thân = monkey, Dậu = rooster, Tuất = dog, Hợi = pig.\nOne animal, head and upper body, facing the camera, sharp eyes, natural daylight, shallow depth of field, warm golden tones that match a feng shui room, square 1:1, subject centred with margin so it reads small in a corner inset. No text, no letters, no logo, no watermark, no border."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n15",
+          "kind": "video",
+          "title": "Clip câu 1",
+          "inputs": [
+            "n1",
+            "n13",
+            "n6"
+          ],
+          "x": 1320,
+          "y": 0,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 1}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n16",
+          "kind": "video",
+          "title": "Clip câu 2",
+          "inputs": [
+            "n1",
+            "n13",
+            "n7"
+          ],
+          "x": 1320,
+          "y": 280,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 2}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n17",
+          "kind": "video",
+          "title": "Clip câu 3",
+          "inputs": [
+            "n1",
+            "n13",
+            "n8"
+          ],
+          "x": 1320,
+          "y": 560,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 3}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n18",
+          "kind": "video",
+          "title": "Clip câu 4",
+          "inputs": [
+            "n1",
+            "n13",
+            "n9"
+          ],
+          "x": 1320,
+          "y": 840,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 4}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n19",
+          "kind": "video",
+          "title": "Clip câu 5",
+          "inputs": [
+            "n1",
+            "n13",
+            "n10"
+          ],
+          "x": 1320,
+          "y": 1120,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 5}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n20",
+          "kind": "video",
+          "title": "Clip câu 6",
+          "inputs": [
+            "n1",
+            "n13",
+            "n11"
+          ],
+          "x": 1320,
+          "y": 1400,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 6}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "key": "n21",
+          "kind": "video",
+          "title": "Clip câu 7",
+          "inputs": [
+            "n1",
+            "n13",
+            "n12"
+          ],
+          "x": 1320,
+          "y": 1680,
+          "prompt": "{{Phong cách quay Genie}} She says, in Vietnamese, exactly this line and nothing else: \"{{Câu 7}}\" No on-screen text, no subtitles, no background music, no sound effects, no camera movement, no cuts."
+        },
+        {
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "key": "n22",
+          "kind": "prompt",
+          "title": "Ghép và QC",
+          "inputs": [],
+          "x": 1760,
+          "y": 0,
+          "prompt": "Ghép (ffmpeg, không tốn tín dụng):\n- Cắt đuôi im lặng mỗi clip, giữ 0,35 giây sau khi nói xong; nối 7 clip theo thứ tự, crossfade 0,25 giây; đưa lên 1080×1920, 30 fps; âm lượng -16 LUFS.\n- Khung hook 0–2,5 giây: hộp vàng #FFD400 giữa hình ngang ngực, chữ đen in hoa Be Vietnam Pro Bold hai dòng \"TUỔI <CON GIÁP>\" / \"NGHE KỸ NHÉ\", không che mặt.\n- Ảnh con giáp thật: góc trên trái, viền vàng, hiện đúng 3 giây từ lần đầu lời thoại nhắc tên con giáp; các lần nhắc sau không hiện lại.\n- Không phụ đề chạy, không footer, không tagline, không chữ AI trên hình.\n\nQC trước khi gửi duyệt:\n- Nghe lại từng clip: đủ câu, không lặp, không cụt chữ, khớp môi, cùng một giọng nữ Bắc nhẹ nhàng ở cả 7 clip; clip lỗi thì tạo lại riêng clip đó.\n- Soát khung đầu, giữa, cuối mỗi clip: cùng khung nửa người, giữ đủ đầu, mặt, cằm, vai; tay và mặt không méo.\n- Caption theo luật brand-genie (skills/brand-genie): không nói Genie là AI hay nhân vật ảo, không hashtag gắn nhãn AI, không dùng tagline cũ của Genie.\n- Bản nháp chờ chủ duyệt; chỉ đăng khi anh Tony duyệt, cùng lúc Facebook, Instagram, YouTube Shorts."
+        }
+      ]
+    }
+  ]
+}

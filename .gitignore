@@ -1,6 +1,9 @@
 node_modules/
 dist/
 data/
+!/data/
+/data/*
+!/data/flow-templates/
 .env
 *.log
 .DS_Store

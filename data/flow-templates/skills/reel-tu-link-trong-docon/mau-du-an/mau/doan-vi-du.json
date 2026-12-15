@@ -1,0 +1,173 @@
+{
+ "_ghi": "Mỗi đoạn = một câu của người nói gốc. bat_dau = giây chữ đầu câu gốc (whisper goc-words.json); het_cho = giây câu Việt phải đọc xong (đầu câu gốc tiếp theo). doc = chữ cho máy đọc (từ tiếng Anh viết theo âm); hien = cụm phụ đề trên hình, `từ` = ô xanh. Sửa lời ở đây rồi chạy lại scripts/lam-giong.sh.",
+ "doan": [
+  {
+   "id": 1,
+   "goc": "Your prompts are way too long, and the tricks in them are making your AI worse.",
+   "bat_dau": 0.05,
+   "het_cho": 3.55,
+   "doc": "Prom của anh chị em quá dài, mà mấy mẹo trong đó còn làm AI tệ đi.",
+   "hien": [
+    "`PROMPT` CỦA",
+    "ANH CHỊ EM",
+    "`QUÁ` DÀI",
+    "MÀ `MẤY MẸO`",
+    "TRONG ĐÓ",
+    "CÒN LÀM `AI`",
+    "`TỆ ĐI`"
+   ]
+  },
+  {
+   "id": 2,
+   "goc": "Most people stuff them with rules, all caps, and think step by step.",
+   "bat_dau": 3.6,
+   "het_cho": 7.25,
+   "doc": "Đa số nhồi vào cả đống luật, viết hoa toàn bộ, rồi thêm câu hãy nghĩ từng bước một.",
+   "hien": [
+    "ĐA SỐ `NHỒI` VÀO",
+    "CẢ ĐỐNG `LUẬT`",
+    "`VIẾT HOA` TOÀN BỘ",
+    "RỒI THÊM CÂU",
+    "HÃY NGHĨ `TỪNG`",
+    "BƯỚC `MỘT`"
+   ]
+  },
+  {
+   "id": 3,
+   "goc": "But Anthropic's own guide says you can drop all that. The model's caught up.",
+   "bat_dau": 7.32,
+   "het_cho": 11.7,
+   "doc": "Nhưng chính Anthropic hướng dẫn: bỏ hết mấy thứ đó đi. Mô hình đã bắt kịp rồi.",
+   "hien": [
+    "NHƯNG `CHÍNH`",
+    "`ANTHROPIC`",
+    "HƯỚNG DẪN",
+    "`BỎ HẾT`",
+    "MẤY THỨ `ĐÓ` ĐI",
+    "MÔ HÌNH `ĐÃ`",
+    "`BẮT KỊP` RỒI"
+   ]
+  },
+  {
+   "id": 4,
+   "goc": "What works is short and starts with the outcome.",
+   "bat_dau": 11.76,
+   "het_cho": 14.72,
+   "doc": "Cách hiệu quả là viết ngắn, và mở đầu bằng kết quả.",
+   "hien": [
+    "`CÁCH` HIỆU QUẢ",
+    "LÀ VIẾT `NGẮN`",
+    "VÀ `MỞ ĐẦU`",
+    "BẰNG `KẾT QUẢ`"
+   ]
+  },
+  {
+   "id": 5,
+   "goc": "It's called the prompt pyramid.",
+   "bat_dau": 14.78,
+   "het_cho": 16.25,
+   "doc": "Gọi là kim tự tháp Prom.",
+   "hien": [
+    "`GỌI` LÀ",
+    "KIM TỰ THÁP `PROMPT`"
+   ]
+  },
+  {
+   "id": 6,
+   "goc": "One. The goal.",
+   "bat_dau": 16.4,
+   "het_cho": 18.0,
+   "doc": "Một. Mục tiêu.",
+   "hien": [
+    "`MỘT`",
+    "`MỤC TIÊU`"
+   ]
+  },
+  {
+   "id": 7,
+   "goc": "Say what finished looks like, not the steps to get there.",
+   "bat_dau": 18.04,
+   "het_cho": 20.62,
+   "doc": "Nói rõ thế nào là xong, đừng kể từng bước làm.",
+   "hien": [
+    "NÓI RÕ `THẾ NÀO`",
+    "LÀ `XONG`",
+    "ĐỪNG KỂ",
+    "TỪNG `BƯỚC` LÀM"
+   ]
+  },
+  {
+   "id": 8,
+   "goc": "Two. Research.",
+   "bat_dau": 20.7,
+   "het_cho": 22.2,
+   "doc": "Hai. Nghiên cứu.",
+   "hien": [
+    "`HAI`",
+    "`NGHIÊN CỨU`"
+   ]
+  },
+  {
+   "id": 9,
+   "goc": "Have your agent find the best way to do it before it starts.",
+   "bat_dau": 22.24,
+   "het_cho": 24.95,
+   "doc": "Để agent tự tìm cách tốt nhất, trước khi bắt tay làm.",
+   "hien": [
+    "ĐỂ `AGENT` TỰ TÌM",
+    "CÁCH `TỐT NHẤT`",
+    "TRƯỚC KHI",
+    "BẮT TAY `LÀM`"
+   ]
+  },
+  {
+   "id": 10,
+   "goc": "Three. Interview.",
+   "bat_dau": 25.0,
+   "het_cho": 26.9,
+   "doc": "Ba. Phỏng vấn.",
+   "hien": [
+    "`BA`",
+    "`PHỎNG VẤN`"
+   ]
+  },
+  {
+   "id": 11,
+   "goc": "Let it ask you questions until it really gets what you want.",
+   "bat_dau": 26.94,
+   "het_cho": 29.9,
+   "doc": "Để nó hỏi ngược lại mình, tới khi hiểu đúng điều mình muốn.",
+   "hien": [
+    "`ĐỂ NÓ` HỎI",
+    "NGƯỢC LẠI `MÌNH`",
+    "TỚI KHI `HIỂU ĐÚNG`",
+    "ĐIỀU MÌNH `MUỐN`"
+   ]
+  },
+  {
+   "id": 12,
+   "goc": "Four. An example.",
+   "bat_dau": 29.85,
+   "het_cho": 30.84,
+   "doc": "Bốn. Ví dụ.",
+   "hien": [
+    "`BỐN`",
+    "`VÍ DỤ`"
+   ]
+  },
+  {
+   "id": 13,
+   "goc": "Paste one real example of good, so it knows the bar.",
+   "bat_dau": 30.86,
+   "het_cho": 33.9,
+   "doc": "Dán một ví dụ thật, thật tốt, để nó biết chuẩn cần đạt.",
+   "hien": [
+    "`DÁN` MỘT",
+    "VÍ DỤ `THẬT`",
+    "THẬT `TỐT`",
+    "ĐỂ NÓ BIẾT",
+    "`CHUẨN` CẦN ĐẠT"
+   ]
+  }
+ ]
+}

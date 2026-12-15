@@ -1,0 +1,400 @@
+{
+  "_ghi": "Mẫu quy trình chạy bằng skill (Studio Agent gọi skill, không phải canvas node). Gộp vào danh mục ở workflow-templates.ts. qt58–59: Reel KOL; qt74: chuyên gia demo công cụ trên canvas (hướng dẫn skills/video-edit/references/demo-canvas.md); qt75: reel visual codes 4 lệnh biến ảnh (skill reel-visual-codes, bản chuẩn reel Genie 30/11/2026); qt77: reel từ link cho kênh Trọng Docon (skill reel-tu-link-trong-docon, bản chuẩn reel Kim tự tháp Prompt 30/11/2026); qt78: video quy trình hệ thống 16:9 (skill video-quy-trinh-he-thong, bản chuẩn Agentic xây kênh 04/12/2026). Media: store/workflow-templates/media/<id>/ (video thật đã sản xuất). Mẫu kho mới bắt đầu từ qt79.",
+  "templates": [
+    {
+      "id": "qt75",
+      "code": "VC1",
+      "order": -4,
+      "title": "Reel visual codes — 4 lệnh biến ảnh",
+      "titleEn": "Visual codes Reel — 4 commands, 1 photo",
+      "category": "viral",
+      "tagline": "Một ảnh thật của Genie biến thành 4 góc máy qua 4 lệnh /tenlenh trên màn hình chat AI: reel 10 giây, chỉ có nhạc, xem không tiếng vẫn hiểu, kết bằng chữ khoá bình luận.",
+      "description": "Studio Agent gọi skill reel-visual-codes (bản chuẩn: reel Genie đăng 30/11/2026, anh Tony duyệt). AI chọn 4 lệnh, viết caption có chữ khoá bình luận, tạo 4 ảnh bằng ChatGPT Images (gói ChatGPT, 0đ thêm) rồi ghép tấm duyệt ảnh để bạn duyệt. Duyệt xong, AI dựng mock chat tối 9:16 đúng nhịp 308 khung (10,3 giây), QC theo checklist đăng bài, soạn sẵn mẫu trả lời comment gửi 4 prompt và lưu video vào thư viện KOL Genie. Không giọng, không HeyGen. Không tự đăng, không tự cài mẫu trả lời: nhạc chọn lúc đăng, cả hai việc chờ bạn duyệt.",
+      "steps": [
+        "Gửi hướng 4 lệnh và chữ khoá bình luận",
+        "AI chọn 4 lệnh, viết caption",
+        "AI tạo 4 ảnh bằng ChatGPT Images, ghép tấm duyệt",
+        "Bạn duyệt ảnh và caption",
+        "AI dựng reel 308 khung, QC, soạn mẫu trả lời",
+        "Video lưu vào thư viện KOL Genie, chờ bạn duyệt đăng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 10,
+      "inputs": [
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Hướng 4 lệnh",
+          "kind": "text",
+          "hint": "vd \"4 góc máy du lịch\" hoặc \"/droneview /fisheye /wormview …\" — vòng 4 phải wow nhất",
+          "required": true
+        },
+        {
+          "key": "keyword",
+          "nodeKey": "",
+          "label": "Từ khoá bình luận",
+          "kind": "text",
+          "hint": "vd PROMPT — người bình luận nhận 4 prompt qua tin nhắn riêng (chỉ Facebook Page)",
+          "required": false
+        },
+        {
+          "key": "link",
+          "nodeKey": "",
+          "label": "Reel tham chiếu",
+          "kind": "link",
+          "hint": "Không bắt buộc — AI chỉ học cấu trúc, nhịp, format",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "reel-visual-codes",
+        "kol": "genie",
+        "job": "reel-visual-codes",
+        "minutes": 15,
+        "host": "Ảnh thật KOL",
+        "voice": "Không lời, chỉ nhạc"
+      },
+      "nodes": []
+    },
+    {
+      "id": "qt74",
+      "code": "DEMO1",
+      "order": -3,
+      "title": "Chuyên gia demo công cụ – canvas",
+      "titleEn": "Expert tool demo on a canvas",
+      "category": "tech",
+      "tagline": "Chuyên gia thật (avatar HeyGen Tony) demo công cụ: thẻ bằng chứng dựng dần nửa trên, mặt nửa dưới, kết bằng từ khoá bình luận để tặng link.",
+      "description": "Concept riêng, tách khỏi Reel KOL hoạt hình và khuôn tin AI 40 giây. Studio Agent chạy thử công cụ để lấy số thật, viết lời 8 câu (hook; tên và uy tín; mỗi câu một tính năng có thẻ chứng minh; kết quả; CTA bình luận từ khoá) để bạn duyệt. Bước clip avatar HeyGen TỐN CREDIT (≈13 credit cho clip 39 giây) nên chỉ làm khi bạn duyệt chi. Có clip rồi AI dựng theo /democanvas, kiểu không khung: video người nói phủ toàn khung 9:16, đã chỉnh màu; 6 loại thẻ kính tối nổi phía trên (lưới, trình duyệt, timeline, prompt, danh sách, so sánh A/B), không che mặt; tiêu đề có từ khung đầu; phụ đề 1–3 chữ; nhạc nền tự hạ khi nói, ít tiếng động tinh tế, chuẩn -14 LUFS; chấm điểm rồi chờ bạn duyệt. Không tự đăng. Hướng dẫn: skills/video-edit/references/demo-canvas.md.",
+      "steps": [
+        "Gửi tên công cụ, link và từ khoá bình luận",
+        "AI viết lời 8 câu theo khung demo chuyên gia",
+        "AI chạy thử công cụ, lấy số thật cho thẻ",
+        "Bạn duyệt lời và duyệt chi clip HeyGen (≈13 credit/39s)",
+        "Tạo clip avatar HeyGen, đặt vào nguon/heygen.mp4",
+        "AI dựng canvas /democanvas: thẻ, phụ đề, tiếng động",
+        "AI chấm điểm bản dựng",
+        "Bạn duyệt trước khi đăng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 39,
+      "inputs": [
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Tên công cụ / chủ đề",
+          "kind": "text",
+          "hint": "vd \"rea-video: mổ xẻ mọi video viral\" — một công cụ, mỗi câu một tính năng",
+          "required": true
+        },
+        {
+          "key": "link",
+          "nodeKey": "",
+          "label": "Link công cụ",
+          "kind": "link",
+          "hint": "Repo GitHub hoặc trang chính thức; gửi cho người bình luận từ khoá",
+          "required": false
+        },
+        {
+          "key": "keyword",
+          "nodeKey": "",
+          "label": "Từ khoá bình luận",
+          "kind": "text",
+          "hint": "vd VIDEO — chỉ dùng khi có tự động gửi link cho người bình luận",
+          "required": false
+        },
+        {
+          "key": "look",
+          "nodeKey": "",
+          "label": "Look avatar HeyGen",
+          "kind": "text",
+          "hint": "Mặc định c2f77dcf2e5b4d0897392537bbfb939c (look chính của Tony). Clip tốn ≈13 credit/39s",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "hyperframes",
+        "kol": "tony-trieu",
+        "job": "demo-canvas",
+        "minutes": 45,
+        "host": "Avatar HeyGen Tony",
+        "voice": "Giọng trong clip HeyGen · ≈13 credit/39s"
+      },
+      "nodes": []
+    },
+    {
+      "id": "qt58",
+      "code": "KOL1",
+      "order": -2,
+      "title": "Reel nhân vật hoạt hình — Tony Trieu",
+      "titleEn": "Cartoon-host Reel — Tony Trieu",
+      "category": "kol",
+      "tagline": "Dán link Reel mẫu, nhận video Tony hoạt hình dẫn với giọng thật của Tony, đã lưu vào thư viện KOL.",
+      "description": "Studio Agent gọi skill reel-tony: học khung video mẫu, kiểm từng số liệu ở nguồn, viết lời theo giọng Tony để bạn duyệt. Duyệt xong, AI tạo giọng thật của Tony, nhép môi nhân vật hoạt hình, dựng bìa hook 3 giây, sơ đồ và phụ đề, ghép outro rồi lưu video vào thư viện KOL Tony Trieu — không tự đăng.",
+      "steps": [
+        "Dán link Reel mẫu hoặc chủ đề vào chat",
+        "AI soi video mẫu, kiểm nguồn, viết kịch bản",
+        "Bạn đọc, sửa và duyệt kịch bản ngay trong chat",
+        "AI tạo giọng, nhép môi, dựng, ghép outro",
+        "Video lưu vào thư viện KOL Tony Trieu"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 70,
+      "inputs": [
+        {
+          "key": "link",
+          "nodeKey": "",
+          "label": "Link Reel mẫu",
+          "kind": "link",
+          "hint": "Facebook, TikTok hoặc YouTube Shorts — AI chỉ học khung, lời và hình tự làm",
+          "required": false
+        },
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Chủ đề",
+          "kind": "text",
+          "hint": "Dùng khi không có video mẫu, vd \"5 app AI trả phí có bản miễn phí\"",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "reel-tony",
+        "kol": "tony-trieu",
+        "job": "reel-tony",
+        "minutes": 40,
+        "host": "Hoạt hình",
+        "voice": "Giọng thật Tony"
+      },
+      "nodes": []
+    },
+    {
+      "id": "qt59",
+      "code": "KOL2",
+      "order": -1,
+      "title": "Reel người dẫn ảnh thật — Genie",
+      "titleEn": "Real-photo host Reel — Genie",
+      "category": "kol",
+      "tagline": "Dán link Reel mẫu, nhận video Genie dẫn bằng ảnh thật 12 dáng, giọng Christine, đã lưu vào thư viện KOL.",
+      "description": "Studio Agent gọi skill reel-genie: học khung video mẫu, kiểm nguồn, viết lời theo giọng cô bạn thân Genie để bạn duyệt. Duyệt xong, AI tạo giọng Christine, nhép môi trên 12 dáng ảnh thật, dựng bìa hook, phụ đề, nhạc nền, ghép outro rồi lưu video vào thư viện KOL Genie — không tự đăng.",
+      "steps": [
+        "Dán link Reel mẫu hoặc chủ đề vào chat",
+        "AI soi video mẫu, kiểm nguồn, viết kịch bản",
+        "Bạn đọc, sửa và duyệt kịch bản ngay trong chat",
+        "AI tạo giọng, nhép môi, dựng, ghép outro",
+        "Video lưu vào thư viện KOL Genie"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 50,
+      "inputs": [
+        {
+          "key": "link",
+          "nodeKey": "",
+          "label": "Link Reel mẫu",
+          "kind": "link",
+          "hint": "Facebook, TikTok hoặc YouTube Shorts — AI chỉ học khung, lời và hình tự làm",
+          "required": false
+        },
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Chủ đề",
+          "kind": "text",
+          "hint": "Dùng khi không có video mẫu",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "reel-genie",
+        "kol": "genie",
+        "job": "reel-genie",
+        "minutes": 40,
+        "host": "Ảnh thật",
+        "voice": "Christine"
+      },
+      "nodes": []
+    },
+    {
+      "id": "qt77",
+      "code": "KOL3",
+      "order": -1,
+      "title": "Reel từ link — Trọng Docon",
+      "titleEn": "Reel from a link — Trọng Docon",
+      "category": "kol",
+      "tagline": "Dán link reel mẫu, nhận bản tiếng Việt đủ mọi câu, mọi cảnh: Genbot thay logo kênh gốc, nền vũ trụ cam, giọng Trọng Docon, kèm thumbnail Agentic OS.",
+      "description": "Studio Agent gọi skill reel-tu-link-trong-docon (bản chuẩn: reel \"Kim tự tháp Prompt\" 30/11/2026, anh Tony duyệt). AI tải reel gốc (Instagram, Facebook, TikTok, YouTube Shorts), tách lời từng chữ và dịch đủ mọi câu theo giọng Trọng Docon để bạn duyệt. Duyệt xong, AI dựng lại mọi cảnh 9:16 bằng HyperFrames: logo, linh vật kênh gốc thay bằng Genbot, biểu tượng sản phẩm giữ hình thật, nền warp sao vũ trụ cam (ChatGPT Images, gói ChatGPT, 0đ thêm). Lồng giọng VieNeu \"Hải Đăng\" chạy trên máy cho tới khi có giọng thật của anh Trọng. Làm thumbnail theo hệ hình Agentic OS (bắt buộc), QC theo checklist, viết caption có từ khoá bình luận riêng theo nội dung bài, rồi lưu video vào thư viện KOL Trọng Docon. Không tự đăng: duyệt xong mới đăng cùng lúc Facebook, Instagram và YouTube Shorts của Trọng Docon.",
+      "steps": [
+        "Dán link reel mẫu và từ khoá bình luận",
+        "AI tải reel gốc, tách lời, dịch đủ mọi câu",
+        "Bạn duyệt lời Việt, chữ thumbnail và caption nháp",
+        "AI dựng lại mọi cảnh, lồng giọng Hải Đăng",
+        "AI làm thumbnail Agentic OS, QC, viết caption",
+        "Video lưu vào thư viện KOL Trọng Docon",
+        "Bạn duyệt rồi đăng cùng lúc Facebook, Instagram, YouTube"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 45,
+      "inputs": [
+        {
+          "key": "link",
+          "nodeKey": "",
+          "label": "Link reel mẫu",
+          "kind": "link",
+          "hint": "Instagram, Facebook, TikTok hoặc YouTube Shorts — AI giữ đủ mọi câu, mọi cảnh, làm bản tiếng Việt",
+          "required": true
+        },
+        {
+          "key": "keyword",
+          "nodeKey": "",
+          "label": "Từ khoá bình luận",
+          "kind": "text",
+          "hint": "vd AGENT — riêng theo nội dung bài; để trống thì AI tự chọn",
+          "required": false
+        },
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Ghi chú",
+          "kind": "text",
+          "hint": "Không bắt buộc, vd \"nhấn vào góc doanh nghiệp dùng agent\"",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "reel-tu-link-trong-docon",
+        "kol": "trong-docon",
+        "job": "reel-tu-link-trong-docon",
+        "minutes": 60,
+        "host": "Genbot, dựng lại mọi cảnh",
+        "voice": "VieNeu \"Hải Đăng\" (tới khi có giọng thật)"
+      },
+      "nodes": []
+    },
+    {
+      "id": "qt78",
+      "code": "SYS1",
+      "order": -5,
+      "title": "Video quy trình hệ thống — explainer 16:9",
+      "titleEn": "System process explainer — 16:9",
+      "category": "explainer",
+      "tagline": "Video ngang khoảng 3 phút, không người dẫn: khoe đội bot làm ra sản phẩm qua 5–7 khâu bằng màn hình, file và con số thật, dồn nhịp tới con số lớn + tường video.",
+      "description": "Studio Agent gọi skill video-quy-trinh-he-thong. Video không người dẫn, giọng VieNeu \"Hải Đăng\", giải thích một hệ thống qua 5–7 khâu theo khuôn ai làm → bot làm → đầu ra, luôn dùng màn hình, file và số liệu thật có nguồn. Cao trào bằng con số lớn và tường video, kết CTA bình luận từ khoá. Casey dựng bằng HyperFrames; Jony làm thumbnail 16:9 và QC dấu tiếng Việt. Không tự đăng: thành phẩm, thumbnail, SOURCE.md và QC.md được gửi chủ duyệt.",
+      "steps": [
+        "Chốt thông điệp, 5–7 khâu và từ khoá bình luận",
+        "Kiểm nguồn thật, viết kịch bản khoảng 180 giây",
+        "Bạn duyệt kịch bản và các con số",
+        "Casey dựng HyperFrames, lồng giọng Hải Đăng",
+        "Jony làm thumbnail 16:9; QC hình, tiếng và nguồn",
+        "Giao thành phẩm chờ chủ duyệt, chưa đăng"
+      ],
+      "aspect": "16:9",
+      "outputSeconds": 180,
+      "inputs": [
+        {
+          "key": "topic",
+          "nodeKey": "",
+          "label": "Thông điệp / hệ thống cần khoe",
+          "kind": "text",
+          "hint": "vd \"Hệ thống agentic xây 10 kênh nội dung mỗi ngày\"",
+          "required": true
+        },
+        {
+          "key": "stages",
+          "nodeKey": "",
+          "label": "Các khâu",
+          "kind": "text",
+          "hint": "Tuỳ chọn — liệt kê 5–7 khâu; để trống thì AI đề xuất từ quy trình thật",
+          "required": false
+        },
+        {
+          "key": "keyword",
+          "nodeKey": "",
+          "label": "Từ khoá bình luận",
+          "kind": "text",
+          "hint": "Tuỳ chọn — chỉ bật CTA khi quà đã sẵn sàng và được duyệt",
+          "required": false
+        }
+      ],
+      "counts": {
+        "prompt": 0,
+        "reference": 0,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "",
+        "version": "skill"
+      },
+      "skill": {
+        "id": "video-quy-trinh-he-thong",
+        "kol": "trong-docon",
+        "job": "video-quy-trinh-he-thong",
+        "minutes": 90,
+        "host": "Không người dẫn",
+        "voice": "VieNeu \"Hải Đăng\""
+      },
+      "nodes": []
+    }
+  ]
+}

@@ -1,0 +1,3752 @@
+{
+  "source": "kho-mau/xuong-video-nhanh",
+  "generatedAt": "2026-11-22T02:13:19.003Z",
+  "templates": [
+    {
+      "id": "qt60",
+      "code": "VN174",
+      "order": 60,
+      "category": "explainer",
+      "title": "Giải thích 40 giây bằng collage giấy",
+      "titleEn": "40-second paper-collage explainer (10 beats × 4 s)",
+      "tagline": "Mười câu lời đọc thành mười cảnh collage giấy chuyển động kiểu stop-motion, ghép lại thành video giải thích 40 giây.",
+      "description": "Khung kể chuyện kiểu phim tài liệu: mở bằng ngày tháng, địa điểm và một chi tiết cụ thể, mỗi câu là một ý, kết bằng một câu treo. Canvas có 10 node Nhịp (mỗi nhịp một câu lời đọc khoảng 4 giây), 10 ảnh collage giấy cùng một tông và 10 clip Google Flow chuyển động stop-motion. Ví dụ dựng sẵn: Deep Blue thắng Kasparov năm 1997, thay bằng chủ đề AI của bạn. Số liệu, tên và ngày phải kiểm ở nguồn trước khi đăng. Khung tham khảo từ kho mẫu VN174, đã viết lại.",
+      "steps": [
+        "Sửa 10 node Nhịp: mỗi nhịp một câu lời đọc khoảng 10 chữ, đã kiểm nguồn",
+        "Chạy 10 ảnh collage giấy; ảnh nhịp 1 giữ tông cho cả bộ",
+        "Mỗi ảnh thành một clip Google Flow 8 giây, chuyển động dồn vào 4 giây đầu",
+        "Cắt mỗi clip còn 4 giây, ghép đủ 10 nhịp thành 40 giây",
+        "Thu lời đọc từ node Lời đọc, thêm phụ đề và duyệt trước khi đăng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 40,
+      "inputs": [],
+      "counts": {
+        "prompt": 12,
+        "reference": 0,
+        "image": 10,
+        "video": 10,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN174"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Phong cách collage giấy",
+          "prompt": "Hand-cut editorial paper collage on a vertical 9:16 sheet. Layered cardstock and newsprint cut-outs with torn, slightly uneven edges, soft real drop shadows between layers, halftone print texture, visible paper grain and a few strips of masking tape. Limited palette: warm cream, charcoal, muted navy and one accent of signal red. Flat, even overhead light like a scanned desk. One clear focal subject, empty space in the top third for captions. People only as paper silhouettes or the back of a head.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Lời đọc 40 giây",
+          "prompt": "Ngày 11 tháng 5 năm 1997. New York. Một bàn cờ, hai đối thủ. Một bên là Garry Kasparov, nhà vô địch cờ vua thế giới. Bên kia là Deep Blue, siêu máy tính do IBM chế tạo. Một năm trước, Kasparov đã thắng cỗ máy này 4–2. IBM nâng cấp nó: khoảng 200 triệu thế cờ mỗi giây. Trận tái đấu kéo dài sáu ván, căng thẳng đến ván cuối. Ván sáu, Kasparov xin thua chỉ sau 19 nước. Chung cuộc 3,5 – 2,5, phần thắng thuộc về cỗ máy. Lần đầu tiên, máy tính thắng nhà vô địch thế giới trong một trận đấu chính thức. Bàn cờ hôm ấy vẫn còn đó. Cuộc đua thì mới bắt đầu.\n\n(Khoảng 100 chữ cho 40 giây. Giọng kể điềm tĩnh, câu ngắn, câu cuối treo lửng. Không bịa tên, ngày, số liệu.)",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp 1",
+          "prompt": "Ngày 11 tháng 5 năm 1997. New York. Một bàn cờ, hai đối thủ.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 560
+        },
+        {
+          "key": "n4",
+          "kind": "image",
+          "title": "Ảnh nhịp 1",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 1 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 1}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n3"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "video",
+          "title": "Clip nhịp 1",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 1}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n4",
+            "n3"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n6",
+          "kind": "prompt",
+          "title": "Nhịp 2",
+          "prompt": "Một bên là Garry Kasparov, nhà vô địch cờ vua thế giới.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 840
+        },
+        {
+          "key": "n7",
+          "kind": "image",
+          "title": "Ảnh nhịp 2",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 2 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 2}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n6",
+            "n4"
+          ],
+          "x": 880,
+          "y": 280
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip nhịp 2",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 2}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n7",
+            "n6"
+          ],
+          "x": 1320,
+          "y": 0
+        },
+        {
+          "key": "n9",
+          "kind": "prompt",
+          "title": "Nhịp 3",
+          "prompt": "Bên kia là Deep Blue, siêu máy tính do IBM chế tạo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1120
+        },
+        {
+          "key": "n10",
+          "kind": "image",
+          "title": "Ảnh nhịp 3",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 3 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 3}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n9",
+            "n4"
+          ],
+          "x": 880,
+          "y": 560
+        },
+        {
+          "key": "n11",
+          "kind": "video",
+          "title": "Clip nhịp 3",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 3}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n10",
+            "n9"
+          ],
+          "x": 1320,
+          "y": 280
+        },
+        {
+          "key": "n12",
+          "kind": "prompt",
+          "title": "Nhịp 4",
+          "prompt": "Một năm trước, Kasparov đã thắng cỗ máy này 4–2.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1400
+        },
+        {
+          "key": "n13",
+          "kind": "image",
+          "title": "Ảnh nhịp 4",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 4 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 4}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n12",
+            "n4"
+          ],
+          "x": 880,
+          "y": 840
+        },
+        {
+          "key": "n14",
+          "kind": "video",
+          "title": "Clip nhịp 4",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 4}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n13",
+            "n12"
+          ],
+          "x": 1320,
+          "y": 560
+        },
+        {
+          "key": "n15",
+          "kind": "prompt",
+          "title": "Nhịp 5",
+          "prompt": "IBM nâng cấp nó: khoảng 200 triệu thế cờ mỗi giây.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1680
+        },
+        {
+          "key": "n16",
+          "kind": "image",
+          "title": "Ảnh nhịp 5",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 5 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 5}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n15",
+            "n4"
+          ],
+          "x": 880,
+          "y": 1120
+        },
+        {
+          "key": "n17",
+          "kind": "video",
+          "title": "Clip nhịp 5",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 5}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n16",
+            "n15"
+          ],
+          "x": 1320,
+          "y": 840
+        },
+        {
+          "key": "n18",
+          "kind": "prompt",
+          "title": "Nhịp 6",
+          "prompt": "Trận tái đấu kéo dài sáu ván, căng thẳng đến ván cuối.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1960
+        },
+        {
+          "key": "n19",
+          "kind": "image",
+          "title": "Ảnh nhịp 6",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 6 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 6}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n18",
+            "n4"
+          ],
+          "x": 880,
+          "y": 1400
+        },
+        {
+          "key": "n20",
+          "kind": "video",
+          "title": "Clip nhịp 6",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 6}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n19",
+            "n18"
+          ],
+          "x": 1320,
+          "y": 1120
+        },
+        {
+          "key": "n21",
+          "kind": "prompt",
+          "title": "Nhịp 7",
+          "prompt": "Ván sáu, Kasparov xin thua chỉ sau 19 nước.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 2240
+        },
+        {
+          "key": "n22",
+          "kind": "image",
+          "title": "Ảnh nhịp 7",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 7 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 7}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n21",
+            "n4"
+          ],
+          "x": 880,
+          "y": 1680
+        },
+        {
+          "key": "n23",
+          "kind": "video",
+          "title": "Clip nhịp 7",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 7}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n22",
+            "n21"
+          ],
+          "x": 1320,
+          "y": 1400
+        },
+        {
+          "key": "n24",
+          "kind": "prompt",
+          "title": "Nhịp 8",
+          "prompt": "Chung cuộc 3,5 – 2,5, phần thắng thuộc về cỗ máy.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 2520
+        },
+        {
+          "key": "n25",
+          "kind": "image",
+          "title": "Ảnh nhịp 8",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 8 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 8}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n24",
+            "n4"
+          ],
+          "x": 880,
+          "y": 1960
+        },
+        {
+          "key": "n26",
+          "kind": "video",
+          "title": "Clip nhịp 8",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 8}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n25",
+            "n24"
+          ],
+          "x": 1320,
+          "y": 1680
+        },
+        {
+          "key": "n27",
+          "kind": "prompt",
+          "title": "Nhịp 9",
+          "prompt": "Lần đầu tiên, máy tính thắng nhà vô địch thế giới trong một trận đấu chính thức.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 2800
+        },
+        {
+          "key": "n28",
+          "kind": "image",
+          "title": "Ảnh nhịp 9",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 9 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 9}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n27",
+            "n4"
+          ],
+          "x": 880,
+          "y": 2240
+        },
+        {
+          "key": "n29",
+          "kind": "video",
+          "title": "Clip nhịp 9",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 9}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n28",
+            "n27"
+          ],
+          "x": 1320,
+          "y": 1960
+        },
+        {
+          "key": "n30",
+          "kind": "prompt",
+          "title": "Nhịp 10",
+          "prompt": "Bàn cờ hôm ấy vẫn còn đó. Cuộc đua thì mới bắt đầu.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 3080
+        },
+        {
+          "key": "n31",
+          "kind": "image",
+          "title": "Ảnh nhịp 10",
+          "prompt": "{{Phong cách collage giấy}}\n\nBeat 10 of 10 in a 40-second paper-collage explainer. Show the idea of this narration line through objects, places, documents and paper silhouettes, never by writing the words:\n{{Nhịp 10}}\nMatch the paper materials and palette of the attached first beat.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n30",
+            "n4"
+          ],
+          "x": 880,
+          "y": 2520
+        },
+        {
+          "key": "n32",
+          "kind": "video",
+          "title": "Clip nhịp 10",
+          "prompt": "Stop-motion animation of the attached paper-collage frame at 12 frames per second: cut-out layers slide in, lift and settle with a tiny paper wobble while the camera pushes in slowly. All key motion finishes within the first 4 seconds, then the frame holds still. This beat shows: {{Nhịp 10}}\nSound: soft paper rustle and quiet desk ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n31",
+            "n30"
+          ],
+          "x": 1320,
+          "y": 2240
+        }
+      ]
+    },
+    {
+      "id": "qt61",
+      "code": "VN173",
+      "order": 61,
+      "category": "explainer",
+      "title": "Phim tài liệu collage giấy cho YouTube",
+      "titleEn": "Paper-collage documentary for YouTube (16:9 cold open)",
+      "tagline": "Đoạn mở đầu 48 giây của một phim tài liệu YouTube ngang: sáu cảnh collage giấy có chiều sâu, chuyển động trong Google Flow.",
+      "description": "Khung cho video dài 2 đến 30 phút: nhịp đọc khoảng 150 chữ mỗi phút, chia kịch bản thành các cảnh, mỗi cảnh một ảnh collage giấy cắt tay và một clip Flow 8 giây. Canvas dựng sẵn sáu cảnh mở đầu (ví dụ: hội thảo Dartmouth 1956, nơi khái niệm trí tuệ nhân tạo ra đời); nhân bản nhóm Cảnh, Ảnh, Clip cho phần thân. Lời đọc thu riêng khi dựng, không để Flow sinh giọng. Khung tham khảo từ kho mẫu VN173, đã viết lại.",
+      "steps": [
+        "Ghi chủ đề và thời lượng vào node Kế hoạch (150 chữ mỗi phút)",
+        "Sửa sáu node Cảnh cho đoạn mở đầu, mỗi cảnh một ý đã kiểm nguồn",
+        "Chạy ảnh collage 16:9 rồi clip Google Flow 8 giây cho từng cảnh",
+        "Nhân bản nhóm Cảnh, Ảnh, Clip cho phần thân và đoạn kết",
+        "Ghép lời đọc thu riêng, phụ đề, nhạc nền rồi duyệt"
+      ],
+      "aspect": "16:9",
+      "outputSeconds": 48,
+      "inputs": [],
+      "counts": {
+        "prompt": 8,
+        "reference": 0,
+        "image": 6,
+        "video": 6,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN173"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Phong cách collage 16:9",
+          "prompt": "Premium hand-cut documentary paper collage, wide 16:9 frame with three depth layers (foreground cut-outs, mid-ground subject, textured background). Archival newsprint, kraft paper, tracing paper and torn photo-paper edges with real shadows. Desaturated palette with one warm accent, gentle top-left key light. Historical people only as paper silhouettes or figures seen from behind. Cinematic negative space for lower-third captions.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Kế hoạch phim",
+          "prompt": "Chủ đề: Lịch sử trí tuệ nhân tạo, từ Dartmouth 1956 đến chatbot ngày nay.\nThời lượng: 10 phút (khoảng 1.500 chữ ở 150 chữ mỗi phút).\nCanvas này là đoạn mở đầu 48 giây; mỗi phút phim cần khoảng 7 đến 8 cảnh.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Cảnh 1",
+          "prompt": "Mùa hè năm 1956. Đại học Dartmouth, bang New Hampshire.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 560
+        },
+        {
+          "key": "n4",
+          "kind": "image",
+          "title": "Ảnh cảnh 1",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 1 of the cold open. Illustrate, without writing any words:\n{{Cảnh 1}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n3"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "video",
+          "title": "Clip cảnh 1",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 1}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n4",
+            "n3"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n6",
+          "kind": "prompt",
+          "title": "Cảnh 2",
+          "prompt": "Một nhóm nhà khoa học hẹn nhau với một câu hỏi: máy có thể tư duy không?",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 840
+        },
+        {
+          "key": "n7",
+          "kind": "image",
+          "title": "Ảnh cảnh 2",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 2 of the cold open. Illustrate, without writing any words:\n{{Cảnh 2}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n6"
+          ],
+          "x": 440,
+          "y": 280
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip cảnh 2",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 2}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n7",
+            "n6"
+          ],
+          "x": 880,
+          "y": 280
+        },
+        {
+          "key": "n9",
+          "kind": "prompt",
+          "title": "Cảnh 3",
+          "prompt": "Bản đề xuất của John McCarthy đặt tên cho lĩnh vực ấy: trí tuệ nhân tạo.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1120
+        },
+        {
+          "key": "n10",
+          "kind": "image",
+          "title": "Ảnh cảnh 3",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 3 of the cold open. Illustrate, without writing any words:\n{{Cảnh 3}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n9"
+          ],
+          "x": 440,
+          "y": 560
+        },
+        {
+          "key": "n11",
+          "kind": "video",
+          "title": "Clip cảnh 3",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 3}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n10",
+            "n9"
+          ],
+          "x": 880,
+          "y": 560
+        },
+        {
+          "key": "n12",
+          "kind": "prompt",
+          "title": "Cảnh 4",
+          "prompt": "Họ tin chỉ một mùa hè làm việc là đủ để tiến những bước lớn.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1400
+        },
+        {
+          "key": "n13",
+          "kind": "image",
+          "title": "Ảnh cảnh 4",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 4 of the cold open. Illustrate, without writing any words:\n{{Cảnh 4}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n12"
+          ],
+          "x": 440,
+          "y": 840
+        },
+        {
+          "key": "n14",
+          "kind": "video",
+          "title": "Clip cảnh 4",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 4}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n13",
+            "n12"
+          ],
+          "x": 880,
+          "y": 840
+        },
+        {
+          "key": "n15",
+          "kind": "prompt",
+          "title": "Cảnh 5",
+          "prompt": "Thực tế, con đường ấy kéo dài gần bảy thập kỷ.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1680
+        },
+        {
+          "key": "n16",
+          "kind": "image",
+          "title": "Ảnh cảnh 5",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 5 of the cold open. Illustrate, without writing any words:\n{{Cảnh 5}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n15"
+          ],
+          "x": 440,
+          "y": 1120
+        },
+        {
+          "key": "n17",
+          "kind": "video",
+          "title": "Clip cảnh 5",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 5}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n16",
+            "n15"
+          ],
+          "x": 880,
+          "y": 1120
+        },
+        {
+          "key": "n18",
+          "kind": "prompt",
+          "title": "Cảnh 6",
+          "prompt": "Và câu hỏi năm ấy, đến nay vẫn chưa có lời đáp cuối cùng.",
+          "model": "",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1960
+        },
+        {
+          "key": "n19",
+          "kind": "image",
+          "title": "Ảnh cảnh 6",
+          "prompt": "{{Phong cách collage 16:9}}\n\nScene 6 of the cold open. Illustrate, without writing any words:\n{{Cảnh 6}}",
+          "model": "chatgpt-image",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n18"
+          ],
+          "x": 440,
+          "y": 1400
+        },
+        {
+          "key": "n20",
+          "kind": "video",
+          "title": "Clip cảnh 6",
+          "prompt": "Animate the attached 16:9 paper-collage scene with slow parallax between the paper layers, a few cut-outs sliding into place and dust drifting in the light; a gentle dolly-in over 8 seconds. Scene: {{Cảnh 6}}\nSound: subtle paper movement and restrained ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "16:9",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n19",
+            "n18"
+          ],
+          "x": 880,
+          "y": 1400
+        }
+      ]
+    },
+    {
+      "id": "qt62",
+      "code": "VN260",
+      "order": 62,
+      "category": "lifestyle",
+      "title": "Món ăn 15 giây theo mốc giây",
+      "titleEn": "15-second timestamped cooking short",
+      "tagline": "Một món ăn trong 15 giây: nguyên liệu, sơ chế, nấu, bày đĩa, mỗi mốc giây một góc máy cận cảnh.",
+      "description": "Format nấu ăn dọc 15 giây chia theo mốc giây: 0:00 nguyên liệu nhìn từ trên, 0:02 cận cảnh sơ chế, 0:04 bắt đầu nấu, 0:06 nêm hoặc biến đổi chính, 0:08 đảo xèo xèo, 0:10 rắc rau thơm, 0:12 bày đĩa, 0:14 cảnh đẹp cuối. Hai clip Google Flow nối nhau bằng khung cuối của clip đầu để giữ liền mạch. Hợp làm video thư giãn xen kẽ giữa các bài AI, hoặc làm mẫu dạy học viên viết prompt theo mốc giây. Khung tham khảo từ kho mẫu VN260, đã viết lại.",
+      "steps": [
+        "Ghi món ăn và nguyên liệu vào node Món ăn",
+        "Chạy ảnh nguyên liệu nhìn từ trên (khung mở đầu)",
+        "Clip Flow 0:00–0:08: sơ chế, nấu, nêm",
+        "Tách khung cuối, clip Flow 0:08–0:15: đảo, bày đĩa, cảnh đẹp cuối",
+        "Ghép hai clip, cắt còn 15 giây"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN260"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Món ăn",
+          "prompt": "Bánh xèo miền Tây: bột gạo nghệ, tôm, thịt ba chỉ, giá đỗ, hành lá, rau sống, nước mắm chua ngọt.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách bếp",
+          "prompt": "Ultra-realistic vertical food short, warm natural window light in a home kitchen, macro lens detail, slight handheld realism, real steam and sizzle, glossy sauces, crisp ingredient focus. Hands only, never a face. No CGI or cartoon look, no floating food, no sparkles, no text or labels.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh nguyên liệu",
+          "prompt": "{{Phong cách bếp}}\n\nTop-view flat lay of every raw ingredient for this dish, neatly arranged on a wooden board, ready to cook:\n{{Món ăn}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Continuous cooking short starting from the attached top-view ingredient shot, timestamped:\n0:00–0:02 top view of the ingredients, a hand reaches in (hook)\n0:02–0:04 macro close-up of the knife prepping the main ingredient\n0:04–0:06 45-degree pan shot, the batter or main ingredient hits the hot pan\n0:06–0:08 extreme close-up of the key transformation (sauce, color change, crisping edge)\nDish: {{Món ăn}}\nSound: real sizzling, chopping and kitchen sounds. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Continue the same dish from the attached frame, timestamped:\n0:00–0:02 tracking shot of tossing or folding with rising steam\n0:02–0:04 macro of fresh herbs or the final garnish landing\n0:04–0:06 smooth follow shot of plating\n0:06–0:07 final beauty shot, slow push-in, then hold\nDish: {{Món ăn}}\nSound: sizzle settling, plate and cutlery sounds. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt63",
+      "code": "VN160",
+      "order": 63,
+      "category": "explainer",
+      "title": "Giải thích bằng mô hình 3D trong 15 giây",
+      "titleEn": "15-second 3D model explainer",
+      "tagline": "Một cơ chế khó hình dung thành mô hình 3D sạch, phần quan trọng phát sáng, xem 15 giây là hiểu.",
+      "description": "Format giải thích bằng hình 3D kiểu giáo trình: mô hình người không mặt trong studio xanh navy, cơ hoặc bộ phận đang nói tới phát sáng xanh neon, chuyển động chậm từ tư thế đầu đến tư thế cuối. Ví dụ dựng sẵn: vì sao ngồi máy tính lâu bị mỏi cổ và một động tác giãn cơ, hợp với khán giả dân văn phòng dùng AI. Nội dung sức khoẻ chỉ mang tính tham khảo, không phải lời khuyên y khoa. Khung tham khảo từ kho mẫu VN160, đã viết lại.",
+      "steps": [
+        "Ghi điều cần giải thích vào node Chủ đề",
+        "Chạy ảnh 3D tư thế mở đầu",
+        "Clip Flow 0:00–0:08: phần cần chú ý phát sáng, chuyển động bắt đầu",
+        "Tách khung cuối, clip Flow 0:08–0:15: hoàn tất chuyển động, giữ khung",
+        "Thêm lời đọc và chú thích ngắn khi dựng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN160"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Chủ đề",
+          "prompt": "Vì sao ngồi máy tính lâu bị mỏi cổ: đầu đưa ra trước kéo căng cơ thang trên. Động tác: rụt cằm ra sau, giữ 5 giây.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách 3D",
+          "prompt": "Clean educational 3D render: faceless white mannequin with a semi-transparent body showing red muscle fibers and a partial white skeleton, the muscle or part being explained glows neon green. Deep navy studio background, blue floor mat, soft rim light, calm slow motion, centered vertical framing. No text, no labels, no gore.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh tư thế mở đầu",
+          "prompt": "{{Phong cách 3D}}\n\nStarting pose that shows the problem described here, with the key muscle or part highlighted:\n{{Chủ đề}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Slow 3D animation from the attached starting pose: the camera orbits a quarter turn while the highlighted part pulses gently, then the movement described below begins. {{Chủ đề}}\nSound: soft studio whoosh and a light tick when the highlight pulses. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Continue from the attached frame: complete the corrective movement slowly and smoothly, the neon highlight relaxes from green to soft white, end in a clean side view and hold. {{Chủ đề}}\nSound: soft studio ambience. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt64",
+      "code": "VN197",
+      "order": 64,
+      "category": "story",
+      "title": "Ngụ ngôn tâm lý bằng con vật",
+      "titleEn": "Psychology fable told with animals",
+      "tagline": "Một bài học tâm lý kể bằng ba cảnh ngụ ngôn con vật tông tối, câu chốt cuối khiến người xem muốn chia sẻ.",
+      "description": "Format ngụ ngôn: mở bằng một tình huống con vật dễ đồng cảm, chậm rãi lật sang một sự thật về con người, kết bằng câu chốt. Ba cảnh minh hoạ kiểu sách truyện tông tối, mỗi cảnh một clip Flow 8 giây. Hợp làm bài học tư duy, kỷ luật, làm việc với AI cho kênh Tony Trieu. Viết câu chuyện mới, không chép truyện hay ẩn dụ của kênh khác. Khung tham khảo từ kho mẫu VN197, đã viết lại.",
+      "steps": [
+        "Ghi bài học vào node Bài học, viết câu chốt cuối",
+        "Sửa ba node Cảnh: tình huống, bước ngoặt, kết",
+        "Chạy ba ảnh minh hoạ ngụ ngôn, ảnh cảnh 1 giữ tông",
+        "Ba clip Google Flow 8 giây, ghép thành 24 giây",
+        "Thêm lời kể và câu chốt khi dựng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 24,
+      "inputs": [],
+      "counts": {
+        "prompt": 5,
+        "reference": 0,
+        "image": 3,
+        "video": 3,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN197"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Bài học",
+          "prompt": "Người im lặng nhất trong phòng thường là người quan sát kỹ nhất.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách ngụ ngôn",
+          "prompt": "Dark painterly storybook illustration, moody dusk light, deep teal and amber palette, soft brush texture, expressive but realistic animal anatomy, symbolic composition, cinematic vertical framing. No text.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Cảnh 1",
+          "prompt": "Một bầy quạ ồn ào tranh nhau mẩu bánh trên quảng trường lúc chiều tà.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 560
+        },
+        {
+          "key": "n4",
+          "kind": "image",
+          "title": "Ảnh cảnh 1",
+          "prompt": "{{Phong cách ngụ ngôn}}\n\nFable scene 1 of 3, carrying the lesson \"{{Bài học}}\":\n{{Cảnh 1}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1",
+            "n3"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "video",
+          "title": "Clip cảnh 1",
+          "prompt": "Animate the attached storybook scene with slow, deliberate animal movement and a gentle camera drift; the mood builds quietly. {{Cảnh 1}}\nSound: wind, wings and distant ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n4",
+            "n3"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n6",
+          "kind": "prompt",
+          "title": "Cảnh 2",
+          "prompt": "Trên cành cây cao, một con cú đứng im, chỉ quan sát.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 840
+        },
+        {
+          "key": "n7",
+          "kind": "image",
+          "title": "Ảnh cảnh 2",
+          "prompt": "{{Phong cách ngụ ngôn}}\n\nFable scene 2 of 3, carrying the lesson \"{{Bài học}}\":\n{{Cảnh 2}}\nKeep the same animals and palette as the attached first scene.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1",
+            "n6",
+            "n4"
+          ],
+          "x": 880,
+          "y": 280
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip cảnh 2",
+          "prompt": "Animate the attached storybook scene with slow, deliberate animal movement and a gentle camera drift; the mood builds quietly. {{Cảnh 2}}\nSound: wind, wings and distant ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n7",
+            "n6"
+          ],
+          "x": 1320,
+          "y": 0
+        },
+        {
+          "key": "n9",
+          "kind": "prompt",
+          "title": "Cảnh 3",
+          "prompt": "Khi bầy quạ còn mải cãi nhau, con cú lặng lẽ sà xuống và bay đi với mẩu bánh.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 1120
+        },
+        {
+          "key": "n10",
+          "kind": "image",
+          "title": "Ảnh cảnh 3",
+          "prompt": "{{Phong cách ngụ ngôn}}\n\nFable scene 3 of 3, carrying the lesson \"{{Bài học}}\":\n{{Cảnh 3}}\nKeep the same animals and palette as the attached first scene.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1",
+            "n9",
+            "n4"
+          ],
+          "x": 880,
+          "y": 560
+        },
+        {
+          "key": "n11",
+          "kind": "video",
+          "title": "Clip cảnh 3",
+          "prompt": "Animate the attached storybook scene with slow, deliberate animal movement and a gentle camera drift; the mood builds quietly. {{Cảnh 3}}\nSound: wind, wings and distant ambience of the place. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n10",
+            "n9"
+          ],
+          "x": 1320,
+          "y": 280
+        }
+      ]
+    },
+    {
+      "id": "qt65",
+      "code": "VN346",
+      "order": 65,
+      "category": "story",
+      "title": "Minh hoạ hoài niệm với câu chốt",
+      "titleEn": "Nostalgic illustrated quote story",
+      "tagline": "Hai cảnh minh hoạ cổ điển, một ký ức và một hiện tại, dẫn tới một câu chốt nhẹ mà thấm.",
+      "description": "Format cảm xúc kiểu trang trích dẫn có minh hoạ: cảm xúc lặng, hoài niệm, nỗi đau dễ đồng cảm và một câu chốt đáng nhớ. Cảnh một là ký ức, cảnh hai là hiện tại; câu chốt hiện ở phụ đề cuối khi dựng. Hợp làm bài truyền cảm hứng xen kẽ cho fanpage Freedom Builders. Viết câu mới, không chép câu của trang khác. Khung tham khảo từ kho mẫu VN346, đã viết lại.",
+      "steps": [
+        "Viết câu chốt vào node Câu chốt",
+        "Mô tả ký ức và hiện tại trong hai node Cảnh",
+        "Chạy hai ảnh minh hoạ cổ điển",
+        "Hai clip Google Flow 8 giây chuyển động nhẹ",
+        "Ghép, thêm câu chốt làm phụ đề cuối"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 16,
+      "inputs": [],
+      "counts": {
+        "prompt": 4,
+        "reference": 0,
+        "image": 2,
+        "video": 2,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN346"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Câu chốt",
+          "prompt": "Có những người không ở lại, nhưng dạy ta cách ở lại với chính mình.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách minh hoạ cổ điển",
+          "prompt": "Vintage gouache illustration with light film grain, warm sepia and faded teal, soft window light, quiet everyday objects that carry memory, figures small in the frame or seen from behind. No text.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Cảnh ký ức",
+          "prompt": "Hai người ngồi bên cửa sổ một quán cà phê cũ, hai ly cà phê, mưa ngoài phố.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 560
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Cảnh hiện tại",
+          "prompt": "Cùng góc quán ấy nhiều năm sau, một người ngồi một mình, mở laptop, một ly cà phê.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 840
+        },
+        {
+          "key": "n5",
+          "kind": "image",
+          "title": "Ảnh ký ức",
+          "prompt": "{{Phong cách minh hoạ cổ điển}}\n\nA memory scene for the line \"{{Câu chốt}}\":\n{{Cảnh ký ức}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1",
+            "n3"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n6",
+          "kind": "image",
+          "title": "Ảnh hiện tại",
+          "prompt": "{{Phong cách minh hoạ cổ điển}}\n\nThe same place in the present, echoing the attached memory scene, for the line \"{{Câu chốt}}\":\n{{Cảnh hiện tại}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1",
+            "n4",
+            "n5"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n7",
+          "kind": "video",
+          "title": "Clip ký ức",
+          "prompt": "Bring the attached illustration to life with slow parallax, rain sliding on the window and steam from the cups; very gentle push-in. {{Cảnh ký ức}}\nSound: soft rain and quiet café murmur. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n3"
+          ],
+          "x": 880,
+          "y": 280
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip hiện tại",
+          "prompt": "Bring the attached illustration to life with slow parallax, light shifting across the table and a single cup steaming; very slow pull-back, then hold. {{Cảnh hiện tại}}\nSound: quiet café ambience and a keyboard tapping softly. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n6",
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt66",
+      "code": "VN209",
+      "order": 66,
+      "category": "explainer",
+      "title": "Lịch sử công nghệ trong 15 giây",
+      "titleEn": "A tech-history moment in 15 seconds",
+      "tagline": "Một khoảnh khắc lịch sử công nghệ có thật, kể bằng hai cú máy điện ảnh trong 15 giây.",
+      "description": "Format câu chuyện lịch sử ngắn: hook bằng ngày tháng và địa điểm, một chi tiết cụ thể, một câu hệ quả. Hai clip Flow nối nhau bằng khung cuối. Ví dụ dựng sẵn: ngày 9/1/2007 tại Macworld San Francisco, chiếc iPhone đầu tiên được giới thiệu. Không dựng gương mặt người thật; dùng bóng lưng, bàn tay, sân khấu, đồ vật. Kiểm ngày tháng và số liệu ở nguồn trước khi đăng. Khung tham khảo từ kho mẫu VN209, đã viết lại.",
+      "steps": [
+        "Ghi sự kiện, ngày, địa điểm (đã kiểm nguồn) vào node Sự kiện",
+        "Chạy ảnh khoảnh khắc mở đầu",
+        "Clip Flow 0:00–0:08: không khí trước khoảnh khắc",
+        "Tách khung cuối, clip Flow 0:08–0:15: khoảnh khắc và hệ quả",
+        "Thêm lời kể, ngày tháng làm phụ đề khi dựng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN209"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Sự kiện",
+          "prompt": "Ngày 9/1/2007, hội nghị Macworld ở San Francisco: chiếc iPhone đầu tiên được giới thiệu trên sân khấu.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách điện ảnh",
+          "prompt": "Cinematic period recreation, 35mm film look true to the year of the event, practical lighting, shallow depth of field, details of objects, stage and audience. People only from behind, as silhouettes or as hands. No text, no brand logos.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh khoảnh khắc",
+          "prompt": "{{Phong cách điện ảnh}}\n\nOpening frame of this historical moment, focused on the place and one telling object:\n{{Sự kiện}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Cinematic slow push through the attached scene: anticipation just before the moment, the audience waiting, light shifting on the key object. {{Sự kiện}}\nSound: period-accurate room ambience and a building murmur. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Continue from the attached frame: the moment itself, a reveal of the key object in a close-up, then a wide shot of the reaction and hold. {{Sự kiện}}\nSound: a wave of applause, then quiet. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt67",
+      "code": "VN042",
+      "order": 67,
+      "category": "tech",
+      "title": "Robot và drone xử lý sự cố, một cú máy",
+      "titleEn": "Robots and drones handle an incident in one aerial take",
+      "tagline": "Flycam time-lapse liền mạch 32 giây: đàn drone và robot tự hành tới, xử lý sự cố, khung cuối bình yên.",
+      "description": "Format time-lapse trên cao một bối cảnh, một cú máy: khung đầu là sự cố đang diễn ra, robot và drone tới phối hợp, khung cuối là kết quả. Bốn clip Google Flow 8 giây nối nhau bằng khung cuối để camera không đổi góc. Hợp minh hoạ tin công nghệ tự động hoá, robot, AI ngoài đời thực. Khung tham khảo từ kho mẫu VN042, đã viết lại.",
+      "steps": [
+        "Mô tả bối cảnh và sự cố trong node Bối cảnh",
+        "Chạy ảnh mở đầu: sự cố đang diễn ra, nhìn từ trên cao",
+        "Bốn clip Flow 8 giây nối nhau bằng khung cuối, giữ nguyên góc máy",
+        "Ghép thành 32 giây, thêm chú thích về công nghệ khi dựng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 32,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 4,
+        "agent": 0,
+        "frame": 3
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN042"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Bối cảnh",
+          "prompt": "Cánh đồng lúa chín ở đồng bằng sông Cửu Long bốc cháy lúc chiều tà. Một đàn drone chữa cháy và hai xe robot tự hành tới dập lửa, cứu phần ruộng còn lại.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách flycam",
+          "prompt": "Photorealistic aerial drone footage, one locked high-angle continuous take, time-lapse feel, natural golden-hour light, real smoke and water spray physics, believable present-day robotics. No people in danger, no injuries, no text.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh mở đầu",
+          "prompt": "{{Phong cách flycam}}\n\nFirst frame: the incident is already happening, seen from high above:\n{{Bối cảnh}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 1",
+          "prompt": "Same locked aerial camera, continuing from the attached frame. The first drones fly into frame in formation and spread over the area. Context: {{Bối cảnh}}\nSound: rotor hum, spray and wind from above. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung cuối clip 1",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 2",
+          "prompt": "Same locked aerial camera, continuing from the attached frame. Drones spray water and foam in coordinated lanes; the problem starts to shrink. Context: {{Bối cảnh}}\nSound: rotor hum, spray and wind from above. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        },
+        {
+          "key": "n7",
+          "kind": "frame",
+          "title": "Khung cuối clip 2",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n6"
+          ],
+          "x": 2200,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip 3",
+          "prompt": "Same locked aerial camera, continuing from the attached frame. Autonomous ground robots roll in and finish the job along the edges. Context: {{Bối cảnh}}\nSound: rotor hum, spray and wind from above. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n7",
+            "n1"
+          ],
+          "x": 2640,
+          "y": 0
+        },
+        {
+          "key": "n9",
+          "kind": "frame",
+          "title": "Khung cuối clip 3",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n8"
+          ],
+          "x": 3080,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n10",
+          "kind": "video",
+          "title": "Clip 4",
+          "prompt": "Same locked aerial camera, continuing from the attached frame. Everything is under control; the machines pull back and the area rests in calm evening light. Context: {{Bối cảnh}}\nSound: rotor hum, spray and wind from above. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n9",
+            "n1"
+          ],
+          "x": 3520,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt68",
+      "code": "VN245",
+      "order": 68,
+      "category": "viral",
+      "title": "Hài: dọn dẹp đồ công nghệ sai cách",
+      "titleEn": "Comedy: cleaning expensive tech the wrong way",
+      "tagline": "Camera giấu kín 15 giây: người nhà chăm chỉ “lau sạch” món đồ công nghệ đắt tiền theo cách khiến ai cũng thót tim.",
+      "description": "Format hài đời thường: một người hiền lành tin rằng mình đang giúp, dọn món đồ công nghệ theo cách vô lý, càng lúc càng leo thang, kết bằng phản ứng của chủ món đồ. Quay kiểu camera giấu kín trong nhà. Nhân vật hư cấu, không gây thương tích, không chế giễu. Hợp làm video giải trí kéo tương tác cho kênh công nghệ. Khung tham khảo từ kho mẫu VN245, đã viết lại.",
+      "steps": [
+        "Mô tả món đồ và người dọn trong node Tình huống",
+        "Chạy ảnh mở đầu từ góc camera giấu kín",
+        "Clip Flow 0:00–0:08: bắt đầu lau, leo thang",
+        "Tách khung cuối, clip Flow 0:08–0:15: cao trào và phản ứng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN245"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Tình huống",
+          "prompt": "Mẹ dùng khăn ướt và nước rửa chén lau thật kỹ chiếc kính thực tế ảo mới của con, rồi đem phơi nắng cho khô.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách camera giấu kín",
+          "prompt": "Realistic hidden-camera footage from a high corner of a modern home, slight fisheye, flat indoor light, small compression artifacts, natural unposed behavior. Fictional characters, no injuries, nothing actually dangerous. No text or timestamp overlay.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh mở đầu",
+          "prompt": "{{Phong cách camera giấu kín}}\n\nOpening frame, the expensive device on the table and the person about to clean it:\n{{Tình huống}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Hidden-camera comedy from the attached frame: the person starts cleaning with total sincerity, each step more absurd than the last. {{Tình huống}}\nSound: household sounds, water, cloth squeaks. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Continue from the attached frame: the most absurd step, then the owner walks in and freezes in silent shock; hold on the reaction. {{Tình huống}}\nSound: household sounds, a gasp, then silence. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt69",
+      "code": "VN018",
+      "order": 69,
+      "category": "viral",
+      "title": "Camera chuông cửa ghi lại 15 giây",
+      "titleEn": "Doorbell camera caught it: 15 seconds",
+      "tagline": "Góc camera chuông cửa cố định, một tình huống con vật dễ thương bất ngờ, xem lại nhiều lần.",
+      "description": "Format camera an ninh: góc nhìn rộng cố định từ chuông cửa trước nhà, chất lượng hình như camera thật, một tình huống hài thân thiện với gia đình diễn ra trọn trong 15 giây. Hai clip Flow nối nhau bằng khung cuối để góc máy không đổi. Khung tham khảo từ kho mẫu VN018, đã viết lại.",
+      "steps": [
+        "Mô tả tình huống trong node Tình huống",
+        "Chạy ảnh khung camera trước cửa nhà",
+        "Clip Flow 0:00–0:08: tình huống bắt đầu",
+        "Tách khung cuối, clip Flow 0:08–0:15: cú bất ngờ và kết"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN018"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Tình huống",
+          "prompt": "Một chú chó Corgi ngậm nhầm gói hàng của nhà bên, chạy vòng quanh sân rồi đặt gói hàng ngay ngắn trước cửa.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách camera chuông cửa",
+          "prompt": "Real doorbell security camera view: fixed wide fisheye from about 1.5 meters high looking at the front porch and yard, slightly soft focus, mild compression, daylight or infrared at night. The camera never moves. No text or timestamp overlay.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh khung camera",
+          "prompt": "{{Phong cách camera chuông cửa}}\n\nOpening frame of the scene:\n{{Tình huống}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Fixed doorbell-camera footage continuing from the attached frame; the animal enters and the situation starts. {{Tình huống}}\nSound: outdoor ambience picked up by a small camera microphone. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Same fixed camera, continuing from the attached frame: the funny twist and a clean ending. {{Tình huống}}\nSound: outdoor ambience, paws, a small bark. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt70",
+      "code": "VN189",
+      "order": 70,
+      "category": "viral",
+      "title": "Khoảnh khắc bất ngờ quay bằng điện thoại",
+      "titleEn": "Unexpected moment caught on a phone",
+      "tagline": "Quay tay bằng điện thoại như người qua đường: một chuyện bất ngờ xảy ra ngay trước ống kính.",
+      "description": "Format “vô tình quay được”: góc quay điện thoại cầm tay, rung nhẹ, lấy nét lại, một sự việc bất ngờ nhưng an toàn diễn ra và kết bằng phản ứng. Ví dụ dựng sẵn có yếu tố công nghệ: robot giao hàng chờ đèn đỏ thì một chú mèo nhảy lên đi nhờ. Khung tham khảo từ kho mẫu VN189, đã viết lại.",
+      "steps": [
+        "Mô tả sự việc trong node Tình huống",
+        "Chạy ảnh mở đầu góc điện thoại",
+        "Clip Flow 0:00–0:08: bối cảnh và sự việc bắt đầu",
+        "Tách khung cuối, clip Flow 0:08–0:15: cú bất ngờ và phản ứng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN189"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Tình huống",
+          "prompt": "Một robot giao hàng nhỏ dừng chờ đèn đỏ trên vỉa hè, một chú mèo nhảy lên nóc và ngồi đi nhờ qua đường.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách quay điện thoại",
+          "prompt": "Raw smartphone footage held by a passer-by: vertical, natural handheld shake, autofocus hunting once, real street light and colors, no cinematic grading. Bystanders only from behind or far away. No text.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh mở đầu",
+          "prompt": "{{Phong cách quay điện thoại}}\n\nOpening frame, the scene just before the surprise:\n{{Tình huống}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 0:00–0:08",
+          "prompt": "Handheld phone footage continuing from the attached frame; the situation develops naturally. {{Tình huống}}\nSound: street ambience close to the phone microphone. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 0:08–0:15",
+          "prompt": "Same handheld phone, continuing from the attached frame: the surprise happens, the camera follows a little late, a soft laugh from behind the phone. {{Tình huống}}\nSound: street ambience and a short laugh. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt71",
+      "code": "VN253",
+      "order": 71,
+      "category": "viral",
+      "title": "Nhân vật hoạt hình bước ra đời thật",
+      "titleEn": "Animated character steps into the real world",
+      "tagline": "Từ ảnh nhân vật hoạt hình của bạn, AI dựng phiên bản như thật xuất hiện trong một khung cảnh đời thường.",
+      "description": "Format “nếu nhân vật có thật”: tiếp cận, tương tác vật lý, lộ diện như thật, phản ứng. Tải ảnh nhân vật hoạt hình bạn sở hữu (ví dụ linh vật Genie), chọn một bối cảnh đời thật; AI dựng ảnh phiên bản thật rồi hai clip Flow. Không dùng nhân vật có bản quyền của người khác. Khung tham khảo từ kho mẫu VN253, đã viết lại.",
+      "steps": [
+        "Tải ảnh nhân vật hoạt hình của bạn",
+        "Mô tả bối cảnh đời thật trong node Bối cảnh",
+        "Chạy ảnh nhân vật phiên bản như thật trong bối cảnh",
+        "Hai clip Flow: xuất hiện và tương tác, rồi phản ứng"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 15,
+      "inputs": [
+        {
+          "key": "nhan-vat",
+          "nodeKey": "n1",
+          "label": "Ảnh nhân vật hoạt hình",
+          "kind": "image",
+          "hint": "Nhân vật bạn sở hữu, thấy rõ toàn thân, nền đơn giản",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 1,
+        "reference": 1,
+        "image": 1,
+        "video": 2,
+        "agent": 0,
+        "frame": 1
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN253"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Ảnh nhân vật hoạt hình",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Bối cảnh",
+          "prompt": "Quán cà phê sáng sớm ở Sài Gòn, một vị khách đang gõ laptop thì nhân vật bước tới bàn bên cạnh.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Nhân vật phiên bản thật",
+          "prompt": "Reimagine the attached animated character as if it physically existed: real materials, believable anatomy and textures, true scale, keeping its colors, silhouette and personality. Place it naturally in this real setting, photographed like a candid phone photo:\n{{Bối cảnh}}\nNo text, no other franchise characters.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n2"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip xuất hiện",
+          "prompt": "Candid real-world footage from the attached frame: the character moves, touches a real object and the light and shadows react physically. {{Bối cảnh}}\nSound: real room ambience and the sound of the object being touched. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n2"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung 0:08",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip phản ứng",
+          "prompt": "Continue from the attached frame: a person nearby notices, a delighted double take, the character reacts back; hold on the shared moment. {{Bối cảnh}}\nSound: ambience and a surprised laugh. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n2"
+          ],
+          "x": 1760,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt72",
+      "code": "VN232",
+      "order": 72,
+      "category": "viral",
+      "title": "Từ đất trống thành ngôi nhà: time-lapse 32 giây",
+      "titleEn": "Empty land to finished house: 32-second time-lapse",
+      "tagline": "Cỗ máy khổng lồ biến lô đất trống thành ngôi nhà hoàn chỉnh trong một cú máy time-lapse mãn nhãn.",
+      "description": "Format “thoả mãn thị giác”: góc máy cố định trên cao, lô đất trống được san nền, đổ móng, dựng khung, lợp mái, hoàn thiện và lên đèn. Bốn clip Google Flow 8 giây nối nhau bằng khung cuối để góc máy không đổi. Hợp minh hoạ chủ đề tự động hoá, in 3D công trình, hoặc ẩn dụ “xây hệ thống” cho Freedom Builders. Khung tham khảo từ kho mẫu VN232, đã viết lại.",
+      "steps": [
+        "Mô tả lô đất và ngôi nhà trong node Công trình",
+        "Chạy ảnh lô đất trống nhìn từ trên cao",
+        "Bốn clip Flow 8 giây: móng, khung, mái và kính, hoàn thiện",
+        "Ghép thành 32 giây"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 32,
+      "inputs": [],
+      "counts": {
+        "prompt": 2,
+        "reference": 0,
+        "image": 1,
+        "video": 4,
+        "agent": 0,
+        "frame": 3
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN232"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "prompt",
+          "title": "Công trình",
+          "prompt": "Lô đất trống ven đồi thông ở Đà Lạt thành ngôi nhà gỗ và kính hai tầng hiện đại, sân vườn nhỏ, lên đèn lúc chạng vạng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Phong cách time-lapse",
+          "prompt": "Photorealistic construction time-lapse from one locked high camera, a giant futuristic 3D-printing construction machine and real equipment, consistent lot boundaries, natural light moving across days, real dust and materials. No people close-up, no text.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Ảnh đất trống",
+          "prompt": "{{Phong cách time-lapse}}\n\nFirst frame: the empty lot before any work, seen from the fixed high camera:\n{{Công trình}}",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2",
+            "n1"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "video",
+          "title": "Clip 1",
+          "prompt": "Same locked camera time-lapse continuing from the attached frame. The giant machine arrives, levels the ground and lays the foundation. Project: {{Công trình}}\nSound: compressed construction sounds, machine hum, wind. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n3",
+            "n1"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "frame",
+          "title": "Khung cuối clip 1",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n6",
+          "kind": "video",
+          "title": "Clip 2",
+          "prompt": "Same locked camera time-lapse continuing from the attached frame. The structure rises floor by floor as the machine prints and places the frame. Project: {{Công trình}}\nSound: compressed construction sounds, machine hum, wind. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n5",
+            "n1"
+          ],
+          "x": 1760,
+          "y": 0
+        },
+        {
+          "key": "n7",
+          "kind": "frame",
+          "title": "Khung cuối clip 2",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n6"
+          ],
+          "x": 2200,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n8",
+          "kind": "video",
+          "title": "Clip 3",
+          "prompt": "Same locked camera time-lapse continuing from the attached frame. Roof, large glass panels and facade materials go on. Project: {{Công trình}}\nSound: compressed construction sounds, machine hum, wind. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n7",
+            "n1"
+          ],
+          "x": 2640,
+          "y": 0
+        },
+        {
+          "key": "n9",
+          "kind": "frame",
+          "title": "Khung cuối clip 3",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n8"
+          ],
+          "x": 3080,
+          "y": 0,
+          "seekSec": 7.9
+        },
+        {
+          "key": "n10",
+          "kind": "video",
+          "title": "Clip 4",
+          "prompt": "Same locked camera time-lapse continuing from the attached frame. Final touches, garden and paths appear, the lights switch on at dusk; hold on the finished house. Project: {{Công trình}}\nSound: compressed construction sounds, machine hum, wind. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n9",
+            "n1"
+          ],
+          "x": 3520,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt73",
+      "code": "VN354",
+      "order": 73,
+      "category": "tech",
+      "title": "Bảng tham chiếu nhân vật giữ mặt nhất quán",
+      "titleEn": "Character reference sheet for a consistent host",
+      "tagline": "Một ảnh chân dung thành bảng tham chiếu 7 góc và ảnh dẫn chương trình chuẩn, để mọi video sau giữ đúng một gương mặt.",
+      "description": "Bước chuẩn bị cho kênh có người dẫn AI (Tony Trieu, Genie): từ một ảnh rõ mặt, dựng bảng tham chiếu 4 góc toàn thân và 3 góc cận mặt trên nền xám trơn, giữ nguyên gương mặt, vóc dáng, tóc. Từ bảng này dựng ảnh dẫn chương trình chuẩn và một clip chào 8 giây. Dùng ảnh của người đã đồng ý. Khung tham khảo từ kho mẫu VN354, đã viết lại.",
+      "steps": [
+        "Tải ảnh rõ mặt của người dẫn (đã đồng ý)",
+        "Ghi trang phục, bối cảnh muốn cố định vào node Ghi chú",
+        "Chạy bảng tham chiếu 7 góc, kiểm gương mặt",
+        "Chạy ảnh dẫn chương trình chuẩn rồi clip chào 8 giây"
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 8,
+      "inputs": [
+        {
+          "key": "nguoi-dan",
+          "nodeKey": "n1",
+          "label": "Ảnh người dẫn",
+          "kind": "image",
+          "hint": "Ảnh rõ mặt, nhìn thẳng, ánh sáng đều; toàn thân nếu có. Chỉ dùng ảnh người đã đồng ý.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 1,
+        "reference": 1,
+        "image": 2,
+        "video": 1,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1y6tV1XYXYXw-ulqTowqS6FXaiXBqaSSr",
+        "version": "kho-mau VN354"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Ảnh người dẫn",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Ghi chú nhân vật",
+          "prompt": "Trang phục cố định: áo sơ mi sáng màu, gọn gàng. Bối cảnh dẫn: bàn làm việc có màn hình, ánh sáng studio dịu.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 280
+        },
+        {
+          "key": "n3",
+          "kind": "image",
+          "title": "Bảng tham chiếu 7 góc",
+          "prompt": "Create a clean, realistic character reference sheet from the attached photo, which is the identity lock: same face, facial structure, skin tone, hairstyle, body proportions and age. Do not beautify or redesign. Plain light-gray studio background. Top row: four full-body views (front, left profile, right profile, back). Bottom row: three close-up portraits (front, left profile, right profile). Even soft lighting, neutral expression, consistent outfit:\n{{Ghi chú nhân vật}}\nNo text or labels.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n2"
+          ],
+          "x": 440,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "image",
+          "title": "Ảnh dẫn chương trình",
+          "prompt": "Using the attached photo and reference sheet as the identity lock, create a natural vertical host shot: the same person seated at the desk, mid-shot, looking at the camera, relaxed and friendly:\n{{Ghi chú nhân vật}}\nSame face exactly, realistic skin, no text.",
+          "model": "chatgpt-image",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1",
+            "n3",
+            "n2"
+          ],
+          "x": 880,
+          "y": 0
+        },
+        {
+          "key": "n5",
+          "kind": "video",
+          "title": "Clip chào khán giả",
+          "prompt": "From the attached host shot: the person smiles, gives a small nod and a natural wave to the camera, slight camera push-in, then settles ready to speak. Keep the exact same face throughout.\nSound: quiet studio room tone. No voice-over, no music, no subtitles. No real person's face or likeness, no logos, no readable on-screen text.",
+          "model": "google-flow-browser",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": true,
+          "inputs": [
+            "n4"
+          ],
+          "x": 1320,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "qt79",
+      "code": "BW01",
+      "order": 0,
+      "title": "Bluewind · Cận cảnh chất liệu và đường may",
+      "titleEn": "Material-first macro showcase",
+      "category": "review",
+      "tagline": "Cận chất bề mặt, dây và gót giày trước khi chuyển sang cảnh mang thử.",
+      "description": "Hợp để làm nổi tay nghề hoặc chi tiết hoàn thiện. Dùng ánh sáng xiên mềm; khóa màu, vân, đường may và logo theo ảnh thật. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–10s: Macro bề mặt, đường may và dây giày.",
+        "10–19s: Chuyển quanh thân và gót trên bục trưng bày.",
+        "19–30s: Đổi sang cận bàn chân mang thử và bước đi.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 17Jm56uALwzWcqWcIw2G_f3L8Jpl2HGnN"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Cận chất bề mặt, dây và gót giày trước khi chuyển sang cảnh mang thử.\n\nHợp để làm nổi tay nghề hoặc chi tiết hoàn thiện. Dùng ánh sáng xiên mềm; khóa màu, vân, đường may và logo theo ảnh thật.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–10s: Macro bề mặt, đường may và dây giày.\n10–19s: Chuyển quanh thân và gót trên bục trưng bày.\n19–30s: Đổi sang cận bàn chân mang thử và bước đi.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: kling40-chat-lieu-30s.mp4\nhttps://drive.google.com/file/d/17Jm56uALwzWcqWcIw2G_f3L8Jpl2HGnN/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt80",
+      "code": "BW02",
+      "order": 0,
+      "title": "Bluewind · Một đôi giày từ công sở đến buổi tối",
+      "titleEn": "Office to evening lifestyle",
+      "category": "lifestyle",
+      "tagline": "Theo chân một người từ lúc buộc dây, vào văn phòng đến buổi hẹn tối.",
+      "description": "Hợp để kể chuyện dùng cùng một sản phẩm trong nhiều bối cảnh. Khóa một nhân vật, một phối đồ và đúng một phiên bản giày xuyên suốt. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–07s: Buộc dây ở nhà và bước vào ngày mới.",
+        "07–18s: Cảnh tại văn phòng, xen cận đôi giày dưới bàn.",
+        "18–30s: Chuyển ánh sáng và bối cảnh sang buổi tối.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1aP6KyDrrs-Xc1tG0jVRdn3H-mYHEuflf"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Theo chân một người từ lúc buộc dây, vào văn phòng đến buổi hẹn tối.\n\nHợp để kể chuyện dùng cùng một sản phẩm trong nhiều bối cảnh. Khóa một nhân vật, một phối đồ và đúng một phiên bản giày xuyên suốt.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–07s: Buộc dây ở nhà và bước vào ngày mới.\n07–18s: Cảnh tại văn phòng, xen cận đôi giày dưới bàn.\n18–30s: Chuyển ánh sáng và bối cảnh sang buổi tối.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: magi2-bluewind-30s.mp4\nhttps://drive.google.com/file/d/1aP6KyDrrs-Xc1tG0jVRdn3H-mYHEuflf/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt81",
+      "code": "BW03",
+      "order": 0,
+      "title": "Bluewind · Mở hộp, mang thử và chăm giày",
+      "titleEn": "Unbox, try-on and shoe care",
+      "category": "review",
+      "tagline": "Review có người dẫn: mở hộp, xem thân và đế, mang thử rồi lau giày.",
+      "description": "Hợp cho clip review có nhiều thao tác. Nếu dùng làm quảng cáo, không biến thao tác lau giày thành tuyên bố chống bẩn hoặc chống nước khi chưa kiểm chứng. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–08s: Người dẫn mở hộp và đưa đôi giày về phía máy.",
+        "08–23s: Cận mặt bên và đế, xen phản ứng người dẫn.",
+        "23–35s: Mang thử, đổi góc để thấy giày lên chân.",
+        "35–55s: Cảnh lau giày và quay lại toàn bộ đôi.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 55,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1JdXp3hRqkvP-OqOtxZmQ_a76JcOnaGx7"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Review có người dẫn: mở hộp, xem thân và đế, mang thử rồi lau giày.\n\nHợp cho clip review có nhiều thao tác. Nếu dùng làm quảng cáo, không biến thao tác lau giày thành tuyên bố chống bẩn hoặc chống nước khi chưa kiểm chứng.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–08s: Người dẫn mở hộp và đưa đôi giày về phía máy.\n08–23s: Cận mặt bên và đế, xen phản ứng người dẫn.\n23–35s: Mang thử, đổi góc để thấy giày lên chân.\n35–55s: Cảnh lau giày và quay lại toàn bộ đôi.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: muse.mp4\nhttps://drive.google.com/file/d/1JdXp3hRqkvP-OqOtxZmQ_a76JcOnaGx7/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt82",
+      "code": "BW04",
+      "order": 0,
+      "title": "Bluewind · Phối đồ cho dáng nhỏ",
+      "titleEn": "Petite styling and outfit reveal",
+      "category": "fashion",
+      "tagline": "Từ khung mở cạnh thước đo đến flat lay áo, jeans, túi và cảnh lên đồ toàn thân.",
+      "description": "Hợp cho video tư vấn phối đồ. Giữ trọn đầu và chân ở cảnh outfit; chỉ dùng thông tin chiều cao người mẫu thật đã được xác nhận. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–07s: Đặt câu hỏi phối đồ với khung mở cạnh thước đo.",
+        "07–17s: Flat lay áo, quần, túi và đôi giày.",
+        "17–45s: Đổi sang outfit toàn thân, xen cận đôi giày và góc nghiêng.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 45,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 15V_b18PNBQfBwvGdCfk6YGAMCagOl6Xd"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Từ khung mở cạnh thước đo đến flat lay áo, jeans, túi và cảnh lên đồ toàn thân.\n\nHợp cho video tư vấn phối đồ. Giữ trọn đầu và chân ở cảnh outfit; chỉ dùng thông tin chiều cao người mẫu thật đã được xác nhận.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–07s: Đặt câu hỏi phối đồ với khung mở cạnh thước đo.\n07–17s: Flat lay áo, quần, túi và đôi giày.\n17–45s: Đổi sang outfit toàn thân, xen cận đôi giày và góc nghiêng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: muse.mp4\nhttps://drive.google.com/file/d/15V_b18PNBQfBwvGdCfk6YGAMCagOl6Xd/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt83",
+      "code": "BW05",
+      "order": 0,
+      "title": "Bluewind · Mở hộp góc nhìn người dùng",
+      "titleEn": "First-person unboxing and try-on",
+      "category": "review",
+      "tagline": "Mở hộp từ trên xuống, chạm cận bề mặt, đặt lên cân rồi thử trước gương.",
+      "description": "Hợp cho video mở hộp ít lời. Nếu dùng cảnh cân, chỉ đưa số từ phép đo thực tế; không lấy số hiển thị trong demo làm bằng chứng. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–07s: Mở hộp từ trên xuống, lộ đôi giày qua lớp giấy.",
+        "07–17s: Cận tay cầm, đường may và bề mặt.",
+        "17–23s: Đặt giày lên cân.",
+        "23–30s: Khép lại bằng cảnh thử trước gương.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1VHRfg64T8JGlitG_VLbQRu26-dfCloZK"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Mở hộp từ trên xuống, chạm cận bề mặt, đặt lên cân rồi thử trước gương.\n\nHợp cho video mở hộp ít lời. Nếu dùng cảnh cân, chỉ đưa số từ phép đo thực tế; không lấy số hiển thị trong demo làm bằng chứng.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–07s: Mở hộp từ trên xuống, lộ đôi giày qua lớp giấy.\n07–17s: Cận tay cầm, đường may và bề mặt.\n17–23s: Đặt giày lên cân.\n23–30s: Khép lại bằng cảnh thử trước gương.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: seedance 2.mp4\nhttps://drive.google.com/file/d/1VHRfg64T8JGlitG_VLbQRu26-dfCloZK/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt84",
+      "code": "BW06",
+      "order": 0,
+      "title": "Bluewind · Hai người, hai màu, hai cách phối",
+      "titleEn": "Two people, two colourways",
+      "category": "fashion",
+      "tagline": "Hai người thử hai màu giày cạnh nhau; xen góc toàn thân và cận chân để dễ so sánh.",
+      "description": "Hợp cho mẫu có nhiều phối màu. Dùng cùng ánh sáng và cân bằng trắng để người xem so sánh màu công bằng. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–11s: Mở bằng hai người và hai bộ đồ trong cùng khung.",
+        "11–21s: Cắt xuống bước chân và đổi góc để thấy hai màu.",
+        "21–30s: Cả hai ngồi cạnh nhau với hai đôi cùng xuất hiện.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1O4TFFyKJPXtkH2obSTlFUMZJzXHXHwEc"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Hai người thử hai màu giày cạnh nhau; xen góc toàn thân và cận chân để dễ so sánh.\n\nHợp cho mẫu có nhiều phối màu. Dùng cùng ánh sáng và cân bằng trắng để người xem so sánh màu công bằng.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–11s: Mở bằng hai người và hai bộ đồ trong cùng khung.\n11–21s: Cắt xuống bước chân và đổi góc để thấy hai màu.\n21–30s: Cả hai ngồi cạnh nhau với hai đôi cùng xuất hiện.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: seedance.mp4\nhttps://drive.google.com/file/d/1O4TFFyKJPXtkH2obSTlFUMZJzXHXHwEc/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt85",
+      "code": "BW07",
+      "order": 0,
+      "title": "Bluewind · Tiểu phẩm trước gương: Thử rồi mới tin",
+      "titleEn": "Mirror skit and sneaker reveal",
+      "category": "story",
+      "tagline": "Mở bằng phản ứng trước gương, chuyển sang góc toàn thân rồi chốt bằng đôi giày.",
+      "description": "Hợp cho hook kiểu tiểu phẩm. Khi làm lại, kiểm hướng phản chiếu, chân trái/phải và vị trí sản phẩm ở các cú cắt. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–11s: Phản ứng và đối thoại với hình phản chiếu.",
+        "11–23s: Lùi máy để lộ outfit toàn thân và đôi giày.",
+        "23–30s: Kết bằng cảnh riêng đôi giày trên sàn.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1W7gfIbyl9Z-xTgEEoE7QqMf-MzHdaka7"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Mở bằng phản ứng trước gương, chuyển sang góc toàn thân rồi chốt bằng đôi giày.\n\nHợp cho hook kiểu tiểu phẩm. Khi làm lại, kiểm hướng phản chiếu, chân trái/phải và vị trí sản phẩm ở các cú cắt.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–11s: Phản ứng và đối thoại với hình phản chiếu.\n11–23s: Lùi máy để lộ outfit toàn thân và đôi giày.\n23–30s: Kết bằng cảnh riêng đôi giày trên sàn.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: seedance.mp4\nhttps://drive.google.com/file/d/1W7gfIbyl9Z-xTgEEoE7QqMf-MzHdaka7/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt86",
+      "code": "BW08",
+      "order": 0,
+      "title": "Bluewind · Tặng giày để thay đôi cao gót",
+      "titleEn": "Gift reveal and heel swap",
+      "category": "story",
+      "tagline": "Tiểu phẩm hai người: tháo cao gót, nhận hộp giày mới và thử ngay tại nhà.",
+      "description": "Hợp cho quảng cáo kể chuyện hoặc dịp tặng quà. Bản gốc có chữ thương hiệu khác và dấu ở góc; chỉ dùng làm tham chiếu, không dùng nguyên demo làm quảng cáo Bluewind. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–08s: Đặt tình huống nhân vật tháo cao gót sau khi về nhà.",
+        "08–26s: Người còn lại tặng giày; cắt cận sản phẩm và hộp.",
+        "26–40s: Thử giày, đứng lên và bước vài bước.",
+        "40–49s: Hai người cùng xuất hiện, chốt bằng đôi giày.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 49,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1eM44U_n5KN05EqnPChwuqPpaoELl_8AG"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Tiểu phẩm hai người: tháo cao gót, nhận hộp giày mới và thử ngay tại nhà.\n\nHợp cho quảng cáo kể chuyện hoặc dịp tặng quà. Bản gốc có chữ thương hiệu khác và dấu ở góc; chỉ dùng làm tham chiếu, không dùng nguyên demo làm quảng cáo Bluewind.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–08s: Đặt tình huống nhân vật tháo cao gót sau khi về nhà.\n08–26s: Người còn lại tặng giày; cắt cận sản phẩm và hộp.\n26–40s: Thử giày, đứng lên và bước vài bước.\n40–49s: Hai người cùng xuất hiện, chốt bằng đôi giày.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: Veo3.mp4\nhttps://drive.google.com/file/d/1eM44U_n5KN05EqnPChwuqPpaoELl_8AG/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt87",
+      "code": "BW09",
+      "order": 0,
+      "title": "Bluewind · So sánh cao gót và sneaker công sở",
+      "titleEn": "Office outfit: heels versus sneakers",
+      "category": "fashion",
+      "tagline": "Cùng một outfit, đặt cao gót và sneaker cạnh nhau trước khi cắt sang cận chân.",
+      "description": "Hợp để người xem tự so sánh diện mạo. Bản mẫu có phụ đề; khi dựng lại, xác minh mọi con số về chiều cao hoặc tính năng trước khi đưa vào lời và chữ. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–06s: Nêu tình huống với giày cao gót và giới thiệu lựa chọn mới.",
+        "06–17s: So sánh hai loại giày với cùng một bộ váy.",
+        "17–30s: Cận sneaker khi mang và chốt bằng ảnh sản phẩm tại bàn làm việc.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1TlCjQcNJAF0PsdYYBAQ2gUePGGI-eNmC"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Cùng một outfit, đặt cao gót và sneaker cạnh nhau trước khi cắt sang cận chân.\n\nHợp để người xem tự so sánh diện mạo. Bản mẫu có phụ đề; khi dựng lại, xác minh mọi con số về chiều cao hoặc tính năng trước khi đưa vào lời và chữ.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–06s: Nêu tình huống với giày cao gót và giới thiệu lựa chọn mới.\n06–17s: So sánh hai loại giày với cùng một bộ váy.\n17–30s: Cận sneaker khi mang và chốt bằng ảnh sản phẩm tại bàn làm việc.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: veo31.mp4\nhttps://drive.google.com/file/d/1TlCjQcNJAF0PsdYYBAQ2gUePGGI-eNmC/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    },
+    {
+      "id": "qt88",
+      "code": "BW10",
+      "order": 0,
+      "title": "Bluewind · Review selfie: Từ mở hộp đến đi ngoài phố",
+      "titleEn": "Selfie review from unboxing to street",
+      "category": "review",
+      "tagline": "Người dẫn mở hộp, đưa giày sát máy, thử tại nhà rồi chuyển sang góc nhìn đi bộ.",
+      "description": "Hợp cho style UGC dùng thử. Giữ cùng màu giày từ trong nhà đến ngoài trời; không suy ra độ bền hoặc mức độ êm chỉ từ cảnh đi bộ. Đây là mẫu concept 9:16 từ bộ demo Bluewind: có video minh họa và shot list để tái sử dụng, chưa thiết lập bước render tự động.",
+      "steps": [
+        "00–07s: Người dẫn mở hộp và đưa sản phẩm gần camera.",
+        "07–17s: Cận thân giày, xen góc lên chân tại nhà.",
+        "17–30s: Nối selfie với góc nhìn bàn chân bước ngoài trời.",
+        "Thay sản phẩm và tư liệu; kiểm thiết kế, thông số và nhịp trước khi dựng."
+      ],
+      "aspect": "9:16",
+      "outputSeconds": 30,
+      "inputs": [
+        {
+          "key": "san-pham",
+          "nodeKey": "n1",
+          "label": "Ảnh sản phẩm",
+          "kind": "image",
+          "hint": "Ảnh thật rõ phối màu, hình dáng, đế và logo; ưu tiên ảnh đúng phiên bản dùng trong clip.",
+          "required": true
+        }
+      ],
+      "counts": {
+        "prompt": 3,
+        "reference": 1,
+        "image": 0,
+        "video": 0,
+        "agent": 0,
+        "frame": 0
+      },
+      "source": {
+        "driveFolderId": "1d2byWEWkzK9l7ZMIo00dwGIBrk7fBpnx",
+        "version": "Bluewind demo 2026-12-07 · 1eIoK29JXo73kDAFske6H6Ny06FGJyZuD"
+      },
+      "nodes": [
+        {
+          "key": "n1",
+          "kind": "reference",
+          "title": "Tư liệu sản phẩm",
+          "prompt": "",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [],
+          "x": 0,
+          "y": 0
+        },
+        {
+          "key": "n2",
+          "kind": "prompt",
+          "title": "Brief và hướng ứng dụng",
+          "prompt": "Người dẫn mở hộp, đưa giày sát máy, thử tại nhà rồi chuyển sang góc nhìn đi bộ.\n\nHợp cho style UGC dùng thử. Giữ cùng màu giày từ trong nhà đến ngoài trời; không suy ra độ bền hoặc mức độ êm chỉ từ cảnh đi bộ.\n\nThay bằng sản phẩm, phối màu và lời kêu gọi của nhãn hàng. Không mặc định dùng lời, hình, logo hay thông số trên video demo.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n1"
+          ],
+          "x": 0,
+          "y": 255
+        },
+        {
+          "key": "n3",
+          "kind": "prompt",
+          "title": "Nhịp dựng và shot list",
+          "prompt": "00–07s: Người dẫn mở hộp và đưa sản phẩm gần camera.\n07–17s: Cận thân giày, xen góc lên chân tại nhà.\n17–30s: Nối selfie với góc nhìn bàn chân bước ngoài trời.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n2"
+          ],
+          "x": 430,
+          "y": 0
+        },
+        {
+          "key": "n4",
+          "kind": "prompt",
+          "title": "Video tham chiếu và QC",
+          "prompt": "Nguồn: wan30-review-30s.mp4\nhttps://drive.google.com/file/d/1eIoK29JXo73kDAFske6H6Ny06FGJyZuD/view\n\nXem bản mẫu ở phần Video thành phẩm của thẻ. Đây là canvas tham khảo, chưa thiết lập bước render.\nQC: giữ thiết kế và màu sản phẩm, bảo toàn bố cục dọc, kiểm logo/phụ đề/chữ, bỏ mọi claim chưa có bằng chứng.",
+          "model": "",
+          "aspect": "9:16",
+          "quality": "standard",
+          "seconds": 8,
+          "audio": false,
+          "inputs": [
+            "n3"
+          ],
+          "x": 430,
+          "y": 255
+        }
+      ]
+    }
+  ]
+}
