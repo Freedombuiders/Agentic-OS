@@ -1,0 +1,36 @@
+{
+ "ra": "V12-W2-flan-de-gum.mp4",
+ "fps": 24,
+ "can_mau": false,
+ "clips": [
+  {
+   "file": "w2-tho.mp4",
+   "tu": 0,
+   "den": 27.4,
+   "cau": [
+    "Ủa, ai để bánh flan|caramel trên bàn|thế này?",
+    "Nhìn kỹ mới biết,|là đế gum|của đôi đức huấn nè!",
+    "Đế gum màu caramel,|núm tròn đều tăm tắp,",
+    "thân da trơn|trắng sữa,",
+    "mũi da lộn xám be|xinh xắn.",
+    "Vuốt nhẹ da lộn|là thấy lớp lông mịn|đổi màu,",
+    "bên sườn có|ngôi sao đục lỗ,",
+    "nhìn gần mới thấy|chau chuốt.",
+    "Màu be sữa dịu dàng,|màu hồng phấn|ngọt ngào,",
+    "phối jean|hay váy xếp ly|đều xinh,",
+    "khỏi phải nghĩ nhiều.",
+    "Size từ ba lăm|đến bốn mươi,",
+    "bấm giỏ hàng|xem liền,",
+    "flan này không ăn|được đâu nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "flan",
+  "đế gum",
+  "da lộn",
+  "ngôi sao đục lỗ",
+  "hồng phấn",
+  "giỏ hàng"
+ ]
+}

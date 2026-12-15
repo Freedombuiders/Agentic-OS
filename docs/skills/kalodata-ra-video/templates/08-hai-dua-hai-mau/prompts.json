@@ -1,0 +1,48 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/ban-trai.jpg",
+    "ref/giay-be.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. The young Vietnamese woman from the person reference image (same face, long chestnut-brown hair, cream knit cardigan) wearing light blue straight jeans, white crew socks and the beige retro sneakers from the shoe reference: off-white smooth leather, grey-beige suede toe and heel, perforated star on the side, white flat laces, caramel gum sole. sitting alone on a light grey fabric sofa in a bright, minimal living room (white walls, sheer curtains, a green plant), soft daylight. Front view, camera at seated eye level about two metres away, framing her whole body from head to shoes. From the first frame she sits relaxed with both feet on the wooden floor. The only movement: she stretches both legs out straight in front of her to show off her sneakers to the camera, wiggles her feet once and smiles happily at the camera. Natural hands and feet. Do not redesign the shoes. Quiet room ambience, no speech, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/ban-phai.jpg",
+    "ref/giay-hong.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. The young Vietnamese woman from the person reference image (same face, short black bob with bangs, plain white T-shirt) wearing light pink wide-leg trousers, white crew socks and the pink retro sneakers from the shoe reference: pale pink smooth leather, dusty-pink suede toe and heel, perforated star on the side, white flat laces, caramel gum sole. sitting alone on a light grey fabric sofa in a bright, minimal living room (white walls, sheer curtains, a green plant), soft daylight. Front view, camera at seated eye level about two metres away, framing her whole body from head to shoes. From the first frame she sits relaxed with both feet on the wooden floor. The only movement: she stretches both legs out straight in front of her to show off her sneakers to the camera, wiggles her feet once and smiles happily at the camera. Natural hands and feet. Do not redesign the shoes. Quiet room ambience, no speech, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/hai-nguoi-cat.jpg",
+    "ref/giay-be.jpg",
+    "ref/giay-hong.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. Floor-level close-up of four feet on a light wooden floor in front of a grey sofa: on the left a pair of beige retro sneaker exactly as in the shoe reference: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, caramel gum rubber outsole with round studs with white socks and light blue jeans hems, on the right a pair of pink retro sneaker exactly as in the shoe reference: pale pink smooth leather upper, dusty-pink suede toe overlay and heel panel, a perforated star on the side, white flat laces, caramel gum rubber outsole with round studs with white socks and bare legs. The feet stay still the whole time; only the camera moves, gliding very slowly sideways from the beige pair to the pink pair at shoe height. Shallow depth of field, soft daylight. Do not redesign the shoes. Natural hands and feet. Quiet room ambience, no speech, no music."
+  }
+ ]
+}

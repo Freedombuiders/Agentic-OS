@@ -1,0 +1,31 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. First-person view looking straight down at the ground on a grey asphalt pavement in soft evening daylight: her own feet in light-blue wide-leg jeans and plain black shoes are at the bottom of the frame. Her right hand holds the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes and slowly turns the pair beside her feet, showing the toe and then the side with the star. Natural hands with five fingers. No speech, no music, only quiet outdoor ambience.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/giay-be.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. First-person view looking straight down at her own feet on a grey asphalt pavement in soft evening daylight. She is now wearing the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes, with light-blue wide-leg jeans. She taps one foot, then turns both feet slightly outward so the side star and the gum sole edge show. Natural hands with five fingers. No speech, no music, only quiet outdoor ambience.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/giay-be.jpg"
+   ]
+  }
+ ]
+}

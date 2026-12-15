@@ -1,0 +1,33 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. Top-down view looking straight down at a light oak wooden floor in soft daylight. In the centre, a pair of the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes, side by side, toes pointing up. A woman's hand slowly slides a pair of the pink retro sneakers from the shoe reference image, exactly as shown: pale pink smooth leather upper, dusty-pink suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes into the frame and sets it neatly beside the beige pair, then leaves the frame. The camera stays perfectly still. Natural hands with five fingers. Soft room ambience, no speech, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-be.jpg",
+    "ref/giay-hong.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. Top-down view looking straight down at a light oak wooden floor in soft daylight. Two pairs of retro sneakers lie side by side, toes pointing up: on the left the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes; on the right the pink retro sneakers from the shoe reference image, exactly as shown: pale pink smooth leather upper, dusty-pink suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes. Nothing moves except the camera, which pushes in very slowly and smoothly toward the shoes. No hands, no people. Soft room ambience, no speech, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-be.jpg",
+    "ref/giay-hong.jpg"
+   ]
+  }
+ ]
+}

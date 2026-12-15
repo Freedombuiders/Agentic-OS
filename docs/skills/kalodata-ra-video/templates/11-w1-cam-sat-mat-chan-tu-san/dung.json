@@ -1,0 +1,84 @@
+{
+ "ra": "V11-W1-kimly-cam-sat-mat.mp4",
+ "fps": 24,
+ "clips": [
+  {
+   "file": "w1-a1-nhanh.mp4",
+   "tu": 0,
+   "den": 7.95,
+   "cau": [
+    "Bỏ qua mấy đôi|đức huấn mỏng tang|đi mọi người ơi!",
+    "Nhìn đôi này nè:|da trơn phối da lộn,",
+    "mũi da lộn màu xám be,",
+    "bên sườn có|ngôi sao đục lỗ."
+   ]
+  },
+  {
+   "file": "w1-a2-nhanh.mp4",
+   "tu": 0,
+   "den": 4.55,
+   "cau": [
+    "Lật xuống là đế gum|màu caramel,",
+    "cao khoảng bốn phân.",
+    "Mẹo nhỏ nè:"
+   ]
+  },
+  {
+   "file": "w1-a2-nhanh.mp4",
+   "tu": 5.41,
+   "den": 8.2,
+   "cau": [
+    "phối tất trắng cổ cao|với quần jean|là chuẩn bài luôn."
+   ]
+  },
+  {
+   "file": "w1-a3-nhanh.mp4",
+   "tu": 0,
+   "den": 5.48,
+   "cau": [
+    "Có màu be sữa|với hồng phấn,",
+    "size từ ba lăm|đến bốn mươi.",
+    "Bấm giỏ hàng|xem liền nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "da lộn",
+  "ngôi sao đục lỗ",
+  "đế gum",
+  "Mẹo nhỏ",
+  "giỏ hàng"
+ ],
+ "chen": [
+  {
+   "file": "w1-b1.mp4",
+   "tu": 0.8,
+   "den": 3.4,
+   "luc": 0.9
+  },
+  {
+   "file": "w1-b2.mp4",
+   "tu": 1.3,
+   "den": 4.25,
+   "luc": 5.0
+  },
+  {
+   "file": "w1-b3.mp4",
+   "tu": 0.3,
+   "den": 3.69,
+   "luc": 11.9
+  },
+  {
+   "file": "w1-b1.mp4",
+   "tu": 3.4,
+   "den": 5.0,
+   "luc": 17.1
+  },
+  {
+   "file": "w2-c5.mp4",
+   "tu": 0.0,
+   "den": 0.65,
+   "luc": 16.45
+  }
+ ]
+}

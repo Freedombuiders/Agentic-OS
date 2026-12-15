@@ -1,0 +1,156 @@
+{
+ "may": "79AI",
+ "canh": [
+  {
+   "cong_cu": "gommo_image_create",
+   "ten": "bw-luot4-w1-kimly-pro",
+   "model": "google_image_gen_banana_pro",
+   "ratio": "9_16",
+   "resolution": "2k",
+   "mode": "vip",
+   "prompt": "Photorealistic vertical 9:16 frame from a handheld smartphone video, casual product review look, NOT a studio photo. The woman is exactly the woman in image 1: Kim Ly, a 24-year-old Vietnamese woman, chestnut-brown hair past the shoulders with a few wispy bangs, tiny mole under the right eye, small pearl stud earrings, cream knit cardigan over a white top. Evening in a cozy small bedroom: warm floor lamp on the right, a metal clothes rack with hanging jackets and shirts behind her, light-wood desk in front. She sits at the desk facing the camera, medium shot from the waist up, smiling, and holds ONE shoe up right next to her cheek with one hand, the side of the shoe toward the camera so the perforated star shows. The matching second shoe stands on the desk in front of her. The shoe is exactly the sneaker from image 2 and image 3: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. Real skin texture, natural hands with five fingers, no text, no captions, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_image_create",
+   "ten": "bw-luot4-w1-chan-pro",
+   "model": "google_image_gen_banana_pro",
+   "ratio": "9_16",
+   "resolution": "2k",
+   "mode": "vip",
+   "prompt": "Photorealistic vertical 9:16 frame from a smartphone video standing on the floor, low angle, product-on-feet shot. A cozy small bedroom in the evening: grey round rug on a light wooden floor, warm floor lamp glow on the right, a metal clothes rack with hanging jackets behind, a wooden chair on the left. Framed from the knees down: an adult woman's lower legs in light-wash straight cropped jeans and white crew socks, standing on the rug, one foot slightly forward, wearing a pair of sneakers that are exactly the sneaker from image 1 and image 2: Bluewind German Trainer, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the outer side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. Both shoes large, sharp and fully visible in the lower half of the frame. No text, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-a1",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, slight natural hand-held movement. Image 1 is the reference for the woman ONLY: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan over a white top. The room is different from image 1: a cozy small bedroom in the evening, warm floor lamp glow on the right, a metal clothes rack with hanging jackets and shirts behind her, light-wood desk in front of her. Image 2 and image 3 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. The shoe must match image 2 exactly in every frame. Do not redesign the shoe.\nOne continuous shot, no cuts, medium shot from the waist up. From the very first frame she holds ONE beige shoe right next to her cheek with the side panel toward the camera; the matching second shoe stands on the desk in front of her. She immediately speaks, fast and energetic, to the camera: \"Bỏ qua mấy đôi đức huấn mỏng tang đi mọi người ơi! Nhìn đôi này nè: da trơn phối da lộn, mũi da lộn màu xám be, bên sườn có ngôi sao đục lỗ.\" While saying \"mũi da lộn\" she taps the suede toe, and on \"ngôi sao\" she points at the perforated star.\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, quick pace, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Her face stays identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-a2",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "9",
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, slight natural hand-held movement. Image 1 is the reference for the woman ONLY: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan over a white top. The room is different from image 1: a cozy small bedroom in the evening, warm floor lamp glow on the right, a metal clothes rack with hanging jackets and shirts behind her, light-wood desk in front of her. Image 2 and image 3 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs (image 3 shows the sole). The shoe must match images 2 and 3 exactly in every frame. Do not redesign the shoe.\nOne continuous shot, no cuts, medium shot from the waist up. From the very first frame she holds ONE beige shoe in front of her chest with the caramel gum sole facing the camera, the round studs sharp; the matching second shoe stands on the desk. She immediately speaks, fast and energetic, to the camera: \"Lật xuống là đế gum màu caramel, cao khoảng bốn phân. Mẹo nhỏ nè: phối tất trắng cổ cao với quần jean là chuẩn bài luôn.\" On \"Mẹo nhỏ nè\" she lowers the shoe a little and smiles knowingly.\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, quick pace, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Her face stays identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-a3",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "6",
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, slight natural hand-held movement. Image 1 is the reference for the woman ONLY: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan over a white top. The room is different from image 1: a cozy small bedroom in the evening, warm floor lamp glow on the right, a metal clothes rack with hanging jackets and shirts behind her, light-wood desk in front of her. Image 2 is the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole. The shoe must match image 2 exactly. Do not redesign the shoe.\nOne continuous shot, no cuts, medium shot from the waist up. She holds ONE beige shoe next to her cheek, the second shoe stands on the desk. She immediately speaks, fast and energetic, to the camera: \"Có màu be sữa với hồng phấn, size từ ba lăm đến bốn mươi. Bấm giỏ hàng xem liền nha!\" On \"Bấm giỏ hàng\" she points down toward the lower left corner of the frame with her free hand, then smiles.\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, quick pace, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Her face stays identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-b1",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic smartphone video, phone standing on the floor, low angle looking slightly up, casual TikTok outfit check. A cozy small bedroom in the evening: grey round rug on a light wooden floor, warm floor lamp glow on the right, a metal clothes rack with hanging jackets behind, a wooden chair on the left. Framed from the knees down: an adult woman's lower legs in light-wash straight cropped jeans ending above the ankle and white crew socks, wearing a pair of sneakers that are exactly the sneaker from image 1 and image 2: Bluewind German Trainer, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the outer side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. Both shoes match image 1 exactly in every frame, large and sharp in the lower half of the frame.\nOne continuous shot, no cuts, camera fixed on the floor: she takes two small light steps in place on the rug, then stops with her right foot slightly forward and both shoes facing the camera. Sound: soft footsteps and quiet room ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-b2-macro",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic handheld smartphone close-up, casual TikTok product review, warm evening lamp light, blurred cozy bedroom and light-wood desk behind. Image 1 and image 2 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. The shoe must match image 1 exactly in every frame. Do not redesign the shoe.\nOne continuous shot, no cuts: a young woman's hand holds ONE beige shoe very close to the lens. 0-2s: the grey-beige suede toe fills the frame, the soft nap of the suede is visible. 2-5s: the hand turns the shoe slowly a quarter turn so the side panel faces the lens and the perforated star made of small holes is sharp in the center. The shoe keeps its shape and stays upright the whole time, never flipped upside down. Natural hand with five fingers. Sound: quiet room ambience only, no voice, no music. No text, no captions, no subtitles, no logos added, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot4-w1-b3",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic smartphone video, phone standing on the floor, low angle looking slightly up, casual TikTok outfit check. A cozy small bedroom in the evening: grey round rug on a light wooden floor, warm floor lamp glow on the right, a metal clothes rack with hanging jackets behind, a wooden chair on the left. Framed from the knees down: an adult woman's lower legs in light-wash straight cropped jeans ending above the ankle and white crew socks, wearing a pair of sneakers that are exactly the sneaker from image 1 and image 2: Bluewind German Trainer, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the outer side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole with round studs. Both shoes match image 1 exactly in every frame, large and sharp in the lower half of the frame.\nOne continuous shot, no cuts, camera fixed on the floor: she stands still, then slowly turns her right foot outward on the heel so the outer side panel with the perforated star faces the camera, holds it for a moment, and turns it back. The left foot stays still. Sound: quiet room ambience only, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  }
+ ]
+}

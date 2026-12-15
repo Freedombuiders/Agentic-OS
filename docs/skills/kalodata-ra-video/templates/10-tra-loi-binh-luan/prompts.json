@@ -1,0 +1,33 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/v5-khung.jpg",
+    "ref/giay-be.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs, cream knit cardigan over a white top, in the same cozy room as the reference (wooden desk, open white shoebox, shelves with shoeboxes behind her), medium close-up from the chest up. From the first frame she already holds one beige retro sneaker exactly as in the shoe reference: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, caramel gum rubber outsole with round studs beside her face, toe pointing to the side, and keeps holding it that way. She looks into the camera, smiles and says: \"Trả lời bạn hỏi size với độ cao đế nha. Đôi này có size ba lăm đến bốn mươi.\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Do not redesign the shoes. Natural hands and feet. Quiet room ambience, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/v5-khung.jpg",
+    "ref/giay-be.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs, cream knit cardigan over a white top, in the same cozy room as the reference (wooden desk, open white shoebox, shelves with shoeboxes behind her), medium close-up from the chest up. From the first frame she already holds one beige retro sneaker exactly as in the shoe reference: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, caramel gum rubber outsole with round studs in both hands at chest height, side view toward the camera, and keeps it there. She looks into the camera and says warmly: \"Đế gum cao khoảng bốn phân. Có màu be sữa với hồng phấn, bình luận màu để Ly gửi link nha!\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Do not redesign the shoes. Natural hands and feet. Quiet room ambience, no music."
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "ra": "bluewind-flow-07-ba-kieu-phoi.mp4",
+ "fps": 24,
+ "clips": [
+  {
+   "file": "clips/scene-05.mp4",
+   "tu": 0.4,
+   "den": 5.0,
+   "cau": [
+    "Đức huấn be sữa|phối quần jean nè,",
+    "đơn giản mà xinh."
+   ]
+  },
+  {
+   "file": "clips/scene-06.mp4",
+   "tu": 1.8,
+   "den": 6.4,
+   "cau": [
+    "Đổi sang váy trắng,",
+    "nhìn nhẹ nhàng|hẳn luôn."
+   ]
+  },
+  {
+   "file": "clips/scene-07.mp4",
+   "tu": 1.3,
+   "den": 6.0,
+   "cau": [
+    "Còn quần short|thì năng động.",
+    "Bình luận|để Ly gửi link nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "be sữa",
+  "quần jean",
+  "váy trắng",
+  "quần short",
+  "gửi link"
+ ]
+}

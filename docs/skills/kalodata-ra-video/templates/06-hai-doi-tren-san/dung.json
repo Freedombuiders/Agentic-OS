@@ -1,0 +1,65 @@
+{
+ "ra": "bluewind-flow-06-be-hay-hong.mp4",
+ "nhac": "nhac/happy-times.mp3",
+ "nhac_tu": 20,
+ "tieng_goc": 0.1,
+ "clips": [
+  {
+   "file": "clips/scene-03.mp4",
+   "tu": 0.0,
+   "den": 2.4
+  },
+  {
+   "file": "clips/scene-04.mp4",
+   "tu": 0.0,
+   "den": 8.0
+  }
+ ],
+ "chu": [
+  {
+   "tu": 0.1,
+   "den": 2.35,
+   "dong": [
+    "Đức huấn be sữa",
+    "xinh rồi..."
+   ],
+   "vang": [
+    "be sữa"
+   ]
+  },
+  {
+   "tu": 2.45,
+   "den": 5.4,
+   "dong": [
+    "Be hay hồng?",
+    "chọn giúp mình"
+   ],
+   "vang": [
+    "Be hay hồng?"
+   ]
+  },
+  {
+   "tu": 5.5,
+   "den": 8.0,
+   "dong": [
+    "Da trơn, da lộn",
+    "đế gum caramel"
+   ],
+   "vang": [
+    "gum caramel"
+   ]
+  },
+  {
+   "tu": 8.1,
+   "den": 10.3,
+   "dong": [
+    "Bình luận",
+    "\"BE\" hay \"HỒNG\""
+   ],
+   "vang": [
+    "\"BE\"",
+    "\"HỒNG\""
+   ]
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs. Full-body mirror selfie in a bright bedroom, she wears a white T-shirt, light-blue straight-leg jeans and the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes. She holds the phone at chest height, turns her body slightly to the side once, and says: \"Đức huấn be sữa phối quần jean nè, đơn giản mà xinh.\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/kim-ly.jpg",
+    "ref/giay-be.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs. Full-body mirror selfie in a bright bedroom, she wears a cream knit top, a flowy white midi skirt and the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes. She holds the phone at chest height, sways the skirt gently once, and says: \"Đổi sang váy trắng, nhìn nhẹ nhàng hẳn luôn.\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/kim-ly.jpg",
+    "ref/giay-be.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs. Full-body mirror selfie in a bright bedroom, she wears a light-grey sweatshirt, black denim shorts and the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes. She holds the phone at chest height, gives one small playful step forward, and says: \"Còn quần short thì năng động. Bình luận để Ly gửi link nha!\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/kim-ly.jpg",
+    "ref/giay-be.jpg"
+   ]
+  }
+ ]
+}

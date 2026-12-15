@@ -1,0 +1,83 @@
+{
+ "ra": "bluewind-flow-08-hai-dua-hai-mau.mp4",
+ "nhac": "nhac/happy-times.mp3",
+ "nhac_tu": 45,
+ "tieng_goc": 0.1,
+ "clips": [
+  {
+   "file": "clips/scene-01.mp4",
+   "tu": 0.8,
+   "den": 4.6
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 0.8,
+   "den": 4.6
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 0.0,
+   "den": 2.4
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 4.2,
+   "den": 6.8
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 0.5,
+   "den": 4.0
+  }
+ ],
+ "chu": [
+  {
+   "tu": 0.1,
+   "den": 3.7,
+   "dong": [
+    "Hai đứa, hai màu:",
+    "be sữa phối jean"
+   ],
+   "vang": [
+    "be sữa"
+   ],
+   "y": 0.34
+  },
+  {
+   "tu": 3.9,
+   "den": 7.5,
+   "dong": [
+    "và hồng phấn",
+    "phối quần hồng"
+   ],
+   "vang": [
+    "hồng phấn"
+   ],
+   "y": 0.34
+  },
+  {
+   "tu": 7.7,
+   "den": 12.5,
+   "dong": [
+    "Da trơn, da lộn",
+    "đế gum caramel"
+   ],
+   "vang": [
+    "gum caramel"
+   ]
+  },
+  {
+   "tu": 12.7,
+   "den": 16.0,
+   "dong": [
+    "Bạn team nào?",
+    "\"BE\" hay \"HỒNG\""
+   ],
+   "vang": [
+    "team nào?",
+    "\"BE\"",
+    "\"HỒNG\""
+   ]
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs, cream knit cardigan. She stands behind the counter of a small bright shoe shop with light wooden shelves full of plain white shoeboxes, medium close-up from the chest up. She opens a plain white shoebox, lifts out one of the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes and holds it up next to her face, smiling, and says cheerfully to the camera: \"Hàng về rồi nè mọi người! Đức huấn màu be sữa, Ly mở hộp cho xem luôn.\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 10,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/kim-ly.jpg",
+    "ref/giay-be.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs, cream knit cardigan over a white top, in the same cozy room as the scene reference image (wooden desk, open white shoebox, shelves with shoeboxes behind her), medium close-up from the chest up. She holds one of the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes close to the camera and slowly turns it once so the perforated star on the side faces the lens, then says warmly: \"Mũi với gót da lộn, thân da trơn, bên hông có ngôi sao đục lỗ.\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 10,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/v5-khung.jpg",
+    "ref/giay-be.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. The young woman from the person reference image: same face, chestnut-brown hair with wispy bangs, cream knit cardigan over a white top, in the same cozy room as the scene reference image (wooden desk, open white shoebox, shelves with shoeboxes behind her), medium close-up from the chest up. From the first frame she already holds one of the beige retro sneakers from the shoe reference image, exactly as shown: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes upside down with the caramel gum outsole and its round studs facing the lens; the shoe stays in this orientation the whole time. She looks at the camera, smiles and says: \"Đế gum caramel núm tròn, cao khoảng bốn phân. Thích thì bình luận để Ly gửi link nha!\" She speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips in sync, clear pronunciation, says each word exactly once and only the line above. Natural hands with five fingers. Quiet room ambience, no music.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 10,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/v5-khung.jpg",
+    "ref/giay-be.jpg",
+    "ref/de-giay.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-be.jpg",
+    "ref/de-giay.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. Close-up of a woman's hand holding ONE beige retro sneaker (off-white leather with grey-beige suede toe and heel) with its caramel gum rubber outsole facing the lens, exactly like the sole reference image: round studs in rows, honey-caramel colour. From the first frame to the last the sole faces the camera and the shoe never flips or turns over; the hand only tilts it very slightly so the light glides across the studs. Soft warm bedroom background, out of focus. Natural hand with five fingers. Do not redesign the shoe or the sole. Quiet room ambience, no speech, no music."
+  }
+ ]
+}

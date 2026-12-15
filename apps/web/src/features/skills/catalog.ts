@@ -244,6 +244,22 @@ export const SKILLS: Skill[] = [
     getsVi: ['Tư liệu đã chuẩn bị sẵn cho trình dựng phim'],
   },
   {
+    // [BW] Skill kalodata-ra-video: quy trình + 12 template nằm trong Kho kiến thức (90 BỘ NÃO AI/91 Công thức).
+    id: 'kalodata-video',
+    name: 'Kalodata → winning video',
+    nameVi: 'Kalodata → video chuyển đổi cao',
+    summary: 'Pick TikTok Shop videos with the best ad ROAS on Kalodata, decode their formula in numbers and remake them with AI.',
+    summaryVi: 'Chọn video TikTok Shop có ROAS quảng cáo cao trên Kalodata, giải mã công thức bằng số đo rồi làm lại bằng AI.',
+    group: 'Video',
+    icon: TrendingUp,
+    bot: 'video-studio',
+    botVi: 'video-studio',
+    needsOk: true,
+    to: `/brain?folder=chinh&note=${encodeURIComponent('50 MARKETING/65 Quy trình Kalodata ra video chuyển đổi.md')}`,
+    gets: ['A decode report of the winning videos', 'Finished 9:16 videos in the Production library (pending review)', 'A comparison against the original videos'],
+    getsVi: ['Báo cáo giải mã các video thắng', 'Video 9:16 thành phẩm trong Thư viện sản xuất (chờ duyệt)', 'Bảng so sánh với video gốc'],
+  },
+  {
     id: 'zalo-auto-reply',
     name: 'Zalo auto-reply',
     nameVi: 'Tự động trả lời Zalo',

@@ -1,0 +1,88 @@
+{
+ "may": "79AI",
+ "canh": [
+  {
+   "cong_cu": "gommo_image_create",
+   "ten": "bw-kalo-v1-anh-kimly-ban-20261214a",
+   "model": "gemini-nano-banana-3",
+   "mode": "cheap",
+   "ratio": "9_16",
+   "resolution": "2k",
+   "subjects": [
+    {
+     "url": "<ANH_KOL_MAT>"
+    },
+    {
+     "url": "<ANH_KOL_TOAN_THAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ],
+   "prompt": "Photorealistic vertical 9:16 frame from a handheld smartphone video, casual TikTok product review look, NOT a studio photo. Evening in a cozy Hanoi apartment, warm lamp light, wooden desk, blurred shelves behind. The woman is exactly the woman in image 1 and image 2: Kim Ly, a 24-year-old Vietnamese woman, soft oval face, large dark-brown almond eyes, chestnut-brown hair just past the shoulders with soft face-framing layers and a few wispy bangs, tiny mole under the right eye, small dimple on the left cheek, dusty-rose lipstick, small pearl stud earrings. She wears a cream knit cardigan over a white top. She sits at the desk facing the camera, medium close-up from the chest up, smiling with excitement, and holds ONE shoe up next to her face with both hands, the shoe angled toward the camera. On the desk in front of her: an open plain white shoebox with white tissue paper and the matching second shoe. The shoe is exactly the sneaker from image 3 and image 4: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, low collar, round toe, BN logo on the suede tongue label and on the heel tab, caramel gum rubber outsole with round studs. Keep the shoe identical to image 3 in color, shape and details. Real skin texture, natural hands with five fingers, no beauty filter, no text, no captions, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v1-c1-20261214a",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, warm evening lamp light, slight natural hand-held camera movement. Image 1 is the reference for the woman and the room: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan, the cozy apartment and the wooden desk with the open plain white shoebox. Image 2 and image 3 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, low collar, round toe, BN logo on the suede tongue label and on the heel tab, caramel gum rubber outsole with round studs. The shoe must match image 2 exactly in every frame. Do not redesign the shoe.\n0-2s: extreme close-up: her hand lifts one beige shoe out of the white tissue paper in the box and brings it right up to the lens, the grey-beige suede toe and the perforated star fill the frame.\n2-3s: she pulls the shoe back next to her face, medium close-up from the chest up, her face and the shoe both sharp.\n3-10s: she smiles excitedly and says to the camera: \"Mọi người ơi, đôi đức huấn màu be sữa này lên hình xinh dã man. Nhìn cái mũi da lộn xám be nè!\" and taps the suede toe with her index finger.\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Her face stays identical to image 1 the whole time, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience, a little rustle of tissue paper. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v1-c2-20261214a",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, warm evening lamp light, slight natural hand-held camera movement. Image 1 is the reference for the woman and the room: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan, the cozy apartment and the wooden desk. Image 2 and image 3 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, low collar, round toe, BN logo on the suede tongue label and on the heel tab, caramel gum rubber outsole with round studs (image 3 shows the outsole). The shoe must match images 2 and 3 exactly in every frame. Do not redesign the shoe.\nMedium close-up from the chest up, she sits at the desk holding one beige shoe at chest height close to the camera, her face and the shoe both clearly visible.\n0-4s: she slowly strokes the grey-beige suede toe with her index finger, then turns the shoe sideways so the perforated star on the side panel faces the camera.\n4-10s: she flips the shoe over and holds the caramel gum outsole with round studs toward the lens, then looks at the camera.\nWhile doing this she says warmly: \"Mũi với gót là da lộn, thân da trơn có sao đục lỗ. Lật lên là đế gum caramel núm tròn, nhìn retro cực.\"\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Her face stays identical to image 1 the whole time, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v1-c3-20261214b",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic handheld smartphone product review video, casual TikTok UGC style, warm evening lamp light, slight natural hand-held camera movement, ONE continuous shot with no cuts and no change of camera angle. Image 1 is the reference for the woman and the room: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan, the cozy apartment and the wooden desk. Image 2 is the reference for the shoes: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, low collar, round toe, BN logo on the suede tongue label and on the heel tab, caramel gum rubber outsole with round studs. The shoes must match image 2 exactly in every frame. Do not redesign the shoes.\nThe whole clip is a medium close-up from the chest up: she sits at the wooden desk, one beige shoe of the pair stands on the desk in front of her at the bottom of the frame.\n0-1s: she picks up the other beige shoe and holds it next to her cheek, smiling at the camera.\n1-8s: she says cheerfully, at a relaxed pace: \"Đế khoảng bốn phân, tôn dáng khoảng ba phân, size ba lăm đến bốn mươi. Thích thì bình luận để Ly gửi link nha!\"\n8-10s: she smiles and gives a small friendly wave with her free hand.\nShe speaks Vietnamese with a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation. She says each word exactly once, she does not repeat \"ba lăm\" or any number, saying only the lines above. Her face stays identical to image 1 the whole time, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  }
+ ]
+}

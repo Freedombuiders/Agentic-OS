@@ -1,0 +1,53 @@
+{
+ "ra": "bluewind-flow-03-pov-phoi-do-be.mp4",
+ "nhac": "nhac/happy-times.mp3",
+ "nhac_tu": 2,
+ "tieng_goc": 0.12,
+ "clips": [
+  {
+   "file": "clips/scene-01.mp4",
+   "tu": 0.2,
+   "den": 7.9
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 0.0,
+   "den": 5.0
+  }
+ ],
+ "chu": [
+  {
+   "tu": 0.15,
+   "den": 3.9,
+   "dong": [
+    "Đức huấn be sữa",
+    "phối jean xinh xỉu"
+   ],
+   "vang": [
+    "be sữa"
+   ]
+  },
+  {
+   "tu": 4.0,
+   "den": 7.6,
+   "dong": [
+    "Thân da trơn",
+    "đế gum caramel"
+   ],
+   "vang": [
+    "gum caramel"
+   ]
+  },
+  {
+   "tu": 7.75,
+   "den": 12.6,
+   "dong": [
+    "Bình luận \"BE\"",
+    "để nhận link nha"
+   ],
+   "vang": [
+    "\"BE\""
+   ]
+  }
+ ]
+}

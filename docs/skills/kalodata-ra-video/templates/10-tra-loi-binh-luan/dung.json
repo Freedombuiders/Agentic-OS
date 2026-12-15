@@ -1,0 +1,33 @@
+{
+ "ra": "bluewind-flow-10-tra-loi-size-tam.mp4",
+ "fps": 24,
+ "clips": [
+  {
+   "file": "clips/scene-05.mp4",
+   "tu": 1.0,
+   "den": 6.4,
+   "cau": [
+    "Trả lời bạn hỏi size|với độ cao đế nha.",
+    "Đôi này có size|ba lăm đến bốn mươi."
+   ]
+  },
+  {
+   "file": "clips/scene-06-chen.mp4",
+   "tu": 0.5,
+   "den": 6.7,
+   "cau": [
+    "Đế gum cao|khoảng bốn phân,",
+    "có màu be sữa|với hồng phấn.",
+    "Bình luận màu|để Ly gửi link nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "size",
+  "bốn mươi",
+  "bốn phân",
+  "be sữa",
+  "hồng phấn",
+  "gửi link"
+ ]
+}

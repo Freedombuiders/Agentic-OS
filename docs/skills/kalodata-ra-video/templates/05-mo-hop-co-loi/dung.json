@@ -1,0 +1,44 @@
+{
+ "ra": "bluewind-flow-05-mo-hop-be.mp4",
+ "fps": 24,
+ "clips": [
+  {
+   "file": "clips/scene-05.mp4",
+   "tu": 2.2,
+   "den": 8.6,
+   "cau": [
+    "Hàng về rồi|nè mọi người!",
+    "Đức huấn|màu be sữa,",
+    "Ly mở hộp|cho xem luôn."
+   ]
+  },
+  {
+   "file": "clips/scene-01.mp4",
+   "tu": 3.9,
+   "den": 8.9,
+   "cau": [
+    "Mũi với gót|da lộn,",
+    "thân da trơn,",
+    "bên hông có|ngôi sao đục lỗ."
+   ]
+  },
+  {
+   "file": "clips/scene-02-chen-de.mp4",
+   "tu": 0.0,
+   "den": 8.0,
+   "cau": [
+    "Đế gum caramel|núm tròn,",
+    "cao khoảng|bốn phân.",
+    "Thích thì bình luận|để Ly gửi link nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "be sữa",
+  "da lộn",
+  "ngôi sao",
+  "gum caramel",
+  "khoảng",
+  "gửi link"
+ ]
+}

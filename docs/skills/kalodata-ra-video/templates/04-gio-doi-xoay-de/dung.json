@@ -1,0 +1,65 @@
+{
+ "ra": "bluewind-flow-04-cam-doi-hong.mp4",
+ "nhac": "nhac/digital-clouds.mp3",
+ "nhac_tu": 0,
+ "tieng_goc": 0.12,
+ "clips": [
+  {
+   "file": "clips/scene-03.mp4",
+   "tu": 0.0,
+   "den": 7.9
+  },
+  {
+   "file": "clips/scene-04.mp4",
+   "tu": 0.2,
+   "den": 8.0
+  }
+ ],
+ "chu": [
+  {
+   "tu": 0.15,
+   "den": 3.9,
+   "dong": [
+    "Màu hồng phấn",
+    "ai mê không?"
+   ],
+   "vang": [
+    "hồng phấn"
+   ]
+  },
+  {
+   "tu": 4.0,
+   "den": 7.8,
+   "dong": [
+    "Da trơn + da lộn",
+    "ngôi sao đục lỗ"
+   ],
+   "vang": [
+    "ngôi sao"
+   ]
+  },
+  {
+   "tu": 7.95,
+   "den": 11.9,
+   "dong": [
+    "Form retro",
+    "dễ phối đồ"
+   ],
+   "vang": [
+    "Form retro"
+   ]
+  },
+  {
+   "tu": 12.0,
+   "den": 15.6,
+   "dong": [
+    "Đế gum caramel",
+    "bình luận \"HỒNG\""
+   ],
+   "vang": [
+    "gum caramel",
+    "\"HỒNG\""
+   ]
+  }
+ ]
+}

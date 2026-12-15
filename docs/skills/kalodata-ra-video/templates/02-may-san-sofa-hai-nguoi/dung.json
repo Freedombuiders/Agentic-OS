@@ -1,0 +1,44 @@
+{
+ "ra": "bluewind-kalo-02-sofa-be-hong.mp4",
+ "fps": 24,
+ "can_mau": false,
+ "clips": [
+  {
+   "file": "v2-c1.mp4",
+   "tu": 2.0,
+   "den": 9.5,
+   "cau": [
+    "Hai đứa chọn đôi|đức huấn retro,",
+    "một đứa màu be,|một đứa màu hồng.",
+    "Mọi người|chấm màu nào?"
+   ]
+  },
+  {
+   "file": "v2-c2.mp4",
+   "tu": 2.6,
+   "den": 9.7,
+   "cau": [
+    "Mũi với gót da lộn,|bên hông có|sao đục lỗ,",
+    "dây trắng dẹt.|Nhìn gọn chân|lắm luôn."
+   ]
+  },
+  {
+   "file": "v2-c3.mp4",
+   "tu": 1.7,
+   "den": 9.9,
+   "cau": [
+    "Đế khoảng bốn phân,|tôn dáng|khoảng ba phân,",
+    "đi làm đi chơi|đều hợp.",
+    "Bình luận màu|bạn thích|để nhận link nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "màu be",
+  "màu hồng",
+  "da lộn",
+  "sao đục lỗ",
+  "khoảng ba phân",
+  "nhận link"
+ ]
+}

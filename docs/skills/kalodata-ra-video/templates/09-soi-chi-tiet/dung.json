@@ -1,0 +1,86 @@
+{
+ "ra": "bluewind-flow-09-soi-chi-tiet.mp4",
+ "nhac": "nhac/digital-clouds.mp3",
+ "nhac_tu": 30,
+ "tieng_goc": 0.1,
+ "clips": [
+  {
+   "file": "clips/scene-03.mp4",
+   "tu": 0.0,
+   "den": 7.5
+  },
+  {
+   "file": "clips/scene-04.mp4",
+   "tu": 0.5,
+   "den": 6.5
+  },
+  {
+   "file": "clips/scene-01.mp4",
+   "tu": 0.5,
+   "den": 4.5
+  },
+  {
+   "file": "clips/scene-02.mp4",
+   "tu": 0.5,
+   "den": 3.8
+  }
+ ],
+ "chu": [
+  {
+   "tu": 0.1,
+   "den": 3.7,
+   "dong": [
+    "Soi kỹ Đức huấn",
+    "mũi da lộn mịn"
+   ],
+   "vang": [
+    "Soi kỹ"
+   ]
+  },
+  {
+   "tu": 3.8,
+   "den": 7.4,
+   "dong": [
+    "Thân da trơn",
+    "ngôi sao đục lỗ"
+   ],
+   "vang": [
+    "ngôi sao"
+   ]
+  },
+  {
+   "tu": 7.6,
+   "den": 13.4,
+   "dong": [
+    "Bản hồng phấn",
+    "dây dẹt trắng"
+   ],
+   "vang": [
+    "hồng phấn"
+   ]
+  },
+  {
+   "tu": 13.6,
+   "den": 17.4,
+   "dong": [
+    "Đế gum caramel",
+    "núm tròn"
+   ],
+   "vang": [
+    "gum caramel"
+   ]
+  },
+  {
+   "tu": 17.6,
+   "den": 20.7,
+   "dong": [
+    "Bình luận",
+    "\"BE\" hay \"HỒNG\""
+   ],
+   "vang": [
+    "\"BE\"",
+    "\"HỒNG\""
+   ]
+  }
+ ]
+}

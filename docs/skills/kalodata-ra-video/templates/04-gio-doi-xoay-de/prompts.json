@@ -1,0 +1,32 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. Cozy bedroom background, slightly out of focus: cream curtains, a brown teddy bear, a plain kraft shoebox. A woman's hand with a jade bracelet holds the pink retro sneakers from the shoe reference image, exactly as shown: pastel pink smooth upper, dusty pink suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes up close to the camera, the pair side by side, and slowly tilts them toward the lens under warm lamp light. Natural hands with five fingers. No speech, no music, only quiet room ambience.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/giay-hong.jpg"
+   ]
+  },
+  {
+   "cong_cu": "flow_generate",
+   "prompt": "Vertical realistic smartphone video, casual TikTok style, one continuous shot with no cuts. Same cozy bedroom, warm lamp light. Close-up: a woman's hand holds one of the pink retro sneakers from the shoe reference image, exactly as shown: pastel pink smooth upper, dusty pink suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, a small BN logo on the tongue, caramel gum rubber outsole with round studs. Do not redesign the shoes and slowly turns it from the side view with the perforated star to show the caramel gum outsole with round studs to the camera. Natural hands with five fingers. No speech, no music, only quiet room ambience.",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 30,
+   "reference_images": [
+    "ref/giay-hong.jpg",
+    "ref/de-giay.jpg"
+   ]
+  }
+ ]
+}

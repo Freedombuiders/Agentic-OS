@@ -1,0 +1,44 @@
+{
+ "ra": "bluewind-kalo-01-can-tay-be.mp4",
+ "fps": 24,
+ "can_mau": false,
+ "clips": [
+  {
+   "file": "v1-c1.mp4",
+   "tu": 0.2,
+   "den": 10.0,
+   "cau": [
+    "Mọi người ơi,",
+    "đôi đức huấn|màu be sữa này|lên hình xinh dã man.",
+    "Nhìn cái mũi da lộn|xám be nè!"
+   ]
+  },
+  {
+   "file": "v1-c2.mp4",
+   "tu": 0.0,
+   "den": 9.5,
+   "cau": [
+    "Mũi với gót là da lộn,|thân da trơn|có sao đục lỗ.",
+    "Lật lên là đế gum|caramel núm tròn,|nhìn retro cực."
+   ]
+  },
+  {
+   "file": "v1-c3b.mp4",
+   "tu": 0.8,
+   "den": 9.8,
+   "cau": [
+    "Đế khoảng 4 phân,|tôn dáng|khoảng 3 phân,",
+    "size 35 đến 40.",
+    "Thích thì bình luận|để Ly gửi link nha!"
+   ]
+  }
+ ],
+ "tu_khoa": [
+  "be sữa",
+  "da lộn",
+  "sao đục lỗ",
+  "đế gum",
+  "khoảng 3 phân",
+  "gửi link"
+ ]
+}

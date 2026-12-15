@@ -1,0 +1,141 @@
+{
+ "may": "79AI",
+ "canh": [
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c1-hook",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic handheld smartphone video, casual funny TikTok UGC, warm evening lamp light, cozy small room with a light-wood desk. Image 1 is the reference for the woman ONLY: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan over a white top. Image 2 and image 3 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, caramel gum rubber outsole with round studs (image 3 shows the sole). Do not redesign the shoe.\nOne continuous shot, no cuts. From the very first frame she holds a small white dessert plate right up close to the lens with ONE beige shoe lying on it UPSIDE DOWN so the caramel gum sole faces up like a caramel flan, the round studs sharp and filling a third of the frame; her other hand holds a small dessert spoon above it. Her eyes are wide open in mock surprise, eyebrows raised. 0-2.5s: she stares at the plate, wide-eyed. 2.5-5s: she leans back a little, looks at the camera and bursts into a big laugh, still holding the plate. The shoe stays upside down on the plate the whole time. Natural hands with five fingers. Her face stays identical to image 1. Sound: a small surprised gasp, then a short laugh, quiet room ambience, no words, no music. No subtitles, no captions, no on-screen text, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c2-sole",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic handheld smartphone macro close-up, warm evening lamp light, light-wood desk, blurred cozy room behind. Image 1 and image 2 are the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede toe overlay, white flat laces, caramel gum rubber outsole with many small round studs (image 2 shows the sole exactly). Do not redesign the shoe.\nOne continuous shot, no cuts. ONE beige shoe lies UPSIDE DOWN on a small white dessert plate on the desk, the caramel gum sole facing up, filling most of the frame. 0-2s: a young woman's hand taps the back of a small silver dessert spoon gently twice on the round studs of the sole. 2-5s: the spoon slides slowly along the sole from the heel to the toe while the camera follows, the studs and the translucent caramel colour sharp. The shoe never moves or changes shape. Natural hand with five fingers. Sound: two soft taps of the spoon on rubber, quiet room ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c3-suede",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic handheld smartphone macro close-up, warm evening lamp light, light-wood desk, blurred cozy room behind. Image 1 is the reference for the shoe: Bluewind German Trainer women's retro sneaker, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on the suede tongue label, caramel gum rubber outsole. The shoe must match image 1 exactly. Do not redesign the shoe.\nOne continuous shot, no cuts. ONE beige shoe stands upright on the desk, the grey-beige suede toe close to the lens. 0-2.5s: a young woman's fingertip strokes the suede toe slowly in one direction, and the soft suede nap visibly changes shade where the finger passes, a slightly darker line left behind. 2.5-5s: the camera glides slowly along the side of the shoe to the perforated star made of small holes, which ends sharp in the centre of the frame. The shoe never moves or changes shape. Natural hand with five fingers. Sound: soft brush of a finger on suede, quiet room ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c4-beige-walk",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic smartphone video, camera held low just above the ground, casual TikTok outfit clip, soft late-afternoon sunlight, a clean light-grey brick-tiled sidewalk with a few green leaves, blurred street and shop fronts behind. Framed from the knees down: an adult woman's lower legs in light-wash straight cropped jeans ending above the ankle and white crew socks, wearing a pair of sneakers that are exactly the sneaker from image 1 and image 2: Bluewind German Trainer, BEIGE colorway: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the outer side panel, white flat laces, caramel gum rubber outsole with round studs. Both shoes match image 1 exactly in every frame, large and sharp.\nOne continuous shot, no cuts: she walks slowly toward the camera for three relaxed steps, the camera moving back with her at ground level, then she stops with both shoes facing the lens. Sound: soft footsteps and light street ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_DE>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c5-pink-walk",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic smartphone video, camera held low just above the floor, casual TikTok outfit clip, a bright cozy café with a warm light-wood floor and blurred tables and plants behind, soft window daylight. Framed from the knees down: an adult woman's lower legs in a cream knee-length pleated skirt and white crew socks, wearing a pair of sneakers that are exactly the sneaker from image 1: Bluewind German Trainer women's retro sneaker in its PINK colorway, exactly as image 1 shows: the same shape, panels, colours, perforated star on the side panel, laces and caramel gum rubber outsole. Both shoes match image 1 exactly in every frame, large and sharp. Do not redesign the shoe.\nOne continuous shot, no cuts: she walks slowly past the camera from left to right for three relaxed steps, the camera panning with her at floor level, then she stops with the outer side of the right shoe facing the lens. Sound: soft footsteps and gentle café ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c6-pair",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "5",
+   "prompt": "Vertical 9:16 realistic handheld smartphone close-up, warm evening lamp light, light-wood desk, blurred cozy room behind. Image 1 is the reference for the BEIGE shoe and image 2 for the PINK shoe: Bluewind German Trainer women's retro sneaker in two colorways. Beige: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, caramel gum rubber outsole. Pink: exactly as image 2 shows. Both shoes must match their reference images exactly. Do not redesign the shoes.\nOne continuous shot, no cuts. 0-2.5s: ONE beige shoe stands on the desk, side panel toward the camera; a young woman's hand places ONE pink shoe right next to it, both side by side, perforated stars facing the lens. 2.5-5s: her two hands pick up both shoes, one in each hand, and lift them together up toward the camera so they fill the frame side by side. The shoes keep their shape and stay upright. Natural hands with five fingers. Sound: a soft thud of the shoe set on wood, quiet room ambience, no voice, no music. No text, no captions, no subtitles, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-luot5-w2-c7-cta",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "4",
+   "prompt": "Vertical 9:16 realistic handheld smartphone video, casual TikTok UGC, warm evening lamp light, cozy small room with a light-wood desk and shelves behind, same room as image 1. Image 1 is the reference for the woman ONLY: keep her exact face, chestnut-brown hair with wispy bangs, tiny mole under the right eye, pearl stud earrings, cream knit cardigan over a white top. Image 2 is the BEIGE shoe and image 3 the PINK shoe: Bluewind German Trainer women's retro sneaker in two colorways, each exactly as its image shows (beige: off-white smooth leather, light grey-beige suede toe and heel, perforated star on the side panel, white laces, caramel gum sole). Do not redesign the shoes.\nOne continuous shot, no cuts, framed from the waist up. From the very first frame she holds ONE beige shoe in her left hand and ONE pink shoe in her right hand, side by side at chest height close to the lens, side panels with the perforated stars facing the camera, both shoes large and sharp. 0-2s: she tilts both shoes slightly toward the camera with a proud smile. 2-4s: she gives a playful little nod and breaks into a cheeky laugh, mouth closed then laughing, never speaking words. Her face stays identical to image 1. Natural hands with five fingers. Sound: a short soft laugh, quiet room ambience, no words, no music. No subtitles, no captions, no on-screen text, no watermark.",
+   "references": [
+    {
+     "url": "<ANH_KHOA_KOL_O_BAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ]
+  },
+  {
+   "cong_cu": "gommo_tts_create",
+   "ten": "bw-luot5-w2-vo-vy",
+   "model": "eleven_v3_cheap",
+   "voice_id": "zwB61aWIjhEvaXX7RPAC",
+   "language_code": "vi",
+   "speed": 1.15,
+   "stability": 0.5,
+   "text": "[excited] Ủa, ai để bánh flan caramel trên bàn thế này? [laughs] Nhìn kỹ mới biết, là đế gum của đôi đức huấn nè! Đế gum màu caramel, núm tròn đều tăm tắp, thân da trơn trắng sữa, mũi da lộn xám be xinh xắn. Vuốt nhẹ da lộn là thấy lớp lông mịn đổi màu, bên sườn có ngôi sao đục lỗ, nhìn gần mới thấy chau chuốt. Màu be sữa dịu dàng, màu hồng phấn ngọt ngào, phối jean hay váy xếp ly đều xinh, khỏi phải nghĩ nhiều. Size từ ba lăm đến bốn mươi, bấm giỏ hàng xem liền, flan này không ăn được đâu nha!"
+  }
+ ]
+}

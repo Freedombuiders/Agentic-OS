@@ -1,0 +1,91 @@
+{
+ "may": "79AI",
+ "canh": [
+  {
+   "cong_cu": "gommo_image_create",
+   "ten": "bw-kalo-v2-anh-sofa-goc-thap-20261214a",
+   "model": "gemini-nano-banana-3",
+   "mode": "cheap",
+   "ratio": "9_16",
+   "resolution": "2k",
+   "subjects": [
+    {
+     "url": "<ANH_KOL_MAT>"
+    },
+    {
+     "url": "<ANH_KOL_TOAN_THAN>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ],
+   "prompt": "Photorealistic vertical 9:16 frame from a smartphone placed on the floor, very low angle looking slightly up, casual TikTok video look, NOT a studio photo. A bright living room with a light grey fabric sofa, light wooden floor, soft daylight. Two young Vietnamese women sit side by side on the sofa, each with one leg crossed over the other so their shoes are large and sharp in the foreground. LEFT woman is exactly the woman in image 1 and image 2: Kim Ly, 24, chestnut-brown hair just past the shoulders with wispy bangs, tiny mole under the right eye, dusty-rose lipstick, pearl stud earrings, cream knit cardigan, light blue straight-leg jeans, white crew socks; she wears the BEIGE sneakers from image 3: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star on the side, white flat laces, BN logo on tongue and heel, caramel gum outsole with round studs. RIGHT woman is a different, new Vietnamese woman about 23, short black bob with straight bangs, white t-shirt, light pink pleated mini skirt, white crew socks; she wears the PINK sneakers from image 4: pastel pink smooth upper, dusty pink suede T-shaped toe overlay and heel panel, perforated star on the side, white flat laces, BN logo, caramel gum outsole with round studs. Both smile at the camera. Keep both sneaker colorways identical to images 3 and 4. Real skin, natural hands, no text, no captions, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v2-c1-20261214a",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_SOFA>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic smartphone video filmed by a phone standing on the floor, very low angle looking slightly up, static camera, casual TikTok UGC style, soft daylight. Image 1 is the reference for the two women, the grey sofa and the living room: LEFT woman with chestnut-brown hair, cream knit cardigan, light blue jeans, white socks; RIGHT woman with short black bob, white t-shirt, light pink pleated skirt, white socks. Keep both faces and outfits identical to image 1. The LEFT woman wears the BEIGE sneakers from image 2: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star on the side panel, white flat laces, BN logo on tongue and heel, caramel gum outsole with round studs. The RIGHT woman wears the PINK sneakers from image 3: pastel pink smooth upper, dusty pink suede T-shaped toe overlay and heel panel, perforated star on the side, white flat laces, BN logo, caramel gum outsole with round studs. Both pairs must match images 2 and 3 exactly in every frame. Do not redesign the shoes.\n0-3s: both women sitting on the sofa swing their crossed legs gently at the same time so the shoes move toward the lens, the shoes are big and sharp in the foreground.\n3-10s: the LEFT woman (chestnut hair) leans forward slightly, looks down at the camera and says cheerfully: \"Hai đứa chọn đôi đức huấn retro, một đứa màu be, một đứa màu hồng. Mọi người chấm màu nào?\" She points at her own beige shoe on \"màu be\" and at her friend's pink shoe on \"màu hồng\". The RIGHT woman does not speak, she just smiles and lifts her pink shoe a little.\nOnly the LEFT woman speaks, in a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Faces stay identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v2-c2-20261214a",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_SOFA>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic smartphone video filmed by a phone standing on the floor, very low angle looking slightly up, static camera, casual TikTok UGC style, soft daylight. Image 1 is the reference for the two women, the grey sofa and the living room: LEFT woman with chestnut-brown hair, cream knit cardigan, light blue jeans, white socks; RIGHT woman with short black bob, white t-shirt, light pink pleated skirt, white socks. Keep both faces and outfits identical to image 1. The LEFT woman's shoes are the BEIGE sneakers from image 2: off-white smooth upper, light grey-beige suede T-shaped toe overlay and suede heel panel, perforated star made of small holes on the side panel, white flat laces, BN logo on tongue and heel, caramel gum outsole with round studs. The RIGHT woman wears the PINK sneakers from image 3. All shoes must match images 2 and 3 exactly in every frame. Do not redesign the shoes.\n0-3s: the LEFT woman (chestnut hair) slides off sofa to crouch on the floor in front of the camera and takes off her right beige shoe.\n3-10s: she holds the beige shoe right in front of the low camera lens, sideways, her face visible just above it, touches the grey-beige suede toe with her index finger, then points at the perforated star, and says warmly: \"Mũi với gót da lộn, bên hông có sao đục lỗ, dây trắng dẹt. Nhìn gọn chân lắm luôn.\" The RIGHT woman stays sitting on the sofa in the background, smiling, silent.\nOnly the LEFT woman speaks, in a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Faces stay identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  },
+  {
+   "cong_cu": "gommo_video_create",
+   "ten": "bw-kalo-v2-c3-20261214a",
+   "model": "gemini-omni-flash-1.2",
+   "mode": "flash",
+   "ratio": "9:16",
+   "resolution": "720p",
+   "duration": "10",
+   "references": [
+    {
+     "url": "<ANH_KHOA_SOFA>"
+    },
+    {
+     "url": "<ANH_SP_HERO>"
+    },
+    {
+     "url": "<ANH_SP_MAU_2>"
+    }
+   ],
+   "prompt": "Vertical 9:16 realistic smartphone video filmed by a phone standing on the floor, very low angle looking up, static camera, casual TikTok UGC style, soft daylight. Image 1 is the reference for the two women and the living room: LEFT woman with chestnut-brown hair, cream knit cardigan, light blue jeans, white socks, BEIGE sneakers from image 2 (off-white smooth upper, light grey-beige suede T-shaped toe overlay and heel panel, perforated star on the side, white flat laces, BN logo, caramel gum outsole with round studs); RIGHT woman with short black bob, white t-shirt, light pink pleated skirt, white socks, PINK sneakers from image 3 (pastel pink smooth upper, dusty pink suede toe overlay and heel panel, perforated star, white laces, BN logo, caramel gum outsole). Keep faces, outfits and both pairs of shoes identical to the images in every frame. Do not redesign the shoes. Body proportions natural, legs not stretched.\n0-3s: both women stand up from the grey sofa and take two steps toward the camera on the floor, then stop side by side; from this low angle their four shoes are big and sharp in the lower part of the frame and their faces are visible above.\n3-9s: the LEFT woman (chestnut hair) looks down at the camera, smiles and says cheerfully: \"Đế khoảng bốn phân, tôn dáng khoảng ba phân, đi làm đi chơi đều hợp. Bình luận màu bạn thích để nhận link nha!\"\n9-10s: both women give a small friendly wave.\nOnly the LEFT woman speaks, in a natural, warm, cheerful young northern Vietnamese (Hanoi) female voice, lips perfectly synced, clear pronunciation, no repeated words, saying only the lines above. Faces stay identical to image 1, no morphing. Natural hands with five fingers. Sound: only her voice, light footsteps and quiet room ambience. No music. No subtitles, no captions, no on-screen text, no extra logos, no watermark."
+  }
+ ]
+}

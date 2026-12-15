@@ -1,0 +1,59 @@
+{
+ "may": "Flow",
+ "canh": [
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-be.jpg"
+   ],
+   "prompt": "Vertical realistic macro product video, one continuous shot with no cuts. A single beige retro sneaker exactly as in the shoe reference: off-white smooth leather upper, light grey-beige suede T-shaped toe overlay and suede heel panel, a perforated star of small holes on the side panel, white flat laces, caramel gum rubber outsole with round studs stands still on a cream linen cloth on a wooden table, soft warm window light. No people, no hands. The shoe never moves; only the camera glides very slowly along the side of the shoe from the suede toe to the perforated star, ending in a close-up of the star of small holes and the smooth leather grain around it. Shallow depth of field. Do not redesign the shoes. Natural hands and feet. Quiet ambience, no speech, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-hong.jpg"
+   ],
+   "prompt": "Vertical realistic macro product video, one continuous shot with no cuts. A single pink retro sneaker exactly as in the shoe reference: pale pink smooth leather upper, dusty-pink suede toe overlay and heel panel, a perforated star on the side, white flat laces, caramel gum rubber outsole with round studs stands still on a cream linen cloth on a wooden table, soft warm window light. No people, no hands. The shoe never moves; only the camera rises very slowly from the soft dusty-pink suede toe up along the white flat laces to the tongue, showing the fine nap of the suede and the lace weave in close-up. Shallow depth of field. Do not redesign the shoes. Natural hands and feet. Quiet ambience, no speech, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-be.jpg",
+    "ref/de-giay.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. Close-up of a woman's hand holding ONE beige retro sneaker (off-white leather with grey-beige suede toe and heel) with its caramel gum rubber outsole facing the lens, exactly like the sole reference image: round studs in rows, honey-caramel colour. From the first frame to the last the sole faces the camera and the shoe never flips or turns over; the hand only tilts it very slightly so the light glides across the studs. Soft warm bedroom background, out of focus. Natural hand with five fingers. Do not redesign the shoe or the sole. Quiet room ambience, no speech, no music."
+  },
+  {
+   "cong_cu": "flow_generate",
+   "type": "video",
+   "model": "Omni 1.2 Flash",
+   "aspect_ratio": "9:16",
+   "duration": 8,
+   "resolution": "720p",
+   "max_credits": 24,
+   "reference_images": [
+    "ref/giay-hong.jpg",
+    "ref/de-giay.jpg"
+   ],
+   "prompt": "Vertical realistic smartphone video, one continuous shot with no cuts. Close-up of a woman's hand holding ONE pink retro sneaker (pale pink leather with dusty-pink suede toe and heel) with its caramel gum rubber outsole facing the lens, exactly like the sole reference image: round studs in rows, honey-caramel colour. From the first frame to the last the sole faces the camera and the shoe never flips or turns over; the hand only tilts it very slightly so the light glides across the studs. Soft warm bedroom background, out of focus. Natural hand with five fingers. Do not redesign the shoe or the sole. Quiet room ambience, no speech, no music."
+  }
+ ]
+}
