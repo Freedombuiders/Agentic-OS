@@ -3,8 +3,9 @@ import { z } from 'zod';
 
 export const CareStatusSchema = z.enum(['reply', 'waiting', 'done']);
 export type CareStatus = z.infer<typeof CareStatusSchema>;
-// Bot của nick/hội thoại: 'on' = bot tự trả lời lên Zalo, 'off' = tắt (chỉ nhận tin, không trả lời).
-export const CareAiModeSchema = z.enum(['off', 'on']);
+// Bot của nick/hội thoại: 'on' = bot tự trả lời, 'draft' = bot tự soạn nháp chờ người duyệt (không gửi),
+// 'off' = tắt (chỉ nhận tin, không trả lời).
+export const CareAiModeSchema = z.enum(['off', 'draft', 'on']);
 export type CareAiMode = z.infer<typeof CareAiModeSchema>;
 export const CareSenderSchema = z.enum(['customer', 'self', 'operator', 'agent']);
 export type CareSender = z.infer<typeof CareSenderSchema>;
@@ -35,6 +36,57 @@ export const CareEffectiveSchema = z.object({
 });
 export type CareEffective = z.infer<typeof CareEffectiveSchema>;
 
+/** Thẻ hội thoại (Pancake đồng bộ về hoặc tạo trong AIOS). */
+export const CareTagSchema = z.object({
+  id: z.number().int(),
+  accountId: z.string(),
+  name: z.string(),
+  color: z.string().nullable(),
+  description: z.string(),
+  source: z.enum(['pancake', 'local']),
+  archived: z.boolean(),
+});
+export type CareTag = z.infer<typeof CareTagSchema>;
+export const CareThreadTagSchema = z.object({ id: z.number().int(), name: z.string(), color: z.string().nullable() });
+export type CareThreadTag = z.infer<typeof CareThreadTagSchema>;
+export const CareThreadTagsBodySchema = z.object({ tagIds: z.array(z.number().int()).max(50) });
+export const CareTagCreateSchema = z.object({ accountId: z.string().min(1), name: z.string().trim().min(1).max(60), color: z.string().trim().max(30).nullable().optional() });
+
+/** Mẫu trả lời nhanh. parts: các khối tin (Pancake cho một mẫu nhiều khối, mỗi khối có thể kèm ảnh/tệp). */
+export const CareQuickReplySchema = z.object({
+  id: z.number().int(),
+  accountId: z.string().nullable(), // null = dùng cho mọi nick
+  source: z.enum(['pancake', 'local']),
+  shortcut: z.string(),
+  topic: z.string(),
+  topicColor: z.string().nullable(),
+  text: z.string(),
+  parts: z.array(z.object({
+    text: z.string(),
+    images: z.array(z.object({ url: z.string(), name: z.string().nullable() })),
+    files: z.array(z.object({ url: z.string(), name: z.string().nullable() })),
+  })),
+});
+export type CareQuickReply = z.infer<typeof CareQuickReplySchema>;
+export const CareQuickReplyCreateSchema = z.object({
+  accountId: z.string().min(1).nullable(),
+  shortcut: z.string().trim().max(40).default(''),
+  topic: z.string().trim().max(60).default(''),
+  text: z.string().trim().min(1).max(4000),
+});
+
+/** Phần riêng của hội thoại Pancake. */
+export const CarePancakeMetaSchema = z.object({
+  conversationId: z.string(),
+  assignees: z.array(z.object({ id: z.string(), name: z.string() })),
+  unreadOnPancake: z.number().int(),
+  lastSentBy: z.string().nullable(), // tên người/hệ thống gửi tin cuối trên Pancake (vd "POS", tên nhân viên)
+  hasPhone: z.boolean(),
+  postId: z.string().nullable(),
+  adIds: z.array(z.string()),
+});
+export type CarePancakeMeta = z.infer<typeof CarePancakeMetaSchema>;
+
 export const CareThreadSchema = z.object({
   id: z.number().int(), // id hội thoại (care_conversations.id)
   accountId: z.string(),
@@ -56,6 +108,8 @@ export const CareThreadSchema = z.object({
   hasDraft: z.boolean(),
   note: z.string(),
   memberAvatars: z.array(z.string()), // nhóm: tối đa 4 ảnh thành viên để ghép ảnh nhóm; chat 1-1: []
+  tags: z.array(CareThreadTagSchema),
+  pancake: CarePancakeMetaSchema.nullable(), // chỉ hội thoại của page Pancake
 });
 export type CareThread = z.infer<typeof CareThreadSchema>;
 
@@ -182,6 +236,8 @@ export type CareOverview = z.infer<typeof CareOverviewSchema>;
 /** Màn Giả lập: đóng vai khách, xem bot trả lời thế nào (không đụng Zalo, không lưu gì). */
 export const CareSimulateBodySchema = z.object({
   botId: z.string().min(1).max(100).nullable(), // null = bot CSKH mặc định
+  agentId: z.string().min(1).max(100).optional(), // có: giả lập bằng agent ngoài (Vercel AI SDK…) thay cho GenBot
+  accountId: z.string().min(1).max(100).optional(), // page/nick đang giả lập (agent cần biết trực page nào)
   kind: z.enum(['dm', 'group']),
   messages: z
     .array(z.object({ sender: z.enum(['customer', 'shop']), text: z.string().max(2000), name: z.string().max(60).optional(), mentionsMe: z.boolean().optional() }))
@@ -227,3 +283,128 @@ export const DEFAULT_CARE_RULES: CareRules = {
   turnDebounceSeconds: 3,
   handoffKeywords: ['gặp nhân viên', 'gặp người thật', 'khiếu nại'],
 };
+
+// ---------- Định tuyến theo page: Vercel AI SDK / GenBot (migration 0008, docs/CARE-AGENT-API.md) ----------
+/** genbot: bot GenBot của AIOS trả lời như cũ. sdk: giao cho agent ngoài (Vercel AI SDK…), ca khó chuyển GenBot. */
+export const CareEngineSchema = z.enum(['genbot', 'sdk']);
+export type CareEngine = z.infer<typeof CareEngineSchema>;
+export const CareRouteSchema = z.object({
+  engine: CareEngineSchema,
+  agentId: z.string().max(40).nullable(),
+  /** Bot GenBot nhận ca khó; null = bot chat cá nhân của nick. */
+  escalateBotId: z.string().max(80).nullable(),
+  /** Tin khách chứa từ khoá: chuyển thẳng GenBot, không qua agent SDK. */
+  escalateKeywords: z.array(z.string().trim().min(1).max(60)).max(50),
+  posShopId: z.string().max(40).nullable(),
+});
+export type CareRoute = z.infer<typeof CareRouteSchema>;
+
+/** Nhóm hàng bot không tự chăm: gặp là im lặng, chuyển sale (agent chặn bằng mã, không dựa vào mô hình). */
+export const CareRestrictedGroupSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1).max(80),
+  categories: z.array(z.string().trim().min(1).max(80)).max(200),
+  productKeywords: z.array(z.string().trim().min(1).max(60)).max(500),
+  messageKeywords: z.array(z.string().trim().min(1).max(60)).max(500),
+});
+export type CareRestrictedGroup = z.infer<typeof CareRestrictedGroupSchema>;
+
+/** Hồ sơ agent ngoài sửa trên AIOS. configured=false: agent đang dùng bộ mặc định đóng gói kèm agent. */
+export const CareAgentProfileSchema = z.object({
+  configured: z.boolean(),
+  instructions: z.string(),
+  restricted: z.array(CareRestrictedGroupSchema),
+  updatedAt: z.string().nullable(),
+});
+export type CareAgentProfile = z.infer<typeof CareAgentProfileSchema>;
+export const CareAgentProfileUpdateSchema = z.object({
+  instructions: z.string().max(30_000).optional(),
+  restricted: z.array(CareRestrictedGroupSchema).max(20).optional(),
+});
+export type CareAgentProfileUpdate = z.infer<typeof CareAgentProfileUpdateSchema>;
+
+/** Một lượt chạy AI của agent ngoài (lịch sử để kiểm lại). Danh sách không kèm input/steps; xem chi tiết mới có. */
+export const CareAgentRunStepSchema = z.object({
+  tool: z.string(),
+  input: z.unknown().optional(),
+  output: z.unknown().optional(),
+});
+export const CareAgentRunSchema = z.object({
+  id: z.number().int(),
+  kind: z.enum(['live', 'simulate']),
+  conversationId: z.number().int().nullable(),
+  accountId: z.string().nullable(),
+  customerName: z.string().nullable(),
+  action: z.string(),
+  outcome: z.string(),
+  model: z.string(),
+  reason: z.string(),
+  replyText: z.string().nullable(),
+  blocked: z.object({ label: z.string(), via: z.string(), match: z.string() }).nullable(),
+  template: z.object({ shortcut: z.string(), id: z.number().nullable(), images: z.number() }).nullable(),
+  usage: z.object({ inputTokens: z.number().optional(), outputTokens: z.number().optional() }).nullable(),
+  durationMs: z.number(),
+  error: z.string().nullable(),
+  createdAt: z.string(),
+  input: z.array(z.object({ from: z.string(), text: z.string() })).optional(),
+  steps: z.array(CareAgentRunStepSchema).optional(),
+});
+export type CareAgentRun = z.infer<typeof CareAgentRunSchema>;
+/** Agent ghi một lượt (POST /api/hooks/agent/runs). */
+export const CareAgentRunLogSchema = z.object({
+  kind: z.enum(['live', 'simulate']).default('live'),
+  conversationId: z.number().int().nullable().optional(),
+  accountId: z.string().max(100).nullable().optional(),
+  action: z.string().max(40),
+  outcome: z.string().max(80).default(''),
+  model: z.string().max(120).default(''),
+  reason: z.string().max(2000).default(''),
+  replyText: z.string().max(4000).nullable().optional(),
+  blocked: z.object({ label: z.string().max(200), via: z.string().max(40), match: z.string().max(200) }).nullable().optional(),
+  template: z.object({ shortcut: z.string().max(60), id: z.number().nullable(), images: z.number() }).nullable().optional(),
+  input: z.array(z.object({ from: z.string().max(20), text: z.string().max(4000) })).max(60).default([]),
+  steps: z.array(CareAgentRunStepSchema).max(40).default([]),
+  usage: z.object({ inputTokens: z.number().optional(), outputTokens: z.number().optional() }).nullable().optional(),
+  durationMs: z.number().int().min(0).default(0),
+  error: z.string().max(2000).nullable().optional(),
+});
+export type CareAgentRunLog = z.infer<typeof CareAgentRunLogSchema>;
+
+export const CareAgentDocSchema = z.object({ id: z.number().int(), title: z.string(), body: z.string(), position: z.number().int(), updatedAt: z.string() });
+export type CareAgentDoc = z.infer<typeof CareAgentDocSchema>;
+export const CareAgentDocCreateSchema = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(300_000).default('') });
+export const CareAgentDocUpdateSchema = z.object({ title: z.string().trim().min(1).max(120).optional(), body: z.string().max(300_000).optional(), position: z.number().int().min(0).max(100_000).optional() });
+
+export const CareAgentSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  webhookUrl: z.string().nullable(),
+  keyLast4: z.string(),
+  enabled: z.boolean(),
+  lastCalledAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+  createdAt: z.string(),
+  /** Các nick/page đang giao cho agent này. */
+  accountIds: z.array(z.string()),
+  /** Chạy bằng agent có sẵn của AIOS (apps/care-agent, Vercel AI SDK): không cần tự code hay dán khoá. */
+  builtin: z.boolean().default(false),
+});
+export type CareAgent = z.infer<typeof CareAgentSchema>;
+const WebhookUrl = z.string().trim().max(500).regex(/^https?:\/\//, 'Webhook phải là http(s)://');
+export const CareAgentCreateSchema = z.object({ name: z.string().trim().min(1).max(60), webhookUrl: WebhookUrl.nullable().optional(), builtin: z.boolean().optional() });
+export const CareAgentUpdateSchema = z.object({ name: z.string().trim().min(1).max(60).optional(), webhookUrl: WebhookUrl.nullable().optional(), enabled: z.boolean().optional() });
+/** Tạo agent / đổi khoá: khoá chỉ trả về một lần. */
+export const CareAgentWithKeySchema = z.object({ agent: CareAgentSchema, key: z.string() });
+
+export const PosShopSchema = z.object({
+  shopId: z.string(),
+  name: z.string(),
+  authMode: z.enum(['user', 'api_key']),
+  keyLast4: z.string().nullable(),
+  lastError: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+  accountIds: z.array(z.string()),
+});
+export type PosShop = z.infer<typeof PosShopSchema>;
+/** Không có apiKey: dùng token tài khoản Pancake đã lưu (đọc đơn, sản phẩm được). */
+export const PosShopCreateSchema = z.object({ shopId: z.string().trim().regex(/^\d{3,20}$/, 'Mã shop là dãy số'), apiKey: z.string().trim().min(10).max(200).optional() });

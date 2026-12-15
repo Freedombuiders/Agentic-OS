@@ -15,8 +15,8 @@ export const assistantI18n = createI18n({
   'empty.hello': { en: 'Hi {name}, what can I do?', vi: 'Chào {name}, em giúp gì được?' },
   'empty.helloAnon': { en: 'What can I do for you?', vi: 'Em giúp gì được ạ?' },
   'empty.sub': {
-    en: '{bot} answers, does the work with Bluewind tools, hands tasks to the right bot and takes you to the right page.',
-    vi: '{bot} trả lời, tự làm việc bằng công cụ Bluewind, giao việc cho đúng bot và đưa bạn tới đúng trang.',
+    en: '{bot} answers, does the work with MyAgenticOS tools, hands tasks to the right bot and takes you to the right page.',
+    vi: '{bot} trả lời, tự làm việc bằng công cụ MyAgenticOS, giao việc cho đúng bot và đưa bạn tới đúng trang.',
   },
   'empty.pick': { en: 'Click a suggestion to send', vi: 'Bấm một gợi ý để gửi' },
   'suggest.today': { en: 'What needs my attention today?', vi: 'Hôm nay có gì cần tôi xử lý?' },

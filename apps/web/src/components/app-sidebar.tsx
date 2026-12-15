@@ -101,12 +101,12 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
               <NavLink to="/">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-br from-bw-rose via-violet-700 to-bw-wine font-display text-[15px] font-semibold tracking-tight text-[#FFF7F5] italic shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22),0_4px_12px_-4px_rgb(91_43_51/0.5)]">
-                  Bw
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-brand-tile text-[14px] font-extrabold tracking-tight text-brand-tile-foreground shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)]">
+                  MA
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate font-display text-[17px] font-semibold tracking-[-0.01em] text-foreground">Bluewind</span>
-                  <span className="truncate text-[11px] tracking-[0.08em] text-muted-foreground uppercase">Agentic OS</span>
+                  <span className="truncate text-[15px] font-bold tracking-[-0.01em] text-foreground">MyAgenticOS</span>
+                  <span className="truncate text-[10.5px] tracking-[0.06em] text-muted-foreground uppercase">Agentic OS</span>
                 </div>
               </NavLink>
             </SidebarMenuButton>
@@ -183,20 +183,14 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                             className={cn(
                               'relative h-[34px] px-2.5 font-medium text-sidebar-foreground transition-colors [&_svg]:opacity-75',
                               strongParentActive &&
-                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-nav-accent [&_svg]:opacity-100',
                               softParentActive &&
-                                'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-primary dark:[&_svg]:text-violet-400 [&_svg]:opacity-100',
+                                'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-nav-accent [&_svg]:opacity-100',
                             )}
                           >
                             <Link to={item.to} aria-current={active && !hasActiveChild ? 'page' : undefined}>
-                              {strongParentActive && (
-                                <span
-                                  aria-hidden
-                                  className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400 group-data-[collapsible=icon]:hidden"
-                                />
-                              )}
                               <item.icon />
-                              <span>{itemTitle}</span>
+                              <span className="truncate">{itemTitle}</span>
                             </Link>
                           </SidebarMenuButton>
                           {b && !item.children && (
@@ -230,14 +224,8 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                                       isActive={isSubActive}
                                       className="relative h-8 px-2.5 text-sidebar-foreground/85 transition-colors data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight]"
                                     >
-                                      <Link to={sub.to} aria-current={isSubActive ? 'page' : undefined}>
-                                        {isSubActive && (
-                                          <span
-                                            aria-hidden
-                                            className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-primary dark:bg-violet-400"
-                                          />
-                                        )}
-                                        <span>{t(sub.titleKey)}</span>
+                                      <Link to={sub.to} aria-current={isSubActive ? 'page' : undefined} className="min-w-0">
+                                        <span className="truncate">{t(sub.titleKey)}</span>
                                         {sub.sim && (
                                           <span title={t('nav.simTag')} className="ml-auto shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-muted-foreground">
                                             {t('nav.simTagShort')}

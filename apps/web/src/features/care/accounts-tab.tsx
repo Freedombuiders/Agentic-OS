@@ -15,6 +15,8 @@ import { useAccounts, useCareMutations } from './care-api'
 import { NickAvatar, SendMeter } from './nick'
 import { CONNECTION, connectionLabel, nickName } from './nick-utils'
 import { ZaloLoginDialog } from './zalo-login-dialog'
+import { PancakeSection } from './pancake-pages'
+import { PancakeTokenCard, PosShopsCard } from './agents-panel'
 
 /** Tab "Zalo accounts": mỗi nick một thẻ (ảnh, tên thật, trạng thái, hạn mức gửi, bật/tắt gửi, đồng bộ, đăng xuất). */
 export function AccountsTab() {
@@ -24,7 +26,8 @@ export function AccountsTab() {
   const { patchAccount, logout, refreshProfiles } = useCareMutations()
   const [loginOpen, setLoginOpen] = useState(false)
   const [outId, setOutId] = useState<string | null>(null)
-  const list = accounts.data?.accounts ?? []
+  // Page Pancake có mục riêng bên dưới (không đăng nhập QR, không nuôi nick, không trần gửi).
+  const list = (accounts.data?.accounts ?? []).filter((a) => a.channel !== 'pancake')
   const out = list.find((a) => a.id === outId)
 
   return (
@@ -125,6 +128,11 @@ export function AccountsTab() {
         </AlertDialogContent>
       </AlertDialog>
       <ZaloLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
+      <div className="space-y-4 border-t pt-4">
+        <PancakeTokenCard />
+        <PancakeSection />
+        <PosShopsCard />
+      </div>
     </div>
   )
 }

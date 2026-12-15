@@ -110,7 +110,7 @@ function insertTargets(ctx: ServerContext, campaignId: number, accountId: string
 
 // ---------- CRUD ----------
 function checkSettings(ctx: ServerContext, v: { kind: string; accountId?: string; text: string; mediaIds: string[]; windowStart: string; windowEnd: string; minDelaySec: number; maxDelaySec: number }): Fail | null {
-  if (v.accountId !== undefined && !ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(v.accountId)) return fail(400, 'Không tìm thấy nick Zalo.');
+  if (v.accountId !== undefined && !ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=? AND channel=\'zalo\'').get(v.accountId)) return fail(400, 'Không tìm thấy nick Zalo.');
   if (v.kind === 'message' && v.text.trim() === '' && v.mediaIds.length === 0) return fail(400, 'Nhập nội dung tin.');
   if (v.kind === 'friend_request' && v.text.length > 150) return fail(400, 'Lời mời kết bạn tối đa 150 ký tự.');
   if (v.minDelaySec > v.maxDelaySec) return fail(400, 'Nghỉ tối thiểu phải ≤ tối đa.');

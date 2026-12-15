@@ -220,21 +220,17 @@ export function JarvisPanel() {
           type="button"
           onClick={() => openDock()}
           title={t('panel.launcherTitle')}
-          className="group fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-cyan-400/40 bg-[#040814]/92 p-1 text-xs text-cyan-100 shadow-[0_0_28px_-4px_rgba(34,211,238,0.5)] backdrop-blur-md transition-[padding,transform,box-shadow] duration-200 hover:scale-105 hover:border-cyan-300/70 hover:pr-4 hover:shadow-[0_0_38px_-2px_rgba(34,211,238,0.75)]"
+          aria-label={t('panel.launcherTitle')}
+          className="group fixed right-4 bottom-4 z-40 inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground shadow-md transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-ring/60 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="relative block size-16">
-            <span
-              aria-hidden
-              className="jarvis-spin-slow pointer-events-none absolute -inset-0.5 rounded-full opacity-70"
-              style={{ background: 'conic-gradient(from 0deg, rgba(34,211,238,0.6), rgba(168,85,247,0.45), transparent 55%, rgba(56,189,248,0.6))', maskImage: 'radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px))' }}
-            />
-            {onCall && <span className="jarvis-sonar pointer-events-none absolute inset-1 rounded-full border border-cyan-300/60" />}
-            <JarvisOrb state={orbState} getLevel={getLevel} compact />
+          <span className="relative flex size-2.5 shrink-0">
+            {onCall && <span className="absolute inset-0 animate-ping rounded-full bg-ring/70" />}
+            <span className="relative size-2.5 rounded-full bg-brand-tile" />
           </span>
           {onCall || recentTool ? (
-            <span className="max-w-44 truncate pr-3">{recentTool ? recentTool.label : t('panel.onCallState', { state: orbLabel })}</span>
+            <span className="max-w-44 truncate">{recentTool ? recentTool.label : t('panel.onCallState', { state: orbLabel })}</span>
           ) : (
-            <span className="hidden pr-1 font-medium tracking-wide group-hover:inline">{t('panel.launcherHover')}</span>
+            <span>Jarvis</span>
           )}
         </button>
       )}

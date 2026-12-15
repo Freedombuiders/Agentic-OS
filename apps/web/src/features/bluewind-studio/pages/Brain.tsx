@@ -28,7 +28,7 @@ function Guard() {
   return (
     <Card id="rules">
       <CardHead icon={<ShieldAlert className="h-4 w-4" />} title="7 quy tắc cứng · Brand Guard" sub="Ngọc (kiểm duyệt thương hiệu) kiểm mọi caption, kịch bản, bài KOC trước khi đăng — thử gõ một câu bên dưới" right={<AgentAvatar id="brain" size={28} />} />
-      <div className="grid grid-cols-[1fr_1fr] gap-5 px-5 pb-5">
+      <div className="grid grid-cols-1 gap-5 px-4 pb-5 sm:px-5 lg:grid-cols-2">
         <div className="space-y-2">
           {HARD_RULES.map((r) => (
             <div key={r.id} className={cn("flex gap-3 rounded-xl border p-2.5 transition-colors", rules.has(r.id) ? "border-danger/40 bg-danger/[0.07]" : "border-line bg-wine/[0.035]")}>
@@ -69,9 +69,8 @@ export default function BrainPage() {
     <div className="space-y-6">
       <PageHeader eyebrow="Hệ thống · Ngọc (kiểm duyệt thương hiệu)" title="Brand Brain" sub="Bộ não chung mọi agent đọc trước khi làm việc: định vị, 5 trụ nội dung, quy tắc cứng, sự thật sản phẩm, quy trình và khách hàng." />
 
-      <Card glow className="relative overflow-hidden p-7">
-        <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-pink/10 blur-3xl" />
-        <div className="relative grid grid-cols-[1.4fr_1fr] gap-8">
+      <Card className="p-5 sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div>
             <Badge tone="pink"><Brain className="h-3 w-3" />DNA thương hiệu</Badge>
             <div className="mt-3 font-serif text-[34px] leading-tight text-paper">“{BRAND.hook}”</div>
@@ -81,9 +80,9 @@ export default function BrainPage() {
                 <span key={p} className="rounded-full border border-pink/30 bg-pink/10 px-3 py-1 text-[13px] font-medium text-pink-soft">{i + 1}. {p}</span>
               ))}
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 text-[12.5px]">
-              <div className="rounded-xl border border-line bg-wine/[0.035] p-3"><div className="text-[10.5px] tracking-wide text-dim uppercase">Insight</div><div className="mt-1 text-fg/90">{BRAND.insight}</div></div>
-              <div className="rounded-xl border border-line bg-wine/[0.035] p-3"><div className="text-[10.5px] tracking-wide text-dim uppercase">Nỗi đau</div><div className="mt-1 text-fg/90">{BRAND.pain}</div></div>
+            <div className="mt-5 grid grid-cols-1 gap-3 text-[12.5px] sm:grid-cols-2">
+              <div className="rounded-xl border border-line bg-muted/40 p-3"><div className="text-[10.5px] tracking-wide text-dim uppercase">Insight</div><div className="mt-1 text-fg/90">{BRAND.insight}</div></div>
+              <div className="rounded-xl border border-line bg-muted/40 p-3"><div className="text-[10.5px] tracking-wide text-dim uppercase">Nỗi đau</div><div className="mt-1 text-fg/90">{BRAND.pain}</div></div>
             </div>
           </div>
           <div className="space-y-3 text-[12.5px]">
@@ -103,7 +102,7 @@ export default function BrainPage() {
 
       <Card>
         <CardHead icon={<Target className="h-4 w-4" />} title="5 trụ nội dung" sub="Mọi kịch bản phải thuộc đúng một trụ · K1–K10 đã phủ đủ 5 trụ" />
-        <div className="grid grid-cols-5 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-1 gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-5 lg:grid-cols-5">
           {PILLARS.map((p, i) => {
             const ks = SCRIPTS.filter((s) => s.pillar === p.id);
             return (
@@ -122,7 +121,7 @@ export default function BrainPage() {
 
       <Card>
         <CardHead icon={<Footprints className="h-4 w-4" />} title={`Sản phẩm hero · ${HERO.name}`} sub="Sự thật sản phẩm — agent chỉ được nói những điều ở đây" />
-        <div className="grid grid-cols-[1fr_1.2fr] gap-6 px-5 pb-5">
+        <div className="grid grid-cols-1 gap-6 px-4 pb-5 sm:px-5 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <div className="grid grid-cols-3 gap-2">
               {PHOTOS.filter((p) => p.cap.includes(color === 0 ? "Be" : "Hồng")).slice(0, 6).map((p) => (
@@ -156,12 +155,12 @@ export default function BrainPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-[1.25fr_1fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.25fr_1fr]">
         <Card>
-          <CardHead icon={<Workflow className="h-4 w-4" />} title="Playbook sản xuất video 8 bước" sub="Quy trình Bluewind đã chạy cho K1–K11 · AI Video Factory đi đúng thứ tự này" />
-          <div className="grid grid-cols-2 gap-2 px-5 pb-5">
+          <CardHead icon={<Workflow className="h-4 w-4" />} title="Playbook sản xuất video 8 bước" sub="Quy trình chuẩn cho K1–K11 · AI Video Factory đi đúng thứ tự này" />
+          <div className="grid grid-cols-1 gap-2 px-4 pb-5 sm:grid-cols-2 sm:px-5">
             {PLAYBOOK_STEPS.map((s) => (
-              <div key={s.n} className="flex gap-3 rounded-xl border border-line bg-wine/[0.035] p-3">
+              <div key={s.n} className="flex gap-3 rounded-xl border border-line bg-muted/40 p-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink/12 text-[12px] font-bold text-pink">{s.n}</span>
                 <div><div className="text-[13px] font-medium text-fg">{s.full}</div><div className="text-[11.5px] text-dim">→ {s.out}</div></div>
               </div>
@@ -186,7 +185,7 @@ export default function BrainPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-[1.25fr_1fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.25fr_1fr]">
         <Card>
           <CardHead icon={<HelpCircle className="h-4 w-4" />} title="Câu trả lời chuẩn về size & chăm sóc" sub="Mai (CSKH) dùng nguyên văn — khớp Fit Guarantee" />
           <div className="divide-y divide-line px-5 pb-3">

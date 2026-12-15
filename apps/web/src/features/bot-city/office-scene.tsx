@@ -148,7 +148,7 @@ export default function OfficeScene({ states, selected, onSelect, dark, apiRef }
       gl={{ antialias: true }}
     >
       <color attach="background" args={[P.bg]} />
-      <hemisphereLight args={[dark ? '#E7BEC5' : '#ffffff', dark ? '#1e1b2e' : '#d9d2ec', dark ? 0.55 : 1.1]} />
+      <hemisphereLight args={[dark ? '#FC9C4E' : '#ffffff', dark ? '#1F2329' : '#E4E4E7', dark ? 0.55 : 1.1]} />
       <directionalLight
         castShadow
         position={[size * 0.5, size * 0.9, size * 0.35]}

@@ -34,7 +34,7 @@ function TemplateCard({ t: tpl }: { t: OsTemplate }) {
           {tpl.live && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-300">{t('tpl.liveYours')}</span>}
         </div>
         <div className="flex items-end gap-3">
-          <span className="text-[44px] leading-none font-extrabold tracking-[-0.03em] text-violet-300">{n}</span>
+          <span className="text-[44px] leading-none font-extrabold tracking-[-0.03em] text-orange-300">{n}</span>
           <span className="pb-1 text-[11px] font-semibold tracking-[0.12em] text-white/60 uppercase">{t('tpl.aiAgents')}</span>
         </div>
         <p className="line-clamp-2 min-h-[38px] text-[14px] leading-snug font-bold uppercase">{headline}</p>
@@ -49,7 +49,7 @@ function TemplateCard({ t: tpl }: { t: OsTemplate }) {
         </div>
         <div className="mt-auto flex items-center justify-between pt-1 text-[12px]">
           <span className="text-muted-foreground">{t('tpl.deptsCount', { n: tpl.depts.length })} · {footerMeta}</span>
-          <span className="font-medium text-violet-600 group-hover:underline dark:text-violet-300">{t('tpl.open')}</span>
+          <span className="font-medium text-primary group-hover:underline dark:text-tint-foreground">{t('tpl.open')}</span>
         </div>
       </div>
     </Link>

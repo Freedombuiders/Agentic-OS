@@ -579,8 +579,8 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           <div className="absolute top-0 left-0 flex items-start justify-between gap-6 px-6 pt-7" style={{ width: W, height: TITLE_H }}>
             <h3 className="max-w-[1000px] text-[46px] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{headline}</h3>
             <div className="flex flex-none items-center gap-2 pt-1 text-[13px] font-semibold text-muted-foreground">
-              <span className="flex size-6 items-center justify-center rounded-[7px] bg-violet-800 font-display text-[11px] font-semibold italic text-white">Bw</span>
-              Bluewind Agentic OS
+              <span className="flex size-6 items-center justify-center rounded-[7px] bg-brand-tile text-[10px] font-bold text-brand-tile-foreground">MA</span>
+              MyAgenticOS
             </div>
           </div>
           <div className="absolute left-0" style={{ top: TITLE_H, width: W, height: lay.H }}>

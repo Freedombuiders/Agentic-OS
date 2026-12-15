@@ -96,6 +96,7 @@ export function ModeSelect({ value, onChange, noneLabel, id }: { value: CareAiMo
       <SelectContent>
         {noneLabel ? <SelectItem value={NONE}>{noneLabel}</SelectItem> : null}
         <SelectItem value="on">{t('botSelect.modePrefix', { mode: modeLabel('on', locale) })}</SelectItem>
+        <SelectItem value="draft">{t('botSelect.modePrefix', { mode: modeLabel('draft', locale) })}</SelectItem>
         <SelectItem value="off">{t('botSelect.modePrefix', { mode: modeLabel('off', locale) })}</SelectItem>
       </SelectContent>
     </Select>

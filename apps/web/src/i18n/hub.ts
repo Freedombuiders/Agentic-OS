@@ -3,8 +3,8 @@ import type { OsCategory } from '@/features/hub/os-template'
 
 export const hubI18n = createI18n({
   // Hub page
-  'hub.welcome': { en: 'Good day, Bluewind', vi: 'Chào ngày mới, Bluewind' }, // [BW]
-  'hub.structureTitle': { en: 'How Bluewind Agentic OS is built', vi: 'Cấu trúc Bluewind Agentic OS' }, // [BW]
+  'hub.welcome': { en: 'Good day, MyAgenticOS', vi: 'Chào ngày mới, MyAgenticOS' },
+  'hub.structureTitle': { en: 'How MyAgenticOS is built', vi: 'Cấu trúc MyAgenticOS' },
   'hub.tab.yourOs': { en: 'Your OS', vi: 'OS của bạn' },
   'hub.tab.templates': { en: 'Templates {count}', vi: 'Mẫu OS {count}' },
   'hub.allTemplates': { en: 'All templates', vi: 'Tất cả mẫu' },
@@ -28,8 +28,8 @@ export const hubI18n = createI18n({
   'tpl.deptsCount': { en: '{n} departments', vi: '{n} phòng ban' },
   'tpl.open': { en: 'Open →', vi: 'Mở →' },
   'tpl.galleryDesc': {
-    en: 'One AI org chart per industry. Founder Agentic OS runs on your real GenBot bots; the others are blueprints with sample data to show other businesses.',
-    vi: 'Mỗi ngành một sơ đồ tổ chức AI. Founder Agentic OS chạy trực tiếp trên đội bot GenBot thật của bạn; các mẫu còn lại là bản thiết kế minh hoạ với dữ liệu mẫu cho nhiều mô hình doanh nghiệp khác.',
+    en: 'One AI org chart per industry. MyAgenticOS runs on your real GenBot bots; the others are blueprints with sample data to show other businesses.',
+    vi: 'Mỗi ngành một sơ đồ tổ chức AI. MyAgenticOS chạy trực tiếp trên đội bot GenBot thật của bạn; các mẫu còn lại là bản thiết kế minh hoạ với dữ liệu mẫu cho nhiều mô hình doanh nghiệp khác.',
   },
   'tpl.searchPlaceholder': { en: 'Search an industry or team', vi: 'Tìm theo ngành hoặc phòng ban' },
   'tpl.noMatch': { en: 'No template matches “{q}”.', vi: 'Không có mẫu nào khớp với “{q}”.' },

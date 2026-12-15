@@ -55,7 +55,7 @@ function Funnel({ days }: { days: Day[] }) {
                   animate={{ width: `${w}%` }}
                   transition={{ duration: 0.9, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                   className="flex h-full items-center rounded-xl px-3"
-                  style={{ background: `linear-gradient(90deg, rgba(183,127,138,${0.55 - i * 0.07}), rgba(140,70,85,${0.4 - i * 0.05}))` }}
+                  style={{ background: `linear-gradient(90deg, rgba(234,88,12,${0.55 - i * 0.07}), rgba(194,65,12,${0.4 - i * 0.05}))` }}
                 >
                   <span className="num text-[15px] text-paper">{compact(s.v)}</span>
                 </motion.div>
@@ -100,15 +100,15 @@ function Pacing({ days }: { days: Day[] }) {
         <ResponsiveContainer>
           <AreaChart data={rows} margin={{ left: 0, right: 12, top: 6 }}>
             <defs>
-              <linearGradient id="pace" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#C7808E" stopOpacity={0.45} /><stop offset="100%" stopColor="#C7808E" stopOpacity={0} /></linearGradient>
+              <linearGradient id="pace" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#EA580C" stopOpacity={0.38} /><stop offset="100%" stopColor="#EA580C" stopOpacity={0} /></linearGradient>
             </defs>
-            <CartesianGrid stroke="rgba(140,70,85,0.06)" vertical={false} />
+            <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis dataKey="date" tickFormatter={ddmm} interval={5} axisLine={false} tickLine={false} />
             <YAxis tickFormatter={(v) => money(v, { short: true })} axisLine={false} tickLine={false} width={50} />
             <Tooltip content={<ChartTip fmtValue={(v) => money(v)} labelFmt={ddmm} />} />
-            <ReferenceLine x="2026-12-12" stroke="#C2862A" strokeDasharray="3 3" label={{ value: "12.12", fill: "#C2862A", fontSize: 10, position: "insideTopRight" }} />
-            <Area type="monotone" dataKey="plan" name="Kế hoạch" stroke="#8C7B7E" strokeDasharray="4 4" fill="none" />
-            <Area type="monotone" dataKey="actual" name="Thực chi" stroke="#C7808E" strokeWidth={2} fill="url(#pace)" connectNulls={false} />
+            <ReferenceLine x="2026-12-12" stroke="#D97706" strokeDasharray="3 3" label={{ value: "12.12", fill: "#D97706", fontSize: 10, position: "insideTopRight" }} />
+            <Area type="monotone" dataKey="plan" name="Kế hoạch" stroke="var(--muted-foreground)" strokeDasharray="4 4" fill="none" />
+            <Area type="monotone" dataKey="actual" name="Thực chi" stroke="#EA580C" strokeWidth={2} fill="url(#pace)" connectNulls={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -122,7 +122,7 @@ function SkuSize() {
   return (
     <Card>
       <CardHead icon={<Package className="h-4 w-4" />} title="Sản phẩm · màu · size (60 ngày)" sub="German Trainer chiếm 72% doanh thu · Hải (sàn & kho) cảnh báo tồn theo tốc độ bán" right={<Tabs value={color} onChange={setColor} items={[{ id: "be", label: "Be" }, { id: "hong", label: "Hồng" }]} />} />
-      <div className="grid grid-cols-[200px_1fr] gap-4 px-5 pb-5">
+      <div className="grid grid-cols-1 gap-4 px-4 pb-5 sm:px-5 md:grid-cols-[200px_1fr]">
         <div>
           <div className="relative h-[170px]">
             <ResponsiveContainer>
@@ -148,8 +148,8 @@ function SkuSize() {
             ))}
           </div>
         </div>
-        <div>
-          <table className="w-full text-[12.5px]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[360px] text-[12.5px]">
             <thead className="text-[10.5px] tracking-wider text-dim uppercase">
               <tr><th className="py-1.5 text-left font-medium">Size</th><th className="text-left font-medium">Đã bán</th><th className="text-right font-medium">Tồn</th><th className="text-right font-medium">Đủ bán</th></tr>
             </thead>
@@ -163,7 +163,7 @@ function SkuSize() {
                 return (
                   <tr key={s.size} className="border-t border-line">
                     <td className="py-2 font-medium text-fg">{s.size}</td>
-                    <td><div className="flex items-center gap-2"><div className="h-1.5 w-32 rounded-full bg-wine/5"><div className="h-full rounded-full" style={{ width: `${(sold / maxSold) * 100}%`, background: color === "be" ? "#A8927F" : "#C7808E" }} /></div><span className="tabular text-mute">{int(sold)}</span></div></td>
+                    <td><div className="flex items-center gap-2"><div className="h-1.5 w-32 rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(sold / maxSold) * 100}%`, background: color === "be" ? "#64748B" : "#EA580C" }} /></div><span className="tabular text-mute">{int(sold)}</span></div></td>
                     <td className="text-right tabular text-fg">{int(stock)}</td>
                     <td className="text-right">
                       <span className={cn("tabular", daysLeft < 3 ? "font-semibold text-danger" : daysLeft < 7 ? "text-amber" : "text-sage-bright")}>
@@ -186,9 +186,9 @@ function Leaderboard() {
   const rows = [...CREATIVES].sort((a, b) => b.revenue / b.spend - a.revenue / a.spend);
   return (
     <Card>
-      <CardHead icon={<Trophy className="h-4 w-4" />} title="Creative leaderboard · 30 ngày" sub="Video Bluewind chạy ads · Tuấn (quảng cáo) tự chia nhóm scale / giữ / tắt" right={<AgentAvatar id="ads" size={28} />} />
-      <div className="px-5 pb-5">
-        <table className="w-full text-[12.5px]">
+      <CardHead icon={<Trophy className="h-4 w-4" />} title="Creative leaderboard · 30 ngày" sub="Video chạy ads · Tuấn (quảng cáo) tự chia nhóm scale / giữ / tắt" right={<AgentAvatar id="ads" size={28} />} />
+      <div className="overflow-x-auto px-4 pb-5 sm:px-5">
+        <table className="w-full min-w-[760px] text-[12.5px]">
           <thead className="text-[10.5px] tracking-wider text-dim uppercase">
             <tr>
               <th className="py-1.5 text-left font-medium">#</th>
@@ -211,7 +211,7 @@ function Leaderboard() {
                   <td className="py-2 text-dim">{i + 1}</td>
                   <td>
                     <div className="flex items-center gap-2.5">
-                      <img src={c.thumb} className="h-11 w-8 rounded-md object-cover" />
+                      <img src={c.thumb} alt={c.name} loading="lazy" className="h-11 w-8 rounded-md object-cover" />
                       <div>
                         <div className="font-medium text-fg">{c.name}</div>
                         <div className="flex items-center gap-1 text-[10.5px] text-dim"><span className="h-1.5 w-1.5 rounded-full" style={{ background: pillarOf(c.pillar).color }} />{pillarOf(c.pillar).name}</div>
@@ -294,31 +294,30 @@ export default function Ads() {
   const byChannel = CHANNELS.map((c) => ({ ...c, revenue: sum(days.map((d) => d.byChannel[c.id].revenue)), orders: sum(days.map((d) => d.byChannel[c.id].orders)) })).sort((a, b) => b.revenue - a.revenue);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="Ngôi sao #3 · Tuấn (quảng cáo) + Hải (sàn & kho)"
         title="Ads & Revenue Command"
-        sub="Chi tiêu, doanh thu và hiệu quả theo từng nền tảng, kênh bán, sản phẩm, size. Mọi con số khớp với Command Center."
+        sub="Chi tiêu, doanh thu và hiệu quả theo từng nền tảng, kênh bán, sản phẩm và size. Mọi con số khớp với Command Center."
         right={<Tabs value={range} onChange={setRange} items={(["7", "30", "60"] as Range[]).map((r) => ({ id: r, label: RANGE_LABEL[r] }))} />}
       />
 
-      <div className="grid grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map((k) => (
-          <Card key={k.l} className="p-4">
-            <div className="flex items-center justify-between text-[11.5px] text-mute">{k.l}<k.i className="h-3.5 w-3.5 text-pink/70" /></div>
-            <div className="num mt-1.5 text-[24px] leading-none text-paper"><CountUp key={range + k.l} value={k.v} format={k.f} /></div>
-            <div className="mt-2 flex items-center gap-1.5 text-[10.5px] text-dim"><DeltaPill value={k.d} invert={k.invert} />vs {RANGE_LABEL[range]} trước</div>
+          <Card key={k.l} className="p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-1 text-[11.5px] text-mute"><span className="truncate">{k.l}</span><k.i className="h-3.5 w-3.5 shrink-0 text-pink/70" /></div>
+            <div className="num mt-1.5 text-[22px] leading-none font-semibold text-foreground sm:text-[24px]"><CountUp key={range + k.l} value={k.v} format={k.f} /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-1 text-[10.5px] text-dim"><DeltaPill value={k.d} invert={k.invert} /><span>vs {RANGE_LABEL[range]} trước</span></div>
           </Card>
         ))}
       </div>
 
-      <div className="grid grid-cols-[1.55fr_1fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.55fr_1fr]">
         <Card>
           <CardHead icon={<Megaphone className="h-4 w-4" />} title="Chi ads theo nền tảng & ROAS blended" sub="Cột chồng: chi/ngày · đường: ROAS blended (doanh thu tất cả kênh / chi ads)" />
           <div className="h-[290px] px-2 pb-4">
             <ResponsiveContainer>
               <ComposedChart data={chart} margin={{ left: 0, right: 8, top: 6 }}>
-                <CartesianGrid stroke="rgba(140,70,85,0.06)" vertical={false} />
+                <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={ddmm} interval={Math.max(0, Math.floor(n / 8) - 1)} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="l" tickFormatter={(v) => money(v, { short: true })} axisLine={false} tickLine={false} width={50} />
                 <YAxis yAxisId="r" orientation="right" tickFormatter={(v) => `${v}x`} axisLine={false} tickLine={false} width={34} domain={[0, 6]} />
@@ -326,7 +325,7 @@ export default function Ads() {
                 {PLATFORMS.map((pf, i) => (
                   <Bar key={pf.id} yAxisId="l" dataKey={pf.id} name={pf.name} stackId="s" fill={pf.color} fillOpacity={0.8} radius={i === PLATFORMS.length - 1 ? [4, 4, 0, 0] : 0} />
                 ))}
-                <Line yAxisId="r" dataKey="roas" name="ROAS" stroke="#F8F4EE" strokeWidth={2} dot={false} type="monotone" />
+                <Line yAxisId="r" dataKey="roas" name="ROAS" stroke="var(--foreground)" strokeWidth={2} dot={false} type="monotone" />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -337,9 +336,9 @@ export default function Ads() {
             <ResponsiveContainer>
               <BarChart data={byChannel} layout="vertical" margin={{ left: 8, right: 56 }}>
                 <XAxis type="number" hide />
-                <YAxis type="category" dataKey="name" width={150} axisLine={false} tickLine={false} tick={{ fontSize: 11.5, fill: "#B9A9AC" }} />
-                <Tooltip cursor={{ fill: "rgba(91,43,51,0.04)" }} content={<ChartTip fmtValue={(v) => money(v)} />} />
-                <Bar dataKey="revenue" name="Doanh thu" radius={[0, 6, 6, 0]} barSize={20} label={{ position: "right", fill: "#EDE3E0", fontSize: 11, formatter: (v: unknown) => money(Number(v)) }}>
+                <YAxis type="category" dataKey="name" width={150} axisLine={false} tickLine={false} tick={{ fontSize: 11.5, fill: "var(--muted-foreground)" }} />
+                <Tooltip cursor={{ fill: "rgba(234,88,12,0.06)" }} content={<ChartTip fmtValue={(v) => money(v)} />} />
+                <Bar dataKey="revenue" name="Doanh thu" radius={[0, 6, 6, 0]} barSize={20} label={{ position: "right", fill: "var(--foreground)", fontSize: 11, formatter: (v: unknown) => money(Number(v)) }}>
                   {byChannel.map((c) => <Cell key={c.id} fill={c.color} />)}
                 </Bar>
               </BarChart>
@@ -350,9 +349,9 @@ export default function Ads() {
 
       <Card>
         <CardHead icon={<TrendingUp className="h-4 w-4" />} title="Hiệu quả từng nền tảng quảng cáo" sub={`${RANGE_LABEL[range]} · chi ${money(adSpend)} · doanh thu ghi nhận trên nền tảng ${money(adRev)}`} />
-        <div className="grid grid-cols-4 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-1 gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-5 xl:grid-cols-4">
           {ads.map((a) => (
-            <div key={a.id} className="rounded-2xl border border-line bg-wine/[0.035] p-4">
+            <div key={a.id} className="rounded-xl border border-line bg-muted/40 p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-fg"><span className="h-2.5 w-2.5 rounded-full" style={{ background: a.color }} />{a.name}</div>
                 <span className={cn("num text-lg", a.roas >= 4 ? "text-sage-bright" : a.roas >= 3 ? "text-fg" : "text-amber")}>{fmt(a.roas, 2)}x</span>
@@ -377,14 +376,14 @@ export default function Ads() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Funnel days={days} />
         <Pacing days={all} />
       </div>
 
       <Leaderboard />
 
-      <div className="grid grid-cols-[1.2fr_1fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
         <SkuSize />
         <Rules />
       </div>

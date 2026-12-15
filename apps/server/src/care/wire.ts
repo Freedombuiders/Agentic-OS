@@ -1,5 +1,11 @@
 import type { ServerContext } from '../context.js';
 import type { NormalizedMessage } from '../zalo/types.js';
+const delivers = new WeakMap<ServerContext, BotDeliver>();
+
+/** Đường gửi của bot (qua ZaloManager; nick Pancake được ZaloManager chuyển sang kênh Pancake). Có sau wireCare. */
+export function careDeliver(ctx: ServerContext): BotDeliver | undefined {
+  return delivers.get(ctx);
+}
 import { getZaloManager } from '../zalo/registry.js';
 import { ingestMessage, ingestReaction, ingestUndo } from './ingest.js';
 import { ingestHistoryMessage, finalizeHistoryConversations } from './history.js';
@@ -25,6 +31,7 @@ export function wireCare(ctx: ServerContext): void {
     send: (id, text, requestId, attachment, extras) => sendInConversation(ctx, mgr, id, text, 'auto', requestId, attachment, extras),
     sendImages: (id, images, requestId) => sendImagesInConversation(ctx, mgr, id, images, 'auto', requestId),
   };
+  delivers.set(ctx, deliver);
   const handler = (m: NormalizedMessage) =>
     ingestMessage(ctx, m, {
       onCustomerMessage: (id) => scheduleBotTurn(ctx, id, deliver),

@@ -57,8 +57,8 @@ export function Detail({ v, vi, kolName }: { v: LibraryItem; vi: boolean; kolNam
   const src = media(sub || !v.fileNosub ? v.file : v.fileNosub)
   const st = v.status ? STATUS[v.status] : undefined
   return (
-    <div className="grid grid-cols-[minmax(0,330px)_1fr]">
-      <div className="aspect-[9/16] overflow-hidden rounded-l-[18px] bg-black">
+    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,330px)_1fr]">
+      <div className="aspect-[9/16] max-h-[400px] overflow-hidden rounded-t-xl bg-black md:max-h-none md:rounded-l-xl md:rounded-tr-none">
         <video key={src} src={src} poster={media(v.poster)} controls autoPlay playsInline className="h-full w-full object-contain" />
       </div>
       <div className="space-y-4 p-6">
@@ -71,7 +71,7 @@ export function Detail({ v, vi, kolName }: { v: LibraryItem; vi: boolean; kolNam
           <div className="mt-1 font-serif text-2xl font-semibold text-paper">{v.title}</div>
           {v.concept && <p className="mt-1 text-[13px] text-mute">{v.concept}</p>}
         </div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             [vi ? 'Thời lượng' : 'Length', secs(v.durationS)],
             [vi ? 'Màu' : 'Colour', v.color ?? '—'],

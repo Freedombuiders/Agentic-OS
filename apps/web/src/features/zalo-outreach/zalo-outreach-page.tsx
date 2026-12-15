@@ -31,7 +31,7 @@ export function ZaloOutreachPanel({ tabParam = 'sub' }: { tabParam?: string }) {
   const clearBc = useCallback(() => setBcPrefill(null), [])
   const clearCamp = useCallback(() => setCampPrefill(null), [])
 
-  const list = accounts.data?.accounts ?? []
+  const list = (accounts.data?.accounts ?? []).filter((a) => a.channel !== 'pancake') // page Pancake không gửi hàng loạt Zalo được
   const rawTab = useAliasedParam(tabParam, OUTREACH_TAB_ALIASES)
   const tab = (OUTREACH_TABS.find((t) => t.id === rawTab)?.id ?? DEFAULT_TAB) as OutreachTab
   const nickParam = params.get('nick')

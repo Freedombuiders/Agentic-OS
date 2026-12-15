@@ -20,11 +20,17 @@ export function AppLayout() {
       className="md:h-dvh md:overflow-hidden"
       style={{ '--sidebar-width': '232px', '--header-height': '48px' } as CSSProperties}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-foreground focus:shadow-md"
+      >
+        Skip to content
+      </a>
       <AppSidebar collapsible="icon" />
       <SidebarInset className="bg-page min-h-0 md:h-dvh md:overflow-hidden">
         <SiteHeader />
         <MarketingFlow />
-        <div data-jarvis-main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
+        <div id="main-content" data-jarvis-main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
           {blocked ? <AdminOnlyPage /> : <Outlet />}
         </div>
       </SidebarInset>

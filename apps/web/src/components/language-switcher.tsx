@@ -77,7 +77,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           onClick={() => setLocale(code)}
           className={cn(
             'inline-flex h-[26px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium transition-colors',
-            locale === code ? 'bg-card text-foreground shadow-xs dark:bg-[#2C2839]' : 'text-muted-foreground hover:text-foreground',
+            locale === code ? 'bg-card text-foreground shadow-xs dark:bg-popover' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           <FlagIcon code={code} />

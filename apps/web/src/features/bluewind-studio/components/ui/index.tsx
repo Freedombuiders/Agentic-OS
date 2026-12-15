@@ -49,11 +49,11 @@ export function Button({ variant = "ghost", size = "md", className, ...rest }: B
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-[13px]",
-        variant === "primary" && "bg-gradient-to-b from-[#f3d3d8] to-[#e7bec5] text-wine shadow-[0_6px_20px_-8px_rgba(140,70,85,0.5)] hover:brightness-105",
-        variant === "ghost" && "text-mute hover:bg-wine/5 hover:text-fg",
-        variant === "outline" && "border border-line-2 text-fg hover:bg-wine/5",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors duration-150 active:translate-y-px disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3.5 text-[13px]",
+        variant === "primary" && "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
+        variant === "ghost" && "text-mute hover:bg-muted hover:text-fg",
+        variant === "outline" && "border border-line-2 bg-card text-fg hover:bg-muted",
         variant === "danger" && "border border-danger/30 text-danger hover:bg-danger/10",
         className,
       )}
@@ -62,7 +62,7 @@ export function Button({ variant = "ghost", size = "md", className, ...rest }: B
   );
 }
 
-export function Dot({ color = "#3F8A59", pulse = true, className }: { color?: string; pulse?: boolean; className?: string }) {
+export function Dot({ color = "#15803D", pulse = true, className }: { color?: string; pulse?: boolean; className?: string }) {
   return (
     <span className={cn("relative inline-flex h-2 w-2", className)}>
       {pulse && <span className="absolute inset-0 rounded-full animate-pulse-soft" style={{ background: color, opacity: 0.5 }} />}
@@ -118,10 +118,10 @@ export function AgentAvatar({ id, size = 32, ring }: { id: AgentId; size?: numbe
 
 export function Progress({ value, className, color }: { value: number; className?: string; color?: string }) {
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-wine/6", className)}>
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}>
       <motion.div
         className="h-full rounded-full"
-        style={{ background: color ?? "linear-gradient(90deg,#B77F8A,#C7808E)" }}
+        style={{ background: color ?? "linear-gradient(90deg,#EA580C,#FC9C4E)" }}
         initial={{ width: 0 }}
         animate={{ width: `${Math.min(100, value)}%` }}
         transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -132,14 +132,15 @@ export function Progress({ value, className, color }: { value: number; className
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={cn("inline-flex rounded-xl border border-line bg-wine/[0.035] p-0.5", className)}>
+    <div className={cn("inline-flex max-w-full flex-wrap rounded-lg border border-line bg-muted p-0.5", className)}>
       {items.map((it) => (
         <button
           key={it.id}
+          type="button"
           onClick={() => onChange(it.id)}
-          className={cn("relative rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer", value === it.id ? "text-wine" : "text-mute hover:text-fg")}
+          className={cn("relative rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", value === it.id ? "text-tint-foreground" : "text-mute hover:text-fg")}
         >
-          {value === it.id && <motion.span layoutId={`tab-${items.map((i) => i.id).join()}`} className="absolute inset-0 rounded-[10px] bg-[#f3d3d8]" transition={{ type: "spring", bounce: 0.15, duration: 0.45 }} />}
+          {value === it.id && <motion.span layoutId={`tab-${items.map((i) => i.id).join()}`} className="absolute inset-0 rounded-[7px] border border-tint-border bg-tint" transition={{ type: "spring", bounce: 0.15, duration: 0.35 }} />}
           <span className="relative">{it.label}</span>
         </button>
       ))}
@@ -165,7 +166,7 @@ export function Modal({ open, onClose, children, className }: { open: boolean; o
             exit={{ scale: 0.97, y: 8 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={onClose} className="absolute top-3 right-3 z-10 rounded-lg p-1.5 text-mute hover:bg-wine/10 hover:text-fg cursor-pointer">
+            <button type="button" aria-label="Đóng" onClick={onClose} className="absolute top-3 right-3 z-10 inline-flex size-8 items-center justify-center rounded-lg text-mute transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
               <X className="h-4 w-4" />
             </button>
             {children}
@@ -176,13 +177,12 @@ export function Modal({ open, onClose, children, className }: { open: boolean; o
   );
 }
 
-export function PageHeader({ eyebrow, title, sub, right }: { eyebrow: string; title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
+export function PageHeader({ title, sub, right }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <div className="text-[11px] font-semibold tracking-[0.22em] text-pink-deep uppercase">{eyebrow}</div>
-        <h1 className="mt-1 font-serif text-[30px] leading-tight font-semibold text-paper">{title}</h1>
-        {sub && <p className="mt-1 max-w-3xl text-sm text-mute">{sub}</p>}
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.015em] text-foreground text-balance">{title}</h1>
+        {sub && <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-mute">{sub}</p>}
       </div>
       {right}
     </div>

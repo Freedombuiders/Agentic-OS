@@ -11,7 +11,7 @@ export function PageHeader({ title, description, actions, className }: { title?:
     <div className={cn('flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 pt-2.5 pb-0 lg:px-5', className)}>
       {(title || description) && (
         <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-          {title && <h1 className="shrink-0 font-display text-[21px] leading-tight font-semibold tracking-[-0.01em]" title={description}>{title}</h1>}
+          {title && <h1 className="shrink-0 text-[20px] leading-tight font-semibold tracking-[-0.015em] text-balance" title={description}>{title}</h1>}
           {description && <p className={cn('min-w-0 truncate text-xs text-muted-foreground', title && 'hidden lg:block')} title={description}>{description}</p>}
         </div>
       )}
@@ -37,7 +37,7 @@ export function PageTitle({ title, description, actions }: { title: string; desc
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <h1 className="shrink-0 font-display text-[21px] leading-tight font-semibold tracking-[-0.01em]" title={stringDesc}>{title}</h1>
+        <h1 className="shrink-0 text-[20px] leading-tight font-semibold tracking-[-0.015em] text-balance" title={stringDesc}>{title}</h1>
         {description ? (
           stringDesc ? (
             <p className="hidden min-w-0 truncate text-xs text-muted-foreground lg:block" title={stringDesc}>{stringDesc}</p>

@@ -114,4 +114,4 @@ export function useScanNow() {
 
 export const GROUP_ORDER = ['Thương hiệu giày VN', 'TikTok Shop & KOC', 'Quốc tế retro']
 export const GROUP_EN: Record<string, string> = { 'Thương hiệu giày VN': 'Vietnamese shoe brands', 'TikTok Shop & KOC': 'TikTok Shop & creators', 'Quốc tế retro': 'International retro' }
-export const GROUP_COLOR: Record<string, string> = { 'Thương hiệu giày VN': '#C7808E', 'TikTok Shop & KOC': '#C2862A', 'Quốc tế retro': '#3F8A59' }
+export const GROUP_COLOR: Record<string, string> = { 'Thương hiệu giày VN': '#EA580C', 'TikTok Shop & KOC': '#D97706', 'Quốc tế retro': '#15803D' }

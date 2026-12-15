@@ -130,7 +130,7 @@ export function AgentHoverCard({ agent, rect, live }: { agent: HoverAgent; rect:
       </section>
 
       {real && (
-        <div className="flex items-center gap-1.5 border-t pt-2.5 text-[11.5px] text-violet-600 dark:text-violet-300">
+        <div className="flex items-center gap-1.5 border-t pt-2.5 text-[11.5px] text-primary dark:text-tint-foreground">
           <MessageCircle className="size-3.5" />{t('hover.clickToChat', { name: displayName })}
         </div>
       )}

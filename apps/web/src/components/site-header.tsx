@@ -97,8 +97,8 @@ export function SiteHeader() {
         className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-input bg-card px-2.5 text-[12.5px] font-medium hover:border-ring/50"
       >
         <span className="relative flex size-2.5">
-          {calling && <span className="absolute inset-0 animate-ping rounded-full bg-violet-400/70" />}
-          <span className="relative size-2.5 rounded-full bg-gradient-to-br from-fuchsia-300 to-violet-600" />
+          {calling && <span className="absolute inset-0 animate-ping rounded-full bg-ring/70" />}
+          <span className="relative size-2.5 rounded-full bg-brand-tile" />
         </span>
         Jarvis
       </button>
@@ -114,7 +114,7 @@ export function SiteHeader() {
             onClick={() => setThemeMode(m)}
             className={cn(
               'inline-flex h-[26px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium',
-              mode === m ? 'bg-card text-foreground shadow-xs dark:bg-[#2C2839]' : 'text-muted-foreground hover:text-foreground',
+              mode === m ? 'bg-card text-foreground shadow-xs dark:bg-popover' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             <Icon className="size-[13px]" />

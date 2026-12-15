@@ -67,8 +67,26 @@ const PEOPLE_RETRY_MS = 10 * 60_000;
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/**
+ * Kênh khác dùng chung hộp thư Chăm sóc (hiện là Pancake). Nick của kênh này nằm trong zalo_accounts (channel khác 'zalo');
+ * ZaloManager chuyển việc gửi/đồng bộ của nick đó sang kênh, phần còn lại (care, bot) không cần biết.
+ */
+export interface ExternalChannel {
+  owns(accountId: string): boolean;
+  send(accountId: string, threadId: number, text: string, actor: SendActor, files: SendAttachment[], opts: SendOpts): Promise<SendResult>;
+  /** Điền phần riêng của kênh (trạng thái nối, lỗi, kênh gốc) vào thẻ nick. */
+  describe(base: ZaloAccount): ZaloAccount;
+  syncHistory(accountId: string): 'started' | 'busy' | 'not_found' | 'not_connected';
+  /** Gỡ nick của kênh (thay cho đăng xuất). */
+  remove(accountId: string): boolean;
+}
+
 export class ZaloManager {
   private live = new Map<string, Live>();
+  private external: ExternalChannel | null = null;
+  /** Nối một kênh ngoài (Pancake). */
+  setExternalChannel(ch: ExternalChannel | null): void { this.external = ch; }
+  private ext(accountId: string): ExternalChannel | null { return this.external?.owns(accountId) ? this.external : null; }
   private logins = new Map<string, LoginState>();
   private onMessage: ((m: NormalizedMessage) => void) | null = null;
   private stopped = false;
@@ -288,6 +306,8 @@ export class ZaloManager {
   setOaBridge(b: OaBridge | null): void { this.oa = b; }
 
   async send(accountId: string, threadId: number, text: string, actor: SendActor, attachment?: SendAttachment | SendAttachment[], opts: SendOpts = {}): Promise<SendResult> {
+    const ext = this.ext(accountId);
+    if (ext) return ext.send(accountId, threadId, text, actor, attachment === undefined ? [] : Array.isArray(attachment) ? attachment : [attachment], opts);
     if (isOaAccount(accountId)) { // [BW]
       if (!this.oa) return { ok: false, code: 'NOT_CONNECTED', message: 'Zalo OA chưa bật.' };
       if (opts.sticker) return { ok: false, code: 'ERROR', message: 'Zalo OA chưa gửi được sticker từ AIOS.' };
@@ -371,6 +391,7 @@ export class ZaloManager {
    * chưa kết nối, khoá/tắt gửi hoặc khách đã từ chối. Trả true nếu đã gửi được.
    */
   async typing(accountId: string, threadId: number): Promise<boolean> {
+    if (this.ext(accountId)) return false; // Pancake không có API "đang soạn tin"
     if (isOaAccount(accountId)) return false; // [BW] OA không có "đang soạn"
     try {
       const l = this.liveOf(accountId);
@@ -390,6 +411,7 @@ export class ZaloManager {
 
   /** Thả cảm xúc lên tin (emoji null = bỏ cảm xúc của mình). */
   async react(accountId: string, threadId: number, target: { extId: string; cliMsgId: string }, emoji: string | null): Promise<ActionResult> {
+    if (this.ext(accountId)) return { ok: false, code: 'ERROR', message: 'Kênh Pancake chưa hỗ trợ thả cảm xúc.' };
     const icon = emoji === null ? '' : EMOJI_TO_ICON[emoji];
     if (icon === undefined) return { ok: false, code: 'ERROR', message: 'Cảm xúc này chưa được hỗ trợ.' };
     return this.doAction(accountId, threadId, async (api, peer, type) => {
@@ -400,6 +422,7 @@ export class ZaloManager {
 
   /** Thu hồi một tin của mình. */
   async recall(accountId: string, threadId: number, target: { extId: string; cliMsgId: string }): Promise<ActionResult> {
+    if (this.ext(accountId)) return { ok: false, code: 'ERROR', message: 'Kênh Pancake chưa hỗ trợ thu hồi tin.' };
     return this.doAction(accountId, threadId, async (api, peer, type) => {
       if (!api.undo) throw new Error('Bản Zalo này chưa hỗ trợ thu hồi.');
       await api.undo({ msgId: target.extId, cliMsgId: target.cliMsgId }, peer, type);
@@ -431,8 +454,8 @@ export class ZaloManager {
 
   listAccounts(): ZaloAccount[] {
     const now = this.now();
-    const rows = this.ctx.db.prepare('SELECT * FROM zalo_accounts ORDER BY created_at').all() as (AccountLimitRow & { label: string; display_name: string | null; avatar: string | null; phone: string | null })[];
-    return rows.map((r) => {
+    const rows = this.ctx.db.prepare("SELECT * FROM zalo_accounts ORDER BY channel='zalo' DESC, created_at").all() as (AccountLimitRow & { label: string; display_name: string | null; avatar: string | null; phone: string | null; channel: string })[];
+    return rows.map((r): ZaloAccount => {
       const l = this.live.get(r.id);
       const saved = (this.ctx.db.prepare('SELECT session_enc IS NOT NULL AS s FROM zalo_accounts WHERE id=?').get(r.id) as { s: number }).s;
       return {
@@ -451,8 +474,10 @@ export class ZaloManager {
         dailyCap: dailyCap(r, now),
         quietNow: isQuietHour(now),
         lastError: l?.lastError ?? null,
+        channel: r.channel === 'pancake' ? 'pancake' : 'zalo',
+        platform: null,
       };
-    });
+    }).map((a) => (a.channel === 'zalo' ? a : this.external?.describe(a) ?? a));
   }
 
   patchAccount(id: string, p: { sendEnabled?: boolean; label?: string }): boolean {
@@ -469,6 +494,8 @@ export class ZaloManager {
 
   /** Đăng xuất khỏi app: bỏ phiên đã lưu, giữ hội thoại. */
   logout(id: string): boolean {
+    const ext = this.ext(id);
+    if (ext) return ext.remove(id);
     if (!this.ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(id)) return false;
     const l = this.live.get(id);
     if (l) { if (l.timer) clearTimeout(l.timer); try { l.api?.listener.stop(); } catch { /* bỏ */ } this.live.delete(id); }
@@ -495,6 +522,8 @@ export class ZaloManager {
 
   /** Kích đồng bộ tin cũ (chạy nền). 'busy' = nick này đang đồng bộ rồi. */
   syncHistory(accountId: string): 'started' | 'busy' | 'not_found' | 'not_connected' {
+    const ext = this.ext(accountId);
+    if (ext) return ext.syncHistory(accountId);
     if (!this.ctx.db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) return 'not_found';
     const l = this.live.get(accountId);
     if (!l?.api || l.connection !== 'connected') return 'not_connected';
@@ -617,6 +646,7 @@ export class ZaloManager {
   backfillProfiles(accountId: string, all: boolean): number | null {
     const db = this.ctx.db;
     if (!db.prepare('SELECT 1 FROM zalo_accounts WHERE id=?').get(accountId)) return null;
+    if (this.ext(accountId)) return 0; // tên/ảnh khách Pancake đi kèm lúc đồng bộ
     const rows = db
       .prepare(`SELECT peer_id, kind FROM zalo_threads WHERE account_id=? ${all ? '' : "AND (name='' OR avatar IS NULL OR avatar='')"} ORDER BY last_message_at DESC LIMIT ?`)
       .all(accountId, BACKFILL_CAP) as { peer_id: string; kind: 'dm' | 'group' }[];

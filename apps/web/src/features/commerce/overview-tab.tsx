@@ -24,13 +24,10 @@ export function EmptySales() {
   const role = useRole()
   const seed = useComMutation(commerceApi.seedDemo)
   return (
-    <div className="relative overflow-hidden rounded-[20px] border bg-card p-6 shadow-sm md:p-8">
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-violet-300/40 blur-3xl dark:bg-violet-700/30" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-28 left-10 size-64 rounded-full bg-fuchsia-300/40 blur-3xl dark:bg-fuchsia-800/20" />
-      <div className="relative max-w-2xl">
-        <p className="text-[12px] font-semibold tracking-[0.12em] text-violet-600 uppercase dark:text-violet-300">{tx('Multi-channel sales', 'Bán hàng đa kênh')}</p>
-        <h2 className="mt-2 font-display text-[30px] leading-tight font-semibold">{tx('Every order, one place.', 'Mọi đơn hàng, một chỗ.')}</h2>
-        <p className="mt-2 text-[14px] text-muted-foreground">
+    <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
+      <div className="max-w-2xl">
+        <h2 className="text-[20px] leading-tight font-semibold tracking-[-0.015em] text-foreground">{tx('Every order, one place.', 'Mọi đơn hàng, một chỗ.')}</h2>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
           {tx(
             'Orders from TikTok Shop, Shopee, Lazada, the website and the store land here. Stock is tracked per size, and every buyer becomes a CRM customer your Zalo care bot can recognise.',
             'Đơn từ TikTok Shop, Shopee, Lazada, website và cửa hàng về chung một chỗ. Kho trừ theo từng size, mỗi người mua thành khách trong CRM để bot chăm sóc Zalo nhận ra.',

@@ -12,6 +12,10 @@ import { zaloRoutes } from './zalo/routes.js';
 import { outreachDirectoryRoutes } from './zalo-outreach/routes-directory.js';
 import { outreachSendRoutes } from './zalo-outreach/routes-send.js';
 import { careRoutes } from './care/routes.js';
+import { careAgentAdminRoutes } from './care/agent-admin-routes.js';
+import { pancakeHookRoutes, pancakeRoutes } from './pancake/routes.js';
+import { agentGatewayRoutes } from './care/agent-gateway.js';
+import { agentRunnerRoutes } from './care/agent-runner.js';
 import { dreamRoutes } from './dream/routes.js';
 import { showcaseRoutes } from './bluewind/showcase-routes.js'; // [BW]
 import { scrapersRoutes } from './scrapers/routes.js';
@@ -83,7 +87,12 @@ export function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }): Hono 
     app.route('/api/zalo', zaloRoutes(deps.ctx));
     app.route('/api/zalo-outreach', outreachDirectoryRoutes(deps.ctx));
     app.route('/api/zalo-outreach', outreachSendRoutes(deps.ctx));
+    app.route('/api/care-agents', careAgentAdminRoutes(deps.ctx));
     app.route('/api/care', careRoutes(deps.ctx));
+    app.route('/api/pancake', pancakeRoutes(deps.ctx));
+    app.route('/api/hooks/agent', agentGatewayRoutes(deps.ctx));
+    app.route('/api/hooks/runner', agentRunnerRoutes(deps.ctx));
+    app.route('/api/hooks', pancakeHookRoutes(deps.ctx));
     app.route('/api/dream', dreamRoutes(deps.ctx));
     app.route('/api/scrapers', scrapersRoutes(deps.ctx));
     app.route('/api/studio', studioRoutes(deps.ctx));

@@ -1,3 +1,4 @@
+import { careTools } from '../care/care-tools.js';
 // Công cụ của MCP "aios". Mô tả là thứ duy nhất bot GenBot đọc để biết khi nào dùng, nên viết rõ thời điểm và thứ tự.
 import { BRAIN_PATHS } from '@aios/shared';
 import { z } from 'zod';
@@ -224,6 +225,7 @@ export const TOOLS: Tool[] = [
       if (!d) throw new StudioError('Không thấy mẫu này.', 404);
       return { kind: d.template.kind, ref: d.template.ref, name: d.template.name, summary: d.summary, fits: d.fits, slots: d.slots, durationS: d.durationS, guidance: d.guidance };
     }),
+  ...careTools(null),
   ...KANE_TOOLS,
   ...AUDIT_TOOLS,
   ...ADS_TOOLS,
@@ -267,8 +269,8 @@ export const TOOLS: Tool[] = [
 ];
 
 /** Định nghĩa cho tools/list: JSON Schema của đầu vào. */
-export function toolList(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
-  return TOOLS.map((t) => {
+export function toolList(tools: Tool[] = TOOLS): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
+  return tools.map((t) => {
     const js = z.toJSONSchema(t.schema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
     delete js.$schema;
     return { name: t.name, description: t.description, inputSchema: { type: 'object', ...js } };

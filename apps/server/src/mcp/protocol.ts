@@ -3,7 +3,7 @@ import { ZodError } from 'zod';
 import type { ServerContext } from '../context.js';
 import { ContentError } from './content.js';
 import { getConnectionsService } from '../connections/service.js';
-import { TOOLS, toolList } from './tools.js';
+import { TOOLS, toolList, type Tool } from './tools.js';
 
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const;
 export const SERVER_VERSION = '0.1.0';
@@ -19,6 +19,10 @@ export const INSTRUCTIONS = [
   'Mỗi nội dung tạo ra PHẢI gọi content_create (ghi hook, kiểu hook, loại kịch bản, trụ cột, nguồn) trước khi đăng; đăng xong gọi content_update với externalPostId và permalink.',
 ].join('\n');
 
+/** Bộ công cụ một cổng MCP phục vụ. Mặc định: toàn bộ công cụ AIOS + công cụ kết nối (cho GenBot của chủ). */
+export interface ToolSet { name: string; tools: Tool[]; instructions: string; hub: boolean }
+const DEFAULT_SET: ToolSet = { name: 'aios', tools: TOOLS, instructions: INSTRUCTIONS, hub: true };
+
 type Id = string | number | null;
 interface Req { jsonrpc?: unknown; id?: Id; method?: unknown; params?: unknown }
 
@@ -33,11 +37,11 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-async function callTool(ctx: ServerContext, params: unknown) {
+async function callTool(ctx: ServerContext, params: unknown, set: ToolSet) {
   const p = (params ?? {}) as { name?: unknown; arguments?: unknown };
-  const t = TOOLS.find((x) => x.name === p.name);
+  const t = set.tools.find((x) => x.name === p.name);
   if (!t) {
-    if (typeof p.name !== 'string') return null;
+    if (typeof p.name !== 'string' || !set.hub) return null;
     try {
       return await getConnectionsService(ctx).callHubTool(p.name, p.arguments ?? {}, 'bot');
     } catch (e) {
@@ -61,7 +65,7 @@ async function callTool(ctx: ServerContext, params: unknown) {
 }
 
 /** Một thông điệp JSON-RPC. null = thông báo (không trả lời). */
-export async function handleMessage(ctx: ServerContext, msg: unknown): Promise<object | null> {
+export async function handleMessage(ctx: ServerContext, msg: unknown, set: ToolSet = DEFAULT_SET): Promise<object | null> {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return fail(null, -32600, 'Invalid Request');
   const m = msg as Req;
   const isNotification = !('id' in m) || m.id === undefined;
@@ -72,14 +76,14 @@ export async function handleMessage(ctx: ServerContext, msg: unknown): Promise<o
     case 'initialize': {
       const asked = (m.params as { protocolVersion?: unknown } | undefined)?.protocolVersion;
       const protocolVersion = typeof asked === 'string' && (PROTOCOL_VERSIONS as readonly string[]).includes(asked) ? asked : PROTOCOL_VERSIONS[0];
-      return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'aios', title: 'Founder Agentic OS', version: SERVER_VERSION }, instructions: INSTRUCTIONS });
+      return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: { name: set.name, title: 'Founder Agentic OS', version: SERVER_VERSION }, instructions: set.instructions });
     }
     case 'ping':
       return ok(id, {});
     case 'tools/list':
-      return ok(id, { tools: [...toolList(), ...getConnectionsService(ctx).hubToolList()] });
+      return ok(id, { tools: [...toolList(set.tools), ...(set.hub ? getConnectionsService(ctx).hubToolList() : [])] });
     case 'tools/call': {
-      const r = await callTool(ctx, m.params);
+      const r = await callTool(ctx, m.params, set);
       return r ? ok(id, r) : fail(id, -32602, `Không có công cụ "${String((m.params as { name?: unknown } | undefined)?.name)}".`);
     }
     case 'resources/list':
@@ -92,11 +96,11 @@ export async function handleMessage(ctx: ServerContext, msg: unknown): Promise<o
 }
 
 /** Thân POST (một thông điệp hoặc mảng). undefined = chỉ có thông báo → HTTP 202. */
-export async function handleBody(ctx: ServerContext, body: unknown): Promise<object | undefined> {
+export async function handleBody(ctx: ServerContext, body: unknown, set: ToolSet = DEFAULT_SET): Promise<object | undefined> {
   if (Array.isArray(body)) {
     if (!body.length) return fail(null, -32600, 'Invalid Request');
-    const out = (await Promise.all(body.map((b) => handleMessage(ctx, b)))).filter((x): x is object => x !== null);
+    const out = (await Promise.all(body.map((b) => handleMessage(ctx, b, set)))).filter((x): x is object => x !== null);
     return out.length ? out : undefined;
   }
-  return (await handleMessage(ctx, body)) ?? undefined;
+  return (await handleMessage(ctx, body, set)) ?? undefined;
 }

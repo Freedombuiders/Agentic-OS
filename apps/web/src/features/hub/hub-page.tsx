@@ -25,7 +25,7 @@ function Tile({ n, label, to, tone }: { n: number; label: string; to: string; to
     >
       <span className="text-[26px] font-semibold">{n}</span>
       <span className="flex flex-col text-[13px] leading-snug">
-        <b className={warn ? 'font-semibold' : tone === 'link' ? 'font-medium text-violet-600 dark:text-violet-300' : 'font-normal text-muted-foreground'}>{label}</b>
+        <b className={warn ? 'font-semibold' : tone === 'link' ? 'font-medium text-primary dark:text-tint-foreground' : 'font-normal text-muted-foreground'}>{label}</b>
         {warn && <span>{t('hub.tile.review')}</span>}
       </span>
     </Link>

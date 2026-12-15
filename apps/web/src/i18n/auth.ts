@@ -23,7 +23,7 @@ export const authI18n = createI18n({
   'auth.adminOnly.back': { en: 'Back to Hub', vi: 'Về Trung tâm' },
 
   'login.title': { en: 'Sign in', vi: 'Đăng nhập' },
-  'login.subtitle': { en: 'Sign in to open Bluewind OS.', vi: 'Đăng nhập để vào Bluewind OS.' },
+  'login.subtitle': { en: 'Sign in to open MyAgenticOS.', vi: 'Đăng nhập để vào MyAgenticOS.' },
   'login.button': { en: 'Sign in with GenBot', vi: 'Đăng nhập bằng GenBot' },
   'login.or': { en: 'or', vi: 'hoặc' },
   'login.code.label': { en: 'Login code', vi: 'Mã đăng nhập' },

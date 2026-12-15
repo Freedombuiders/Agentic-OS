@@ -1,30 +1,29 @@
-/* [BW] Bluewind Studio: 6 màn trực quan lấy từ bản demo agentic-os-bluewind.
-   Nền sáng kem + màu nhấn brand (rượu vang, hồng). Màu dưới đây chỉ dùng trong .bw-studio (tên không trùng token của AIOS). */
+/* Studio views — đồng nhất hoàn toàn bảng màu Retion AI (Sáng & Tối) với phần còn lại của MyAgenticOS. */
 @theme {
-  --color-paper: #f8f4ee;
-  --color-paper-deep: #efe6df;
-  --color-be: #e6d9cf;
-  --color-blush: #f3e6e2;
-  --color-pink: #e7bec5;
-  --color-pink-soft: #f3d3d8;
-  --color-pink-deep: #b77f8a;
-  --color-gold: #d4b7ad;
-  --color-wine: #5b2b33;
-  --color-wine-deep: #74404a;
-  --color-ink: #443c3c;
-  --color-sage: #4f7a5c;
-  --color-sage-bright: #7fb08c;
-  --color-amber: #e2b26b;
-  --color-danger: #e07a7a;
+  --color-paper: #18181b;
+  --color-paper-deep: #3f3f46;
+  --color-be: #e4e4e7;
+  --color-blush: #f4f4f5;
+  --color-pink: #ea580c;
+  --color-pink-soft: #c2410c;
+  --color-pink-deep: #c2410c;
+  --color-gold: #d97706;
+  --color-wine: #c2410c;
+  --color-wine-deep: #ea580c;
+  --color-ink: #3f3f46;
+  --color-sage: #15803d;
+  --color-sage-bright: #166534;
+  --color-amber: #d97706;
+  --color-danger: #b91c1c;
 
-  --color-bg: #140f10;
-  --color-bg-2: #1a1415;
-  --color-card-2: #2a2223;
-  --color-line: rgba(231, 190, 197, 0.1);
-  --color-line-2: rgba(231, 190, 197, 0.18);
-  --color-fg: #f3ece6;
-  --color-mute: #b4a6a3;
-  --color-dim: #85777a;
+  --color-bg: #eef1f5;
+  --color-bg-2: #f4f4f5;
+  --color-card-2: #f4f4f5;
+  --color-line: #e4e4e7;
+  --color-line-2: #d4d4d8;
+  --color-fg: #18181b;
+  --color-mute: #63636b;
+  --color-dim: #71717a;
 
   --animate-shimmer: bw-shimmer 2.4s linear infinite;
   --animate-pulse-soft: bw-pulse-soft 2.2s ease-in-out infinite;
@@ -44,121 +43,132 @@
   }
 }
 
-/* [BW] Nền sáng cho khớp phần còn lại của AIOS (trước đây nền than tối). Đổi bảng màu ngay trong .bw-studio:
-   cùng tên token nên mã các màn giữ nguyên. Vùng ảnh/video (khung 9:16, 4:5, nền đen) dùng lại bảng tối ở dưới
-   để chữ trên ảnh vẫn đọc được. */
+/* Chế độ Sáng (mặc định): khớp 100% token Retion AI Light */
 .bw-studio {
-  --color-paper: #2b1e21;
-  --color-paper-deep: #4a383c;
-  --color-pink: #d4919e;
-  --color-pink-soft: #a14f60;
-  --color-pink-deep: #9b5563;
-  --color-gold: #946b5c;
-  --color-sage: #4f7a5c;
-  --color-sage-bright: #2f7a49;
-  --color-amber: #b2761b;
-  --color-danger: #c23f3f;
-  --color-bg: #fbf8f5;
-  --color-bg-2: #f5efeb;
-  --color-card-2: #f6f0ec;
-  --color-line: rgba(91, 43, 51, 0.11);
-  --color-line-2: rgba(91, 43, 51, 0.2);
-  --color-fg: #3a2d30;
-  --color-mute: #6d5f62;
-  --color-dim: #918386;
+  --color-paper: #18181b;
+  --color-paper-deep: #3f3f46;
+  --color-be: #e4e4e7;
+  --color-blush: #f4f4f5;
+  --color-pink: #ea580c;
+  --color-pink-soft: #9a3412;
+  --color-pink-deep: #c2410c;
+  --color-gold: #d97706;
+  --color-wine: #c2410c;
+  --color-wine-deep: #ea580c;
+  --color-ink: #3f3f46;
+  --color-sage: #15803d;
+  --color-sage-bright: #166534;
+  --color-amber: #b45309;
+  --color-danger: #b91c1c;
+  --color-bg: var(--background);
+  --color-bg-2: var(--secondary);
+  --color-card-2: var(--muted);
+  --color-line: var(--border);
+  --color-line-2: var(--input);
+  --color-fg: var(--foreground);
+  --color-mute: var(--muted-foreground);
+  --color-dim: #71717a;
+  --bw-serif: var(--font-sans);
 
-  /* Token shadcn trong vùng Studio */
-  --background: #fbf8f5;
-  --foreground: #3a2d30;
-  --card: #ffffff;
-  --card-foreground: #3a2d30;
-  --popover: #ffffff;
-  --popover-foreground: #3a2d30;
-  --muted-foreground: #6d5f62;
-  --border: rgba(91, 43, 51, 0.11);
-  --ring: #b77f8a;
-  --bw-serif: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, serif;
-
-  color-scheme: light;
-  color: var(--color-fg);
-  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  color: var(--foreground);
+  font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgba(231, 190, 197, 0.28), transparent 60%),
-    radial-gradient(700px 500px at -10% 110%, rgba(212, 183, 173, 0.2), transparent 60%),
-    linear-gradient(180deg, #fcfaf8 0%, #f7f1ed 100%);
+  background: var(--page-bg);
   scrollbar-width: thin;
-  scrollbar-color: rgba(91, 43, 51, 0.18) transparent;
+  scrollbar-color: rgba(24, 24, 27, 0.18) transparent;
 }
-/* Vùng ảnh/video: giữ bảng màu tối gốc. */
+
+/* Chế độ Tối: khớp 100% token Retion AI Dark */
+.dark .bw-studio {
+  --color-paper: #e0e2e6;
+  --color-paper-deep: #c5cad3;
+  --color-be: #2e343c;
+  --color-blush: #17191d;
+  --color-pink: #fc9c4e;
+  --color-pink-soft: #fc9c4e;
+  --color-pink-deep: #fc9c4e;
+  --color-gold: #fbbf24;
+  --color-wine: #c2410c;
+  --color-wine-deep: #ea580c;
+  --color-ink: #c5cad3;
+  --color-sage: #22c55e;
+  --color-sage-bright: #4ade80;
+  --color-amber: #fbbf24;
+  --color-danger: #fb7185;
+  --color-bg: var(--background);
+  --color-bg-2: var(--secondary);
+  --color-card-2: var(--muted);
+  --color-line: var(--border);
+  --color-line-2: var(--input);
+  --color-fg: var(--foreground);
+  --color-mute: var(--muted-foreground);
+  --color-dim: #8590a0;
+
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+/* Vùng ảnh/video (nền đen): giữ chữ sáng để dễ đọc trên ảnh/video trong cả hai chế độ. */
 .bw-studio [class*="aspect-[9/16]"],
 .bw-studio [class*="aspect-[4/5]"],
 .bw-studio .bg-black,
 .bw-studio .bw-dark {
-  --color-paper: #f8f4ee;
-  --color-paper-deep: #efe6df;
-  --color-pink: #e7bec5;
-  --color-pink-soft: #f3d3d8;
-  --color-pink-deep: #b77f8a;
-  --color-gold: #d4b7ad;
-  --color-sage-bright: #7fb08c;
-  --color-amber: #e2b26b;
-  --color-danger: #e07a7a;
-  --color-line: rgba(231, 190, 197, 0.1);
-  --color-line-2: rgba(231, 190, 197, 0.18);
-  --color-fg: #f3ece6;
-  --color-mute: #b4a6a3;
-  --color-dim: #85777a;
+  --color-paper: #fafafa;
+  --color-paper-deep: #e4e4e7;
+  --color-pink: #fc9c4e;
+  --color-pink-soft: #fed7aa;
+  --color-pink-deep: #fb923c;
+  --color-gold: #fbbf24;
+  --color-sage-bright: #4ade80;
+  --color-amber: #fbbf24;
+  --color-danger: #fb7185;
+  --color-line: rgba(255, 255, 255, 0.14);
+  --color-line-2: rgba(255, 255, 255, 0.24);
+  --color-fg: #f4f4f5;
+  --color-mute: #a1a1aa;
+  --color-dim: #71717a;
 }
-.bw-studio * { scrollbar-width: thin; scrollbar-color: rgba(91, 43, 51, 0.18) transparent; }
-.bw-studio ::selection { background: rgba(231, 190, 197, 0.45); }
+
+.bw-studio * { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+.bw-studio ::selection { background: rgba(234, 88, 12, 0.24); }
 
 .bw-studio .font-serif,
 .bw-studio .num,
-.bw-studio .wordmark { font-family: var(--bw-serif); }
-.bw-studio .num { font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
+.bw-studio .wordmark { font-family: var(--font-sans); }
+.bw-studio .num { font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; }
 .bw-studio .tabular { font-variant-numeric: tabular-nums; }
-.bw-studio .wordmark { letter-spacing: 0.32em; font-weight: 600; }
+.bw-studio .wordmark { letter-spacing: 0.14em; font-weight: 700; }
 
 .bw-studio .card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 252, 250, 0.92));
-  border: 1px solid var(--color-line);
-  border-radius: 18px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 1px 2px rgba(91, 43, 51, 0.04), 0 18px 40px -28px rgba(91, 43, 51, 0.28);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
 }
-.bw-studio .card-glow { position: relative; }
-.bw-studio .card-glow::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(183, 127, 138, 0.55), rgba(212, 183, 173, 0.08) 40%, transparent 60%, rgba(183, 127, 138, 0.3));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+.bw-studio .card-glow {
+  border-color: var(--tint-border);
 }
 .bw-studio .shimmer-text {
-  background: linear-gradient(90deg, #9b5563 0%, #c98592 25%, #74404a 50%, #c98592 75%, #9b5563 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: var(--animate-shimmer);
+  color: var(--primary);
+}
+.dark .bw-studio .shimmer-text {
+  color: var(--tint-foreground);
 }
 .bw-studio .shimmer-bar {
-  background: linear-gradient(90deg, transparent, rgba(183, 127, 138, 0.14), transparent);
+  background: linear-gradient(90deg, transparent, rgba(234, 88, 12, 0.14), transparent);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
 }
 .bw-studio .grid-bg {
-  background-image:
-    linear-gradient(rgba(91, 43, 51, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(91, 43, 51, 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-image: none;
 }
-.bw-studio .recharts-cartesian-axis-tick-value { fill: #918386; font-size: 11px; }
-.bw-studio .recharts-tooltip-cursor { fill: rgba(91, 43, 51, 0.04); }
+.bw-studio .recharts-cartesian-axis-tick-value { fill: var(--muted-foreground); font-size: 11px; }
+.bw-studio .recharts-tooltip-cursor { fill: rgba(234, 88, 12, 0.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-studio .shimmer-bar,
+  .bw-studio .animate-pulse-soft,
+  .bw-studio .animate-scan {
+    animation: none !important;
+  }
+}

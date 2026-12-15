@@ -27,7 +27,9 @@ export const RECHECK_MS = 5 * 60_000;
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MCP = /^\/api\/mcp(\/|$)/;
 /** [BW] Webhook Zalo OA: máy chủ Zalo gọi vào, không có phiên đăng nhập; route tự kiểm chữ ký X-ZEvent-Signature. */
-const PUBLIC_WEBHOOK = (method: string, path: string) => method === 'POST' && path === '/api/zalo-oa/webhook';
+const PUBLIC_WEBHOOK = (method: string, path: string) => (method === 'POST' && path === '/api/zalo-oa/webhook') ||
+  (['GET','POST'].includes(method) && /^\/api\/hooks\/pancake\/[^/]+$/.test(path)) ||
+  path.startsWith('/api/hooks/agent/') || (method === 'GET' && path === '/api/hooks/runner/agents');
 
 export function createAuth(db: Database.Database, deps: AuthDeps = {}) {
   const env = deps.env ?? process.env;

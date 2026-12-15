@@ -136,7 +136,7 @@ export function ZaloOaCard() {
       <div className="rounded-[16px] border bg-tint/60 p-4 text-[12.5px] leading-relaxed">
         <div className="mb-1.5 font-display text-[15px] font-semibold">{tx('How it works', 'Cách hoạt động')}</div>
         <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
-          <li>{tx('Create an app at developers.zalo.me and link it to the Bluewind OA.', 'Tạo ứng dụng ở developers.zalo.me, liên kết với OA Bluewind.')}</li>
+          <li>{tx('Create an app at developers.zalo.me and link it to your Zalo OA.', 'Tạo ứng dụng ở developers.zalo.me, liên kết với Zalo OA của bạn.')}</li>
           <li>{tx('Get an OA access + refresh token in API Explorer, paste them here.', 'Lấy access + refresh token OA ở API Explorer, dán vào đây.')}</li>
           <li>{tx('AIOS checks the OA every 20 s: no public address needed.', 'AIOS tự hỏi OA 20 giây/lần: không cần địa chỉ công khai.')}</li>
           <li>{tx('Customers who share their phone are matched to orders in CRM.', 'Khách chia sẻ số điện thoại được nối với đơn hàng trong CRM.')}</li>

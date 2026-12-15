@@ -9,9 +9,9 @@ import { simReply } from "@/features/bluewind-studio/lib/sim";
 import { cn } from "@/features/bluewind-studio/lib/utils";
 
 const STATUS: Record<string, { label: string; color: string; tone: "sage" | "amber" | "mute" }> = {
-  running: { label: "Đang chạy", color: "#3F8A59", tone: "sage" },
-  waiting: { label: "Chờ đầu vào", color: "#C2862A", tone: "amber" },
-  idle: { label: "Chờ lịch", color: "#8C7B7E", tone: "mute" },
+  running: { label: "Đang chạy", color: "#15803D", tone: "sage" },
+  waiting: { label: "Chờ đầu vào", color: "#D97706", tone: "amber" },
+  idle: { label: "Chờ lịch", color: "#71717A", tone: "mute" },
 };
 
 function AgentNode({ id, active, onClick }: { id: AgentId; active: boolean; onClick: () => void }) {
@@ -55,17 +55,17 @@ function OrgChart({ sel, setSel }: { sel: AgentId; setSel: (a: AgentId) => void 
       <CardHead icon={<Network className="h-4 w-4" />} title="Sơ đồ đội nhân sự AI" sub={`${AGENTS.length} người · ${running} đang làm việc · bấm một người để xem trách nhiệm và trò chuyện`} />
       <div className="px-5 pb-5">
         <div className="mx-auto w-[240px]"><AgentNode id="conductor" active={sel === "conductor"} onClick={() => setSel("conductor")} /></div>
-        <div className="mx-auto h-5 w-px bg-line-2" />
-        <div className="mx-[16.5%] h-px bg-line-2" />
-        <div className="grid grid-cols-3 gap-4 pt-5">
+        <div className="mx-auto hidden h-5 w-px bg-line-2 lg:block" />
+        <div className="mx-[16.5%] hidden h-px bg-line-2 lg:block" />
+        <div className="grid grid-cols-1 gap-4 pt-4 lg:grid-cols-3 lg:pt-5">
           {TEAMS.map((t) => (
-            <div key={t.name} className="relative rounded-2xl border border-line bg-wine/[0.035] p-3">
+            <div key={t.name} className="relative rounded-xl border border-line bg-muted/40 p-3">
               <div className="absolute -top-5 left-1/2 h-5 w-px bg-line-2" />
               <div className="mb-2.5 flex items-center justify-between px-1">
                 <span className="text-[11px] font-semibold tracking-wide text-pink uppercase">{t.name}</span>
                 <span className="text-[10.5px] text-dim">{t.ids.length} người</span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {t.ids.map((id) => <AgentNode key={id} id={id} active={sel === id} onClick={() => setSel(id)} />)}
               </div>
             </div>
@@ -140,7 +140,7 @@ function Chat({ agent }: { agent: AgentId }) {
         </div>
         <Badge tone={mode === "live" ? "sage" : "mute"}>{mode === "live" ? <><Sparkles className="h-3 w-3" />AI thật</> : mode === "sim" ? "Mô phỏng" : "…"}</Badge>
       </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-[11.5px]">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-[11.5px] sm:grid-cols-2">
         <div><span className="text-dim">Skill:</span> <span className="text-mute">{a.skills.join(", ")}</span></div>
         <div><span className="text-dim">Công cụ:</span> <span className="text-mute">{a.tools.join(", ")}</span></div>
         {a.routine && <div><span className="text-dim">Lịch:</span> <span className="text-mute">{a.routine}</span></div>}
@@ -294,11 +294,11 @@ export default function Agents() {
         right={<div className="flex items-center gap-2 rounded-xl border border-line bg-wine/[0.035] px-3 py-2 text-xs text-mute"><Dot />Hệ thống ổn định · uptime 60/60 ngày</div>}
       />
       <OrgChart sel={sel} setSel={pick} />
-      <div className="grid grid-cols-[1fr_1.05fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.05fr]">
         <Chat agent={sel} />
         <Approvals />
       </div>
-      <div className="grid grid-cols-[1fr_1.6fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.6fr]">
         <Routines />
         <RunLog />
       </div>

@@ -29,7 +29,7 @@ function CloneBanner({ id }: { id: string }) {
   ];
   return (
     <Card glow className="overflow-hidden">
-      <div className="grid grid-cols-[150px_1fr_1.2fr] gap-5 p-5">
+      <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 lg:grid-cols-[150px_1fr_1.2fr]">
         <div className="aspect-[9/16] overflow-hidden rounded-xl"><Frame916 v={v} /></div>
         <div>
           <Badge tone="pink"><Sparkles className="h-3 w-3" />Clone từ Radar</Badge>
@@ -67,8 +67,9 @@ function CloneBanner({ id }: { id: string }) {
 function Kanban() {
   return (
     <Card>
-      <CardHead icon={<Layers className="h-4 w-4" />} title="Dây chuyền 8 bước (playbook Bluewind)" sub="Mỗi thẻ là một video đang chạy qua dây chuyền · Bảo (điều phối) tự chuyển cột khi bước trước đạt" />
-      <div className="grid grid-cols-8 gap-2.5 px-5 pb-5">
+      <CardHead icon={<Layers className="h-4 w-4" />} title="Dây chuyền 8 bước" sub="Mỗi thẻ là một video đang chạy qua dây chuyền · Bảo (điều phối) tự chuyển cột khi bước trước đạt" />
+      <div className="overflow-x-auto px-4 pb-5 sm:px-5">
+        <div className="grid min-w-[960px] grid-cols-8 gap-2.5">
         {PLAYBOOK_STEPS.map((s) => {
           const col = KANBAN.find((k) => k.step === s.n)!;
           return (
@@ -98,6 +99,7 @@ function Kanban() {
             </div>
           );
         })}
+        </div>
       </div>
     </Card>
   );
@@ -116,7 +118,7 @@ function Library() {
         right={<Tabs value={tab} onChange={setTab} items={[{ id: "k", label: "K1–K10 thành phẩm" }, { id: "ai", label: `Video AI render (${CLIPS.length})` }]} />}
       />
       {tab === "k" ? (
-        <div className="grid grid-cols-5 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-2 gap-3 px-4 pb-5 sm:grid-cols-3 sm:px-5 lg:grid-cols-5">
           {SCRIPTS.map((s) => (
             <motion.button whileHover={{ y: -3 }} key={s.id} onClick={() => setOpenK(s)} className="group card overflow-hidden text-left cursor-pointer">
               <div className="relative aspect-[9/16] overflow-hidden">
@@ -134,7 +136,7 @@ function Library() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-7 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-2 gap-3 px-4 pb-5 sm:grid-cols-4 sm:px-5 lg:grid-cols-7">
           {CLIPS.map((c) => (
             <motion.button whileHover={{ y: -3 }} key={c.id} onClick={() => setOpenC(c)} className="group card overflow-hidden text-left cursor-pointer">
               <div className="relative aspect-[9/16] overflow-hidden">
@@ -159,7 +161,7 @@ function Library() {
             <div className="flex items-center gap-2"><Badge tone="pink">{openK.code}</Badge><Badge tone="mute">{openK.color}</Badge><Badge tone="mute">{pillarOf(openK.pillar).name}</Badge><Badge tone="mute">{openK.voice}</Badge></div>
             <div className="mt-2 font-serif text-2xl text-paper">{openK.concept} · “{openK.title}”</div>
             <div className="text-sm text-mute">{openK.angle}</div>
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {openK.stills.map((s, i) => (
                 <div key={s}>
                   <img src={s} className="aspect-[9/16] w-full rounded-xl object-cover" />
@@ -175,10 +177,10 @@ function Library() {
           </div>
         )}
       </Modal>
-      <Modal open={!!openC} onClose={() => setOpenC(null)} className="w-[820px]">
+      <Modal open={!!openC} onClose={() => setOpenC(null)} className="w-[820px] max-w-[95vw]">
         {openC && (
-          <div className="grid grid-cols-[340px_1fr]">
-            <div className="aspect-[9/16] overflow-hidden rounded-l-[18px] bg-black"><VideoPlayer src={openC.src} poster={openC.poster} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-[340px_1fr]">
+            <div className="aspect-[9/16] max-h-[400px] overflow-hidden rounded-t-xl bg-black md:max-h-none md:rounded-l-xl md:rounded-tr-none"><VideoPlayer src={openC.src} poster={openC.poster} /></div>
             <div className="p-6">
               <Badge tone="pink">{openC.model}</Badge>
               <div className="mt-2 font-serif text-xl text-paper">{openC.title}</div>
@@ -210,9 +212,9 @@ function ModelCompare() {
   return (
     <Card id="models">
       <CardHead icon={<Cpu className="h-4 w-4" />} title="So sánh model video AI · cùng một đôi German Trainer" sub="Kling 4.0, Grok, MAGI-2, Veo, WAN: số từ bản thử nội bộ 04/12/2026 · Seedance, Muse, Veo 3: chấm theo video trong thư viện" />
-      <div className="grid grid-cols-[1fr_250px] gap-5 px-5 pb-5">
-        <div className="overflow-hidden rounded-2xl border border-line">
-          <table className="w-full text-[12.5px]">
+      <div className="grid grid-cols-1 gap-5 px-4 pb-5 sm:px-5 lg:grid-cols-[1fr_250px]">
+        <div className="overflow-x-auto rounded-xl border border-line">
+          <table className="w-full min-w-[620px] text-[12.5px]">
             <thead className="bg-wine/[0.035] text-[10.5px] tracking-wider text-dim uppercase">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Model</th>
@@ -234,7 +236,7 @@ function ModelCompare() {
                     <div className="flex items-center gap-2"><div className="h-1.5 w-20 rounded-full bg-wine/5"><div className="h-full rounded-full bg-gradient-to-r from-pink-deep to-pink" style={{ width: `${x.productMatch * 10}%` }} /></div><span className="tabular text-fg">{fmt(x.productMatch, 1)}</span></div>
                   </td>
                   <td className="px-2">
-                    <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-wine/5"><div className="h-full rounded-full bg-gradient-to-r from-[#74404A] to-gold" style={{ width: `${x.motion * 10}%` }} /></div><span className="tabular text-mute">{fmt(x.motion, 1)}</span></div>
+                    <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-[#C2410C] to-[#FC9C4E]" style={{ width: `${x.motion * 10}%` }} /></div><span className="tabular text-mute">{fmt(x.motion, 1)}</span></div>
                   </td>
                   <td className="px-2 tabular text-mute">{x.costLabel}</td>
                   <td className="px-2">
@@ -270,7 +272,7 @@ function ProductLock() {
     <Card id="lock">
       <CardHead icon={<Lock className="h-4 w-4" />} title="Khoá sản phẩm (PRODUCT LOCK)" sub="Ảnh thật là nguồn tham chiếu duy nhất · khối mô tả chép nguyên văn vào mọi prompt" right={<Tabs value={color} onChange={setColor} items={[{ id: "be", label: "Be" }, { id: "hong", label: "Hồng" }]} />} />
       <div className="px-5 pb-5">
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {PHOTOS.filter((p) => (color === "be" ? p.cap.includes("Be") : p.cap.includes("Hồng"))).slice(0, 5).map((p) => (
             <div key={p.src} className="group relative overflow-hidden rounded-xl border border-line">
               <img src={p.src} alt={p.cap} className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy" />
@@ -284,7 +286,7 @@ function ProductLock() {
             {copied ? <Check className="h-3.5 w-3.5 text-sage-bright" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px]">
+        <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-[11.5px] sm:grid-cols-2">
           {HERO.specs.map(([k, v]) => <div key={k}><span className="text-dim">{k}:</span> <span className="text-fg/85">{v}</span></div>)}
         </div>
       </div>
@@ -318,7 +320,7 @@ function PromptMachine() {
       },
     ];
   }, [s, action, voice]);
-  const colors = ["#C7808E", "#A5806F", "#A8927F", "#3F8A59", "#C2862A", "#B77F8A", "#B86B7B"];
+  const colors = ["#EA580C", "#2563EB", "#15803D", "#D97706", "#64748B", "#C2410C", "#F59E0B"];
   const full = blocks.map((b) => b.text).join(" ");
   return (
     <Card id="prompt">
@@ -366,7 +368,7 @@ function QC() {
   return (
     <Card id="qc">
       <CardHead icon={<ShieldCheck className="h-4 w-4" />} title="QC 3 lớp · K11 Văn phòng → buổi tối" sub="Lan (kiểm định video) kiểm trên chính file final, không phải clip rời" right={<AgentAvatar id="qc" size={28} />} />
-      <div className="grid grid-cols-3 gap-3 px-5 pb-4">
+      <div className="grid grid-cols-1 gap-3 px-4 pb-4 sm:px-5 md:grid-cols-3">
         {QC_CHECKLIST.map((l) => (
           <div key={l.layer} className="rounded-2xl border border-line bg-wine/[0.035] p-3">
             <div className="text-[11px] font-semibold tracking-wide text-pink uppercase">{l.layer}</div>
@@ -401,9 +403,9 @@ export default function Factory() {
       <PageHeader
         eyebrow="Ngôi sao #2 · Thảo (biên kịch) + Hưng (dựng video AI) + Lan (kiểm định video)"
         title="AI Video Factory"
-        sub="Sản xuất video AI hàng loạt theo đúng playbook 8 bước của Bluewind: kịch bản 5 cảnh, prompt 7 khối có khoá sản phẩm, render nhiều model, QC 3 lớp trên file final."
+        sub="Sản xuất video AI hàng loạt theo đúng playbook 8 bước: kịch bản 5 cảnh, prompt 7 khối có khoá sản phẩm, render nhiều model, QC 3 lớp trên file final."
       />
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { l: "Video final / tuần", v: 21, f: (n: number) => int(n), i: Clapperboard, s: "trước khi có OS: 3 video/tuần" },
           { l: "Chi phí trung bình / video", v: 182000, f: (n: number) => `${int(n / 1000)}k`, i: Coins, s: "đã gồm render lại đoạn lỗi" },
@@ -424,7 +426,7 @@ export default function Factory() {
       <Kanban />
       <Library />
       <ModelCompare />
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ProductLock />
         <PromptMachine />
       </div>

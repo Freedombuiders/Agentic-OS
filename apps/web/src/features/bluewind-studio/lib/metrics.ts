@@ -2,20 +2,20 @@ import seedJson from "@/features/bluewind-studio/data/seed.json";
 import { sum } from "./utils";
 
 export const CHANNELS = [
-  { id: "tiktokshop", name: "TikTok Shop", color: "#C7808E" },
-  { id: "shopee", name: "Shopee", color: "#A5806F" },
-  { id: "lazada", name: "Lazada", color: "#B77F8A" },
-  { id: "website", name: "Website bluewind.vn", color: "#A8927F" },
-  { id: "social", name: "Facebook/IG · Zalo · Messenger", color: "#3F8A59" },
-  { id: "pos", name: "Cửa hàng (POS)", color: "#74404A" },
+  { id: "tiktokshop", name: "TikTok Shop", color: "#EA580C" },
+  { id: "shopee", name: "Shopee", color: "#D97706" },
+  { id: "lazada", name: "Lazada", color: "#2563EB" },
+  { id: "website", name: "Website", color: "#64748B" },
+  { id: "social", name: "Facebook/IG · Zalo · Messenger", color: "#15803D" },
+  { id: "pos", name: "Cửa hàng (POS)", color: "#C2410C" },
 ] as const;
 export type ChannelId = (typeof CHANNELS)[number]["id"];
 
 export const PLATFORMS = [
-  { id: "tiktok", name: "TikTok Ads", color: "#C7808E" },
-  { id: "meta", name: "Meta Ads", color: "#A5806F" },
-  { id: "shopee", name: "Shopee Ads", color: "#C2862A" },
-  { id: "google", name: "Google Ads", color: "#3F8A59" },
+  { id: "tiktok", name: "TikTok Ads", color: "#EA580C" },
+  { id: "meta", name: "Meta Ads", color: "#2563EB" },
+  { id: "shopee", name: "Shopee Ads", color: "#D97706" },
+  { id: "google", name: "Google Ads", color: "#15803D" },
 ] as const;
 export type PlatformId = (typeof PLATFORMS)[number]["id"];
 

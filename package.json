@@ -24,7 +24,9 @@
     "test": "npm run test --workspaces --if-present",
     "start": "npm run start -w @aios/server",
     "setup": "npm install && npm run build",
-    "postinstall": "npm run build -w @aios/shared"
+    "postinstall": "npm run build -w @aios/shared",
+    "dev:agent": "npm run dev -w @aios/care-agent",
+    "start:agent": "npm run start -w @aios/care-agent"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { careI18n } from '@/i18n/care'
 import { BotSelect } from './bot-select'
-import { useThreads } from './care-api'
+import { useCareAgents, useThreads } from './care-api'
 import { EmojiPicker } from './emoji-picker'
 import { ZaloAvatar } from './zalo-avatar'
 
@@ -49,6 +49,9 @@ const NOTE_STYLE: Record<CareSimulateResult['action'], { icon: typeof Hand; cls:
 export function SimulateTab() {
   const tr = careI18n.useT()
   const [botId, setBotId] = useState<string | null>(null)
+  const [agentId, setAgentId] = useState<string | null>(null) // null = GenBot; có = agent ngoài (Vercel AI SDK…)
+  const agents = useCareAgents()
+  const agent = agents.data?.find((a) => a.id === agentId) ?? null
   const [kind, setKind] = useState<'dm' | 'group'>('dm')
   const [role, setRole] = useState<'customer' | 'shop'>('customer')
   const [customName, setCustomName] = useState<string | null>(null)
@@ -68,6 +71,7 @@ export function SimulateTab() {
   const ask = (list: Item[]) => {
     const body: CareSimulateBody = {
       botId,
+      ...(agent ? { agentId: agent.id, accountId: agent.accountIds[0] } : {}),
       kind,
       messages: msgs(list).slice(-60).map((m) => ({ sender: m.sender, text: m.text, name: m.name, mentionsMe: m.mentionsMe })),
     }
@@ -121,10 +125,24 @@ export function SimulateTab() {
           <CardDescription>{tr('sim.desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>{tr('common.bot')}</Label>
-            <BotSelect value={botId} onChange={setBotId} noneLabel={tr('bots.defaultSupportBot')} />
-          </div>
+          {agents.data?.length ? (
+            <div className="space-y-1.5">
+              <Label>{tr('sim.engine')}</Label>
+              <Select value={agentId ?? 'genbot'} onValueChange={(v) => setAgentId(v === 'genbot' ? null : v)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="genbot">GenBot</SelectItem>
+                  {agents.data.map((a) => <SelectItem key={a.id} value={a.id} disabled={!a.enabled || !a.webhookUrl}>{tr('sim.engineAgent', { name: a.name })}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          {agent ? null : (
+            <div className="space-y-1.5">
+              <Label>{tr('common.bot')}</Label>
+              <BotSelect value={botId} onChange={setBotId} noneLabel={tr('bots.defaultSupportBot')} />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label>{tr('sim.chatType')}</Label>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">

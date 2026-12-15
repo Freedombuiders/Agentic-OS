@@ -179,7 +179,7 @@ export default function KolPage() {
     <>
       <PageHeader
         eyebrow={vi ? 'Thương hiệu · KOL AI' : 'Brand · AI KOLs'}
-        title={vi ? 'Đội KOL AI của Bluewind' : "Bluewind's AI KOL roster"}
+        title={vi ? 'Đội KOL AI của MyAgenticOS' : "MyAgenticOS AI KOL roster"}
         sub={vi
           ? 'Mỗi KOL AI là một nhân vật cố định: gương mặt, dáng, tủ đồ, bối cảnh, tính cách và giọng nói riêng. Đội bot dùng hồ sơ này để mọi video giữ đúng một con người.'
           : 'Each AI KOL is a fixed character with a face, wardrobe, settings, personality and voice. Bots use the profile so every video keeps the same person.'}

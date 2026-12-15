@@ -72,8 +72,9 @@ export function LoginPage() {
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
-      <div className="flex size-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-violet-500 to-violet-700 text-lg font-extrabold text-white">FO</div>
+      <div className="flex size-12 items-center justify-center rounded-[13px] bg-brand-tile text-lg font-extrabold text-brand-tile-foreground">MA</div>
       <div className="text-center">
+        <p className="mb-1 text-sm font-semibold text-muted-foreground">MyAgenticOS</p>
         <h1 className="text-xl font-semibold">{t('login.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('login.subtitle')}</p>
       </div>

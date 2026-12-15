@@ -19,14 +19,14 @@ export function BluewindToday() {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(360px,1.5fr)_repeat(4,minmax(0,1fr))]">
       <Link
         to="/products"
-        className="group relative flex min-h-[112px] items-center gap-3.5 sm:col-span-2 xl:col-span-1 overflow-hidden rounded-[16px] border bg-gradient-to-br from-violet-50 via-card to-fuchsia-50 p-3 pr-4 shadow-xs transition-shadow hover:shadow-md dark:from-violet-950/40 dark:to-fuchsia-950/30"
+        className="group relative flex min-h-[112px] items-center gap-3.5 sm:col-span-2 xl:col-span-1 overflow-hidden rounded-[16px] border bg-gradient-to-br from-tint/60 via-card to-card p-3 pr-4 shadow-xs transition-shadow hover:shadow-md"
       >
         <img src="/media/product/anh-1.jpg" alt="" className="size-[84px] shrink-0 rounded-[12px] object-cover ring-1 ring-black/5 transition-transform group-hover:scale-[1.03]" />
         <div className="min-w-0">
-          <div className="text-[10.5px] font-semibold tracking-[0.14em] text-violet-700 uppercase dark:text-violet-300">{tx('Hero product', 'Sản phẩm chủ lực')}</div>
-          <div className="font-display text-[17px] leading-tight font-semibold whitespace-nowrap">German Trainer nữ retro</div>
+          <div className="text-[10.5px] font-semibold tracking-[0.14em] text-primary uppercase dark:text-tint-foreground">{tx('Hero product', 'Sản phẩm chủ lực')}</div>
+          <div className="text-[17px] leading-tight font-semibold whitespace-nowrap">German Trainer nữ retro</div>
           <div className="mt-0.5 flex items-center gap-1 text-[12px] whitespace-nowrap text-muted-foreground">699.000đ · size 35–40 · <ColorDot color="Be" /> Be <ColorDot color="Hồng" /> Hồng</div>
-          <div className="mt-1 truncate font-display text-[12.5px] text-violet-800 italic dark:text-violet-200">“{BW_BRAND.promise.join(" — ")}”</div>
+          <div className="mt-1 truncate text-[12.5px] text-tint-foreground italic">“{BW_BRAND.promise.join(" — ")}”</div>
         </div>
       </Link>
 
@@ -69,7 +69,7 @@ export function BluewindToday() {
             ) : (
               <span className="mt-1 font-display text-[22px] font-semibold">{tx('All good', 'Đủ hàng')}</span>
             )}
-            <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11.5px] font-medium text-violet-700 dark:text-violet-300">{tx('Restock', 'Nhập thêm')}<ArrowRight className="size-3" /></span>
+            <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11.5px] font-medium text-primary dark:text-tint-foreground">{tx('Restock', 'Nhập thêm')}<ArrowRight className="size-3" /></span>
           </Link>
           <Stat
             to="/care"

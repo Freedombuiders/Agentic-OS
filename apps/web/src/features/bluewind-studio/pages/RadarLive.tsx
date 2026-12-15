@@ -23,9 +23,9 @@ const groupLabel = (g: string | null, vi: boolean) => (g ? (vi ? g : GROUP_EN[g]
 function Thumb({ v, className }: { v: Pick<RadarVideo, 'thumb' | 'title' | 'channelName' | 'group'>; className?: string }) {
   const [bad, setBad] = useState(false)
   if (v.thumb && !bad) return <img src={v.thumb} alt={v.title} loading="lazy" onError={() => setBad(true)} className={cn('h-full w-full object-cover', className)} />
-  const c = GROUP_COLOR[v.group ?? ''] ?? '#C7808E'
+  const c = GROUP_COLOR[v.group ?? ''] ?? '#EA580C'
   return (
-    <div className={cn('flex h-full w-full flex-col justify-end p-3', className)} style={{ background: `radial-gradient(120% 80% at 20% 10%, ${c}44, transparent 60%), linear-gradient(160deg,#2a2021,#171112)` }}>
+    <div className={cn('flex h-full w-full flex-col justify-end p-3', className)} style={{ background: `radial-gradient(120% 80% at 20% 10%, ${c}44, transparent 60%), linear-gradient(160deg,#22262C,#121416)` }}>
       <div className="line-clamp-4 font-serif text-[13px] font-semibold text-paper/90">{v.title || v.channelName}</div>
     </div>
   )
@@ -47,7 +47,7 @@ function Pipeline({ vi, d, remakes }: { vi: boolean; d: NonNullable<ReturnType<t
         icon={<RadarIcon className="h-4 w-4" />}
         title={vi ? 'Quy trình tự động mỗi ngày' : 'Daily automated flow'}
         sub={vi ? 'Nghiên cứu và viết kịch bản tự chạy mỗi sáng. Sản xuất chỉ chạy sau khi chủ bấm Duyệt.' : 'Research and scripting run every morning; production starts only after the owner approves.'}
-        right={d.lastRun && <span className="flex items-center gap-1.5 text-[11.5px] text-mute">{running ? <Dot color="#C2862A" /> : <Dot pulse={false} />}{vi ? 'Lượt quét cuối' : 'Last scan'}: {ago(d.lastRun.startedAt, vi)}{running ? (vi ? ' · đang quét' : ' · running') : ''}</span>}
+        right={d.lastRun && <span className="flex items-center gap-1.5 text-[11.5px] text-mute">{running ? <Dot color="#D97706" /> : <Dot pulse={false} />}{vi ? 'Lượt quét cuối' : 'Last scan'}: {ago(d.lastRun.startedAt, vi)}{running ? (vi ? ' · đang quét' : ' · running') : ''}</span>}
       />
       <div className="grid grid-cols-2 gap-px bg-line md:grid-cols-6">
         {steps.map((s, i) => {
@@ -81,7 +81,7 @@ function RemakeCard({ r, vi }: { r: Remake; vi: boolean }) {
   const st = STATUS[r.status]
   return (
     <Card className="overflow-hidden">
-      <div className="grid grid-cols-[110px_1fr]">
+      <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr]">
         <a href={r.source.url} target="_blank" rel="noreferrer" className="relative block aspect-[9/16] overflow-hidden bg-black">
           <Thumb v={{ thumb: thumbSrc(r.source.thumbnail, r.source.videoId) ?? null, title: r.source.title, channelName: r.source.channel, group: null }} />
           {r.source.ratio != null && <span className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-md bg-pink px-1 py-0.5 text-[10px] font-bold text-wine"><Flame className="h-3 w-3" />{fmt(r.source.ratio, 1)}×</span>}
@@ -129,7 +129,7 @@ function WinnerCard({ v, rank, vi, onOpen }: { v: RadarVideo; rank: number; vi: 
         {v.remakeStatus && <div className="absolute top-9 left-2"><Badge tone="sage" className="bg-black/55 backdrop-blur"><PenLine className="h-3 w-3" />{vi ? 'Có kịch bản' : 'Scripted'}</Badge></div>}
         <div className="absolute inset-x-0 bottom-0 p-3 text-left">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-paper/90">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: GROUP_COLOR[v.group ?? ''] ?? '#C7808E' }} />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: GROUP_COLOR[v.group ?? ''] ?? '#EA580C' }} />
             <span className="truncate">{v.channelName}</span>
           </div>
           <div className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug font-semibold text-paper">{v.title || '—'}</div>
@@ -263,7 +263,7 @@ export default function RadarLive() {
           {groups.map(([g, chans]) => (
             <Card key={g} className="p-2">
               <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[12.5px] font-semibold text-fg">
-                <span className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOR[g] ?? '#B4A6A3' }} />{groupLabel(g || null, vi)}<span className="font-normal text-dim">· {chans.length}</span>
+                <span className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOR[g] ?? '#71717A' }} />{groupLabel(g || null, vi)}<span className="font-normal text-dim">· {chans.length}</span>
               </div>
               <div className="max-h-[420px] overflow-y-auto">{chans.map((c) => <ChannelRow key={c.id} c={c} vi={vi} />)}</div>
             </Card>
@@ -273,14 +273,14 @@ export default function RadarLive() {
 
       <Modal open={!!open} onClose={() => setOpen(null)} className="w-[760px] max-w-[95vw]">
         {open && (
-          <div className="grid grid-cols-[260px_1fr]">
-            <div className="aspect-[9/16] overflow-hidden rounded-l-[18px] bg-black"><Thumb v={open} /></div>
-            <div className="space-y-4 p-6">
+          <div className="grid grid-cols-1 md:grid-cols-[260px_1fr]">
+            <div className="aspect-[9/16] max-h-[380px] overflow-hidden rounded-t-xl bg-black md:max-h-none md:rounded-l-xl md:rounded-tr-none"><Thumb v={open} /></div>
+            <div className="space-y-4 p-5 sm:p-6">
               <div>
                 <div className="text-xs text-dim">{open.channelName} · {groupLabel(open.group, vi)} · {PLATFORM[open.platform] ?? open.platform} · {ago(open.postedAt, vi)}</div>
                 <div className="mt-1 font-serif text-xl font-semibold text-paper">{open.title || '—'}</div>
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   [vi ? 'Lượt xem' : 'Views', open.views != null ? compact(open.views) : '—'],
                   [vi ? 'Thích' : 'Likes', open.likes != null ? compact(open.likes) : '—'],

@@ -1,8 +1,8 @@
 // Sự thật thương hiệu — nguồn: playbook của khách + bluewind.vn. Không thêm điều chưa xác nhận.
 
 export const BRAND = {
-  name: "BLUEWIND",
-  company: "Công ty TNHH sản xuất thương mại và dịch vụ Bluewind",
+  name: "MYAGENTICOS",
+  company: "MyAgenticOS Template Workspace",
   taxCode: "0108124917",
   address: "B06-L16 An Vượng Villa, KĐT Dương Nội, Hà Đông, Hà Nội",
   hotline: "0868.456.394",
@@ -35,11 +35,11 @@ export const BRAND = {
 };
 
 export const PILLARS = [
-  { id: "ton-dang", name: "Tôn dáng", color: "#C7808E", desc: "Chứng minh hiệu ứng tôn dáng bằng hình: Before/After, so sánh, góc toàn thân." },
-  { id: "phoi-do", name: "Phối đồ", color: "#A5806F", desc: "Một đôi — nhiều outfit: váy, jeans, quần suông, đi làm, đi chơi, du lịch." },
-  { id: "em-ca-ngay", name: "Êm cả ngày", color: "#3F8A59", desc: "Wear-test, đi làm 8 giờ, đi bộ, du lịch, phản hồi thực tế." },
-  { id: "fit-size", name: "Fit & Size", color: "#C2862A", desc: "Cách chọn size, form từng model, chân bè / mu cao ở mức thực tế, Fit Guarantee." },
-  { id: "transformation", name: "Transformation", color: "#B77F8A", desc: "Cùng một bộ đồ trước/sau khi đổi giày, reaction, makeover." },
+  { id: "ton-dang", name: "Tôn dáng", color: "#EA580C", desc: "Chứng minh hiệu ứng tôn dáng bằng hình: Before/After, so sánh, góc toàn thân." },
+  { id: "phoi-do", name: "Phối đồ", color: "#2563EB", desc: "Một đôi — nhiều outfit: váy, jeans, quần suông, đi làm, đi chơi, du lịch." },
+  { id: "em-ca-ngay", name: "Êm cả ngày", color: "#15803D", desc: "Wear-test, đi làm 8 giờ, đi bộ, du lịch, phản hồi thực tế." },
+  { id: "fit-size", name: "Fit & Size", color: "#D97706", desc: "Cách chọn size, form từng model, chân bè / mu cao ở mức thực tế, Fit Guarantee." },
+  { id: "transformation", name: "Transformation", color: "#7C3AED", desc: "Cùng một bộ đồ trước/sau khi đổi giày, reaction, makeover." },
 ] as const;
 export type PillarId = (typeof PILLARS)[number]["id"];
 export const pillarOf = (id: PillarId) => PILLARS.find((p) => p.id === id)!;

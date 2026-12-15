@@ -8,6 +8,7 @@ const { createApp } = await import('./app.js');
 const { openDb } = await import('./db.js');
 
 const { ROOT } = await import('./env.js');
+const { pancakeFeature } = await import('./pancake/feature.js');
 const { zaloFeature } = await import('./zalo/feature.js');
 const { dreamFeature } = await import('./dream/feature.js');
 const { outreachFeature } = await import('./zalo-outreach/feature.js');
@@ -58,6 +59,7 @@ features.push(instagramFeature);
 features.push(contentAuditFeature); // sau analysisFeature/channelFeature
 features.push(connectionsFeature);
 features.push(keToanFeature); // sau brainFeature: chép skill kế toán vào Kho kiến thức
+features.push(pancakeFeature);
 features.push(outreachFeature); // sau zaloFeature: cần phiên Zalo đã nạp
 features.push(commerceFeature); // [BW] đồng bộ đơn sàn 10 phút/lần
 features.push(zaloOaFeature); // [BW] Zalo OA: hỏi tin mới 20 giây/lần

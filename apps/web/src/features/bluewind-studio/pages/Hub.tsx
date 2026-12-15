@@ -30,7 +30,7 @@ function daysTo1212(now: Date) {
   return Math.round((target.getTime() - start.getTime()) / 86400000);
 }
 
-function Spark({ data, color = "#C7808E" }: { data: number[]; color?: string }) {
+function Spark({ data, color = "#EA580C" }: { data: number[]; color?: string }) {
   const id = useMemo(() => "g" + Math.random().toString(36).slice(2), []);
   return (
     <ResponsiveContainer width="100%" height={36}>
@@ -58,9 +58,9 @@ export default function Hub() {
   const kpis = [
     { label: "Doanh thu hôm nay", icon: Wallet, value: today.revenue, fmt: (n: number) => money(n), d: delta(today.revenue, y.revenue), spark: last14.map((d) => d.revenue) },
     { label: "Đơn hàng", icon: ShoppingBag, value: today.orders, fmt: (n: number) => int(n), d: delta(today.orders, y.orders), spark: last14.map((d) => d.orders) },
-    { label: "ROAS blended", icon: Target, value: today.revenue / today.spend, fmt: (n: number) => `${fmt(n, 2)}x`, d: delta(today.revenue / today.spend, y.roas), spark: last14.map((d) => d.revenue / d.spend), color: "#C2862A" },
-    { label: "Video mới", icon: Clapperboard, value: today.videos, fmt: (n: number) => int(n), d: delta(today.videos, y.videos), spark: last14.map((d) => d.videos), color: "#A5806F" },
-    { label: "View 24h", icon: Eye, value: today.views, fmt: (n: number) => compact(n), d: delta(today.views, y.views), spark: last14.map((d) => d.views), color: "#3F8A59" },
+    { label: "ROAS blended", icon: Target, value: today.revenue / today.spend, fmt: (n: number) => `${fmt(n, 2)}x`, d: delta(today.revenue / today.spend, y.roas), spark: last14.map((d) => d.revenue / d.spend), color: "#D97706" },
+    { label: "Video mới", icon: Clapperboard, value: today.videos, fmt: (n: number) => int(n), d: delta(today.videos, y.videos), spark: last14.map((d) => d.videos), color: "#2563EB" },
+    { label: "View 24h", icon: Eye, value: today.views, fmt: (n: number) => compact(n), d: delta(today.views, y.views), spark: last14.map((d) => d.views), color: "#15803D" },
     { label: "Lead Zalo", icon: MessageCircle, value: today.leads, fmt: (n: number) => int(n), d: delta(today.leads, y.leads), spark: last14.map((d) => d.leads) },
   ];
 
@@ -83,51 +83,49 @@ export default function Hub() {
   const wins = RADAR.filter((r) => r.window === "today").sort((a, b) => b.score - a.score).slice(0, 6);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Hero */}
-      <Card glow className="relative overflow-hidden p-6">
-        <div className="absolute inset-0 grid-bg opacity-40" />
-        <div className="absolute -top-24 right-10 h-64 w-64 rounded-full bg-pink/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div>
+      <Card className="p-5">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs text-mute">
               <Dot />
               <span>{todayLabel(now)} · {now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · Ngày vận hành thứ 60</span>
             </div>
-            <h1 className="mt-2 font-serif text-[34px] leading-tight font-semibold text-paper">
-              {greeting(now.getHours())}, <span className="shimmer-text italic">Bluewind</span>.
+            <h1 className="mt-1.5 text-[24px] leading-tight font-semibold tracking-[-0.02em] text-foreground sm:text-[26px]">
+              {greeting(now.getHours())}, <span className="text-primary dark:text-tint-foreground">MyAgenticOS</span>
             </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-fg/90">
-              <Sparkles className="h-4 w-4 text-gold" />
-              <span className="text-mute">Hôm nay hệ thống tập trung vào:</span>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-fg/90">
+              <Sparkles className="h-3.5 w-3.5 text-primary dark:text-tint-foreground" />
+              <span className="text-mute">Trọng tâm hôm nay:</span>
               <Badge tone="pink">Scale K7 Before/After</Badge>
               <Badge tone="gold">{daysTo1212(now) === 0 ? "Hôm nay là 12.12" : `Chuẩn bị 12.12 · còn ${daysTo1212(now)} ngày`}</Badge>
               <Badge tone="amber">Bổ sung size 37 Hồng</Badge>
             </div>
           </div>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-6 border-t border-line pt-3 sm:border-t-0 sm:pt-0">
             <div>
               <div className="text-[11px] text-dim">Doanh thu 60 ngày</div>
-              <div className="num text-[26px] text-paper"><CountUp value={sixty.revenue} format={(n) => money(n)} /></div>
+              <div className="num text-[24px] font-semibold text-foreground"><CountUp value={sixty.revenue} format={(n) => money(n)} /></div>
             </div>
             <div>
               <div className="text-[11px] text-dim">Doanh thu/ngày từ khi bật OS</div>
-              <div className="num flex items-center text-[26px] text-sage-bright">+<CountUp value={lift} format={(n) => `${fmt(n, 0)}%`} /></div>
+              <div className="num flex items-center text-[24px] font-semibold text-sage-bright">+<CountUp value={lift} format={(n) => `${fmt(n, 0)}%`} /></div>
             </div>
           </div>
         </div>
       </Card>
 
       {/* KPI */}
-      <div className="grid grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map((k, i) => (
-          <motion.div key={k.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-            <Card className="p-4 pb-2">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[11.5px] text-mute"><k.icon className="h-3.5 w-3.5 text-pink-deep" />{k.label}</span>
+          <motion.div key={k.label} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+            <Card className="p-3.5 pb-2">
+              <div className="flex items-center justify-between gap-1">
+                <span className="flex min-w-0 items-center gap-1.5 truncate text-[11.5px] text-mute"><k.icon className="h-3.5 w-3.5 shrink-0 text-pink-deep" /><span className="truncate">{k.label}</span></span>
               </div>
-              <div className="num mt-1.5 text-[26px] leading-none text-paper"><CountUp value={k.value} format={k.fmt} /></div>
-              <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-dim"><DeltaPill value={k.d} /> vs hôm qua</div>
+              <div className="num mt-1.5 text-[22px] leading-none font-semibold text-foreground sm:text-[24px]"><CountUp value={k.value} format={k.fmt} /></div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10.5px] text-dim"><DeltaPill value={k.d} /> <span>vs hôm qua</span></div>
               <div className="mt-1"><Spark data={k.spark} color={k.color} /></div>
             </Card>
           </motion.div>
@@ -142,12 +140,12 @@ export default function Hub() {
           sub="Linh (nghiên cứu đối thủ) quét 19 kênh lúc 06:00 · xếp theo điểm win (velocity × hệ số vượt trung bình kênh × độ khớp brand)"
           right={<Link to="/bluewind/radar"><Button variant="outline" size="sm">Mở Radar <ArrowRight className="h-3.5 w-3.5" /></Button></Link>}
         />
-        <div className="grid grid-cols-6 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-2 gap-3 px-4 pb-5 sm:grid-cols-3 sm:px-5 lg:grid-cols-6">
           {wins.map((v, i) => <RadarCard key={v.id} v={v} rank={i + 1} compactMode />)}
         </div>
       </Card>
 
-      <div className="grid grid-cols-[1.65fr_1fr] gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.65fr_1fr]">
         {/* Revenue chart */}
         <Card>
           <CardHead
@@ -160,24 +158,24 @@ export default function Hub() {
               <ComposedChart data={chart} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#C7808E" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#C7808E" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#EA580C" stopOpacity={0.42} />
+                    <stop offset="100%" stopColor="#EA580C" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="rgba(140,70,85,0.06)" vertical={false} />
+                <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={ddmm} interval={6} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v) => money(v, { short: true })} axisLine={false} tickLine={false} width={52} />
                 <Tooltip content={<ChartTip labelFmt={ddmm} fmtValue={(v) => money(v)} />} />
-                <ReferenceArea x1={days[0].date} x2={OS_ON} fill="rgba(91,43,51,0.035)" />
-                <ReferenceLine x={OS_ON} stroke="#A5806F" strokeDasharray="4 4" label={{ value: "Bật Agentic OS · 22/10", position: "insideTopLeft", fill: "#A5806F", fontSize: 11, dy: -2, dx: 6 }} />
-                <ReferenceLine x="2026-11-11" stroke="rgba(140,70,85,0.25)" label={{ value: "11.11", position: "top", fill: "#85777a", fontSize: 10 }} />
-                <ReferenceLine x="2026-11-27" stroke="rgba(140,70,85,0.25)" label={{ value: "Black Friday", position: "top", fill: "#85777a", fontSize: 10 }} />
-                <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke="#C7808E" strokeWidth={2} fill="url(#rev)" />
-                <Line type="monotone" dataKey="spend" name="Chi ads" stroke="#A5806F" strokeWidth={1.5} dot={false} strokeDasharray="0" />
+                <ReferenceArea x1={days[0].date} x2={OS_ON} fill="rgba(234,88,12,0.04)" />
+                <ReferenceLine x={OS_ON} stroke="#D97706" strokeDasharray="4 4" label={{ value: "Bật Agentic OS · 22/10", position: "insideTopLeft", fill: "#D97706", fontSize: 11, dy: -2, dx: 6 }} />
+                <ReferenceLine x="2026-11-11" stroke="var(--border)" label={{ value: "11.11", position: "top", fill: "var(--muted-foreground)", fontSize: 10 }} />
+                <ReferenceLine x="2026-11-27" stroke="var(--border)" label={{ value: "Black Friday", position: "top", fill: "var(--muted-foreground)", fontSize: 10 }} />
+                <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke="#EA580C" strokeWidth={2} fill="url(#rev)" />
+                <Line type="monotone" dataKey="spend" name="Chi ads" stroke="#2563EB" strokeWidth={1.5} dot={false} strokeDasharray="0" />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <div className="grid grid-cols-6 gap-2 border-t border-line px-5 py-3">
+          <div className="grid grid-cols-2 gap-3 border-t border-line px-4 py-3 sm:grid-cols-3 sm:px-5 lg:grid-cols-6">
             {CHANNELS.map((c) => {
               const v = days.reduce((s, d) => s + d.byChannel[c.id].revenue, 0);
               return (
@@ -222,7 +220,7 @@ export default function Hub() {
       {/* Approvals */}
       <Card>
         <CardHead title="Cảnh báo & đề xuất cần duyệt" sub="Agent tự làm trong ngưỡng cho phép; vượt ngưỡng thì hỏi CEO" right={<Link to="/bluewind/team#approvals"><Button variant="ghost" size="sm">Tất cả <ArrowRight className="h-3.5 w-3.5" /></Button></Link>} />
-        <div className="grid grid-cols-3 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-1 gap-3 px-4 pb-5 sm:px-5 md:grid-cols-3">
           {APPROVALS.slice(0, 3).map((a) => {
             const st = decided[a.id];
             return (

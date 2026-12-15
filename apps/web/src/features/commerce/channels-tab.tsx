@@ -169,13 +169,13 @@ function CredentialsDialog({ channel, onClose }: { channel: ComChannel | null; o
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2"><ChannelMark id={channel.id} />{tx('Connect {n}', 'Kết nối {n}', { n: channel.name })}</DialogTitle>
               <DialogDescription>
-                {tx('Create an app on the marketplace developer portal, authorise the Bluewind shop, then paste the keys. Leave a field empty to keep the saved value.', 'Tạo ứng dụng trên cổng nhà phát triển của sàn, uỷ quyền shop Bluewind, rồi dán khoá. Ô để trống = giữ giá trị đã lưu.')}
+                {tx('Create an app on the marketplace developer portal, authorise your shop, then paste the keys. Leave a field empty to keep the saved value.', 'Tạo ứng dụng trên cổng nhà phát triển của sàn, uỷ quyền gian hàng, rồi dán khoá. Ô để trống = giữ giá trị đã lưu.')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3">
               <div>
                 <Label className="text-[12.5px]">{tx('Shop name (optional)', 'Tên shop (tuỳ chọn)')}</Label>
-                <Input className="mt-1.5" value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="Bluewind Official" />
+                <Input className="mt-1.5" value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="MyAgenticOS Official" />
               </div>
               {fields.map((f) => (
                 <div key={f.key}>

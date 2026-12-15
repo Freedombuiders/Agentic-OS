@@ -37,7 +37,7 @@ export function BrandGuardPage() {
 
   return (
     <Page>
-      <PageTitle title="Brand Guard" description={tx('Check copy against Bluewind’s hard rules before it ships. Bots use the same check.', 'Soát câu chữ theo luật cứng của Bluewind trước khi đăng hay gửi khách. Bot dùng chung bộ luật này.')} />
+      <PageTitle title="Brand Guard" description={tx('Check copy against your brand’s hard rules before it ships. Bots use the same check.', 'Soát câu chữ theo luật cứng của thương hiệu trước khi đăng hay gửi khách. Bot dùng chung bộ luật này.')} />
 
       <div className="grid gap-3.5 lg:grid-cols-2">
         <section className="flex flex-col gap-2.5 rounded-[16px] border bg-card p-4 shadow-xs">
@@ -58,7 +58,7 @@ export function BrandGuardPage() {
             {res.ok ? <CheckCircle2 className="size-6 text-emerald-600" /> : <ShieldAlert className="size-6 text-warn-foreground" />}
             <div>
               <h3 className="font-display text-[19px] leading-tight font-semibold">{res.ok ? tx('Ready to publish', 'Đạt, dùng được') : tx('{n} issue(s) to fix', 'Cần sửa {n} chỗ', { n: res.hits.length + (res.approxOk ? 0 : 1) })}</h3>
-              <p className="text-[12.5px] text-muted-foreground">{tx('Bluewind territory: {t} · {p}', 'Lãnh thổ Bluewind: {t} · {p}', { t: BW_BRAND.territory, p: BW_BRAND.promise.join(' — ') })}</p>
+              <p className="text-[12.5px] text-muted-foreground">{tx('Brand territory: {t} · {p}', 'Lãnh thổ thương hiệu: {t} · {p}', { t: BW_BRAND.territory, p: BW_BRAND.promise.join(' — ') })}</p>
             </div>
           </div>
           <p className="rounded-[12px] bg-card p-3 text-[14px] leading-relaxed whitespace-pre-wrap shadow-2xs">
