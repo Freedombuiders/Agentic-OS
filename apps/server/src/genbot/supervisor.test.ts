@@ -100,6 +100,36 @@ describe('GenBot supervisor', () => {
     await sup.stop();
   });
 
+  it('tự truyền --public-url, --embed-origin và --sso-redirect khi đặt domain Cloudflare trong env', async () => {
+    const { script } = fakeServer();
+    const prevPub = process.env.AIOS_PUBLIC_URL;
+    const prevGb = process.env.AIOS_GENBOT_PUBLIC_URL;
+    process.env.AIOS_PUBLIC_URL = 'https://os.congty.vn/';
+    process.env.AIOS_GENBOT_PUBLIC_URL = 'https://bot.congty.vn/';
+    let capturedArgs: string[] = [];
+    const spawn = ((cmd: string, args: string[], opts: { env?: NodeJS.ProcessEnv }) => {
+      capturedArgs = args;
+      return nodeSpawn(cmd, args, opts as never);
+    }) as unknown as typeof nodeSpawn;
+    try {
+      const sup = createGenbotSupervisor({ detect: async () => null, dataDirHeld: () => false, launcher: () => ({ exec: process.execPath, script, env: {} }), spawn, keepRunning: false });
+      sup.start(ctx);
+      await wait(300);
+      expect(capturedArgs).toContain('--public-url');
+      expect(capturedArgs).toContain('https://bot.congty.vn');
+      expect(capturedArgs).toContain('--embed-origin');
+      expect(capturedArgs).toContain('https://os.congty.vn');
+      expect(capturedArgs).toContain('--sso-redirect');
+      expect(capturedArgs).toContain('https://os.congty.vn/api/auth/callback');
+      await sup.stop();
+    } finally {
+      if (prevPub === undefined) delete process.env.AIOS_PUBLIC_URL;
+      else process.env.AIOS_PUBLIC_URL = prevPub;
+      if (prevGb === undefined) delete process.env.AIOS_GENBOT_PUBLIC_URL;
+      else process.env.AIOS_GENBOT_PUBLIC_URL = prevGb;
+    }
+  });
+
   it('truyền đường dẫn Resources cho GenBot trên macOS để nạp Claude SDK', () => {
     const contents = path.join('/Applications/GenBot.app', 'Contents');
     const exec = path.join(contents, 'MacOS/GenBot');

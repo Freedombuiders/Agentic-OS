@@ -140,6 +140,14 @@ export function createGenbotSupervisor(deps: SupervisorDeps = {}): Feature {
     const dir = dataDir();
     fs.mkdirSync(dir, { recursive: true });
     const args = [l.script, 'serve', '--port', String(port()), '--data-dir', dir, '--label', 'MyAgenticOS', '--no-open', '--no-pair'];
+    const genbotPublicUrl = process.env.AIOS_GENBOT_PUBLIC_URL?.trim().replace(/\/+$/, '');
+    const aiosPublicUrl = process.env.AIOS_PUBLIC_URL?.trim().replace(/\/+$/, '');
+    if (genbotPublicUrl && /^https?:\/\//i.test(genbotPublicUrl)) {
+      args.push('--public-url', genbotPublicUrl);
+    }
+    if (aiosPublicUrl && /^https?:\/\//i.test(aiosPublicUrl)) {
+      args.push('--embed-origin', aiosPublicUrl, '--sso-redirect', `${aiosPublicUrl}/api/auth/callback`);
+    }
     log(`GenBot chưa chạy: AIOS bật GenBot server headless ở cổng ${port()} (dữ liệu ${dir}).`);
     const detached = keepRunning();
     let tail = '';
