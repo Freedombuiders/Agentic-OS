@@ -182,6 +182,15 @@ export async function runVerification({ root = ROOT, envOverride = null } = {}) 
   add('claude', 'Claude Code CLI (claude)', Boolean(claudeVer), claudeVer || 'Chưa cài', 'macOS: curl -fsSL https://claude.ai/install.sh | bash · Windows: irm https://claude.ai/install.ps1 | iex');
   const codexVer = runCmd('codex', ['--version']);
   add('codex', 'OpenAI Codex CLI (codex)', Boolean(codexVer), codexVer || 'Chưa cài', 'npm install -g @openai/codex');
+  const dockerVer = runCmd('docker', ['--version']);
+  const dockerDaemon = dockerVer ? runCmd('docker', ['info', '--format', '{{.ServerVersion}}']) : null;
+  add(
+    'docker',
+    'Docker (cho máy tính ảo / CUA GenBot)',
+    Boolean(dockerVer),
+    dockerVer ? (dockerDaemon ? `${dockerVer} (daemon v${dockerDaemon} đang chạy)` : `${dockerVer} (chưa bật Docker Desktop/OrbStack)`) : 'Chưa cài',
+    'macOS: brew install --cask docker (hoặc orbstack) · Windows: winget install -e --id Docker.DockerDesktop',
+  );
 
   // 2. Build & file cấu hình
   const hasServerBuild = fs.existsSync(path.join(root, 'apps/server/dist/main.js'));

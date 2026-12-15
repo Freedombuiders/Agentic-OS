@@ -21,7 +21,7 @@
 
 Bản mẫu nằm trong [template/brain-os/](template/brain-os/). Bạn có thể tải **Code → Download ZIP** từ nhánh `main`, giải nén rồi mở Terminal tại thư mục có `package.json`. Nếu dùng Git, chạy hai lệnh đầu bên dưới. Nếu đã tải ZIP, bắt đầu từ `npm run brain:setup`.
 
-Cài **Node.js 24**, **Claude Code CLI** (`claude`), **Codex CLI** (`codex`) và **GenBot** cho [macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) hoặc [Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe) trước:
+Cài **Node.js 24**, **Claude Code CLI** (`claude`), **Codex CLI** (`codex`), **Docker** (Docker Desktop / OrbStack — dùng cho máy tính ảo / CUA của GenBot) và **GenBot** cho [macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) hoặc [Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe) trước:
 
 ```bash
 # macOS (Windows PowerShell dùng: irm https://claude.ai/install.ps1 | iex && npm.cmd install -g @openai/codex)

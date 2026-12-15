@@ -19,6 +19,9 @@ Có thể giao cho Codex hoặc Claude Code bằng câu “Đọc INSTALLATION-G
     npm.cmd install -g @openai/codex
     ```
   - Kiểm tra & đăng nhập: mở lại Terminal, chạy `claude --version` và `codex --version`; sau đó đăng nhập bằng `claude` (tài khoản Claude Pro/Max/API) và `codex login` (tài khoản ChatGPT Plus/Pro hoặc API key).
+- Cài **Docker** *(cần cho máy tính ảo / CUA driver & container sandbox của GenBot)*:
+  - **macOS:** `brew install --cask docker` (hoặc [OrbStack](https://orbstack.dev/) nhẹ hơn cho Apple Silicon: `brew install --cask orbstack`), rồi mở app 1 lần để bật Docker daemon.
+  - **Windows (PowerShell):** `winget install -e --id Docker.DockerDesktop` (bật WSL2 nếu chưa bật) rồi mở Docker Desktop 1 lần.
 - Cài GenBot ở vị trí mặc định để AIOS tìm được bản server đi kèm. Tải [GenBot cho macOS Apple silicon](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-arm64.dmg) rồi kéo vào Applications hoặc dùng [bộ cài Windows x64](https://github.com/Freedombuiders/genbot-releases/releases/latest/download/GenBot-setup.exe). Nếu đã có bản tương thích, giữ nguyên.
 - Cài [Obsidian Desktop](https://obsidian.md/) khi cần mở toàn bộ vault và dùng Pie Agent. AIOS vẫn hoạt động khi chưa cài Obsidian.
 - Người cài dùng tài khoản AI của mình. Không ghi mật khẩu, API key hoặc mã đăng nhập vào Git, ghi chú hay cuộc trò chuyện.

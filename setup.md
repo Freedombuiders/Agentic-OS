@@ -28,6 +28,7 @@
 | **Repo Founder Agentic OS** | `~/Agentic-OS` (macOS) hoặc `C:\AIOS` (Windows) | Toàn bộ server (Hono), web UI (React 19), Care Agent, templates, `vendor/` |
 | **AIOS Web & API** | `http://127.0.0.1:4580` | Bảng điều khiển, Bot City, Cấu trúc, Kho kiến thức, Video Studio, CRM, CSKH |
 | **Claude Code CLI & Codex CLI** | `claude`, `codex` (toàn hệ thống) | Hai công cụ AI cốt lõi đi kèm: chạy bot Claude/Codex trong GenBot, tạo ảnh Codex Image ($0) ở Thumbnail & Higgsfield Skills, và tự động cài/cập nhật/vibe-coding |
+| **Docker (Docker Desktop / OrbStack)** | `docker` (toàn hệ thống) | Chạy **máy tính ảo / CUA (Computer Use Agent) / container sandbox** của GenBot và các dịch vụ Docker bổ trợ |
 | **GenBot Desktop** | `/Applications/GenBot.app` (macOS) · `%LOCALAPPDATA%\Programs\genbot` (Windows) | Ứng dụng Desktop đồng thời chứa sẵn nhân **GenBot Server** (`openmausbot.js`) |
 | **GenBot Server riêng** | `http://127.0.0.1:9799` (Bot API: `127.0.0.1:9800`) | Do AIOS tự khởi động ngầm từ nhân GenBot Desktop, lưu dữ liệu riêng ở `data/genbot/` |
 | **MCP `aios`** | `http://127.0.0.1:4580/api/mcp` | AIOS tự đăng ký & bật trong GenBot để mọi bot gọi được kho kiến thức, CRM, đơn hàng, Video Studio |
@@ -45,11 +46,12 @@ Chạy kiểm tra nhanh môi trường hiện tại trước, chỉ cài những
 
 ```bash
 uname -s -m
-command -v brew git node npm python3 ffmpeg rsvg-convert claude codex || true
+command -v brew git node npm python3 ffmpeg rsvg-convert claude codex docker || true
 node -v 2>/dev/null || true
 python3 --version 2>/dev/null || true
 claude --version 2>/dev/null || true
 codex --version 2>/dev/null || true
+docker --version 2>/dev/null || true
 ```
 
 Cài phần còn thiếu:
@@ -72,6 +74,12 @@ Cài phần còn thiếu:
   # OpenAI Codex CLI
   command -v codex >/dev/null 2>&1 || npm install -g @openai/codex
   ```
+- **Docker** *(cần cho máy tính ảo / CUA driver & container sandbox của GenBot; chọn **OrbStack** nhẹ cho Apple Silicon hoặc **Docker Desktop**)*:
+  ```bash
+  # Nếu chưa có docker, cài Docker Desktop (hoặc thay bằng: brew install --cask orbstack)
+  command -v docker >/dev/null 2>&1 || brew install --cask docker
+  ```
+  *(Lần đầu cần mở app **Docker** / **OrbStack** để khởi động Docker daemon; kiểm tra bằng `docker info`.)*
 - **Obsidian Desktop** *(tùy chọn, nên cài để mở vault Brain OS & dùng Pie Agent)*:
   ```bash
   brew install --cask obsidian || true
@@ -82,7 +90,7 @@ Cài phần còn thiếu:
 ```powershell
 $PSVersionTable.PSVersion
 git --version; node -v; npm.cmd -v; python --version; ffmpeg -version
-claude --version; codex --version
+claude --version; codex --version; docker --version
 ```
 
 Cài phần còn thiếu bằng `winget` (không cần bấm tay):
@@ -93,6 +101,8 @@ winget install -e --id Git.Git --accept-source-agreements --accept-package-agree
 winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
 winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements
 winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements
+# Docker Desktop (cho máy tính ảo / CUA của GenBot — cần WSL2)
+winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements
 # Tùy chọn: Obsidian Desktop
 winget install -e --id Obsidian.Obsidian --accept-source-agreements --accept-package-agreements
 ```
@@ -107,8 +117,9 @@ winget install -e --id Obsidian.Obsidian --accept-source-agreements --accept-pac
 > # OpenAI Codex CLI
 > if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { npm.cmd install -g @openai/codex }
 > ```
+> *(Với Docker Desktop trên Windows, nếu máy chưa bật WSL2 chạy `wsl --install` rồi khởi động lại và mở Docker Desktop một lần.)*
 
-**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `git --version`, `ffmpeg -version`, `claude --version`, `codex --version` đều hoạt động, và `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
+**Checkpoint 1:** `node -v` phải là **v22 trở lên** (khuyến nghị **v24 LTS** để `better-sqlite3` có sẵn binary), `git --version`, `ffmpeg -version`, `claude --version`, `codex --version`, `docker --version` đều hoạt động, và `python3 --version` (hoặc `py -3.12 --version`) là **3.10–3.14**.
 
 ---
 
@@ -354,7 +365,7 @@ Lệnh `scripts/sync-marketing-skills.mjs` tự động:
 
 | Hạng mục | Chỉ tiêu bắt buộc (PASS) | Cách kiểm tra |
 |---|---|---|
-| **Công cụ nền & AI CLI** | `node >= 22` (khuyên `24 LTS`), `git`, `ffmpeg`, `claude` (Claude Code CLI), `codex` (OpenAI Codex CLI), `rea-video` | `npm run setup:verify` |
+| **Công cụ nền & AI CLI** | `node >= 22` (khuyên `24 LTS`), `git`, `ffmpeg`, `claude` (Claude Code CLI), `codex` (OpenAI Codex CLI), `docker` (Docker Desktop / OrbStack cho máy tính ảo & CUA GenBot), `rea-video` | `npm run setup:verify` |
 | **Build & cấu hình** | Có `apps/server/dist/main.js`, `apps/web/dist/index.html`, `.env` có `AIOS_ENCRYPTION_KEY` | `npm run setup:verify` |
 | **Dịch vụ sống** | `/api/health` → `ok: true`, `genbot.reachable: true`; `/api/mcp-link` → `registered: true`, `enabled: true` | `npm run setup:verify` |
 | **Brain OS Vault** | Kho `chinh` tồn tại trên đĩa (`data/brain-os/`), đã lập chỉ mục (`docs > 0`) | `npm run brain:check` & `npm run setup:verify` |
@@ -387,7 +398,7 @@ Khi toàn bộ Checkpoint và `npm run setup:verify` đã **PASS TOÀN BỘ**, A
      - **Claude Code:** chạy `claude` (đăng nhập tài khoản Claude Pro/Max/Team/Enterprise hoặc Console API).
      - **Codex CLI:** chạy `codex login` (đăng nhập tài khoản ChatGPT Plus/Pro/Team hoặc `OPENAI_API_KEY` — dùng cho bot Codex, AI Thumbnail Studio và tạo ảnh Codex Image $0).
    - Mở `http://127.0.0.1:9799` → vào mục kết nối tài khoản AI (Claude / ChatGPT Codex / Gemini / OpenAI) và đăng nhập bằng tài khoản của anh/chị.
-   - *(Lưu ý: đăng nhập ở GenBot Desktop không tự chia sẻ sang GenBot riêng ở cổng `9799`, nên cần đăng nhập một lần ở cổng `9799`.)*
+   - *(Lưu ý: đăng nhập ở GenBot Desktop không tự chia sẻ sang GenBot riêng ở cổng `9799`, nên cần đăng nhập một lần ở cổng `9799`. Nếu dùng **máy tính ảo / CUA** trong GenBot, mở **Docker Desktop** hoặc **OrbStack** một lần để bật Docker daemon.)*
 2. **Hỏi người dùng kết nối Composio để nối các kênh mạng xã hội & quảng cáo (nên làm ngay):**
    - Agent **chủ động hỏi người dùng**: *"Anh/chị có muốn kết nối luôn các kênh mạng xã hội (**Facebook, Instagram, YouTube, LinkedIn, Meta Ads, Google Analytics**) qua **Composio** không?"*
    - Nếu người dùng đồng ý, hướng dẫn thực hiện trực tiếp trên giao diện (tuyệt đối **không** yêu cầu người dùng dán API key vào khung chat):
