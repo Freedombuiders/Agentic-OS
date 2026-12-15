@@ -9,6 +9,7 @@ import {
 import type { ServerContext } from '../context.js';
 import { listCast } from '../cast/service.js';
 import { workspace } from '../marketing/workspace/store.js';
+import { syncedMetricsFor, withSynced } from './metrics.js';
 
 export class VlError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 = 400, readonly code?: string) { super(message); }
@@ -187,10 +188,20 @@ export async function registerUgcVideo(ctx: ServerContext, job: { id: string; ti
 
 interface PostRow { id: string; video_id: string; channel_id: string; url: string; posted_at: string | null; views: number | null; likes: number | null; comments: number | null; created_at: string }
 const num = (v: unknown) => (v == null ? null : Number(v));
-const toPost = (r: PostRow): VlPost => ({ id: r.id, videoId: r.video_id, channelId: r.channel_id, url: r.url, postedAt: r.posted_at, views: num(r.views), likes: num(r.likes), comments: num(r.comments), createdAt: r.created_at });
+const toPost = (r: PostRow): VlPost => ({ id: r.id, videoId: r.video_id, channelId: r.channel_id, url: r.url, postedAt: r.posted_at, views: num(r.views), likes: num(r.likes), comments: num(r.comments), shares: null, reach: null, mktPostId: null, syncedAt: null, createdAt: r.created_at });
 
 export async function listPosts(ctx: ServerContext): Promise<VlPost[]> {
-  return ((await ctx.db.prepare('SELECT * FROM vl_posts ORDER BY COALESCE(posted_at, created_at) DESC').all()) as PostRow[]).map(toPost);
+  const posts = ((await ctx.db.prepare('SELECT * FROM vl_posts ORDER BY COALESCE(posted_at, created_at) DESC').all()) as PostRow[]).map(toPost);
+  if (!posts.length) return posts;
+  const chRows = (await ctx.db.prepare('SELECT id, platform, mkt_channel_id FROM vl_channels').all()) as { id: string; platform: string; mkt_channel_id: string | null }[];
+  const channels = new Map(chRows.map((c) => [c.id, { platform: c.platform, mktChannelId: c.mkt_channel_id }]));
+  try {
+    const synced = await syncedMetricsFor(ctx, posts, channels);
+    return posts.map((p) => withSynced(p, synced.get(p.id)));
+  } catch (e) {
+    ctx.log(`kho video: không ghép được số đo đồng bộ: ${(e as Error).message}`);
+    return posts;
+  }
 }
 async function getPost(ctx: ServerContext, id: string): Promise<VlPost> {
   const r = (await ctx.db.prepare('SELECT * FROM vl_posts WHERE id = ?').get(id)) as PostRow | undefined;

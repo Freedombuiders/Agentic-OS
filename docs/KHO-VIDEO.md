@@ -41,7 +41,16 @@ KOL (0..n) ──┘                └─ Bài đăng (link) ── Kênh
    kênh Kho video tự tạo và nối với kênh Marketing (`vl_channels.mkt_channel_id`, cột `publish_requests.video_id`, migration `0014_video_publish`).
 3. Đăng đường khác (TikTok, Threads, kênh riêng của KOL): sau mỗi kênh bot gọi `video_post_add {videoId, url, platform, handle}`.
    Kênh chưa có thì AIOS tạo, chủ kênh mặc định là thương hiệu của video (không có thì KOL nói chính).
-4. Đọc lại lượt xem/thích: `video_post_update {url, views, likes}`.
+4. Đọc lại lượt xem/thích: `video_post_update {url, views, likes}`. Chỉ cần cho kênh không tự đồng bộ (TikTok, Threads…).
+
+## Số đo tự động
+
+Bài Facebook, Instagram, YouTube có số đo tự đồng bộ ở Marketing (`mkt_posts` + `mkt_post_metrics`, qua Composio). Lúc đọc kho
+(`listPosts`), AIOS ghép mỗi bài Kho video với bài Marketing cùng nền tảng (`video-library/metrics.ts`): link chuẩn hoá trước,
+rồi mã bài trong link (mã video YouTube, shortcode Instagram, số bài/`pfbid` Facebook, phần sau `_` của mã Page). Kênh Kho video
+đã nối kênh Marketing (`mkt_channel_id`) thì chỉ ghép trong kênh đó. Ghép được thì lượt xem, thích (reactions), bình luận,
+chia sẻ, tiếp cận lấy từ lần đo mới nhất; chỉ số nào lần đo thiếu thì giữ số ghi tay. Không chép số sang `vl_posts`.
+`VlPost.syncedAt` khác null = số đang hiện là số đồng bộ; `mktPostId` = bài Marketing đã ghép.
 
 Luật nằm trong lời dặn chung của MCP AIOS (`mcp/protocol.ts`, mục KHO VIDEO) và bước 7 lời giao Xưởng UGC.
 

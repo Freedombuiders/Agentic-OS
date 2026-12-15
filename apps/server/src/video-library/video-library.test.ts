@@ -9,6 +9,7 @@ import { createCast } from '../cast/service.js';
 import { addPost, createChannel, createVideo, deleteChannel, recordBotPost, recordPublished, registerUgcVideo, updatePostByUrl, updateVideo, videoGraph } from './service.js';
 import { videoLibraryRoutes } from './routes.js';
 import { VIDEO_LIBRARY_TOOLS } from './tools.js';
+import { mktKeys, urlKeys } from './metrics.js';
 
 let tmp: string;
 let ctx: ServerContext;
@@ -95,5 +96,38 @@ describe('Kho video', () => {
     const g = await videoGraph(ctx);
     expect(g.posts).toHaveLength(4);
     expect(g.channels.find((c) => c.platform === 'facebook')).toMatchObject({ ownerKind: 'brand', ownerId: 'lenxy' });
+  });
+
+  it('khoá link: cùng bài khớp dù khác dạng link', () => {
+    const overlap = (a: string[], b: string[]) => a.some((k) => b.includes(k))
+    expect(overlap(urlKeys('https://youtu.be/AbCdEf12345'), urlKeys('https://www.youtube.com/shorts/AbCdEf12345?feature=share'))).toBe(true);
+    expect(overlap(urlKeys('https://instagram.com/reels/DgoyukfRvq1'), mktKeys('https://www.instagram.com/reel/DgoyukfRvq1/', '1824'))).toBe(true);
+    expect(overlap(urlKeys('https://m.facebook.com/story.php?story_fbid=122237777150900113&id=704'), mktKeys(null, '704841222706761_122237777150900113'))).toBe(true);
+    expect(overlap(urlKeys('https://www.facebook.com/reel/111111111'), mktKeys('https://www.facebook.com/reel/222222222/', '333333333'))).toBe(false);
+    expect(urlKeys('không phải link')).toEqual([]);
+  });
+
+  it('số đo đồng bộ (bài Marketing) tự về bài Kho video, thiếu thì giữ số ghi tay', async () => {
+    const ins = (id: string, ch: string, platform: string, permalink: string | null, ext: string | null) =>
+      ctx.db.prepare("INSERT INTO mkt_posts (id, channel_id, channel_name, platform, source, status, post_type, text, published_at, sort_at, permalink, external_post_id) VALUES (?,?,?,?,'scheduler','published','video','x','2026-12-01T00:00:00Z','2026-12-01T00:00:00Z',?,?)")
+        .run(id, ch, ch, platform, permalink, ext);
+    const metric = (id: string, at: string, v: number, re: number, c: number, s: number) =>
+      ctx.db.prepare('INSERT INTO mkt_post_metrics (post_id, captured_at, age_hours, milestone, views, reach, reactions, comments, shares) VALUES (?,?,?,?,?,?,?,?,?)').run(id, at, 24, null, v, v * 2, re, c, s);
+    await ins('facebook:9#a', 'facebook:9', 'facebook', 'https://www.facebook.com/reel/1468278498773134/', '1468278498773134');
+    await ins('instagram:5#b', 'instagram:5', 'instagram', 'https://www.instagram.com/reel/DgoyukfRvq1/', '18243968992316202');
+    await metric('facebook:9#a', '2026-12-02T00:00:00Z', 100, 5, 1, 0);
+    await metric('facebook:9#a', '2026-12-08T00:00:00Z', 900, 40, 7, 3);
+
+    const v = await createVideo(ctx, { title: 'Áo lông', kols: [{ id: bella }] });
+    await recordPublished(ctx, { videoId: v.id, brandId: 'lenxy', mktChannel: { id: 'facebook:9', platform: 'facebook', name: 'Page', url: null }, permalink: 'https://facebook.com/reel/1468278498773134' });
+    await recordBotPost(ctx, { videoId: v.id, url: 'https://instagram.com/reels/DgoyukfRvq1', handle: 'bella', ownerKind: 'kol', ownerId: bella, views: 42 });
+    await recordBotPost(ctx, { videoId: v.id, url: 'https://www.tiktok.com/@bella/video/77', handle: 'bella', ownerKind: 'kol', ownerId: bella, views: 10 });
+
+    const posts = (await videoGraph(ctx)).posts;
+    const by = (h: string) => posts.find((p) => p.url.includes(h))!;
+    expect(by('facebook')).toMatchObject({ views: 900, likes: 40, comments: 7, shares: 3, reach: 1800, mktPostId: 'facebook:9#a', syncedAt: '2026-12-08T00:00:00Z' });
+    // khớp bài nhưng chưa có lần đo: giữ số ghi tay
+    expect(by('instagram')).toMatchObject({ views: 42, mktPostId: 'instagram:5#b', syncedAt: null });
+    expect(by('tiktok')).toMatchObject({ views: 10, mktPostId: null, syncedAt: null });
   });
 });

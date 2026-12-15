@@ -1,4 +1,4 @@
-// /kol/:id: hồ sơ KOL (nhân vật thư viện cast). Tab hiện có: Growth (?tab=growth).
+// /kol/:id: hồ sơ KOL (nhân vật thư viện cast). Tab: Video (?tab=videos, mặc định) và Growth (?tab=growth).
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Star, UserRound } from 'lucide-react'
@@ -11,14 +11,15 @@ import { useCast } from '@/features/studio/cast/cast-api'
 import { useMarketingWorkspace } from '@/features/marketing/workspace/workspace-api'
 import { kolImageUrl } from './kol-api'
 import { KolGrowthTab } from './kol-growth-tab'
+import { KolVideosTab } from './kol-videos-tab'
 
-const TABS = [{ id: 'growth', labelKey: 'kol.tab.growth' }] as const
+const TABS = [{ id: 'videos', labelKey: 'kol.tab.videos' }, { id: 'growth', labelKey: 'kol.tab.growth' }] as const
 
 export function KolPage() {
   const t = kolI18n.useT()
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((x) => x.id === params.get('tab')) ? params.get('tab')! : 'growth'
+  const tab = TABS.some((x) => x.id === params.get('tab')) ? params.get('tab')! : 'videos'
   const cast = useCast()
   const kol = cast.data?.find((c) => c.id === id)
   const [imgFailed, setImgFailed] = useState(false)
@@ -50,6 +51,7 @@ export function KolPage() {
               </button>
             ))}
           </nav>
+          {tab === 'videos' && <KolVideosTab kolId={kol.id} />}
           {tab === 'growth' && <KolGrowthTab kolId={kol.id} />}
         </>
       )}

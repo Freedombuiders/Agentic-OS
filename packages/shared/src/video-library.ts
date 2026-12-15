@@ -95,6 +95,12 @@ export interface VlPost {
   views: number | null;
   likes: number | null;
   comments: number | null;
+  /** Số đo tự đồng bộ (bài khớp với bài Marketing Facebook/Instagram/YouTube); null khi chưa ghép được. */
+  shares: number | null;
+  reach: number | null;
+  mktPostId: string | null;
+  /** Lần đo mới nhất của số đồng bộ; null = số đang hiện là số ghi tay. */
+  syncedAt: string | null;
   createdAt: string;
 }
 /** Toàn bộ dữ liệu cho màn phễu (lọc ở trình duyệt). */

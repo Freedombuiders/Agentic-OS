@@ -1,7 +1,7 @@
 // /kol: module KOL AI — quản lý danh sách nhân vật KOL AI, bộ ảnh nhận diện, giọng nói, dự án Flow và tăng trưởng.
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AtSign, Check, Clapperboard, Copy, Film, Images, Loader2, Mic, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, TrendingUp, User, Users } from 'lucide-react'
+import { AtSign, Check, Clapperboard, Copy, Film, Images, Loader2, Mic, MoreHorizontal, Pencil, Plus, Sparkles, Trash2, TrendingUp, User, UserRound, Users } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { refHandle, type CastCharacter } from '@aios/shared'
@@ -78,6 +78,7 @@ export function KolsPage() {
 
 function KolCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: () => void; onDelete: () => void; onPack: () => void }) {
   const t = studioI18n.useT()
+  const tk = kolI18n.useT()
   const navigate = useNavigate()
   const draw = useDrawPortrait()
   const syncFlow = useSyncCastFlow()
@@ -141,8 +142,8 @@ function KolCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: ()
           ) : null}
         </div>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" className="flex-1" onClick={onPack}><Images />{t('pack.open')}</Button>
-          <Button size="icon-sm" variant="outline" title={t('cast.growth')} aria-label={t('cast.growth')} onClick={() => navigate(`/kol/${c.id}?tab=growth`)}><TrendingUp /></Button>
+          <Button size="sm" className="flex-1" onClick={() => navigate(`/kol/${c.id}`)}><UserRound />{tk('kol.open')}</Button>
+          <Button size="icon-sm" variant="outline" title={t('pack.open')} aria-label={t('pack.open')} onClick={onPack}><Images /></Button>
           <Button size="icon-sm" variant="outline" title={t('cast.edit')} aria-label={t('cast.edit')} onClick={onEdit}><Pencil /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -157,7 +158,8 @@ function KolCard({ c, onEdit, onDelete, onPack }: { c: CastCharacter; onEdit: ()
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void copyMention(`@${refHandle(c.name)}`, t)}><AtSign />{t('refs.copyMention', { m: `@${refHandle(c.name)}` })}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void copy()}><Copy />{t('cast.copy')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => navigate(`/studio?tab=videos&kol=${c.id}`)}><Clapperboard />{t('cast.videos')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate(`/kol/${c.id}?tab=videos`)}><Clapperboard />{t('cast.videos')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate(`/kol/${c.id}?tab=growth`)}><TrendingUp />{t('cast.growth')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{t('cast.delete')}</DropdownMenuItem>
             </DropdownMenuContent>
