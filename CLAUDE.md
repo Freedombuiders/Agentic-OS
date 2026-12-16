@@ -1,7 +1,11 @@
 # Founder Agentic OS (AIOS-Lite)
 
 Monorepo: `apps/server` (Hono, Node 22+), `apps/web` (React 19 + Vite + shadcn), `packages/shared` (zod schemas, types).
-Chạy: `npm install && npm run dev` (web :5273, server :4480). Kiểm: `npm run typecheck`, `npm run test`. Chi tiết: README.md.
+Trên Omarchy, dùng `aios-dev.service` cho dev (web 5273, API 4490). Cổng 4480 dành cho production. Xem quy trình chạy, triển khai, khôi phục và kiểm tra GenBot SSO trong hướng dẫn sau.
+
+@AGENTS.md
+
+Kiểm tra bằng `npm run typecheck` và `npm run test`. Xem README.md để cài đặt trên máy khác.
 
 ## Cài thêm sau khi clone (không nằm trong `npm install`)
 
