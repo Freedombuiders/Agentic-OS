@@ -106,8 +106,19 @@ export function JarvisPanel() {
   const activeSrc = panelTab === 'chat' ? chatSrc : callSrc
 
   const lastTool = events.find((e) => e.type === 'tool')
-  const recentTool = lastTool?.type === 'tool' && Date.now() - Date.parse(lastTool.at) < 15_000 ? lastTool : null
-  const showLauncher = !dockOpen && (!!jarvisId || !!ceoId || onCall) && pathname !== '/jarvis'
+  const [recentTool, setRecentTool] = useState<typeof lastTool>()
+  useEffect(() => {
+    if (!lastTool) return
+    const remaining = Date.parse(lastTool.at) + 15_000 - Date.now()
+    if (remaining <= 0) return
+    const show = window.setTimeout(() => setRecentTool(lastTool), 0)
+    const hide = window.setTimeout(() => setRecentTool(undefined), remaining)
+    return () => {
+      window.clearTimeout(show)
+      window.clearTimeout(hide)
+    }
+  }, [lastTool])
+  const showLauncher = !dockOpen && (onCall || !!recentTool) && pathname !== '/jarvis'
 
   const orbLabel = t(`orb.${orbState}`)
   const emptyText = (botId: string | null, who: string) =>
@@ -221,9 +232,9 @@ export function JarvisPanel() {
           type="button"
           onClick={() => openDock()}
           title={t('panel.launcherTitle')}
-          className="group fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-cyan-400/40 bg-[#040814]/92 p-1 text-xs text-cyan-100 shadow-[0_0_28px_-4px_rgba(34,211,238,0.5)] backdrop-blur-md transition-[padding,transform,box-shadow] duration-200 hover:scale-105 hover:border-cyan-300/70 hover:pr-4 hover:shadow-[0_0_38px_-2px_rgba(34,211,238,0.75)]"
+          className="group fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-cyan-400/40 bg-[#040814]/92 p-1 text-xs text-cyan-100 shadow-md backdrop-blur-md transition-[padding,transform,box-shadow] duration-200 hover:scale-105 hover:border-cyan-300/70 hover:pr-4 hover:shadow-[0_0_38px_-2px_rgba(34,211,238,0.75)]"
         >
-          <span className="relative block size-16">
+          <span className="relative block size-10">
             <span
               aria-hidden
               className="jarvis-spin-slow pointer-events-none absolute -inset-0.5 rounded-full opacity-70"
@@ -232,11 +243,7 @@ export function JarvisPanel() {
             {onCall && <span className="jarvis-sonar pointer-events-none absolute inset-1 rounded-full border border-cyan-300/60" />}
             <JarvisOrb state={orbState} getLevel={getLevel} compact />
           </span>
-          {onCall || recentTool ? (
-            <span className="max-w-44 truncate pr-3">{recentTool ? recentTool.label : t('panel.onCallState', { state: orbLabel })}</span>
-          ) : (
-            <span className="hidden pr-1 font-medium tracking-wide group-hover:inline">{t('panel.launcherHover')}</span>
-          )}
+          <span className="max-w-44 truncate pr-3">{recentTool ? recentTool.label : t('panel.onCallState', { state: orbLabel })}</span>
         </button>
       )}
     </>

@@ -26,7 +26,7 @@ export function spaDuration(min: number | null | undefined, minuteLabel: string)
 export function SpaCard({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`rounded-xl border p-4 ${className}`}
+      data-spa-panel className={`rounded-xl border p-4 ${className}`}
       style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)' }}
     >
       {children}

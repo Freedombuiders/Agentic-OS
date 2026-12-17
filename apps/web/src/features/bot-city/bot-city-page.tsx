@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Component, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { AgentTask } from '@aios/shared'
@@ -14,6 +14,23 @@ import { BoardView } from './board-view'
 import { BotChatDock } from './bot-chat-sheet'
 import { buildBotStates, type BotLive, type BotState } from './model'
 
+// WebGL may be unavailable or fail during renderer initialization.
+class OfficeBoundary extends Component<{ children: ReactNode; onFailure: () => void }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onFailure()
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
 export function BotCityPage() {
   const t = botCityI18n.useT()
   const bots = useGenbotBots()
@@ -23,6 +40,7 @@ export function BotCityPage() {
     refetchInterval: 10_000,
   })
   const [view, setView] = useState<'office' | 'board'>('office')
+  const [officeFailed, setOfficeFailed] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   // Bấm bot ở văn phòng / bảng → chọn bot và mở luôn khung chat với nó.
@@ -75,7 +93,8 @@ export function BotCityPage() {
                 <button
                   key={v}
                   type="button"
-                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  onClick={() => { setOfficeFailed(false); setView(v) }}
                   className={cn('h-[26px] rounded-[6px] px-2.5 text-[12px] font-medium text-muted-foreground', view === v && 'bg-card text-foreground shadow-xs')}
                 >
                   {t(`view.${v}`)}
@@ -99,8 +118,11 @@ export function BotCityPage() {
         </div>
       ) : (
         <div className="relative">
+          {officeFailed && <p role="status" className="mb-3 text-sm text-muted-foreground">{t('view.fallback')}</p>}
           {view === 'office' ? (
-            <OfficeView states={states} selected={selected} onSelect={openBot} working={working} />
+            <OfficeBoundary onFailure={() => { setOfficeFailed(true); setView('board') }}>
+              <OfficeView states={states} selected={selected} onSelect={openBot} working={working} />
+            </OfficeBoundary>
           ) : (
             <BoardView states={states} onSelect={openBot} />
           )}

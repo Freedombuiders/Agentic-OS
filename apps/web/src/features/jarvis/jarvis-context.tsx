@@ -230,7 +230,7 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
   const ownCall = live.phase === 'connecting' || live.phase === 'live'
   const mic = useMicLevel(micFx && !ownCall && (onJarvisCall || callTabOpen))
   const getLevelRef = useRef(mic.getLevel)
-  getLevelRef.current = ownCall ? () => Math.max(live.getRemoteLevel(), live.getLocalLevel()) : mic.getLevel
+  getLevelRef.current = ownCall && micFx ? () => Math.max(live.getRemoteLevel(), live.getLocalLevel()) : mic.getLevel
   const getLevel = useCallback(() => getLevelRef.current(), [])
   // Jarvis đang nói (đo trên giọng Jarvis thật khi gọi bằng nút của AIOS).
   const [jarvisTalking, setJarvisTalking] = useState(false)

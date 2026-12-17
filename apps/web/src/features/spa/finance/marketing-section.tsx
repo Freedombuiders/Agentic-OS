@@ -111,7 +111,7 @@ export function SpaMarketingSection({ from, to }: { from: string; to: string }) 
       </div>
 
       {/* Quảng cáo: chi theo ngày (rộng) + chiến dịch + khách mới theo nguồn. */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
         <SpaPanel dense title={t('mk.ch.spendDay')} className="lg:col-span-2">
           {q.isPending ? (
             <SpaTableSkeleton rows={4} cols={4} />
@@ -174,7 +174,7 @@ export function SpaMarketingSection({ from, to }: { from: string; to: string }) 
       </div>
 
       {/* Nội dung & doanh thu theo nguồn. */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
         <SpaPanel dense title={t('mk.ch.revBySource')}>
           {q.isPending ? (
             <SpaTableSkeleton rows={5} cols={2} />

@@ -20,7 +20,7 @@ export const GLOBAL_1: OsTemplate[] = [
     knowledgePaths: ['/customers', '/hooks', '/scripts', '/creators', '/brand', '/products', '/testing', '/reporting'],
     centerApps: ['claude', 'higgsfield', 'heygen', 'eleven'],
     sql: {
-      file: 'ugc.db',
+      database: 'ugc',
       tables: [
         { name: 'hooks', n: '1,007' },
         { name: 'scripts', n: '412' },
@@ -30,7 +30,7 @@ export const GLOBAL_1: OsTemplate[] = [
         { name: 'knowledge', n: '10' },
       ],
     },
-    brain: { vault: 'knowledge.db', notes: '10 files', notesVi: '10 tệp', folders: ['customers', 'hooks', 'scripts', 'creators', 'brand', 'products', 'testing', 'reporting'] },
+    brain: { vault: 'Knowledge', vaultVi: 'Kho kiến thức', notes: '10 files', notesVi: '10 tệp', folders: ['customers', 'hooks', 'scripts', 'creators', 'brand', 'products', 'testing', 'reporting'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'wallet' },
       { label: 'usage', labelVi: 'mức dùng', icon: 'bars' },
@@ -164,7 +164,7 @@ export const GLOBAL_1: OsTemplate[] = [
     knowledgePaths: ['/voice', '/offer', '/budget', '/buyers', '/faq', '/pricing', '/winning-ads', '/calls'],
     centerApps: ['claude', 'higgsfield', 'eleven', 'hubspot'],
     sql: {
-      file: 'social.db',
+      database: 'social',
       tables: [
         { name: 'ads', n: '20' },
         { name: 'customers', n: '2,416' },
@@ -174,7 +174,7 @@ export const GLOBAL_1: OsTemplate[] = [
         { name: 'knowledge', n: '32' },
       ],
     },
-    brain: { vault: 'knowledge.db', notes: '32 files', notesVi: '32 tệp', folders: ['voice', 'offer', 'budget', 'buyers', 'faq', 'pricing', 'winning-ads', 'calls'] },
+    brain: { vault: 'Knowledge', vaultVi: 'Kho kiến thức', notes: '32 files', notesVi: '32 tệp', folders: ['voice', 'offer', 'budget', 'buyers', 'faq', 'pricing', 'winning-ads', 'calls'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'wallet' },
       { label: 'usage', labelVi: 'mức dùng', icon: 'bars' },
@@ -313,7 +313,7 @@ export const GLOBAL_1: OsTemplate[] = [
     knowledgePaths: ['/voice', '/offer', '/rules', '/buyers', '/pricing', '/channels', '/closed', '/winners'],
     centerApps: ['claude', 'higgsfield', 'hubspot', 'calendly'],
     sql: {
-      file: 'team.db',
+      database: 'team',
       tables: [
         { name: 'content', n: '173' },
         { name: 'leads', n: '1,261' },
@@ -323,7 +323,7 @@ export const GLOBAL_1: OsTemplate[] = [
         { name: 'knowledge', n: '24' },
       ],
     },
-    brain: { vault: 'knowledge.db', notes: '24 files', notesVi: '24 tệp', folders: ['voice', 'offer', 'rules', 'buyers', 'pricing', 'channels', 'closed', 'winners'] },
+    brain: { vault: 'Knowledge', vaultVi: 'Kho kiến thức', notes: '24 files', notesVi: '24 tệp', folders: ['voice', 'offer', 'rules', 'buyers', 'pricing', 'channels', 'closed', 'winners'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'wallet' },
       { label: 'usage', labelVi: 'mức dùng', icon: 'bars' },

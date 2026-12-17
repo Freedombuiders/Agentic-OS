@@ -48,6 +48,9 @@ import { ideaUses, nichesOfBrand } from '../niches/service.js';
 import { CONNECTION_PERM_LABELS, CONNECTION_STATUS_LABELS } from '@aios/shared';
 import { ConnectionsError, getConnectionsService } from '../connections/service.js';
 import { careTools } from '../care/care-tools.js';
+import { INBOX_TOOLS } from './read-care.js';
+import { SPA_REPORT_TOOL } from './read-spa.js';
+import { DATA_TOOLS } from './read-data.js';
 
 
 /** Trục bắt buộc cho vòng học và lịch Tổng kết; thiếu thì nhắc bot bổ sung bằng content_update. */
@@ -96,7 +99,7 @@ export const TOOLS: Tool[] = [
 
   tool('system_map',
     'Bản đồ Founder Agentic OS (AIOS): các module, dữ liệu nằm ở đâu, thư mục Kho kiến thức, và QUY TRÌNH tạo → đăng → ghi → học nội dung. Gọi đầu tiên khi bắt đầu một việc mới trong AIOS hoặc khi chưa chắc dữ liệu nằm đâu.',
-    z.object({ area: z.enum(AREAS).default('all').describe('Phần cần xem: all, marketing, sales, knowledge, genbot') }),
+    z.object({ area: z.enum(AREAS).default('all').describe('Phần cần xem: all, marketing, sales, spa, knowledge, genbot') }),
     async (ctx, a) => await systemMap(ctx, a.area)),
 
   tool('marketing_taxonomy',
@@ -290,8 +293,9 @@ export const TOOLS: Tool[] = [
   ...VIDEO_LIBRARY_TOOLS,
   ...JARVIS_TOOLS,
   ...KE_TOAN_TOOLS,
-  // Lenxy SMP: 4 tool CHỈ ĐỌC. Agent không có tool ghi tiền (không tạo đơn,
+  // Lenxy SMP: công cụ CHỈ ĐỌC. Agent không có tool ghi tiền (không tạo đơn,
   // thu tiền, trừ buổi, phát hành thẻ) — xem đầu modules/spa/agent-tools.ts.
+  SPA_REPORT_TOOL,
   ...SPA_AGENT_TOOLS,
   ...SPA_OPS_TOOLS,
   ...SPA_BOT_TOOLS,
@@ -302,6 +306,8 @@ export const TOOLS: Tool[] = [
   ...LINKEDIN_TOOLS,
   ...INSTAGRAM_TOOLS,
   // Chăm sóc khách: đọc hội thoại, tra khách/đơn/sản phẩm Pancake POS theo mã hội thoại.
+  ...INBOX_TOOLS,
+  ...DATA_TOOLS,
   ...careTools(null),
 
   tool('ket_noi_danh_sach',

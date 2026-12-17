@@ -45,14 +45,14 @@ async function careRows(ctx: ServerContext): Promise<CareRow[]> {
 export async function careDetail(ctx: ServerContext): Promise<Detail> {
   try {
     const rows = await careRows(ctx);
-    if (!rows.length) return { spoken: 'Không có khách Zalo nào đang chờ trả lời.', items: [] };
+    if (!rows.length) return { spoken: 'Không có khách nào đang chờ trả lời.', items: [] };
     const human = rows.filter((r) => r.needs_human).length;
     return {
-      spoken: `Có ${rows.length} cuộc Zalo cần trả lời${human ? `, trong đó ${human} khách cần người thật` : ''}.`,
+      spoken: `Có ${rows.length} hội thoại cần trả lời${human ? `, trong đó ${human} khách cần người thật` : ''}.`,
       items: rows.slice(0, 8).map((r) => ({ name: r.name || 'Khách chưa có tên', phone: maskPhone(r.phone) || undefined, needsHuman: !!r.needs_human })),
     };
   } catch {
-    return { spoken: `Chăm sóc Zalo: ${NO_DATA}.`, items: [] };
+    return { spoken: `Chăm sóc Pancake và Zalo: ${NO_DATA}.`, items: [] };
   }
 }
 
@@ -141,7 +141,7 @@ export async function buildBrief(ctx: ServerContext, now = new Date()): Promise<
 
   const v = (n: number | null) => (n == null ? '-' : String(n));
   const cards: JarvisBriefCard[] = [
-    { key: 'care', label: 'Chăm sóc Zalo', value: v(careN), hint: careN == null ? NO_DATA : humanN ? `${humanN} khách cần người thật` : 'cuộc cần trả lời', tone: humanN ? 'alert' : careN ? 'warn' : 'ok' },
+    { key: 'care', label: 'Chăm sóc Pancake và Zalo', value: v(careN), hint: careN == null ? NO_DATA : humanN ? `${humanN} khách cần người thật` : 'cuộc cần trả lời', tone: humanN ? 'alert' : careN ? 'warn' : 'ok' },
     { key: 'sales', label: 'Bán hàng', value: v(deals), hint: deals == null ? NO_DATA : `deal đang mở, ${dueTasks ?? 0} việc tới hạn`, tone: dueTasks ? 'warn' : 'ok' },
     { key: 'content', label: 'Nội dung', value: v(review), hint: review == null ? NO_DATA : `bài chờ duyệt, ${working ?? 0} đang làm`, tone: review ? 'warn' : 'ok' },
     { key: 'tasks', label: 'Việc giao bot', value: v(pending), hint: pending == null ? NO_DATA : taskErr ? `đang chạy hoặc chờ duyệt, ${taskErr} lỗi` : 'đang chạy hoặc chờ duyệt', tone: taskErr ? 'alert' : 'ok' },
@@ -149,8 +149,8 @@ export async function buildBrief(ctx: ServerContext, now = new Date()): Promise<
   ];
 
   const lines: string[] = [];
-  if (humanN) lines.push(`Gấp nhất là ${humanN} khách Zalo cần người thật trả lời${careN && careN > humanN ? `, tổng cộng ${careN} cuộc Zalo đang chờ` : ''}`);
-  else if (careN) lines.push(`Có ${careN} cuộc Zalo đang chờ trả lời`);
+  if (humanN) lines.push(`Gấp nhất là ${humanN} khách cần người thật trả lời${careN && careN > humanN ? `, tổng cộng ${careN} hội thoại đang chờ` : ''}`);
+  else if (careN) lines.push(`Có ${careN} hội thoại đang chờ trả lời`);
   if (dueTasks) lines.push(`Có ${dueTasks} việc CRM tới hạn hôm nay`);
   if (review) lines.push(`Có ${review} bài nội dung chờ anh duyệt`);
   if (taskErr) lines.push(`Có ${taskErr} việc giao bot bị lỗi`);

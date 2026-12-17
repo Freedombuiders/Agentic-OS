@@ -9,7 +9,7 @@ const POLL = 3000 // cập nhật bằng polling 3 giây: đơn giản và chắ
 export type CareMention = NonNullable<CareSendBody['mentions']>[number]
 export type CareReaction = CareMessage['reactions'][number]
 
-export type Tab = 'reply' | 'waiting' | 'done'
+export type Tab = 'needs' | 'reply' | 'waiting' | 'done'
 
 export const useAccounts = () =>
   useQuery({ queryKey: ['zalo', 'accounts'], queryFn: () => api<{ accounts: ZaloAccount[] }>('/zalo/accounts'), refetchInterval: POLL })

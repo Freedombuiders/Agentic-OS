@@ -1,6 +1,6 @@
 # Xưởng UGC (Video Studio › Xưởng UGC)
 
-Màn làm video bán hàng UGC theo quy trình 7 bước. AIOS giữ dữ liệu, giao diện và cổng duyệt. Bot GenBot làm phần nặng
+Màn làm video bán hàng UGC theo quy trình 7 bước. AIOS lưu công việc, khung hình và tiến độ. Bot GenBot làm phần nặng
 (kịch bản, ảnh, clip Flow, ghép), theo skill `codex-flow-video`.
 
 | Bước | Ai làm | Ở đâu |
@@ -9,9 +9,9 @@ Màn làm video bán hàng UGC theo quy trình 7 bước. AIOS giữ dữ liệu
 | 2. Duyệt sản phẩm | **Chủ** | Bỏ / Để sau / Làm video |
 | 3. Chọn kiểu video | Chủ | 6 kiểu: Clone TikTok, Soi gương, Cam trước, 2 nhân vật, Chuyên gia, Chép chuyển động |
 | 4. Lời giao có @ | Chủ | Ô gõ @ có gợi ý (`/api/refs`), chip vai: người @ trước là người nói chính |
-| 5. Keyframe | Bot làm, **chủ duyệt** | Bot gửi bằng `ugc_keyframes_submit` rồi dừng. Chủ duyệt hết hoặc chọn cảnh cần vẽ lại |
+| 5. Keyframe | Bot tạo và tự kiểm | Khi đủ cảnh đạt kiểm tra, Flow dựng tiếp ngay. Có thể duyệt hoặc yêu cầu vẽ lại nếu việc ở trạng thái `review` |
 | 6. Dựng video | Bot | Flow (keyframe làm khung đầu) hoặc chép chuyển động (công cụ tốn tiền, bot hỏi giá trước) |
-| 7. Ghép, phụ đề, QC | Bot | Báo `ugc_job_update {status:"done", outputPath}`; video phát ngay trên thẻ |
+| 7. Biên tập, phụ đề, kiểm tra | Bot | Rút khoảng lặng giữa lời trước khi trộn nhạc, soát thoại và tạo phụ đề theo bản đã cắt. Báo `ugc_job_update {status:"done", outputPath}` để phát video trên thẻ |
 
 ## Bot
 
@@ -20,7 +20,7 @@ Chọn bot thì AIOS bật "Acts as me" cho bot đó (không có thì bot không
 
 ## Trạng thái việc (`ugc_jobs.status`)
 
-`queued` (chưa gửi, vd chưa chọn bot) → `sent` → `working` → `review` (chờ chủ duyệt keyframe) → `rendering` → `done`.
+`queued` (chưa gửi, vd chưa chọn bot) → `sent` → `working` → `rendering` → `done` với Flow khi các khung hình đạt kiểm tra. Việc cần duyệt hiện trạng thái `review`.
 Có thêm `error`, `cancelled`. Chủ yêu cầu vẽ lại thì việc quay về `working`. Cảnh đã duyệt mà bot gửi lại đúng file cũ
 thì vẫn giữ "đã duyệt".
 
@@ -43,7 +43,7 @@ Nút "Săn bằng Kalodata" giao bot lọc theo tiêu chí mặc định: 7 ngà
 | Công cụ | Dùng khi |
 |---|---|
 | `ugc_job_get {id}` | Bắt đầu việc: lấy kiểu, lời chủ, link, refs @ đã giải đầy đủ kèm howTo |
-| `ugc_keyframes_submit {id, keyframes, note}` | Gửi keyframe (file có thật + điểm `cast_judge`), rồi dừng chờ duyệt |
+| `ugc_keyframes_submit {id, keyframes, note}` | Lưu keyframe có thật và điểm `cast_judge`. Dựng tiếp ngay khi nhận `rendering` |
 | `ugc_job_update {id, status, note, outputPath, error}` | Báo tiến độ, báo xong (bắt buộc outputPath) |
 | `ugc_jobs_list` | Xem việc gần đây |
 | `ugc_hunt_add {items}` | Đổ sản phẩm săn được vào hàng chờ |

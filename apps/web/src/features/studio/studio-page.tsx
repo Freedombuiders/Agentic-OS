@@ -37,9 +37,9 @@ export function StudioPage() {
   const TABS: { id: StudioTab; label: string }[] = [
     // Thư viện mẫu cũ (Gallery) đã ẩn; tab đầu là các mẫu video đã phân tích.
     { id: 'library', label: t('tab.templates') },
+    { id: 'videos', label: tv('tab') },
     { id: 'jobs', label: active ? t('tab.jobsCount', { count: active }) : t('tab.jobs') },
     { id: 'ugc', label: ugcReview ? tu('tabCount', { count: ugcReview }) : tu('tab') },
-    { id: 'videos', label: tv('tab') },
     { id: 'locations', label: t('tab.locations') },
     { id: 'flow', label: t('tab.flow') },
     { id: 'settings', label: t('tab.settings') },
@@ -49,12 +49,12 @@ export function StudioPage() {
       <Page>
         <PageTitle
           title={t('page.title')}
-          description={tab === 'flow' ? t('page.descFlow') : t('page.desc')}
+          description={tab === 'videos' ? tv('intro') : tab === 'flow' ? t('page.descFlow') : t('page.desc')}
           actions={
-            <div className="flex w-fit gap-0.5 rounded-[9px] border bg-muted p-[2px]">
+            <div className="flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-[9px] border bg-muted p-[2px]">
               {TABS.map((item) => (
                 <button key={item.id} type="button" onClick={() => goTab(item.id)}
-                  className={cn('h-[26px] rounded-[6px] px-3 text-[12px] font-medium text-muted-foreground', tab === item.id && 'bg-card text-foreground shadow-xs')}>
+                  className={cn('h-8 shrink-0 whitespace-nowrap rounded-[6px] px-3 text-[12px] font-medium text-muted-foreground', tab === item.id && 'bg-card text-foreground shadow-xs')}>
                   {item.label}
                 </button>
               ))}

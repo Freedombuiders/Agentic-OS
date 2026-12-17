@@ -1,3 +1,4 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
 // Video Studio › Xưởng UGC: săn sản phẩm (hàng chờ vuốt duyệt) → chọn kiểu video → lời giao có @ → bot GenBot làm keyframe
 // → chủ duyệt keyframe ngay tại đây (hoặc yêu cầu vẽ lại từng cảnh) → bot dựng video. Tài liệu: docs/UGC.md.
 import { useEffect, useState } from 'react'
@@ -22,6 +23,7 @@ import { MentionInput, Thumb } from './mention-input'
 import { keyframeUrl, ugcApi, useUgcHunt, useUgcJobs, useUgcMutation, useUgcSettings, videoUrl } from './ugc-api'
 
 type T = ReturnType<typeof ugcI18n.useT>
+const INPUT_FRAME_WIDTH = 'w-12 @sm:w-20 @lg:w-24 @2xl:w-28 @4xl:w-32'
 const STYLE_ICON: Record<UgcStyleId, typeof Copy> = {
   clone: Copy, mirror: ScanFace, 'front-cam': Smartphone, 'two-people': Users, expert: SplitSquareVertical, 'motion-copy': MoveRight,
 }
@@ -333,10 +335,12 @@ const TONE: Partial<Record<UgcJob['status'], string>> = {
 function JobList() {
   const t = ugcI18n.useT()
   const jobs = useUgcJobs()
-  const list = jobs.data ?? []
+  const dates = useDateFilter()
+  const list = (jobs.data ?? []).filter(j => dates.matches(j.createdAt))
   return (
     <section className="space-y-2.5">
       <h3 className="text-sm font-semibold">{t('jobs.title')}</h3>
+      <DateFilter range={dates.range} onChange={dates.setRange} />
       {jobs.isError ? <p className="text-sm text-destructive">{errText(jobs.error)}</p> : null}
       {jobs.data && !list.length ? <p className="rounded-[14px] border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{t('jobs.empty')}</p> : null}
       {list.map((j) => <JobCard key={j.id} job={j} t={t} />)}
@@ -353,6 +357,7 @@ function JobCard({ job, t }: { job: UgcJob; t: T }) {
   const remove = useUgcMutation(() => ugcApi.remove(job.id))
   const redoList = Object.entries(redo).map(([scene, n]) => ({ scene: Number(scene), note: n }))
   const review = job.status === 'review'
+  const hasVideo = job.status === 'done' && Boolean(job.outputPath)
   const open = !['done', 'cancelled'].includes(job.status)
   const step = STEP[job.status]
 
@@ -364,7 +369,7 @@ function JobCard({ job, t }: { job: UgcJob; t: T }) {
   }
 
   return (
-    <article className={cn('space-y-3 rounded-[14px] border bg-card p-3.5', review && 'border-amber-500/60')}>
+    <article className={cn('@container space-y-3 rounded-[14px] border bg-card p-3.5', review && 'border-amber-500/60')}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-sm font-medium">{job.title}</p>
         {step ? <span className="text-[11px] text-muted-foreground">{t('step', { i: step })}</span> : null}
@@ -381,41 +386,49 @@ function JobCard({ job, t }: { job: UgcJob; t: T }) {
           ))}
         </div>
       ) : null}
-      {job.botNote ? <p className="whitespace-pre-line text-xs text-muted-foreground">{job.botNote}</p> : null}
+      {job.botNote ? hasVideo ? (
+        <details className="text-xs text-muted-foreground">
+          <summary className="w-fit cursor-pointer">{t('job.botNote')}</summary>
+          <p className="mt-1 whitespace-pre-line">{job.botNote}</p>
+        </details>
+      ) : <p className="whitespace-pre-line text-xs text-muted-foreground">{job.botNote}</p> : null}
       {job.error ? <p className="text-xs text-destructive">{job.error}</p> : null}
 
-      {job.keyframes.length ? (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
-          {job.keyframes.map((k) => {
-            const low = k.scores.some((s) => !s.pass)
-            const score = k.scores.length ? Math.min(...k.scores.map((s) => s.score)) : null
-            const marked = redo[k.scene] !== undefined
-            return (
-              <div key={k.scene} className="space-y-1">
-                <div className={cn('relative overflow-hidden rounded-[10px] border', marked && 'ring-2 ring-amber-500', k.status === 'redo' && 'opacity-60')}>
-                  <a href={keyframeUrl(job.id, k.scene, job.updatedAt)} target="_blank" rel="noreferrer">
-                    <img src={keyframeUrl(job.id, k.scene, job.updatedAt)} alt={k.label} className="aspect-[9/16] w-full object-cover" />
-                  </a>
-                  {score !== null ? (
-                    <span title={k.scores.map((s) => `${s.character}: ${s.score}/10${s.issues?.length ? ` — ${s.issues.join('; ')}` : ''}`).join('\n')}
-                      className={cn('absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white', low ? 'bg-amber-600' : 'bg-emerald-600')}>
-                      {score}/10
-                    </span>
-                  ) : null}
-                  {k.status === 'approved' ? <span className="absolute left-1 top-1 rounded-full bg-emerald-600 p-0.5 text-white"><Check className="size-3" /></span> : null}
+      {!hasVideo && job.keyframes.length ? (
+        <section aria-label={t('job.inputs')} className="space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground">{t('job.inputs')}</p>
+          <div className="flex flex-wrap gap-2">
+            {job.keyframes.map((k) => {
+              const low = k.scores.some((s) => !s.pass)
+              const score = k.scores.length ? Math.min(...k.scores.map((s) => s.score)) : null
+              const marked = redo[k.scene] !== undefined
+              return (
+                <div key={k.scene} className={cn('space-y-1', review ? 'w-28 @md:w-32 @2xl:w-36' : INPUT_FRAME_WIDTH)}>
+                  <div className={cn('relative overflow-hidden rounded-[10px] border', marked && 'ring-2 ring-amber-500', k.status === 'redo' && 'opacity-60')}>
+                    <a href={keyframeUrl(job.id, k.scene, job.updatedAt)} target="_blank" rel="noreferrer">
+                      <img src={keyframeUrl(job.id, k.scene, job.updatedAt)} alt={k.label} loading="lazy" className="aspect-[9/16] w-full object-cover" />
+                    </a>
+                    {score !== null ? (
+                      <span title={k.scores.map((s) => `${s.character}: ${s.score}/10${s.issues?.length ? ` — ${s.issues.join('; ')}` : ''}`).join('\n')}
+                        className={cn('absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white', low ? 'bg-amber-600' : 'bg-emerald-600')}>
+                        {score}/10
+                      </span>
+                    ) : null}
+                    {k.status === 'approved' ? <span className="absolute left-1 top-1 rounded-full bg-emerald-600 p-0.5 text-white"><Check className="size-3" /></span> : null}
+                  </div>
+                  <p title={k.label} className="truncate text-[11px] text-muted-foreground">{k.scene}. {k.label}</p>
+                  {review && k.status !== 'approved' ? (
+                    marked
+                      ? <Input value={redo[k.scene]} autoFocus placeholder={t('kf.redoNote')} className="h-7 text-xs"
+                          onChange={(e) => setRedo({ ...redo, [k.scene]: e.target.value })}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { const { [k.scene]: _, ...rest } = redo; setRedo(rest) } }} />
+                      : <Button size="xs" variant="outline" className="w-full" onClick={() => setRedo({ ...redo, [k.scene]: '' })}><RefreshCw />{t('kf.redo')}</Button>
+                  ) : k.status === 'redo' ? <p className="text-[11px] text-amber-600">{t('kf.toRedo')}{k.note ? `: ${k.note}` : ''}</p> : null}
                 </div>
-                <p className="truncate text-[11px] text-muted-foreground">{k.scene}. {k.label}</p>
-                {review && k.status !== 'approved' ? (
-                  marked
-                    ? <Input value={redo[k.scene]} autoFocus placeholder={t('kf.redoNote')} className="h-7 text-xs"
-                        onChange={(e) => setRedo({ ...redo, [k.scene]: e.target.value })}
-                        onKeyDown={(e) => { if (e.key === 'Escape') { const { [k.scene]: _, ...rest } = redo; setRedo(rest) } }} />
-                    : <Button size="xs" variant="outline" className="w-full" onClick={() => setRedo({ ...redo, [k.scene]: '' })}><RefreshCw />{t('kf.redo')}</Button>
-                ) : k.status === 'redo' ? <p className="text-[11px] text-amber-600">{t('kf.toRedo')}{k.note ? `: ${k.note}` : ''}</p> : null}
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        </section>
       ) : null}
 
       {review ? (
@@ -429,9 +442,7 @@ function JobCard({ job, t }: { job: UgcJob; t: T }) {
         </div>
       ) : null}
 
-      {job.status === 'done' && job.outputPath ? (
-        <video src={videoUrl(job.id, job.updatedAt)} controls className="mx-auto max-h-[420px] rounded-[10px] border bg-black" />
-      ) : null}
+      {hasVideo ? <FinishedVideo job={job} t={t} /> : null}
 
       <div className="flex flex-wrap items-center gap-1.5 border-t pt-2.5 text-xs text-muted-foreground">
         {job.botName ? <span>{job.botName}</span> : null}
@@ -449,5 +460,41 @@ function JobCard({ job, t }: { job: UgcJob; t: T }) {
         </div>
       </div>
     </article>
+  )
+}
+
+function FinishedVideo({ job, t }: { job: UgcJob; t: T }) {
+  const hasInputs = job.keyframes.length > 0
+  return (
+    <div className="flex w-fit max-w-[min(100%,calc(100vw-3rem))] items-center gap-1.5 sm:gap-2">
+      {hasInputs ? (
+        <>
+          <figure className="min-w-0 max-w-[35rem] space-y-1.5">
+            <figcaption className="text-xs font-medium text-muted-foreground">{t('job.inputs')}</figcaption>
+            <div className="flex gap-1 overflow-x-auto sm:gap-1.5">
+              {job.keyframes.map((frame) => {
+                const src = keyframeUrl(job.id, frame.scene, job.updatedAt)
+                const label = `${frame.scene}. ${frame.label}`
+                return (
+                  <a key={frame.scene} href={src} target="_blank" rel="noreferrer" title={label}
+                    className={cn('block shrink-0 overflow-hidden rounded-md border bg-muted focus-visible:outline-2 focus-visible:outline-ring', INPUT_FRAME_WIDTH)}>
+                    <img src={src} alt={label} loading="lazy" className="aspect-[9/16] w-full object-cover" />
+                  </a>
+                )
+              })}
+            </div>
+          </figure>
+          <span aria-hidden="true" className="flex w-6 shrink-0 items-center text-muted-foreground sm:w-12">
+            <span className="h-px flex-1 bg-current" />
+            <span className="size-2 shrink-0 rotate-45 border-r border-t border-current" />
+          </span>
+        </>
+      ) : null}
+      <figure className="min-w-0 w-32 shrink-0 space-y-1.5 sm:w-44">
+        <figcaption className="text-xs font-medium text-muted-foreground">{t('job.output')}</figcaption>
+        <video src={videoUrl(job.id, job.updatedAt)} controls playsInline preload="metadata"
+          className="aspect-[9/16] w-full rounded-[10px] border bg-black object-contain" />
+      </figure>
+    </div>
   )
 }

@@ -1,3 +1,6 @@
+import { MetricTile } from '@/components/metric-tile'
+import { Boxes as CatalogIcon, ShoppingBag as SaleIcon, Bot as BotIcon, TriangleAlert as AlertIcon } from 'lucide-react'
+import { QuickFilter } from '@/components/quick-filter'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Bot, BookOpen, FolderOpen, Plus, Search, TriangleAlert } from 'lucide-react'
@@ -8,7 +11,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { productsI18n } from '@/i18n/products'
@@ -114,10 +116,10 @@ export function ProductsPage() {
   const show = (s: string, nextTab = 'overview') => { setSlug(s); setTab(nextTab) }
 
   const tiles = [
-    { label: t('products.tile.products'), value: products.length, tone: '' },
-    { label: t('products.tile.onSale'), value: products.filter((p) => p.trangThai === 'dang-ban').length, tone: 'text-ok-foreground' },
-    { label: t('products.tile.usedByBots'), value: products.filter((p) => PRODUCT_BOT_STATUSES.includes(p.trangThai)).length, tone: '' },
-    { label: t('products.tile.needAttention'), value: products.filter((p) => p.warnings.length > 0).length + (q.data?.errors.length ?? 0), tone: 'text-warn-foreground' },
+    { label: t('products.tile.products'), value: products.length },
+    { label: t('products.tile.onSale'), value: products.filter((p) => p.trangThai === 'dang-ban').length },
+    { label: t('products.tile.usedByBots'), value: products.filter((p) => PRODUCT_BOT_STATUSES.includes(p.trangThai)).length },
+    { label: t('products.tile.needAttention'), value: products.filter((p) => p.warnings.length > 0).length + (q.data?.errors.length ?? 0) },
   ]
   const seg = (on: boolean) => cn('h-7 rounded-[6px] px-2.5 text-[12.5px] font-medium text-muted-foreground', on && 'bg-card text-foreground shadow-xs')
 
@@ -134,12 +136,11 @@ export function ProductsPage() {
             </>
           } />
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {tiles.map((tile) => (
-            <div key={tile.label} className="flex items-baseline justify-between gap-2 rounded-[12px] border bg-card px-3.5 py-2.5 shadow-xs">
-              <span className="text-[12.5px] text-muted-foreground">{tile.label}</span>
-              <b className={cn('text-xl leading-none font-semibold tabular-nums', tile.tone)}>{q.isLoading ? '–' : tile.value}</b>
-            </div>
-          ))}
+          <MetricTile {...tiles[0]} loading={q.isLoading} icon={CatalogIcon} color="blue"
+            points={types.map(([, type]) => ({ label: type.nhanLoai, value: type.count }))} />
+          <MetricTile {...tiles[1]} loading={q.isLoading} icon={SaleIcon} color="green" ratio={[tiles[1].value, products.length]} />
+          <MetricTile {...tiles[2]} loading={q.isLoading} icon={BotIcon} color="purple" ratio={[tiles[2].value, products.length]} />
+          <MetricTile {...tiles[3]} loading={q.isLoading} icon={AlertIcon} color="amber" />
         </div>
 
         {q.data?.errors.length ? (
@@ -159,13 +160,9 @@ export function ProductsPage() {
             ))}
           </div>
           <BrandFilter value={brand} onChange={setBrand} />
-          <Select value={status} onValueChange={(v) => setStatus(v as 'all' | ProductStatus)}>
-            <SelectTrigger className="h-8 w-40 bg-card text-[13px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('products.allStatuses')}</SelectItem>
-              {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(s, locale)}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <QuickFilter value={status} onChange={(v) => setStatus(v as 'all' | ProductStatus)}
+            options={[{ value: 'all', label: t('products.allStatuses') },
+              ...PRODUCT_STATUSES.map((s) => ({ value: s, label: statusLabel(s, locale) }))]} />
           <div className="relative min-w-48 flex-1">
             <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input className="h-8 bg-card pl-8 text-[13px]" placeholder={t('products.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />

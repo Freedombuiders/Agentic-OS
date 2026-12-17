@@ -1,12 +1,14 @@
+import { todayVn } from './appointment/util'
+import { QuickFilter } from '@/components/quick-filter'
 // Lenxy SMP — màn Thu chi (docs/06-ui-screens.md, artboard ThuChi).
 // Dòng tiền của kỳ đọc thành MỘT CÂU thay vì bốn ô rời: người xem cần hiểu quan hệ
 // đầu kỳ + thu − chi = cuối kỳ, chỉ số dư cuối kỳ mới là con số cần nhớ.
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, MinusCircle, PlusCircle, TriangleAlert } from 'lucide-react'
+import { MinusCircle, PlusCircle, TriangleAlert } from 'lucide-react'
 import type { SpaCashEntry, SpaCashKind } from '@aios/shared'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
 import { SpaShell } from './spa-shell'
-import { SpaButton, SpaEmptyBlock, SpaErrorBlock, SpaPanel, SpaRange, SpaTableSkeleton, dmy, monthStart, spaFieldClass, todayIso, vnd } from './finance/parts'
+import { SpaButton, SpaEmptyBlock, SpaErrorBlock, SpaPanel, SpaRange, SpaTableSkeleton, dmy, monthStart, spaFieldClass, vnd } from './finance/parts'
 import { useSpaCash } from './finance/api'
 import { SpaCashForm } from './finance/cash-form'
 import { cn } from '@/lib/utils'
@@ -14,15 +16,19 @@ import { cn } from '@/lib/utils'
 const th = 'px-3 py-2 text-left text-xs font-medium'
 const td = 'px-3 py-2 text-sm'
 
+function methodLabel(key: string) {
+  const id = `pm.${key}`
+  return id in spaFinanceI18n.messages ? spaFinanceI18n.t(id as keyof typeof spaFinanceI18n.messages) : key
+}
+
 export function SpaCashPage() {
   const t = spaFinanceI18n.useT()
   const [from, setFrom] = useState(monthStart())
-  const [to, setTo] = useState(todayIso())
+  const [to, setTo] = useState(todayVn())
   const [kind, setKind] = useState<'' | SpaCashKind>('')
   const [categoryId, setCategoryId] = useState('')
   const [method, setMethod] = useState('')
   const [q, setQ] = useState('')
-  const [moreOpen, setMoreOpen] = useState(false)
   const [form, setForm] = useState<SpaCashKind | null>(null)
 
   const filters = useMemo(
@@ -94,42 +100,15 @@ export function SpaCashPage() {
         </div>
       ) : null}
 
-      {/* Bộ lọc phụ nằm trong phần mở rộng để thanh lọc chính chỉ còn chiều tiền. */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <select className={cn(spaFieldClass, 'w-44')} value={kind} onChange={(e) => setKind(e.target.value as '' | SpaCashKind)} aria-label={t('cash.filter.kind')}>
-          <option value="">{t('cash.filter.all')}</option>
-          <option value="thu">{t('cash.filter.thu')}</option>
-          <option value="chi">{t('cash.filter.chi')}</option>
-        </select>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs"
-          style={{ borderColor: 'var(--spa-border)', color: 'var(--spa-fg-muted)' }}
-          onClick={() => setMoreOpen((v) => !v)}
-          aria-expanded={moreOpen}
-        >
-          {moreOpen ? <ChevronUp className="size-3.5" aria-hidden /> : <ChevronDown className="size-3.5" aria-hidden />}
-          {moreOpen ? t('common.less') : t('common.more')}
-        </button>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <QuickFilter label={t('cash.filter.kind')} emptyLabel={t('cash.filter.all')} value={kind} onChange={v => setKind(v as '' | SpaCashKind)}
+          options={[{ value: 'thu', label: t('cash.filter.thu') }, { value: 'chi', label: t('cash.filter.chi') }]} />
+        <QuickFilter compact label={t('cash.filter.category')} emptyLabel={t('cash.filter.allCategories')} value={categoryId} onChange={setCategoryId}
+          options={(data?.categories ?? []).map(c => ({ value: c.id, label: c.name }))} />
+        <QuickFilter label={t('cash.filter.method')} emptyLabel={t('cash.filter.allMethods')} value={method} onChange={setMethod}
+          options={[...new Set([...Object.keys(data?.by_method ?? {}), method].filter(Boolean))].map(value => ({ value, label: methodLabel(value) }))} />
+        <input className={cn(spaFieldClass, 'w-56')} placeholder={t('cash.filter.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('cash.filter.search')} />
       </div>
-
-      {moreOpen ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select className={cn(spaFieldClass, 'w-44')} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={t('cash.filter.category')}>
-            <option value="">{t('cash.filter.allCategories')}</option>
-            {(data?.categories ?? []).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <select className={cn(spaFieldClass, 'w-44')} value={method} onChange={(e) => setMethod(e.target.value)} aria-label={t('cash.filter.method')}>
-            <option value="">{t('cash.filter.allMethods')}</option>
-            {Object.keys(data?.by_method ?? {}).map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-          <input className={cn(spaFieldClass, 'w-56')} placeholder={t('cash.filter.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('cash.filter.search')} />
-        </div>
-      ) : null}
 
       <div className="mt-4">
         {cash.isError ? (
@@ -190,7 +169,7 @@ function SpaCashTable({ items }: { items: SpaCashEntry[] }) {
                 <td className={`${td} spa-num`} style={{ color: 'var(--spa-fg-body)' }}>{e.code}</td>
                 <td className={td} style={{ color: 'var(--spa-fg-body)' }}>{e.category_name ?? '—'}</td>
                 <td className={td} style={{ color: 'var(--spa-fg-body)' }}>{e.reason ?? e.partner_name ?? '—'}</td>
-                <td className={td} style={{ color: 'var(--spa-fg-muted)' }}>{e.method}</td>
+                <td className={td} style={{ color: 'var(--spa-fg-muted)' }}>{methodLabel(e.method)}</td>
                 <td className={`${td} spa-num text-right font-medium`} style={{ color: e.kind === 'chi' ? 'var(--spa-danger)' : 'var(--spa-ok)' }}>
                   {e.kind === 'chi' ? `−${vnd(e.amount)}` : `+${vnd(e.amount)}`}
                 </td>

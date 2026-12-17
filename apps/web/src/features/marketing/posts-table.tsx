@@ -1,17 +1,17 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Bảng bài theo mốc (24h/7d/28d/mới nhất), sắp xếp theo cột, KPI tóm tắt, xuất CSV.
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Download, Play } from 'lucide-react'
 import type { ChannelPostRow, MktPost } from '@aios/shared'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { marketingI18n } from '@/i18n/marketing'
 import { useChannelPosts, useChannelStrip, postsCsvUrl, MILESTONES, milestoneLabel, dayLabel, type Milestone } from './channel-api'
 import { ChannelStrip } from './channel-strip'
 import { KpiCard, Empty, mult, pct1, dec1 } from './overview-parts'
 import { ErrorCard } from './mkt-common'
-import { GradeBadge, postTypeLabel } from './post-ui'
+import { GradeBadge, isVerticalPost, postTypeLabel } from './post-ui'
 import { fmtCompact, fmtDateTime, fmtInt, usePosts } from './marketing-api'
 
 /** Mốc cố định theo ngày để khoá truy vấn không đổi mỗi lần vẽ lại. */
@@ -63,10 +63,8 @@ export function PostsTable({ channel, days, platform, setChannel, onOpen, params
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="shrink-0"><ChannelStrip items={items} value={channel} onChange={setChannel} /></div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Select value={params.milestone} onValueChange={(v) => params.setMilestone(v as Milestone)}>
-          <SelectTrigger className="h-9 w-44" aria-label={t('postsTable.milestoneAria')}><SelectValue /></SelectTrigger>
-          <SelectContent>{MILESTONES.map(([k]) => <SelectItem key={k} value={k}>{t('postsTable.milestoneItem', { label: milestoneLabel(k) })}</SelectItem>)}</SelectContent>
-        </Select>
+        <QuickFilter value={params.milestone} onChange={(v) => params.setMilestone(v as Milestone)} label={t('postsTable.milestoneAria')}
+          options={[...MILESTONES.map(([k]) => ({ value: k, label: t('postsTable.milestoneItem', { label: milestoneLabel(k) }) }))]} />
         <span className="text-xs text-muted-foreground">{t('postsTable.postsIn', { days: dl })}</span>
         <Button asChild variant="outline" className="ml-auto h-9"><a href={postsCsvUrl(channel, days, params.milestone)} download><Download />{t('postsTable.exportCsv')}</a></Button>
       </div>
@@ -89,7 +87,7 @@ export function PostsTable({ channel, days, platform, setChannel, onOpen, params
                           <tr key={r.postId} className={`border-b last:border-0 ${mp ? 'cursor-pointer hover:bg-muted/50' : ''}`} onClick={() => mp && onOpen(mp)}>
                             <td className="max-w-[20rem] px-2 py-1.5">
                               <button type="button" disabled={!mp} onClick={(e) => { e.stopPropagation(); if (mp) onOpen(mp) }} className="flex w-full min-w-0 items-center gap-2 text-left">
-                                <span className="relative block aspect-[9/16] w-8 shrink-0 overflow-hidden rounded bg-muted">
+                                <span className={'relative block shrink-0 overflow-hidden rounded bg-muted ' + (mp && isVerticalPost(mp) ? 'aspect-[9/16] w-8' : 'aspect-video w-14')}>
                                   {mp?.thumbnailUrl ? <img src={mp.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" /> : <Play className="absolute inset-0 m-auto size-3 text-muted-foreground" />}
                                 </span>
                                 <span className="line-clamp-2 min-w-0 font-medium">{r.title || t('common.noContent')}</span>

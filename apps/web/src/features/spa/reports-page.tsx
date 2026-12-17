@@ -1,3 +1,4 @@
+import { todayVn } from './appointment/util'
 // Lenxy SMP — Báo cáo doanh thu (docs/06-ui-screens.md, artboard BaoCao-DoanhThu).
 // Giữ nguyên 5 phần và đúng thứ tự của báo cáo cũ để kế toán đối chiếu được từng dòng.
 import { useMemo, useState } from 'react'
@@ -5,14 +6,14 @@ import { Info } from 'lucide-react'
 import type { SpaPayMethod, SpaRevenueReport } from '@aios/shared'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
 import { SpaShell } from './spa-shell'
-import { SpaErrorBlock, SpaPanel, SpaRange, SpaStat, SpaTableSkeleton, monthStart, todayIso, vnd } from './finance/parts'
+import { SpaErrorBlock, SpaPanel, SpaRange, SpaStat, SpaTableSkeleton, monthStart, vnd } from './finance/parts'
 import { SpaRevenueChart } from './finance/revenue-chart'
 import { useSpaRevenue } from './finance/api'
 
 export function SpaReportsPage() {
   const t = spaFinanceI18n.useT()
   const [from, setFrom] = useState(monthStart())
-  const [to, setTo] = useState(todayIso())
+  const [to, setTo] = useState(todayVn())
   const period = useMemo(() => ({ from, to }), [from, to])
   const q = useSpaRevenue(period)
   const r = q.data
@@ -158,7 +159,7 @@ function Section5({ r }: { r: SpaRevenueReport }) {
   const unknown = r.summary.profit === null
   return (
     <SpaPanel title={t('rep.s5.title')}>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
         <SpaStat label={t('rep.s5.in')} value={vnd(r.summary.in)} tone="ok" big />
         <SpaStat label={t('rep.s5.out')} value={vnd(r.summary.out)} tone={r.summary.out > 0 ? 'danger' : 'muted'} big />
         <SpaStat

@@ -24,7 +24,7 @@ export function SpaRevenueChart({ data, height = 288 }: { data: SpaMonthPoint[];
     <div className="w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height }}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke={SPA_CHART.grid} vertical={false} />
+          <CartesianGrid strokeDasharray="3 5" stroke={SPA_CHART.grid} vertical={false} />
           <XAxis dataKey="label" tick={{ fill: SPA_CHART.axis, fontSize: 11 }} tickLine={false} axisLine={{ stroke: SPA_CHART.grid }} />
           <YAxis
             tick={{ fill: SPA_CHART.axis, fontSize: 11 }}
@@ -40,8 +40,8 @@ export function SpaRevenueChart({ data, height = 288 }: { data: SpaMonthPoint[];
             formatter={(v, n) => [vnd(Number(v)), names[String(n)] ?? String(n)]}
           />
           <Legend wrapperStyle={{ fontSize: 12, color: SPA_CHART.axis }} formatter={(v) => names[String(v)] ?? String(v)} />
-          <Bar dataKey="gross" name={names.gross} fill={SPA_CHART.gross} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
-          <Line dataKey="paid" name={names.paid} type="monotone" stroke={SPA_CHART.paid} strokeWidth={2} dot={{ r: 2.5, strokeWidth: 0, fill: SPA_CHART.paid }} isAnimationActive={false} />
+          <Bar dataKey="gross" name={names.gross} fill={SPA_CHART.gross} radius={[7, 7, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+          <Line dataKey="paid" name={names.paid} type="monotone" stroke={SPA_CHART.paid} strokeWidth={2.5} dot={{ r: 2.5, strokeWidth: 0, fill: SPA_CHART.paid }} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

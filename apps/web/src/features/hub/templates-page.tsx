@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useGenbotBots } from '@/features/genbot/bots-api'
 import { useLocale } from '@/lib/i18n'
 import { categoryLabel, hubI18n } from '@/i18n/hub'
 import { Logo } from './brand-logos'
@@ -13,10 +14,10 @@ import { OS_TEMPLATES } from './templates'
 type Region = 'all' | 'vn' | 'global'
 
 /** Poster card in the style of the reference shorts: big agent count, uppercase headline, real logos, department chips. */
-function TemplateCard({ t: tpl }: { t: OsTemplate }) {
+function TemplateCard({ t: tpl, bots }: { t: OsTemplate; bots?: number }) {
   const locale = useLocale()
   const t = hubI18n.useT()
-  const n = totalAgents(tpl)
+  const n = tpl.live ? bots ?? '—' : totalAgents(tpl)
   const headline = pickVi(locale, tpl.headline, tpl.headlineVi).replace('{n}', String(n))
   const industry = locale === 'vi' ? tpl.industryVi : tpl.industry
   const pitch = pickVi(locale, tpl.pitch, tpl.pitchVi)
@@ -59,6 +60,7 @@ function TemplateCard({ t: tpl }: { t: OsTemplate }) {
 /** Lưới template trong tab Templates của Hub. */
 export function TemplateGallery() {
   const t = hubI18n.useT()
+  const bots = useGenbotBots()
   const [region, setRegion] = useState<Region>('all')
   const [q, setQ] = useState('')
   const regions: { id: Region; label: string }[] = [
@@ -115,7 +117,7 @@ export function TemplateGallery() {
       </div>
       {list.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-          {list.map((tpl) => <TemplateCard key={tpl.id} t={tpl} />)}
+          {list.map((tpl) => <TemplateCard key={tpl.id} t={tpl} bots={bots.data?.length} />)}
         </div>
       ) : (
         <div className="rounded-[14px] border border-dashed p-10 text-center text-sm text-muted-foreground">{t('tpl.noMatch', { q })}</div>

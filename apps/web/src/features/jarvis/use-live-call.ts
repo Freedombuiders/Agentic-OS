@@ -52,15 +52,28 @@ async function api<T>(path: string, body: unknown): Promise<T> {
   return data as T
 }
 
-/** RMS của một AnalyserNode, đổi sang 0..1 (dB -60 → 0). */
-function meter(an: AnalyserNode, buf: Float32Array<ArrayBuffer>, prev: number): number {
-  an.getFloatTimeDomainData(buf)
-  let sum = 0
-  for (let i = 0; i < buf.length; i++) sum += buf[i]! * buf[i]!
-  const rms = Math.sqrt(sum / buf.length)
-  const db = 20 * Math.log10(rms + 1e-8)
-  const v = Math.min(1, Math.max(0, (db + 60) / 50))
-  return v > prev ? prev + (v - prev) * 0.6 : prev + (v - prev) * 0.12
+// Sample once per audio window, even when the page and call panel both read it.
+function voiceMeter(ac: AudioContext, stream: MediaStream) {
+  const an = ac.createAnalyser()
+  an.fftSize = 1024
+  ac.createMediaStreamSource(stream).connect(an)
+  const buf = new Float32Array(an.fftSize)
+  let last = -1
+  let level = 0
+  return () => {
+    const now = ac.currentTime
+    const dt = now - last
+    if (dt < 0.006) return level
+    last = now
+    an.getFloatTimeDomainData(buf)
+    let sum = 0
+    for (const sample of buf) sum += sample * sample
+    const db = 10 * Math.log10(sum / buf.length + 1e-12)
+    // Gate quiet background noise and keep headroom for louder syllables.
+    const target = Math.min(1, Math.max(0, (db + 48) / 36))
+    level += (target - level) * (1 - Math.exp(-dt / (target > level ? 0.012 : 0.065)))
+    return level
+  }
 }
 
 function waitIce(pc: RTCPeerConnection): Promise<void> {
@@ -92,8 +105,8 @@ export function useLiveCall(): LiveCall {
     mic: MediaStream | null
     audio: HTMLAudioElement | null
     ac: AudioContext | null
-    local: { an: AnalyserNode; buf: Float32Array<ArrayBuffer>; v: number } | null
-    remote: { an: AnalyserNode; buf: Float32Array<ArrayBuffer>; v: number } | null
+    local: (() => number) | null
+    remote: (() => number) | null
     callId: string | null
     startedAt: number
     heardTimer: ReturnType<typeof setTimeout> | null
@@ -144,22 +157,15 @@ export function useLiveCall(): LiveCall {
       if (gen !== r.current.gen) return void mic.getTracks().forEach((t) => t.stop())
       const ac = new AudioContext()
       void ac.resume().catch(() => {})
-      const localAn = ac.createAnalyser()
-      localAn.fftSize = 1024
-      ac.createMediaStreamSource(mic).connect(localAn)
-
       const pc = new RTCPeerConnection()
       const audio = new Audio()
       audio.autoplay = true
-      Object.assign(r.current, { pc, mic, audio, ac, local: { an: localAn, buf: new Float32Array(localAn.fftSize), v: 0 } })
+      Object.assign(r.current, { pc, mic, audio, ac, local: voiceMeter(ac, mic) })
       pc.ontrack = (ev) => {
         const stream = ev.streams[0] ?? new MediaStream([ev.track])
         audio.srcObject = stream
         void audio.play().catch(() => setErrState({ key: 'live.err.autoplay' }))
-        const an = ac.createAnalyser()
-        an.fftSize = 1024
-        ac.createMediaStreamSource(stream).connect(an)
-        r.current.remote = { an, buf: new Float32Array(an.fftSize), v: 0 }
+        r.current.remote = voiceMeter(ac, stream)
       }
       pc.onconnectionstatechange = () => {
         if (gen !== r.current.gen) return
@@ -257,18 +263,8 @@ export function useLiveCall(): LiveCall {
     }
   }, [cleanup])
 
-  const getRemoteLevel = useCallback(() => {
-    const x = r.current.remote
-    if (!x) return 0
-    x.v = meter(x.an, x.buf, x.v)
-    return x.v
-  }, [])
-  const getLocalLevel = useCallback(() => {
-    const x = r.current.local
-    if (!x || muted) return 0
-    x.v = meter(x.an, x.buf, x.v)
-    return x.v
-  }, [muted])
+  const getRemoteLevel = useCallback(() => r.current.remote?.() ?? 0, [])
+  const getLocalLevel = useCallback(() => muted ? 0 : (r.current.local?.() ?? 0), [muted])
 
   const error = errState ? ('key' in errState ? t(errState.key) : errState.raw) : null
   return { phase, caption, heard, muted, seconds, error, fallback, start, end, toggleMute, getRemoteLevel, getLocalLevel }

@@ -58,6 +58,24 @@ content_learnings ─► (dream_hooks / dream_ideas) ─► viết ─► conten
    ─► content_learnings lần sau đã có số theo ý đồ
 ```
 
+## Tra cứu Spa qua MCP của chủ
+
+Gọi `system_map {"area":"spa"}` để chọn công cụ. `spa_report` dùng chung cách tính với giao diện báo cáo Spa. Ví dụ dưới đây lấy doanh thu từ ngày 1 đến hết ngày 15 tháng 12.
+
+```json
+{"kind":"revenue","from":"2026-12-01","to":"2026-12-15"}
+```
+
+Các loại báo cáo còn lại gồm `debt`, `service`, `product`, `commission`, `customer`, `sources`, `marketing` và `cards`. Chỉ báo cáo hoa hồng nhận thêm `staffId`.
+
+Để đối chiếu từng giao dịch, gọi `data_catalog {"area":"spa","q":"order"}` rồi chọn trường trong `data_read`. Ví dụ sau lấy 10 đơn gần nhất.
+
+```json
+{"dataset":"spa_order","fields":["id","code","ordered_at","status","total","paid","debt"],"orderBy":"ordered_at","limit":10}
+```
+
+Dùng `id` của đơn để lọc `order_id` trong `spa_order_line` và `spa_payment`. MCP chỉ đọc Spa. Danh mục loại trừ bệnh án, ảnh khách, giấy tờ tuỳ thân, tài khoản ngân hàng và dữ liệu đăng nhập. Chủ thực hiện các thao tác như thu tiền hoặc trừ buổi trên giao diện.
+
 ## Dữ liệu
 
 Bảng `mkt_content` (migration `023_mkt_content.sql`): một dòng một nội dung. Schema chung ở `packages/shared/src/content.ts`.

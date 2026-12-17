@@ -61,7 +61,7 @@ describe('bot Xưởng UGC', () => {
 });
 
 describe('tạo việc', () => {
-  it('giải @, giao bot, lời giao có đủ bước và cổng duyệt', async () => {
+  it('giải @, giao bot và hướng dẫn dựng tiếp khi keyframe đạt', async () => {
     await setUgcBot(ctx, 'b1', { ui: null });
     const job = await createUgcJob(ctx, input(), deps());
     expect(job.status).toBe('sent');
@@ -72,7 +72,7 @@ describe('tạo việc', () => {
     const msg = sent[0]!.body.message!;
     expect(msg).toContain(`ugc_job_get {id:"${job.id}"}`);
     expect(msg).toContain('ugc_keyframes_submit');
-    expect(msg).toMatch(/DỪNG, chờ tin nhắn chủ duyệt/);
+    expect(msg).toContain('Nếu AIOS trả status rendering, tiếp tục dựng ngay');
     expect(msg).toContain('https://www.tiktok.com/@x/video/1');
   });
   it('chưa có bot thì xếp hàng kèm lỗi', async () => {
@@ -95,6 +95,19 @@ describe('tạo việc', () => {
 });
 
 describe('keyframe và duyệt', () => {
+  it('dựng Flow ngay khi đủ cảnh và khung hình đều đạt', async () => {
+    await setUgcBot(ctx, 'b1', { ui: null });
+    const job = await createUgcJob(ctx, input(), deps());
+    const keyframes = [1, 2, 3].map((scene) => ({
+      scene, label: `Cảnh ${scene}`, file: img(`auto-${scene}.png`),
+      scores: [{ character: 'Bella A', score: 9, pass: true }],
+    }));
+    const submitted = await submitKeyframes(ctx, job.id, { keyframes });
+    expect(submitted.status).toBe('rendering');
+    expect(submitted.keyframes.map((k) => k.status)).toEqual(['approved', 'approved', 'approved']);
+    expect(sent).toHaveLength(1);
+  });
+
   it('bot gửi keyframe → chờ duyệt → chủ yêu cầu vẽ lại 1 cảnh → gửi lại → duyệt hết → xong', async () => {
     await setUgcBot(ctx, 'b1', { ui: null });
     const job = await createUgcJob(ctx, input(), deps());

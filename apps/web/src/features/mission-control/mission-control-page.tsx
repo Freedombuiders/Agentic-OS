@@ -1,3 +1,4 @@
+import { TrendingUp, Wallet, Receipt, BriefcaseBusiness, MessagesSquare, Bot } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts'
@@ -100,14 +101,14 @@ export function MissionControlPage() {
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 min-[1500px]:grid-cols-6 xl:grid-cols-6">
         {!d ? Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} h={140} />) : (
           <>
-            <Kpi label={t('mc.kpi.revenue')} value={hasFin ? fmtVnd(fin!.revenueVnd) : '—'} to="/accounting" spark={spark(finSpark)}
+            <Kpi icon={TrendingUp} label={t('mc.kpi.revenue')} value={hasFin ? fmtVnd(fin!.revenueVnd) : '—'} to="/accounting" spark={spark(finSpark)}
               sub={hasFin ? (fin!.revenuePrevMtdVnd != null ? t('mc.kpi.revenueVsSamePeriod', { amount: fmtVnd(fin!.revenuePrevMtdVnd) }) : t('mc.kpi.revenueVsLast', { amount: fmtVnd(fin!.revenuePrevVnd) })) : t('mc.kpi.noLedger')}
               delta={(() => { const base = fin?.revenuePrevMtdVnd ?? fin?.revenuePrevVnd ?? 0; return fin && base > 0 ? Math.round(((fin.revenueVnd - base) / base) * 100) : null })()} />
-            <Kpi label={t('mc.kpi.cash')} value={fmtVnd(fin?.cashVnd)} to="/accounting" delta={fin?.cashChangePct} sub={fin?.cashVnd == null ? t('mc.kpi.setOpeningBalance') : fin.runwayMonths ? t('mc.kpi.runway', { months: fin.runwayMonths }) : t('mc.kpi.vs28Days')} />
-            <Kpi label={t('mc.kpi.receivables')} value={fmtVnd(d.receivables?.totalVnd)} to="/accounting" sub={d.receivables?.overdueVnd ? t('mc.kpi.overdueAmount', { amount: fmtVnd(d.receivables.overdueVnd) }) : t('mc.kpi.nothingOverdue')} tone={d.receivables?.overdueVnd ? 'warn' : undefined} />
-            <Kpi label={t('mc.kpi.openDeals')} value={fmtVnd(crm?.openValueVnd)} to="/crm" sub={t('mc.kpi.openDealsCount', { count: crm?.pipeline.filter((p) => p.kind === 'open').reduce((a, p) => a + p.count, 0) ?? 0 })} />
-            <Kpi label={t('mc.kpi.zaloReply')} value={String(needReply)} to="/care" tone={needReply ? 'warn' : undefined} sub={d.care.needsHuman ? t('mc.kpi.needHuman', { count: d.care.needsHuman }) : t('mc.kpi.chatsTracked', { count: careTotal })} />
-            <Kpi label={t('mc.kpi.botRuns')} value={String(period === '1' ? d.ai.runsToday : d.ai.runsInPeriod)} to="/runs" spark={runSpark} sub={d.ai.failedInPeriod ? t('mc.kpi.failedPeriod', { count: d.ai.failedInPeriod, period: label }) : label} />
+            <Kpi icon={Wallet} label={t('mc.kpi.cash')} value={fmtVnd(fin?.cashVnd)} to="/accounting" delta={fin?.cashChangePct} sub={fin?.cashVnd == null ? t('mc.kpi.setOpeningBalance') : fin.runwayMonths ? t('mc.kpi.runway', { months: fin.runwayMonths }) : t('mc.kpi.vs28Days')} />
+            <Kpi icon={Receipt} label={t('mc.kpi.receivables')} value={fmtVnd(d.receivables?.totalVnd)} to="/accounting" sub={d.receivables?.overdueVnd ? t('mc.kpi.overdueAmount', { amount: fmtVnd(d.receivables.overdueVnd) }) : t('mc.kpi.nothingOverdue')} tone={d.receivables?.overdueVnd ? 'warn' : undefined} />
+            <Kpi icon={BriefcaseBusiness} label={t('mc.kpi.openDeals')} value={fmtVnd(crm?.openValueVnd)} to="/crm" sub={t('mc.kpi.openDealsCount', { count: crm?.pipeline.filter((p) => p.kind === 'open').reduce((a, p) => a + p.count, 0) ?? 0 })} />
+            <Kpi icon={MessagesSquare} label={t('mc.kpi.zaloReply')} value={String(needReply)} to="/care" tone={needReply ? 'warn' : undefined} sub={d.care.needsHuman ? t('mc.kpi.needHuman', { count: d.care.needsHuman }) : t('mc.kpi.chatsTracked', { count: careTotal })} />
+            <Kpi icon={Bot} label={t('mc.kpi.botRuns')} value={String(period === '1' ? d.ai.runsToday : d.ai.runsInPeriod)} to="/runs" spark={runSpark} sub={d.ai.failedInPeriod ? t('mc.kpi.failedPeriod', { count: d.ai.failedInPeriod, period: label }) : label} />
           </>
         )}
       </div>

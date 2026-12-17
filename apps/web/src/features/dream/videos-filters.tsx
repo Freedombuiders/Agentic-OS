@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useEffect, useState } from 'react'
 import { Calendar, ChevronDown, ChevronsUpDown, Trash2 } from 'lucide-react'
 import type { DreamChannelFull, DreamSavedFilter, DreamVideoFilter } from '@aios/shared'
@@ -63,7 +64,6 @@ export function DateFilterButton({ filter, onChange }: { filter: DreamVideoFilte
   const [open, setOpen] = useState(false)
   const today = todayYmd()
   const hasRange = !!(filter.postedFrom || filter.postedTo)
-  const hasDate = hasRange || (filter.days !== undefined && filter.days > 0)
 
   const label = (() => {
     if (filter.postedFrom && filter.postedTo) return `${fmtShortYmd(filter.postedFrom, locale)} – ${fmtShortYmd(filter.postedTo, locale)}`
@@ -71,11 +71,11 @@ export function DateFilterButton({ filter, onChange }: { filter: DreamVideoFilte
     if (filter.postedTo) return t('videos.date.until', { date: fmtShortYmd(filter.postedTo, locale) })
     if (filter.days && filter.days > 0) {
       const preset = DATE_PRESETS.find((p) => p.days === filter.days)
-      if (preset) return t(preset.key)
+      if (preset) return t('videos.date.customHeading')
       if (filter.days >= 30 && filter.days % 30 === 0) return t('videos.date.lastMonths', { n: filter.days / 30 })
       return t('videos.date.lastDays', { n: filter.days })
     }
-    return t('videos.date.all')
+    return t('videos.date.customHeading')
   })()
 
   const pickPreset = (days: number | undefined) => {
@@ -84,81 +84,71 @@ export function DateFilterButton({ filter, onChange }: { filter: DreamVideoFilte
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className="gap-1.5 font-normal" aria-label={t('videos.dateAria')}>
-          <Calendar className="size-4 text-muted-foreground" />
-          <span className="text-muted-foreground">{t('videos.datePrefix')}</span>
-          <span>{label}</span>
-          <ChevronDown className="size-4 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-72 space-y-3 p-3" align="start">
-        <div className="grid grid-cols-3 gap-1.5">
-          {DATE_PRESETS.map((p) => {
-            const active = !hasRange && filter.days === p.days
-            return (
-              <Button key={p.days} type="button" size="sm" variant={active ? 'default' : 'outline'} className="h-8 px-2 text-xs" onClick={() => pickPreset(p.days)}>
-                {t(p.key)}
+    <div className="flex flex-wrap items-center gap-2">
+      <QuickFilter label={t('videos.dateAria')} value={hasRange ? 'custom' : String(filter.days ?? '')}
+        onChange={v => pickPreset(v ? Number(v) : undefined)} emptyLabel={t('videos.date.all')}
+        options={DATE_PRESETS.map(p => ({ value: String(p.days), label: t(p.key) }))} />
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" className="gap-1.5 font-normal" aria-label={t('videos.date.customHeading')}>
+            <Calendar className="size-4 text-muted-foreground" />
+            <span>{label}</span>
+            <ChevronDown className="size-4 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-72 space-y-3 p-3" align="start">
+          <div className="space-y-2">
+            <div className="grid gap-2">
+              <label className="flex items-center gap-2 text-xs">
+                <span className="w-10 shrink-0 text-muted-foreground">{t('filters.dateFrom')}</span>
+                <Input
+                  type="date"
+                  className="h-8 flex-1 text-xs"
+                  aria-label={t('filters.dateFromAria')}
+                  max={filter.postedTo || today}
+                  value={filter.postedFrom ?? ''}
+                  onChange={(e) => onChange({ postedFrom: e.target.value || undefined, days: undefined })}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <span className="w-10 shrink-0 text-muted-foreground">{t('filters.dateTo')}</span>
+                <Input
+                  type="date"
+                  className="h-8 flex-1 text-xs"
+                  aria-label={t('filters.dateToAria')}
+                  min={filter.postedFrom || undefined}
+                  max={today}
+                  value={filter.postedTo ?? ''}
+                  onChange={(e) => onChange({ postedTo: e.target.value || undefined, days: undefined })}
+                />
+              </label>
+            </div>
+            {hasRange ? (
+              <Button type="button" variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => pickPreset(undefined)}>
+                {t('filters.dateClear')}
               </Button>
-            )
-          })}
-        </div>
-        <Button type="button" size="sm" variant={!hasDate ? 'default' : 'outline'} className="h-8 w-full text-xs" onClick={() => pickPreset(undefined)}>
-          {t('videos.date.all')}
-        </Button>
-        <div className="space-y-2 border-t pt-2.5">
-          <p className="text-xs font-medium text-muted-foreground">{t('videos.date.customHeading')}</p>
-          <div className="grid gap-2">
-            <label className="flex items-center gap-2 text-xs">
-              <span className="w-10 shrink-0 text-muted-foreground">{t('filters.dateFrom')}</span>
-              <Input
-                type="date"
-                className="h-8 flex-1 text-xs"
-                aria-label={t('filters.dateFromAria')}
-                max={filter.postedTo || today}
-                value={filter.postedFrom ?? ''}
-                onChange={(e) => onChange({ postedFrom: e.target.value || undefined, days: undefined })}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-xs">
-              <span className="w-10 shrink-0 text-muted-foreground">{t('filters.dateTo')}</span>
-              <Input
-                type="date"
-                className="h-8 flex-1 text-xs"
-                aria-label={t('filters.dateToAria')}
-                min={filter.postedFrom || undefined}
-                max={today}
-                value={filter.postedTo ?? ''}
-                onChange={(e) => onChange({ postedTo: e.target.value || undefined, days: undefined })}
-              />
-            </label>
+            ) : null}
           </div>
-          {hasRange ? (
-            <Button type="button" variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => pickPreset(undefined)}>
-              {t('filters.dateClear')}
-            </Button>
+          {filter.minRatio && filter.minRatio > 0 ? (
+            <div className="flex items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
+              <span>{t('videos.date.unscoredHint', { ratio: filter.minRatio })}</span>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto shrink-0 p-0 text-xs"
+                onClick={() => {
+                  onChange({ minRatio: undefined, sort: !filter.sort || filter.sort === 'ratio' ? 'newest' : filter.sort })
+                  setOpen(false)
+                }}
+              >
+                {t('videos.date.showNewBtn')}
+              </Button>
+            </div>
           ) : null}
-        </div>
-        {filter.minRatio && filter.minRatio > 0 ? (
-          <div className="flex items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
-            <span>{t('videos.date.unscoredHint', { ratio: filter.minRatio })}</span>
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="h-auto shrink-0 p-0 text-xs"
-              onClick={() => {
-                onChange({ minRatio: undefined, sort: !filter.sort || filter.sort === 'ratio' ? 'newest' : filter.sort })
-                setOpen(false)
-              }}
-            >
-              {t('videos.date.showNewBtn')}
-            </Button>
-          </div>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+    </div>
   )
 }
 
@@ -259,14 +249,9 @@ export function FilterPanel({
     <div className="space-y-4 text-sm">
       <div className="space-y-1.5"><Label>{t('filters.channel')}</Label><ChannelPicker channels={channels} selected={filter.channels ?? []} onChange={(ids) => onChange({ channels: ids.length ? ids : undefined })} /></div>
       {groups.length > 0 ? <div className="space-y-1.5">
-        <Label>{t('filters.channelGroup')}</Label>
-        <Select value={filter.group ?? '__all'} onValueChange={(v) => onChange({ group: v === '__all' ? undefined : v })}>
-          <SelectTrigger className="w-full" aria-label={t('filters.channelGroup')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">{t('channels.allGroups')}</SelectItem>
-            {groups.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={filter.group ?? '__all'} onChange={(v) => onChange({ group: v === '__all' ? undefined : v })} label={t('filters.channelGroup')} compact
+          options={[{ value: '__all', label: t('channels.allGroups') },
+            ...groups.map((g) => ({ value: g, label: g }))]} />
       </div> : null}
       <div className="space-y-1.5">
         <Label>{t('filters.keyword')}</Label>
@@ -340,15 +325,10 @@ export function FilterPanel({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>{t('filters.format')}</Label>
-        <Select value={filter.format ?? '__all'} onValueChange={(v) => onChange({ format: v === '__all' ? undefined : (v as 'vertical' | 'horizontal') })}>
-          <SelectTrigger className="w-full" aria-label={t('filters.format')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">{t('common.all')}</SelectItem>
-            <SelectItem value="vertical">{t('filters.vertical')}</SelectItem>
-            <SelectItem value="horizontal">{t('filters.horizontal')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <QuickFilter value={filter.format ?? '__all'} onChange={(v) => onChange({ format: v === '__all' ? undefined : (v as 'vertical' | 'horizontal') })} label={t('filters.format')}
+          options={[{ value: '__all', label: t('common.all') },
+            { value: 'vertical', label: t('filters.vertical') },
+            { value: 'horizontal', label: t('filters.horizontal') }]} />
       </div>
       <div className="space-y-2">
         <Label>{t('filters.status')}</Label>

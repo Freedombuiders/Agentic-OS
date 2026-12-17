@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Bộ lọc phạm vi dùng chung cho các màn Marketing: brand / kênh / người phụ trách, lưu trên địa chỉ trang (?brand=&channel=&owner=)
 // để gửi link cho người khác vẫn mở đúng phạm vi. Màn nào cần lọc thì gọi useScope() và truyền giá trị cho API hoặc lọc phía client.
 import { useMemo } from 'react'
@@ -5,7 +6,6 @@ import { useSearchParams } from 'react-router'
 import type { ChannelOverview } from '@aios/shared'
 import { useChannels } from '@/features/channels/channels-api'
 import { createI18n } from '@/lib/i18n'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const scopeI18n = createI18n({
   'scope.label': { en: 'Working on', vi: 'Đang xem' },
@@ -69,31 +69,19 @@ export function ScopeBar({ hide = [], className = '' }: { hide?: Array<'brand' |
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <span className="text-xs font-medium text-muted-foreground">{t('scope.label')}</span>
       {!hide.includes('brand') && (
-        <Select value={scope.brandId ?? ALL} onValueChange={(v) => scope.setScope({ brandId: v === ALL ? null : v })}>
-          <SelectTrigger size="sm" className="min-w-40" aria-label={t('scope.brand')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('scope.allBrands')}</SelectItem>
-            {brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={scope.brandId ?? ALL} onChange={(v) => scope.setScope({ brandId: v === ALL ? null : v })} label={t('scope.brand')} compact
+          options={[{ value: ALL, label: t('scope.allBrands') },
+            ...brands.map((b) => ({ value: b.id, label: b.name }))]} />
       )}
       {!hide.includes('channel') && (
-        <Select value={scope.channelId ?? ALL} onValueChange={(v) => scope.setScope({ channelId: v === ALL ? null : v })}>
-          <SelectTrigger size="sm" className="min-w-44" aria-label={t('scope.channel')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('scope.allChannels')}</SelectItem>
-            {channels.map((c) => <SelectItem key={c.channel.id} value={c.channel.id}>{c.channel.name} · {c.channel.platform}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={scope.channelId ?? ALL} onChange={(v) => scope.setScope({ channelId: v === ALL ? null : v })} label={t('scope.channel')} compact
+          options={[{ value: ALL, label: t('scope.allChannels') },
+            ...channels.map((c) => ({ value: c.channel.id, label: c.channel.name + ' · ' + c.channel.platform }))]} />
       )}
       {!hide.includes('owner') && (
-        <Select value={scope.ownerId ?? ALL} onValueChange={(v) => scope.setScope({ ownerId: v === ALL ? null : v })}>
-          <SelectTrigger size="sm" className="min-w-36" aria-label={t('scope.owner')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('scope.everyone')}</SelectItem>
-            {people.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={scope.ownerId ?? ALL} onChange={(v) => scope.setScope({ ownerId: v === ALL ? null : v })} label={t('scope.owner')} compact
+          options={[{ value: ALL, label: t('scope.everyone') },
+            ...people.map((p) => ({ value: p.id, label: p.name }))]} />
       )}
     </div>
   )

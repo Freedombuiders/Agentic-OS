@@ -28,7 +28,7 @@ export const GLOBAL_2: OsTemplate[] = [
     knowledgePaths: ['/voice', '/scripts', '/offers', '/brand', '/languages', '/videos', '/hooks', '/approved'],
     centerApps: ['claude', 'eleven', 'capcut', 'stripe'],
     sql: {
-      file: 'studio.db',
+      database: 'studio',
       tables: [
         { name: 'memos', n: '455' },
         { name: 'dubs', n: '196' },
@@ -183,7 +183,7 @@ export const GLOBAL_2: OsTemplate[] = [
     knowledgePaths: ['/prices', '/rules', '/crew-list', '/areas', '/templates', '/jobs', '/faq', '/reviews'],
     centerApps: ['claude', 'eleven', 'quickbooks', 'gcal'],
     sql: {
-      file: 'oakline.db',
+      database: 'oakline',
       tables: [
         { name: 'clients', n: '1,284' },
         { name: 'leads', n: '1,147' },
@@ -338,7 +338,7 @@ export const GLOBAL_2: OsTemplate[] = [
     knowledgePaths: ['/brand', '/voice', '/audience', '/competitors', '/hooks', '/offers', '/approved', '/winners'],
     centerApps: ['claude', 'spark', 'eleven', 'notion'],
     sql: {
-      file: 'social.db',
+      database: 'social',
       tables: [
         { name: 'posts', n: '2,407' },
         { name: 'knowledge', n: '32' },

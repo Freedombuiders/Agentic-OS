@@ -54,7 +54,7 @@ export type OsTemplate = {
   ownerInput: string[] // 4–5 logo keys (how the owner talks to the OS)
   knowledgePaths: string[] // 8 short folder paths, '/customers'
   centerApps: string[] // 4 logo keys inside the centre box
-  sql: { file: string; tables: { name: string; n: string }[] } // 6 tables, sample row counts
+  sql: { database: string; tables: { name: string; n?: string }[] } // Only industry templates include sample counts
   brain: { vault: string; vaultVi?: string; notes: string; notesVi?: string; folders: string[] } // Obsidian-style vault, 8 folders
   errors: { label: string; labelVi?: string; icon: string }[] // 3
   servers: { title: string; titleVi?: string; rows: string[] }[] // exactly 4, 3 rows each (mono 'tool.verb' names)

@@ -47,6 +47,23 @@ const cache = new Map<string, { file: QrImageFile; at: number }>();
 const CACHE_MS = 30 * 60_000;
 const CACHE_MAX = 60;
 
+/** Tải URL, thử lại tối đa 3 lần khi lỗi mạng/5xx; báo rõ nguyên nhân (mã lỗi) thay vì chỉ "fetch failed". */
+async function fetchWithRetry(fetchFn: typeof fetch, url: string, tries = 3): Promise<Response> {
+  let last = 'không rõ';
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetchFn(url, { signal: AbortSignal.timeout(20_000) });
+      if (res.ok || res.status < 500) return res;
+      last = `HTTP ${res.status}`;
+    } catch (e) {
+      const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+      last = cause?.code ?? cause?.message ?? (e instanceof Error ? e.message : String(e));
+    }
+    if (i < tries - 1) await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+  }
+  throw new Error(`Tải ảnh mẫu lỗi sau ${tries} lần: ${last}`);
+}
+
 export async function fetchQuickReplyImage(ctx: ServerContext, id: number, n: number, fetchFn: typeof fetch = fetch): Promise<QrImageFile> {
   const qr = await quickReplyById(ctx, id);
   const im = qr?.images[n];
@@ -54,7 +71,7 @@ export async function fetchQuickReplyImage(ctx: ServerContext, id: number, n: nu
   const key = `${id}:${n}:${im.url}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.file;
-  const res = await fetchFn(im.url, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetchWithRetry(fetchFn, im.url);
   if (!res.ok) throw new Error(`Tải ảnh mẫu lỗi HTTP ${res.status}.`);
   const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (!type.startsWith('image/')) throw new Error('Tệp của mẫu không phải ảnh.');

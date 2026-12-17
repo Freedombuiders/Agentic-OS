@@ -1,3 +1,5 @@
+import { FeedCard } from '@/components/feed-card'
+import { QuickFilter } from '@/components/quick-filter'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AlertTriangle, ExternalLink, Eye, Play, Star } from 'lucide-react'
@@ -6,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { intlLocale } from '@/lib/i18n'
 import { marketingI18n } from '@/i18n/marketing'
@@ -33,8 +34,8 @@ function Tile({ p, meta, onOpen }: { p: MktPost; meta: ChMeta; onOpen: (p: MktPo
   const dur = fmtDuration(p.lengthS)
   const href = p.permalink ? fbHref(p) ?? p.permalink : null
   return (
-    <div className="group min-w-0">
-      <div className={`relative overflow-hidden rounded-[10px] border ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : meta.color.tint}`}>
+    <div className="group min-w-0 p-2">
+      <div className={`relative overflow-hidden rounded-[10px] border ${vertical ? 'aspect-[9/16]' : video ? 'aspect-video' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : meta.color.tint}`}>
         <button type="button" onClick={() => onOpen(p)} aria-label={t('posts.viewPostAria')} className="absolute inset-0 text-left">
           {p.thumbnailUrl ? (
             <img src={p.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform group-hover:scale-[1.02]" />
@@ -102,7 +103,10 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
   const [status, setStatus] = useState('all')
   const [search, setSearch] = useState('')
   const { meta } = useChMap()
-  const q = usePosts({ channelId: channel || undefined, platform: platform || undefined, status: status === 'all' ? undefined : status, q: search.trim() || undefined, limit: 200 })
+  const start = new Date()
+  start.setDate(start.getDate() - days + 1)
+  start.setHours(0, 0, 0, 0)
+  const q = usePosts({ from: start.toISOString(), channelId: channel || undefined, platform: platform || undefined, status: status === 'all' ? undefined : status, q: search.trim() || undefined, limit: 200 })
   const hook = params.get('hook') ?? ''
   const formula = params.get('formula') ?? ''
   const pillar = params.get('pillar') ?? ''
@@ -135,14 +139,10 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
     return f
   }, [q.data, hook, formula, pillar, grade, sort])
 
-  const sel = (value: string, key: string, label: string, items: [string, string][], w = 'w-44') => (
-    <Select value={value || 'all'} onValueChange={(v) => set(key, v)}>
-      <SelectTrigger className={`h-9 ${w}`} aria-label={label}><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">{t('posts.filterAll', { label })}</SelectItem>
-        {items.map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-      </SelectContent>
-    </Select>
+  const sel = (value: string, key: string, label: string, items: [string, string][]) => (
+    <QuickFilter value={value || 'all'} onChange={(v) => set(key, v)} label={label} compact
+      options={[{ value: 'all', label: t('posts.filterAll', { label }) },
+        ...items.map(([k, v]) => ({ value: k, label: v }))]} />
   )
   const setP = (k: string, v: string, def: string) => setParams((p) => { const n = new URLSearchParams(p); if (v === def) n.delete(k); else n.set(k, v); return n }, { replace: true })
   const toggle = (
@@ -162,31 +162,25 @@ export function PostsTab({ channel, platform, days, setChannel, onOpen }: { chan
   const filtered = !!(hook || formula || pillar || grade)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 flex-wrap gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2 max-md:max-h-[40dvh] max-md:overflow-y-auto">
         {toggle}
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('posts.allStatuses')}</SelectItem>
-            {Object.keys(POST_STATUS_LABEL).map((k) => <SelectItem key={k} value={k}>{postStatusLabel(k)}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={status} onChange={setStatus}
+          options={[{ value: 'all', label: t('posts.allStatuses') },
+            ...Object.keys(POST_STATUS_LABEL).map((k) => ({ value: k, label: postStatusLabel(k) }))]} />
         <Input className="h-9 w-full sm:w-56" placeholder={t('posts.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
         {opts.hooks.length > 0 ? sel(hook, 'hook', t('posts.filter.hookType'), opts.hooks) : null}
         {opts.formulas.length > 0 ? sel(formula, 'formula', t('posts.filter.formula'), opts.formulas) : null}
-        {opts.pillars.length > 0 ? sel(pillar, 'pillar', t('posts.filter.pillar'), opts.pillars.map((n) => [String(n), t('common.pillarN', { n })]), 'w-40') : null}
-        {hasMetrics ? sel(grade, 'grade', t('posts.filter.grade'), [['A', t('grade.A')], ['B', t('grade.B')], ['C', t('grade.C')]], 'w-40') : null}
-        <Select value={sort} onValueChange={(v) => set('sort', v)}>
-          <SelectTrigger className="h-9 w-44 sm:ml-auto" aria-label={t('posts.sortAria')}><SelectValue /></SelectTrigger>
-          <SelectContent>{(Object.keys(SORT_KEYS) as SortKey[]).map((k) => <SelectItem key={k} value={k}>{t(SORT_KEYS[k])}</SelectItem>)}</SelectContent>
-        </Select>
+        {opts.pillars.length > 0 ? sel(pillar, 'pillar', t('posts.filter.pillar'), opts.pillars.map((n) => [String(n), t('common.pillarN', { n })])) : null}
+        {hasMetrics ? sel(grade, 'grade', t('posts.filter.grade'), [['A', t('grade.A')], ['B', t('grade.B')], ['C', t('grade.C')]]) : null}
+        <QuickFilter value={sort} onChange={(v) => set('sort', v)} label={t('posts.sortAria')}
+          options={[...(Object.keys(SORT_KEYS) as SortKey[]).map((k) => ({ value: k, label: t(SORT_KEYS[k]) }))]} />
       </div>
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-6">
         {q.isPending ? <Skeleton className="h-64" /> : q.isError ? <ErrorCard error={q.error} onRetry={() => void q.refetch()} /> : list.length === 0 ? (
           <Card className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{filtered ? t('posts.emptyFiltered') : t('posts.empty')}</CardContent></Card>
         ) : (
-          <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-            {list.map((p) => <Tile key={p.id} p={p} meta={meta(p)} onOpen={onOpen} />)}
+          <div className="grid auto-rows-[4px] grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-x-4">
+            {list.map((p) => <FeedCard key={p.id}><Tile p={p} meta={meta(p)} onOpen={onOpen} /></FeedCard>)}
           </div>
         )}
       </div>

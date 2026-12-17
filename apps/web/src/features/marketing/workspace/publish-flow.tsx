@@ -17,13 +17,13 @@ export function PublishFlow({ compact = false }: { compact?: boolean }) {
       <h3 className="text-sm font-semibold">{t('pub.flow.title')}</h3>
       {!compact && <p className="text-xs text-muted-foreground">{t('pub.flow.rule')}</p>}
     </div>
-    <ol className="flex flex-col gap-1 md:flex-row md:items-stretch">
-      {steps.map((s, i) => <li key={s.title} className="flex flex-col items-stretch gap-1 md:flex-1 md:flex-row md:items-center">
+    <ol className="flex flex-col gap-1 lg:flex-row lg:items-stretch">
+      {steps.map((s, i) => <li key={s.title} className="flex flex-col items-stretch gap-1 lg:flex-1 lg:flex-row lg:items-center">
         <div className={`flex flex-1 items-start gap-2.5 rounded-lg border p-2.5 ${s.strong ? 'border-tint-border bg-tint text-tint-foreground' : 'bg-muted/40'}`}>
           <s.icon aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0"><span className="block text-[13px] font-semibold leading-tight">{s.title}</span>{!compact && <span className="block text-xs leading-snug text-muted-foreground">{s.desc}</span>}</span>
         </div>
-        {i < steps.length - 1 && <span aria-hidden className="grid place-items-center text-muted-foreground"><ArrowDown className="size-3.5 md:hidden" /><ArrowRight className="hidden size-3.5 md:block" /></span>}
+        {i < steps.length - 1 && <span aria-hidden className="grid place-items-center text-muted-foreground"><ArrowDown className="size-3.5 lg:hidden" /><ArrowRight className="hidden size-3.5 lg:block" /></span>}
       </li>)}
     </ol>
   </section>

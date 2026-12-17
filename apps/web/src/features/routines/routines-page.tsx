@@ -1,3 +1,6 @@
+import { MetricTile, dailyCounts } from '@/components/metric-tile'
+import { CalendarClock as ScheduleIcon, CircleCheck as RateIcon, Repeat2 as RepeatIcon, Activity as ActivityIcon } from 'lucide-react'
+import { QuickFilter } from '@/components/quick-filter'
 // AIOS › Lịch chạy: mọi routine (việc hẹn giờ) của agent GenBot ở một trang — xem, bật/tắt, chạy ngay, sửa, xoá, lịch sử chạy.
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -18,7 +21,6 @@ import { cn } from '@/lib/utils'
 import { RoutineDialog } from './routine-dialog'
 import type { Routine, RoutineRun, RoutineSchedule, RoutinesResponse } from './types'
 
-const DAYS = 30
 const card = 'rounded-[14px] border bg-card shadow-xs'
 const ACTIVE = new Set(['queued', 'running', 'waiting', 'needsInput', 'needs_input'])
 type StKey = 'queued' | 'running' | 'waiting' | 'needsInput' | 'completed' | 'failed' | 'cancelled' | 'missed' | 'skipped'
@@ -42,13 +44,14 @@ export function RoutinesPage() {
   const qc = useQueryClient()
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') === 'history' ? 'history' : 'routines'
+  const [days, setDays] = useState('30')
   const [bot, setBot] = useState('')
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Routine | null>(null)
   const [dialog, setDialog] = useState(false)
   const [run, setRun] = useState<RoutineRun | null>(null)
 
-  const data = useQuery({ queryKey: ['genbot-routines'], queryFn: () => api<RoutinesResponse>(`/genbot/routines?days=${DAYS}`), refetchInterval: 15_000 })
+  const data = useQuery({ queryKey: ['genbot-routines', days], queryFn: () => api<RoutinesResponse>(`/genbot/routines?days=${days}`), refetchInterval: 15_000 })
   const d = data.data
   const botName = useMemo(() => new Map((d?.bots ?? []).map((b) => [b.id, b.name])), [d?.bots])
   const refresh = () => void qc.invalidateQueries({ queryKey: ['genbot-routines'] })
@@ -106,7 +109,7 @@ export function RoutinesPage() {
 
   const tiles = [
     { label: t('rt.tile.active'), value: String(routines.filter((r) => r.enabled).length), sub: t('rt.tile.activeSub', { total: routines.length }) },
-    { label: t('rt.tile.runs', { days: DAYS }), value: String(runs.length), sub: t('rt.tile.runsSub', { failed }) },
+    { label: t('rt.tile.runs', { days: Number(days) }), value: String(runs.length), sub: t('rt.tile.runsSub', { failed }) },
     { label: t('rt.tile.success'), value: finished.length ? `${Math.round(((finished.length - failed) / finished.length) * 100)}%` : '—', sub: `${finished.length - failed}/${finished.length}` },
     { label: t('rt.tile.next'), value: next ? rel(next.nextRunAt) : '—', sub: next ? next.name : t('rt.tile.nothing') },
   ]
@@ -131,13 +134,12 @@ export function RoutinesPage() {
       {data.isError && <div className="rounded-[14px] border border-warn-border bg-warn p-3 text-sm text-warn-foreground">{t('rt.loadError')}</div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((x) => (
-          <div key={x.label} className={cn(card, 'flex min-w-0 flex-col gap-1 p-4')}>
-            <span className="text-[13px] text-muted-foreground">{x.label}</span>
-            <b className="text-[26px] leading-none font-semibold">{data.isLoading ? '–' : x.value}</b>
-            <span className="truncate text-xs text-muted-foreground">{x.sub}</span>
-          </div>
-        ))}
+        <MetricTile {...tiles[0]} loading={data.isLoading} color="blue" icon={RepeatIcon} ratio={[Number(tiles[0].value), routines.length]} />
+        <MetricTile {...tiles[1]} loading={data.isLoading} color="purple" icon={ActivityIcon}
+          points={dailyCounts(runs.map(r => r.startedAt ?? r.scheduledFor))}
+          seriesLabel={locale === 'vi' ? 'Lượt chạy · 7 ngày' : 'Runs · 7 days'} />
+        <MetricTile {...tiles[2]} loading={data.isLoading} color="green" icon={RateIcon} ratio={[finished.length - failed, finished.length]} />
+        <MetricTile {...tiles[3]} loading={data.isLoading} color="amber" icon={ScheduleIcon} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -153,10 +155,10 @@ export function RoutinesPage() {
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('rt.search')} className="h-10 bg-card pl-9" />
         </div>
-        <select value={bot} onChange={(e) => setBot(e.target.value)} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
-          <option value="">{t('rt.allBots')}</option>
-          {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
+        {tab === 'history' && <QuickFilter label={locale === 'vi' ? 'Thời gian' : 'Period'} value={days} onChange={setDays}
+          options={['7', '30', '90'].map(value => ({ value, label: value + (locale === 'vi' ? ' ngày' : ' days') }))} />}
+        <QuickFilter compact value={bot} onChange={setBot} emptyLabel={t("rt.allBots")}
+          options={bots.map(b => ({ value: b.id, label: b.name }))} />
       </div>
 
       <section className={cn(card, 'overflow-hidden')}>

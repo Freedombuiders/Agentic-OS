@@ -10,6 +10,7 @@ export const castProvider: RefProvider = {
     return (await listCast(ctx)).map((c) => ({
       id: c.id, name: c.name,
       summary: [c.role, c.packComplete ? 'bộ ảnh đủ' : 'bộ ảnh chưa đủ'].filter(Boolean).join(' · '),
+      thumbFile: c.imagePath,
       thumbUrl: c.hasImage ? `/api/cast/${c.id}/image?v=${encodeURIComponent(c.updatedAt)}` : null,
       search: `${c.role} ${c.notes}`,
     }));

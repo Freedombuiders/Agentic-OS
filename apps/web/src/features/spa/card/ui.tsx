@@ -11,7 +11,7 @@ import { spaCardI18n } from '@/i18n/spa-card'
 export function SpaPanel({ title, desc, actions, children }: { title?: ReactNode; desc?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
     <section
-      className="rounded-xl border p-4"
+      data-spa-panel className="rounded-xl border p-4"
       style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)' }}
     >
       {(title || actions) && (
@@ -42,7 +42,7 @@ export function SpaStat({
 }) {
   const color = tone === 'lead' ? 'var(--spa-gold)' : tone === 'warn' ? 'var(--spa-warn)' : 'var(--spa-fg)'
   return (
-    <div className="rounded-xl border p-4" style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)' }}>
+    <div data-metric data-spa-stat={tone ?? 'plain'} className="rounded-xl border p-4">
       <p className="text-xs" style={{ color: 'var(--spa-fg-label)' }}>{label}</p>
       <p className="spa-num mt-1 text-2xl leading-tight font-semibold" style={{ color }}>{value}</p>
       {hint && <p className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--spa-fg-muted)' }}>{hint}</p>}

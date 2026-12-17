@@ -190,7 +190,7 @@ export function MediaSlot({ label, value, onChange, kinds = ['image'], allowAsse
                 {files.map((f) => (
                   <button key={f.path} type="button" title={`${f.project}/${f.name}`} onClick={() => pick(f.path)}
                     className="overflow-hidden rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:ring-2 hover:ring-primary/50">
-                    <Thumb path={f.path} className="aspect-square w-full" />
+                    <Thumb path={f.path} className={isVideo(f.path) ? "block w-full object-contain" : "aspect-square w-full"} />
                   </button>
                 ))}
               </div>

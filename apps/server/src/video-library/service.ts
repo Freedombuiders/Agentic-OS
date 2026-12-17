@@ -171,17 +171,38 @@ export async function deleteVideo(ctx: ServerContext, id: string): Promise<void>
   await ctx.db.prepare('DELETE FROM vl_videos WHERE id = ?').run(id);
 }
 
-/** Video Xưởng UGC làm xong: ghi vào kho, thương hiệu và KOL lấy từ các @ của lời giao (gọi lại không tạo trùng). */
-export async function registerUgcVideo(ctx: ServerContext, job: { id: string; title: string; outputPath: string | null; refs: UgcRef[] }): Promise<VlVideo | null> {
-  const brandId = job.refs.find((r) => r.kind === 'thuong-hieu')?.id ?? null;
-  const roles: VlKolRole[] = ['main', 'second'];
-  const kols = job.refs.filter((r) => r.kind === 'nhan-vat').map((r, i) => ({ id: r.id, role: roles[i] ?? ('extra' as VlKolRole) }));
-  if (!brandId && !kols.length) return null;
+// A finished render can precede assignment of a brand or character. Manual creation still requires an owner.
+export async function registerRender(ctx: ServerContext, source: 'studio' | 'ugc', job: {
+  id: string; title: string; outputPath: string | null; brandId?: string | null; refs?: UgcRef[];
+}): Promise<VlVideo | null> {
+  if (!job.outputPath) return null;
+  const refs = job.refs ?? [];
+  const brandId = job.brandId ?? refs.find(r => r.kind === 'thuong-hieu')?.id ?? null;
   try {
-    return await createVideo(ctx, { title: job.title || 'Video UGC', filePath: isFile(job.outputPath) ? job.outputPath : null, brandId, kols, source: 'ugc', sourceId: job.id });
-  } catch {
-    return null; // thương hiệu/KOL đã bị xoá: không chặn việc báo xong
+    return await ctx.db.transaction(async () => {
+      const id = newId('vd');
+      const t = now();
+      const title = (job.title.trim() || (source === 'ugc' ? 'Video UGC' : 'Video Studio')).slice(0, 200);
+      const row = await ctx.db.prepare(`INSERT INTO vl_videos (id, title, file_path, brand_id, source, source_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (source, source_id) WHERE source_id IS NOT NULL
+        DO UPDATE SET file_path = excluded.file_path, updated_at = excluded.updated_at RETURNING id`)
+        .get(id, title, job.outputPath, brandId, source, job.id, t, t) as { id: string };
+      if (row.id === id && refs.length) {
+        const known = new Set((await listKols(ctx)).map(k => k.id));
+        const ids = [...new Set(refs.filter(r => r.kind === 'nhan-vat' && known.has(r.id)).map(r => r.id))];
+        await writeKols(ctx, id, ids.map((id, i) => ({ id, role: i === 0 ? 'main' : i === 1 ? 'second' : 'extra' })));
+      }
+      return await getVideo(ctx, row.id);
+    })();
+  } catch (error) {
+    ctx.log(`video-library: ${source} ${job.id}: ${error}`);
+    return null;
   }
+}
+
+export function registerUgcVideo(ctx: ServerContext, job: { id: string; title: string; outputPath: string | null; refs: UgcRef[] }) {
+  return registerRender(ctx, 'ugc', job);
 }
 
 // ─── Bài đăng ────────────────────────────────────────────────────────────────

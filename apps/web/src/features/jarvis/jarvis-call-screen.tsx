@@ -1,3 +1,4 @@
+import { VoiceWaves } from './voice-stage'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -63,17 +64,6 @@ function MiniWaveform({ active, barClass }: { active: boolean; barClass: string 
         />
       ))}
     </span>
-  )
-}
-
-function HudCornerBrackets() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-2.5 z-0">
-      <span className="absolute top-0 left-0 h-4 w-4 border-t border-l border-cyan-400/35" />
-      <span className="absolute top-0 right-0 h-4 w-4 border-t border-r border-cyan-400/35" />
-      <span className="absolute bottom-0 left-0 h-4 w-4 border-b border-l border-cyan-400/35" />
-      <span className="absolute right-0 bottom-0 h-4 w-4 border-r border-b border-cyan-400/35" />
-    </div>
   )
 }
 
@@ -144,8 +134,8 @@ export function JarvisCallScreen({ callSrc, emptyText, dragging }: { callSrc: st
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#030612] text-white">
-      {/* 1. Nền không gian hologram đa tầng: aurora theo trạng thái + lưới tọa độ + scanline */}
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#080b19] text-white">
+
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 transition-opacity duration-700"
@@ -153,28 +143,6 @@ export function JarvisCallScreen({ callSrc, emptyText, dragging }: { callSrc: st
           background: `radial-gradient(ellipse 85% 60% at 50% 38%, ${accent.aura}, transparent 68%), radial-gradient(ellipse 65% 45% at 20% 85%, rgba(99,102,241,0.14), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 15%, rgba(6,182,212,0.12), transparent 65%)`,
         }}
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-65"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(34,211,238,0.065) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.065) 1px, transparent 1px)',
-          backgroundSize: '26px 26px',
-          maskImage: 'radial-gradient(ellipse at 50% 40%, #000 28%, transparent 78%)',
-        }}
-      />
-      {/* Đường vân CRT siêu mảnh */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-25"
-        style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(165,243,252,0.06) 0 1px, transparent 1px 4px)' }}
-      />
-      {/* Tia quét laser ngang chạy mượt */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="jarvis-scanline h-28 w-full bg-gradient-to-b from-transparent via-cyan-400/[0.08] to-transparent" />
-      </div>
-      <HudCornerBrackets />
-
       {/* 2. Dòng telemetry trên cùng */}
       <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-4 pt-3.5 text-[11px]">
         <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-950/40 px-2.5 py-1 font-mono tracking-wider text-cyan-100/90 backdrop-blur-md">
@@ -204,7 +172,7 @@ export function JarvisCallScreen({ callSrc, emptyText, dragging }: { callSrc: st
       {/* 3. Sân khấu trung tâm: quả cầu hologram toàn phần + vòng ngoài SVG quay ngược chiều */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 py-1">
         <div className="relative flex aspect-square w-full max-w-[330px] shrink items-center justify-center">
-          {/* Vòng SVG HUD tinh xảo bao quanh canvas */}
+          <VoiceWaves getLevel={getLevel} />
           <svg aria-hidden viewBox="0 0 400 400" className="jarvis-spin-slow pointer-events-none absolute -inset-3 size-[calc(100%+1.5rem)] opacity-45">
             <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(34,211,238,0.22)" strokeWidth="1" strokeDasharray="3 9" />
             <path d="M 200 6 A 194 194 0 0 1 258 15" fill="none" stroke="rgba(103,232,249,0.75)" strokeWidth="2" strokeLinecap="round" />

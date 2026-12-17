@@ -1,3 +1,5 @@
+import { bindPg, type StoreOf } from './db/bind.js';
+import { sepay } from './order/sepay.js';
 // Sổ đăng ký store của module spa (Postgres). Mỗi lát cắt <slice>/store.ts export
 // type Spa<Slice>Store và pg<Slice>Store(pg: SpaPg); route của lát cắt nhận `stores`, không gọi SQL trực tiếp.
 // Xem docs/lenxy-smp/11-backend-postgres-s3.md mục 7 (bước 1).
@@ -19,6 +21,7 @@ import { pgTeamStore, type SpaTeamStore } from './team/store.js';
 import { pgBotStore, type SpaBotStore } from './bots/store.js';
 
 export interface SpaStores {
+  sepay: StoreOf<typeof sepay>;
   backend: 'postgres';
   customers: SpaCustomerStore;
   catalog: SpaCatalogStore;
@@ -42,6 +45,7 @@ export interface SpaStores {
 export function pgSpaStores(pg: SpaPg): SpaStores {
   return {
     backend: 'postgres',
+    sepay: bindPg(sepay, pg),
     customers: pgCustomerStore(pg),
     catalog: pgCatalogStore(pg),
     images: pgImageStore(pg),

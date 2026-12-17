@@ -148,6 +148,7 @@ export const NAV: NavGroup[] = [
         icon: Film,
         children: [
           { title: 'Templates', titleKey: 'nav.videoStudio.templates', to: '/studio' },
+          { title: 'Created videos', titleKey: 'nav.videoStudio.videos', to: '/studio?tab=videos' },
           { title: 'Jobs', titleKey: 'nav.videoStudio.jobs', to: '/studio?tab=jobs' },
           { title: 'Flow Studio', titleKey: 'nav.videoStudio.flow', to: '/studio?tab=flow' },
           { title: 'Video prep', titleKey: 'nav.videoStudio.videoPrep', to: '/marketing/video' },

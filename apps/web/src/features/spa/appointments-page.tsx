@@ -165,7 +165,7 @@ export function SpaAppointmentsPage() {
         {view !== 'table' ? (
           <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
             {/* cột trái kiểu Calendly: lịch tháng nhỏ + danh sách lịch ngày đang chọn */}
-            <aside className="space-y-3">
+            <aside className="spa-schedule space-y-3">
               <MiniMonth date={date} onPick={setDate} counts={counts} />
               <DayAgenda date={date} items={monthByDay.get(date) ?? []} onOpen={openEdit} onCreate={() => openCreate()} />
             </aside>

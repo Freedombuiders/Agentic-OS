@@ -71,6 +71,7 @@ export const shellI18n = createI18n({
   'nav.content.audit': { en: 'Audit', vi: 'Audit' },
   'nav.content.calendar': { en: 'Calendar', vi: 'Lịch đăng' },
   'nav.videoStudio': { en: 'Video Studio', vi: 'Xưởng Video' },
+  'nav.videoStudio.videos': { en: 'Created videos', vi: 'Video đã tạo' },
   'nav.videoStudio.templates': { en: 'Templates', vi: 'Mẫu video' },
   'nav.videoStudio.jobs': { en: 'Jobs', vi: 'Tác vụ' },
   'nav.videoStudio.flow': { en: 'Flow Studio', vi: 'Flow Studio' },
@@ -116,6 +117,8 @@ export const shellI18n = createI18n({
 
   // Header
   'header.breadcrumb': { en: 'Breadcrumb', vi: 'Đường dẫn' },
+  'header.menu': { en: 'Toggle navigation', vi: 'Đóng hoặc mở menu' },
+  'header.search': { en: 'Search pages and skills', vi: 'Tìm trang và kỹ năng' },
   'header.searchPlaceholder': { en: 'Ask anything, or search pages and skills', vi: 'Hỏi bất cứ điều gì, hoặc tìm trang và kỹ năng' },
   'header.connectedOf': { en: '{connected} of {total}', vi: '{connected}/{total}' },
   'header.connectedSuffix': { en: 'connected', vi: 'đã kết nối' },
@@ -169,6 +172,7 @@ export const shellI18n = createI18n({
   'settings.tab.integrations': { en: 'Connections and keys', vi: 'Kết nối & khoá API' },
   'settings.tab.subscriptions': { en: 'Subscriptions', vi: 'Gói đăng ký' },
   'settings.tab.passcodes': { en: 'Login codes', vi: 'Mã đăng nhập' },
+  'settings.tab.sepay': { en: 'SePay · Lenxy Spa', vi: 'SePay · Lenxy Spa' },
   'settings.tab.data': { en: 'Data', vi: 'Dữ liệu' },
 
   'settings.general.sub': { en: 'Light and Dark are in the top bar.', vi: 'Nút chuyển Sáng/Tối nằm trên thanh đầu trang.' },

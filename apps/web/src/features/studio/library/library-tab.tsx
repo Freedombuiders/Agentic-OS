@@ -1,3 +1,5 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check, Clapperboard, Copy, ExternalLink, Eye, Film, FolderOpen, Layers, Play, Plus, RefreshCw, RotateCcw, Search, Sparkles, Tag, Trash2, Volume2, X,
@@ -33,6 +35,7 @@ type DetailTab = 'formula' | 'shots' | 'videomd' | 'samples'
 type SortMode = 'newest' | 'samples' | 'shortest'
 
 export function LibraryTab() {
+  const dates = useDateFilter()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState<'all' | VideoTemplateCategory>('all')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -79,6 +82,7 @@ export function LibraryTab() {
   const templates = useMemo(() => {
     const needle = q.trim().toLowerCase()
     const filtered = allTemplates.filter((t) => {
+      if (!dates.matches(t.createdAt)) return false
       if (category !== 'all' && t.category !== category) return false
       if (lang !== 'all' && t.language.toLowerCase() !== lang) return false
       if (selectedTags.length > 0) {
@@ -99,9 +103,9 @@ export function LibraryTab() {
     if (sort === 'samples') copy.sort((a, b) => b.samples.length - a.samples.length)
     else if (sort === 'shortest') copy.sort((a, b) => (a.durationSec ?? 999) - (b.durationSec ?? 999))
     return copy
-  }, [allTemplates, q, category, lang, selectedTags, sort])
+  }, [allTemplates, q, category, lang, selectedTags, sort, dates.range])
 
-  const hasActiveFilter = Boolean(q.trim() || category !== 'all' || lang !== 'all' || selectedTags.length > 0)
+  const hasActiveFilter = Boolean(dates.range.days || q.trim() || category !== 'all' || lang !== 'all' || selectedTags.length > 0)
 
   const toggleTag = (tag: string) => {
     const norm = tag.trim().toLowerCase()
@@ -109,6 +113,7 @@ export function LibraryTab() {
   }
 
   const clearFilters = () => {
+    dates.reset()
     setQ('')
     setCategory('all')
     setLang('all')
@@ -180,16 +185,8 @@ export function LibraryTab() {
               ))}
             </div>
 
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortMode)}
-              className="h-8 rounded-lg border bg-background px-2.5 text-[11.5px] font-medium text-foreground outline-none"
-              aria-label="Sắp xếp"
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="samples">Nhiều mẫu nhất</option>
-              <option value="shortest">Ngắn → Dài</option>
-            </select>
+            <QuickFilter label="Sắp xếp" value={sort} onChange={v => setSort(v as SortMode)}
+              options={[{ value: 'newest', label: 'Mới nhất' }, { value: 'samples', label: 'Nhiều mẫu nhất' }, { value: 'shortest', label: 'Ngắn → Dài' }]} />
           </div>
 
           <button
@@ -201,6 +198,7 @@ export function LibraryTab() {
           </button>
         </div>
 
+        <DateFilter range={dates.range} onChange={dates.setRange} />
         {/* Hàng 2: Danh mục kèm số lượng */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-medium text-muted-foreground">Danh mục:</span>
@@ -905,14 +903,10 @@ function TemplateDetailModal({
                       {[sm.character, sm.product, sm.lang?.toUpperCase()].filter(Boolean).join(' · ')}
                     </div>
                   </div>
-                  {sm.finalVideoPath ? (
-                    <video
-                      src={`/api/video-templates/${tpl.id}/media/sample/${sm.id}/final`}
-                      controls
-                      playsInline
-                      className="max-h-[360px] w-full rounded-lg border bg-black object-contain"
-                    />
-                  ) : null}
+                  <SampleVideo
+                    key={sm.finalVideoPath ?? ''}
+                    src={sm.finalVideoPath ? `/api/video-templates/${tpl.id}/media/sample/${sm.id}/final` : null}
+                  />
                   {sm.note ? <p className="text-[11.5px] text-muted-foreground">{sm.note}</p> : null}
                 </div>
               ))}
@@ -921,6 +915,23 @@ function TemplateDetailModal({
         </div>
       ) : null}
     </div>
+  )
+}
+
+function SampleVideo({ src }: { src: string | null }) {
+  const [unavailable, setUnavailable] = useState(false)
+  if (!src || unavailable) {
+    return <p className="rounded-lg border border-dashed px-3 py-4 text-[12.5px] text-muted-foreground">Video mẫu hiện chưa có trên máy chủ.</p>
+  }
+  return (
+    <video
+      src={src}
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setUnavailable(true)}
+      className="max-h-[360px] w-full rounded-lg border bg-black object-contain"
+    />
   )
 }
 

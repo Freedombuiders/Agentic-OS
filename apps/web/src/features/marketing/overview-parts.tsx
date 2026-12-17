@@ -61,7 +61,7 @@ export function Sparkline({ data, className = '' }: { data: number[]; className?
   const pts = data.map((v, i) => [(i / (data.length - 1)) * 100, 28 - ((v - min) / span) * 24 - 2] as const)
   const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   return (
-    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={`h-8 w-full text-primary ${className}`} aria-hidden>
+    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={`metric-chart h-8 w-full text-primary ${className}`} aria-hidden>
       <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.25" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
       <polygon points={`0,28 ${line} 100,28`} fill={`url(#${gid})`} />
       <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />

@@ -246,6 +246,19 @@ describe('gửi ảnh/tệp', () => {
 describe('bot soạn nháp', () => {
   const reply = (text: string) => ({ ok: true, text: JSON.stringify({ action: 'reply', text, reason: 'r' }), botName: 'b' });
 
+  it('hội thoại đang "Cần bạn": bot vẫn soạn nhưng chỉ lưu nháp, không tự gửi', async () => {
+    const { ctx, api, mgr } = await loggedIn();
+    await mgr.feed('u-self', incoming('shop còn size M không', 'm1'));
+    await ctx.db.prepare('UPDATE care_conversations SET needs_human=1 WHERE id=1').run();
+    botMock.run.mockResolvedValueOnce(reply('Còn nhé, bạn lấy mấy cái?'));
+    const r = await runBotTurn(ctx, 1, { manual: false, deliver: { send: vi.fn(), sendImages: vi.fn(), typing: vi.fn() } as any });
+    expect(r).toMatchObject({ ok: true, action: 'reply' });
+    expect(botMock.run).toHaveBeenCalledTimes(1);
+    expect(api.sent).toHaveLength(0); // không gửi gì cho khách
+    expect(await ctx.db.prepare("SELECT status, text FROM care_drafts WHERE conversation_id=1").all()).toEqual([{ status: 'open', text: 'Còn nhé, bạn lấy mấy cái?' }]);
+    // Cờ Cần bạn vẫn còn: sale duyệt nháp rồi mới tự bỏ cờ hoặc trả lại bot.
+    expect(await ctx.db.prepare('SELECT needs_human FROM care_conversations WHERE id=1').get()).toEqual({ needs_human: 1 });
+  });
   it('lưu nháp, nháp mới thay nháp cũ, duyệt thì gửi', async () => {
     const { ctx, api, mgr } = await loggedIn();
     await mgr.feed('u-self', incoming('shop còn size M không', 'm1'));
@@ -296,6 +309,20 @@ describe('bot soạn nháp', () => {
     expect(await ctx.db.prepare('SELECT needs_human FROM care_conversations WHERE id=2').get()).toEqual({ needs_human: 1 });
     expect(await runBotTurn(ctx, 2, { manual: false })).toMatchObject({ ok: false });
     expect(botMock.run).not.toHaveBeenCalled();
+  });
+  it('tab "Cần bạn": liệt kê mọi hội thoại đã chuyển người, bất kể trạng thái; overview có số đếm', async () => {
+    const { ctx, mgr } = await loggedIn();
+    await mgr.feed('u-self', incoming('xin chào', 'm1'));
+    await mgr.feed('u-self', { ...incoming('cho tôi gặp nhân viên', 'm2'), threadId: 'peer2' });
+    // Hội thoại 2 đã được trả lời (status waiting) nhưng vẫn cần sale: phải nằm ở tab needs, không ở tab reply.
+    await ctx.db.prepare("UPDATE care_conversations SET status='waiting' WHERE id=2").run();
+    const ids = async (tab: string) => ((await (await careRoutes(ctx).request(`/threads?tab=${tab}`)).json()).threads as { id: number }[]).map((t) => t.id);
+    expect(await ids('needs')).toEqual([2]);
+    expect(await ids('reply')).not.toContain(2);
+    expect(await (await careRoutes(ctx).request('/overview')).json()).toMatchObject({ needsHuman: 1 });
+    await ctx.db.prepare('UPDATE care_conversations SET needs_human=0 WHERE id=2').run();
+    expect(await ids('needs')).toEqual([]);
+    expect(await (await careRoutes(ctx).request('/overview')).json()).toMatchObject({ needsHuman: 0 });
   });
   it('handoff, JSON hỏng, không có bot', async () => {
     const { ctx, mgr } = await loggedIn();

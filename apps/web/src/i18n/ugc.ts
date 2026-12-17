@@ -5,8 +5,8 @@ export const ugcI18n = createI18n({
   'tab': { en: 'UGC Studio', vi: 'Xưởng UGC' },
   'tabCount': { en: 'UGC Studio ({count})', vi: 'Xưởng UGC ({count})' },
   'desc': {
-    en: 'Hunt a product, pick a video style, call @characters, @locations and @products, then approve the keyframes before the bot renders.',
-    vi: 'Săn sản phẩm, chọn kiểu video, gọi @nhân vật, @bối cảnh, @sản phẩm, rồi duyệt keyframe trước khi bot dựng video.',
+    en: 'Hunt a product, pick a video style, call @characters, @locations and @products, then let the bot create the video.',
+    vi: 'Săn sản phẩm, chọn kiểu video, gọi @nhân vật, @bối cảnh, @sản phẩm, rồi giao bot làm video.',
   },
 
   // Bot
@@ -104,7 +104,7 @@ export const ugcI18n = createI18n({
   'form.estimate': { en: '~{n} Flow credits ({scenes} × 8s)', vi: '~{n} credit Flow ({scenes} × 8 giây)' },
   'form.create': { en: 'Create video', vi: 'Tạo video' },
   'form.creating': { en: 'Sending…', vi: 'Đang gửi…' },
-  'form.created': { en: 'Sent to the bot. Approve the keyframes when they arrive.', vi: 'Đã giao bot. Keyframe về thì anh duyệt ở dưới.' },
+  'form.created': { en: 'Sent to the bot. Track progress below.', vi: 'Đã giao bot. Theo dõi tiến độ bên dưới.' },
   'form.needsVideo': { en: 'This style needs a sample video link.', vi: 'Kiểu này cần link video mẫu.' },
   'form.cast': { en: 'Characters {n}/{max}', vi: 'Nhân vật {n}/{max}' },
   'role.lead': { en: 'lead', vi: 'nói chính' },
@@ -132,6 +132,9 @@ export const ugcI18n = createI18n({
   'kf.approveAll': { en: 'Approve, render video', vi: 'Duyệt, dựng video' },
   'kf.sendRedo': { en: 'Redo {count} scene(s)', vi: 'Vẽ lại {count} cảnh' },
   'kf.sent': { en: 'Sent to the bot.', vi: 'Đã báo bot.' },
+  'job.inputs': { en: 'Input frames', vi: 'Ảnh đầu vào' },
+  'job.output': { en: 'Finished video', vi: 'Video thành phẩm' },
+  'job.botNote': { en: 'Bot notes', vi: 'Ghi chú của bot' },
   'job.chat': { en: 'Open chat', vi: 'Mở chat' },
   'job.retry': { en: 'Send again', vi: 'Gửi lại' },
   'job.cancel': { en: 'Cancel', vi: 'Huỷ' },

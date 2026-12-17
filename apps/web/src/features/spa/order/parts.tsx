@@ -34,7 +34,7 @@ export { SPA }
 /** Khung thẻ theo token màu riêng của Lenxy SMP. */
 export function Panel({ title, action, children, className = '' }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section
+    <section data-spa-panel
       className={`rounded-xl border p-4 ${className}`}
       style={{ background: SPA.surface, borderColor: SPA.border }}
     >

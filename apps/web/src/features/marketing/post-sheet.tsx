@@ -145,7 +145,8 @@ export function PostSheet({ post, onClose }: { post: MktPost | null; onClose: ()
   const { meta } = useChMap()
   const m = post ? meta(post) : null
   const video = post ? isVideoPost(post) || isVerticalPost(post) : false
-  const src = post ? fbEmbedSrc(post, video ? 320 : 500) : null
+  const vertical = post && isVerticalPost(post)
+  const src = post ? fbEmbedSrc(post, vertical ? 320 : 500) : null
   return (
     <Sheet open={!!post} onOpenChange={(o) => { if (!o) onClose() }}>
       <SheetContent className="overflow-y-auto sm:max-w-xl">
@@ -158,7 +159,7 @@ export function PostSheet({ post, onClose }: { post: MktPost | null; onClose: ()
             <div className="space-y-4 px-4 pb-4 text-sm">
               {src ? (
                 <div className="space-y-1">
-                  <div className={`mx-auto w-full overflow-hidden rounded-[10px] border bg-muted ${video ? 'aspect-[9/16] max-w-[320px]' : 'h-[500px] max-w-[500px]'}`}>
+                  <div className={`mx-auto w-full overflow-hidden rounded-[10px] border bg-muted ${vertical ? 'aspect-[9/16] max-w-[320px]' : video ? 'aspect-video max-w-[500px]' : 'h-[500px] max-w-[500px]'}`}>
                     <iframe key={src} src={src} title={t('postSheet.previewTitle')} loading="lazy" className="size-full border-0"
                       allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowFullScreen />
                   </div>

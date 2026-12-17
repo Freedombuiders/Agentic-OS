@@ -1,3 +1,5 @@
+import { shiftDay, todayVn } from '../appointment/util'
+import { MiniBars } from '@/components/metric-tile'
 // Lenxy SMP — mảnh dựng chung cho các màn kho / thu chi / báo cáo / tổng quan.
 // Đặt ở đây vì bốn màn đó đều thuộc lát cắt này; màn kho import sang qua '../finance/parts'.
 // Dùng token màu của .spa-theme (apps/web/src/features/spa/theme.css) nên không lệ thuộc
@@ -41,13 +43,13 @@ export const dmy = (iso: string | null | undefined): string => {
 export const monthShort = (ym: string): string => `T${Number(ym.slice(5, 7))}/${ym.slice(2, 4)}`
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)
-export const monthStart = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+export const monthStart = (): string => todayVn().slice(0, 8) + '01'
 
 // ---------- khối giao diện ----------
 
 export function SpaPanel({ title, desc, action, children, className = '', dense = false }: { title?: ReactNode; desc?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; dense?: boolean }) {
   return (
-    <section
+    <section data-spa-panel
       className={`rounded-[var(--spa-radius)] border ${dense ? 'p-3' : 'p-4'} ${className}`}
       style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)' }}
     >
@@ -76,16 +78,17 @@ const toneColor: Record<Tone, string> = {
 }
 
 /** Ô chỉ số. `value` là chuỗi đã định dạng; khi chưa tính được thì truyền chuỗi lý do vào `hint`. */
-export function SpaStat({ label, value, hint, tone = 'normal', icon, big = false, dense = false, title }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: Tone; icon?: ReactNode; big?: boolean; dense?: boolean; title?: string }) {
+export function SpaStat({ label, value, points, hint, tone = 'normal', icon, big = false, dense = false, title }: { label: ReactNode; value: ReactNode; points?: { label: string; value: number }[]; hint?: ReactNode; tone?: Tone; icon?: ReactNode; big?: boolean; dense?: boolean; title?: string }) {
   return (
-    <div title={title} className={`rounded-[var(--spa-radius)] border ${dense ? 'px-3 py-2.5' : 'p-4'}`} style={{ background: 'var(--spa-surface-2)', borderColor: 'var(--spa-border-sub)' }}>
+    <div data-metric data-spa-stat={tone} title={title} className={`min-w-0 rounded-[var(--spa-radius)] border ${dense ? 'px-3 py-2.5' : 'p-4'}`}>
       <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--spa-fg-label)' }}>
-        {icon}
+        {icon && <span className="spa-stat-icon grid size-7 shrink-0 place-items-center rounded-lg bg-current/10">{icon}</span>}
         <span>{label}</span>
       </div>
       <p className={`spa-num mt-1 font-semibold ${big ? 'text-2xl' : 'text-lg'}`} style={{ color: toneColor[tone] }}>
         {value}
       </p>
+      {points && typeof label === 'string' && <div className="flex justify-end text-[var(--spa-gold)]"><MiniBars points={points} label={label} /></div>}
       {hint ? <p className={`mt-1 text-xs leading-snug ${dense ? 'truncate' : ''}`} style={{ color: 'var(--spa-fg-muted)' }}>{hint}</p> : null}
     </div>
   )
@@ -163,19 +166,22 @@ export const spaFieldClass =
 /** Chọn kỳ: hai ô ngày + vài mốc nhanh. */
 export function SpaRange({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
   const t = spaFinanceI18n.useT()
-  const now = new Date()
-  const presets: Array<[string, () => [string, string]]> = [
-    [t('common.thisMonth'), () => [monthStart(now), todayIso()]],
-    [t('common.lastMonth'), () => {
-      const d = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-      const end = new Date(now.getFullYear(), now.getMonth(), 0)
-      return [monthStart(d), end.toISOString().slice(0, 10)]
-    }],
-    [t('common.last30'), () => [new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10), todayIso()]],
-    [t('common.thisYear'), () => [`${now.getFullYear()}-01-01`, todayIso()]],
-  ]
+  const today = todayVn()
+  const first = today.slice(0, 8) + '01'
+  const prev = shiftDay(first, -1)
+  const vi = getLocale() === 'vi'
+  const presets = [
+    [vi ? 'Hôm nay' : 'Today', today, today],
+    [vi ? '7 ngày' : '7 days', shiftDay(today, -6), today],
+    [t('common.last30'), shiftDay(today, -29), today],
+    [vi ? '90 ngày' : '90 days', shiftDay(today, -89), today],
+    [t('common.thisMonth'), first, today],
+    [t('common.lastMonth'), prev.slice(0, 8) + '01', prev],
+    [t('common.thisYear'), today.slice(0, 4) + '-01-01', today],
+  ] as const
+  const current = presets.findIndex(([, start, end]) => from === start && to === end)
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="spa-period flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-1 text-xs" style={{ color: 'var(--spa-fg-muted)' }}>
         {t('common.from')}
         <input type="date" className={cn(spaFieldClass, 'w-36')} value={from} max={to} onChange={(e) => onChange(e.target.value, to)} />
@@ -184,18 +190,10 @@ export function SpaRange({ from, to, onChange }: { from: string; to: string; onC
         {t('common.to')}
         <input type="date" className={cn(spaFieldClass, 'w-36')} value={to} min={from} onChange={(e) => onChange(from, e.target.value)} />
       </label>
-      <div className="flex flex-wrap gap-1">
-        {presets.map(([label, fn]) => (
-          <button
-            key={label}
-            type="button"
-            className="rounded-md border px-2 py-1 text-xs"
-            style={{ borderColor: 'var(--spa-border)', color: 'var(--spa-fg-muted)' }}
-            onClick={() => {
-              const [f, t2] = fn()
-              onChange(f, t2)
-            }}
-          >
+      <div role="group" aria-label={vi ? 'Thời gian' : 'Period'} className="flex flex-wrap gap-1.5">
+        {presets.map(([label, start, end], index) => (
+          <button key={label} type="button" aria-pressed={current === index}
+            className="spa-preset" onClick={() => onChange(start, end)}>
             {label}
           </button>
         ))}
@@ -206,26 +204,25 @@ export function SpaRange({ from, to, onChange }: { from: string; to: string; onC
 
 /**
  * Màu cho recharts (SVG không đọc được biến CSS qua thuộc tính fill/stroke nên chọn
- * bảng màu theo chế độ Sáng/Tối của AIOS — đồng bộ bảng màu Retion AI).
- * Đã kiểm tương phản ≥ 5:1 trên nền thẻ Sáng (#FFFFFF) và Tối (#17191D / #22262C).
+ * bảng màu theo chế độ Sáng/Tối của AIOS — đồng bộ bảng màu Lenxy).
  */
 export const SPA_CHART_PALETTE = {
   dark: {
-    gross: '#FC9C4E',
-    paid: '#4ADE80',
-    grid: '#2E343C',
-    axis: '#949DAB',
-    tooltipBg: '#22262C',
-    tooltipFg: '#E0E2E6',
+    gross: '#67C8B0',
+    paid: '#F4C98A',
+    grid: '#334B46',
+    axis: '#ABC2B9',
+    tooltipBg: '#172E2A',
+    tooltipFg: '#E7F2EE',
     cursor: 'rgba(255,255,255,0.05)',
   },
   light: {
-    gross: '#C2410C',
-    paid: '#15803D',
-    grid: '#E4E4E7',
-    axis: '#52525B',
+    gross: '#217365',
+    paid: '#A46424',
+    grid: '#DDE8E3',
+    axis: '#516A62',
     tooltipBg: '#FFFFFF',
-    tooltipFg: '#18181B',
+    tooltipFg: '#173D35',
     cursor: 'rgba(24,24,27,0.05)',
   },
 } as const

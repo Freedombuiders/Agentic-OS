@@ -146,20 +146,28 @@ export async function dispatchUgcJob(ctx: ServerContext, id: string, deps: Agent
   return getUgcJob(ctx, id);
 }
 
-/** Bot gửi keyframe → việc chuyển sang chờ chủ duyệt. File phải có thật trên máy. */
-export async function submitKeyframes(ctx: ServerContext, id: string, s: UgcKeyframesSubmit): Promise<UgcJob> {
+/** Bot gửi khung hình đã kiểm. Flow dựng tiếp khi đủ cảnh và tất cả điểm đều đạt. */
+export async function submitKeyframes(ctx: ServerContext, id: string, s: UgcKeyframesSubmit, requireReview = false): Promise<UgcJob> {
   const j = await getUgcJob(ctx, id);
   if (j.status === 'cancelled' || j.status === 'done') throw new UgcError('Việc này đã đóng.', 409);
   const missing = s.keyframes.find((k) => !isFile(k.file));
   if (missing) throw new UgcError(`Không thấy file keyframe cảnh ${missing.scene}: ${missing.file}`);
   const prev = new Map(j.keyframes.map((k) => [k.scene, k]));
+  const scenes = ugcStyleOf(j.style)!.scenes;
+  const characters = j.refs.filter((ref) => ref.kind === 'nhan-vat');
+  const autoRender = j.render === 'first-frame' && !requireReview
+    && characters.length > 0
+    && s.keyframes.length === scenes
+    && new Set(s.keyframes.map((k) => k.scene)).size === scenes
+    && s.keyframes.every((k) => k.scene >= 1 && k.scene <= scenes
+      && k.scores.length > 0 && k.scores.every((score) => score.pass));
   const keyframes: UgcKeyframe[] = [...s.keyframes].sort((a, b) => a.scene - b.scene).map((k) => {
     const old = prev.get(k.scene);
     // cảnh chủ đã duyệt mà bot gửi lại đúng file cũ thì giữ "đã duyệt"
     const keep = old?.status === 'approved' && old.path === k.file;
-    return { scene: k.scene, label: k.label, path: k.file, scores: k.scores, status: keep ? 'approved' : 'pending', note: null };
+    return { scene: k.scene, label: k.label, path: k.file, scores: k.scores, status: autoRender || keep ? 'approved' : 'pending', note: null };
   });
-  await setJob(ctx, id, { keyframes_json: JSON.stringify(keyframes), status: 'review', error: null, ...(s.note ? { bot_note: s.note } : {}) });
+  await setJob(ctx, id, { keyframes_json: JSON.stringify(keyframes), status: autoRender ? 'rendering' : 'review', error: null, ...(s.note ? { bot_note: s.note } : {}) });
   return getUgcJob(ctx, id);
 }
 

@@ -63,7 +63,7 @@ export function SpaStaffPage() {
       </div>
 
       {/* vai trò nào đã có người — đếm từ dữ liệu thật */}
-      <section className={`${card} mt-4`} style={cardStyle}>
+      <section data-spa-panel className={`${card} mt-4`} style={cardStyle}>
         <h2 className="font-semibold" style={{ color: 'var(--spa-fg)' }}>{t('coverage.title')}</h2>
         <p className="mt-0.5 text-xs" style={muted}>{t('coverage.body')}</p>
         {list.isLoading ? (

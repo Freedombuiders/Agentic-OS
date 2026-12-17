@@ -14,6 +14,7 @@ import { findTemplate } from './templates.js';
 import { ghostNeedsClip, ghostProjectDir } from './ghost.js';
 import { findFlowTemplate } from './flow-templates.js';
 import { externalMcpProjectDir, isExternalMcpKind } from './external-mcp.js';
+import { registerRender } from '../video-library/service.js';
 import { seqEach } from '../lib/seq.js';
 
 export type StudioDeps = AgentTaskDeps;
@@ -94,9 +95,10 @@ async function setRows(ctx: ServerContext, ids: string[], patch: { status?: Stud
 }
 
 /** Việc studio xong/lỗi/huỷ có nguồn kane-job: báo về Kho nội dung Kane. Nạp muộn để tránh vòng import studio ↔ kane. Không ném. */
-async function notifyKane(ctx: ServerContext, id: string): Promise<void> {
+async function onStudioFinished(ctx: ServerContext, id: string): Promise<void> {
   try {
     const j = await findJob(ctx, id);
+    if (j?.status === 'done') await registerRender(ctx, 'studio', j);
     if (!j || j.source?.kind !== 'kane-job') return;
     if (j.status !== 'done' && j.status !== 'error' && j.status !== 'cancelled') return;
     const { onStudioJobDone } = await import('../kane/video.js');
@@ -231,7 +233,7 @@ export async function cancelJob(ctx: ServerContext, id: string): Promise<StudioJ
   const j = await getJob(ctx, id);
   if (j.status === 'done' || j.status === 'cancelled') return j;
   await setRows(ctx, [id], { status: 'cancelled' });
-  void notifyKane(ctx, id);
+  void onStudioFinished(ctx, id);
   return await getJob(ctx, id);
 }
 
@@ -286,7 +288,7 @@ export async function applyBotUpdate(ctx: ServerContext, id: string, u: StudioJo
     set('options_json', JSON.stringify({ ...o, ideas: u.ideas, pickedIdea: null }));
   }
   if (sets.length) await ctx.db.prepare(`UPDATE studio_jobs SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
-  if (u.status === 'done' || u.status === 'error') await notifyKane(ctx, id);
+  if (u.status === 'done' || u.status === 'error') await onStudioFinished(ctx, id);
   return await getJob(ctx, id);
 }
 
@@ -314,7 +316,7 @@ export async function pollStudioJobs(ctx: ServerContext): Promise<void> {
         /* việc này lỗi thì bỏ qua, các việc khác vẫn chạy */
       }
     }
-    for (const id of finished) await notifyKane(ctx, id);
+    for (const id of finished) await onStudioFinished(ctx, id);
     const pending = (await ctx.db.prepare("SELECT id FROM studio_jobs WHERE content_id IS NULL AND status != 'cancelled'").all()) as { id: string }[];
     const find = ctx.db.prepare("SELECT id FROM mkt_content WHERE json_extract(source_json,'$.kind') = 'studio-job' AND json_extract(source_json,'$.ref') = ? ORDER BY created_at DESC LIMIT 1");
     for (const p of pending) {

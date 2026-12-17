@@ -34,7 +34,8 @@ export async function agentThread(ctx: ServerContext, conversationId: number, li
     note: (r.note ?? '') as string,
     unread: Number(r.unread) || 0,
     /** Bot GenBot của AIOS đang bật cho hội thoại này không (bật thì agent ngoài nên đứng yên để tránh trả lời đôi). */
-    builtinBot: { mode: effective.mode, botName: effective.botName },
+    // Đang chờ người (needs_human): agent chỉ soạn nháp, không tự gửi.
+    builtinBot: { mode: r.needs_human && effective.mode === 'on' ? 'draft' : effective.mode, botName: effective.botName },
     /** Ai đang trực hội thoại: 'sdk' = agent ngoài, 'genbot' = bot GenBot (page dùng GenBot hoặc đã chuyển ca). */
     handledBy: route.engine === 'sdk' && !escalated ? 'sdk' : 'genbot',
     escalation: escalated ? { at: r.escalated_at as string, reason: (r.escalated_reason ?? '') as string } : null,

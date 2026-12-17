@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Contracts tab & thanh toán: danh sách hợp đồng + công nợ.
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -10,7 +11,6 @@ import { contractStatusLabel } from '../../lib/labels'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
@@ -80,13 +80,9 @@ export function ContractsScreen() {
               <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
               <Input className="pl-8" placeholder={t('contracts.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('contracts.allStatuses')}</SelectItem>
-                {CRM_CONTRACT_STATUSES.map((s) => <SelectItem key={s} value={s}>{contractStatusLabel(s, locale)}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <QuickFilter value={status} onChange={setStatus}
+              options={[{ value: 'all', label: t('contracts.allStatuses') },
+                ...CRM_CONTRACT_STATUSES.map((s) => ({ value: s, label: contractStatusLabel(s, locale) }))]} />
             <Button variant={overdue ? 'secondary' : 'outline'} onClick={() => setOverdue((v) => !v)}>{t('contracts.hasOverdue')}</Button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">

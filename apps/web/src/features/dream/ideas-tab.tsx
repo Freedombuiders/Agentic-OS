@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, ArrowDown, ArrowUp, Eye, FileText, Loader2, Plus, RefreshCw, Star, Trash2, Undo2 } from 'lucide-react'
@@ -10,7 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -188,15 +188,11 @@ export function IdeasTab() {
         <Button size="sm" variant={status === 'discarded' ? 'secondary' : 'ghost'} onClick={() => setStatus(status === 'discarded' ? 'inbox' : 'discarded')}>
           <Archive /> {t('ideas.tab.discarded')}{counts ? ` (${counts.discarded})` : ''}
         </Button>
-        <div className="ml-auto flex items-center gap-2">
-          <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-            <SelectTrigger size="sm" aria-label={t('ideas.sortAria')} className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ratio">{t('ideas.sort.ratio')}</SelectItem>
-              <SelectItem value="views">{t('ideas.sort.views')}</SelectItem>
-              <SelectItem value="newest">{t('ideas.sort.newest')}</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <QuickFilter value={sort} onChange={(v) => setSort(v as Sort)} label={t('ideas.sortAria')}
+            options={[{ value: 'ratio', label: t('ideas.sort.ratio') },
+              { value: 'views', label: t('ideas.sort.views') },
+              { value: 'newest', label: t('ideas.sort.newest') }]} />
           {status === 'inbox' && (
             <Button size="sm" variant="outline" disabled={!counts?.inbox} onClick={() => setConfirmDiscard(true)}><Trash2 /> {t('ideas.discardInboxBtn')}</Button>
           )}

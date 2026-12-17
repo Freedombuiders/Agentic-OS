@@ -7,6 +7,7 @@ const PLATFORM: Record<string, { label: string; cls: string }> = {
   instagram: { label: 'Instagram', cls: 'bg-pink-500/10 text-pink-700 dark:text-pink-300' },
   youtube: { label: 'YouTube', cls: 'bg-red-500/10 text-red-700 dark:text-red-300' },
   tiktok: { label: 'TikTok', cls: 'bg-foreground/10 text-foreground' },
+  threads: { label: 'Threads', cls: 'bg-foreground/10 text-foreground' },
   zalo: { label: 'Zalo', cls: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
   other: { label: 'Other', cls: 'bg-muted text-muted-foreground' },
 }

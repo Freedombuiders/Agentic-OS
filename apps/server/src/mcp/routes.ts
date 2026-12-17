@@ -8,7 +8,9 @@ import { ContentError, createContent, deleteContent, getContent, listContent, up
 import { enrichContent, enrichPendingContents, scheduleContentEnrich } from './enrich.js';
 import { ensureRegistered, linkStatus, type LinkDeps } from './genbot-link.js';
 import { contentLearnings } from './learnings.js';
-import { handleBody } from './protocol.js';
+import { refKinds, searchRefs } from '../refs/registry.js';
+import { TOOLS } from './tools.js';
+import { handleBody, INSTRUCTIONS, type ToolSet } from './protocol.js';
 import { K_AUTO, mcpToken, setSetting } from './settings.js';
 import { contentTaxonomy } from './taxonomy.js';
 
@@ -31,6 +33,17 @@ function tokenOk(ctx: ServerContext, header: string | undefined): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// GenBot resolves relative URLs against its loopback MCP server, unreachable from remote browsers.
+// Only its authenticated dropdown session receives embedded images. Keep model context text-only.
+const mentionTools: ToolSet = {
+  name: 'aios', instructions: INSTRUCTIONS, hub: false,
+  tools: TOOLS.filter(t => t.name === 'ref_search').map(t => ({
+    ...t, run: async (ctx, args: { q?: string; kinds?: string[] }) => ({
+      items: await searchRefs(ctx, args.q, args.kinds, 300, true), kinds: refKinds(),
+    }),
+  })),
+};
+
 /** Mount tại /api/mcp. */
 export function mcpRoutes(ctx: ServerContext): Hono {
   const r = new Hono();
@@ -43,7 +56,11 @@ export function mcpRoutes(ctx: ServerContext): Hono {
     } catch {
       return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400);
     }
-    const out = await handleBody(ctx, body);
+    const request = body as { method?: string; params?: { clientInfo?: { name?: string } } } | null;
+    const init = request?.method === 'initialize' && request.params?.clientInfo?.name === 'genbot-mentions';
+    if (init) c.header('Mcp-Session-Id', 'mentions-' + crypto.randomUUID());
+    const mentions = init || c.req.header('Mcp-Session-Id')?.startsWith('mentions-');
+    const out = await handleBody(ctx, body, mentions ? mentionTools : undefined);
     if (out === undefined) return c.body(null, 202);
     return c.json(out);
   });

@@ -1,7 +1,7 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { intlLocale, useLocale, type Locale } from '@/lib/i18n'
 import { careI18n } from '@/i18n/care'
@@ -18,14 +18,10 @@ export function ActivityTab() {
   const rows = q.data?.pages.flatMap((p) => p.activity) ?? []
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="w-48 shrink-0">
-        <Select value={filter} onValueChange={(v) => setFilter(v as ActivityFilter)}>
-          <SelectTrigger aria-label={t('activity.filterAria')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('activity.allActions')}</SelectItem>
-            {(['sent', 'draft', 'skip', 'handoff', 'error'] as const).map((k) => <SelectItem key={k} value={k}>{actionLabel(k, locale)}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      <div className="shrink-0">
+        <QuickFilter value={filter} onChange={(v) => setFilter(v as ActivityFilter)} label={t('activity.filterAria')}
+          options={[{ value: 'all', label: t('activity.allActions') },
+            ...(['sent', 'draft', 'skip', 'handoff', 'error'] as const).map((k) => ({ value: k, label: actionLabel(k, locale) }))]} />
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
         {q.isLoading ? <p className="text-sm text-muted-foreground">{t('common.loading')}</p> : rows.length === 0 ? (

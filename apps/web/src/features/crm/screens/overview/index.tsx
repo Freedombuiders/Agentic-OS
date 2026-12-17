@@ -1,3 +1,4 @@
+import { UserRoundPlus, Layers, ChartNoAxesCombined, Trophy, Target, Wallet, Receipt, CalendarClock } from 'lucide-react'
 // Tab "Tổng quan": số liệu chính, biểu đồ, việc hôm nay, khách new, cơ hội sắp đến hạn.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -79,7 +80,7 @@ export function OverviewScreen() {
           <ToggleGroupItem value="custom">{tr('overview.period.custom')}</ToggleGroupItem>
         </ToggleGroup>
         {period === 'custom' && (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <Input type="date" className="h-8 w-36" value={cf} onChange={(e) => setCf(e.target.value)} />
             <span>{tr('overview.to')}</span>
             <Input type="date" className="h-8 w-36" value={ct} onChange={(e) => setCt(e.target.value)} />
@@ -94,7 +95,7 @@ export function OverviewScreen() {
 
       {empty && (
         <Section title={tr('overview.startTitle')} description={tr('overview.startDesc')}>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>a]:h-auto [&>a]:max-w-full [&>a]:py-2 [&>a]:whitespace-normal">
             <Button asChild size="sm"><Link to={crmHref('customers')}>{tr('overview.addFirstContact')}</Link></Button>
             <Button asChild size="sm" variant="outline"><Link to={crmHref('import-export')}>{tr('overview.importCsv')}</Link></Button>
             <Button asChild size="sm" variant="outline"><Link to={crmHref('import-export')}>{tr('overview.import10x')}</Link></Button>
@@ -106,14 +107,14 @@ export function OverviewScreen() {
       {s && (
         <>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Stat label={tr('overview.stat.newContacts')} value={num(s.contacts.newInPeriod, 0, undefined, locale)} hint={tr('overview.stat.totalHint', { count: num(s.contacts.total, 0, undefined, locale) })} />
-            <Stat label={tr('overview.stat.openPipeline')} value={money(s.openValueVnd, undefined, locale)} />
-            <Stat label={tr('overview.stat.forecast')} value={money(s.weightedValueVnd, undefined, locale)} hint={tr('overview.stat.forecastHint')} />
-            <Stat label={tr('overview.stat.wonInPeriod')} value={`${num(s.wonInPeriod.count, 0, undefined, locale)} · ${money(s.wonInPeriod.valueVnd, undefined, locale)}`} tone="good" />
-            <Stat label={tr('overview.stat.winRate')} value={pct(s.winRate, 1, undefined, locale)} hint={tr('overview.stat.lostHint', { count: num(s.lostInPeriod.count, 0, undefined, locale) })} />
-            <Stat label={tr('overview.stat.collected')} value={money(s.contracts.collectedInPeriodVnd, undefined, locale)} tone="good" />
-            <Stat label={tr('overview.stat.outstanding')} value={money(s.contracts.receivableVnd, undefined, locale)} tone={s.contracts.receivableVnd > 0 ? 'warn' : undefined} />
-            <Stat label={tr('overview.stat.overdue')} value={num(s.contracts.overduePayments, 0, undefined, locale)} tone={s.contracts.overduePayments > 0 ? 'bad' : undefined} />
+            <Stat icon={UserRoundPlus} ratio={[s.contacts.newInPeriod, s.contacts.total]} label={tr('overview.stat.newContacts')} value={num(s.contacts.newInPeriod, 0, undefined, locale)} hint={tr('overview.stat.totalHint', { count: num(s.contacts.total, 0, undefined, locale) })} />
+            <Stat icon={Layers} points={s.pipeline.filter(p => p.kind === 'open').map(p => ({ label: stageLabel(p.label, locale), value: p.valueVnd }))} label={tr('overview.stat.openPipeline')} value={money(s.openValueVnd, undefined, locale)} />
+            <Stat icon={ChartNoAxesCombined} ratio={[s.weightedValueVnd, s.openValueVnd]} label={tr('overview.stat.forecast')} value={money(s.weightedValueVnd, undefined, locale)} hint={tr('overview.stat.forecastHint')} />
+            <Stat icon={Trophy} label={tr('overview.stat.wonInPeriod')} value={`${num(s.wonInPeriod.count, 0, undefined, locale)} · ${money(s.wonInPeriod.valueVnd, undefined, locale)}`} tone="good" />
+            <Stat icon={Target} ratio={[s.wonInPeriod.count, s.wonInPeriod.count + s.lostInPeriod.count]} label={tr('overview.stat.winRate')} value={pct(s.winRate, 1, undefined, locale)} hint={tr('overview.stat.lostHint', { count: num(s.lostInPeriod.count, 0, undefined, locale) })} />
+            <Stat icon={Wallet} label={tr('overview.stat.collected')} value={money(s.contracts.collectedInPeriodVnd, undefined, locale)} tone="good" />
+            <Stat icon={Receipt} label={tr('overview.stat.outstanding')} value={money(s.contracts.receivableVnd, undefined, locale)} tone={s.contracts.receivableVnd > 0 ? 'warn' : undefined} />
+            <Stat icon={CalendarClock} label={tr('overview.stat.overdue')} value={num(s.contracts.overduePayments, 0, undefined, locale)} tone={s.contracts.overduePayments > 0 ? 'bad' : undefined} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

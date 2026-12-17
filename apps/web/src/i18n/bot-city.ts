@@ -35,6 +35,7 @@ export const botCityI18n = createI18n({
   },
   'live.on': { en: 'Live from GenBot', vi: 'Trực tiếp từ GenBot' },
   'live.off': { en: 'AIOS tasks only', vi: 'Chỉ việc từ AIOS' },
+  'view.fallback': { en: 'The 3D office could not load. You can still select a bot on the board to chat.', vi: 'Không tải được văn phòng 3D. Bạn vẫn có thể chọn bot trên bảng để trò chuyện.' },
   'view.office': { en: 'Office', vi: 'Văn phòng' },
   'view.board': { en: 'Board', vi: 'Bảng' },
   'state.loading': { en: 'Loading bots…', vi: 'Đang tải danh sách bot…' },

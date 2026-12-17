@@ -1,3 +1,4 @@
+import { MetricTile, dailyCounts } from '@/components/metric-tile'
 import { DateFilter, useDateFilter } from '@/components/date-filter'
 // /kol/:id?tab=videos: mọi video có KOL này (Kho video) và bài đã đăng của từng video, cộng các video Xưởng UGC đang làm.
 // Dữ liệu: /api/videos/graph (video × KOL × kênh × bài đăng) và /api/ugc/jobs (việc chưa xong có @ KOL này).
@@ -57,10 +58,10 @@ export function KolVideosTab({ kolId, overview = false }: { kolId: string; overv
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={<Film />} label={t('kv.s.videos')} value={String(videos.length)} foot={pending.length ? t('kv.s.inProgress', { n: pending.length }) : t('kv.s.made')} />
-        <Stat icon={<Send />} label={t('kv.s.posted')} value={`${postedCount}/${videos.length}`} foot={t('kv.s.postsOn', { n: posts.length, c: channels })} />
-        <Stat icon={<Eye />} label={t('kv.s.views')} value={fmtCompact(sum(posts.map((p) => p.views)))} foot={t('kv.s.fromPosts', { n: posts.filter((p) => p.syncedAt).length, total: posts.length })} />
-        <Stat icon={<Heart />} label={t('kv.s.likes')} value={fmtCompact(sum(posts.map((p) => p.likes)))} foot={t('kv.s.comments', { n: fmtCompact(sum(posts.map((p) => p.comments))) })} />
+        <MetricTile icon={Film} color="purple" points={dailyCounts(videos.map(v => v.createdAt))} label={t('kv.s.videos')} value={String(videos.length)} sub={pending.length ? t('kv.s.inProgress', { n: pending.length }) : t('kv.s.made')} />
+        <MetricTile icon={Send} color="blue" ratio={[postedCount, videos.length]} label={t('kv.s.posted')} value={`${postedCount}/${videos.length}`} sub={t('kv.s.postsOn', { n: posts.length, c: channels })} />
+        <MetricTile icon={Eye} color="green" label={t('kv.s.views')} value={fmtCompact(sum(posts.map((p) => p.views)))} sub={t('kv.s.fromPosts', { n: posts.filter((p) => p.syncedAt).length, total: posts.length })} />
+        <MetricTile icon={Heart} color="red" label={t('kv.s.likes')} value={fmtCompact(sum(posts.map((p) => p.likes)))} sub={t('kv.s.comments', { n: fmtCompact(sum(posts.map((p) => p.comments))) })} />
       </div>
 
       {!overview && <KolPostCalendar key={kolId} graph={g} videos={videos} />}
@@ -118,16 +119,6 @@ export function KolVideosTab({ kolId, overview = false }: { kolId: string; overv
   )
 }
 
-function Stat({ icon, label, value, foot }: { icon: React.ReactNode; label: string; value: string; foot: string }) {
-  return (
-    <Card className="gap-1 p-3.5">
-      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">{icon}{label}</span>
-      <span className="text-2xl font-semibold tabular-nums">{value}</span>
-      <span className="text-xs text-muted-foreground">{foot}</span>
-    </Card>
-  )
-}
-
 function VideoCard({ t, g, v, kolId, posts }: { t: T; g: VlGraph; v: VlVideo; kolId: string; posts: VlPost[] }) {
   const brand = g.brands.find((b) => b.id === v.brandId)
   const role = v.kols.find((k) => k.id === kolId)?.role ?? 'main'
@@ -137,10 +128,10 @@ function VideoCard({ t, g, v, kolId, posts }: { t: T; g: VlGraph; v: VlVideo; ko
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <div className="relative aspect-[9/16] max-h-[340px] w-full bg-black">
+      <div className="relative w-full bg-black">
         {v.hasFile
-          ? <video src={`${videoFileUrl(v.id)}#t=0.5`} controls preload="metadata" playsInline className="size-full object-contain" />
-          : <div className="flex size-full flex-col items-center justify-center gap-1 text-white/60"><Film className="size-8" /><span className="text-xs">{t('kv.noFile')}</span></div>}
+          ? <video src={`${videoFileUrl(v.id)}#t=0.5`} controls preload="metadata" playsInline className="block w-full object-contain" style={{ aspectRatio: 'auto 9 / 16' }} />
+          : <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-1 text-white/60"><Film className="size-8" /><span className="text-xs">{t('kv.noFile')}</span></div>}
         <span className={cn('pointer-events-none absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-medium shadow-xs',
           posts.length ? 'bg-ok/90 text-ok-foreground' : 'bg-card/85 text-foreground')}>
           {posts.length ? t('kv.badge.posted', { n: posts.length }) : t('kv.badge.unposted')}

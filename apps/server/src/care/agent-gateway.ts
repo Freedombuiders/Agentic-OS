@@ -18,6 +18,7 @@ import { agentThread } from './agent-thread.js';
 import { scheduleBotTurn } from './bot.js';
 import { careDeliver } from './wire.js';
 import { logActivity } from './settings.js';
+import { settingRow } from '../pg/settings.js';
 import { handleBody } from '../mcp/protocol.js';
 import { careToolSet } from './care-tools.js';
 import { profileForAgent } from './agent-profile.js';
@@ -45,11 +46,34 @@ const QuickSendSchema = z.object({ quickReplyId: z.number().int().positive(), re
 const TagsSchema = z.object({ tagIds: z.array(z.number().int()).max(50) });
 const EscalateSchema = z.object({ to: z.enum(['genbot', 'human']).default('genbot'), reason: z.string().trim().min(1).max(300) });
 
+/** Thẻ Pancake gắn cho hội thoại khi bot chuyển người (đổi bằng settings `care.handoff_tag`; rỗng = không gắn). */
+export const DEFAULT_HANDOFF_TAG = 'Kiểm hàng';
+
+/** Gắn thẻ "cần sale" lên Pancake để lọc được cả trên Pancake. Thẻ không có hoặc Pancake từ chối thì chỉ ghi nhật ký, không chặn chuyển người. */
+export async function tagForHandoff(ctx: ServerContext, conversationId: number): Promise<void> {
+  try {
+    const row = settingRow(ctx.db, 'care.handoff_tag');
+    const name = (row ? String(row.value) : DEFAULT_HANDOFF_TAG).trim();
+    if (!name) return;
+    const conv = (await ctx.db.prepare('SELECT c.thread_id, t.account_id FROM care_conversations c JOIN zalo_threads t ON t.id=c.thread_id WHERE c.id=?').get(conversationId)) as { thread_id: number; account_id: string } | undefined;
+    if (!conv) return;
+    const tag = (await ctx.db.prepare('SELECT id FROM care_tags WHERE account_id=? AND lower(name)=lower(?)').get(conv.account_id, name)) as { id: number } | undefined;
+    if (!tag) return; // page không có thẻ này: bỏ qua
+    const cur = ((await ctx.db.prepare('SELECT tag_id FROM care_thread_tags WHERE thread_id=?').all(conv.thread_id)) as { tag_id: number }[]).map((r) => Number(r.tag_id));
+    if (cur.includes(Number(tag.id))) return;
+    const res = await getPancake(ctx).setThreadTags(Number(conv.thread_id), [...cur, Number(tag.id)]);
+    if (!res.ok) await logActivity(ctx, conversationId, 'tag-error', `Không gắn thẻ "${name}": ${res.error}`.slice(0, 200));
+  } catch (e) {
+    await logActivity(ctx, conversationId, 'tag-error', `Không gắn thẻ: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200));
+  }
+}
+
 /** Chuyển ca: 'genbot' -> bot GenBot của page trực hội thoại 24 giờ và trả lời ngay tin khách đang chờ; 'human' -> Cần bạn. */
 export async function escalateConversation(ctx: ServerContext, conversationId: number, to: 'genbot' | 'human', reason: string): Promise<void> {
   if (to === 'human') {
     await ctx.db.prepare('UPDATE care_conversations SET needs_human=1 WHERE id=?').run(conversationId);
     await logActivity(ctx, conversationId, 'handoff', `Agent nhờ người thật: ${reason}`.slice(0, 200));
+    await tagForHandoff(ctx, conversationId);
     return;
   }
   await markEscalated(ctx, conversationId, reason);
@@ -156,7 +180,11 @@ export function agentGatewayRoutes(ctx: ServerContext, env: NodeJS.ProcessEnv = 
     const qr = await quickReplyById(ctx, p.data.quickReplyId);
     if (!qr || !quickReplyFits(qr, row.account_id)) return c.json({ ok: false, code: 'NOT_FOUND', error: 'Không có mẫu này cho page của hội thoại.' }, 404);
     const r2 = await sendQuickReply(ctx, id, qr, p.data.text, 'auto', `agent:${p.data.requestId}`);
-    if (r2.imageErrors.length) await logActivity(ctx, id, 'image-error', r2.imageErrors.join('; ').slice(0, 200));
+    if (r2.imageErrors.length) {
+      await logActivity(ctx, id, 'image-error', r2.imageErrors.join('; ').slice(0, 200));
+      // Ảnh (QR…) không gửi được: gọi nhân viên gửi tay thay vì để khách thiếu ảnh mà không ai biết.
+      await ctx.db.prepare('UPDATE care_conversations SET needs_human=1 WHERE id=?').run(id);
+    }
     if (!r2.outcome) return c.json({ ok: false, code: 'EMPTY', error: 'Mẫu không có chữ cũng không có ảnh.' }, 400);
     return c.json({ ...r2.outcome.body, images: r2.imageCount, imageErrors: r2.imageErrors }, r2.outcome.status);
   });

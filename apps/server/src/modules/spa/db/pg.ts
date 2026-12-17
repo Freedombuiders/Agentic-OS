@@ -9,6 +9,8 @@ import * as m0001 from './migrations/0001_foundation.js';
 import * as m0002 from './migrations/0002_all_slices.js';
 import * as m0003 from './migrations/0003_catalog_image.js';
 import * as m0004 from './migrations/0004_session_report.js';
+import * as m0005 from './migrations/0005_sepay.js';
+import * as m0006 from './migrations/0006_sepay_sync.js';
 import type { SpaPgDatabase } from './schema.js';
 
 export type SpaPg = Kysely<SpaPgDatabase>;
@@ -44,6 +46,8 @@ export const SPA_PG_MIGRATIONS: Record<string, Migration> = {
   '0002_all_slices': m0002,
   '0003_catalog_image': m0003,
   '0004_session_report': m0004,
+  '0005_sepay': m0005,
+  '0006_sepay_sync': m0006,
 };
 
 export interface SpaPgPoolOptions {

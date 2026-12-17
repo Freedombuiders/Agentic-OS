@@ -11,6 +11,7 @@ export const locationProvider: RefProvider = {
       const img = l.images.find((i) => i.status === 'approved') ?? l.images[0];
       return {
         id: l.id, name: l.name, summary: l.description.slice(0, 120),
+        thumbFile: img?.path,
         thumbUrl: img ? `/api/cast/locations/${l.id}/image/${img.ratio.replace(':', 'x')}?v=${encodeURIComponent(l.updatedAt)}` : null,
         search: `${l.description} ${l.notes}`,
       };

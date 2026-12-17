@@ -225,15 +225,16 @@ export function SpaImageGallery({
 
 /** Ảnh bìa nhỏ trong bảng/lưới. Chưa có ảnh thì ô màu kèm chữ cái đầu để vẫn nhận ra được. */
 export function SpaThumb({ url, name, size = 36 }: { url?: string | null; name: string; size?: number }) {
-  return url ? (
-    <img src={url} alt="" loading="lazy" className="shrink-0 rounded-md object-cover" style={{ width: size, height: size, background: 'var(--spa-surface-2)' }} />
+  const [failed, setFailed] = useState<string>()
+  return url && failed !== url ? (
+    <img src={url} onError={() => setFailed(url)} alt="" loading="lazy" className="shrink-0 rounded-md object-cover" style={{ width: size, height: size, background: 'var(--spa-surface-2)' }} />
   ) : (
     <span
-      className="grid shrink-0 place-items-center rounded-md text-xs font-semibold"
-      style={{ width: size, height: size, background: 'var(--spa-surface-2)', color: 'var(--spa-fg-muted)' }}
+      className="grid shrink-0 place-items-center rounded-xl text-xs font-semibold"
+      style={{ width: size, height: size, background: 'var(--section-wash)', color: 'var(--spa-gold)' }}
       aria-hidden
     >
-      {name.trim().charAt(0).toUpperCase() || '·'}
+      {name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || '·'}
     </span>
   )
 }

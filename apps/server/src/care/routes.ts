@@ -133,7 +133,8 @@ export function careRoutes(ctx: ServerContext): Hono {
   r.get('/overview', async (c) => {
     const bs = await getBotStatus(ctx);
     const n = ((await db.prepare("SELECT COUNT(*) AS n FROM care_conversations WHERE status='reply'").get()) as { n: number }).n;
-    return c.json({ botMissing: bs.missing, botMessage: bs.message, needReply: n });
+    const nh = ((await db.prepare('SELECT COUNT(*) AS n FROM care_conversations WHERE needs_human=1').get()) as { n: number }).n;
+    return c.json({ botMissing: bs.missing, botMessage: bs.message, needReply: Number(n), needsHuman: Number(nh) });
   });
 
   r.get('/threads', async (c) => {
@@ -145,12 +146,13 @@ export function careRoutes(ctx: ServerContext): Hono {
     const kind = c.req.query('kind');
     const f = parseThreadFilter((k) => c.req.query(k));
     // Có lọc/tìm thì quét rộng hơn (page Pancake dễ quá 500 hội thoại), trả tối đa 500 dòng.
-    const narrowing = !!(q || unreadOnly || account || Object.keys(f).some((k) => k !== 'tagMode'));
+    const narrowing = !!(q || unreadOnly || account || tab === 'needs' || Object.keys(f).some((k) => k !== 'tagMode'));
     const rows = (await db.prepare(`${THREAD_SQL} ORDER BY t.last_message_at DESC, c.id DESC LIMIT ${narrowing ? 5000 : 500}`).all()) as any[];
     const base = rows
               .filter((x) => !account || x.account_id === account)
               .filter((x) => (kind === 'group' || kind === 'dm' ? x.kind === kind : true))
-              .filter((x) => (tab === 'all' ? true : x.status === tab) && (!unreadOnly || x.unread > 0))
+              // tab=needs: mọi hội thoại bot đã chuyển người (cờ Cần bạn), bất kể trạng thái reply/waiting/done.
+              .filter((x) => (tab === 'all' ? true : tab === 'needs' ? !!x.needs_human : x.status === tab) && (!unreadOnly || x.unread > 0))
               .filter((x) => !overrideOnly || x.bot_id != null || x.ai_mode_override != null)
               .filter((x) => q === '' || `${x.name} ${x.phone ?? ''} ${x.preview ?? ''}`.toLowerCase().includes(q));
     const extras = await threadExtras(ctx, base.map((x) => Number(x.thread_id)));

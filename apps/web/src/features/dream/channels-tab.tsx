@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Loader2, Play, Plus, Trash2, Video } from 'lucide-react'
@@ -303,28 +304,20 @@ export function ChannelsTab() {
   const groupList = groups.data ?? []
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="shrink-0 space-y-4">
+      <div className="shrink-0 space-y-4 max-md:max-h-[42dvh] max-md:overflow-y-auto">
         <ScheduleCard />
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setAddOpen(true)}><Plus /> {t('channels.addTitle')}</Button>
           <span className="text-sm text-muted-foreground">{t('channels.count', { count: all.length, max: MAX_CHANNELS })}</span>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <PlatformChips value={platforms} onChange={setPlatforms} counts={platformCounts} />
-            {groupList.length > 0 ? <Select value={groupFilter} onValueChange={setGroupFilter}>
-              <SelectTrigger className="w-40" aria-label={t('channels.filterGroupAria')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all">{t('channels.allGroups')}</SelectItem>
-                <SelectItem value={NO_GROUP}>{t('channels.noGroup')}</SelectItem>
-                {groupList.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-              </SelectContent>
-            </Select> : null}
-            <Select value={sizeFilter} onValueChange={setSizeFilter}>
-              <SelectTrigger className="w-48" aria-label={t('channels.filterSizeAria')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all">{t('channels.allSizes')}</SelectItem>
-                {(Object.keys(DREAM_CHANNEL_SIZES) as DreamChannelSize[]).map((k) => <SelectItem key={k} value={k}>{t(SIZE_KEY[k])}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap gap-2">
+            <PlatformChips className="max-w-full flex-wrap" value={platforms} onChange={setPlatforms} counts={platformCounts} />
+            {groupList.length > 0 ? <QuickFilter value={groupFilter} onChange={setGroupFilter} label={t('channels.filterGroupAria')} compact
+              options={[{ value: '__all', label: t('channels.allGroups') },
+                { value: NO_GROUP, label: t('channels.noGroup') },
+                ...groupList.map((g) => ({ value: g, label: g }))]} /> : null}
+            <QuickFilter value={sizeFilter} onChange={setSizeFilter} label={t('channels.filterSizeAria')}
+              options={[{ value: '__all', label: t('channels.allSizes') },
+                ...(Object.keys(DREAM_CHANNEL_SIZES) as DreamChannelSize[]).map((k) => ({ value: k, label: t(SIZE_KEY[k]) }))]} />
           </div>
         </div>
       </div>

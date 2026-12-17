@@ -63,6 +63,7 @@ export function spaDaysSince(v: string | null | undefined): number | null {
 export function SpaCard({ className, children, ...rest }: { className?: string; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-spa-panel
       {...rest}
       className={cn('rounded-[12px] border p-4', className)}
       style={{ background: 'var(--spa-surface)', borderColor: 'var(--spa-border)', ...rest.style }}
@@ -81,7 +82,7 @@ export function SpaStat({ label, value, hint, tone }: { label: ReactNode; value:
   const color =
     tone === 'gold' ? 'var(--spa-gold)' : tone === 'warn' ? 'var(--spa-warn)' : tone === 'ok' ? 'var(--spa-ok)' : 'var(--spa-fg)'
   return (
-    <SpaCard className="min-w-0">
+    <SpaCard data-spa-stat={tone ?? 'plain'} className="min-w-0">
       <SpaLabel>{label}</SpaLabel>
       <p className="spa-num mt-1 text-[22px] leading-tight font-semibold" style={{ color }}>{value}</p>
       {hint ? <p className="mt-1 text-[11px]" style={{ color: 'var(--spa-fg-muted)' }}>{hint}</p> : null}

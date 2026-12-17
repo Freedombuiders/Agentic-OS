@@ -1,6 +1,6 @@
-// Dạng bảng của màn Lịch hẹn + bộ lọc nâng cao gom vào phần mở rộng.
-import { useState } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCw, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { QuickFilter } from '@/components/quick-filter'
+import { SpaRange } from '../finance/parts'
+import { ChevronLeft, ChevronRight, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { SpaAppointment, SpaAppointmentListResult } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,10 +10,6 @@ import { spaApptI18n } from '@/i18n/spa-appointment'
 import type { ApptListFilters, ApptStaffOption } from './api'
 import { SpaApptStatusBadge, SPA_APPT_KIND_ORDER, SPA_APPT_STATUS_ORDER } from './status'
 import { ddmmyyyy, displayName, hhmm } from './util'
-
-const SELECT_CLASS =
-  'h-8 rounded-[9px] border px-2 text-[12px] outline-none focus-visible:ring-2'
-const selectStyle = { borderColor: 'var(--spa-border)', background: 'var(--spa-surface-2)', color: 'var(--spa-fg-body)' }
 
 export function SpaApptFilters({
   filters,
@@ -25,7 +21,6 @@ export function SpaApptFilters({
   staffOptions: ApptStaffOption[]
 }) {
   const t = spaApptI18n.useT()
-  const [open, setOpen] = useState(false)
   const active =
     [filters.from, filters.to, filters.staff_id, filters.status, filters.kind, filters.q].filter(Boolean).length +
     (filters.unassigned ? 1 : 0)
@@ -41,60 +36,25 @@ export function SpaApptFilters({
           placeholder={t('filter.search')}
           className="h-8 max-w-[260px] text-[12px]"
         />
-        <Button variant="outline" size="sm" className="h-8" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <SlidersHorizontal className="size-3.5" />
-          {open ? t('filter.hide') : t('filter.advanced')}
-          {active > 0 && <span className="spa-num ml-1 rounded-full px-1.5 text-[10px]" style={{ background: 'var(--spa-gold-fill)', color: 'var(--spa-on-gold)' }}>{active}</span>}
-        </Button>
         {active > 0 && (
           <Button variant="ghost" size="sm" className="h-8 text-[12px]" onClick={() => setFilters({ page: 1, size: filters.size })}>
             {t('filter.clear')}
           </Button>
         )}
       </div>
-      {open && (
-        <div className="grid gap-2 border-t p-2 sm:grid-cols-2 lg:grid-cols-5" style={{ borderColor: 'var(--spa-border)' }}>
-          <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--spa-fg-label)' }}>
-            {t('filter.from')}
-            <Input type="date" value={filters.from ?? ''} onChange={(e) => put({ from: e.target.value })} className="h-8 text-[12px]" />
-          </label>
-          <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--spa-fg-label)' }}>
-            {t('filter.to')}
-            <Input type="date" value={filters.to ?? ''} onChange={(e) => put({ to: e.target.value })} className="h-8 text-[12px]" />
-          </label>
-          <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--spa-fg-label)' }}>
-            {t('filter.staff')}
-            <select className={SELECT_CLASS} style={selectStyle} value={filters.staff_id ?? ''} onChange={(e) => put({ staff_id: e.target.value })}>
-              <option value="">{t('filter.all')}</option>
-              {staffOptions.map((s) => (
-                <option key={s.id} value={s.id}>{s.full_name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--spa-fg-label)' }}>
-            {t('filter.status')}
-            <select className={SELECT_CLASS} style={selectStyle} value={filters.status ?? ''} onChange={(e) => put({ status: e.target.value })}>
-              <option value="">{t('filter.all')}</option>
-              {SPA_APPT_STATUS_ORDER.map((s) => (
-                <option key={s} value={s}>{t(`status.${s}`)}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--spa-fg-label)' }}>
-            {t('filter.kind')}
-            <select className={SELECT_CLASS} style={selectStyle} value={filters.kind ?? ''} onChange={(e) => put({ kind: e.target.value })}>
-              <option value="">{t('filter.all')}</option>
-              {SPA_APPT_KIND_ORDER.map((k) => (
-                <option key={k} value={k}>{t(`kind.${k}`)}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--spa-fg-body)' }}>
-            <input type="checkbox" checked={!!filters.unassigned} onChange={(e) => put({ unassigned: e.target.checked })} />
-            {t('filter.unassigned')}
-          </label>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-3 border-t p-3" style={{ borderColor: 'var(--spa-border)' }}>
+        <QuickFilter label={t('filter.status')} emptyLabel={t('filter.all')} value={filters.status ?? ''} onChange={status => put({ status })}
+          options={SPA_APPT_STATUS_ORDER.map(value => ({ value, label: t(`status.${value}`) }))} />
+        <QuickFilter label={t('filter.kind')} emptyLabel={t('filter.all')} value={filters.kind ?? ''} onChange={kind => put({ kind })}
+          options={SPA_APPT_KIND_ORDER.map(value => ({ value, label: t(`kind.${value}`) }))} />
+        <QuickFilter compact label={t('filter.staff')} emptyLabel={t('filter.all')} value={filters.staff_id ?? ''} onChange={staff_id => put({ staff_id })}
+          options={staffOptions.map(staff => ({ value: staff.id, label: staff.full_name }))} />
+        <label className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--spa-fg-body)' }}>
+          <input type="checkbox" checked={!!filters.unassigned} onChange={(e) => put({ unassigned: e.target.checked })} />
+          {t('filter.unassigned')}
+        </label>
+        <SpaRange from={filters.from ?? ''} to={filters.to ?? ''} onChange={(from, to) => put({ from, to })} />
+      </div>
     </div>
   )
 }

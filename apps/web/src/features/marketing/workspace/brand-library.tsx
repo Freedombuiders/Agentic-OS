@@ -69,7 +69,7 @@ export function BrandLibraryStep({ brand, saved, w, onChange }: { brand: Marketi
           {preview.data.assets.some((a) => a.source === 'folder') && <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {preview.data.assets.filter((a) => a.source === 'folder').slice(0, 12).map((a) => <figure key={a.path} className="space-y-0.5" title={a.path}>
               {a.media === 'image' ? <img src={assetFileUrl(brand.id, a.path)} alt={a.name} loading="lazy" className="aspect-square w-full rounded bg-muted object-cover" />
-                : a.media === 'video' ? <video src={assetFileUrl(brand.id, a.path)} muted preload="metadata" playsInline aria-label={a.name} className="aspect-square w-full rounded bg-muted object-cover" />
+                : a.media === 'video' ? <video src={assetFileUrl(brand.id, a.path)} muted preload="metadata" playsInline aria-label={a.name} className="block w-full rounded bg-muted object-contain" />
                 : <div className="grid aspect-square place-items-center rounded bg-muted"><Music aria-hidden className="size-5 text-muted-foreground" /></div>}
               <figcaption className="truncate text-[10px] text-muted-foreground">{a.name}</figcaption>
             </figure>)}

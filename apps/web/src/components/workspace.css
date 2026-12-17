@@ -1,0 +1,113 @@
+/* Local to the routed workspace. Side panels and dialog portals keep their own theme. */
+[data-workspace] {
+  --section-color: #6366f1;
+  --section-ink: color-mix(in oklab, var(--section-color) 78%, var(--foreground));
+  --section-wash: color-mix(in oklab, var(--section-color) 10%, var(--card));
+  --panel-shadow: 0 2px 4px #17255405, 0 6px 18px #17255405;
+  background: radial-gradient(ellipse 850px 290px at 0 0, color-mix(in oklab, var(--section-color) 6%, transparent), transparent);
+}
+[data-workspace]:is([data-workspace="crm"],[data-workspace="care"],[data-workspace="accounting"]) { --section-color: #0d9488; }
+[data-workspace]:is([data-workspace="studio"],[data-workspace="kol"],[data-workspace="content"]) { --section-color: #8b5cf6; }
+[data-workspace]:is([data-workspace="products"],[data-workspace="brands"],[data-workspace="approvals"]) { --section-color: #ea580c; }
+[data-workspace]:is([data-workspace="social"],[data-workspace="channels"],[data-workspace="marketing"]) { --section-color: #2563eb; }
+.dark [data-workspace] { --panel-shadow: 0 4px 16px #0002; }
+[data-workspace] [data-workspace-title] {
+  align-content: center;
+  column-gap: 12px;
+}
+[data-workspace] [data-workspace-title] h1 {
+  font-weight: 680;
+  font-size: clamp(1.25rem, 1rem + .48vw, 1.625rem);
+  letter-spacing: -.035em;
+}
+[data-workspace] .workspace-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--section-ink);
+  background: linear-gradient(140deg, var(--card), var(--section-wash));
+  border: 1px solid color-mix(in oklab, var(--section-color) 20%, var(--card));
+  box-shadow: var(--panel-shadow);
+}
+[data-workspace] :is([data-slot="card"], .grid > .bg-card, section.bg-card):not(.border-dashed) {
+  box-shadow: var(--tw-ring-shadow, 0 0 transparent), var(--panel-shadow);
+}
+[data-workspace] :is([data-slot="card-title"],h2) { letter-spacing: -.015em; }
+[data-workspace] [data-slot="tabs-list"][data-variant="default"] {
+  background: color-mix(in oklab, var(--muted) 88%, var(--section-color) 4%);
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: 11px;
+  padding: 4px;
+  height: auto;
+}
+[data-workspace] [data-variant="default"] > [data-slot="tabs-trigger"] {
+  min-height: 28px;
+  border-radius: 8px;
+  padding-inline: 12px;
+}
+[data-workspace] [data-variant="default"] > [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--section-ink);
+  background: var(--card);
+  box-shadow: 0 1px 4px #0f172a18;
+}
+[data-workspace] :where(table:not([role="grid"])) thead th {
+  background-color: color-mix(in oklab, var(--section-color) 4%, var(--card));
+  color: color-mix(in oklab, var(--muted-foreground) 80%, var(--foreground));
+  font-weight: 600;
+}
+[data-workspace] :where(table:not([role="grid"])) tbody tr { transition: background-color 150ms; }
+[data-workspace] :where(table:not([role="grid"])) tbody tr:hover {
+  background-color: color-mix(in oklab, var(--section-color) 5%, var(--card));
+}
+[data-workspace] :is(input[type="search"], select):hover { border-color: var(--section-ink); }
+[data-workspace] :where(button,a,[tabindex="0"]):focus-visible {
+  outline: 2px solid var(--section-ink);
+  outline-offset: 2px;
+}
+@media (hover:hover) {
+  [data-workspace] .grid > :is(a,button,article:has(button),[role="button"]):is(.bg-card,[data-slot="card"]):hover {
+    border-color: color-mix(in oklab, var(--section-color) 45%, var(--border));
+    box-shadow: 0 5px 18px color-mix(in oklab, var(--section-color) 12%, transparent);
+  }
+}
+@media (max-width: 1023px) {
+  [data-workspace] .workspace-icon { width: 34px; height: 34px; border-radius: 11px; }
+  [data-workspace] .workspace-icon svg { width: 18px; }
+}
+@keyframes workspace-enter {
+  from { opacity: .12; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes workspace-fill { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes workspace-chart { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] [data-entered] {
+    animation: workspace-enter 360ms cubic-bezier(.22,.8,.3,1) var(--enter-delay) backwards;
+  }
+  [data-workspace] [data-entered] .metric-fill {
+    transform-origin: left;
+    animation: workspace-fill 600ms ease-out var(--enter-delay) backwards;
+  }
+  [data-workspace] [data-entered] .metric-chart {
+    animation: workspace-chart 720ms ease-in-out var(--enter-delay) backwards;
+  }
+  [data-workspace] [data-slot="tabs-content"][data-state="active"] {
+    animation: workspace-enter 220ms ease-out;
+  }
+  [data-workspace] [data-entered]:focus-within { opacity: 1 !important; translate: none !important; }
+}
+
+[data-workspace] [data-metric] {
+  background-image: linear-gradient(125deg, transparent 54%, color-mix(in oklab, var(--metric-color, var(--section-color)) 5%, transparent));
+}
+[data-workspace] [data-summary] { --metric-color: #2563eb; }
+[data-workspace] [data-summary]:nth-child(3n+2) { --metric-color: #0d9488; }
+[data-workspace] [data-summary]:nth-child(3n) { --metric-color: #8b5cf6; }
+[data-workspace] [data-summary]:hover { border-color: var(--metric-color); }
+[data-workspace] [data-summary] > div:first-child svg { color: var(--metric-color); opacity: .8; }
+[data-workspace] [data-summary] > div:first-child { font-weight: 550; }
+[data-workspace] .grid > [data-slot="card"] [data-slot="card-title"] { font-weight: 620; }
+[data-workspace] .grid > [data-slot="card"] [data-slot="card-description"] { line-height: 1.5; }

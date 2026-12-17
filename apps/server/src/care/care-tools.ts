@@ -24,7 +24,7 @@ export function careTools(agent: AgentTarget | null): Tool[] {
   };
   return [
     tool('care_thread',
-      'Chăm sóc khách: đọc một hội thoại (khách, thẻ, người phụ trách, các tin gần nhất cũ → mới). Gọi khi cần xem lại ngữ cảnh trước khi trả lời.',
+      'Chăm sóc khách: đọc một hội thoại Pancake hoặc Zalo (khách, thẻ, người phụ trách, các tin gần nhất cũ → mới). Gọi khi cần xem lại ngữ cảnh trước khi trả lời.',
       z.object({ conversationId: Conv, limit: z.number().int().min(1).max(100).default(30) }),
       async (ctx, a) => { await guard(ctx, a.conversationId); return (await agentThread(ctx, a.conversationId, a.limit)) ?? { error: 'Không tìm thấy hội thoại.' }; }),
     tool('pos_customer',

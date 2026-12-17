@@ -9,7 +9,7 @@ import { appInitials, useAppName } from '@/lib/app-name'
 import { useSystemSummary } from '@/lib/system-summary'
 import { hubI18n } from '@/i18n/hub'
 import { DEPTS, FOUNDER, buildDept, type DiagramAgent } from './architecture-data'
-import { pickVi, type OsTemplate } from './os-template'
+import { totalAgents, pickVi, type OsTemplate } from './os-template'
 import { useGenbotBots, type GenbotBot } from '@/features/genbot/bots-api'
 import { useFolders, useTree } from '@/features/brain/brain-api'
 import type { McOverview } from '@/features/mission-control/types'
@@ -83,14 +83,15 @@ function Cylinder({ tone }: { tone: 'green' | 'purple' }) {
 }
 
 function SqlBox({ sql }: { sql: OsTemplate['sql'] }) {
+  const tr = hubI18n.useT()
   return (
     <div className={cn(LIGHT, 'flex h-full flex-col gap-2 p-3')}>
-      <div className={LABEL}>SQL · {sql.file}</div>
+      <div className={LABEL}>{tr('arch.database')}</div>
       <div className="flex items-center gap-3">
         <Cylinder tone="green" />
         <div className="min-w-0 text-[12px] leading-tight">
-          <div className="font-mono font-semibold">{sql.file}</div>
-          <div className="mt-0.5 flex items-center gap-1 text-muted-foreground"><Tile k="sqlite" size={14} />SQLite</div>
+          <div className="font-mono font-semibold">{sql.database}</div>
+          <div className="mt-0.5 flex items-center gap-1 text-muted-foreground"><Tile k="postgres" size={14} />PostgreSQL</div>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-x-1.5 gap-y-1">
@@ -154,7 +155,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
   const fmtNum = (n: number) => n.toLocaleString(loc)
   const fmtVnd = (n: number) => `${Math.round(n).toLocaleString(loc)} ₫`
 
-  const liveBots = bots.filter((b) => b.botApi === 'on' || b.linked).length
+  const linkedBots = bots.filter((b) => b.linked).length
   const needReply = d ? (d.care.byStatus.find((s) => s.status === 'reply')?.n ?? sys.zalo.needReply) : sys.zalo.needReply
   const threads = d?.care.threads ?? 0
   const socialViews = d?.social.platforms.reduce((a, p) => a + p.views, 0) ?? 0
@@ -171,7 +172,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
         : { k: tr('arch.term.needsReview'), v: d ? '0' : '—' }
 
   const rows = [
-    { k: tr('arch.term.botsOnline'), v: bots.length ? `${fmtNum(liveBots)} / ${fmtNum(bots.length)}` : '—' },
+    { k: tr('arch.term.botsOnline'), v: bots.length ? `${fmtNum(linkedBots)} / ${fmtNum(bots.length)}` : '—' },
     { k: tr('arch.term.botRuns7d'), v: d ? fmtNum(d.ai.runsInPeriod) : '—' },
     { k: tr('arch.term.zaloNeedReply'), v: d ? (threads ? `${fmtNum(needReply)} / ${fmtNum(threads)}` : fmtNum(needReply)) : (needReply ? fmtNum(needReply) : '—'), hot: needReply > 0 },
     { k: tr('arch.term.socialViews7d'), v: d ? fmtNum(socialViews) : '—' },
@@ -179,7 +180,7 @@ function LiveStatusBox({ bots }: { bots: GenbotBot[] }) {
     lastRow,
   ]
 
-  return <StatusTerminal command="$ founder status --live" rows={rows} />
+  return <StatusTerminal command={FOUNDER.status.command} rows={rows} />
 }
 
 function BrainBox({ vault, notes, folders }: { vault: string; notes: string; folders: string[] }) {
@@ -368,7 +369,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const showHover = (agent: HoverAgent, el: HTMLElement) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current)
-    if (drag.current) return
+    if (pointers.current.size) return
     hoverTimer.current = setTimeout(() => setHover({ agent, rect: el.getBoundingClientRect() }), 180)
   }
   const hideHover = () => {
@@ -393,7 +394,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   })
   const lay = layoutFor(deptAgents)
   const H = TITLE_H + lay.H
-  const total = deptAgents.flat().reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0)
+  const total = live ? botsQ.data?.length ?? '—' : totalAgents(tpl)
   const appName = useAppName()
   // Sơ đồ chạy thật (live) mang tên app đang đặt ở Settings; các mẫu ngành giữ tên riêng.
   const tplName = tpl.live ? appName : pickVi(locale, tpl.name, tpl.nameVi)
@@ -408,7 +409,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const [paused, setPaused] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   // Vị trí canvas giữ trong ref, ghi thẳng vào style để kéo/zoom không render lại cả sơ đồ.
   const t = useRef({ s: 1, x: 0, y: 0 })
-  const fitRef = useRef(true)
+  const fitRef = useRef<'initial' | 'fit' | 'free'>('initial')
 
   // will-change chỉ bật lúc đang kéo/zoom cho mượt; dừng tay thì tắt để trình duyệt vẽ lại chữ sắc nét ở mức zoom mới
   // (để nguyên will-change thì chữ bị phóng từ ảnh 100% nên mờ).
@@ -425,61 +426,78 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   }, [])
   useEffect(() => () => { if (settle.current) clearTimeout(settle.current) }, [])
 
-  const fitNow = useCallback(() => {
+  const frame = useCallback((mode: 'initial' | 'fit') => {
     const el = viewRef.current
     if (!el) return
     const vw = el.clientWidth, vh = el.clientHeight
-    const s = clampS(Math.min(vw / W, vh / H) * 0.96)
-    t.current = { s, x: (vw - W * s) / 2, y: (vh - H * s) / 2 }
-    fitRef.current = true
-    setIsFit(true)
+    // Start at reading width. On phones center the management team below the headline.
+    const fit = mode === 'fit'
+    const s = fit ? clampS(Math.min(vw / W, vh / H) * 0.96) : Math.min(1, Math.max(0.82, vw / W))
+    const y = fit ? (vh - H * s) / 2 : vw < W * s ? -TITLE_H * s : 0
+    t.current = { s, x: (vw - W * s) / 2, y }
+    fitRef.current = mode
+    setIsFit(fit)
     apply()
   }, [apply, H])
+
+  const fitNow = useCallback(() => frame('fit'), [frame])
 
   /** Phóng to/thu nhỏ quanh điểm (px, py) tính trong khung nhìn. */
   const zoomAt = useCallback((next: number, px: number, py: number) => {
     const { s, x, y } = t.current
     const ns = clampS(next)
     t.current = { s: ns, x: px - ((px - x) / s) * ns, y: py - ((py - y) / s) * ns }
-    fitRef.current = false
+    fitRef.current = 'free'
     setIsFit(false)
     apply()
   }, [apply])
 
   const panBy = useCallback((dx: number, dy: number) => {
-    t.current = { ...t.current, x: t.current.x + dx, y: t.current.y + dy }
-    fitRef.current = false
+    const el = viewRef.current
+    if (!el) return false
+    const { x, y, s } = t.current
+    const bound = (pos: number, space: number) => space > 0 ? space / 2 : Math.max(space, Math.min(0, pos))
+    const nx = bound(x + dx, el.clientWidth - W * s)
+    const ny = bound(y + dy, el.clientHeight - H * s)
+    if (nx === x && ny === y) return false
+    t.current = { s, x: nx, y: ny }
+    fitRef.current = 'free'
     setIsFit(false)
     apply()
-  }, [apply])
+    return true
+  }, [apply, H])
 
-  // Vừa khung lúc đầu và khi khung đổi cỡ (nếu đang ở chế độ Fit).
+  // Keep the selected framing when the sidebar or the viewport changes size.
   useLayoutEffect(() => {
     const el = viewRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => { if (fitRef.current) fitNow() })
+    const ro = new ResizeObserver(() => {
+      if (fitRef.current !== 'free') frame(fitRef.current)
+      else panBy(0, 0)
+    })
     ro.observe(el)
-    fitNow()
+    frame('initial')
     return () => ro.disconnect()
-  }, [fitNow])
+  }, [frame, panBy])
 
   // Cuộn: pinch / ⌘ / Ctrl = zoom quanh con trỏ; còn lại = di chuyển canvas.
   useEffect(() => {
     const el = viewRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
       setHover(null)
       const r = el.getBoundingClientRect()
-      if (e.ctrlKey || e.metaKey) zoomAt(t.current.s * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01), e.clientX - r.left, e.clientY - r.top)
-      else panBy(-e.deltaX, -e.deltaY)
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        zoomAt(t.current.s * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01), e.clientX - r.left, e.clientY - r.top)
+      } else if (panBy(-e.deltaX, -e.deltaY)) e.preventDefault()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [zoomAt, panBy])
 
   // Kéo để di chuyển
-  const drag = useRef<{ x: number; y: number } | null>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
   const [grabbing, setGrabbing] = useState(false)
 
   useEffect(() => {
@@ -517,29 +535,31 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
   const scale = pct / 100
 
   return (
-    <section ref={secRef} className={cn('border bg-card shadow-xs', full ? 'fixed inset-0 z-50 flex flex-col rounded-none bg-background' : 'rounded-[14px]', paused && 'arch-paused')}>
+    <section ref={secRef} className={cn('flex flex-col border bg-card shadow-xs', full ? 'fixed inset-0 z-50 rounded-none bg-background' : 'grow rounded-[14px]', paused && 'arch-paused')}>
       <style>{STYLE}</style>
-      <div className="flex flex-wrap items-start justify-between gap-2 p-4 pb-3">
-        <div className={cn(bare && !full && 'hidden')}>
-          <h2 className="text-[15px] font-semibold">{tplName}</h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 lg:p-4">
+        <div className={cn('min-w-0 flex-[1_1_17rem]', bare && !full && 'hidden')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold">{tplName}</h2>
+            <span className="rounded-md bg-tint px-2 py-1 text-xs font-medium text-tint-foreground">
+              {live ? tr('arch.badgeLive') : tr('arch.badgeTemplate')}
+            </span>
+          </div>
+          <p className="mt-0.5 hidden text-[13px] text-muted-foreground sm:block">
             {live ? tr('arch.liveDesc') : pickVi(locale, tpl.pitch, tpl.pitchVi)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:w-full">
           {actions}
-          <span className="rounded-full border border-tint-border bg-tint px-2.5 py-0.5 text-[11px] font-medium text-tint-foreground">
-            {live ? tr('arch.badgeLive') : tr('arch.badgeTemplate')}
-          </span>
-          <div className="flex items-center gap-0.5 rounded-[10px] border bg-muted p-[3px] text-[12px]">
-            <button type="button" aria-label={tr('arch.zoomOut')} onClick={() => step(1 / 1.2)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card"><Minus className="size-3.5" /></button>
+          <div className="flex items-center gap-0.5 rounded-[10px] border bg-muted p-[3px] text-[12px] max-sm:w-full max-sm:justify-between">
+            <button type="button" aria-label={tr('arch.zoomOut')} onClick={() => step(1 / 1.2)} className="flex size-8 items-center justify-center rounded-md hover:bg-card"><Minus className="size-3.5" /></button>
             <span className="w-10 text-center tabular-nums text-muted-foreground">{Math.round(scale * 100)}%</span>
-            <button type="button" aria-label={tr('arch.zoomIn')} onClick={() => step(1.2)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card"><Plus className="size-3.5" /></button>
-            <button type="button" onClick={fitNow} className={cn('h-6 rounded-[7px] px-2 font-medium', zoom === 'fit' ? 'bg-card shadow-xs' : 'hover:bg-card')}>{tr('arch.fit')}</button>
-            <button type="button" aria-label={paused ? tr('arch.playMotion') : tr('arch.pauseMotion')} onClick={() => setPaused((p) => !p)} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card">
+            <button type="button" aria-label={tr('arch.zoomIn')} onClick={() => step(1.2)} className="flex size-8 items-center justify-center rounded-md hover:bg-card"><Plus className="size-3.5" /></button>
+            <button type="button" onClick={fitNow} className={cn('h-8 rounded-md px-2 font-medium', zoom === 'fit' ? 'bg-card shadow-xs' : 'hover:bg-card')}>{tr('arch.fit')}</button>
+            <button type="button" aria-label={paused ? tr('arch.playMotion') : tr('arch.pauseMotion')} onClick={() => setPaused((p) => !p)} className="flex size-8 items-center justify-center rounded-md hover:bg-card">
               {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
             </button>
-            <button type="button" aria-label={full ? tr('arch.exitFull') : tr('arch.fullScreen')} onClick={toggleFull} className="flex size-6 items-center justify-center rounded-[7px] hover:bg-card">
+            <button type="button" aria-label={full ? tr('arch.exitFull') : tr('arch.fullScreen')} onClick={toggleFull} className="flex size-8 items-center justify-center rounded-md hover:bg-card">
               {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
             </button>
           </div>
@@ -547,39 +567,65 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
       </div>
       <div
         ref={viewRef}
+        tabIndex={0}
+        role="region"
+        aria-label={tr('arch.hint')}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey) return
+          switch (e.key) {
+            case 'ArrowLeft': panBy(64, 0); break
+            case 'ArrowRight': panBy(-64, 0); break
+            case 'ArrowUp': panBy(0, 64); break
+            case 'ArrowDown': panBy(0, -64); break
+            case '+': case '=': step(1.2); break
+            case '-': step(1 / 1.2); break
+            case '0': fitNow(); break
+            default: return
+          }
+          e.preventDefault()
+        }}
         className={cn(
-          full ? 'min-h-0 flex-1' : 'h-[78vh] min-h-[520px]',
-          'relative touch-none overflow-hidden border-t bg-muted/40 select-none',
+          full ? 'min-h-0 flex-1' : 'h-[60dvh] min-h-[380px] grow md:h-auto md:min-h-[300px]',
+          'relative touch-none overflow-hidden border-t bg-background/50 select-none',
           grabbing ? 'cursor-grabbing' : 'cursor-grab',
         )}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           if ((e.target as HTMLElement).closest('[data-bot]')) return // bấm bot = mở chat, không kéo canvas
           hideHover()
-          drag.current = { x: e.clientX, y: e.clientY }
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
           setGrabbing(true)
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
-          const d = drag.current
-          if (!d) return
-          panBy(e.clientX - d.x, e.clientY - d.y)
-          drag.current = { x: e.clientX, y: e.clientY }
+          const points = pointers.current
+          const prev = points.get(e.pointerId)
+          if (!prev) return
+          points.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (points.size === 1) {
+            panBy(e.clientX - prev.x, e.clientY - prev.y)
+          } else if (points.size === 2) {
+            const other = [...points].find(([id]) => id !== e.pointerId)?.[1]
+            if (!other) return
+            const before = Math.hypot(prev.x - other.x, prev.y - other.y)
+            const after = Math.hypot(e.clientX - other.x, e.clientY - other.y)
+            const rect = e.currentTarget.getBoundingClientRect()
+            if (before > 0) zoomAt(t.current.s * after / before, other.x - rect.left, other.y - rect.top)
+          }
         }}
-        onPointerUp={() => { drag.current = null; setGrabbing(false) }}
-        onPointerCancel={() => { drag.current = null; setGrabbing(false) }}
+        onLostPointerCapture={(e) => {
+          pointers.current.delete(e.pointerId)
+          setGrabbing(pointers.current.size > 0)
+        }}
         onDoubleClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           zoomAt(t.current.s * (e.shiftKey ? 1 / 1.6 : 1.6), e.clientX - r.left, e.clientY - r.top)
         }}
       >
-        <span className="pointer-events-none absolute bottom-2 left-3 z-10 rounded-md bg-card/80 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
-          {tr('arch.hint')}
-        </span>
         <div ref={canvasRef} className="absolute top-0 left-0 origin-top-left" style={{ width: W, height: H }}>
           {/* headline band, like the reference shorts */}
           <div className="absolute top-0 left-0 flex items-start justify-between gap-6 px-6 pt-7" style={{ width: W, height: TITLE_H }}>
-            <h3 className="max-w-[1000px] text-[46px] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{headline}</h3>
+            <h3 className="max-w-[1000px] text-[36px] leading-tight font-bold tracking-tight">{headline}</h3>
             <div className="flex flex-none items-center gap-2 pt-1 text-[13px] font-semibold text-muted-foreground">
               <span className="flex size-6 items-center justify-center rounded-[7px] bg-brand-tile text-[10px] font-bold text-brand-tile-foreground">{appInitials(appName)}</span>
               {appName}
@@ -625,7 +671,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
             const srvTitle = pickVi(locale, sv.title, sv.titleVi)
             return (
               <Abs key={sv.title} x={1044} y={96 + i * 170} w={220} h={150}>
-                <Server title={live && i === 0 && bots.length ? tr('arch.serverBots', { title: srvTitle, count: bots.length }) : srvTitle} rows={sv.rows} />
+                <Server title={live && i === 0 && botsQ.data ? tr('arch.serverBots', { title: srvTitle, count: bots.length }) : srvTitle} rows={sv.rows} />
               </Abs>
             )
           })}
@@ -633,15 +679,15 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           {/* middle top */}
           <Abs x={260} y={96} w={240} h={80} className={cn(LIGHT, 'p-3')}>
             <div className={LABEL}>{tr('arch.systemOfRecord')}</div>
-            <div className="mt-2.5"><IconRow icons={tpl.systemOfRecord} /></div>
+            <div className="mt-2.5">{live ? <span className="flex items-center gap-2 text-xs font-medium"><Tile k="postgres" size={20} />PostgreSQL · {tpl.sql.database}</span> : <IconRow icons={tpl.systemOfRecord} />}</div>
           </Abs>
           <Abs x={520} y={96} w={240} h={80} className={cn(LIGHT, 'p-3')}>
             <div className={LABEL}>{tr('arch.ownerInput')}</div>
-            <div className="mt-2.5"><IconRow icons={tpl.ownerInput} /></div>
+            <div className="mt-2.5">{live ? <span className="text-xs font-medium">AIOS Web · Jarvis · GenBot</span> : <IconRow icons={tpl.ownerInput} />}</div>
           </Abs>
           <Abs x={780} y={96} w={240} h={80} className={cn(DARK, 'p-3')}>
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-white/60">{tr('arch.knowledgeLayer')}</div>
-            <div className="mt-1 font-mono text-[9.5px] leading-[1.5] text-violet-200">{tpl.knowledgePaths.join(' ')}</div>
+            <div className="mt-1 font-mono text-[9.5px] leading-[1.5] text-violet-200">{tpl.knowledgePaths.join(live ? ' · ' : ' ')}</div>
           </Abs>
 
           {/* team box */}
@@ -650,12 +696,12 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
             <div className="flex gap-2">{tpl.centerApps.map((k) => <Tile key={k} k={k} size={22} />)}</div>
           </Abs>
 
-          {/* department cards, 3 per row (6 shared + spa-only team) */}
+          {/* department cards, 3 per row */}
           {tpl.depts.map((d, i) => {
             const p = lay.pos[i]
             const agents = deptAgents[i]
             const deptTitle = pickVi(locale, d.title, d.vi)
-            const deptSub = locale === 'vi'
+            const deptSub = live ? d.tagline : locale === 'vi'
               ? [d.group ? pickVi(locale, d.group, d.groupVi) : undefined, pickVi(locale, d.tagline, d.taglineVi)].filter(Boolean).join(' · ')
               : [d.group, d.vi, d.tagline].filter(Boolean).join(' · ')
             return (
@@ -675,11 +721,16 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                     )}
                   </h3>
                   <span className="whitespace-nowrap text-[10px] text-muted-foreground">
-                    {tr('arch.agentsCount', { n: agents.reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0) })}
+                    {live && !botsQ.data ? '—' : tr('arch.agentsCount', { n: agents.reduce((n, a) => n + (a.kind === 'more' ? a.n : 1), 0) })}
                   </span>
                 </div>
-                <p className="mb-1.5 truncate text-[10px] text-muted-foreground">{deptSub}</p>
+                <p className={cn("mb-1.5 truncate text-[10px] text-muted-foreground", live && "font-mono")}>{deptSub}</p>
                 <div className="flex flex-col gap-[3px]">
+                  {live && !agents.length && (
+                    <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                      {botsQ.isError ? tr('arch.botsUnavailable') : botsQ.isPending ? '…' : tr('arch.noBots')}
+                    </p>
+                  )}
                   {agents.map((a, k) => {
                     if (a.kind === 'more') {
                       return (
@@ -729,7 +780,6 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
                         <div className="min-w-0 leading-[1.2]">
                           <div className="flex items-center gap-1 text-[11px] font-bold">
                             <span className="truncate">{pickVi(locale, a.name, a.nameVi)}</span>
-                            {live && <span className="flex-none text-[8px] font-medium uppercase text-muted-foreground">{tr('arch.sample')}</span>}
                           </div>
                           <div className="truncate text-[9.5px] text-muted-foreground">{pickVi(locale, a.desc, a.descVi)}</div>
                         </div>
@@ -780,7 +830,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
             </div>
           </Abs>
           <Abs x={650} y={lay.B2} w={370} h={205} className={cn(LIGHT, 'p-3')}>
-            <div className={LABEL}>{tr('arch.interrupts')}</div>
+            <div className={LABEL}>{live ? tr('arch.exampleInterrupts') : tr('arch.interrupts')}</div>
             <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
               {tpl.interrupts.slice(0, 8).map((it) => (
                 <div key={it.label} className="flex items-center justify-between gap-1.5 rounded-[8px] bg-inner px-2 py-1.5">
@@ -793,6 +843,7 @@ export function ArchitectureCard({ template = FOUNDER, actions, bare }: { templa
           </div>
         </div>
       </div>
+      <p className="border-t px-4 py-2 text-xs leading-5 text-muted-foreground">{tr('arch.hint')}</p>
       {hover && <AgentHoverCard agent={hover.agent} rect={hover.rect} live={live} />}
       {live && <BotChatSheet state={chatState} onClose={() => setChatId(null)} />}
     </section>

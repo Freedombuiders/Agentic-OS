@@ -1,10 +1,12 @@
+import { intlLocale } from '@/lib/i18n'
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useEffect, useState } from 'react'
 import { Loader2, Search } from 'lucide-react'
 import { CONTENT_STATUSES, type ContentItem, type ContentStatus, type ContentTaxonomy } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { marketingI18n } from '@/i18n/marketing'
@@ -68,26 +70,24 @@ export function ContentListTab() {
   const [openId, setOpenId] = useState<string | null>(null)
   const tax = useTaxonomy()
   const taxonomy: ContentTaxonomy | undefined = tax.data
+  const dates = useDateFilter()
   const list = useContentList({
+    from: dates.from, to: dates.to,
     status: status === ALL ? undefined : status, scriptType: scriptType === ALL ? undefined : scriptType,
     hookType: hookType === ALL ? undefined : hookType, q: q || undefined, limit: 100,
   })
   const items = list.data ?? []
   const open = items.find((i) => i.id === openId) ?? null
-  const sel = (v: string, set: (s: string) => void, name: string, all: string, o: [string, string][]) => (
-    <Select value={v} onValueChange={set}>
-      <SelectTrigger className="h-9 w-full sm:w-44" aria-label={name}><SelectValue placeholder={name} /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{all}</SelectItem>
-        {o.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
-      </SelectContent>
-    </Select>
+  const sel = (v: string, set: (s: string) => void, name: string, all: string, o: [string, string][], compact = true) => (
+    <QuickFilter value={v} onChange={set} label={name} compact={compact}
+      options={[{ value: ALL, label: all },
+        ...o.map(([k, l]) => ({ value: k, label: l }))]} />
   )
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {sel(status, setStatus, t('content.filter.status'), t('posts.allStatuses'), CONTENT_STATUSES.map((s) => [s, contentStatusLabel(s)]))}
+        {sel(status, setStatus, t('content.filter.status'), t('posts.allStatuses'), CONTENT_STATUSES.map((s) => [s, contentStatusLabel(s)]), false)}
         {sel(scriptType, setScriptType, t('content.filter.scriptType'), t('content.filter.allScriptTypes'), opts(taxonomy?.scriptTypes))}
         {sel(hookType, setHookType, t('content.filter.hookType'), t('content.filter.allHookTypes'), opts(taxonomy?.hookTypes))}
         <div className="relative w-full sm:w-64">
@@ -96,9 +96,10 @@ export function ContentListTab() {
         </div>
       </div>
 
+      <DateFilter label={intlLocale().startsWith('vi') ? 'Ngày đăng / hẹn đăng' : 'Published / scheduled'} range={dates.range} onChange={dates.setRange} />
       {list.isPending ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
         : list.isError ? <ErrorCard error={list.error} onRetry={() => void list.refetch()} />
-        : !items.length ? (text || status !== ALL || scriptType !== ALL || hookType !== ALL
+        : !items.length ? (dates.range.days || text || status !== ALL || scriptType !== ALL || hookType !== ALL
           ? <p className="py-8 text-center text-sm text-muted-foreground">{t('content.emptyFiltered')}</p> : <Empty />)
         : (
           <>
@@ -123,7 +124,7 @@ export function ContentListTab() {
                       <TableCell>{c.intent.pillar ? label(taxonomy?.pillars, String(c.intent.pillar)) : '—'}</TableCell>
                       <TableCell className="max-w-32 truncate">{c.channels.join(', ') || '—'}</TableCell>
                       <TableCell>{c.createdBy.replace(/^bot:/, 'Bot ')}</TableCell>
-                      <TableCell className="whitespace-nowrap">{fmtShort(c.publishedAt ?? c.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{fmtShort(c.publishedAt ?? c.scheduledAt ?? c.createdAt)}</TableCell>
                       <TableCell className="whitespace-nowrap">{resultText(c, t)}</TableCell>
                     </TableRow>
                   ))}
@@ -138,7 +139,7 @@ export function ContentListTab() {
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     <Badges c={c} />
                     <span>{label(taxonomy?.scriptTypes, c.intent.scriptType)}</span>
-                    <span>{fmtShort(c.publishedAt ?? c.createdAt)}</span>
+                    <span>{fmtShort(c.publishedAt ?? c.scheduledAt ?? c.createdAt)}</span>
                   </div>
                   <p className="text-xs">{resultText(c, t)}</p>
                 </button>

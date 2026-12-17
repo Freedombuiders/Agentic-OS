@@ -1,4 +1,5 @@
 // Tổng quan Social Analytics cho một kênh (bố cục học từ Freedom OS /social).
+import { useLocale } from '@/lib/i18n'
 import { Link } from 'react-router'
 import { Loader2, Sparkles } from 'lucide-react'
 import type { ChannelDashboard, MktPost } from '@aios/shared'
@@ -104,6 +105,7 @@ export function OverviewTab({ days, channel, platform, setChannel, onOpen }: {
   days: number; channel: string; platform: string; setChannel: (id: string) => void; onOpen: (p: MktPost) => void
 }) {
   const t = marketingI18n.useT()
+  const vi = useLocale() === 'vi'
   const strip = useChannelStrip()
   const items = strip.items.filter((x) => !platform || x.channel.platform === platform)
   const cur = channel || (items.find((x) => x.channel.id === strip.best)?.channel.id ?? [...items].sort((a, b) => b.measured - a.measured)[0]?.channel.id ?? '')
@@ -118,7 +120,10 @@ export function OverviewTab({ days, channel, platform, setChannel, onOpen }: {
   if (items.length === 0) return <Card className="rounded-[14px] border bg-card shadow-xs"><CardContent className="text-sm text-muted-foreground">{t('overview.noTrackedPrefix')}<Link to="/marketing/channels" className="text-primary underline">{t('overview.noTrackedLink')}</Link>.</CardContent></Card>
   return (
     <div className="space-y-4">
-      <ChannelStrip items={items} value={cur} onChange={setChannel} />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 basis-72"><ChannelStrip items={items} value={cur} onChange={setChannel} /></div>
+        {cur && <Button size="sm" asChild variant="outline"><Link to={`/channels/${encodeURIComponent(cur)}`}>{vi ? 'Tất cả nội dung & KOL AI' : 'All posts & AI KOLs'}</Link></Button>}
+      </div>
       {dq.isPending ? <div className="space-y-3"><Skeleton className="h-16" /><div className="grid grid-cols-2 gap-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((k) => <Skeleton key={k} className="h-36" />)}</div><Skeleton className="h-64" /></div>
         : dq.isError ? <ErrorCard error={dq.error} onRetry={() => void dq.refetch()} /> : <Body d={dq.data} cur={cur} days={days} yt={yt} open={open} posts={pq.data ?? []} notConnected={!yt && ins.data?.pages.some((p) => p.channelId === cur && !p.connected) === true} />}
     </div>

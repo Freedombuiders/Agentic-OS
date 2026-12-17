@@ -1,7 +1,7 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import type { ContentAxisGroup } from '@aios/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -54,12 +54,8 @@ export function LearningsTab() {
   return (
     <div className="space-y-4 pb-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={days} onValueChange={setDays}>
-          <SelectTrigger className="h-9 w-40" aria-label={t('learnings.timeRangeAria')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {[30, 90, 180].map((d) => <SelectItem key={d} value={String(d)}>{t('common.lastDays', { n: d })}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={days} onChange={setDays} label={t('learnings.timeRangeAria')}
+          options={[...[30, 90, 180].map((d) => ({ value: String(d), label: t('common.lastDays', { n: d }) }))]} />
         {l && <p className="text-sm text-muted-foreground">{t('learnings.totals', { contents: fmtInt(l.totals.contents), published: fmtInt(l.totals.published), measured: fmtInt(l.totals.measured) })}</p>}
       </div>
       {q.isPending ? <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>

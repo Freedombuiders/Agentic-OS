@@ -195,7 +195,6 @@ export function createOrbEngine(
   let gyroT = 0
   let lvl = 0
   let lvlPrev = 0
-  let rawSm = 0
   let flick = 1
   let reduced = false
   let rippleCool = 0
@@ -413,28 +412,15 @@ export function createOrbEngine(
     paintSprites()
 
     // ---- audio level ----
-    let raw = clamp01(opts.getLevel() || 0)
-    rawSm += (raw - rawSm) * (1 - Math.exp(-dt / 0.25))
-    if (state === 'speaking') {
-      const syl = Math.abs(Math.sin(t * 7.1)) * (0.55 + 0.45 * Math.sin(t * 2.3 + 1))
-      const word = Math.max(0, Math.sin(t * 1.15) + 0.38)
-      const synth = clamp01(syl * Math.min(1, word) * 0.92 + 0.08 * Math.sin(t * 15))
-      raw = Math.max(raw, synth * (1 - clamp01(rawSm * 6)))
-    } else if (state === 'listening') {
-      raw = Math.max(raw, 0.08 + 0.06 * Math.sin(t * 2.8) + 0.03 * Math.sin(t * 6.3))
-    } else if (state === 'thinking') {
-      raw = Math.max(raw, 0.1 + 0.07 * Math.abs(Math.sin(t * 4.2)))
-    } else if (state === 'idle') {
-      raw = Math.max(raw * 0.45, 0.05 + 0.04 * Math.sin(t * 1.45))
-    }
+    const raw = state === 'offline' ? 0 : clamp01(opts.getLevel() || 0)
     lvlPrev = lvl
-    lvl += (raw - lvl) * (1 - Math.exp(-(raw > lvl ? 38 : 7) * dt))
-
+    lvl += (raw - lvl) * (1 - Math.exp(-(raw > lvl ? 75 : 24) * dt))
+    const pulse = reduced ? 0 : lvl
     // Emit ripples on speech peaks OR periodic subtle holographic pulses when alive
     if (!reduced && state !== 'offline') {
       rippleCool -= dt
       ambientPulseCool -= dt
-      if (state === 'speaking' && lvl > 0.26 && lvl - lvlPrev > 0.004 && rippleCool <= 0) {
+      if (lvl > 0.24 && lvl - lvlPrev > 0.004 && rippleCool <= 0) {
         emitRipple(1)
         rippleCool = 0.2
       } else if (!compact && ambientPulseCool <= 0) {
@@ -445,7 +431,7 @@ export function createOrbEngine(
 
     const wantFlick = cur.think > 0.4 ? 0.76 + 0.24 * Math.sin(t * 23) * Math.sin(t * 9.3 + 1) : 1
     flick += (wantFlick - flick) * 0.45
-    const coreLevel = lvl * cur.disp
+    const coreLevel = pulse * Math.max(1, cur.disp)
 
     // ---- clear + layout ----
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -454,7 +440,7 @@ export function createOrbEngine(
     const cy = H / 2
     const U = Math.min(W, H) / 2
     const breath = 0.5 + 0.5 * Math.sin(t * (state === 'offline' ? 0.5 : 1.45))
-    const R0 = U * (compact ? 0.46 : 0.36) * (1 + 0.038 * breath * (1 - cur.think * 0.4) - cur.tight * 0.04)
+    const R0 = U * (compact ? 0.46 : 0.36) * (1 + 0.038 * breath * (1 - cur.think * 0.4) - cur.tight * 0.04 + pulse * (compact ? 0.10 : 0.27))
     const scale = 1 - cur.tight * 0.05
     ctx.globalCompositeOperation = 'lighter'
     ctx.globalAlpha = 1
@@ -490,7 +476,7 @@ export function createOrbEngine(
     }
 
     // ---- 3. Radial spectrum equalizer with floating peak-hold dots ----
-    const specR = U * (compact ? 0.68 : 0.57) * (1 - cur.tight * 0.04)
+    const specR = U * (compact ? 0.68 : 0.57) * (1 - cur.tight * 0.04 + pulse * (compact ? 0.10 : 0.27))
     const specMax = U * (compact ? 0.2 : 0.165)
     const spinSpec = t * 0.14 * (0.35 + cur.ring)
     ctx.lineCap = 'round'
@@ -511,7 +497,7 @@ export function createOrbEngine(
         const sym = 0.52 + 0.48 * Math.cos((i / NBARS) * TAU * 3 + 0.4)
         const wave = 0.5 + 0.5 * Math.sin(a * 4 - t * 2.6)
         const idleBar = 0.08 + 0.09 * wob * wave + (cur.think > 0.4 ? 0.09 * Math.sin(a * 6 - t * 5.5) + 0.08 : 0)
-        const e = idleBar + coreLevel * cur.spec * (0.3 + 0.7 * wob * wob2) * sym * 1.35
+        const e = idleBar + coreLevel * (0.45 + 0.9 * wob * wob2) * (0.55 + sym) * 1.45
         const normLen = Math.min(1, e * cur.spec * 0.72 + idleBar * 0.65 + e * 0.35)
         if (normLen > barPeak[i]) barPeak[i] = normLen
         else barPeak[i] = Math.max(normLen, barPeak[i] - peakDecay)
@@ -676,7 +662,7 @@ export function createOrbEngine(
     const tilt = 0.36 + 0.09 * Math.sin(t * 0.35) + ptrY * 0.38
     const ct = Math.cos(tilt)
     const st = Math.sin(tilt)
-    const gain = cur.disp * lvl
+    const gain = coreLevel * 0.8
     const idleGain = 0.042 + 0.018 * Math.sin(t * 1.1)
     const persp = 3.2
     const sizeBase = (compact ? 0.064 : 0.032) * U
@@ -864,7 +850,7 @@ export function createOrbEngine(
       canvas.height = Math.max(1, Math.round(h * d))
     },
     frame(now) {
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016
+      const dt = last && now > last ? Math.min(0.05, (now - last) / 1000) : 0.016
       last = now
       if (W > 0 && H > 0) draw(dt)
     },

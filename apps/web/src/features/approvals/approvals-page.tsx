@@ -1,7 +1,8 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { Check, ExternalLink, Film, ShieldCheck } from 'lucide-react'
+import { Check, ExternalLink, Film, ShieldCheck, MessagesSquare, Megaphone, Bot } from 'lucide-react'
 import { toast } from 'sonner'
 import { KANE_SCORE_DRIVERS, type AgentTask, type CareThread, type CareThreadDetail, type KaneBoard, type KaneJob, type MktAdOp } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
@@ -24,10 +25,20 @@ import { Chip } from '@/features/kane/kane-ui'
 import { useApproveJob, useDiscardJob, useRedoJob } from '@/features/kane/growth-api'
 
 type Kind = 'content' | 'zalo' | 'ads' | 'run'
+
+function ReviewIcon({ kind }: { kind: Kind }) {
+  const [Icon, color] = ({
+    content: [Film, 'text-violet-500'], zalo: [MessagesSquare, 'text-blue-500'],
+    ads: [Megaphone, 'text-amber-600'], run: [Bot, 'text-teal-500'],
+  } as const)[kind]
+  return <span className={cn('mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-current/10', color)}>
+    <Icon className="size-5" aria-hidden />
+  </span>
+}
 type Tab = 'all' | Kind
 const POLL = 10_000
 
-interface Item { key: string; kind: Kind; title: string; sub: string; age: string; flag?: { text: string; tone: 'warn' | 'ok' | 'info' | 'muted' }; detail: () => React.ReactNode }
+interface Item { key: string; kind: Kind; title: string; sub: string; timestamp: string; age: string; flag?: { text: string; tone: 'warn' | 'ok' | 'info' | 'muted' }; detail: () => React.ReactNode }
 
 function Pane({ title, by, kindLabel, children, footer }: { title: string; by: string; kindLabel: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
@@ -209,7 +220,8 @@ export function ApprovalsPage() {
   const [tab, setTab] = useState<Tab>('all')
   const [sel, setSel] = useState<string | null>(null)
 
-  const items = useMemo<Item[]>(() => {
+  const dates = useDateFilter()
+  const queue = useMemo<Item[]>(() => {
     const out: Item[] = []
     const jobs = (board.data?.jobs ?? []).filter((j) => j.stage === 'review')
       .filter((j) => (!scope.brandId || j.brandId === scope.brandId) && (!scoped || j.channelIds.some((c) => scoped.has(c))))
@@ -218,18 +230,18 @@ export function ApprovalsPage() {
       out.push({
         key: `job-${j.id}`, kind: 'content', title: j.title,
         sub: `${j.formatName ?? r('review.kind.content')} · ${j.channelIds.length === 1 ? r('review.channelsOne') : r('review.channelsN', { n: j.channelIds.length })}`,
-        age: timeAgo(j.updatedAt, locale),
+        timestamp: j.updatedAt, age: timeAgo(j.updatedAt, locale),
         flag: j.waitingFor ? { text: r('review.blocked', { msg: j.waitingFor }), tone: 'warn' } : total != null ? { text: r('review.score', { n: total }), tone: total >= 70 ? 'ok' : 'warn' } : { text: r('review.noScore'), tone: 'muted' },
         detail: () => null,
       })
     }
     withDraft.forEach((th, i) => {
       const draft = details[i]?.data?.draft
-      if (draft) out.push({ key: `zalo-${draft.id}`, kind: 'zalo', title: t('approvals.replyTo', { name: th.name }), sub: draft.text.slice(0, 80), age: timeAgo(draft.createdAt, locale), detail: () => <ZaloDetail key={draft.id} thread={th} draft={draft} /> })
+      if (draft) out.push({ key: `zalo-${draft.id}`, kind: 'zalo', title: t('approvals.replyTo', { name: th.name }), sub: draft.text.slice(0, 80), timestamp: draft.createdAt, age: timeAgo(draft.createdAt, locale), detail: () => <ZaloDetail key={draft.id} thread={th} draft={draft} /> })
     })
     for (const op of adOps.data ?? ([] as MktAdOp[])) {
       out.push({
-        key: `ad-${op.id}`, kind: 'ads', title: op.accountName, sub: t('approvals.adsLive'), age: timeAgo(op.createdAt, locale),
+        key: `ad-${op.id}`, kind: 'ads', title: op.accountName, sub: t('approvals.adsLive'), timestamp: op.createdAt, age: timeAgo(op.createdAt, locale),
         detail: () => (
           <Pane kindLabel={r('review.kind.ads')} title={op.accountName} by={`${t('approvals.adsLive')} · ${timeAgo(op.createdAt, locale)}`}
             footer={<>
@@ -241,7 +253,7 @@ export function ApprovalsPage() {
     }
     for (const item of tasks.data?.tasks ?? []) {
       out.push({
-        key: `run-${item.id}`, kind: 'run', title: runTitle(item, locale), sub: item.botName || t('approvals.defaultBot'), age: timeAgo(item.updatedAt, locale),
+        key: `run-${item.id}`, kind: 'run', title: runTitle(item, locale), sub: item.botName || t('approvals.defaultBot'), timestamp: item.updatedAt, age: timeAgo(item.updatedAt, locale),
         detail: () => (
           <Pane kindLabel={r('review.kind.run')} title={runTitle(item, locale)} by={t('approvals.fromAgo', { bot: item.botName || t('approvals.defaultBot'), ago: timeAgo(item.updatedAt, locale) })}
             footer={<>
@@ -257,6 +269,7 @@ export function ApprovalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board.data, tasks.data, adOps.data, withDraft.length, details.map((d) => d.dataUpdatedAt).join(','), scope.brandId, scoped, locale, decideOp.isPending])
 
+  const items = queue.filter(i => dates.matches(i.timestamp))
   const count = (k: Tab) => (k === 'all' ? items.length : items.filter((i) => i.kind === k).length)
   const shown = items.filter((i) => tab === 'all' || i.kind === tab)
   const cur = shown.find((i) => i.key === sel) ?? shown[0] ?? null
@@ -276,6 +289,7 @@ export function ApprovalsPage() {
     <Page className="min-h-full">
       <PageTitle title={r('review.title')} description={r('review.subtitle')} />
       <ScopeBar hide={['owner']} />
+      <DateFilter range={dates.range} onChange={dates.setRange} />
       <div className="flex flex-wrap gap-1.5" role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -297,7 +311,7 @@ export function ApprovalsPage() {
               <li key={i.key}>
                 <button type="button" onClick={() => setSel(i.key)} aria-current={cur?.key === i.key}
                   className={cn('flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-muted/50', cur?.key === i.key && 'bg-tint/60')}>
-                  <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-md border bg-inner text-muted-foreground"><Film className="size-4" aria-hidden /></span>
+                  <ReviewIcon kind={i.kind} />
                   <span className="min-w-0 flex-1">
                     <b className="line-clamp-1 text-[13.5px] font-semibold">{i.title}</b>
                     <span className="line-clamp-1 text-xs text-muted-foreground">{i.sub}</span>

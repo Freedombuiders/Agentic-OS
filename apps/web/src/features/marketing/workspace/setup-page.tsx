@@ -64,7 +64,7 @@ export function MarketingSetupPage() {
   const createBrand = () => { setCreating(true); setParams({ tab: 'brands', step: '1' }) }
   const importBtn = <Button type="button" size="sm" variant="outline" className="w-full justify-start" disabled={!q.data.canImportTony || imported.isPending} title={q.data.canImportTony ? undefined : t('setup.tonyNotFound')} onClick={() => imported.mutate(w)}>{imported.isPending ? t('setup.importing') : t('setup.importBrainNotes')}</Button>
   return <Page>
-    <PageTitle className="max-sm:flex-col max-sm:items-start" title={t('setup.title')} description={t('setup.description')} actions={<>
+    <PageTitle className="max-sm:[&>div:last-child]:basis-full" title={t('setup.title')} description={t('setup.description')} actions={<>
       <Button variant="outline" onClick={() => void q.refetch()} aria-label={t('setup.reloadAria')}><RefreshCw aria-hidden /><span className="hidden sm:inline">{t('setup.reload')}</span></Button>
       {q.data.canImportTony && <Button variant="outline" disabled={imported.isPending} aria-label={t('setup.importTony')} onClick={() => imported.mutate(w)}><Download aria-hidden /><span className="hidden sm:inline">{imported.isPending ? t('setup.importing') : t('setup.importTony')}</span></Button>}
       <Button onClick={() => { if (tab === 'personas') setPersonaEdit({ value: null }); else createBrand() }}><Plus aria-hidden />{tab === 'personas' ? t('setup.addPersona') : t('setup.addBrand')}</Button></>} />

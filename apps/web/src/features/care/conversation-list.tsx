@@ -5,13 +5,14 @@ import type { CareThread, CareThreadTag, ZaloAccount } from '@aios/shared'
 import { cn } from '@/lib/utils'
 import { useLocale } from '@/lib/i18n'
 import { careI18n } from '@/i18n/care'
-import { channelOfAccount, formatTime, useTags, useThreads, type Tab, type ThreadFilter } from './care-api'
+import { channelOfAccount, formatTime, useOverview, useTags, useThreads, type Tab, type ThreadFilter } from './care-api'
 import { PLATFORM_NAME } from './pancake-pages'
 import { ThreadFilterPanel } from './thread-filter-panel'
 import { ZaloAvatar } from './zalo-avatar'
 import { nickName, useNickMap } from './nick-utils'
 
-const TABS: { key: Tab; labelKey: 'list.tab.reply' | 'list.tab.waiting' | 'list.tab.done' }[] = [
+const TABS: { key: Tab; labelKey: 'list.tab.needs' | 'list.tab.reply' | 'list.tab.waiting' | 'list.tab.done' }[] = [
+  { key: 'needs', labelKey: 'list.tab.needs' },
   { key: 'reply', labelKey: 'list.tab.reply' },
   { key: 'waiting', labelKey: 'list.tab.waiting' },
   { key: 'done', labelKey: 'list.tab.done' },
@@ -149,6 +150,7 @@ export function ConversationList({
   useEffect(() => setFilter((f) => ({ ...f, tags: undefined, tagMode: undefined, noTag: undefined, assignee: undefined })), [account])
   const tags = (useTags(account).data?.tags ?? []).filter((x) => !x.archived)
   const threads = useThreads(tab, query.trim(), unread, account, filter)
+  const needsCount = useOverview().data?.needsHuman ?? 0 // số ca bot đã chuyển người, hiện cạnh tab Cần bạn
   const selTags = filter.tags ?? []
   const toggleTag = (id: number) => setFilter((f) => ({ ...f, noTag: undefined, tags: selTags.includes(id) ? selTags.filter((x) => x !== id) : [...selTags, id] }))
   const nicks = useNickMap()
@@ -227,6 +229,9 @@ export function ConversationList({
               )}
             >
               {tr(t.labelKey)}
+              {t.key === 'needs' && needsCount > 0 ? (
+                <span className="ml-1 rounded-full bg-red-500 px-1.5 py-px text-[10px] font-semibold leading-none text-white tabular-nums">{needsCount}</span>
+              ) : null}
             </button>
           ))}
         </div>

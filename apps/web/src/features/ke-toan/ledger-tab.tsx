@@ -1,3 +1,5 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { Plus, Search, Trash2, Upload } from 'lucide-react'
 import { type KtCategory, type KtDirection, type KtTransactionInput } from '@aios/shared'
@@ -72,8 +74,10 @@ export function LedgerTab() {
   const t = keToanI18n.useT()
   const locale = useLocale()
   const labels = useKtLabels()
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const dates = useDateFilter()
+  const calendarDay = (iso?: string) => iso ? new Date(iso).toLocaleDateString('sv-SE') : undefined
+  const from = calendarDay(dates.from)
+  const to = calendarDay(dates.inclusiveTo)
   const [direction, setDirection] = useState<'all' | KtDirection>('all')
   const [category, setCategory] = useState<'all' | KtCategory>('all')
   const [q, setQ] = useState('')
@@ -99,16 +103,10 @@ export function LedgerTab() {
           </div>
         }
       >
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-          <div className="grid gap-1"><Label htmlFor="lf-from" className="text-xs">{t('ledger.filter.from')}</Label><Input id="lf-from" type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} /></div>
-          <div className="grid gap-1"><Label htmlFor="lf-to" className="text-xs">{t('ledger.filter.to')}</Label><Input id="lf-to" type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} /></div>
-          <div className="grid gap-1">
-            <Label htmlFor="lf-dir" className="text-xs">{t('ledger.field.type')}</Label>
-            <Select value={direction} onValueChange={(v) => reset(setDirection)(v as 'all' | KtDirection)}>
-              <SelectTrigger id="lf-dir"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="all">{t('ledger.filter.all')}</SelectItem><SelectItem value="thu">{t('ledger.field.income')}</SelectItem><SelectItem value="chi">{t('ledger.field.expense')}</SelectItem></SelectContent>
-            </Select>
-          </div>
+        <DateFilter range={dates.range} onChange={reset(dates.setRange)} />
+        <div className="flex flex-wrap items-end gap-3">
+          <QuickFilter label={t('ledger.field.type')} value={direction} onChange={v => reset(setDirection)(v as 'all' | KtDirection)}
+            options={[{ value: 'all', label: t('ledger.filter.all') }, { value: 'thu', label: t('ledger.field.income') }, { value: 'chi', label: t('ledger.field.expense') }]} />
           <div className="grid gap-1">
             <Label htmlFor="lf-cat" className="text-xs">{t('ledger.field.category')}</Label>
             <Select value={category} onValueChange={(v) => reset(setCategory)(v as 'all' | KtCategory)}>
@@ -116,7 +114,7 @@ export function LedgerTab() {
               <SelectContent><SelectItem value="all">{t('ledger.filter.all')}</SelectItem>{labels.categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="relative grid gap-1 sm:col-span-2">
+          <div className="relative grid min-w-48 flex-1 gap-1">
             <Label htmlFor="lf-q" className="text-xs">{t('ledger.filter.search')}</Label>
             <Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input id="lf-q" className="pl-8" placeholder={t('ledger.filter.searchPlaceholder')} value={q} onChange={(e) => reset(setQ)(e.target.value)} />

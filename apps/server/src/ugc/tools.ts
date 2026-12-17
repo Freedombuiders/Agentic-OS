@@ -27,10 +27,10 @@ export const UGC_TOOLS: Tool[] = [
       .map((j) => ({ id: j.id, title: j.title, style: j.style, status: j.status, updatedAt: j.updatedAt }))),
 
   tool('ugc_keyframes_submit',
-    'Gửi keyframe các cảnh cho chủ duyệt trên AIOS (file ảnh tuyệt đối có thật, kèm điểm cast_judge từng nhân vật). Việc chuyển sang "chờ chủ duyệt". ' +
-    'Sau khi gửi thì DỪNG, chờ tin nhắn duyệt hoặc yêu cầu vẽ lại trong luồng này. Gửi lại (sau khi vẽ lại) thì gửi đủ mọi cảnh.',
-    ugcKeyframesSubmitSchema.extend({ id }),
-    async (ctx, a) => { const { id: jid, ...rest } = a; return await submitKeyframes(ctx, jid, rest); }),
+    'Lưu khung hình các cảnh trên AIOS (file ảnh tuyệt đối có thật, kèm điểm cast_judge từng nhân vật). ' +
+    'Nếu status là rendering, tiếp tục dựng ngay. Nếu thiếu cảnh hoặc điểm chưa đạt, bổ sung rồi gửi lại đủ bộ. Status review có thể cần chủ duyệt.',
+    ugcKeyframesSubmitSchema.extend({ id, requireReview: z.boolean().optional().describe('Bật khi chủ yêu cầu duyệt thủ công') }),
+    async (ctx, a) => { const { id: jid, requireReview, ...rest } = a; return await submitKeyframes(ctx, jid, rest, requireReview); }),
 
   tool('ugc_job_update',
     'Báo tiến độ việc Xưởng UGC: status working | rendering | done | error, note ngắn cho chủ, outputPath (file video có thật, bắt buộc khi done), error. Báo done: AIOS ghi video vào Kho video và trả libraryVideoId (dùng cho brand_publish videoId / video_post_add).',

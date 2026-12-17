@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { ChannelLogo } from './channel-logo'
 import { Link2, Loader2, Pencil, Plug, Plus, Search, TriangleAlert, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { CONNECTOR_CATEGORIES, type Connection, type ConnectorCategory, type ConnectorTemplate } from '@aios/shared'
@@ -35,6 +36,7 @@ export function ConnectionsPage() {
   const summary = useSystemSummary()
   const qc = useQueryClient()
   const [linkOpen, setLinkOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
   const [connecting, setConnecting] = useState<ConnectorTemplate | null>(null)
   const [sheetId, setSheetId] = useState<string | null>(null)
   const [disconnecting, setDisconnecting] = useState<Connection | null>(null)
@@ -42,6 +44,15 @@ export function ConnectionsPage() {
   const remove = useRemoveConnection()
   const templates = useMemo(() => catalog.data?.connectors ?? [], [catalog.data])
   const list = conns.data?.connections ?? []
+  const requested = templates.find((t) => t.id === params.get('connect') && t.status === 'ready')
+  function closeConnect() {
+    setConnecting(null)
+    if (params.has('connect')) {
+      const next = new URLSearchParams(params)
+      next.delete('connect')
+      setParams(next, { replace: true })
+    }
+  }
   const channels = summary.services.filter((s) => !s.id.startsWith('conn:'))
 
   async function checkAll() {
@@ -112,7 +123,7 @@ export function ConnectionsPage() {
 
           <Section title={t('hub.title')} sub={t('hub.sub')}>
             {conns.isLoading ? (
-              <div className="grid gap-3 sm:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-32" />)}</div>
+              <div className="grid gap-3 lg:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-32" />)}</div>
             ) : conns.error ? (
               <Alert variant="destructive"><TriangleAlert aria-hidden /><AlertDescription>{(conns.error as Error).message}</AlertDescription></Alert>
             ) : list.length ? (
@@ -173,7 +184,7 @@ export function ConnectionsPage() {
       </div>
 
       <AddByLinkDialog open={linkOpen} onOpenChange={setLinkOpen} />
-      <ConnectDialog template={connecting} onClose={() => setConnecting(null)} />
+      <ConnectDialog template={connecting ?? requested ?? null} onClose={closeConnect} />
       <ConnectionSheet id={sheetId} templates={templates} onClose={() => setSheetId(null)} />
       <AlertDialog open={!!disconnecting} onOpenChange={(o) => { if (!o) setDisconnecting(null) }}>
         <AlertDialogContent>
@@ -223,7 +234,7 @@ function ChannelRow({ s }: { s: ServiceRow }) {
   const t = connectionsI18n.useT()
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint text-xs font-semibold text-tint-foreground">{s.name.slice(0, 1)}</span>
+      <ChannelLogo id={s.id} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{s.name}</p>
         <p className="truncate text-xs text-muted-foreground">{s.detail}</p>
@@ -242,7 +253,7 @@ function ConnectedGrid({
   // Same service sits side by side.
   const sorted = useMemo(() => [...list].sort((a, b) => (a.connectorId ?? '~').localeCompare(b.connectorId ?? '~') || a.name.localeCompare(b.name)), [list])
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 lg:grid-cols-2">
       {sorted.map((c) => (
         <ConnectionCard
           key={c.id}
@@ -350,7 +361,7 @@ function Catalog({
         ))}
       </div>
       {error ? <Alert variant="destructive"><TriangleAlert aria-hidden /><AlertDescription>{error.message}</AlertDescription></Alert> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {loading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />) : null}
         {shown.map((t) => (
           <div key={t.id} className={cn(CARD, 'flex h-full flex-col gap-3 p-4')}>
@@ -363,7 +374,7 @@ function Catalog({
                 </div>
               </div>
               <p className="line-clamp-2 text-sm text-muted-foreground">{t.tagline}</p>
-              <div className="mt-auto flex items-center justify-between gap-2">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                 <AuthBadge t={t} />
                 <Button size="sm" variant={has(t.id) ? 'outline' : 'default'} onClick={() => onConnect(t)}>
                   {has(t.id) ? <><Plus aria-hidden />{tr('catalog.addAccount')}</> : tr('catalog.connect')}

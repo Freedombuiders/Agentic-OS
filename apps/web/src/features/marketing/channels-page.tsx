@@ -1,3 +1,6 @@
+import { useLocale } from '@/lib/i18n'
+import { Link } from 'react-router'
+import { PlatformIcon } from '@/components/social-icons'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
@@ -77,6 +80,7 @@ function ConnectDialog({ open, onOpenChange, reconnect }: { open: boolean; onOpe
 function SourceCard() {
   const t = marketingI18n.useT()
   const qc = useQueryClient()
+  const vi = useLocale() === 'vi'
   const conn = useConnection()
   const { status } = useMktSync()
   const [dlg, setDlg] = useState(false)
@@ -114,15 +118,18 @@ function SourceCard() {
       </CardHeader>
       {c.connected && status ? (
         <CardContent>
-          <div className="divide-y rounded-[10px] border text-sm">
+          <details open={status.parts.some(p => !!p.lastError)}>
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">{vi ? 'Chi tiết đồng bộ' : 'Sync details'}</summary>
+          <div className="mt-3 divide-y rounded-[10px] border text-sm">
             {status.parts.map((p) => (
               <div key={p.part} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
                 <span className="font-medium">{t(PART_LABEL_KEY[p.part])}</span>
                 <span className="text-muted-foreground">{t('channels.lastRun', { time: fmtDateTime(p.lastRunAt) })}</span>
-                {p.lastError ? <span className="w-full text-destructive">{p.lastError}</span> : null}
+                {p.lastError ? <span className="w-full text-destructive wrap-anywhere">{p.lastError}</span> : null}
               </div>
             ))}
           </div>
+          </details>
         </CardContent>
       ) : null}
       <ConnectDialog open={dlg} onOpenChange={setDlg} reconnect={c.connected} />
@@ -182,7 +189,8 @@ function ChannelRow({ c }: { c: MktChannel }) {
       <TableCell>
         <div className="flex items-center gap-2">
           <PlatformAvatar url={c.avatarUrl} name={c.name} />
-          {c.url ? <a href={c.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{c.name}</a> : <span className="font-medium">{c.name}</span>}
+          <Link className="font-medium hover:text-primary hover:underline" to={`/channels/${encodeURIComponent(c.id)}`}>{c.name}</Link>
+          {c.url && /^https?:\/\//i.test(c.url) && <a href={c.url} target="_blank" rel="noreferrer" aria-label={c.name} className="text-muted-foreground hover:text-primary"><ExternalLink className="size-3.5" /></a>}
         </div>
       </TableCell>
       <TableCell>
@@ -220,10 +228,10 @@ function ChannelsList() {
   const groups = new Map<string, MktChannel[]>()
   for (const c of q.data) groups.set(c.platform, [...(groups.get(c.platform) ?? []), c])
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-4 @min-[1440px]:grid-cols-2">
       {[...groups].map(([platform, list]) => (
         <Card key={platform} className="rounded-[14px] border bg-card shadow-xs">
-          <CardHeader><CardTitle>{platformName(platform)} <span className="text-sm font-normal text-muted-foreground">· {list.length}</span></CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><PlatformIcon colored platform={platform} className="size-5" />{platformName(platform)} <span className="text-sm font-normal text-muted-foreground">· {list.length}</span></CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -244,7 +252,7 @@ function ChannelsList() {
 export function MarketingChannelsPage() {
   const t = marketingI18n.useT()
   return (
-    <Page>
+    <Page className="@container">
       <PageTitle title={t('channels.title')} description={t('channels.description')} />
       <SourceCard />
       <ChannelsList />

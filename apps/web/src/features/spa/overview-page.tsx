@@ -1,3 +1,4 @@
+import { todayVn } from './appointment/util'
 // Lenxy SMP — Tổng quan module (docs/06-ui-screens.md, artboard Main).
 // Nguyên tắc: một màn nhìn được toàn cảnh. Việc cần xử lý vẫn đứng đầu nhưng chỉ là
 // một dải chip (chi tiết ở tooltip); ngay dưới là 6 KPI một hàng, rồi lưới biểu đồ
@@ -7,7 +8,7 @@ import { Link } from 'react-router'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Coins, HandCoins, PackageX, Receipt, ShoppingBag, Users, Wallet } from 'lucide-react'
 import { spaFinanceI18n } from '@/i18n/spa-finance'
 import { SpaShell } from './spa-shell'
-import { SpaErrorBlock, SpaPanel, SpaRange, SpaStat, SpaTableSkeleton, monthStart, todayIso, useSpaChartColors, vnd } from './finance/parts'
+import { SpaErrorBlock, SpaPanel, SpaRange, SpaStat, SpaTableSkeleton, monthStart, useSpaChartColors, vnd } from './finance/parts'
 import { SpaRevenueChart } from './finance/revenue-chart'
 import {
   useSpaCardReport,
@@ -35,7 +36,7 @@ interface Task {
 export function SpaOverviewPage() {
   const t = spaFinanceI18n.useT()
   const [from, setFrom] = useState(monthStart())
-  const [to, setTo] = useState(todayIso())
+  const [to, setTo] = useState(todayVn())
   const period = useMemo(() => ({ from, to }), [from, to])
 
   const revenue = useSpaRevenue(period)
@@ -160,7 +161,7 @@ export function SpaOverviewPage() {
           Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[86px] animate-pulse rounded-[var(--spa-radius)]" style={{ background: 'var(--spa-surface-2)' }} />)
         ) : (
           <>
-            <SpaStat dense label={t('ov.kpi.paid')} value={vnd(revenue.data?.total.paid ?? 0)} hint={t('ov.kpi.paidHint')} tone="gold" icon={<Coins className="size-3.5" aria-hidden />} />
+            <SpaStat dense points={revenue.data?.by_month.map(m => ({ label: m.month, value: m.paid }))} label={t('ov.kpi.paid')} value={vnd(revenue.data?.total.paid ?? 0)} hint={t('ov.kpi.paidHint')} tone="gold" icon={<Coins className="size-3.5" aria-hidden />} />
             <SpaStat
               dense
               label={t('ov.kpi.profit')}
@@ -205,7 +206,7 @@ export function SpaOverviewPage() {
       </div>
 
       {/* Hàng 3: xu hướng (rộng) + công nợ + phương thức. */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
         <SpaPanel dense title={t('ov.trend')} className="lg:col-span-2">
           {revenue.isPending ? <SpaTableSkeleton rows={4} cols={4} /> : <SpaRevenueChart data={revenue.data?.by_month ?? []} height={232} />}
         </SpaPanel>
@@ -256,7 +257,7 @@ export function SpaOverviewPage() {
       </div>
 
       {/* Hàng 4: bán gì, ai bán, ai mua — bốn bảng xếp hạng cùng một kiểu để so nhanh. */}
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {services.isError ? null : (
           <SpaPanel dense title={t('ov.ch.services')}>
             {services.isPending ? (
@@ -321,7 +322,7 @@ export function SpaOverviewPage() {
       </div>
 
       {/* Hàng 5: cơ cấu — các thanh chia phần, mỗi ô thấp để cả hàng gọn trong một dải. */}
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SpaPanel dense title={t('ov.ch.mix')} desc={t('ov.ch.mixDesc')}>
           {revenue.isPending ? (
             <SpaTableSkeleton rows={3} cols={2} />

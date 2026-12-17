@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createCipher } from '../crypto.js';
+import { listVideos } from '../video-library/service.js';
 import { openDb } from '../db.js';
 import { resetGate } from '../genbot/client.js';
 import { handleMessage } from '../mcp/protocol.js';
@@ -160,6 +161,7 @@ describe('MCP studio_job_update + theo dõi bộ dựng', () => {
     const ok = await call('studio_job_update', { id: job!.id, status: 'done', outputPath: mp4, note: 'xong' });
     expect(ok.isError).toBe(false);
     expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: mp4, botNote: 'xong', videoUrl: `/api/studio/jobs/${job!.id}/video` });
+    expect(await listVideos(ctx)).toMatchObject([{ source: 'studio', sourceId: job!.id, hasFile: true }]);
     const get = await call('studio_job_get', { id: job!.id });
     expect(get.content[0]!.text).toContain('"slots"');
     expect((await call('studio_templates', { q: 'lãi', limit: 5 })).isError).toBe(false);
@@ -176,6 +178,7 @@ describe('MCP studio_job_update + theo dõi bộ dựng', () => {
             .run(JSON.stringify({ kind: 'studio-job', ref: job!.id }));
     await pollStudioJobs(ctx);
     expect(await getJob(ctx, job!.id)).toMatchObject({ status: 'done', outputPath: path.join(dir, 'out.mp4'), contentId: 'c1', previewUrl: `/api/studio/jobs/${job!.id}/preview` });
+    expect(await listVideos(ctx)).toMatchObject([{ source: 'studio', sourceId: job!.id, hasFile: true }]);
   });
   it('poller: bộ dựng báo lỗi, và không ném khi bộ dựng tắt', async () => {
     const [job] = await createJobs(ctx, input({ templateRefs: ['009'] }));

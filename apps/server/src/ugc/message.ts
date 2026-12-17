@@ -32,7 +32,7 @@ export function buildUgcMessage(j: UgcJob, styleName: string): string {
     `1. Gọi mcp__aios__ugc_job_get {id:"${j.id}"} để lấy đủ dữ liệu (refs đã giải: nhân vật, bối cảnh, sản phẩm + howTo), rồi mcp__aios__ugc_job_update {id, status:"working", note:"…"}. Làm theo skill codex-flow-video (Bước 0.5 trở đi). Thư mục làm việc: ${j.projectDir}`,
     '2. Viết kịch bản theo kiểu video. Nhân vật được @ thay mọi nhân vật mặc định trong SOUL/skill.',
     '3. Tạo keyframe từng cảnh: mcp__aios__cast_refs (ảnh tham chiếu theo cảnh) + ảnh sản phẩm thật, không tả lại khuôn mặt bằng chữ; chấm mỗi nhân vật lên hình bằng mcp__aios__cast_judge, dưới ngưỡng thì vẽ lại tối đa 2 lần.',
-    `4. Gửi keyframe cho chủ duyệt: mcp__aios__ugc_keyframes_submit {id:"${j.id}", keyframes:[{scene, label, file:<đường dẫn tuyệt đối>, scores:[{character, score, pass, issues}]}], note:<kịch bản 3 cảnh tóm tắt>}. Rồi DỪNG, chờ tin nhắn chủ duyệt (AIOS gửi vào luồng này). Không dựng video trước khi chủ duyệt.`,
+    `4. Lưu keyframe đã tự kiểm tra: mcp__aios__ugc_keyframes_submit {id:"${j.id}", keyframes:[{scene, label, file:<đường dẫn tuyệt đối>, scores:[{character, score, pass, issues}]}], note:<kịch bản 3 cảnh tóm tắt>}. Chỉ truyền requireReview:true nếu chủ yêu cầu duyệt thủ công. Nếu AIOS trả status rendering, tiếp tục dựng ngay trong luồng này. Nếu còn thiếu cảnh hoặc điểm chưa đạt, tự bổ sung hoặc vẽ lại và gửi đủ bộ. Chỉ chờ duyệt nếu AIOS vẫn trả review sau khi đã xử lý các cảnh và điểm, hoặc khi chủ yêu cầu duyệt.`,
     `5. ${RENDER_GUIDE[j.render]}`,
     `6. Ghép, Whisper soát thoại, đốt phụ đề (burn_captions_svg.py), ảnh QC. Xong: mcp__aios__ugc_job_update {id, status:"done", outputPath:<file -final.mp4>, note}. Lỗi không tự xử được: {status:"error", error}.`,
     `7. Báo done thì AIOS tự ghi video vào Kho video (thương hiệu = @thuong-hieu, KOL = các @ nhân vật) và trả libraryVideoId. Chủ bảo đăng thì đăng lên các kênh chủ chỉ (@kenh/…) hoặc kênh của thương hiệu/KOL trong video. Đăng qua mcp__aios__brand_publish thì truyền videoId=libraryVideoId (AIOS tự ghi link). Đăng bằng đường khác (TikTok, Threads, kênh riêng của KOL) thì sau mỗi kênh gọi mcp__aios__video_post_add {videoId, url, platform, handle, views?, likes?}. Không đăng khi chủ chưa duyệt.`,
@@ -54,7 +54,7 @@ export function buildApproveMessage(j: UgcJob, a: UgcApprove): string {
     `Chủ yêu cầu VẼ LẠI keyframe của việc ${j.id}:`,
     ...a.redo.map((r) => `- Cảnh ${r.scene}${r.note ? `: ${r.note}` : ''}`),
     a.note ? `Chủ dặn thêm: ${a.note}` : null,
-    'Các cảnh còn lại đã duyệt, giữ nguyên. Vẽ lại, chấm bằng cast_judge, rồi gửi lại bằng ugc_keyframes_submit (gửi đủ mọi cảnh, cảnh cũ giữ đường dẫn cũ) và chờ duyệt tiếp.',
+    'Các cảnh còn lại đã duyệt, giữ nguyên. Vẽ lại, chấm bằng cast_judge, rồi gửi lại bằng ugc_keyframes_submit (gửi đủ mọi cảnh, cảnh cũ giữ đường dẫn cũ) và tiếp tục theo trạng thái AIOS trả về.',
   ].filter(Boolean).join('\n');
 }
 

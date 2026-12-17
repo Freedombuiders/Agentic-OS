@@ -1,3 +1,4 @@
+import { useWorkspaceStyle } from './workspace-style'
 import { useLayoutEffect, type CSSProperties } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -32,17 +33,18 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const blocked = useRole() !== 'admin' && isAdminOnlyPath(pathname)
   useModuleTheme(pathname)
+  const workspace = useWorkspaceStyle(pathname)
   return (
     <JarvisProvider>
     <SidebarProvider
       className="md:h-dvh md:overflow-hidden"
-      style={{ '--sidebar-width': '232px', '--header-height': '48px' } as CSSProperties}
+      style={{ '--sidebar-width': '240px', '--header-height': '56px' } as CSSProperties}
     >
       <AppSidebar collapsible="icon" />
-      <SidebarInset className="bg-page min-h-0 md:h-dvh md:overflow-hidden">
+      <SidebarInset className="bg-page min-h-0 min-w-0 md:h-dvh md:overflow-hidden">
         <SiteHeader />
         <MarketingFlow />
-        <div data-jarvis-main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
+        <div {...workspace} data-jarvis-main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
           {blocked ? <AdminOnlyPage /> : <Outlet />}
         </div>
       </SidebarInset>

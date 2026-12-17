@@ -33,6 +33,7 @@ export const productProvider: RefProvider = {
     return listProductsFull(ctx).products.map((p) => ({
       id: p.slug, name: p.ten,
       summary: [p.nhanLoai, p.gia != null ? formatPrice(p.gia, p.tienTe) : null, p.trangThai === 'dang-ban' ? null : p.trangThai].filter(Boolean).join(' · '),
+      thumbFile: p.anh ? path.join(p.dir, path.basename(p.anh.split('?')[0]!)) : null,
       thumbUrl: p.anh, search: `${p.slug} ${p.moTaNgan ?? ''}`,
     }));
   },

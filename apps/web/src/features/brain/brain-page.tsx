@@ -36,7 +36,7 @@ function StatusCard({ folder }: { folder: ReturnType<typeof pickFolder> }) {
   const notesLabel = folder.docs === 1 ? t('common.noteOne', { count: countStr }) : t('common.noteMany', { count: countStr })
   // Gọn một dòng: tên kho · số ghi chú · nút đồng bộ; đường dẫn đầy đủ nằm trong tooltip.
   return (
-    <div className="flex h-8 min-w-0 shrink items-center gap-2 rounded-[10px] border bg-card pr-1 pl-2.5 text-[12.5px] shadow-xs" title={detail}>
+    <div className="flex min-h-8 min-w-0 max-w-full flex-wrap items-center gap-2 rounded-[10px] border bg-card pr-1 pl-2.5 text-[12.5px] shadow-xs" title={detail}>
       <GitBranch className="size-3.5 shrink-0 text-tint-foreground" />
       <span className="truncate font-medium">{folder.name}</span>
       <span className="shrink-0 text-muted-foreground">{notesLabel}</span>
@@ -72,10 +72,10 @@ export function BrainPage() {
     )
 
   return (
-    <Tabs value={nav.tab} onValueChange={(v) => nav.goTab(v as BrainTab)} className="flex min-h-0 w-full flex-1 flex-col gap-2.5 px-3 pt-2.5 lg:px-5">
+    <Tabs value={nav.tab} onValueChange={(v) => nav.goTab(v as BrainTab)} className="flex min-h-0 w-full flex-1 flex-col gap-2.5 px-3 pt-4 lg:px-5">
       {/* Một hàng duy nhất: tên trang, tab, kho đang nối. Nhường chỗ cho nội dung chính. */}
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.015em]" title={t('page.titleTooltip')}>{t('page.title')}</h1>
+        <h1 className="text-xl leading-tight font-semibold tracking-tight lg:text-[22px]" title={t('page.titleTooltip')}>{t('page.title')}</h1>
         <TabsList className="h-auto shrink-0 rounded-[9px] border bg-muted p-[2px]">
           {([
             ['notes', t('page.tab.notes')],
@@ -87,7 +87,7 @@ export function BrainPage() {
             <TabsTrigger key={v} value={v} className="h-[26px] rounded-[6px] px-2.5 text-[12px] data-[state=active]:bg-card data-[state=active]:shadow-xs">{l}</TabsTrigger>
           ))}
         </TabsList>
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
           <StatusCard folder={nav.tab === 'business' ? rootFolder : folder} />
           {nav.tab !== 'business' && folders.data ? <BrainSwitcher folders={list} current={folder} onSelect={nav.setFolder} /> : null}
         </div>

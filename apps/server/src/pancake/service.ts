@@ -29,7 +29,7 @@ import { settingsOf } from '../pg/settings.js';
 /** Khoá settings của token tài khoản Pancake (mã hoá). */
 export const USER_TOKEN_KEY = 'pancake.userToken';
 
-export const SWEEP_EVERY_MS = 2 * 60_000;
+export const SWEEP_EVERY_MS = 30_000;
 /** Tin khách mới hơn mốc này mới chạy bot; cũ hơn ghi như lịch sử. */
 export const LIVE_WINDOW_MS = 30 * 60_000;
 export const BACKFILL_DAYS = 30;

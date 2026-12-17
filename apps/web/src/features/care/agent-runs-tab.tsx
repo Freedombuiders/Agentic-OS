@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Lịch sử chạy AI của agent ngoài: danh sách lượt (mới nhất trước) và chi tiết một lượt (tin đã đọc, công cụ đã gọi
 // với đầu vào/kết quả, câu trả lời, lý do, việc đã làm, token, lỗi). Tự tải lại mỗi 15 giây.
 import { useState } from 'react'
@@ -6,7 +7,6 @@ import { ExternalLink, ShieldAlert } from 'lucide-react'
 import type { CareAgentRun } from '@aios/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { careAgentsI18n } from '@/i18n/care-agents'
 import { intlLocale, useLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -46,21 +46,13 @@ export function AgentRunsTab({ agentId }: { agentId: string }) {
     <div className="space-y-3 pt-2">
       <p className="text-sm text-muted-foreground">{t('runs.hint')}</p>
       <div className="flex flex-wrap gap-2">
-        <Select value={action} onValueChange={setAction}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('runs.allActions')}</SelectItem>
-            {ACTIONS.map((a) => <SelectItem key={a} value={a}>{t(`runs.action.${a}` as 'runs.action.reply')}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={kind} onValueChange={setKind}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('runs.allKinds')}</SelectItem>
-            <SelectItem value="live">{t('runs.live')}</SelectItem>
-            <SelectItem value="simulate">{t('runs.simulate')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <QuickFilter value={action} onChange={setAction}
+          options={[{ value: ALL, label: t('runs.allActions') },
+            ...ACTIONS.map((a) => ({ value: a, label: t(`runs.action.${a}` as 'runs.action.reply') }))]} />
+        <QuickFilter value={kind} onChange={setKind}
+          options={[{ value: ALL, label: t('runs.allKinds') },
+            { value: 'live', label: t('runs.live') },
+            { value: 'simulate', label: t('runs.simulate') }]} />
       </div>
       <div className="grid gap-4 md:grid-cols-[19rem_minmax(0,1fr)]">
         <div className="space-y-1">

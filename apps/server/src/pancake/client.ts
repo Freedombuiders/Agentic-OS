@@ -156,7 +156,7 @@ export class PancakeClient {
       return { conversations: list, next: list.length ? String(offset + list.length) : null };
     }
     const r = await this.call<{ conversations?: PancakeConversation[] }>(pageId, auth, PANCAKE_V2, '/conversations', {
-      query: { type: 'INBOX', order_by: 'updated_at', last_conversation_id: cursor ?? undefined, since: q.since, until: q.until },
+      query: { type: 'INBOX', order_by: 'updated_at', last_conversation_id: cursor ?? undefined, since: q.since, until: q.until ?? (q.since !== undefined ? Math.floor(Date.now() / 1000) + 60 : undefined) },
     });
     const list = r?.conversations ?? [];
     return { conversations: list, next: list.length >= 60 ? list[list.length - 1]!.id : null };
@@ -191,7 +191,7 @@ export class PancakeClient {
   async upload(pageId: string, auth: PancakeAuth | string, data: Buffer, filename: string): Promise<string> {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array(data)]), filename);
-    const r = await this.call<{ id?: string }>(pageId, auth, PANCAKE_V1, '/upload_contents', { method: 'POST', form });
+    const r = await this.call<{ id?: string }>(pageId, auth, PANCAKE_V1, asAuth(auth).mode === 'user' ? '/contents' : '/upload_contents', { method: 'POST', form }); // token tài khoản: API web tải ở /contents (/upload_contents chỉ có ở Public API, trả 404)
     if (!r?.id) throw new PancakeError('Pancake không trả mã nội dung sau khi tải tệp lên.', 200, 'no_content_id');
     return String(r.id);
   }

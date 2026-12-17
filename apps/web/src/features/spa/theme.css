@@ -1,25 +1,19 @@
-/* Lenxy SMP — đồng bộ bảng màu theo Retion AI (retion.ai: nền zinc/slate trung tính, nhấn cam Retion).
-   Khung ngoài (sidebar, header, popover, ⌘K) dùng chung token trong index.css cho toàn ứng dụng,
-   không đổi màu đột ngột khi chuyển qua lại giữa /spa và các màn khác.
-   Hai chế độ Sáng / Tối đi theo nút Light/Dark ở header AIOS (lib/theme.ts gắn lớp `dark` lên <html>).
-   Mọi cặp chữ/nền đã kiểm WCAG AA (chữ ≥ 4.5:1 trên bg, surface, surface-2). */
+/* Lenxy SMP — jade, ivory and champagne. Scoped to spa pages and dialogs. */
 .spa-theme {
-  --spa-bg: #EEF1F5;
+  --spa-bg: #F4F7F4;
   --spa-surface: #FFFFFF;
-  --spa-surface-2: #F4F4F5;
+  --spa-surface-2: #EDF4F0;
   --spa-sidebar: #FFFFFF;
-  --spa-border: #D4D4D8;
-  --spa-border-sub: #E4E4E7;
-  --spa-fg: #18181B;
-  --spa-fg-body: #3F3F46;
-  --spa-fg-muted: #52525B;
-  --spa-fg-label: #63636B;
-  /* Màu nhấn Retion (dùng cho chữ/viền/thanh tiến độ, đạt ≥ 5.1:1 trên nền sáng). */
-  --spa-gold: #C2410C;
-  --spa-gold-deep: #9A3412;
-  /* Màu nhấn dùng làm nền nút/huy hiệu, chữ trên đó dùng --spa-on-gold (5.18:1). */
-  --spa-gold-fill: #C2410C;
-  --spa-gold-fill-hover: #9A3412;
+  --spa-border: #D6E3DD;
+  --spa-border-sub: #E1EAE5;
+  --spa-fg: #12382F;
+  --spa-fg-body: #304C43;
+  --spa-fg-muted: #50685F;
+  --spa-fg-label: #567067;
+  --spa-gold: #126557;
+  --spa-gold-deep: #104C43;
+  --spa-gold-fill: #126557;
+  --spa-gold-fill-hover: #104C43;
   --spa-on-gold: #FFFFFF;
   --spa-ok: #166534;
   --spa-warn: #92400E;
@@ -31,20 +25,20 @@
   color: var(--spa-fg-body);
 }
 .dark .spa-theme {
-  --spa-bg: #121416;
-  --spa-surface: #22262C;
-  --spa-surface-2: #17191D;
-  --spa-sidebar: #1F2329;
-  --spa-border: #3D444F;
-  --spa-border-sub: #2E343C;
-  --spa-fg: #E0E2E6;
-  --spa-fg-body: #D6D9DF;
-  --spa-fg-muted: #949DAB;
-  --spa-fg-label: #A1A9B7;
-  --spa-gold: #FC9C4E;
-  --spa-gold-deep: #EA580C;
-  --spa-gold-fill: #C2410C;
-  --spa-gold-fill-hover: #A8370A;
+  --spa-bg: #0D1F1C;
+  --spa-surface: #172E2A;
+  --spa-surface-2: #112623;
+  --spa-sidebar: #152D28;
+  --spa-border: #38544C;
+  --spa-border-sub: #2D4740;
+  --spa-fg: #E7F2EE;
+  --spa-fg-body: #D7E9E3;
+  --spa-fg-muted: #ABC2B9;
+  --spa-fg-label: #B7CEC6;
+  --spa-gold: #83DEC4;
+  --spa-gold-deep: #AAE8D2;
+  --spa-gold-fill: #126557;
+  --spa-gold-fill-hover: #0F5146;
   --spa-on-gold: #FFFFFF;
   --spa-ok: #4ADE80;
   --spa-warn: #FBBF24;
@@ -52,6 +46,215 @@
   --spa-hover: rgba(255, 255, 255, 0.05);
 }
 .spa-theme .spa-num { font-variant-numeric: tabular-nums; }
-/* Trang spa nằm trong khung AIOS: để lộ nền của khung (--page-bg bên dưới) thay vì tự tô một nền
-   khác, nên header và nội dung liền một mặt nền. Sheet/Dialog của spa vẫn giữ nền riêng. */
-.spa-theme.spa-page { background: transparent; }
+.spa-theme.spa-page {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--spa-bg), #b19a67 5%), var(--spa-bg) 55%);
+  --panel-shadow: 0 2px 4px #12392904, 0 6px 22px #12392908;
+}
+
+[data-workspace="spa"] { --section-color: #167564; }
+.spa-page {
+  --spa-radius: 16px;
+  --section-ink: var(--spa-gold);
+  --card: var(--spa-surface);
+  --border: var(--spa-border-sub);
+}
+.spa-page :is([data-spa-panel], [data-spa-stat]) {
+  min-width: 0;
+  border-radius: var(--spa-radius);
+  box-shadow: var(--panel-shadow);
+}
+.spa-page [data-spa-panel] > header h2 {
+  letter-spacing: -.015em;
+  font-size: 15px;
+  font-weight: 650;
+}
+.spa-page [data-spa-stat] {
+  --metric-color: var(--spa-gold);
+  border-color: var(--spa-border-sub);
+  background: linear-gradient(135deg, var(--spa-surface) 50%, color-mix(in oklab, var(--metric-color) 8%, var(--spa-surface)));
+}
+.spa-page [data-spa-stat]:nth-child(3n+2) { --metric-color: #B17C40; }
+.spa-page [data-spa-stat]:nth-child(3n) { --metric-color: #6777A3; }
+.spa-page [data-spa-stat="danger"] { --metric-color: var(--spa-danger); }
+.spa-page .spa-stat-icon { color: var(--metric-color); }
+.spa-page [data-spa-stat] .spa-num {
+  margin-block: 8px 3px;
+  font-weight: 670;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.spa-page .spa-preset {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--spa-border-sub);
+  color: var(--spa-fg-body);
+  background: var(--spa-surface);
+  font-size: 13px;
+  font-weight: 520;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.spa-page .spa-preset:hover { border-color: var(--spa-gold); color: var(--spa-gold); }
+.spa-page .spa-preset[aria-pressed="true"] {
+  color: var(--spa-on-gold);
+  background: var(--spa-gold-fill);
+  border-color: var(--spa-gold-fill);
+}
+.spa-page [data-spa-panel] input:focus-visible {
+  outline: 2px solid var(--spa-gold);
+  outline-offset: 2px;
+}
+.spa-page :is([data-spa-panel], [data-spa-stat]) :where(table) { font-variant-numeric: tabular-nums; }
+.spa-page [data-spa-panel] table th { white-space: nowrap; }
+
+.spa-page .spa-item {
+  background: var(--spa-surface);
+  border-color: var(--spa-border-sub);
+}
+.spa-page .spa-item:is(:hover, :focus-visible) {
+  background: var(--section-wash);
+  border-color: var(--spa-gold);
+}
+.spa-page .spa-schedule > * {
+  box-shadow: var(--panel-shadow);
+}
+@media (max-width: 640px) {
+  .spa-page .spa-period > label {
+    flex: 1 1 42%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .spa-page .spa-period input[type=date] { width: 100%; min-width: 0; }
+  .spa-page .spa-preset { padding-inline: 10px; }
+  .spa-page [data-spa-panel] { padding: 12px; }
+}
+.spa-page .spa-masthead {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 17px 21px;
+  border-radius: 18px;
+  color: #fffdf5;
+  background: radial-gradient(ellipse 45% 175% at 49% 105%, #317969, transparent),
+    linear-gradient(106deg, #0f3934, #17574f 52%, #123e37);
+  box-shadow: 0 5px 15px #09362c16, inset 0 0 0 1px #f4e2ba26;
+}
+.spa-bloom {
+  position: absolute;
+  width: 330px;
+  height: auto;
+  left: 42%;
+  bottom: -52px;
+  transform: translateX(-50%) rotate(-12deg);
+  color: #ffe3ab;
+  opacity: .29;
+  z-index: -1;
+  pointer-events: none;
+}
+.spa-masthead .spa-signature {
+  color: #f4d79f;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: .24em;
+  margin-bottom: 2px;
+}
+.spa-page .spa-masthead .workspace-icon {
+  color: #ffe1a9;
+  background: #ffffff0c;
+  border: 1px solid #ffe2ac54;
+  border-radius: 50%;
+}
+.spa-page .spa-masthead h1 { letter-spacing: -.025em; font-weight: 600; }
+.spa-masthead button { height: 39px; cursor: pointer; border-radius: 11px; }
+.spa-masthead button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.spa-masthead [data-spa-search] {
+  background: #0a302bc2;
+  border-color: #d2e9de52;
+  color: #e1f1ea;
+}
+.spa-masthead kbd { border-color: #ffffff45; }
+.spa-masthead [data-spa-create] {
+  background: linear-gradient(115deg,#fce8c0,#edc989);
+  border-color: #f7dfb3;
+  color: #143d34;
+  font-weight: 650;
+}
+.spa-masthead button:hover { filter: brightness(1.1); }
+.spa-page .spa-period {
+  padding: 10px 12px;
+  border: 1px solid var(--spa-border-sub);
+  background: var(--spa-surface);
+  border-radius: 15px;
+  box-shadow: var(--panel-shadow);
+}
+.spa-page [data-spa-panel] > header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spa-page [data-spa-panel] > header h2::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  flex: none;
+  border-radius: 3px;
+  background: #c69c62;
+}
+.spa-page [data-spa-stat="gold"]:has(.spa-stat-icon):first-child {
+  background: linear-gradient(125deg,#12463e,#217160);
+  border-color: #227463;
+  --spa-fg-label: #e6f6ef;
+  --spa-fg-muted: #d0eae2;
+  --spa-gold: #ffdda3;
+  --metric-color: #ffdda3;
+}
+.spa-page [data-spa-stat] .spa-stat-icon { border-radius: 10px; }
+.spa-page .spa-item { box-shadow: 0 2px 7px #12392908; }
+.spa-page .spa-item .spa-num { font-weight: 600; }
+.spa-page table thead th { background: var(--spa-surface-2); }
+.spa-page table tbody tr:hover > td { background-color: var(--section-wash); }
+.spa-monogram {
+  float: left;
+  display: grid;
+  place-items: center;
+  margin-right: 10px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: var(--section-wash);
+  color: var(--spa-gold);
+  font-size: 12px;
+  font-weight: 650;
+}
+.spa-page tr:nth-child(3n+2) .spa-monogram {
+  background: color-mix(in srgb, #ce944a 15%, var(--spa-surface));
+  color: var(--spa-warn);
+}
+@media (max-width: 767px) {
+  .spa-page .spa-masthead { padding: 13px; }
+  .spa-bloom { width: 220px; left: 84%; bottom: -5px; }
+  .spa-page .spa-period { padding: 9px; }
+}
+
+.spa-theme {
+  --primary: var(--spa-gold-fill);
+  --primary-hover: var(--spa-gold-fill-hover);
+  --primary-foreground: var(--spa-on-gold);
+  --nav-accent: var(--spa-gold);
+  --ring: var(--spa-gold);
+  --muted: var(--spa-surface-2);
+  --input: var(--spa-border);
+}
+[data-sidebar] a:is([href="/spa"],[href^="/spa/"]) {
+  --sidebar-active: #e1f1ea;
+  --sidebar-active-foreground: #114f45;
+  --nav-accent: #126557;
+}
+.dark [data-sidebar] a:is([href="/spa"],[href^="/spa/"]) {
+  --sidebar-active: #1d3d36;
+  --sidebar-active-foreground: #a6e2d3;
+  --nav-accent: #83dec4;
+}

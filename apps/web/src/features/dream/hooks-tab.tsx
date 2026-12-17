@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus, Trash2 } from 'lucide-react'
@@ -10,7 +11,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { dreamI18n } from '@/i18n/dream'
@@ -104,13 +104,9 @@ export function HooksTab() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Input aria-label={t('hooks.searchAria')} placeholder={t('hooks.searchPlaceholder')} className="w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Select value={cat} onValueChange={setCat}>
-          <SelectTrigger aria-label={t('hooks.filterTypeAria')} className="w-52"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hooks.allTypes')}</SelectItem>
-            {cats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={cat} onChange={setCat} label={t('hooks.filterTypeAria')} compact
+          options={[{ value: ALL, label: t('hooks.allTypes') },
+            ...cats.map((c) => ({ value: c, label: c }))]} />
         <Button className="ml-auto" onClick={() => setAddOpen(true)}><Plus /> {t('hooks.addTitle')}</Button>
       </div>
 

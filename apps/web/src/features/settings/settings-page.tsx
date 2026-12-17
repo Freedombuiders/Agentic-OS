@@ -1,3 +1,4 @@
+import { SePaySection } from './sepay-section'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -25,6 +26,7 @@ const GROUPS = [
     items: [
       { id: 'engine', labelKey: 'settings.tab.engine' },
       { id: 'integrations', labelKey: 'settings.tab.integrations' },
+      { id: 'sepay', labelKey: 'settings.tab.sepay' },
     ],
   },
   {
@@ -82,7 +84,7 @@ export function SettingsPage() {
       <PageTitle title={t('settings.title')} description={t('settings.description')} />
       <div className="flex flex-wrap items-start gap-[22px]">
         <nav aria-label={t('settings.navAria')} className={cn(CARD, 'w-full shrink-0 space-y-4 p-3 md:w-[220px]')}>
-          {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'passcodes' || isAdmin) })).map((g) => (
+          {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !['passcodes', 'sepay'].includes(i.id) || isAdmin) })).map((g) => (
             <div key={g.titleKey} className="space-y-0.5">
               <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{t(g.titleKey)}</p>
               {g.items.map((it) => (
@@ -154,6 +156,7 @@ export function SettingsPage() {
             </>
           )}
 
+          {tab === 'sepay' && isAdmin && <SePaySection />}
           {tab === 'subscriptions' && <SubscriptionsSection />}
           {tab === 'passcodes' && isAdmin && <PasscodesSection />}
 

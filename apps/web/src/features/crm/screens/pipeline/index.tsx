@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Tab Pipeline: Kanban theo giai đoạn (kéo thả) + chế độ danh sách.
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -8,7 +9,6 @@ import { useLocale } from '@/lib/i18n'
 import { crmI18n } from '@/i18n/crm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { crmApi, useCrmMutation, useCrmSettings, useDeals } from '../../crm-api'
@@ -136,22 +136,14 @@ export function PipelineScreen() {
             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
             <Input className="pl-8" placeholder={t('pipeline.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <Select value={status} onValueChange={(v) => setStatus(v as Status)}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('common.all')}</SelectItem>
-              <SelectItem value="open">{t('pipeline.status.open')}</SelectItem>
-              <SelectItem value="won">{t('pipeline.status.won')}</SelectItem>
-              <SelectItem value="lost">{t('pipeline.status.lost')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-40"><SelectValue placeholder={t('field.owner')} /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('contacts.allOwners')}</SelectItem>
-              {owners.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <QuickFilter value={status} onChange={(v) => setStatus(v as Status)}
+            options={[{ value: 'all', label: t('common.all') },
+              { value: 'open', label: t('pipeline.status.open') },
+              { value: 'won', label: t('pipeline.status.won') },
+              { value: 'lost', label: t('pipeline.status.lost') }]} />
+          <QuickFilter value={owner} onChange={setOwner} compact
+            options={[{ value: 'all', label: t('contacts.allOwners') },
+              ...owners.map((o) => ({ value: o, label: o }))]} />
           <div className="ml-auto flex gap-1.5">
             <Button variant={view === 'kanban' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('kanban')} aria-label={t('pipeline.viewKanban')}><LayoutGrid className="size-4" /></Button>
             <Button variant={view === 'list' ? 'secondary' : 'outline'} size="icon" onClick={() => setView('list')} aria-label={t('pipeline.viewList')}><List className="size-4" /></Button>

@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Tab "Khách hàng": danh sách + hồ sơ 360° (id=) trong SplitView.
 import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -13,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import { useContacts, useCrmSettings, type ContactQuery } from '../../crm-api'
 import { dateVi, dateTimeVi, money, today } from '../../lib/format'
-import { ContactCreateDialog, LifecycleBadge, OptionSelect } from '../../shared'
+import { ContactCreateDialog, LifecycleBadge } from '../../shared'
 import { Empty, SplitView } from '../../ui/common'
 import { ContactDetail } from './contact-detail'
 
@@ -73,22 +74,22 @@ export function ContactsScreen() {
             <Plus /> {t('contacts.add')}
           </Button>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <OptionSelect
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickFilter
             value={lifecycle}
             onChange={reset(setLifecycle)}
             emptyLabel={t('contacts.allLifecycles')}
             options={[...CRM_LIFECYCLES.map((l) => ({ value: l, label: lifecycleLabel(l, locale) })), { value: 'deleted', label: t('common.deleted') }]}
           />
-          <OptionSelect
+          <QuickFilter compact
             value={source}
             onChange={reset(setSource)}
             emptyLabel={t('contacts.allSources')}
             options={settings.sources.map((s) => ({ value: s, label: sourceLabel(s, locale) }))}
           />
-          <OptionSelect value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={sort} onChange={(v) => setSort(v as typeof sort)} options={sorts} />
+          <QuickFilter compact value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
+          <QuickFilter compact value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
+          <QuickFilter value={sort} onChange={(v) => setSort(v as typeof sort)} options={sorts} />
         </div>
       </div>
 

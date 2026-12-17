@@ -1,8 +1,9 @@
+import { SePayPanel, useSePay } from './order/sepay'
 // Chi tiết một đơn: dòng đơn, tổng tiền, lịch sử thanh toán, hoa hồng (giấu sau phần mở rộng)
 // và nhật ký thay đổi. Một nút chính duy nhất: "Ghi nhận thu".
 // Hoàn tiền, huỷ phiếu thu và huỷ đơn đều phải qua hộp thoại xác nhận có lý do.
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useMemo, useState, useEffect } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ArrowLeft, ChevronDown, ChevronRight, Printer, Undo2, XCircle } from 'lucide-react'
 import { spaComputeTotals, type SpaPayMethod } from '@aios/shared'
@@ -28,6 +29,15 @@ export function SpaOrderDetailPage() {
   const navigate = useNavigate()
   const { id = '' } = useParams()
 
+  const sepay = useSePay()
+  const location = useLocation()
+  const [qrTarget, setQrTarget] = useState<string>()
+  useEffect(() => {
+    if (location.state?.sepay === true) {
+      setQrTarget(id)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [id, location, navigate])
   const order = useOrder(id)
   const audit = useOrderAudit(id)
   const [showCommission, setShowCommission] = useState(false)
@@ -254,6 +264,8 @@ export function SpaOrderDetailPage() {
             </div>
           </Panel>
 
+          {live && o.debt > 0 && sepay.data?.enabled &&
+            <SePayPanel key={id + '-' + o.debt} id={id} debt={o.debt} auto={qrTarget === id} />}
           {live && o.debt > 0 ? (
             <Panel title={t('detail.pay')}>
               <div className="space-y-2">

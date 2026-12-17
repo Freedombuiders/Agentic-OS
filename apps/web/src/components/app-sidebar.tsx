@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Bot, ChevronDown, ChevronRight, Search } from 'lucide-react'
 import {
@@ -45,8 +45,8 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const [open, setOpen] = useState<Record<string, boolean>>(() => readMap(OPEN_KEY))
   // Nhóm phòng ban đóng/mở được; mặc định mở tất cả để thấy rõ cấu trúc.
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>(() => readMap(GROUP_OPEN_KEY))
-  const { state: sidebarState } = useSidebar()
-  const iconOnly = sidebarState === 'collapsed'
+  const { state: sidebarState, isMobile, setOpenMobile } = useSidebar()
+  const iconOnly = !isMobile && sidebarState === 'collapsed'
   const toggle = (to: string, next: boolean) =>
     setOpen((prev) => {
       const v = { ...prev, [to]: next }
@@ -68,6 +68,9 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       return v
     })
   const { pathname, search } = useLocation()
+  useEffect(() => {
+    setOpenMobile(false)
+  }, [pathname, search, setOpenMobile])
   const sys = useSystemSummary()
   const role = useRole()
   const t = shellI18n.useT()
@@ -99,7 +102,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="px-3 pt-4">
+      <SidebarHeader className="h-14 justify-center border-b px-3 group-data-[collapsible=icon]:px-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
@@ -116,7 +119,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0 px-1 pb-2">
+      <SidebarContent className="gap-0 px-1 pb-2 group-data-[collapsible=icon]:px-0">
         {NAV.map((g) => ({ ...g, items: g.items.filter((it) => !it.adminOnly || role === 'admin') }))
           .filter((g) => g.items.length > 0)
           .map((group, gi) => {
@@ -141,7 +144,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   aria-expanded={isGroupOpen}
                   aria-label={isGroupOpen ? t('sidebar.collapse', { title: groupTitle }) : t('sidebar.expand', { title: groupTitle })}
                   onClick={() => toggleGroup(group.label, !isGroupOpen)}
-                  className="group/label flex w-full items-center justify-between gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground/85 uppercase transition-colors hover:text-sidebar-foreground"
+                  className="group/label flex w-full items-center justify-between gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-sidebar-foreground"
                 >
                   <span className="truncate">{groupTitle}</span>
                   <span className="flex shrink-0 items-center gap-1.5">
@@ -182,9 +185,9 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                             isActive={active}
                             tooltip={itemTitle}
                             className={cn(
-                              'relative h-[34px] px-2.5 font-medium text-sidebar-foreground transition-colors [&_svg]:opacity-75',
+                              'relative h-10 px-2.5 text-[13px] font-medium md:h-[34px] text-sidebar-foreground transition-colors [&_svg]:opacity-75',
                               strongParentActive &&
-                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-nav-accent [&_svg]:opacity-100',
+                                'data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight] [&_svg]:text-nav-accent [&_svg]:opacity-100',
                               softParentActive &&
                                 'data-active:bg-sidebar-active/45 data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active/70 data-active:hover:text-sidebar-active-foreground [&_svg]:text-nav-accent [&_svg]:opacity-100',
                             )}
@@ -229,7 +232,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                                     <SidebarMenuSubButton
                                       asChild
                                       isActive={isSubActive}
-                                      className="relative h-8 px-2.5 text-sidebar-foreground/85 transition-colors data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:ring-1 data-active:ring-inset data-active:ring-sidebar-active-border data-active:shadow-2xs data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight]"
+                                      className="relative h-8 px-2.5 text-sidebar-foreground/85 transition-colors data-active:bg-sidebar-active data-active:font-semibold data-active:text-sidebar-active-foreground data-active:hover:bg-sidebar-active data-active:hover:text-sidebar-active-foreground data-active:forced-colors:outline-2 data-active:forced-colors:outline-[Highlight]"
                                     >
                                       <Link to={sub.to} aria-current={isSubActive ? 'page' : undefined}>
                                         {isSubActive && (
@@ -256,7 +259,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           )
         })}
       </SidebarContent>
-      <SidebarFooter className="gap-3.5 border-t border-sidebar-border px-4 pt-3.5 pb-3.5 group-data-[collapsible=icon]:hidden">
+      <SidebarFooter className="gap-3 border-t border-sidebar-border px-4 py-3 group-data-[collapsible=icon]:hidden">
         <div className="flex flex-col gap-2.5">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>{t('sidebar.engine')}</span>

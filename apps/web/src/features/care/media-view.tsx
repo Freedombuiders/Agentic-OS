@@ -134,6 +134,7 @@ interface YoutubeOembed {
 export function YoutubePreviewCard({ link }: { link: CareLink }) {
   const t = careI18n.useT()
   const youtubeId = link.youtubeId!
+  const aspect = /\/shorts\//i.test(link.url) ? 'aspect-[9/16] max-w-64' : 'aspect-video'
   const [playing, setPlaying] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
   const oembed = useQuery({
@@ -159,7 +160,7 @@ export function YoutubePreviewCard({ link }: { link: CareLink }) {
   return (
     <div className="flex w-[360px] max-w-full flex-col gap-2">
       {playing ? (
-        <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+        <div className={aspect + ' w-full overflow-hidden rounded-lg bg-black'}>
           <iframe
             title={title ?? t('media.youtubeVideo')}
             src={embedSrc}
@@ -174,7 +175,7 @@ export function YoutubePreviewCard({ link }: { link: CareLink }) {
           type="button"
           onClick={() => setPlaying(true)}
           aria-label={title ? t('media.playVideoTitle', { title }) : t('media.playYoutube')}
-          className="group/yt relative block aspect-video w-full overflow-hidden rounded-lg bg-black text-left"
+          className={aspect + ' group/yt relative block w-full overflow-hidden rounded-lg bg-black text-left'}
         >
           <img
             src={thumbSrc}

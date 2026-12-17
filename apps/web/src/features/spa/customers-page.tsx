@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Lenxy SMP — màn Khách hàng (artboard KhachHang-DanhSach, route /spa/customers).
 // Cột đầu là VIỆC CẦN LÀM chứ không phải tên: mở màn ra là biết hôm nay gọi ai.
 // Phân khúc là các "view lưu sẵn" dạng tab có đếm số; bấm dòng mở ô Xem nhanh bên phải,
@@ -19,7 +20,6 @@ import {
   SpaInput,
   SpaLabel,
   SpaPill,
-  SpaSelect,
   SpaTableSkeleton,
   SpaTodoCell,
   spaDate,
@@ -133,27 +133,12 @@ export function SpaCustomersPage() {
               />
             </div>
           </div>
-          <div className="w-[170px]">
-            <label htmlFor="spa-cus-group" className="mb-1 block"><SpaLabel>{t('filter.group')}</SpaLabel></label>
-            <SpaSelect id="spa-cus-group" value={groupId} onChange={(e) => onFilterChange(setGroupId)(e.target.value)}>
-              <option value="">{t('filter.allGroups')}</option>
-              {meta.data?.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </SpaSelect>
-          </div>
-          <div className="w-[170px]">
-            <label htmlFor="spa-cus-source" className="mb-1 block"><SpaLabel>{t('filter.source')}</SpaLabel></label>
-            <SpaSelect id="spa-cus-source" value={sourceId} onChange={(e) => onFilterChange(setSourceId)(e.target.value)}>
-              <option value="">{t('filter.allSources')}</option>
-              {meta.data?.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </SpaSelect>
-          </div>
-          <div className="w-[180px]">
-            <label htmlFor="spa-cus-owner" className="mb-1 block"><SpaLabel>{t('filter.owner')}</SpaLabel></label>
-            <SpaSelect id="spa-cus-owner" value={ownerId} onChange={(e) => onFilterChange(setOwnerId)(e.target.value)}>
-              <option value="">{t('filter.allOwners')}</option>
-              {meta.data?.staff.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
-            </SpaSelect>
-          </div>
+          <QuickFilter compact label={t('filter.group')} emptyLabel={t('filter.allGroups')} value={groupId} onChange={onFilterChange(setGroupId)}
+            options={(meta.data?.groups ?? []).map(g => ({ value: g.id, label: g.name }))} />
+          <QuickFilter compact label={t('filter.source')} emptyLabel={t('filter.allSources')} value={sourceId} onChange={onFilterChange(setSourceId)}
+            options={(meta.data?.sources ?? []).map(src => ({ value: src.id, label: src.name }))} />
+          <QuickFilter compact label={t('filter.owner')} emptyLabel={t('filter.allOwners')} value={ownerId} onChange={onFilterChange(setOwnerId)}
+            options={(meta.data?.staff ?? []).map(staff => ({ value: staff.id, label: staff.full_name }))} />
           {activeFilters.length > 0 ? (
             <SpaButton variant="outline" onClick={resetFilters}>{t('filter.clear')}</SpaButton>
           ) : null}
@@ -223,6 +208,9 @@ export function SpaCustomersPage() {
                       >
                         <td className="px-3 py-2.5 align-top"><SpaTodoCell todo={c.todo} hint={hint} /></td>
                         <td className="px-3 py-2.5 align-top">
+                          <span className="spa-monogram" aria-hidden>
+                            {c.full_name.trim().split(/\s+/).slice(-2).map(word => word.charAt(0)).join('').toUpperCase()}
+                          </span>
                           <Link
                             to={`/spa/customers/${c.id}`}
                             onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,5 @@
+import { bodyLimit } from 'hono/body-limit';
+import { spaStoresFor } from './modules/spa/stores.js';
 import { execFile, spawn as nodeSpawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,6 +80,15 @@ export async function createApp(deps: { ctx?: ServerContext; auth?: AuthDeps }):
     if (auth) return auth.securityHeaders(c, next);
     return next();
   });
+  // Machine-only callback. Authentication is the HMAC over the original request bytes.
+  if (deps.ctx) {
+    const ctx = deps.ctx;
+    app.post('/api/hooks/spa/sepay', bodyLimit({ maxSize: 65536 }), async c => {
+      const ok = await spaStoresFor(ctx).sepay.receive(await c.req.text(),
+        c.req.header('X-SePay-Timestamp') ?? '', c.req.header('X-SePay-Signature') ?? '');
+      return c.json({ success: ok }, ok ? 200 : 401);
+    });
+  }
   if (auth) {
     app.use('/api/*', auth.classify);
     app.use('/api/*', auth.originCheck);

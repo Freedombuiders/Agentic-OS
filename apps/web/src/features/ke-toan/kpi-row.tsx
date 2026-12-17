@@ -28,7 +28,7 @@ function Spark({ data, color }: { data: number[]; color: string }) {
   const pts = data.map((v, i) => ({ i, v }))
   const id = `sp-${color.replace(/\W/g, '')}`
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 opacity-80" aria-hidden>
+    <div className="metric-chart pointer-events-none absolute inset-x-0 bottom-0 h-10 opacity-80" aria-hidden>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 200, height: 40 }}>
         <AreaChart data={pts} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
           <defs>

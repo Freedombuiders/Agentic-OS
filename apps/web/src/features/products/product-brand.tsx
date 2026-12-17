@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useMemo } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -20,14 +21,10 @@ export function BrandFilter({ value, onChange }: { value: string; onChange: (v: 
   const t = productsI18n.useT()
   const names = useBrandNames()
   return (
-    <Select value={value || '__all'} onValueChange={(v) => onChange(v === '__all' ? '' : v)}>
-      <SelectTrigger className="h-8 w-44 bg-card text-[13px]" aria-label={t('products.brand.filterAria')}><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="__all">{t('products.brand.all')}</SelectItem>
-        {[...names].map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-        <SelectItem value="none">{t('products.brand.none')}</SelectItem>
-      </SelectContent>
-    </Select>
+    <QuickFilter value={value || '__all'} onChange={(v) => onChange(v === '__all' ? '' : v)} label={t('products.brand.filterAria')} compact
+      options={[{ value: '__all', label: t('products.brand.all') },
+        ...[...names].map(([id, name]) => ({ value: id, label: name })),
+        { value: 'none', label: t('products.brand.none') }]} />
   )
 }
 

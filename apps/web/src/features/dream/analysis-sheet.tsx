@@ -1,3 +1,4 @@
+import { isVertical } from './video-format'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Clapperboard, Copy, ExternalLink, FileText, Loader2, PenLine, Play, RefreshCw, Sparkles, Star, Trash2, Wand2 } from 'lucide-react'
@@ -156,6 +157,7 @@ export function AnalysisSheet() {
   })
   const a = analysis.data ?? null
   const v = video.data
+  const preview = v && v.kind !== 'post' && isVertical(v) ? 'mx-auto block aspect-[9/16] w-full max-w-[min(34dvh,320px)]' : 'aspect-video w-full'
 
   const lastStatus = useRef<string | undefined>(undefined)
   useEffect(() => {
@@ -255,13 +257,13 @@ export function AnalysisSheet() {
                     <iframe
                       title={t('analysis.videoTitle')}
                       src={`https://www.youtube-nocookie.com/embed/${yt}`}
-                      className="aspect-video w-full rounded-[10px] border"
+                      className={preview + ' rounded-[10px] border'}
                       allow="encrypted-media; picture-in-picture"
                       allowFullScreen
                     />
                   ) : v.thumbnail ? (
-                    <a href={v.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[10px] border bg-muted">
-                      <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="w-full object-cover" />
+                    <a href={v.url} target="_blank" rel="noreferrer" className={(!post && isVertical(v) ? preview : 'block') + ' overflow-hidden rounded-[10px] border bg-muted'}>
+                      <img src={v.thumbnail} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
                     </a>
                   ) : (
                     <div className="flex aspect-video items-center justify-center rounded-[10px] bg-muted text-xs text-muted-foreground">{t('analysis.noThumbnail')}</div>

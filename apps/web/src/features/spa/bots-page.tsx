@@ -162,7 +162,7 @@ function RoleCard({ m, onAsk }: { m: SpaBotTeamMember; onAsk: () => void }) {
         {m.problem ? <AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> : <Check className="mt-0.5 size-3.5 shrink-0" />}
         {m.problem ?? t('card.ready')}
       </p>
-      <div className="flex items-center justify-between gap-2 text-xs" style={muted}>
+      <div className="flex items-center justify-between gap-2 pr-3 text-xs" style={muted}>
         <span className="flex items-center gap-1"><Clock className="size-3.5" /> {scheduleText(t, m)}</span>
         {m.schedule ? (
           <Switch

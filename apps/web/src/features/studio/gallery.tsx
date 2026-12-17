@@ -205,7 +205,7 @@ export function Gallery({ onPick }: { onPick: (p: Picked) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex gap-0.5 rounded-[10px] border bg-muted p-[3px]">
+        <div className="inline-flex min-w-0 max-w-full overflow-x-auto gap-0.5 rounded-[10px] border bg-muted p-[3px]">
           {TABS.map(({ id, key, kinds }) => (
             <Button key={id} size="sm" variant={tab === id ? 'default' : 'ghost'} onClick={() => switchTab(id)}>
               {tr(key)} <span className="ml-1 opacity-70">{(all.data ?? []).filter((t) => (kinds as readonly StudioKind[]).includes(t.kind)).length || ''}</span>

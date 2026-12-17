@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Lenxy SMP — màn Kho (docs/06-ui-screens.md, artboard Kho-TonKho).
 // Cột đầu của bảng là "Còn lại" kèm tình trạng, vì câu hỏi đầu tiên của người đứng kho
 // luôn là "còn bao nhiêu", không phải "mã gì".
@@ -67,12 +68,8 @@ export function SpaStockPage() {
 
       {/* Bộ lọc + hành động chính */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <select className={cn(spaFieldClass, 'w-48')} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} aria-label={t('filter.warehouse')}>
-          <option value="">{t('filter.allWarehouses')}</option>
-          {(data?.warehouses ?? []).map((w) => (
-            <option key={w.id} value={w.id}>{w.name}</option>
-          ))}
-        </select>
+        <QuickFilter label={t('filter.warehouse')} emptyLabel={t('filter.allWarehouses')} value={warehouseId} onChange={setWarehouseId}
+          options={(data?.warehouses ?? []).map(w => ({ value: w.id, label: w.name }))} />
         <input className={cn(spaFieldClass, 'w-56')} placeholder={t('filter.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('filter.search')} />
         <label className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--spa-fg-body)' }}>
           <input type="checkbox" checked={negativeOnly} onChange={(e) => setNegativeOnly(e.target.checked)} />

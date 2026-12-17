@@ -32,7 +32,7 @@ export const VN_2: OsTemplate[] = [
     ownerInput: ['zalo', 'tg', 'sheet', 'gmail', 'user'],
     knowledgePaths: ['/menu', '/recipes', '/suppliers', '/shifts', '/outlets', '/promos', '/reviews', '/sop'],
     centerApps: ['kiotviet', 'shopeefood', 'gmaps', 'zalo'],
-    sql: { file: 'chain.db', tables: [{ name: 'orders', n: '41,820' }, { name: 'menu_items', n: '96' }, { name: 'reviews', n: '2,314' }, { name: 'stock', n: '412' }, { name: 'shifts', n: '1,096' }, { name: 'suppliers', n: '38' }] },
+    sql: { database: 'chain', tables: [{ name: 'orders', n: '41,820' }, { name: 'menu_items', n: '96' }, { name: 'reviews', n: '2,314' }, { name: 'stock', n: '412' }, { name: 'shifts', n: '1,096' }, { name: 'suppliers', n: '38' }] },
     brain: { vault: 'Coffee Chain Vault', vaultVi: 'Kho Chuỗi F&B', notes: '640 notes', notesVi: '640 ghi chú', folders: ['menu', 'recipes', 'suppliers', 'outlets', 'staff-sop', 'promos', 'review-replies', 'weekly-reports'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'momo' },
@@ -95,7 +95,7 @@ export const VN_2: OsTemplate[] = [
         ['Morning Reporter', 'Báo cáo chuỗi 7 giờ sáng', 'One-page chain report at 7:00', 'Gửi báo cáo tổng quan toàn chuỗi qua Zalo lúc 7:00', 'claude', 'zalo'],
       ]),
     ],
-    observability: ['sheet', 'gmaps', 'shopeefood', 'grab', 'meta', 'sqlite', 'globe'],
+    observability: ['sheet', 'gmaps', 'shopeefood', 'grab', 'meta', 'postgres', 'globe'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['zalo', 'tg'] },
       { title: 'Outlet managers', titleVi: 'Quản lý quán', sub: '', icons: ['zalo', 'users'] },
@@ -141,7 +141,7 @@ export const VN_2: OsTemplate[] = [
     ownerInput: ['zalo', 'tg', 'gmail', 'sheet', 'user'],
     knowledgePaths: ['/price-book', '/materials', '/contractors', '/projects', '/contracts', '/styles', '/warranty', '/sop'],
     centerApps: ['zalo', 'sheet', 'misa', 'figma'],
-    sql: { file: 'projects.db', tables: [{ name: 'leads', n: '1,842' }, { name: 'quotes', n: '764' }, { name: 'projects', n: '128' }, { name: 'tasks', n: '4,310' }, { name: 'payments', n: '1,092' }, { name: 'materials', n: '2,240' }] },
+    sql: { database: 'projects', tables: [{ name: 'leads', n: '1,842' }, { name: 'quotes', n: '764' }, { name: 'projects', n: '128' }, { name: 'tasks', n: '4,310' }, { name: 'payments', n: '1,092' }, { name: 'materials', n: '2,240' }] },
     brain: { vault: 'Build Firm Vault', vaultVi: 'Kho Công trình', notes: '520 notes', notesVi: '520 ghi chú', folders: ['price-book', 'materials', 'design-styles', 'contractors', 'contracts', 'site-sop', 'warranty', 'case-studies'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'momo' },
@@ -204,7 +204,7 @@ export const VN_2: OsTemplate[] = [
         ['Margin Reporter', 'Báo cáo lãi từng công trình', 'Profit per project, weekly', 'Theo dõi biên lợi nhuận thực tế từng dự án mỗi tuần', 'claude', 'bars'],
       ]),
     ],
-    observability: ['sheet', 'gsearch', 'facebook', 'tiktok', 'gdrive', 'sqlite', 'globe'],
+    observability: ['sheet', 'gsearch', 'facebook', 'tiktok', 'gdrive', 'postgres', 'globe'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['zalo', 'tg'] },
       { title: 'Clients', titleVi: 'Chủ nhà', sub: '', icons: ['zalo', 'messenger'] },
@@ -250,7 +250,7 @@ export const VN_2: OsTemplate[] = [
     ownerInput: ['zalo', 'tg', 'whatsapp', 'gmail', 'user'],
     knowledgePaths: ['/rooms', '/rates', '/tours', '/policies', '/guides', '/faq', '/reviews', '/sop'],
     centerApps: ['booking', 'agoda', 'zalo', 'gmaps'],
-    sql: { file: 'stay.db', tables: [{ name: 'bookings', n: '6,420' }, { name: 'rooms', n: '48' }, { name: 'guests', n: '4,118' }, { name: 'tours', n: '22' }, { name: 'reviews', n: '1,376' }, { name: 'rates', n: '3,650' }] },
+    sql: { database: 'stay', tables: [{ name: 'bookings', n: '6,420' }, { name: 'rooms', n: '48' }, { name: 'guests', n: '4,118' }, { name: 'tours', n: '22' }, { name: 'reviews', n: '1,376' }, { name: 'rates', n: '3,650' }] },
     brain: { vault: 'Hotel & Tours Vault', vaultVi: 'Kho Lưu trú & Tour', notes: '410 notes', notesVi: '410 ghi chú', folders: ['rooms', 'rate-rules', 'tours', 'policies', 'local-guides', 'faq-replies', 'review-replies', 'housekeeping-sop'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'momo' },
@@ -313,7 +313,7 @@ export const VN_2: OsTemplate[] = [
         ['Morning Reporter', 'Báo cáo sáng 7 giờ', 'One-page report to your Zalo at 7:00', 'Gửi tổng hợp tình hình phòng và doanh thu qua Zalo lúc 7:00', 'claude', 'zalo'],
       ]),
     ],
-    observability: ['sheet', 'gmaps', 'booking', 'agoda', 'tripadvisor', 'sqlite', 'globe'],
+    observability: ['sheet', 'gmaps', 'booking', 'agoda', 'tripadvisor', 'postgres', 'globe'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['zalo', 'tg'] },
       { title: 'Guests', titleVi: 'Khách lưu trú', sub: '', icons: ['zalo', 'whatsapp'] },
@@ -359,7 +359,7 @@ export const VN_2: OsTemplate[] = [
     ownerInput: ['zalo', 'tg', 'gmail', 'sheet', 'user'],
     knowledgePaths: ['/products', '/clients', '/needs-analysis', '/claims', '/compliance', '/scripts', '/team', '/sop'],
     centerApps: ['zalo', 'sheet', 'gcal', 'zoom'],
-    sql: { file: 'advisor.db', tables: [{ name: 'leads', n: '3,240' }, { name: 'clients', n: '1,186' }, { name: 'policies', n: '1,742' }, { name: 'renewals', n: '612' }, { name: 'advisors', n: '24' }, { name: 'meetings', n: '2,908' }] },
+    sql: { database: 'advisor', tables: [{ name: 'leads', n: '3,240' }, { name: 'clients', n: '1,186' }, { name: 'policies', n: '1,742' }, { name: 'renewals', n: '612' }, { name: 'advisors', n: '24' }, { name: 'meetings', n: '2,908' }] },
     brain: { vault: 'Advisor Team Vault', vaultVi: 'Kho Đội Tư vấn', notes: '380 notes', notesVi: '380 ghi chú', folders: ['products', 'client-profiles', 'needs-analysis', 'claims-guides', 'compliance', 'scripts', 'team-training', 'weekly-reports'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'momo' },
@@ -422,7 +422,7 @@ export const VN_2: OsTemplate[] = [
         ['Team Reporter', 'Báo cáo đội nhóm hàng tuần', 'Weekly team report to the leader', 'Gửi báo cáo hiệu suất cả ban cho trưởng nhóm qua Zalo', 'sheet', 'zalo'],
       ]),
     ],
-    observability: ['sheet', 'facebook', 'tiktok', 'gcal', 'zoom', 'sqlite', 'globe'],
+    observability: ['sheet', 'facebook', 'tiktok', 'gcal', 'zoom', 'postgres', 'globe'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['zalo', 'tg'] },
       { title: 'Clients', titleVi: 'Khách hàng', sub: '', icons: ['zalo', 'phone'] },
@@ -468,7 +468,7 @@ export const VN_2: OsTemplate[] = [
     ownerInput: ['zalo', 'tg', 'gmail', 'sheet', 'user'],
     knowledgePaths: ['/models', '/pricing', '/promos', '/finance', '/trade-in', '/service', '/warranty', '/sop'],
     centerApps: ['zalo', 'sheet', 'misa', 'gmaps'],
-    sql: { file: 'showroom.db', tables: [{ name: 'leads', n: '4,860' }, { name: 'test_drives', n: '912' }, { name: 'deals', n: '438' }, { name: 'vehicles', n: '126' }, { name: 'service_jobs', n: '3,274' }, { name: 'customers', n: '2,590' }] },
+    sql: { database: 'showroom', tables: [{ name: 'leads', n: '4,860' }, { name: 'test_drives', n: '912' }, { name: 'deals', n: '438' }, { name: 'vehicles', n: '126' }, { name: 'service_jobs', n: '3,274' }, { name: 'customers', n: '2,590' }] },
     brain: { vault: 'Showroom Vault', vaultVi: 'Kho Showroom', notes: '470 notes', notesVi: '470 ghi chú', folders: ['models', 'price-lists', 'promotions', 'loan-packages', 'trade-in-rules', 'service-menu', 'warranty-terms', 'sales-scripts'] },
     errors: [
       { label: 'spend', labelVi: 'chi tiêu', icon: 'momo' },
@@ -531,7 +531,7 @@ export const VN_2: OsTemplate[] = [
         ['Referral Rewarder', 'Tri ân chủ xe giới thiệu', 'Tracks and thanks referral owners', 'Theo dõi và gửi quà cảm ơn chủ xe giới thiệu bạn mua xe', 'zalo', 'heart'],
       ]),
     ],
-    observability: ['sheet', 'gmaps', 'facebook', 'tiktok', 'gcal', 'sqlite', 'globe'],
+    observability: ['sheet', 'gmaps', 'facebook', 'tiktok', 'gcal', 'postgres', 'globe'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve', subVi: 'Phê duyệt', icons: ['zalo', 'tg'] },
       { title: 'Customers', titleVi: 'Khách hàng', sub: '', icons: ['zalo', 'messenger'] },

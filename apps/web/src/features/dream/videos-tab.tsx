@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Link2, ListPlus, Loader2, Play, SlidersHorizontal } from 'lucide-react'
@@ -6,7 +7,6 @@ import type { DreamVideoFilter, DreamVideoFull } from '@aios/shared'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -129,14 +129,12 @@ export function VideosTab({ kane = false }: { kane?: boolean } = {}) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 max-md:max-h-[38dvh] max-md:overflow-y-auto">
         <Button onClick={() => setLinkOpen(true)}><Link2 /> {t('videos.pasteLinkBtn')}</Button>
         <Button variant="outline" className="hidden lg:inline-flex" aria-pressed={showFilters} onClick={() => setShowFilters((s) => !s)}><SlidersHorizontal /> {t('videos.filtersBtn')}</Button>
         <Button variant="outline" className="lg:hidden" onClick={() => setSheetOpen(true)}><SlidersHorizontal /> {t('videos.filtersBtn')}</Button>
-        <Select value={filter.sort ?? 'ratio'} onValueChange={(v) => patch({ sort: v as DreamVideoFilter['sort'] })}>
-          <SelectTrigger className="w-44" aria-label={t('ideas.sortAria')}><span className="text-muted-foreground">{t('videos.sortPrefix')}</span><SelectValue /></SelectTrigger>
-          <SelectContent>{SORTS.map(([k, key]) => <SelectItem key={k} value={k}>{t(key)}</SelectItem>)}</SelectContent>
-        </Select>
+        <QuickFilter value={filter.sort ?? 'ratio'} onChange={(v) => patch({ sort: v as DreamVideoFilter['sort'] })} label={t('ideas.sortAria')}
+          options={[...SORTS.map(([k, key]) => ({ value: k, label: t(key) }))]} />
         <DateFilterButton filter={filter} onChange={patch} />
         <div role="group" aria-label={t('videos.length.aria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
           {([[undefined, 'videos.length.all'], ['vertical', 'videos.length.short'], ['horizontal', 'videos.length.long']] as const).map(([k, key]) => (

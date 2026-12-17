@@ -1,3 +1,4 @@
+import { startSePaySync } from './modules/spa/order/sepay-sync.js';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
@@ -73,10 +74,12 @@ for (const f of features) {
     console.error(`Không bật được tính năng ${f.name}:`, e);
   }
 }
+const stopSePay = startSePaySync(spaRuntime.stores.sepay);
 let stopping = false;
 const shutdown = async () => {
   if (stopping) return;
   stopping = true;
+  stopSePay();
   for (const f of features.reverse()) await Promise.resolve(f.stop()).catch(() => {});
   await coreRuntime.flush().catch(() => {}); // lệnh ghi settings còn xếp hàng
   await spaRuntime.close().catch(() => {});

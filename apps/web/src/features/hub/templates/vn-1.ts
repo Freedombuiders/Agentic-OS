@@ -30,7 +30,7 @@ export const VN_1: OsTemplate[] = [
     knowledgePaths: ['/products', '/price-list', '/size-guide', '/scripts-chot-don', '/live-runbook', '/return-policy', '/brand-voice', '/suppliers'],
     centerApps: ['shopee', 'tiktok', 'zalo', 'kiotviet'],
     sql: {
-      file: 'shop.db',
+      database: 'shop',
       tables: [
         { name: 'orders', n: '18,420' },
         { name: 'customers', n: '9,615' },
@@ -137,7 +137,7 @@ export const VN_1: OsTemplate[] = [
         ],
       },
     ],
-    observability: ['sheet', 'shopee', 'tiktok', 'meta', 'kiotviet', 'sqlite', 'ganalytics'],
+    observability: ['sheet', 'shopee', 'tiktok', 'meta', 'kiotviet', 'postgres', 'ganalytics'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve discounts and big orders', subVi: 'Duyệt giảm giá & đơn lớn', icons: ['zalo', 'tg'] },
       { title: 'Your team', titleVi: 'Đội ngũ', sub: 'Packers and live hosts', subVi: 'Đóng gói & mẫu livestream', icons: ['zalo', 'users'] },
@@ -186,7 +186,7 @@ export const VN_1: OsTemplate[] = [
     knowledgePaths: ['/services', '/price-list', '/treatment-packages', '/before-after', '/skin-consult', '/aftercare', '/staff-schedule', '/policies'],
     centerApps: ['zalo', 'facebook', 'fresha', 'momo'],
     sql: {
-      file: 'spa.db',
+      database: 'spa',
       tables: [
         { name: 'guests', n: '3,820' },
         { name: 'bookings', n: '11,240' },
@@ -292,7 +292,7 @@ export const VN_1: OsTemplate[] = [
         ],
       },
     ],
-    observability: ['sheet', 'meta', 'tiktok', 'gmaps', 'fresha', 'sqlite', 'ganalytics'],
+    observability: ['sheet', 'meta', 'tiktok', 'gmaps', 'fresha', 'postgres', 'ganalytics'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve refunds and price changes', subVi: 'Duyệt hoàn tiền & đổi giá', icons: ['zalo', 'tg'] },
       { title: 'Your therapists', titleVi: 'Kỹ thuật viên', sub: 'Daily schedule and notes', subVi: 'Lịch làm và hồ sơ da', icons: ['zalo', 'users'] },
@@ -341,7 +341,7 @@ export const VN_1: OsTemplate[] = [
     knowledgePaths: ['/treatments', '/price-list', '/implant-braces-faq', '/pre-visit', '/aftercare', '/doctor-profiles', '/insurance', '/policies'],
     centerApps: ['zalo', 'gcal', 'misa', 'gmaps'],
     sql: {
-      file: 'clinic.db',
+      database: 'clinic',
       tables: [
         { name: 'patients', n: '5,260' },
         { name: 'appointments', n: '14,880' },
@@ -448,7 +448,7 @@ export const VN_1: OsTemplate[] = [
         ],
       },
     ],
-    observability: ['sheet', 'gmaps', 'meta', 'google', 'ganalytics', 'sqlite', 'gcal'],
+    observability: ['sheet', 'gmaps', 'meta', 'google', 'ganalytics', 'postgres', 'gcal'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve plans and discounts', subVi: 'Duyệt phác đồ & ưu đãi', icons: ['zalo', 'tg'] },
       { title: 'Doctors & nurses', titleVi: 'Bác sĩ & phụ tá', sub: 'Schedule and patient notes', subVi: 'Lịch khám & hồ sơ bệnh án', icons: ['zalo', 'doctor'] },
@@ -497,7 +497,7 @@ export const VN_1: OsTemplate[] = [
     knowledgePaths: ['/projects', '/listings', '/price-board', '/legal-so-hong', '/loan-banks', '/commission-rules', '/scripts', '/areas'],
     centerApps: ['batdongsan', 'zalo', 'facebook', 'sheet'],
     sql: {
-      file: 'brokerage.db',
+      database: 'brokerage',
       tables: [
         { name: 'leads', n: '6,480' },
         { name: 'listings', n: '732' },
@@ -604,7 +604,7 @@ export const VN_1: OsTemplate[] = [
         ],
       },
     ],
-    observability: ['sheet', 'meta', 'gads', 'batdongsan', 'ganalytics', 'sqlite', 'gmaps'],
+    observability: ['sheet', 'meta', 'gads', 'batdongsan', 'ganalytics', 'postgres', 'gmaps'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve price and deposits', subVi: 'Duyệt giá & đặt cọc', icons: ['zalo', 'tg'] },
       { title: 'Your brokers', titleVi: 'Đội môi giới', sub: 'Leads and tour schedule', subVi: 'Khách hàng & lịch dẫn xem', icons: ['zalo', 'users'] },
@@ -653,7 +653,7 @@ export const VN_1: OsTemplate[] = [
     knowledgePaths: ['/courses', '/tuition-fees', '/placement-test', '/class-schedule', '/teacher-profiles', '/parent-faq', '/promotions', '/policies'],
     centerApps: ['zalo', 'gclassroom', 'zoom', 'sheet'],
     sql: {
-      file: 'centre.db',
+      database: 'centre',
       tables: [
         { name: 'students', n: '1,420' },
         { name: 'parents', n: '1,180' },
@@ -760,7 +760,7 @@ export const VN_1: OsTemplate[] = [
         ],
       },
     ],
-    observability: ['sheet', 'meta', 'tiktok', 'gclassroom', 'zoom', 'sqlite', 'ganalytics'],
+    observability: ['sheet', 'meta', 'tiktok', 'gclassroom', 'zoom', 'postgres', 'ganalytics'],
     handoff: [
       { title: 'You', titleVi: 'Bạn', sub: 'Approve discounts and refunds', subVi: 'Duyệt ưu đãi & hoàn phí', icons: ['zalo', 'tg'] },
       { title: 'Your teachers', titleVi: 'Đội ngũ giáo viên', sub: 'Classes and student notes', subVi: 'Lớp dạy & hồ sơ học viên', icons: ['zalo', 'school'] },

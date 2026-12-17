@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { Receipt } from 'lucide-react'
 import type { SpaOrder, SpaOrderStatus } from '@aios/shared'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SpaRange } from './finance/parts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { spaOrderI18n } from '@/i18n/spa-order'
@@ -65,12 +65,12 @@ export function SpaOrdersPage() {
         ) : totalDebt === 0 ? (
           <p className="text-sm" style={{ color: SPA.muted }}>{t('orders.debtStrip.none')}</p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {buckets.map((b) => (
               <button
                 key={b.key}
                 type="button"
-                className="rounded-lg p-3 text-left transition hover:opacity-85"
+                className="min-w-0 rounded-xl p-3 text-left transition hover:opacity-85"
                 style={{ background: SPA.surface2, borderLeft: `3px solid ${BUCKET_TONE[b.key]}` }}
                 onClick={() => {
                   setHasDebt(true)
@@ -81,6 +81,9 @@ export function SpaOrdersPage() {
                 <p className="spa-num text-lg font-semibold" style={{ color: BUCKET_TONE[b.key], fontVariantNumeric: 'tabular-nums' }}>
                   {vndShort(b.debt)}
                 </p>
+                <div className="my-2 h-1.5 overflow-hidden rounded-full bg-current/10" aria-hidden>
+                  <div className="metric-fill h-full rounded-full" style={{ background: BUCKET_TONE[b.key], width: (b.debt / totalDebt * 100) + '%' }} />
+                </div>
                 <p className="text-xs" style={{ color: SPA.muted }}>{t('orders.count', { n: b.orders })}</p>
               </button>
             ))}
@@ -98,11 +101,12 @@ export function SpaOrdersPage() {
           <Button size="sm" variant={hasDebt ? 'default' : 'outline'} onClick={() => { setHasDebt((v) => !v); setPage(1) }}>
             {t('orders.filter.hasDebt')}
           </Button>
-          <Input className="w-36" type="date" aria-label={t('orders.filter.from')} value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
-          <Input className="w-36" type="date" aria-label={t('orders.filter.to')} value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
           {filtered ? <Button size="sm" variant="ghost" onClick={clear}>{t('orders.filter.clear')}</Button> : null}
         </div>
 
+        <div className="mb-3"><SpaRange from={from} to={to} onChange={(start, end) => {
+          setFrom(start); setTo(end); setPage(1)
+        }} /></div>
         {list.isPending ? (
           <TableSkeleton rows={8} cols={7} />
         ) : list.isError ? (

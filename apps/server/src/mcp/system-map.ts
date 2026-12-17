@@ -1,5 +1,6 @@
 // Bản đồ Founder Agentic OS cho bot GenBot: module nào giữ dữ liệu gì, ghi chú nằm thư mục nào, quy trình nội dung.
 // Trả chữ thường (markdown) kèm vài con số sống để bot biết hệ thống đang ở trạng thái nào.
+import { READ_INSTRUCTIONS } from './read-instructions.js';
 import { BRAIN_AREAS as A, BRAIN_PATHS as P } from '@aios/shared';
 import type { ServerContext } from '../context.js';
 import { contentCounts } from './content.js';
@@ -8,7 +9,7 @@ import path from 'node:path';
 import { loadFolders } from '../brain/folders.js';
 import { learnFolder } from './settings.js';
 
-export const AREAS = ['all', 'marketing', 'sales', 'knowledge', 'genbot'] as const;
+export const AREAS = ['all', 'marketing', 'sales', 'spa', 'knowledge', 'genbot'] as const;
 export type Area = (typeof AREAS)[number];
 
 const count = async (ctx: ServerContext, sql: string): Promise<number> => {
@@ -21,6 +22,7 @@ const count = async (ctx: ServerContext, sql: string): Promise<number> => {
 
 const OVERVIEW = `# Founder Agentic OS (AIOS)
 App chạy trên máy của chủ (Hoàng): web http://127.0.0.1:4480, dữ liệu Postgres (SPA_DATABASE_URL) + Kho kiến thức (thư mục markdown, mở được bằng Obsidian).
+${READ_INSTRUCTIONS}
 Agent duy nhất là GenBot (bạn). AIOS gọi bot qua Bot API; bot đọc/ghi AIOS qua MCP "aios" này.
 Nguyên tắc: AIOS không tự đăng bài hay gửi tin thay chủ khi chưa được duyệt; mọi thứ bot tạo phải được ghi lại để học.`;
 
@@ -80,6 +82,14 @@ const SALES = `## Sales
 | Sản phẩm & dịch vụ | /products | Kho kiến thức: ${P.products}/<slug>/index.md (frontmatter + nội dung bán hàng) |
 MCP "aios" chưa có công cụ Sales; sẽ thêm sau Marketing.`;
 
+const SPA = `## Spa Lenxy SMP (/spa)
+Chỉ đọc. Chủ thao tác trên giao diện khi cần đặt lịch, tạo đơn, thu chi hay trừ buổi.
+- Báo cáo /spa/reports dùng spa_report với kind revenue, debt, service, product, commission, customer, sources, marketing hoặc cards. Lọc theo from và to (YYYY-MM-DD). Xem nhanh bằng spa_revenue_summary, spa_open_debts, spa_customer_sources hoặc spa_staff_kpi.
+- Lịch trong ngày và giờ trống dùng spa_appointments_day và spa_free_slots. Tra dịch vụ bằng spa_service_catalog.
+- Chăm sóc khách dùng spa_customers_needing_care, spa_aftercare_due và spa_cards_with_remaining_sessions. Kiểm tra kho bằng spa_low_stock, rà dữ liệu bằng spa_data_quality_issues. Xem hướng dẫn đội bot bằng spa_bot_huong_dan.
+- Tra chi tiết bằng data_catalog {area:"spa"} rồi data_read. Tìm spa_customer theo full_name hoặc phone, dùng id làm customer_id trong spa_appointment, spa_order và spa_card. Dùng order_id để đối chiếu spa_order_line và spa_payment. Xem thu chi ở spa_cash_entry.
+- Lọc q trong data_catalog theo stock (kho), prepaid (thẻ trả trước), package (gói), staff (nhân viên), role (phân quyền). Chỉ lấy các trường cần cho câu hỏi.`;
+
 const KNOWLEDGE = `## Kho kiến thức (/brain)
 Nhiều thư mục markdown (brain_docs là chỉ mục). Thư mục mà Học từ bài đăng và Kho nội dung dùng = cài đặt learn.folder.
 Kho chính chia khu đánh số (docs/KHO-CHINH.md): hàng chục là khu, hàng đơn vị là mục. Mở "${A.start}/00 Bản đồ kho.md" trước khi tìm.
@@ -122,7 +132,7 @@ export async function systemMap(ctx: ServerContext, area: Area = 'all'): Promise
     `- Kênh đang bật: ${await count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1')} (đăng được: ${await count(ctx, 'SELECT COUNT(*) AS n FROM mkt_channels WHERE enabled = 1 AND can_publish = 1')})`,
     `- Bài đã đồng bộ: ${await count(ctx, "SELECT COUNT(*) AS n FROM mkt_posts WHERE status = 'published'")}; hook trong kho Dream 100: ${await count(ctx, 'SELECT COUNT(*) AS n FROM dream_hooks')}; ý tưởng chờ: ${await count(ctx, "SELECT COUNT(*) AS n FROM dream_ideas WHERE status IN ('inbox','shortlist')")}`,
   ].join('\n');
-  const parts: Record<Exclude<Area, 'all'>, string> = { marketing: MARKETING, sales: SALES, knowledge: KNOWLEDGE, genbot: GENBOT };
-  const body = area === 'all' ? [MARKETING, SALES, KNOWLEDGE, GENBOT] : [parts[area]];
+  const parts: Record<Exclude<Area, 'all'>, string> = { marketing: MARKETING, sales: SALES, spa: SPA, knowledge: KNOWLEDGE, genbot: GENBOT };
+  const body = area === 'all' ? Object.values(parts) : [parts[area]];
   return [OVERVIEW, live, ...body].join('\n\n');
 }

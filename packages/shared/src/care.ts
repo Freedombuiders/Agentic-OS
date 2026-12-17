@@ -230,6 +230,8 @@ export const CareOverviewSchema = z.object({
   botMissing: z.boolean(),
   botMessage: z.string().nullable(),
   needReply: z.number().int(),
+  /** Số hội thoại bot đã chuyển người (cờ Cần bạn): sale cần vào xử lý. */
+  needsHuman: z.number().int().default(0),
 });
 export type CareOverview = z.infer<typeof CareOverviewSchema>;
 

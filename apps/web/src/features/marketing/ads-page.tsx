@@ -376,9 +376,9 @@ function AdsBody({ account, days, accounts, setAccount, setDays }: {
     <Page>
       <PageTitle title={t('ads.title')} description={t('ads.description')}
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
             <Select value={account.id} onValueChange={setAccount}>
-              <SelectTrigger className="h-9 w-80"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-80 max-w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name} · {a.currency} · {a.canWrite ? t('ads.src.composio') : t('ads.src.rocket')}</SelectItem>)}</SelectContent>
             </Select>
             <ToggleGroup type="single" className="rounded-[10px] border bg-muted p-[3px]" value={String(days)} onValueChange={(v) => v && setDays(v)}>

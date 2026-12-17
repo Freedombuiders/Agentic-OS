@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Màn "Thẻ & liệu trình" — danh sách thẻ.
 // Màn này trả lời đúng một câu hỏi: spa đang nợ khách bao nhiêu tiền dịch vụ và nợ bao lâu rồi.
 // Vì vậy cột đầu là tiền chưa trả + số ngày treo, và bảng xếp theo rủi ro chứ không theo ngày tạo.
@@ -6,7 +7,6 @@ import { Link } from 'react-router'
 import { Search } from 'lucide-react'
 import type { SpaCard, SpaCardListQuery, SpaCardStatus } from '@aios/shared'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
@@ -80,7 +80,7 @@ export function SpaCardsPage() {
   return (
     <SpaShell title={t('page.title')}>
       {/* Số chủ đạo: tiền đã thu mà chưa trả dịch vụ. Thẻ unlimited đứng riêng, không bị gộp vào. */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
         <SpaStat
           tone="lead"
           label={t('headline.unpaidService')}
@@ -138,29 +138,11 @@ export function SpaCardsPage() {
               <ToggleGroupItem value="het">{t('filter.remainingOff')}</ToggleGroupItem>
               <ToggleGroupItem value="all">{t('filter.all')}</ToggleGroupItem>
             </ToggleGroup>
-            <Select value={status} onValueChange={(v) => setStatus(v as SpaCardStatus | 'all')}>
-              <SelectTrigger className="h-9 w-36" aria-label={t('col.status')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('filter.all')}</SelectItem>
-                <SelectItem value="active">{t('status.active')}</SelectItem>
-                <SelectItem value="done">{t('status.done')}</SelectItem>
-                <SelectItem value="expired">{t('status.expired')}</SelectItem>
-                <SelectItem value="revoked">{t('status.revoked')}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={sort} onValueChange={(v) => setSort(v as NonNullable<SpaCardListQuery['sort']>)}>
-              <SelectTrigger className="h-9 w-40" aria-label={t('filter.sortLabel')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="risk">{t('filter.sortRisk')}</SelectItem>
-                <SelectItem value="age">{t('filter.sortAge')}</SelectItem>
-                <SelectItem value="value">{t('filter.sortValue')}</SelectItem>
-                <SelectItem value="created">{t('filter.sortCreated')}</SelectItem>
-              </SelectContent>
-            </Select>
+            <QuickFilter label={t('col.status')} value={status} onChange={v => setStatus(v as SpaCardStatus | 'all')}
+              options={[{ value: 'all', label: t('filter.all') }, ...(['active', 'done', 'expired', 'revoked'] as const).map(value => ({ value, label: t(`status.${value}`) }))]} />
+            <QuickFilter label={t('filter.sortLabel')} value={sort} onChange={v => setSort(v as NonNullable<SpaCardListQuery['sort']>)}
+              options={[{ value: 'risk', label: t('filter.sortRisk') }, { value: 'age', label: t('filter.sortAge') },
+                { value: 'value', label: t('filter.sortValue') }, { value: 'created', label: t('filter.sortCreated') }]} />
             {filtered && (
               <Button size="sm" variant="ghost" onClick={reset}>{t('filter.clear')}</Button>
             )}

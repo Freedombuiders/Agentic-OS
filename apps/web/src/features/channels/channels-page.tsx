@@ -1,7 +1,8 @@
+import { revealChannel } from './channel-motion'
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LayoutGrid, List, User } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, CalendarClock, CircleCheck, LayoutGrid, List, Plus, Settings2, Sparkles, Trophy, User, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { CHANNEL_LOW_DAYS, type ChannelOverview } from '@aios/shared'
 import { Page, PageTitle } from '@/components/page-header'
@@ -12,7 +13,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { channelsI18n } from '@/i18n/channels'
 import { cn } from '@/lib/utils'
 import { CHANNELS_KEY, channelsApi, useChannels } from './channels-api'
-import { HealthBadge, PlatformChip, fmtNum } from './channel-ui'
+import { HealthBadge, fmtNum } from './channel-ui'
+import { ChannelIdentity, ChannelMetrics } from './channel-overview'
+import { ChannelSparkline } from './channel-trend'
 import { RouteBadge } from '@/features/marketing/workspace/publish-flow'
 import { useChannelRoutes } from '@/features/marketing/workspace/brands-api'
 
@@ -21,24 +24,25 @@ type ViewMode = 'grid' | 'table'
 const isLow = (c: ChannelOverview) => c.runway.slots > 0 && (c.runway.daysLeft ?? 0) < CHANNEL_LOW_DAYS
 const isProblem = (c: ChannelOverview) => c.health !== 'ok'
 
-function Kpi({ label, value, to, warn }: { label: string; value: number; to?: string; warn?: boolean }) {
-  const inner = (
-    <Card className="gap-1 px-4 py-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn('text-2xl font-semibold tabular-nums', warn && value > 0 && 'text-warn-foreground')}>{value}</span>
-    </Card>
-  )
-  return to ? <Link to={to} className="block transition-opacity hover:opacity-80">{inner}</Link> : inner
+function Kpi({ label, value, icon: Icon, to }: { label: string; value: number; icon: LucideIcon; to?: string }) {
+  const inner = <>
+    <Icon className="size-4 shrink-0 text-muted-foreground" />
+    <span>{label}</span>
+    <strong className="text-sm text-foreground tabular-nums">{value}</strong>
+    {to && <ArrowUpRight className="size-3.5" />}
+  </>
+  const cls = 'flex items-center gap-2 text-xs text-muted-foreground'
+  return to ? <Link to={to} className={cn(cls, 'hover:text-primary')}>{inner}</Link> : <div className={cls}>{inner}</div>
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: ReactNode }) {
-  return (
-    <div className="rounded-lg bg-muted/40 px-2 py-1.5">
-      <div className="truncate text-[10px] text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-xs font-semibold tabular-nums text-foreground">{value}</div>
-      {sub && <div className="truncate text-[10px] tabular-nums">{sub}</div>}
+  return <div className="min-w-0">
+    <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-lg leading-6 font-semibold tracking-tight tabular-nums">
+      {value === '-' ? <span className="font-normal text-muted-foreground/60">—</span> : value}
+      {sub && <span className="text-[11px] font-medium tracking-normal">{sub}</span>}
     </div>
-  )
+  </div>
 }
 
 /** "3 ngày trước" / "5 giờ trước". */
@@ -101,33 +105,33 @@ export function ChannelsPage() {
   }, [rows, groupBy, t])
 
   const chip = (on: boolean, set: (v: boolean) => void, label: string) => (
-    <Button size="sm" variant={on ? 'default' : 'outline'} className="h-7 rounded-full text-xs" onClick={() => set(!on)}>{label}</Button>
+    <Button size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-8 rounded-full px-3 text-xs" onClick={() => set(!on)}>{label}</Button>
   )
   const s = data?.summary
   const routes = useChannelRoutes()
 
   return (
-    <Page>
+    <Page className="@container gap-4">
       <PageTitle
+        className="[&>div:first-child]:basis-24 @xl:[&>div:first-child]:basis-60"
         title={t('ch.title')}
-        description={data ? t('ch.subtitle', { channels: s?.total ?? 0, brands: data.brands.length, attention }) : undefined}
+        description={data ? t('ch.subtitle', { channels: s?.total ?? 0, platforms: new Set(all.map(c => c.channel.platform)).size, attention }) : undefined}
         actions={<>
-          <Button asChild variant="ghost" size="sm" ><Link to="/marketing/channels">{t('ch.manage')}</Link></Button>
-          <Button asChild variant="outline" size="sm" ><Link to="/connections">{t('ch.connect')}</Link></Button>
-          <Button size="sm" disabled={!lowIds.length || topUp.isPending} onClick={() => topUp.mutate()}>{t('ch.topUp', { n: lowIds.length })}</Button>
+          <Button asChild variant="outline" size="sm"><Link to="/marketing/channels" title={t('ch.manage')} aria-label={t('ch.manage')}><Settings2 /><span className="hidden @xl:inline">{t('ch.manage')}</span></Link></Button>
+          {lowIds.length > 0 && <Button variant="outline" size="sm" disabled={topUp.isPending} onClick={() => topUp.mutate()}><Sparkles />{t('ch.topUp', { n: lowIds.length })}</Button>}
+          <Button asChild size="sm"><Link to="/connections"><Plus />{t('ch.connect')}</Link></Button>
         </>}
       />
-      <ScopeBar />
       {isLoading && <Skeleton className="h-64 w-full" />}
       {isError && <p className="text-sm text-destructive">{t('ch.loadError')}</p>}
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={t('ch.kpi.slots')} value={s?.filled ?? 0} />
-            <Kpi label={t('ch.kpi.low')} value={s?.low ?? 0} warn />
-            <Kpi label={t('ch.kpi.review')} value={s?.reviewWaiting ?? 0} to="/approvals" />
-            <Kpi label={t('ch.kpi.winners')} value={s?.winners7d ?? 0} />
-          </div>
+          {all.length > 0 && <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 @2xl:flex @2xl:flex-wrap @2xl:gap-x-6">
+            <Kpi icon={CalendarDays} label={t('ch.kpi.slots')} value={s?.filled ?? 0} />
+            <Kpi icon={CalendarClock} label={t('ch.kpi.low')} value={s?.low ?? 0} />
+            <Kpi icon={CircleCheck} label={t('ch.kpi.review')} value={s?.reviewWaiting ?? 0} to="/approvals" />
+            <Kpi icon={Trophy} label={t('ch.kpi.winners')} value={s?.winners7d ?? 0} />
+          </div>}
           {all.length === 0 ? (
             <Card className="items-center gap-2 px-6 py-12 text-center">
               <h2 className="text-base font-semibold">{t('ch.empty.title')}</h2>
@@ -136,20 +140,27 @@ export function ChannelsPage() {
             </Card>
           ) : (
             <>
+              <ScopeBar className="max-sm:[&>span]:hidden max-sm:[&_[data-slot=select-trigger]]:min-w-0 max-sm:[&_[data-slot=select-trigger]]:flex-1 [&_[data-slot=select-trigger]]:max-w-full [&_[data-slot=select-trigger]]:bg-card" />
+              {rows.length > 0 && <ChannelMetrics rows={rows} />}
               <div className="flex flex-wrap items-center gap-2">
                 {chip(fLow, setFLow, t('ch.filter.low'))}
                 {chip(fProblem, setFProblem, t('ch.filter.problem'))}
                 {chip(fNoOwner, setFNoOwner, t('ch.filter.noOwner'))}
-                <span className="ml-auto text-xs text-muted-foreground">{t('ch.group')}</span>
-                {(['brand', 'platform', 'owner', 'none'] as const).map((g) => (
-                  <Button key={g} size="sm" variant={groupBy === g ? 'secondary' : 'ghost'} className="h-7 text-xs" onClick={() => setGroupBy(g)}>{t(`ch.group.${g}`)}</Button>
-                ))}
-                <div className="flex items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5">
+                <span className="ml-auto hidden text-xs text-muted-foreground @4xl:block">{t('ch.group')}</span>
+                <select className="h-8 rounded-lg border bg-card px-2 text-xs @4xl:hidden" aria-label={t('ch.group')} value={groupBy} onChange={e => setGroupBy(e.target.value as GroupBy)}>
+                  {(['brand', 'platform', 'owner', 'none'] as const).map(g => <option key={g} value={g}>{t('ch.group')} · {t(`ch.group.${g}`)}</option>)}
+                </select>
+                <div className="hidden items-center gap-0.5 rounded-lg border bg-muted/50 p-0.5 @4xl:flex">
+                  {(['brand', 'platform', 'owner', 'none'] as const).map((g) => (
+                    <Button key={g} size="sm" variant="ghost" aria-pressed={groupBy === g} className={cn('h-7 px-2 text-xs text-muted-foreground', groupBy === g && 'bg-card text-foreground shadow-xs')} onClick={() => setGroupBy(g)}>{t(`ch.group.${g}`)}</Button>
+                  ))}
+                </div>
+                <div className="ml-auto flex items-center gap-0.5 rounded-lg border bg-muted/40 @4xl:ml-0 p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode('grid')}
                     className={cn('inline-flex h-6 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors', viewMode === 'grid' && 'bg-card text-foreground shadow-xs')}
-                    title="Dạng lưới (Grid)"
+                    title={t('ch.grid')} aria-pressed={viewMode === 'grid'}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" />
                   </button>
@@ -157,7 +168,7 @@ export function ChannelsPage() {
                     type="button"
                     onClick={() => setViewMode('table')}
                     className={cn('inline-flex h-6 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors', viewMode === 'table' && 'bg-card text-foreground shadow-xs')}
-                    title="Dạng bảng (Table)"
+                    title={t('ch.table')} aria-pressed={viewMode === 'table'}
                   >
                     <List className="h-3.5 w-3.5" />
                   </button>
@@ -171,7 +182,7 @@ export function ChannelsPage() {
                     <section key={name || 'all'} className="space-y-2.5">
                       {groupBy !== 'none' && (
                         <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-semibold text-tint-foreground">
+                          <h3 className="text-sm font-semibold text-foreground">
                             {groupBy === 'platform' ? name.toUpperCase() : name}
                           </h3>
                           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -179,7 +190,7 @@ export function ChannelsPage() {
                           </span>
                         </div>
                       )}
-                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,330px),1fr))] gap-4">
                         {list.map((c) => {
                           const routeTarget = routes.data?.[c.channel.id]
                           const nextStr = c.runway.nextAt
@@ -189,69 +200,51 @@ export function ChannelsPage() {
                             <Link
                               key={c.channel.id}
                               to={`/channels/${encodeURIComponent(c.channel.id)}`}
-                              className="group block focus:outline-none"
+                              ref={revealChannel}
+                              className="group block min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-primary"
                             >
-                              <Card className="flex h-full flex-col justify-between gap-3 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
-                                <div className="space-y-2.5">
-                                  {/* Hàng đầu: Nền tảng + Trạng thái kết nối */}
-                                  <div className="flex items-center justify-between gap-2">
-                                    <PlatformChip platform={c.channel.platform} />
-                                    <HealthBadge health={c.health} />
-                                  </div>
-
-                                  {/* Tên kênh + chủ đề */}
-                                  <div className="min-w-0">
-                                    <div className="truncate text-[14px] font-semibold text-foreground group-hover:text-primary">
-                                      {c.channel.name}
-                                    </div>
-                                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                                      {c.profile.topic || (groupBy !== 'brand' && c.brandName ? c.brandName : t('ch.noBrand'))}
-                                    </div>
-                                  </div>
-
-                                  {/* Đường đăng + Chế độ + Phụ trách */}
-                                  <div className="flex flex-wrap items-center gap-1.5">
+                              <Card className="h-full gap-0 rounded-2xl py-0 shadow-xs transition duration-200 motion-safe:hover:-translate-y-0.5 hover:shadow-md">
+                                <ChannelIdentity c={c} />
+                                <div className="flex flex-1 flex-col gap-3 px-4 py-3">
+                                  {(c.profile.topic || (groupBy !== 'brand' && c.brandName)) && (
+                                    <div className="truncate text-xs text-muted-foreground">{c.profile.topic || c.brandName}</div>
+                                  )}
+                                  <div className="flex flex-wrap items-center gap-2 text-xs">
                                     <span title={!c.brandId ? t('ch.publish.noBrandTitle') : routeTarget?.reason ?? undefined}>
                                       {!c.brandId ? (
-                                        <span className="inline-flex rounded-full border border-warn-border bg-warn px-2 py-0.5 text-[11px] font-medium text-warn-foreground">
-                                          {t('ch.publish.noBrand')}
-                                        </span>
-                                      ) : (
-                                        <RouteBadge target={routeTarget} />
-                                      )}
+                                        <span className="font-medium text-tint-foreground">{t('ch.publish.noBrand')}</span>
+                                      ) : <RouteBadge target={routeTarget} />}
                                     </span>
-                                    <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-medium text-tint-foreground">
-                                      {t(`ch.mode.${c.profile.mode}`)}
+                                    <span className="border-l pl-2 text-muted-foreground">{t(`ch.mode.${c.profile.mode}`)}</span>
+                                    <span className="ml-auto inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+                                      <User className="size-3.5 shrink-0" /><span className="truncate">{c.ownerName ?? t('ch.noOwnerName')}</span>
                                     </span>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-[11px] text-muted-foreground">
-                                      <User className="h-3 w-3" />
-                                      {c.ownerName ?? t('ch.noOwnerName')}
-                                    </span>
+                                  </div>
+                                  <div className="mt-auto space-y-3 border-t pt-3">
+                                    {c.stats.trend && <ChannelSparkline trend={c.stats.trend} platform={c.channel.platform} />}
+                                    <div className="space-y-1.5">
+                                      <div className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{t('ch.card.traffic')}</div>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <Stat label={t('ch.stat.followers')} value={fmtNum(c.stats.followers)}
+                                          sub={c.stats.followersGained7d != null ? <span className={c.stats.followersGained7d >= 0 ? 'text-ok-foreground' : 'text-warn-foreground'}>{c.stats.followersGained7d >= 0 ? '+' : ''}{fmtNum(c.stats.followersGained7d)}</span> : undefined} />
+                                        <Stat label={t('ch.stat.reach7d')} value={fmtNum(c.stats.reach7d)} />
+                                        <Stat label={t('ch.stat.engagement7d')} value={fmtNum(c.stats.engagement7d)} />
+                                      </div>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <div className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{t('ch.card.content')}</div>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <Stat label={t('ch.stat.videos')} value={fmtNum(c.stats.videosTotal)}
+                                          sub={c.stats.videos30d ? <span className="text-muted-foreground" title={t('ch.stat.in30d', { n: c.stats.videos30d })}>{t('ch.stat.short30d', { n: c.stats.videos30d })}</span> : undefined} />
+                                        <Stat label={t('ch.stat.posts30d')} value={fmtNum(c.stats.posts30d)} />
+                                        <Stat label={t('ch.col.views')} value={fmtNum(c.stats.views7d)}
+                                          sub={c.stats.lift != null ? <span className={c.stats.lift >= 1 ? 'text-ok-foreground' : 'text-warn-foreground'}>{t('ch.vsBaseline', { x: c.stats.lift.toFixed(1) })}</span> : undefined} />
+                                      </div>
+                                    </div>
                                   </div>
                                 </div>
-
-                                {/* Traffic + Nội dung (2 hàng × 3 ô) + thanh Runway */}
-                                <div className="space-y-2.5 border-t pt-3">
-                                  <div className="space-y-1.5">
-                                    <div className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t('ch.card.traffic')}</div>
-                                    <div className="grid grid-cols-3 gap-2 text-center">
-                                      <Stat label={t('ch.stat.followers')} value={fmtNum(c.stats.followers)}
-                                        sub={c.stats.followersGained7d != null ? <span className={c.stats.followersGained7d >= 0 ? 'text-ok-foreground' : 'text-warn-foreground'}>{c.stats.followersGained7d >= 0 ? '+' : ''}{fmtNum(c.stats.followersGained7d)}</span> : undefined} />
-                                      <Stat label={t('ch.stat.reach7d')} value={fmtNum(c.stats.reach7d)} />
-                                      <Stat label={t('ch.stat.engagement7d')} value={fmtNum(c.stats.engagement7d)} />
-                                    </div>
-                                  </div>
-                                  <div className="space-y-1.5">
-                                    <div className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t('ch.card.content')}</div>
-                                    <div className="grid grid-cols-3 gap-2 text-center">
-                                      <Stat label={t('ch.stat.videos')} value={fmtNum(c.stats.videosTotal)}
-                                        sub={c.stats.videos30d ? <span className="text-muted-foreground">{t('ch.stat.in30d', { n: c.stats.videos30d })}</span> : undefined} />
-                                      <Stat label={t('ch.stat.posts30d')} value={fmtNum(c.stats.posts30d)} />
-                                      <Stat label={t('ch.col.views')} value={fmtNum(c.stats.views7d)}
-                                        sub={c.stats.lift != null ? <span className={c.stats.lift >= 1 ? 'text-ok-foreground' : 'text-warn-foreground'}>{t('ch.vsBaseline', { x: c.stats.lift.toFixed(1) })}</span> : undefined} />
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                <div className="space-y-1.5 border-t bg-muted/30 px-4 py-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                                     <span className="truncate">{t('ch.stat.lastPost')}: <span className="text-foreground">{c.stats.lastPostAt ? ago(c.stats.lastPostAt, t) : '-'}</span></span>
                                     <span className="shrink-0">{t('ch.col.win')}: <span className="tabular-nums text-foreground">{c.stats.winRate != null ? `${Math.round(c.stats.winRate * 100)}%` : '-'}</span></span>
                                   </div>
@@ -278,18 +271,12 @@ export function ChannelsPage() {
                       {groups.map(([name, list]) => (
                         <Fragment key={name || 'all'}>
                           {groupBy !== 'none' && (
-                            <tr className="bg-tint/50"><td colSpan={12} className="px-3 py-1.5 text-xs font-semibold text-tint-foreground">{groupBy === 'platform' ? name.toUpperCase() : name} <span className="font-normal text-muted-foreground">({list.length})</span></td></tr>
+                            <tr className="bg-tint/50"><td colSpan={12} className="px-3 py-1.5 text-sm font-semibold text-foreground">{groupBy === 'platform' ? name.toUpperCase() : name} <span className="font-normal text-muted-foreground">({list.length})</span></td></tr>
                           )}
                           {list.map((c) => (
-                            <tr key={c.channel.id} className="border-b last:border-0 hover:bg-muted/40">
+                            <tr ref={revealChannel} key={c.channel.id} className="border-b last:border-0 hover:bg-muted/40">
                               <td className="px-3 py-2.5">
-                                <div className="flex items-center gap-2">
-                                  <PlatformChip platform={c.channel.platform} />
-                                  <div className="min-w-0">
-                                    <Link to={`/channels/${encodeURIComponent(c.channel.id)}`} className="font-medium hover:underline">{c.channel.name}</Link>
-                                    {c.profile.topic && <div className="max-w-64 truncate text-xs text-muted-foreground">{c.profile.topic}</div>}
-                                  </div>
-                                </div>
+                                <Link className="group block" to={`/channels/${encodeURIComponent(c.channel.id)}`}><ChannelIdentity c={c} compact /></Link>
                               </td>
                               <td className="px-3 py-2.5 whitespace-nowrap" title={!c.brandId ? t('ch.publish.noBrandTitle') : routes.data?.[c.channel.id]?.reason ?? undefined}>{!c.brandId ? <span className="rounded-full border border-warn-border bg-warn px-2 py-0.5 text-xs text-warn-foreground">{t('ch.publish.noBrand')}</span> : <RouteBadge target={routes.data?.[c.channel.id]} />}</td>
                               <td className="px-3 py-2.5 whitespace-nowrap">{c.ownerName ?? <span className="text-muted-foreground">{t('ch.noOwnerName')}</span>}</td>

@@ -19,7 +19,7 @@ export const GLOBAL_3: OsTemplate[] = [
     ownerInput: ['claude', 'loom', 'notion', 'user', 'asana', 'slack', 'gmail'],
     knowledgePaths: ['/playbooks', '/orders', '/tasks', '/checklists', '/complaints', '/fixes', '/voice-guides', '/rules'],
     centerApps: ['claude', 'notion', 'openai', 'loom'],
-    sql: { file: 'playbooks.db', tables: [
+    sql: { database: 'playbooks', tables: [
       { name: 'playbooks', n: '48' }, { name: 'steps', n: '312' }, { name: 'orders', n: '1,420' },
       { name: 'tasks', n: '9,560' }, { name: 'complaints', n: '86' }, { name: 'fixes', n: '27' } ] },
     brain: { vault: 'Operations vault', vaultVi: 'Kho Vận hành', notes: '24 files', notesVi: '24 tệp', folders: ['playbooks', 'orders', 'tasks', 'checklists', 'complaints', 'fixes', 'voice-guides', 'rules'] },
@@ -98,7 +98,7 @@ export const GLOBAL_3: OsTemplate[] = [
     ownerInput: ['claude', 'notion', 'sheet', 'user', 'quickbooks', 'slack', 'gmail'],
     knowledgePaths: ['/invoices', '/clients', '/jobs', '/suppliers', '/payroll', '/tax', '/cash-plan', '/rules'],
     centerApps: ['quickbooks', 'claude', 'notion', 'make'],
-    sql: { file: 'ledger.db', tables: [
+    sql: { database: 'ledger', tables: [
       { name: 'invoices', n: '412' }, { name: 'clients', n: '96' }, { name: 'jobs', n: '238' },
       { name: 'suppliers', n: '41' }, { name: 'payments', n: '1,180' }, { name: 'payroll', n: '64' } ] },
     brain: { vault: 'Finance vault', vaultVi: 'Kho Tài chính', notes: '24 files', notesVi: '24 tệp', folders: ['invoices', 'clients', 'jobs', 'suppliers', 'payroll', 'tax', 'cash-plan', 'rules'] },
@@ -179,7 +179,7 @@ export const GLOBAL_3: OsTemplate[] = [
     ownerInput: ['claude', 'notion', 'sheet', 'user', 'asana', 'slack', 'tg'],
     knowledgePaths: ['/company', '/marketing', '/sales', '/support', '/rules', '/reporting', '/cross-check', '/decisions'],
     centerApps: ['claude', 'make', 'openai', 'gmail'],
-    sql: { file: 'reports.db', tables: [
+    sql: { database: 'reports', tables: [
       { name: 'reports', n: '1,248' }, { name: 'tasks', n: '1,120' }, { name: 'tickets', n: '640' },
       { name: 'numbers', n: '2,857' }, { name: 'proposals', n: '73' }, { name: 'follow-ups', n: '210' } ] },
     brain: { vault: 'Team vault', vaultVi: 'Kho Đội nhóm', notes: '24 files', notesVi: '24 tệp', folders: ['company', 'marketing', 'sales', 'support', 'rules', 'reporting', 'cross-check', 'decisions'] },
@@ -253,7 +253,7 @@ export const GLOBAL_3: OsTemplate[] = [
     ownerInput: ['claude', 'notion', 'canva', 'sheet', 'slack', 'tg'],
     knowledgePaths: ['/store', '/brand', '/products', '/customers', '/offers', '/margins', '/suppliers', '/reporting'],
     centerApps: ['shopify', 'claude', 'notion', 'make'],
-    sql: { file: 'store.db', tables: [
+    sql: { database: 'store', tables: [
       { name: 'products', n: '186' }, { name: 'orders', n: '4,120' }, { name: 'comments', n: '9,340' },
       { name: 'offers', n: '24' }, { name: 'suppliers', n: '17' }, { name: 'campaigns', n: '58' } ] },
     brain: { vault: 'Marketing vault', vaultVi: 'Kho Marketing', notes: '24 files', notesVi: '24 tệp', folders: ['store', 'brand', 'products', 'customers', 'offers', 'margins', 'suppliers', 'reporting'] },

@@ -70,6 +70,7 @@ export const careI18n = createI18n({
   'alert.pickBot': { en: 'Pick a bot', vi: 'Chọn bot' },
 
   // Conversation list
+  'list.tab.needs': { en: 'Needs you', vi: 'Cần bạn' },
   'list.tab.reply': { en: 'Needs reply', vi: 'Cần trả lời' },
   'list.tab.waiting': { en: 'Waiting', vi: 'Đang chờ' },
   'list.tab.done': { en: 'Done', vi: 'Đã xong' },

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
-import { ShieldCheck, Building2, ArrowLeft } from 'lucide-react'
+import { Building2, ArrowLeft, ArrowRight, CircleCheck, CircleAlert, Clock3, Activity, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Page } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -11,22 +11,15 @@ import { FOUNDER } from './architecture-data'
 import { OS_TEMPLATES, findTemplate } from './templates'
 import { TemplateGallery, TemplateSelect } from './templates-page'
 
-function Tile({ n, label, to, tone }: { n: number; label: string; to: string; tone?: 'warn' | 'link' }) {
-  const t = hubI18n.useT()
-  const warn = tone === 'warn'
+function Metric({ n, label, to, icon: Icon, alert }: { n: number; label: string; to: string; icon: LucideIcon; alert?: boolean }) {
   return (
-    <Link
-      to={to}
-      className={
-        'flex items-center gap-3 rounded-[14px] border p-4 shadow-xs transition-colors hover:border-tint-border ' +
-        (warn ? 'border-warn-border bg-warn text-warn-foreground' : 'bg-card')
-      }
-    >
-      <span className="text-[26px] font-semibold">{n}</span>
-      <span className="flex flex-col text-[13px] leading-snug">
-        <b className={warn ? 'font-semibold' : tone === 'link' ? 'font-medium text-primary dark:text-tint-foreground' : 'font-normal text-muted-foreground'}>{label}</b>
-        {warn && <span>{t('hub.tile.review')}</span>}
+    <Link data-metric to={to} className="flex min-w-0 items-center gap-2 rounded-2xl border bg-card px-3 py-3 transition-colors focus-visible:outline-offset-[-2px] lg:px-4">
+      <span className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] bg-current/10',
+        alert ? 'text-destructive' : Icon === CircleCheck ? 'text-green-600' : 'text-[var(--section-ink)]')}>
+        <Icon className="size-4" />
       </span>
+      <span className="text-xs font-medium text-muted-foreground lg:text-[13px]">{label}</span>
+      <span className={cn('ml-auto text-lg font-semibold tabular-nums', alert && 'text-destructive')}>{n}</span>
     </Link>
   )
 }
@@ -41,11 +34,10 @@ export function HubPage() {
   const tpl = findTemplate(params.get('os') ?? undefined) ?? FOUNDER
   const go = (next: Record<string, string>) => setParams(next)
   return (
-    <Page className="gap-2.5 pt-2.5">
-      {/* Một hàng gọn: lời chào + tab + nút, để sơ đồ có nhiều chỗ hơn */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.015em]">{t('hub.welcome')}</h1>
-        <div className="flex items-center gap-0.5 rounded-[9px] border bg-muted p-[2px] text-[12px]">
+    <Page className={tab === 'os' ? 'md:min-h-full md:pb-4' : undefined}>
+      <div data-workspace-title className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="text-xl font-semibold tracking-tight lg:text-2xl">{t('hub.welcome')}</h1>
+        <div className="order-last flex w-full gap-5 border-b text-[13px] lg:order-none lg:w-auto lg:gap-4 lg:border-0 lg:pl-3">
           {([
             ['os', t('hub.tab.yourOs')],
             ['templates', t('hub.tab.templates', { count: OS_TEMPLATES.length - 1 })],
@@ -53,36 +45,23 @@ export function HubPage() {
             <button
               key={id}
               type="button"
+              aria-pressed={tab === id}
               onClick={() => go(id === 'templates' ? { tab: 'templates' } : {})}
-              className={cn('h-[26px] rounded-[6px] px-2.5 font-medium', tab === id ? 'bg-card shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+              className={cn('h-9 border-b-2 border-transparent font-medium transition-colors', tab === id ? 'border-nav-accent text-nav-accent' : 'text-muted-foreground hover:text-foreground')}
             >
               {label}
             </button>
           ))}
         </div>
         {tab === 'os' && !tpl.live && (
-          <Button variant="ghost" size="sm" className="h-8" onClick={() => go({ tab: 'templates' })}><ArrowLeft />{t('hub.allTemplates')}</Button>
+          <Button variant="ghost" size="sm" className="h-9" onClick={() => go({ tab: 'templates' })}><ArrowLeft />{t('hub.allTemplates')}</Button>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {sys.loading ? (
-            <Skeleton className="h-8 w-36 rounded-[9px]" />
-          ) : tasks.needsApproval > 0 ? (
-            <Button variant="outline" size="sm" asChild className="h-8">
-              <Link to="/approvals">
-                <ShieldCheck className="text-warn-foreground" />
-                {tasks.needsApproval === 1
-                  ? t('hub.draftsOne', { n: tasks.needsApproval })
-                  : t('hub.draftsMany', { n: tasks.needsApproval })}
-              </Link>
-            </Button>
-          ) : (
-            <span className="px-1 text-[12.5px] text-muted-foreground">{t('hub.nothingWaits')}</span>
-          )}
-          <Button variant="outline" size="sm" asChild className="h-8">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <Button variant="outline" size="sm" asChild className="h-9">
             <Link to="/bot-city"><Building2 />{t('hub.botCity')}</Link>
           </Button>
-          <Button size="sm" asChild className="h-8">
-            <Link to="/skills">{t('hub.openLibrary')} <span aria-hidden>→</span></Link>
+          <Button size="sm" asChild className="h-9">
+            <Link to="/skills">{t('hub.openLibrary')} <ArrowRight aria-hidden /></Link>
           </Button>
         </div>
       </div>
@@ -90,19 +69,21 @@ export function HubPage() {
         <TemplateGallery />
       ) : (
         <>
+          {tpl.live && (
+            sys.loading ? <Skeleton className="h-24 rounded-xl lg:h-14" /> : (
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                <Metric n={tasks.needsApproval} label={t('hub.tile.waitingOnYou')} to="/approvals" icon={Clock3} alert={tasks.needsApproval > 0} />
+                <Metric n={tasks.failed} label={t('hub.tile.failed')} to="/runs?status=error" icon={CircleAlert} alert={tasks.failed > 0} />
+                <Metric n={tasks.running} label={t('hub.tile.running')} to="/runs?status=sent" icon={Activity} />
+                <Metric n={tasks.doneToday} label={t('hub.tile.doneToday')} to="/runs?status=done" icon={CircleCheck} />
+              </div>
+            )
+          )}
           <ArchitectureCard
             key={tpl.id}
             template={tpl}
             actions={<TemplateSelect value={tpl.id} onChange={(id) => go(id === FOUNDER.id ? {} : { os: id })} />}
           />
-          {tpl.live && (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
-              <Tile n={tasks.needsApproval} label={t('hub.tile.waitingOnYou')} to="/approvals" tone="warn" />
-              <Tile n={tasks.failed} label={t('hub.tile.failed')} to="/runs?status=error" />
-              <Tile n={tasks.running} label={t('hub.tile.running')} to="/runs?status=sent" tone="link" />
-              <Tile n={tasks.doneToday} label={t('hub.tile.doneToday')} to="/runs?status=done" />
-            </div>
-          )}
         </>
       )}
     </Page>

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  siElevenlabs, siFacebook, siMessenger, siObsidian, siShopee, siSqlite, siZalo, siGmail, siGoogleads, siGoogledocs, siGooglesheets, siInstagram, siMeta, siNotion,
+  siElevenlabs, siFacebook, siMessenger, siObsidian, siShopee, siZalo, siGmail, siGoogleads, siGoogledocs, siGooglesheets, siInstagram, siMeta, siNotion,
   siShopify, siTelegram, siTiktok, siTrustpilot, siYoutube, siZapier,
   siGooglecalendar, siGooglemaps, siQuickbooks, siStripe, siHubspot, siCalendly, siAirtable, siWhatsapp, siBookingdotcom, siAirbnb, siTripadvisor,
   siYelp, siUbereats, siGrab, siZoom, siXero, siSquare, siZillow, siWoocommerce, siMailchimp, siIntercom, siZendesk, siGooglemeet, siGoogledrive,
@@ -71,7 +71,7 @@ const BRAND_ICONS: Record<string, SI> = {
   tiktok: siTiktok, gads: siGoogleads, insta: siInstagram, shopify: siShopify, meta: siMeta, youtube: siYoutube,
   notion: siNotion, tg: siTelegram, sheet: siGooglesheets, doc: siGoogledocs, eleven: siElevenlabs, zap: siZapier,
   review: siTrustpilot, facebook: siFacebook, gmail: siGmail, zalo: siZalo, messenger: siMessenger, shopee: siShopee,
-  obsidian: siObsidian, sqlite: siSqlite,
+  obsidian: siObsidian,
   gcal: siGooglecalendar, gmaps: siGooglemaps, quickbooks: siQuickbooks, stripe: siStripe, hubspot: siHubspot, calendly: siCalendly,
   airtable: siAirtable, whatsapp: siWhatsapp, booking: siBookingdotcom, airbnb: siAirbnb, tripadvisor: siTripadvisor, yelp: siYelp,
   ubereats: siUbereats, grab: siGrab, zoom: siZoom, xero: siXero, square: siSquare, zillow: siZillow, woo: siWoocommerce, mailchimp: siMailchimp,

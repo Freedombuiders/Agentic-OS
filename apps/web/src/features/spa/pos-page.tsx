@@ -1,3 +1,5 @@
+import { useSePay } from './order/sepay'
+import { useRole } from '@/lib/auth'
 // Màn bán hàng (POS). Hai cột: trái chọn khách và hàng hoá, phải là giỏ hàng và tiền.
 // Mọi con số tiền trên màn này tính bằng spaComputeTotals — đúng hàm server dùng để lưu,
 // nên cái khách nhìn thấy và cái ghi vào sổ không bao giờ lệch nhau.
@@ -34,6 +36,8 @@ interface PayRow { key: string; method: SpaPayMethod; amount: number; prepaid_ca
 
 export function SpaPosPage() {
   const t = spaOrderI18n.useT()
+  const sepay = useSePay()
+  const admin = useRole() === 'admin'
   const navigate = useNavigate()
 
   const [customer, setCustomer] = useState<PickedCustomer | null>(null)
@@ -110,7 +114,7 @@ export function SpaPosPage() {
   // ------------------------------------------------------------ gửi đơn
   const walletMissing = pays.some((p) => p.amount > 0 && p.method === 'tk_tra_truoc' && !p.prepaid_card_id)
   const canSubmit = cart.length > 0 && (!!customer || !!walkinName.trim()) && !create.isPending && over === 0 && !walletMissing
-  const submit = () => {
+  const submit = (qr = false) => {
     if (!canSubmit) return
     create.mutate(
       {
@@ -142,7 +146,7 @@ export function SpaPosPage() {
       {
         onSuccess: (res) => {
           toast.success(t('pos.saved', { code: String(res.order.code) }))
-          navigate(`/spa/orders/${res.order.id}`)
+          navigate(`/spa/orders/${res.order.id}`, {state:{sepay:qr}})
         },
         onError: (e) => toast.error(errText(e)),
       },
@@ -157,7 +161,7 @@ export function SpaPosPage() {
 
   return (
     <SpaShell title={t('pos.title')}>
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* ---------------------------------------------- cột trái */}
         <div className="space-y-4">
           <Panel title={t('pos.customer')} action={customer ? <Button size="sm" variant="ghost" onClick={() => pickCustomer(null)}>{t('pos.customer.change')}</Button> : null}>
@@ -214,7 +218,7 @@ export function SpaPosPage() {
           <Panel>
             <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
               <div className="flex flex-wrap items-center gap-2">
-                <TabsList>
+                <TabsList className="max-sm:grid max-sm:w-full max-sm:grid-cols-2">
                   {TABS.map((x) => (
                     <TabsTrigger key={x.kind} value={x.kind}>{t(`kind.${x.kind}` as never)}</TabsTrigger>
                   ))}
@@ -245,8 +249,7 @@ export function SpaPosPage() {
                         <li key={item.id}>
                           <button
                             type="button"
-                            className="w-full rounded-lg border p-3 text-left transition hover:opacity-85"
-                            style={{ borderColor: SPA.border, background: SPA.surface2 }}
+                            className="spa-item h-full w-full rounded-xl border p-3 text-left transition-colors"
                             onClick={() => addItem(item)}
                           >
                             <span className="flex items-center gap-2.5">
@@ -287,7 +290,7 @@ export function SpaPosPage() {
           >
             <div className="space-y-2">
               {pays.map((p) => (
-                <div key={p.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                <div key={p.key} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[1fr_1fr_auto] max-sm:[&>div:last-child]:col-span-2">
                   <MethodSelect value={p.method} onChange={(m) => setPays((prev) => prev.map((x) => (x.key === p.key ? { ...x, method: m } : x)))} />
                   <Input
                     inputMode="numeric"
@@ -340,7 +343,16 @@ export function SpaPosPage() {
                 <MoneyRow label={t('money.change')} value={Math.max(tendered - paySum, 0)} />
               </div>
 
-              <Button className="mt-2 w-full" size="lg" disabled={!canSubmit} onClick={submit}>
+              {sepay.data?.enabled && remaining > 0 && (
+                <Button className="w-full" size="lg" variant="outline" disabled={!canSubmit || pays.some(p=>p.method==='chuyen_khoan' && p.amount>0)} onClick={()=>submit(true)}>
+                  Lưu đơn và tạo QR · {vnd(remaining)}
+                </Button>
+              )}
+              {sepay.data?.enabled && pays.some(p=>p.method==='chuyen_khoan' && p.amount>0) &&
+                <p className="text-xs">Chỉ nhập tiền chuyển khoản đã nhận. Để tạo QR, để trống số tiền chuyển khoản.</p>}
+              {admin && sepay.data?.enabled===false &&
+                <button className="text-xs underline" onClick={()=>navigate('/settings?tab=sepay')}>Cài đặt SePay · QR chuyển khoản</button>}
+              <Button className="mt-2 w-full" size="lg" disabled={!canSubmit} onClick={() => submit()}>
                 {create.isPending ? <Spinner /> : null}
                 {primaryLabel}
               </Button>

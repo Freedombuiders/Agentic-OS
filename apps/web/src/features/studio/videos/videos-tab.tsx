@@ -1,3 +1,4 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
 // Video Studio › Kho video: phễu Thương hiệu · KOL → Video → Kênh → Link, lọc theo nền tảng/thời gian, bảng bài đăng,
 // thêm video (thương hiệu + KOL), ghi link bài, quản lý kênh (thuộc thương hiệu hoặc KOL). Tài liệu: docs/KHO-VIDEO.md.
 import { useEffect, useMemo, useState } from 'react'
@@ -13,20 +14,21 @@ import { vlI18n } from '@/i18n/video-library'
 import { ApiError } from '@/lib/api'
 import { Field, PanelHead } from '../flow/ui'
 import { errText } from '../flow/flow-api'
+import { CreatedVideos, Who } from './created-videos'
 import { Funnel, postsOf, videosOf, type FunnelData, type NodeKey } from './funnel'
 import { useVideoGraph, useVlMutation, videoFileUrl, vlApi } from './videos-api'
 
 type T = ReturnType<typeof vlI18n.useT>
-const RANGES = [0, 7, 30, 90] as const
 const selectCls = 'h-9 w-full rounded-md border bg-background px-2 text-sm'
 
 export function VideosTab() {
   const t = vlI18n.useT()
   const g = useVideoGraph()
+  const [view, setView] = useState<'gallery' | 'graph'>('gallery')
   const [params] = useSearchParams()
   const [sel, setSel] = useState<NodeKey | null>(null)
   const [platform, setPlatform] = useState<VlPlatform | 'all'>('all')
-  const [days, setDays] = useState<(typeof RANGES)[number]>(0)
+  const dates = useDateFilter()
   const [videoDlg, setVideoDlg] = useState<VlVideo | 'new' | null>(null)
   const [postFor, setPostFor] = useState<VlVideo | null>(null)
   const [chDlg, setChDlg] = useState(false)
@@ -35,20 +37,21 @@ export function VideosTab() {
     const k = params.get('kol'), b = params.get('brand')
     if (k) setSel(`k:${k}`)
     else if (b) setSel(`b:${b}`)
+    else setSel(null)
   }, [params])
 
   // Lọc nền tảng + thời gian ở bài đăng; khi có lọc thì chỉ giữ video có bài khớp.
   const data: FunnelData | null = useMemo(() => {
     if (!g.data) return null
     const chans = new Map(g.data.channels.map((c) => [c.id, c]))
-    const since = days ? Date.now() - days * 86_400_000 : 0
-    const posts = g.data.posts.filter((p) => (platform === 'all' || chans.get(p.channelId)?.platform === platform) && (!since || Date.parse(p.postedAt ?? p.createdAt) >= since))
-    const filtered = platform !== 'all' || days > 0
+    const posts = g.data.posts.filter((p) => (platform === 'all' || chans.get(p.channelId)?.platform === platform) && dates.matches(p.postedAt ?? p.createdAt))
+    const filtered = platform !== 'all' || dates.from || dates.to
     const vids = new Set(posts.map((p) => p.videoId))
     return { ...g.data, posts, videos: filtered ? g.data.videos.filter((v) => vids.has(v.id)) : g.data.videos }
-  }, [g.data, platform, days])
+  }, [g.data, platform, dates.from, dates.to])
 
-  if (g.isLoading || !data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-muted-foreground" /></div>
+  if (g.isError) return <p className="text-destructive">{t('failed')}</p>
+  if (!g.data || !data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-muted-foreground" /></div>
   const ps = postsOf(data, sel)
   const vs = videosOf(data, sel)
   const kolIds = new Set(vs.flatMap((v) => v.kols.map((k) => k.id)))
@@ -61,13 +64,17 @@ export function VideosTab() {
 
   return (
     <div className="space-y-4">
-      <PanelHead icon={<Film />} title={t('title')} desc={t('desc')} right={
-        <div className="flex gap-2">
+      <PanelHead icon={<Film />} title={t('title')} desc={view === 'gallery' ? '' : t('desc')} right={
+        <div className="flex flex-wrap gap-2">
+          <Chips value={view} onChange={setView} options={[[ 'gallery', t('gallery') ], ['graph', t('graph')]]} />
           <Button size="sm" variant="outline" onClick={() => setChDlg(true)}><Radio />{t('btn.channels')}</Button>
           <Button size="sm" onClick={() => setVideoDlg('new')}><Plus />{t('btn.video')}</Button>
         </div>
       } />
 
+      {view === 'gallery' ? (
+        <CreatedVideos data={g.data} onEdit={setVideoDlg} onPost={setPostFor} />
+      ) : <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {[[vs.length, t('stat.videos')], [ps.length, t('stat.posts')], [new Set(ps.map((p) => p.channelId)).size, t('stat.channels')], [kolIds.size, t('stat.kols')], [views.toLocaleString(), t('stat.views')]].map(([n, l]) => (
           <div key={String(l)} className="rounded-xl border bg-card px-3 py-2"><div className="text-xl font-semibold tabular-nums">{n}</div><div className="text-xs text-muted-foreground">{l}</div></div>
@@ -76,7 +83,7 @@ export function VideosTab() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Chips value={platform} onChange={setPlatform} options={[['all', t('filter.all')], ...VL_PLATFORMS.map((p) => [p, VL_PLATFORM_LABEL[p]] as [VlPlatform, string])]} />
-        <Chips value={days} onChange={setDays} options={RANGES.map((d) => [d, d ? t('filter.days', { n: d }) : t('filter.anyTime')] as [typeof d, string])} />
+        <DateFilter range={dates.range} onChange={dates.setRange} />
         <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
           {sel ? <span>{t('sel.on')}: <b className="font-medium text-foreground">{nameOf(sel)}</b></span> : <span>{t('sel.hint')}</span>}
           {sel ? <Button size="sm" variant="ghost" onClick={() => setSel(null)}>{t('sel.clear')}</Button> : null}
@@ -94,8 +101,9 @@ export function VideosTab() {
 
       <PostTable t={t} data={data} videos={vs} posts={ps} onEdit={setVideoDlg} onPost={setPostFor} />
 
+      </>}
       {videoDlg ? <VideoDialog t={t} data={data} video={videoDlg === 'new' ? null : videoDlg} onClose={() => setVideoDlg(null)} /> : null}
-      {postFor ? <PostDialog t={t} data={data} video={postFor} onClose={() => setPostFor(null)} /> : null}
+      {postFor ? <PostDialog t={t} data={data} video={postFor} onChannels={() => setChDlg(true)} onClose={() => setPostFor(null)} /> : null}
       {chDlg ? <ChannelsDialog t={t} data={data} onClose={() => setChDlg(false)} /> : null}
     </div>
   )
@@ -108,23 +116,6 @@ function Chips<V extends string | number>({ value, onChange, options }: { value:
         <button key={String(v)} type="button" onClick={() => onChange(v)}
           className={cn('h-[26px] rounded-[7px] px-2.5 text-[12px] font-medium text-muted-foreground', value === v && 'bg-card text-foreground shadow-xs')}>{l}</button>
       ))}
-    </div>
-  )
-}
-
-function Who({ t, data, v }: { t: T; data: FunnelData; v: VlVideo }) {
-  const b = data.brands.find((x) => x.id === v.brandId)
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {b ? <span className="rounded-md bg-[#EEEDFE] px-1.5 py-0.5 text-[11px] text-[#3C3489] dark:bg-[#3C3489] dark:text-[#EEEDFE]">{b.name}</span> : <span className="text-[11px] text-muted-foreground">{t('noBrand')}</span>}
-      {v.kols.map((k) => {
-        const kol = data.kols.find((x) => x.id === k.id)
-        return (
-          <span key={k.id} className="inline-flex items-center gap-1 rounded-md bg-[#FAECE7] py-0.5 pl-0.5 pr-1.5 text-[11px] text-[#712B13] dark:bg-[#712B13] dark:text-[#FAECE7]">
-            {kol?.thumbUrl ? <img src={kol.thumbUrl} alt="" className="size-4 rounded-full object-cover" /> : null}{kol?.name ?? k.id}
-          </span>
-        )
-      })}
     </div>
   )
 }
@@ -236,11 +227,12 @@ function VideoDialog({ t, data, video, onClose }: { t: T; data: FunnelData; vide
   )
 }
 
-function PostDialog({ t, data, video, onClose }: { t: T; data: FunnelData; video: VlVideo; onClose: () => void }) {
+function PostDialog({ t, data, video, onClose, onChannels }: { onChannels: () => void; t: T; data: FunnelData; video: VlVideo; onClose: () => void }) {
   // Kênh thuộc thương hiệu/KOL của video lên đầu.
   const mine = (c: FunnelData['channels'][number]) => (c.ownerKind === 'brand' ? c.ownerId === video.brandId : video.kols.some((k) => k.id === c.ownerId))
   const chans = [...data.channels].sort((a, b) => Number(mine(b)) - Number(mine(a)))
   const [channel, setChannel] = useState(chans[0]?.id ?? '')
+  useEffect(() => { if (!channel && chans.length) setChannel(chans[0].id) }, [channel, chans])
   const [url, setUrl] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [views, setViews] = useState('')
@@ -279,6 +271,7 @@ function PostDialog({ t, data, video, onClose }: { t: T; data: FunnelData; video
         ) : <p className="text-sm text-muted-foreground">{t('post.noChannel')}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{t('btn.cancel')}</Button>
+          <Button variant="outline" onClick={onChannels}><Radio />{t('btn.channels')}</Button>
           <Button disabled={!channel || !/^https?:\/\//.test(url.trim()) || add.isPending} onClick={() => send()}>{add.isPending ? <Loader2 className="animate-spin" /> : null}{t('btn.save')}</Button>
         </DialogFooter>
       </DialogContent>

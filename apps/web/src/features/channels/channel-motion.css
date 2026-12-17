@@ -1,0 +1,29 @@
+@keyframes channel-rise {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes channel-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes channel-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-channel-reveal="waiting"]:not(:focus-within) { opacity: 0; }
+  [data-channel-reveal="visible"] {
+    animation: channel-rise 420ms cubic-bezier(.2,.75,.25,1) var(--channel-delay) backwards;
+  }
+  [data-channel-reveal="visible"] .channel-bar {
+    transform-origin: bottom;
+    animation: channel-grow 480ms ease-out calc(var(--channel-delay) + 90ms) backwards;
+    transition: height 300ms ease-out;
+  }
+  [data-channel-reveal="visible"] .channel-chart {
+    animation: channel-draw 700ms ease-in-out calc(var(--channel-delay) + 80ms) backwards;
+  }
+  [data-channel-reveal]:focus-within { opacity: 1 !important; translate: none !important; }
+  [data-channel-reveal] .channel-chart:hover { clip-path: none !important; }
+}

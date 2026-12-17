@@ -105,7 +105,7 @@ export const postTypeLabel = (type: string, locale?: Locale) =>
     ? marketingI18n.t(`postType.${type}` as `postType.video`, undefined, locale)
     : type
 export const isVideoPost = (p: MktPost) =>
-  p.postType === 'video' || p.postType === 'reel' || /\/(reel|reels|videos?|watch)\b/.test(p.permalink ?? '')
+  isVerticalPost(p) || p.postType === 'video' || /\/(reel|reels|videos?|watch)\b/.test(p.permalink ?? '')
 
 /** Link công khai của bài để nhúng (Facebook). Bài Page cũ có dạng <pageId>_<postId>. */
 export function fbHref(p: MktPost): string | null {
@@ -118,12 +118,12 @@ export function fbEmbedSrc(p: MktPost, width: number): string | null {
   if (!href) return null
   const e = encodeURIComponent(href)
   return isVideoPost(p)
-    ? `https://www.facebook.com/plugins/video.php?href=${e}&show_text=false&width=${width}&height=${Math.round((width * 16) / 9)}`
+    ? `https://www.facebook.com/plugins/video.php?href=${e}&show_text=false&width=${width}&height=${Math.round(width * (isVerticalPost(p) ? 16 / 9 : 9 / 16))}`
     : `https://www.facebook.com/plugins/post.php?href=${e}&show_text=true&width=${width}`
 }
 
 /** Video dọc (9:16): server báo isVertical, hoặc là Reel. */
-export const isVerticalPost = (p: MktPost) => p.isVertical || p.postType === 'reel'
+export const isVerticalPost = (p: MktPost) => p.isVertical || p.postType === 'reel' || /\/(reels?|shorts)\//i.test(p.permalink ?? '')
 
 export const GRADE_CLASS: Record<string, string> = {
   A: 'bg-emerald-600 text-white',
@@ -158,7 +158,7 @@ export function VerdictBadge({ verdict }: { verdict: string }) {
 export function MiniThumb({ p, tint, className = 'w-12' }: { p: MktPost; tint: string; className?: string }) {
   const v = isVerticalPost(p)
   return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-[8px] ${v ? 'aspect-[9/16]' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : tint} ${className}`}>
+    <span className={`relative block shrink-0 overflow-hidden rounded-[8px] ${v ? 'aspect-[9/16]' : isVideoPost(p) ? 'aspect-video' : 'aspect-[4/5]'} ${p.thumbnailUrl ? 'bg-black' : tint} ${className}`}>
       {p.thumbnailUrl ? <img src={p.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" /> : null}
       {isVideoPost(p) && !p.thumbnailUrl ? <Play className="absolute inset-0 m-auto size-4 fill-current text-foreground/40" /> : null}
     </span>

@@ -157,7 +157,7 @@ class AgentRuntime {
 
   private async handle(id: number): Promise<void> {
     const th = await this.aios.thread(id, 30);
-    if (th.kind !== 'dm' || th.needsHuman || th.handledBy !== 'sdk' || th.builtinBot.mode === 'off') return;
+    if (th.kind !== 'dm' || th.handledBy !== 'sdk' || th.builtinBot.mode === 'off') return;
     if (th.messages.at(-1)?.from !== 'customer') return;
     const k = await this.knowledgeFor(th.accountId);
     const pr = await this.profile();

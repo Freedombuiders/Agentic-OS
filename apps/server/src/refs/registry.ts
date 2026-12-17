@@ -2,6 +2,7 @@
 // chi tiết cho bot; phần tách @, tạo mã, chống trùng và gợi ý dùng chung. Thêm loại mới = thêm một RefProvider vào
 // REF_PROVIDERS (bot và lời dặn bot không phải sửa). Tài liệu: docs/REFS.md.
 import { parseMentions, refHandle, type RefItem, type RefMention } from '@aios/shared';
+import { thumbnail } from './thumbnails.js';
 import type { ServerContext } from '../context.js';
 import { castProvider } from './providers/cast.js';
 import { locationProvider } from './providers/location.js';
@@ -14,6 +15,8 @@ export interface RefEntry {
   name: string;
   summary: string;
   thumbUrl: string | null;
+  /** Server only. Never include the local path in RefItem. */
+  thumbFile?: string | null | (() => string | null);
   /** Chữ thêm để tìm (vai, mô tả…). */
   search?: string;
 }
@@ -57,7 +60,7 @@ function toItem(x: Indexed, all: Indexed[]): RefItem {
 }
 
 /** Tìm/liệt kê mục cho ô gợi ý @ và cho bot. q rỗng = tất cả. */
-export async function searchRefs(ctx: ServerContext, q = '', kinds?: string[], limit = 30): Promise<RefItem[]> {
+export async function searchRefs(ctx: ServerContext, q = '', kinds?: string[], limit = 30, inline = false): Promise<RefItem[]> {
   const all = await index(ctx);
   const pool = kinds?.length ? all.filter((x) => kinds.some((k) => providerMatches(x.p, refHandle(k)))) : all;
   const key = refHandle(q);
@@ -70,7 +73,29 @@ export async function searchRefs(ctx: ServerContext, q = '', kinds?: string[], l
     })
     .filter((r) => r.s > 0)
     .sort((a, b) => b.s - a.s || a.x.e.name.localeCompare(b.x.e.name));
-  return scored.slice(0, limit).map((r) => toItem(r.x, all));
+  const hits = scored.slice(0, limit);
+  const items = hits.map((r) => toItem(r.x, all));
+  if (!inline) return items;
+
+  // GenBot gives ref_search four seconds. Limit concurrent decoders and keep text suggestions on failures.
+  let next = 0;
+  const deadline = Date.now() + 2200;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      const item = items[i]!;
+      if (!item.thumbUrl?.startsWith('/')) continue;
+      item.thumbUrl = null;
+      if (Date.now() >= deadline) continue;
+      try {
+        const source = hits[i]!.x.e.thumbFile;
+        const file = typeof source === 'function' ? source() : source;
+        if (file) item.thumbUrl = await thumbnail(file);
+      } catch { /* A missing asset must not hide the other suggestions. */ }
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return items;
 }
 
 /** Tìm mục khớp một chữ @: khớp đúng mã/tên/id trước, rồi mới tới tiền tố duy nhất. */

@@ -301,7 +301,7 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
     if (!settings.aiEnabled) return await skip('Bot CSKH đang tắt.', 'ai-off');
     if (inQuietHours(settings)) return await skip(`Đang trong giờ nghỉ (${settings.quietStartHour}h–${settings.quietEndHour}h).`, 'quiet-hours');
     if (eff.mode === 'off') return await skip('Bot đang tắt cho hội thoại này.', 'bot-off');
-    if (conv.needs_human) return await skip('Đang chờ người thật tiếp nhận.', 'needs-human');
+    // Hội thoại đang "Cần bạn": bot vẫn soạn, nhưng chỉ lưu NHÁP cho sale sửa và duyệt (draftOnly), không tự gửi gì.
     if (await db.prepare('SELECT 1 FROM zalo_optouts WHERE account_id=? AND thread_id=?').get(conv.account_id, conv.thread_id)) return await skip('Khách đã từ chối nhận tin.', 'optout');
     if (conv.last_human_at_ms && Date.now() - conv.last_human_at_ms < settings.humanPauseMinutes * 60_000) return await skip(`Người thật vừa trả lời (nhường ${settings.humanPauseMinutes} phút).`, 'human-recent');
     if (last.sender !== 'customer') return await skip('Tin cuối không phải của khách.', 'not-customer');
@@ -362,7 +362,8 @@ export async function runBotTurn(ctx: ServerContext, conversationId: number, opt
 
   running.add(conversationId);
   // Chế độ "Soạn nháp": chạy như lượt tự động nhưng không gửi gì (kể cả câu báo khi chuyển người), chỉ lưu nháp chờ duyệt.
-  const deliver = opts.manual || eff.mode === 'draft' ? undefined : opts.deliver;
+  // Hội thoại đang chờ người (needs_human) cũng chỉ soạn nháp: sale xem, sửa rồi duyệt.
+  const deliver = opts.manual || eff.mode === 'draft' || conv.needs_human ? undefined : opts.deliver;
   let stopTyping = deliver ? keepTyping(deliver, conv.account_id, conv.thread_id) : () => undefined;
   const startedMs = Date.now();
   await db.prepare('UPDATE care_conversations SET last_customer_msg_id=?, last_bot_run_ms=? WHERE id=?').run(last.id, startedMs, conversationId);

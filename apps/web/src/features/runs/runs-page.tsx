@@ -1,3 +1,7 @@
+import { MetricTile, dailyCounts } from '@/components/metric-tile'
+import { Activity, CircleCheck, CircleAlert, Hourglass } from 'lucide-react'
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, Search } from 'lucide-react'
@@ -33,31 +37,31 @@ export function RunsPage() {
   const count = (s: AgentTaskStatus) => tasks.filter((item) => item.status === s).length
   const doneToday = tasks.filter((item) => item.status === 'done' && new Date(item.updatedAt.includes('T') ? item.updatedAt : item.updatedAt.replace(' ', 'T') + 'Z').toDateString() === today).length
   const bots = useMemo(() => [...new Set(tasks.map((item) => item.botName).filter(Boolean))].sort(), [tasks])
+  const dates = useDateFilter()
   const shown = tasks.filter(
     (item) =>
-      (status === 'all' || item.status === status) &&
+      dates.matches(item.createdAt) && (status === 'all' || item.status === status) &&
       (!bot || item.botName === bot) &&
       (!q.trim() || `${runTitle(item, locale)} ${runTitle(item, 'en')} ${item.botName} ${item.subjectId}`.toLowerCase().includes(q.trim().toLowerCase())),
   )
   const setStatus = (k: string) => setSp(k === 'all' ? {} : { status: k }, { replace: true })
 
+  const history = (status: AgentTaskStatus) => dailyCounts(tasks.filter(item => item.status === status)
+    .map(item => status === 'done' ? item.updatedAt : item.createdAt))
+  const historyLabel = locale === 'vi' ? 'Theo ngày tạo · 7 ngày' : 'Created · 7 days'
   const tiles = [
-    { label: t('runs.tile.running'), value: count('sent'), tone: 'text-ok-foreground' },
-    { label: t('runs.tile.waiting'), value: count('needs_approval'), tone: 'text-warn-foreground' },
-    { label: t('runs.tile.doneToday'), value: doneToday, tone: '' },
-    { label: t('runs.tile.failed'), value: count('error'), tone: 'text-destructive' },
-  ]
+    { label: t('runs.tile.running'), value: count('sent'), color: 'blue', icon: Activity, points: history('sent') },
+    { label: t('runs.tile.waiting'), value: count('needs_approval'), color: 'amber', icon: Hourglass, points: history('needs_approval') },
+    { label: t('runs.tile.doneToday'), value: doneToday, color: 'green', icon: CircleCheck, points: history('done'),
+      seriesLabel: locale === 'vi' ? 'Đã xong theo ngày cập nhật · 7 ngày' : 'Completed by update date · 7 days' },
+    { label: t('runs.tile.failed'), value: count('error'), color: 'red', icon: CircleAlert, points: history('error') },
+  ] as const
 
   return (
     <Page>
       <PageTitle title={t('runs.title')} description={t('runs.description')} />
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {tiles.map((tile) => (
-          <div key={tile.label} className={cn(card, 'flex items-baseline justify-between gap-2 px-3.5 py-2.5')}>
-            <span className="text-[12.5px] text-muted-foreground">{tile.label}</span>
-            <b className={cn('text-xl leading-none font-semibold tabular-nums', tile.tone)}>{runs.isLoading ? '–' : tile.value}</b>
-          </div>
-        ))}
+        {tiles.map(tile => <MetricTile key={tile.label} seriesLabel={historyLabel} {...tile} loading={runs.isLoading} />)}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -73,12 +77,11 @@ export function RunsPage() {
           <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('runs.searchPlaceholder')} className="h-8 bg-card pl-8 text-[13px]" />
         </div>
-        <select value={bot} onChange={(e) => setBot(e.target.value)} className="h-8 rounded-md border border-input bg-card px-2.5 text-[13px]">
-          <option value="">{t('runs.allBots')}</option>
-          {bots.map((b) => <option key={b} value={b}>{b}</option>)}
-        </select>
+        <QuickFilter compact value={bot} onChange={setBot} emptyLabel={t("runs.allBots")}
+          options={bots.map(b => ({ value: b, label: b }))} />
       </div>
 
+      <DateFilter range={dates.range} onChange={dates.setRange} />
       <section className={cn(card, 'overflow-hidden')}>
         {runs.isLoading ? (
           <div className="space-y-2 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>

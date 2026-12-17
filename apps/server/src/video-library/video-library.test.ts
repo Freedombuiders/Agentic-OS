@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { up as backfill } from '../pg/migrations/0018_created_videos.js';
 import { openDb } from '../db.js';
 import type { ServerContext } from '../context.js';
 import { createCast } from '../cast/service.js';
@@ -25,6 +26,21 @@ beforeEach(async () => {
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 describe('Kho video', () => {
+  it('nhập video cũ đúng một lần, giữ nhân vật và bỏ qua việc chưa xong', async () => {
+    const refs = JSON.stringify([{ kind: 'nhan-vat', id: bella }]);
+    const t = new Date().toISOString();
+    await ctx.db.prepare(`INSERT INTO ugc_jobs (id, style, status, refs_json, output_path, created_at, updated_at)
+      VALUES ('old', 'clone', 'done', ?, 'old.mp4', ?, ?), ('pending', 'clone', 'review', ?, 'draft.mp4', ?, ?)`).run(refs, t, t, refs, t, t);
+    await ctx.db.prepare(`INSERT INTO studio_jobs (id, batch_id, kind, template_ref, template_name, title, status, output_path, created_at, updated_at)
+      VALUES ('s1', 'batch', 'flow', 'ref', 'test', 'Studio', 'done', 'studio.mp4', ?, ?)`).run(t, t);
+    await backfill(ctx.db.kysely);
+    await backfill(ctx.db.kysely);
+    const { videos } = await videoGraph(ctx);
+    expect(videos).toHaveLength(2);
+    expect(videos.find(v => v.source === 'ugc')).toMatchObject({ sourceId: 'old', kols: [{ id: bella, role: 'main' }] });
+    expect(videos.find(v => v.source === 'studio')).toMatchObject({ sourceId: 's1', hasFile: false });
+  });
+
   it('video cần thương hiệu hoặc KOL; KOL ghi đúng thứ tự, không trùng', async () => {
     await expect(createVideo(ctx, { title: 'Trống' })).rejects.toThrow(/thương hiệu hoặc ít nhất một KOL/);
     await expect(createVideo(ctx, { title: 'X', brandId: 'khong-co' })).rejects.toThrow(/thương hiệu/);
@@ -62,7 +78,7 @@ describe('Kho video', () => {
     const v = await registerUgcVideo(ctx, job);
     expect(v).toMatchObject({ source: 'ugc', sourceId: 'ug_1', hasFile: true, kols: [{ id: bella, role: 'main' }, { id: vanAnh, role: 'second' }] });
     expect((await registerUgcVideo(ctx, job))?.id).toBe(v?.id);
-    expect(await registerUgcVideo(ctx, { ...job, id: 'ug_2', refs: [] })).toBeNull();
+    expect(await registerUgcVideo(ctx, { ...job, id: 'ug_2', refs: [] })).toMatchObject({ kols: [], brandId: null });
   });
 
   it('API và công cụ MCP', async () => {

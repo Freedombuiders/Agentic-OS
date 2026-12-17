@@ -3,7 +3,7 @@ import { dreamI18n } from '@/i18n/dream'
 import { getLocale, type Locale } from '@/lib/i18n'
 
 export const isVertical = (v: DreamVideoFull) =>
-  v.platform === 'tiktok' || v.platform === 'instagram' || v.platform === 'douyin' || /\/shorts\//.test(v.url)
+  v.platform === 'tiktok' || v.platform === 'instagram' || v.platform === 'douyin' || /\/(shorts|reels?)\//i.test(v.url)
 
 const intlLocale = (locale?: Locale) => ((locale ?? getLocale()) === 'en' ? 'en-US' : 'vi-VN')
 

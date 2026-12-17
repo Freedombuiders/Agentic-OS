@@ -1,10 +1,11 @@
+import { revealChannel } from './channel-motion'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown, ChartNoAxesCombined, Clapperboard, ExternalLink, Settings2, X } from 'lucide-react'
 import { CHANNEL_ASPECTS, CHANNEL_MARKETS, CHANNEL_MODES, KANE_VIDEO_MODES, KANE_VIDEO_MODE_LABELS, type ChannelMode, type ChannelProfile, type ChannelSlot } from '@aios/shared'
-import { Page, PageTitle } from '@/components/page-header'
+import { Page } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -18,7 +19,11 @@ import { useRole } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { useMarketingWorkspace } from '@/features/marketing/workspace/workspace-api'
 import { channelsApi, useChannel, useChannels, useSaveChannelProfile } from './channels-api'
-import { HealthBadge, PlatformChip, fmtNum } from './channel-ui'
+import { ChannelCollection } from './channel-feed'
+import { ChannelIdentity } from './channel-overview'
+import { ChannelSparkline } from './channel-trend'
+import { useLocale } from '@/lib/i18n'
+import { fmtNum } from './channel-ui'
 
 const NONE = '__none'
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
@@ -46,8 +51,13 @@ function Pick({ value, onChange, options, none, disabled }: { value: string | nu
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <Card className="gap-4 p-4"><h2 className="text-sm font-semibold">{title}</h2>{children}</Card>
+function Section({ title, children, initial = false }: { title: string; children: React.ReactNode; initial?: boolean }) {
+  return <details open={initial} className="group/section rounded-2xl border bg-card text-sm">
+    <summary className="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
+      {title}<ChevronDown className="size-4 text-muted-foreground group-open/section:rotate-180" />
+    </summary>
+    <div className="flex flex-col gap-4 px-4 pb-4">{children}</div>
+  </details>
 }
 
 export function ChannelProfilePage() {
@@ -58,7 +68,8 @@ export function ChannelProfilePage() {
   const { data: list } = useChannels()
   const ws = useMarketingWorkspace()
   const save = useSaveChannelProfile(id)
-  const [tab, setTab] = useState('profile')
+  const [tab, setTab] = useState('feed')
+  const vi = useLocale() === 'vi'
   const [form, setForm] = useState<ChannelProfile | null>(null)
   const [brandId, setBrandId] = useState<string | null>(null)
   const [pillar, setPillar] = useState('')
@@ -76,10 +87,8 @@ export function ChannelProfilePage() {
   const set = <K extends keyof ChannelProfile>(k: K, v: ChannelProfile[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
   const brands = list?.brands ?? []
   const people = list?.people ?? []
-  const brandDef = ws.data?.workspace.catalog.brands.find((b) => b.id === brandId)
   const personas = ws.data?.workspace.catalog.personas ?? []
   const persona = personas.find((p) => p.id === form.personaId)
-  void brandDef
   const setSlots = (dow: number, times: string[]) =>
     set('slots', [...form.slots.filter((s) => s.dow !== dow), ...times.map((time): ChannelSlot => ({ dow, time }))])
   const addPillar = () => {
@@ -95,31 +104,39 @@ export function ChannelProfilePage() {
     })
   }
   const enc = encodeURIComponent(id)
-  const linkTab = (to: string, body: string) => (
-    <Card className="items-start gap-3 p-6"><p className="text-sm text-muted-foreground">{body}</p><Button asChild size="sm"><Link to={to}>{t('cp.open')}</Link></Button></Card>
-  )
   const r = c.runway
 
   return (
-    <Page>
-      <nav className="text-xs text-muted-foreground"><Link to="/channels" className="hover:underline">{t('cp.back')}</Link> / {c.channel.name}</nav>
-      <PageTitle
-        title={c.channel.name}
-        description={[c.brandName, c.ownerName].filter(Boolean).join(' · ')}
-        actions={<><PlatformChip platform={c.channel.platform} /><HealthBadge health={c.health} /></>}
-      />
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          {(['profile', 'queue', 'calendar', 'results'] as const).map((k) => <TabsTrigger key={k} value={k}>{t(`cp.tab.${k}`)}</TabsTrigger>)}
-        </TabsList>
-      </Tabs>
-      {tab === 'queue' && linkTab(`/content/production?channel=${enc}`, t('cp.queue.body'))}
-      {tab === 'calendar' && linkTab(`/content/calendar?channel=${enc}`, t('cp.calendar.body'))}
-      {tab === 'results' && linkTab(`/content/results?channel=${enc}`, t('cp.results.body'))}
+    <Page className="@container">
+      <h1 className="sr-only">{c.channel.name}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link to="/channels" className="mr-auto inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" />{t('ch.title')}</Link>
+        {([['queue', 'production', Clapperboard], ['calendar', 'calendar', CalendarDays], ['results', 'results', ChartNoAxesCombined]] as const).map(([key, to, Icon]) =>
+          <Button key={key} asChild variant="ghost" size="sm"><Link to={`/content/${to}?channel=${enc}`}><Icon />{t(`cp.tab.${key}`)}</Link></Button>)}
+      </div>
+      <Card ref={revealChannel} className="grid items-stretch gap-0 rounded-2xl py-0 @4xl:grid-cols-[minmax(260px,1fr)_1.4fr] @6xl:grid-cols-[1fr_1.4fr_1fr]">
+        <ChannelIdentity c={c} />
+        <dl className="grid grid-cols-3 items-center gap-2 p-4 @4xl:px-6">
+          {([['followers', c.stats.followers], ['reach7d', c.stats.reach7d], ['posts30d', c.stats.posts30d]] as const).map(([key, value]) =>
+            <div key={key}><dt className="text-xs text-muted-foreground">{t(`ch.metric.${key}`)}</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{fmtNum(value)}</dd></div>)}
+        </dl>
+        {c.stats.trend && <div className="border-t px-5 py-3 @4xl:col-span-2 @6xl:col-span-1 @6xl:border-t-0 @6xl:border-l"><ChannelSparkline trend={c.stats.trend} platform={c.channel.platform} /></div>}
+      </Card>
+      <div className="flex flex-wrap items-center gap-3 border-b pb-3">
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="feed">{vi ? 'Nội dung' : 'Content'}</TabsTrigger>
+            <TabsTrigger value="profile"><Settings2 className="size-4" />{vi ? 'Cài đặt kênh' : 'Channel settings'}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span className="text-xs text-muted-foreground">{[c.brandName, c.ownerName].filter(Boolean).join(' · ')}</span>
+        {c.channel.url && /^https?:\/\//i.test(c.channel.url) && <Button asChild variant="outline" size="sm" className="ml-auto"><a href={c.channel.url} target="_blank" rel="noreferrer">{vi ? 'Mở kênh' : 'Open channel'}<ExternalLink /></a></Button>}
+      </div>
+      {tab === 'feed' && <ChannelCollection key={id} channel={id} />}
       {tab === 'profile' && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid items-start gap-4 @5xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-4">
-            <Section title={t('cp.s1')}>
+            <Section initial title={t('cp.s1')}>
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label={t('cp.brand')} hint={isAdmin ? undefined : t('cp.brandHint')}>
                   <Pick value={brandId} onChange={setBrandId} options={brands} none={t('cp.noBrand')} disabled={!isAdmin} />
@@ -219,19 +236,10 @@ export function ChannelProfilePage() {
               </div>
               <Field label={t('cp.notes')}><Textarea rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
             </Section>
-            <div><Button onClick={onSave} disabled={save.isPending}>{t('cp.save')}</Button></div>
+            <div className="sticky bottom-2 z-10 self-end rounded-lg shadow-md"><Button onClick={onSave} disabled={save.isPending}>{t('cp.save')}</Button></div>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4">
-            <Card className="gap-2 p-4">
-              <h2 className="text-sm font-semibold">{t('cp.bundle.title')}</h2>
-              <p className="text-xs text-muted-foreground">{t('cp.bundle.intro')}</p>
-              <ol className="mt-1 flex flex-col gap-1.5">
-                {([1, 2, 3, 4, 5] as const).map((n) => (
-                  <li key={n} className="flex items-start gap-2 text-xs"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-tint text-[11px] font-semibold text-tint-foreground">{n}</span>{t(`cp.bundle.${n}`)}</li>
-                ))}
-              </ol>
-            </Card>
+          <div className="flex min-w-0 flex-col gap-4 @5xl:sticky @5xl:top-3">
             <Card className="gap-3 p-4">
               <h2 className="text-sm font-semibold">{t('cp.health.title')}</h2>
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-sm">

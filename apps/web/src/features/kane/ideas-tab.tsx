@@ -1,3 +1,5 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AlertTriangle, ArrowLeft, ExternalLink, ListPlus, Loader2, Pencil, Plus, Send, Sparkles, X } from 'lucide-react'
@@ -34,6 +36,8 @@ const STATUS_TABS = [
 const NONE = '_none'
 
 function Pick({ id, value, onChange, items, placeholder }: { id?: string; value: string; onChange: (v: string) => void; items: [string, string][]; placeholder: string }) {
+  if (!id) return <QuickFilter value={value} onChange={onChange} label={placeholder}
+    options={items.map(([value, label]) => ({ value, label }))} />
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger id={id} className="h-9 w-full" aria-label={placeholder}><SelectValue placeholder={placeholder} /></SelectTrigger>
@@ -99,6 +103,7 @@ export function IdeasTab() {
   const ideas = useIdeas()
   const formats = useFormats()
   const settings = useKaneSettings()
+  const dates = useDateFilter()
   const [status, setStatus] = useState<KaneIdeaStatus>('inbox')
   const [fFormat, setFFormat] = useState(NONE)
   const [fEov, setFEov] = useState(NONE)
@@ -121,7 +126,7 @@ export function IdeasTab() {
   const all = ideas.data ?? []
   const counts = useMemo(() => Object.fromEntries(STATUS_TABS.map(([s]) => [s, all.filter((i) => i.status === s && (!scope.brandId || !i.brandId || i.brandId === scope.brandId) && (!scope.channelId || i.channelIds.length === 0 || i.channelIds.includes(scope.channelId))).length])) as Record<KaneIdeaStatus, number>, [all, scope.brandId, scope.channelId])
   const inScope = (i: KaneIdea) => (!scope.brandId || !i.brandId || i.brandId === scope.brandId) && (!scope.channelId || i.channelIds.length === 0 || i.channelIds.includes(scope.channelId))
-  const rows = all.filter((i) => inScope(i) && i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
+  const rows = all.filter((i) => dates.matches(i.createdAt) && inScope(i) && i.status === status && (fFormat === NONE || i.formatId === fFormat) && (fEov === NONE || i.eov === fEov) && (fMedia === NONE || i.media === fMedia))
   const chosen = all.filter((i) => sel.has(i.id) && (i.status === 'inbox' || i.status === 'shortlist'))
 
   const suggested = useMemo(() => new Set(chosen.flatMap((i) => i.channelIds)), [chosen])
@@ -154,17 +159,18 @@ export function IdeasTab() {
           <Button size="sm" variant="outline" disabled={generate.isPending} onClick={() => generate.mutate(undefined)}>{generate.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('ideas.suggestMore')}</Button>
         </div>
         <TaskStrip kind="kane-ideas" />
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t('ideas.filterStatusAria')} className="flex overflow-hidden rounded-[10px] border bg-muted p-[3px]">
+        <div className="flex flex-wrap items-center gap-2 max-md:max-h-[36dvh] max-md:overflow-y-auto">
+          <DateFilter range={dates.range} onChange={dates.setRange} />
+          <div role="group" aria-label={t('ideas.filterStatusAria')} className="flex flex-wrap overflow-hidden rounded-[10px] border bg-muted p-[3px]">
             {STATUS_TABS.map(([k, labelKey]) => (
               <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={cn('h-9 rounded-[8px] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring', status === k ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
                 {t(labelKey)} <span className="text-xs">{counts[k]}</span>
               </button>
             ))}
           </div>
-          <div className="w-44"><Pick value={fFormat} onChange={setFFormat} placeholder={t('ideas.dlg.format')} items={[[NONE, t('ideas.allFormats')], ...(formats.data ?? []).map((f): [string, string] => [f.id, f.name])]} /></div>
-          <div className="w-36"><Pick value={fEov} onChange={setFEov} placeholder={t('ideas.dlg.eov')} items={[[NONE, t('ideas.allEov')], ...KANE_EOVS.map((e): [string, string] => [e, labels.eov[e]])]} /></div>
-          <div className="w-36"><Pick value={fMedia} onChange={setFMedia} placeholder={t('ideas.dlg.mediaPlaceholder')} items={[[NONE, t('ideas.allTypes')], ...KANE_MEDIA.map((e): [string, string] => [e, labels.media[e]])]} /></div>
+          <Pick value={fFormat} onChange={setFFormat} placeholder={t('ideas.dlg.format')} items={[[NONE, t('ideas.allFormats')], ...(formats.data ?? []).map((f): [string, string] => [f.id, f.name])]} />
+          <Pick value={fEov} onChange={setFEov} placeholder={t('ideas.dlg.eov')} items={[[NONE, t('ideas.allEov')], ...KANE_EOVS.map((e): [string, string] => [e, labels.eov[e]])]} />
+          <Pick value={fMedia} onChange={setFMedia} placeholder={t('ideas.dlg.mediaPlaceholder')} items={[[NONE, t('ideas.allTypes')], ...KANE_MEDIA.map((e): [string, string] => [e, labels.media[e]])]} />
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-4">
           {ideas.isLoading ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24" />) : ideas.isError ? (

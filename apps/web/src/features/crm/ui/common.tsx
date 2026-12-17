@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react'
+import { Meter, MiniBars } from '@/components/metric-tile'
 // Khối giao diện dùng chung cho các màn CRM.
 import { useState, type ReactNode } from 'react'
 import {
@@ -41,13 +43,18 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
   )
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'good' | 'warn' | 'bad' }) {
+export function Stat({ icon: Icon, label, value, hint, tone, ratio, points }: { icon?: LucideIcon; ratio?: [number, number]; points?: { label: string; value: number }[]; label: string; value: ReactNode; hint?: ReactNode; tone?: 'good' | 'warn' | 'bad' }) {
   return (
-    <div className="rounded-[14px] border bg-card p-4 shadow-xs">
-      <p className="text-[13px] text-muted-foreground">{label}</p>
+    <div data-metric className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-xs">
+      <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        {Icon && <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg bg-current/10',
+          tone === 'bad' ? 'text-destructive' : tone === 'warn' ? 'text-warn-foreground' : 'text-[var(--section-ink)]')}>
+          <Icon className="size-4" /></span>}
+        {label}
+      </div>
       <p
         className={cn(
-          'mt-1 text-[22px] leading-tight font-semibold tabular-nums',
+          'mt-1 text-xl leading-tight tracking-tight break-words lg:text-[22px] font-semibold tabular-nums',
           tone === 'good' && 'text-ok-foreground',
           tone === 'warn' && 'text-warn-foreground',
           tone === 'bad' && 'text-destructive',
@@ -55,7 +62,9 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
       >
         {value}
       </p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {ratio && ratio[1] > 0 && <div className="mt-auto pt-3 text-teal-500"><Meter value={ratio[0]} total={ratio[1]} /></div>}
+      {points && <div className="mt-auto flex justify-end text-blue-500"><MiniBars label={label} points={points} /></div>}
     </div>
   )
 }

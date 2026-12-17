@@ -1,3 +1,4 @@
+import { syncSePay } from './sepay-sync.js';
 // /api/spa — lát cắt bán hàng: đơn hàng, phiếu thu, hoàn tiền, hoa hồng.
 // Toàn bộ phép tính tiền nằm ở money.ts/repo.ts (bản pg ở pg.ts gọi lại đúng các hàm đó); file này chỉ lo HTTP:
 // phân quyền, Idempotency-Key, đổi lỗi nghiệp vụ thành mã HTTP. Dữ liệu đi qua `stores.orders`.
@@ -17,6 +18,7 @@ type Json = Record<string, unknown>;
 export function spaOrderRoutes(ctx: ServerContext, stores: SpaStores): Hono {
   const app = new Hono();
   const orders = stores.orders;
+  const pay = stores.sepay;
 
   app.onError((err, c) => {
     if (err instanceof SpaOrderError)
@@ -104,6 +106,15 @@ export function spaOrderRoutes(ctx: ServerContext, stores: SpaStores): Hono {
 
   // ------------------------------------------------------------- ghi
 
+  app.post('/sepay/sync', requirePerm('system.settings'), async c => c.json(await syncSePay(pay, true)));
+  app.get('/sepay/settings', requirePerm('system.settings'), async c => c.json(await pay.settings()));
+  app.put('/sepay/settings', requirePerm('system.settings'), async c =>
+    c.json(await pay.save(await body(c), (await actorOf(c)).staffId)));
+  app.get('/sepay/status', requirePerm('order.pay'), async c => c.json({ enabled: await pay.enabled() }));
+  app.post('/orders/:id/sepay', requirePerm('order.pay'), requirePerm('order.view'), async c =>
+    c.json(await pay.issue(pathParam(c), (await body(c)).amount, (await actorOf(c)).staffId)));
+  app.get('/orders/:id/sepay/:ref', requirePerm('order.pay'), requirePerm('order.view'), async c =>
+    c.json(await pay.status(pathParam(c), pathParam(c, 'ref'))));
   app.post('/orders', requirePerm('order.create'), async (c) => {
     const b = await body(c);
     const actor = await actorOf(c);

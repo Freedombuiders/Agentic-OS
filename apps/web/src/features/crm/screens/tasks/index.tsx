@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Tab "To-dos": nhóm theo hạn, lọc người phụ trách, thêm/sửa/xoá, tích xong, dời hạn nhanh.
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -170,13 +171,9 @@ export function TasksScreen() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => setDlg('new')}><Plus className="size-4" /> {tr('tasks.addTask')}</Button>
-        <Select value={owner} onValueChange={setOwner}>
-          <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tr('tasks.allOwners')}</SelectItem>
-            {[...new Set([settings.userName, ...settings.owners].filter(Boolean))].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <QuickFilter value={owner} onChange={setOwner} compact
+          options={[{ value: 'all', label: tr('tasks.allOwners') },
+            ...[...new Set([settings.userName, ...settings.owners].filter(Boolean))].map((o) => ({ value: o, label: o }))]} />
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
         {tasks.isLoading ? null : all.length === 0 ? (

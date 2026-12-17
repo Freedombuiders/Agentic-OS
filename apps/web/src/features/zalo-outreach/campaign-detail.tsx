@@ -1,9 +1,9 @@
+import { QuickFilter } from '@/components/quick-filter'
 import { useEffect, useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -62,15 +62,11 @@ export function CampaignDetail({ id, onClose }: { id: number; onClose: () => voi
               <p className="text-xs text-muted-foreground">{tr('camp.detail.addFromScanHint')}</p>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium">{tr('camp.editor.recipients')}</p>
-              <Select value={state} onValueChange={setState}>
-                <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tr('common.all')}</SelectItem>
-                  {(Object.keys(TARGET_STATE) as (keyof typeof TARGET_STATE)[]).map((k) => <SelectItem key={k} value={k}>{tr(TARGET_STATE[k][0])}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <QuickFilter value={state} onChange={setState}
+                options={[{ value: 'all', label: tr('common.all') },
+                  ...(Object.keys(TARGET_STATE) as (keyof typeof TARGET_STATE)[]).map((k) => ({ value: k, label: tr(TARGET_STATE[k][0]) }))]} />
             </div>
             <div className="overflow-hidden rounded-[14px] border bg-card shadow-xs">
               <Table>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_PATHS } from '@aios/shared';
+import { createCast, castDir } from '../cast/service.js';
 import { makeKit, type Kit } from '../brain/testkit.js';
 import { writeNote } from '../brain/notes.js';
 import { buildNote, parseNote } from '../learn/fm.js';
@@ -279,4 +280,114 @@ describe('tự đăng ký vào GenBot', () => {
     expect(off.registered).toBe(false);
     expect(off.error).toContain('GenBot');
   });
+});
+
+describe('MCP chủ đọc dữ liệu nghiệp vụ', () => {
+  it('giới hạn danh mục và truy vấn trực tiếp ở Marketing, Sales và Spa', async () => {
+    const names = async (area?: string) => {
+      const data = (await callTool('data_catalog', { area })).structuredContent;
+      return (data?.datasets as { dataset: string }[]).map(d => d.dataset);
+    };
+    const marketing = await names('marketing');
+    const sales = await names('sales');
+    expect(marketing).toEqual(expect.arrayContaining(['mkt_ad_daily', 'mkt_comment_settings', 'studio_jobs']));
+    expect(sales).toEqual(expect.arrayContaining(['crm_deals', 'crm_payments', 'care_conversations', 'pancake_pages']));
+    expect(sales.some(d => marketing.includes(d))).toBe(false);
+    const spa = await names('spa');
+    expect(spa).toEqual(expect.arrayContaining(['spa_customer', 'spa_order', 'spa_payment', 'spa_stock', 'spa_card', 'spa_appointment']));
+    expect(spa.every(d => d.startsWith('spa_'))).toBe(true);
+    const all = await names();
+    expect(all).toEqual([...marketing, ...sales, ...spa]);
+    expect(all.some(d => /^(kt_|connection|bot_|agent_tasks)/.test(d))).toBe(false);
+    for (const dataset of ['spa_medical_record', 'spa_staff_login', 'spa_photo', 'spa_bot_settings', 'spa_idempotency', 'kt_transactions', 'connections', 'agent_tasks']) {
+      expect((await callTool('data_read', { dataset })).isError).toBe(true);
+    }
+    expect((await callTool('sales_crm_settings', {})).structuredContent).toHaveProperty('stages');
+  });
+
+  it('đọc được các bộ dữ liệu Spa, ẩn khách đã xoá và chặn trường riêng tư', async () => {
+    await kit.ctx.db.prepare(`INSERT INTO spa_customer (id, code, full_name, phone, deleted_at) VALUES
+      ('c1','KH1','Mai','0900000001',null), ('c2','KH2','Mai','0900000002',now())`).run();
+    const catalog = (await callTool('data_catalog', { area: 'spa' })).structuredContent;
+    for (const { dataset } of catalog?.datasets as { dataset: string }[]) {
+      const r = await callTool('data_read', { dataset, limit: 1 });
+      expect(r.isError, dataset + r.content[0]?.text).toBe(false);
+    }
+    const dataset = 'spa_customer';
+    const query = { dataset, fields: ['code'], filters: [{ field: 'full_name', value: 'Mai' }] };
+    expect((await callTool('data_read', query)).structuredContent).toEqual({ total: 1, rows: [{ code: 'KH1' }], nextOffset: null });
+    for (const args of [{ fields: ['bank_account'] }, { orderBy: 'id_number' }, { filters: [{ field: 'note', value: 'x' }] }]) {
+      expect((await callTool('data_read', { dataset, ...args })).isError).toBe(true);
+    }
+  });
+
+  it('hướng dẫn và đọc báo cáo Spa theo kỳ', async () => {
+    expect((await callTool('system_map', { area: 'spa' })).content[0]?.text).toContain('spa_report');
+    for (const kind of ['revenue', 'debt', 'service', 'product', 'commission', 'customer', 'sources', 'marketing', 'cards']) {
+      const period = { from: '2026-12-01', to: '2026-12-15' };
+      const r = await callTool('spa_report', { kind, ...period });
+      expect(r.structuredContent, kind + r.content[0]?.text).toMatchObject({ period });
+    }
+    for (const args of [{ from: '2026-02-30' }, { from: '2026-12-02', to: '2026-12-01' }, { staffId: 's1' }]) {
+      expect((await callTool('spa_report', { kind: 'revenue', ...args })).isError).toBe(true);
+    }
+  });
+
+  it('lọc đúng kênh, đếm hội thoại riêng và phân trang tin theo giờ Việt Nam', async () => {
+    const db = kit.ctx.db;
+    await db.prepare("INSERT INTO zalo_accounts (id,label,channel) VALUES ('pk:1','Page','pancake'),('z','Z','zalo')").run();
+    await db.prepare("INSERT INTO zalo_threads (id,account_id,peer_id,kind,name,phone) VALUES (1,'pk:1','a','dm','Lan','090 123 4567'),(2,'z','b','dm','Lan',null)").run();
+    await db.prepare('INSERT INTO care_conversations (id,thread_id) VALUES (10,1),(20,2)').run();
+    await db.prepare(`INSERT INTO zalo_messages (account_id,thread_id,ext_id,sender,text,sent_at) VALUES
+      ('pk:1',1,'a','customer','Giá 10%','2026-12-14T17:00:00.000Z'),
+      ('pk:1',1,'b','customer','giá 20%','2026-12-14T18:00:00.000Z'),
+      ('pk:1',1,'c','self','giá khác','2026-12-14T19:00:00.000Z'),
+      ('z',2,'d','customer','giá','2026-12-14T18:00:00.000Z')`).run();
+    const f = { channel: 'pancake', sender: 'customer', from: '2026-12-15T00:00:00+07:00', to: '2026-12-16T00:00:00+07:00' };
+    expect((await callTool('care_list_conversations', f)).structuredContent).toMatchObject({ total: 1, rows: [{ conversationId: 10 }] });
+    for (const q of ['lan', '+84901234567']) {
+      expect((await callTool('care_search_conversations', { ...f, q })).structuredContent).toMatchObject({ total: 1 });
+    }
+    const args = { ...f, q: 'giá', limit: 1 };
+    expect((await callTool('care_search_messages', args)).structuredContent).toMatchObject({ total: 2, nextOffset: 1, rows: [{ text: 'giá 20%' }] });
+    expect((await callTool('care_search_messages', { ...args, offset: 1 })).structuredContent).toMatchObject({ nextOffset: null, rows: [{ text: 'Giá 10%' }] });
+    expect((await callTool('care_search_messages', { ...args, to: '2026-12-14T18:00:00Z' })).structuredContent).toMatchObject({ total: 1 });
+  });
+
+  it('chỉ đọc trường được phép, kể cả khi lọc và sắp xếp', async () => {
+    const args = { dataset: 'mkt_channels', fields: ['name'], filters: [{ field: 'name', op: 'contains', value: 'pag' }] };
+    expect((await callTool('data_read', args)).structuredContent).toEqual({ rows: [{ name: 'Page' }], total: 1, nextOffset: null });
+    for (const input of [
+      { dataset: 'settings' }, { dataset: 'auth_sessions' }, { dataset: 'crm_contacts; DROP TABLE bots' },
+      { dataset: 'pancake_pages', fields: ['token_enc'] }, { dataset: 'zalo_accounts', orderBy: 'session_enc' },
+      { dataset: 'pancake_pages', filters: [{ field: 'webhook_secret', value: 'x' }] },
+      { dataset: 'mkt_channels', limit: 101 }, { dataset: 'mkt_channels', sql: 'delete from bots' },
+    ]) expect((await callTool('data_read', input)).isError).toBe(true);
+  });
+});
+
+it('chỉ nhúng ảnh chân dung trong phiên gợi ý @ của GenBot', async () => {
+  const { ctx } = kit;
+  const cast = await createCast(ctx, { name: 'Chloe' });
+  const dir = path.join(castDir(ctx), cast.id);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'portrait.png');
+  fs.writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+  await ctx.db.prepare('UPDATE cast_characters SET image_file=? WHERE id=?').run(cast.id + '/portrait.png', cast.id);
+  const init = await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'genbot-mentions' } } });
+  const session = init.headers.get('mcp-session-id');
+  expect(session).toMatch(/^mentions-/);
+  const args = { q: 'Chloe', kinds: ['nhan-vat'] };
+  const request = { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'ref_search', arguments: args } };
+  const suggestions = async () => {
+    const response = await rpc(request, { 'mcp-session-id': session! });
+    const body = await response.json() as { result: { content: { text: string }[] } };
+    return JSON.parse(body.result.content[0]!.text).items[0];
+  };
+  const item = await suggestions();
+  expect(item.thumbUrl).toMatch(/^data:image\/jpeg;base64,\/9j/);
+  expect(item).not.toHaveProperty('thumbFile');
+  expect((await callTool('ref_search', args)).structuredContent).toMatchObject({ items: [{ thumbUrl: expect.stringMatching(/^\/api\/cast\//) }] });
+  fs.unlinkSync(file);
+  expect((await suggestions()).thumbUrl).toBeNull();
 });

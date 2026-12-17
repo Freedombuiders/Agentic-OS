@@ -1,14 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Bot, Moon, Search, Sun } from 'lucide-react'
+import { Bot, Moon, Search, Sun, AudioLines } from 'lucide-react'
 import { useJarvis } from '@/features/jarvis/jarvis-context'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { findNavEntry, EXTRA_PAGES, type ShellKey } from '@/app/nav'
 import { openCommandPalette } from '@/components/command-palette'
-import { LanguageSwitcher } from '@/components/language-switcher'
+import { setLocale, useLocale } from '@/lib/i18n'
 import { shellI18n } from '@/i18n/shell'
 import { useSystemSummary } from '@/lib/system-summary'
 import { setThemeMode, useTheme } from '@/lib/theme'
-import { cn } from '@/lib/utils'
 
 /** Tên trang cho các đường dẫn chi tiết không nằm trong menu. */
 function detailCrumb(pathname: string): { parentKey?: ShellKey; titleKey: ShellKey } | null {
@@ -27,7 +26,12 @@ export function SiteHeader() {
   const { mode } = useTheme()
   const sys = useSystemSummary()
   const t = shellI18n.useT()
-  const calling = !!call
+  const locale = useLocale()
+  const dark = mode === 'dark'
+  const themeLabel = t(dark ? 'header.themeLight' : 'header.themeDark')
+  const languageLabel = locale === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt'
+  const connections = t('header.connectedOf', { connected: sys.connected, total: sys.total }) + ' ' + t('header.connectedSuffix')
+  const tool = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:size-9'
 
   const current = findNavEntry(pathname)
   const detail = detailCrumb(pathname)
@@ -55,74 +59,54 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-10 flex min-h-[48px] shrink-0 flex-wrap items-center gap-2 border-b bg-topbar px-3 py-1.5 backdrop-blur-md lg:px-5">
-      <SidebarTrigger className="-ml-1 md:hidden" />
-      <nav aria-label={t('header.breadcrumb')} className="flex min-w-0 flex-[1_1_140px] items-center gap-1.5 text-[13px]">
+    <header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center border-b bg-card px-2 lg:gap-1 lg:px-5">
+      <SidebarTrigger aria-label={t('header.menu')} className="size-10 lg:mr-1 lg:-ml-2 lg:size-9" />
+      <nav aria-label={t('header.breadcrumb')} className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
         {parent && (
           <>
-            <span className="truncate text-muted-foreground">{parent}</span>
-            <span aria-hidden className="text-muted-foreground">›</span>
+            <span className="hidden truncate text-muted-foreground lg:block">{parent}</span>
+            <span aria-hidden className="hidden text-muted-foreground lg:block">›</span>
           </>
         )}
-        <span className="truncate font-medium">{title}</span>
+        <span title={title} className="truncate font-semibold">{title}</span>
       </nav>
 
       <button
         type="button"
         onClick={openCommandPalette}
-        className="hidden h-8 min-w-[180px] flex-[0_1_300px] items-center gap-2 rounded-[8px] border border-input bg-card px-2.5 text-[12.5px] text-muted-foreground hover:border-ring/50 sm:flex"
+        aria-label={t('header.searchPlaceholder')}
+        className={`${tool} lg:mr-3 lg:w-auto lg:gap-2 lg:border lg:bg-background lg:px-3 xl:w-80`}
       >
-        <Search className="size-[14px]" />
-        <span className="flex-1 truncate text-left">{t('header.searchPlaceholder')}</span>
-        <span className="flex gap-[3px]">
-          <kbd className="rounded border border-input px-1 text-[10px]">⌘</kbd>
-          <kbd className="rounded border border-input px-1 text-[10px]">K</kbd>
-        </span>
+        <Search className="size-4" />
+        <span className="hidden flex-1 text-left text-[13px] lg:block">{t('header.search')}</span>
+        <kbd className="hidden rounded border bg-card px-1.5 text-xs xl:block">⌘ K</kbd>
       </button>
 
-      <Link
-        to="/connections"
-        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-input bg-card pr-2.5 pl-1.5 text-[12.5px] hover:border-ring/50"
-      >
-        <span className="flex size-5 items-center justify-center rounded-[5px] bg-ink-tile text-white">
-          <Bot className="size-3" />
-        </span>
-        <span>
-          <b className="font-semibold">{t('header.connectedOf', { connected: sys.connected, total: sys.total })}</b> {t('header.connectedSuffix')}
-        </span>
+      <Link to="/connections" title={connections} aria-label={connections} className={`${tool} lg:w-auto lg:gap-2 lg:px-2`}>
+        <Bot className="size-[18px]" />
+        <span className="hidden text-xs font-medium tabular-nums lg:inline">{connections}</span>
       </Link>
 
       <button
         type="button"
         onClick={() => (status?.bot.exists || status?.ceo?.id ? toggleDock() : navigate('/jarvis'))}
-        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-input bg-card px-2.5 text-[12.5px] font-medium hover:border-ring/50"
+        className="relative inline-flex size-10 shrink-0 items-center justify-center gap-1.5 sm:w-auto rounded-lg px-2 text-[13px] font-medium transition-colors hover:bg-muted lg:h-9"
       >
-        <span className="relative flex size-2.5">
-          {calling && <span className="absolute inset-0 animate-ping rounded-full bg-orange-400/70" />}
-          <span className="relative size-2.5 rounded-full bg-gradient-to-br from-orange-400 to-orange-700" />
-        </span>
-        Jarvis
+        <span className={`size-2 rounded-full bg-nav-accent max-sm:absolute max-sm:top-1.5 max-sm:right-1.5 ${call ? 'motion-safe:animate-pulse ring-4 ring-nav-accent/20' : ''}`} />
+        <AudioLines className="size-4 sm:hidden" aria-hidden />
+        <span className="max-sm:sr-only">Jarvis</span>
       </button>
 
-      <LanguageSwitcher />
-
-      <div role="group" aria-label={t('header.theme')} className="flex gap-0.5 rounded-[9px] border bg-muted p-[2px]">
-        {([['light', t('header.themeLight'), Sun], ['dark', t('header.themeDark'), Moon]] as const).map(([m, label, Icon]) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            onClick={() => setThemeMode(m)}
-            className={cn(
-              'inline-flex h-[26px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium',
-              mode === m ? 'bg-card text-foreground shadow-xs dark:bg-popover' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <Icon className="size-[13px]" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <span className="mx-1 hidden h-5 border-l sm:block" />
+      <button type="button" title={languageLabel} aria-label={languageLabel}
+        onClick={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
+        className={`${tool} text-xs font-semibold uppercase`}>
+        {locale}
+      </button>
+      <button type="button" title={themeLabel} aria-label={themeLabel}
+        onClick={() => setThemeMode(dark ? 'light' : 'dark')} className={tool}>
+        {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+      </button>
     </header>
   )
 }

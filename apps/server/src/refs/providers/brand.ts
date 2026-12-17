@@ -1,7 +1,7 @@
 // Nguồn @ "thương hiệu" (catalog Marketing): màu, font, logo, giọng, CTA, quy tắc. Video gắn thương hiệu này khi ghi vào Kho video.
 import { listBrands, listKols } from '../../video-library/service.js';
 import { refHandle } from '@aios/shared';
-import { workspace } from '../../marketing/workspace/store.js';
+import { resolveAsset, workspace } from '../../marketing/workspace/store.js';
 import type { RefProvider } from '../registry.js';
 
 export const brandProvider: RefProvider = {
@@ -9,7 +9,12 @@ export const brandProvider: RefProvider = {
   label: 'Thương hiệu',
   aliases: ['brand', 'th'],
   async list(ctx) {
-    return (await listBrands(ctx)).map((b) => ({ id: b.id, name: b.name, summary: b.colors.slice(0, 4).join(' '), thumbUrl: b.logoUrl, search: b.id }));
+    return (await listBrands(ctx)).map((b) => ({ id: b.id, name: b.name, summary: b.colors.slice(0, 4).join(' '), thumbUrl: b.logoUrl,
+      thumbFile: () => {
+        if (!b.logoUrl) return null;
+        const params = new URL(b.logoUrl, 'http://localhost').searchParams;
+        return resolveAsset(ctx, params.get('folderId') ?? '', params.get('path') ?? '');
+      }, search: b.id }));
   },
   async detail(ctx, id) {
     const b = (await workspace(ctx)).catalog.brands.find((x) => x.id === id);

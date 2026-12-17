@@ -1,0 +1,53 @@
+.voice-stage {
+  container-type:inline-size;
+  background: radial-gradient(ellipse at 50% 25%, #122443, transparent 55%), #080b19;
+  color:#f6f7ff;
+}
+.voice-waves {
+  position:absolute;
+  pointer-events:none;
+  width:100%;
+  height:88%;
+  top:6%;
+  left:0;
+  --voice:0;
+  scale:1 calc(1 + var(--voice) * .85);
+  filter:brightness(calc(1 + var(--voice) * 1.8)) drop-shadow(0 0 7px #645fff80);
+}
+.voice-sky {
+  background:
+    radial-gradient(ellipse at 12% 52%, #2739c238, transparent 36%),
+    radial-gradient(ellipse at 90% 48%, #7630c433, transparent 35%);
+}
+.voice-sky:before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background-image:radial-gradient(#ccfaff88 .8px,transparent 1px),radial-gradient(#a1afff66 .7px,transparent 1px);
+  background-size:97px 83px,61px 111px;
+  background-position:15px 27px,8px 7px;
+  mask-image:linear-gradient(transparent,#000 40%,#000 65%,transparent);
+}
+.voice-stage button:not([role=switch]) {cursor:pointer;transition:background-color .2s,transform .2s}
+.voice-stage button:not([role=switch]):hover {transform:translateY(-2px)}
+.voice-stage button:focus-visible {outline:2px solid #adeaff;outline-offset:4px}
+.voice-metrics {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#ffffff14}
+.voice-metrics article {background:#101529;padding:18px}
+.voice-details {display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+@container (max-width: 860px) {
+  .voice-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .voice-metrics article:last-child:nth-child(odd) {grid-column:1/-1}
+  .voice-details {grid-template-columns:1fr}
+  .voice-metrics article {padding:14px}
+  .voice-extra {display:none}
+}
+@container (max-width: 520px) {
+  .voice-time {display:none}
+  .voice-stage .voice-footer {padding:14px}
+  .voice-stage .voice-header {padding:16px}
+  .voice-waves {width:160%;left:-30%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .voice-waves {animation:voice-tide 8s ease-in-out infinite alternate}
+  @keyframes voice-tide {from {transform:scaleY(.78)} to {transform:scaleY(1.12)}}
+}

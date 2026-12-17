@@ -61,7 +61,7 @@ export function SpaRankBars({
             </div>
             <div className="h-2 w-full rounded-full" style={{ background: 'var(--spa-surface-2)' }}>
               <div
-                className="h-2 rounded-full transition-[filter] group-hover:brightness-110"
+                className="metric-fill h-2 rounded-full transition-[filter] group-hover:brightness-110"
                 style={{
                   width: `${Math.max(2, (r.value / max) * 100)}%`,
                   background: r.key === '__other' ? C.axis : fill,

@@ -1,7 +1,7 @@
 # Kho video
 
 Biết mỗi video thuộc thương hiệu nào, có KOL nào, đã đăng lên kênh nào và link bài ở đâu.
-Màn: **Video Studio › Kho video** (`/studio?tab=videos`, lọc sẵn một KOL: `?kol=ch_…`, một thương hiệu: `?brand=…`).
+Màn: **Video Studio › Video đã tạo** (`/studio?tab=videos`, lọc sẵn một KOL: `?kol=ch_…`, một thương hiệu: `?brand=…`).
 
 ## Mô hình
 
@@ -32,7 +32,9 @@ KOL (0..n) ──┘                └─ Bài đăng (link) ── Kênh
 
 - **Xưởng UGC**: khi bot báo `done`, AIOS tự tạo video với thương hiệu = `@thuong-hieu/…` và KOL = các `@nhân vật` trong lời giao
   (người đầu là `main`). Gọi lại không tạo trùng (`source='ugc'`, `source_id` = mã việc).
-- Nguồn khác (Video Studio, Kane…) chưa tự ghi: bot gọi `video_register`, hoặc thêm tay.
+- Video Studio tự ghi khi bot hoặc bộ dựng báo hoàn thành. Migration 0018 nhập các việc Studio và UGC đã hoàn thành có đường dẫn đầu ra. Video tự nhập có thể chưa gắn nhân vật hoặc thương hiệu. Dùng Sửa để bổ sung.
+- Với nguồn ngoài hai luồng này, bot gọi `video_register` hoặc thêm tay.
+- Bộ lọc ngày dựa trên ngày tạo video. Lọc nền tảng hoặc kênh chọn video có bài khớp. Thẻ cộng số liệu có sẵn trên mọi kênh, mở video để xem từng link và số đo riêng. Dấu gạch ngang biểu thị chưa có số liệu. Sơ đồ đăng bài vẫn lọc theo ngày đăng.
 
 ## Bot ghi vào kho
 

@@ -1,3 +1,5 @@
+import { DateFilter, useDateFilter } from '@/components/date-filter'
+import { QuickFilter } from '@/components/quick-filter'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -118,6 +120,8 @@ export function JobsTab({ onGallery }: { onGallery: () => void }) {
   const locale = useLocale()
   const qc = useQueryClient()
   const jobs = useJobs()
+  const dates = useDateFilter()
+  const [status, setStatus] = useState('')
   const [video, setVideo] = useState<StudioJob | null>(null)
   const [revise, setRevise] = useState<StudioJob | null>(null)
   const [del, setDel] = useState<StudioJob | null>(null)
@@ -146,9 +150,17 @@ export function JobsTab({ onGallery }: { onGallery: () => void }) {
     )
   }
   const batches = new Map<string, StudioJob[]>()
-  for (const j of list) batches.set(j.batchId, [...(batches.get(j.batchId) ?? []), j])
+  const filtered = list.filter(j => dates.matches(j.createdAt) && (!status || status === j.status))
+  for (const j of filtered) batches.set(j.batchId, [...(batches.get(j.batchId) ?? []), j])
   return (
     <div className="space-y-5">
+      <QuickFilter value={status} onChange={setStatus} emptyLabel={locale === 'vi' ? 'Tất cả trạng thái' : 'All statuses'}
+        options={[...new Set(list.map(j => j.status))].map(value => {
+          const key = JOB_STATUS_KEYS[value as keyof typeof JOB_STATUS_KEYS]
+          return { value, label: key ? t(key) : value }
+        })} />
+      <DateFilter range={dates.range} onChange={dates.setRange} />
+      {!filtered.length && <p className="text-sm text-muted-foreground">{locale === 'vi' ? 'Không có kết quả phù hợp' : 'No matching jobs'}</p>}
       {[...batches.entries()].map(([id, items]) => (
         <section key={id} className="space-y-2">
           {items.length > 1 ? <p className="text-sm font-medium text-muted-foreground">{t('job.batchHeader', { title: items[0].title, count: items.length, when: when(items[0].createdAt, locale) })}</p> : null}

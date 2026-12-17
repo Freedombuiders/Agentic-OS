@@ -1,3 +1,4 @@
+import { QuickFilter } from '@/components/quick-filter'
 // Tab "Company": danh sách + chi tiết (id=).
 import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { crmApi, useCompanies, useCrmMutation, useCrmSettings } from '../../crm-api'
-import { OptionSelect, OwnerPicker } from '../../shared'
+import { OwnerPicker } from '../../shared'
 import { Empty, SplitView } from '../../ui/common'
 import { CompanyDetail } from './company-detail'
 
@@ -56,10 +57,10 @@ export function CompaniesScreen() {
             <Plus /> {t('companies.add')}
           </Button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <OptionSelect value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
-          <OptionSelect value={deleted ? 'deleted' : ''} onChange={(v) => reset(setDeleted)(v === 'deleted')} emptyLabel={t('common.active')} options={[{ value: 'deleted', label: t('common.deleted') }]} />
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickFilter compact value={owner} onChange={reset(setOwner)} emptyLabel={t('contacts.allOwners')} options={owners.map((s) => ({ value: s, label: s }))} />
+          <QuickFilter compact value={tag} onChange={reset(setTag)} emptyLabel={t('contacts.allTags')} options={settings.tags.map((s) => ({ value: s, label: s }))} />
+          <QuickFilter compact value={deleted ? 'deleted' : ''} onChange={(v) => reset(setDeleted)(v === 'deleted')} emptyLabel={t('common.active')} options={[{ value: 'deleted', label: t('common.deleted') }]} />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
